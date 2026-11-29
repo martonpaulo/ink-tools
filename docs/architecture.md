@@ -197,12 +197,14 @@ The owner's rules for keeping each part replaceable (2026-11-14):
 
 ## Shared packages
 
-```
+The tree names every subproject folder; `scripts/architecture_tree.py` (gate `docs`) fails when one is missing, or when the `ink-core` line misses a plugin that imports it ([#622](https://github.com/martonpaulo/ink-tools/issues/622)).
+
+```text
 ink-tools/
   packages/
     sn-adapter/     # Supernote adapter: official sn-plugin-lib tier + internals tier (descriptor, adapt-on/off probe)
     sync-core/      # diff, recurrence expansion, mapping, module orchestration (provider-agnostic)
-    ink-core/       # handwrite -> recognise -> lasso -> insert-on-page (shared by Lasso Actions, Device Link, Image Editing)
+    ink-core/       # handwrite -> recognise -> lasso -> insert-on-page (shared by Lasso Actions, Device Link, Image Editing, Smart Pen)
     picture-search/ # the picture search core and its pure-Java pixel measures (for Lasso Actions and Image Editing)
     puzzle-core/    # Puzzles: seeded generators with one solution and a difficulty rating, and the page drawing in 16 greys as a PNG background (for Puzzles, later the editor)
     pack-store/     # the one store of language packs in the shared folder: catalog, hash check, size-first download (#503)
@@ -213,6 +215,8 @@ ink-tools/
     device-link/ # send a page or a lasso selection to an iPhone or a Mac over LocalSend
     image-editing/  # lasso a picture on the page -> Enhance, Lighter, Darker, Undo, Restore original
     ink-tools-probe/ # permanent on-device investigation plugin
+    smart-pen/      # Real-Time Text, Smart Shapes and Gestures on the pen
+    puzzles/        # puzzle pages drawn as the note's background, checked from the ink
   cli/
     inkctl/          # the ADB control CLI (formerly supernote-adb, then inkctl)
   apps/
@@ -335,7 +339,7 @@ Older code names stay in npm packages, `pluginKey`, log prefixes, data folders a
   square, rectangle or arrow, as the native Smart Straight Line does ([#253](https://github.com/martonpaulo/ink-tools/issues/253)); its guidance is
   [`plugins/smart-pen/AGENTS.md`](../plugins/smart-pen/AGENTS.md).
 
-Lasso Actions, Device Link and Image Editing share `ink-core` (the handwrite -> recognise -> lasso -> insert-on-page
+Lasso Actions, Device Link, Image Editing and Smart Pen share `ink-core` (the handwrite -> recognise -> lasso -> insert-on-page
 gesture). Account Sync's three modules share `sync-core`. All of them are to go through `sn-adapter` for
 any Supernote access. Every plugin's Settings look comes from `ui-kit`
 ([#93](https://github.com/martonpaulo/ink-tools/issues/93)): Metro bundles it from `packages/` into each `.snplg`, and
