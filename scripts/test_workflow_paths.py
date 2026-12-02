@@ -129,6 +129,11 @@ class WorkflowPathsTest(unittest.TestCase):
     def test_this_repository_agrees(self):
         self.assertEqual(workflow_paths.check(ROOT)[0], [])
 
+    def test_a_gates_json_change_runs_this_check(self):
+        # A new gates.json rule must meet the workflows' paths before it lands, not on CI (#399).
+        import gates
+        self.assertIn("quick", gates.select(gates.load(ROOT), ["gates.json"]))
+
 
 if __name__ == "__main__":
     unittest.main()
