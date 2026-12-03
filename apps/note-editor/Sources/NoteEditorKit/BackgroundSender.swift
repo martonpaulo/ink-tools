@@ -274,7 +274,7 @@ extension InkctlFailure {
         case .helperOff:
             String(
                 localized:
-                    "Device Link is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
+                    "Import & Export is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
             )
         }
     }

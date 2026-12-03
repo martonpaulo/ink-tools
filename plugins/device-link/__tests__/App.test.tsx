@@ -52,7 +52,7 @@ test('the Settings view keeps the size rules and has a header', async () => {
   expect(screenBreaks(tree.root)).toEqual([]);
   expect(
     tree.root.findAllByProps({accessibilityRole: 'header'})[0].props.children,
-  ).toBe('Device Link');
+  ).toBe('Import & Export');
   expect(
     tree.root.findAllByProps({children: 'No LocalSend device found.'}).length,
   ).toBeGreaterThan(0);

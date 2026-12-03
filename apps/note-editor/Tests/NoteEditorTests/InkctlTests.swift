@@ -62,14 +62,14 @@ enum LoadedMac {
     /// edit at once, and the editor says so in its own words, never «no answer in 60 s» (#579).
     @Test func anEditWhileDeviceLinkIsTurnedOffIsRefusedAsTurnedOff() async throws {
         let inkctl = try fake(
-            #"echo '{"error": "plugin_off", "message": "Device Link is turned off on the tablet", "cause": "the plugin list shows Device Link turned off", "next": "inkctl plugin enable \"Device Link\""}'; exit 1"#
+            #"echo '{"error": "plugin_off", "message": "Import & Export is turned off on the tablet", "cause": "the plugin list shows Import & Export turned off", "next": "inkctl plugin enable \"Device Link\""}'; exit 1"#
         )
         let operations = folder.appending(path: "ops.json")
         await #expect(throws: InkctlFailure.helperOff) {
             try await inkctl.edit(note: "/storage/emulated/0/Note/A.note", operations: operations)
         }
         let message = WriteFailure.tablet(.helperOff).message
-        #expect(message.contains("Device Link is turned off on the tablet"))
+        #expect(message.contains("Import & Export is turned off on the tablet"))
         #expect(message.contains("Settings › Apps › Plugins"))
     }
 

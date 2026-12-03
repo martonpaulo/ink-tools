@@ -30,7 +30,7 @@ network service it sends data to.
 | Tool | Stable release | File | Why not yet |
 | :--- | :--- | :--- | :--- |
 | Smart Pen | yes, from `0.1.0` | `SmartPen-<version>.snplg` | |
-| Device Link | yes, from `0.1.0` | `Relay-<version>.snplg` | |
+| Import & Export | yes, from `0.1.0` | `Relay-<version>.snplg` | |
 | Lasso Actions | not yet | | an open P1 issue: [#13](https://github.com/martonpaulo/ink-tools/issues/13) |
 | Account Sync | not yet | | in progress |
 | Image Editing | not yet | | in progress |

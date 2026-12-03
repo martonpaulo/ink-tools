@@ -42,12 +42,12 @@ tool, off day to day, outside the five.
 | :--- | :--- | :--- |
 | [Lasso Actions](#plugin-lasso-actions) | everything done on a lassoed item | lassoed handwriting, shapes, text boxes and pictures |
 | [Smart Pen](#plugin-smart-pen) | the pen while writing | new strokes |
-| [Import & Export](#plugin-import--export) (shipped as Device Link until [#718](https://github.com/martonpaulo/ink-tools/issues/718)) | content into and out of a note: files, devices, the Mac | the page, notes and files |
+| [Import & Export](#plugin-import--export) | content into and out of a note: files, devices, the Mac | the page, notes and files |
 | [Account Sync](#plugin-account-sync) | the tablet's own apps synced with outside accounts | To-Do, Calendar, Digest |
 | [Puzzles](#plugin-puzzles) | paper puzzles and pen games | a new page after the current one |
 
 Until each move lands, the plugins ship under today's names: Image Editing is still its own plugin
-([#717](https://github.com/martonpaulo/ink-tools/issues/717)) and Device Link keeps its name ([#718](https://github.com/martonpaulo/ink-tools/issues/718)).
+([#717](https://github.com/martonpaulo/ink-tools/issues/717)). Device Link is shown as Import & Export ([#718](https://github.com/martonpaulo/ink-tools/issues/718)).
 
 ### Plugin: Lasso Actions
 
@@ -81,7 +81,7 @@ The pen while writing; unchanged. Detail: [smart-pen](#smart-pen).
 ### Plugin: Import & Export
 
 Content into and out of a note: send to and receive from an iPhone or a Mac, and the Note Editor
-helper. Device Link renamed, display name only: same `pluginID`, `pluginKey` and data, so saved
+helper. Formerly Device Link, renamed in its display name only: same `pluginID`, `pluginKey` and data, so saved
 devices and the LocalSend identity stay ([#718](https://github.com/martonpaulo/ink-tools/issues/718)). Detail: [relay](#relay).
 
 - Built: «Send Page…», «Send Note…», «Send Selection…», «Send Text…», «Receive…» and receiving in
@@ -118,7 +118,7 @@ Recorded with the decision of 2026-12-03 ([#713](https://github.com/martonpaulo/
 3. Migration ([#717](https://github.com/martonpaulo/ink-tools/issues/717), [#718](https://github.com/martonpaulo/ink-tools/issues/718)): update Lasso Actions; grant it file delete at the first Image
    Editing use; pin «Image Editing…» in the sidebar again (an inference, checked on the device);
    uninstall Image Editing, whose undo history does not carry over unless a last Image Editing
-   version copies it; update Device Link, which shows as Import & Export with its devices kept.
+   version copies it; update Import & Export (formerly Device Link) with its devices kept.
 4. Lasso Actions becomes the largest plugin: its size and start time are not measured.
 5. Gestures ([#270](https://github.com/martonpaulo/ink-tools/issues/270)) depend on Handwriting Language's accessibility service.
 
@@ -342,7 +342,7 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
 - **Collection and Headings on both sides:** the tablet's lasso buttons stay
   ([#249](https://github.com/martonpaulo/ink-tools/issues/249), [#252](https://github.com/martonpaulo/ink-tools/issues/252)); the Mac gets its own version.
 - **The tablet helper lives inside an existing plugin** ([#304](https://github.com/martonpaulo/ink-tools/issues/304)), never a new plugin slot:
-  Device Link (formerly Device Transfer, to be shown as Import & Export, [#718](https://github.com/martonpaulo/ink-tools/issues/718)), which keeps its `pluginID` and `pluginKey` ([#369](https://github.com/martonpaulo/ink-tools/issues/369), [#312](https://github.com/martonpaulo/ink-tools/issues/312)).
+  Import & Export (formerly Device Transfer, then Device Link, [#718](https://github.com/martonpaulo/ink-tools/issues/718)), which keeps its `pluginID` and `pluginKey` ([#369](https://github.com/martonpaulo/ink-tools/issues/369), [#312](https://github.com/martonpaulo/ink-tools/issues/312)).
 - **Resize and rotate or flip are in the first release**, for any selection, pictures already in
   the note included.
 - **One note at a time.** Find in Note (Command-F) stays; search across all notes, Spotlight
@@ -456,8 +456,8 @@ Shortcut sends it over LocalSend to the tablet, and a plugin drops it in.
 
 ## relay
 
-Shown on the tablet as **Device Link**, with the buttons «Send Page», «Send Selection» and «Receive» ([#176](https://github.com/martonpaulo/ink-tools/issues/176), [#172](https://github.com/martonpaulo/ink-tools/issues/172)),
-to be shown as **Import & Export**, display name only (owner, 2026-12-03, [#713](https://github.com/martonpaulo/ink-tools/issues/713), [#718](https://github.com/martonpaulo/ink-tools/issues/718)).
+Shown on the tablet as **Import & Export** (Device Link until [#718](https://github.com/martonpaulo/ink-tools/issues/718)), with the buttons «Send Page», «Send Selection» and «Receive» ([#176](https://github.com/martonpaulo/ink-tools/issues/176), [#172](https://github.com/martonpaulo/ink-tools/issues/172)),
+renamed in its display name only (owner, 2026-12-03, [#713](https://github.com/martonpaulo/ink-tools/issues/713)).
 It hosts [#710](https://github.com/martonpaulo/ink-tools/issues/710), which inserts a picture or a PDF or EPUB page stored on the tablet.
 
 The plugin that moves pictures and text between the tablet and the owner's iPhone and Mac over

@@ -23,11 +23,11 @@ For people who use the tablet.
   <tr><td align="center"><br><p align="center"><img src="design/icons/readme/smart-pen.png" width="48" height="48" alt=""></p><sub><sup>🟢</sup></sub>&nbsp;<b>Smart Pen</b><br><a href="https://github.com/martonpaulo/ink-tools/releases?q=smart-pen&amp;expanded=true">plugin</a><br><br></td><td><br><ul><li><b>Smart Shapes</b>: draw a triangle, circle, square, rectangle or arrow, then hold the pen still. It becomes a clean shape. Letters stay handwriting.</li><li><b>Real-Time Text</b>: while it is on, each word you write becomes typed text in its place. Drawings stay handwriting.</li><li><b>Undo Conversion</b>: brings the last converted word back as handwriting.</li><li><b>Gestures</b>: double or triple tap with a finger to pick a pen, the eraser or the lasso. (planned)</li></ul><br></td></tr>
   <tr><td align="center"><br><p align="center"><img src="design/icons/readme/lasso-actions.png" width="48" height="48" alt=""></p><sub><sup>🟡</sup></sub>&nbsp;<b>Lasso Actions</b><br><a href="https://github.com/martonpaulo/ink-tools/releases?q=lasso-actions&amp;expanded=true">plugin</a><br><br></td><td><br><ul><li><b>Word Lookup</b>: lasso a handwritten word, then add a sticker, a photo, a definition or a short Wikipedia summary, or translate it.</li><li><b>Headings</b>: turn a lassoed line into a heading, from level 1 to 4.</li></ul><br></td></tr>
   <tr><td align="center"><br><p align="center"><img src="design/icons/readme/image-editing.png" width="48" height="48" alt=""></p><sub><sup>🟡</sup></sub>&nbsp;<b>Image Editing</b><br><a href="https://github.com/martonpaulo/ink-tools/releases?q=image-editing&amp;expanded=true">plugin</a><br><br></td><td><br><ul><li><b>Enhance</b>: make a lassoed image clear on e-ink with one tap. Lighter and Darker adjust it.</li><li><b>Crop</b>: draw a rectangle around the part to keep.</li><li><b>Erase</b>: draw over the part to erase.</li><li><b>Remove Background</b>: keep the subject and drop what is behind it.</li><li><b>Make Sticker</b>: turn the image into a sticker.</li><li><b>Document</b>: straighten a photo of a page.</li></ul><br></td></tr>
-  <tr><td align="center"><br><p align="center"><img src="design/icons/readme/device-link.png" width="48" height="48" alt=""></p><sub><sup>🟢</sup></sub>&nbsp;<b>Device Link</b><br><a href="https://github.com/martonpaulo/ink-tools/releases?q=device-link&amp;expanded=true">plugin</a><br><br></td><td><br><ul><li><b>Send Page</b>: send the open page to an iPhone or a Mac with the LocalSend app.</li><li><b>Send Selection</b>: send a lassoed part as typed text or as an image.</li><li><b>Receive</b>: receive text, an image or a PDF into the open note.</li><li><b>Editor helper</b>: brings your Note Editor changes from the Mac to the tablet.</li></ul><br></td></tr>
+  <tr><td align="center"><br><p align="center"><img src="design/icons/readme/device-link.png" width="48" height="48" alt=""></p><sub><sup>🟢</sup></sub>&nbsp;<b>Import &amp; Export</b><br><a href="https://github.com/martonpaulo/ink-tools/releases?q=device-link&amp;expanded=true">plugin</a><br><br></td><td><br><ul><li><b>Send Page</b>: send the open page to an iPhone or a Mac with the LocalSend app.</li><li><b>Send Selection</b>: send a lassoed part as typed text or as an image.</li><li><b>Receive</b>: receive text, an image or a PDF into the open note.</li><li><b>Editor helper</b>: brings your Note Editor changes from the Mac to the tablet.</li></ul><br></td></tr>
   <tr><td align="center"><br><p align="center"><img src="design/icons/readme/account-sync.png" width="48" height="48" alt=""></p><sub><sup>🟡</sup></sub>&nbsp;<b>Account Sync</b><br><a href="https://github.com/martonpaulo/ink-tools/releases?q=account-sync&amp;expanded=true">plugin</a><br><br></td><td><br><ul><li><b>To-Do</b>: sync the tablet&#x27;s to-dos with Todoist.</li><li><b>Calendar</b>: sync Google and iCloud calendars, or any calendar link, with the tablet&#x27;s calendar.</li><li><b>Digest</b>: sync the Digest both ways with your Telegram «Saved Messages». (planned)</li></ul><br></td></tr>
   <tr><td align="center"><br><p align="center"><img src="design/icons/readme/puzzles.png" width="48" height="48" alt=""></p><sub><sup>🔵</sup></sub>&nbsp;<b>Puzzles</b><br><a href="plugins/puzzles/">plugin</a><br><br></td><td><br><ul><li><b>New game</b>: pick a game, a language and a level. The game opens as a new page, and erasing never removes its grid. (planned)</li><li><b>Show solution</b>: shows the answer over the plugin, never on your page. (planned)</li><li><b>Check</b>: reads what you wrote and marks the wrong cells. (planned)</li></ul><br></td></tr>
   <tr><td align="center"><br><p align="center"><img src="design/icons/readme/handwriting-language.png" width="48" height="48" alt=""></p><sub><sup>🟡</sup></sub>&nbsp;<b>Handwriting Language</b><br><a href="apps/handwriting-language/">app</a><br><br></td><td><br><ul><li><b>Switch Language</b>: switch the tablet&#x27;s handwriting language with one tap.</li></ul><br></td></tr>
-  <tr><td align="center"><br><p align="center"><img src="design/icons/apps/note-editor.png" width="48" height="48" alt=""></p><sub><sup>🟡</sup></sub>&nbsp;<b>Note Editor</b><br><a href="https://github.com/martonpaulo/ink-tools/releases?q=note-editor&amp;expanded=true">Mac app</a><br><br></td><td><br><ul><li><b>Open a note</b>: open a <code>.note</code> notebook on the Mac and page through it.</li><li><b>Open from Tablet</b>: copy a note from the tablet over the USB cable and open it.</li><li><b>Edit</b>: edit a note on the Mac and send the changes back with Device Link.</li></ul><br></td></tr>
+  <tr><td align="center"><br><p align="center"><img src="design/icons/apps/note-editor.png" width="48" height="48" alt=""></p><sub><sup>🟡</sup></sub>&nbsp;<b>Note Editor</b><br><a href="https://github.com/martonpaulo/ink-tools/releases?q=note-editor&amp;expanded=true">Mac app</a><br><br></td><td><br><ul><li><b>Open a note</b>: open a <code>.note</code> notebook on the Mac and page through it.</li><li><b>Open from Tablet</b>: copy a note from the tablet over the USB cable and open it.</li><li><b>Edit</b>: edit a note on the Mac and send the changes back with Import &amp; Export.</li></ul><br></td></tr>
 </table>
 
 Status: <sub><sup>🟢</sup></sub>&nbsp;Working&emsp;<sub><sup>🟡</sup></sub>&nbsp;Beta&emsp;<sub><sup>🔵</sup></sub>&nbsp;In progress&emsp;<sub><sup>⚪</sup></sub>&nbsp;Planned&emsp;<sub><sup>🟣</sup></sub>&nbsp;Internal&emsp;<sub><sup>🔴</sup></sub>&nbsp;Broken
@@ -70,7 +70,7 @@ adapter per language, and all of them read the same registry of device dependenc
 ```mermaid
 flowchart TB
   accTitle: Tool map: where each tool's data comes from and where it lands
-  accDescr: Top to bottom: the outside services, the service adapters they enter through, the tools grouped by where they run (tablet plugins, tablet apps, Mac), the Supernote adapter of each runtime, the one registry of device dependencies they all read, and the tablet. Tools: Smart Pen; Lasso Actions; Image Editing; Device Link; Account Sync; Puzzles; Handwriting Language; Note Editor; Ink Tools Control; Ink Tools Helper.
+  accDescr: Top to bottom: the outside services, the service adapters they enter through, the tools grouped by where they run (tablet plugins, tablet apps, Mac), the Supernote adapter of each runtime, the one registry of device dependencies they all read, and the tablet. Tools: Smart Pen; Lasso Actions; Image Editing; Import & Export; Account Sync; Puzzles; Handwriting Language; Note Editor; Ink Tools Control; Ink Tools Helper.
   subgraph outside["Outside world"]
     o_wiktionary["Wiktionary<br/>Wikipedia"]
     o_wikimedia_commons["Wikimedia Commons<br/>Wikidata<br/>Openclipart<br/>OpenMoji"]
@@ -94,7 +94,7 @@ flowchart TB
     t_smart_pen["<b>Smart Pen</b><br/>ink-core: shapes and conversion"]
     t_lasso_actions["<b>Lasso Actions</b><br/>ink-core: write, recognise, insert<br/>picture-search: rank"]
     t_image_editing["<b>Image Editing</b><br/>picture-search: pixel measures"]
-    t_device_link["<b>Device Link</b><br/>ink-core: page to PNG, receive and insert"]
+    t_import_export["<b>Import & Export</b><br/>ink-core: page to PNG, receive and insert"]
     t_account_sync["<b>Account Sync</b><br/>sync-core: compare and decide"]
     t_puzzles["<b>Puzzles</b><br/>puzzle generator and word lists"]
   end
@@ -121,7 +121,7 @@ flowchart TB
   o_apertium --> s_translator
   s_translator --> t_lasso_actions
   o_localsend_app --> s_localsend_v2_protocol
-  s_localsend_v2_protocol --> t_device_link
+  s_localsend_v2_protocol --> t_import_export
   o_todoist --> s_taskprovider
   s_taskprovider --> t_account_sync
   o_google_calendar --> s_calendarprovider
@@ -147,7 +147,7 @@ flowchart TB
 | Smart Pen | nothing from outside | sn-adapter | the page<br>strokes<br>shapes<br>text boxes | 1️⃣ 5️⃣ |
 | Lasso Actions | Wiktionary<br>Wikipedia<br>Wikimedia Commons<br>Wikidata<br>Openclipart<br>OpenMoji<br>Apertium | DictionaryProvider<br>image sources<br>translator<br>sn-adapter | the page<br>lasso<br>image<br>sticker<br>text | 1️⃣ 2️⃣ 5️⃣ |
 | Image Editing | nothing from outside | sn-adapter | the page<br>a lassoed image | 1️⃣ 2️⃣ 5️⃣ |
-| Device Link | LocalSend app<br>on an iPhone or a Mac | LocalSend v2 protocol<br>sn-adapter | the page<br>notes<br>files | 1️⃣ 5️⃣ |
+| Import & Export | LocalSend app<br>on an iPhone or a Mac | LocalSend v2 protocol<br>sn-adapter | the page<br>notes<br>files | 1️⃣ 5️⃣ |
 | Account Sync | Todoist<br>Google Calendar<br>iCloud (CalDAV)<br>ICS links<br>Telegram Saved Messages (planned) | TaskProvider<br>CalendarProvider<br>Digest source (planned)<br>sn-adapter | the tablet's own apps<br>To-Do<br>Calendar<br>Digest (planned) | 1️⃣ 2️⃣ 5️⃣ |
 | Puzzles | nothing from outside | sn-adapter | a new page<br>the grid as its background | 1️⃣ |
 | Handwriting Language | nothing from outside | Java reader | the handwriting language | 1️⃣ 2️⃣ 3️⃣ |

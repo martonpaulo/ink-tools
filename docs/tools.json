@@ -68,7 +68,7 @@
       }
     },
     {
-      "name": "Device Link", "section": "tools", "kind": "plugin", "status": "Working",
+      "name": "Import & Export", "section": "tools", "kind": "plugin", "status": "Working",
       "network": ["LocalSend devices you pick on your own local network; nothing goes to the internet"],
       "icon": "design/icons/readme/device-link.png",
       "link": "https://github.com/martonpaulo/ink-tools/releases?q=device-link&expanded=true",
@@ -151,7 +151,7 @@
       "features": [
         {"name": "Open a note", "text": "open a `.note` notebook on the Mac and page through it."},
         {"name": "Open from Tablet", "text": "copy a note from the tablet over the USB cable and open it."},
-        {"name": "Edit", "text": "edit a note on the Mac and send the changes back with Device Link."}
+        {"name": "Edit", "text": "edit a note on the Mac and send the changes back with Import & Export."}
       ],
       "map": {
         "sources": [

@@ -1340,26 +1340,6 @@
         }
       }
     },
-    "Device Link is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Device Link is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
-          }
-        }
-      }
-    },
-    "Device Link plugin (Wi-Fi)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Device Link plugin (Wi-Fi)"
-          }
-        }
-      }
-    },
     "Device access" : {
       "localizations" : {
         "en" : {
@@ -2075,6 +2055,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Home"
+          }
+        }
+      }
+    },
+    "Import & Export is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import & Export is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
+          }
+        }
+      }
+    },
+    "Import & Export plugin (Wi-Fi)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import & Export plugin (Wi-Fi)"
           }
         }
       }
@@ -5224,12 +5224,12 @@
         }
       }
     },
-    "the Device Link plugin on the tablet" : {
+    "the Import & Export plugin on the tablet" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "the Device Link plugin on the tablet"
+            "value" : "the Import & Export plugin on the tablet"
           }
         }
       }
