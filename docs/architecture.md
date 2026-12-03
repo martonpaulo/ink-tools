@@ -258,7 +258,7 @@ The tablet enables at most 10 plugins and every enabled plugin loads into one Pl
 | Smart Pen | Smart Shapes, Real-Time Text, Gestures ([#270](https://github.com/martonpaulo/ink-tools/issues/270)) | the pen while writing | Built ([#305](https://github.com/martonpaulo/ink-tools/issues/305)); Gestures not yet |
 | Lasso Actions | Lookup, Headings, Collection, Merge, Image Editing | any lassoed item | Built ([#306](https://github.com/martonpaulo/ink-tools/issues/306)): Lookup, Headings, Collection and Merge ([#712](https://github.com/martonpaulo/ink-tools/issues/712)); Image Editing moves in ([#717](https://github.com/martonpaulo/ink-tools/issues/717)) |
 | Image Editing | Enhance, Lighter, Darker, Document, Erase, Crop | a lassoed picture | Becomes a Lasso Actions module; the plugin is retired ([#717](https://github.com/martonpaulo/ink-tools/issues/717)) |
-| Device Link, shown as Import & Export ([#718](https://github.com/martonpaulo/ink-tools/issues/718)) | send, receive, the Note Editor helper | the page, notes and files | Built; the display name changes only |
+| Import & Export, formerly Device Link ([#718](https://github.com/martonpaulo/ink-tools/issues/718)) | send, receive, the Note Editor helper | the page, notes and files | Built; renamed in its display name only |
 | Account Sync | to-do, calendar, digest | outside services | unchanged |
 | Puzzles | the games ([#376](https://github.com/martonpaulo/ink-tools/issues/376)) | its own view and a new page | Shell built ([#453](https://github.com/martonpaulo/ink-tools/issues/453)) with the maze ([#386](https://github.com/martonpaulo/ink-tools/issues/386)), not yet on the device |
 
@@ -272,7 +272,7 @@ Older code names stay in npm packages, `pluginKey`, log prefixes, data folders a
 | :--- | :--- | :--- |
 | Account Sync | `plugins/account-sync/` | `bridge` (npm package, `BridgeFilesPackage`) |
 | Lasso Actions | `plugins/lasso-actions/` | `lookup` (`pluginKey` `Lookup`, kept from Word Lookup so the tablet updates it in place, [#306](https://github.com/martonpaulo/ink-tools/issues/306)) |
-| Device Link | `plugins/device-link/` | `relay` |
+| Import & Export | `plugins/device-link/` | `relay` |
 | Image Editing | `plugins/image-editing/` | `retouch` |
 | Ink Tools Probe | `plugins/ink-tools-probe/` | `probe` |
 | Smart Pen | `plugins/smart-pen/` | `RealTimeConversion` (`pluginKey`, kept from Real-Time Conversion so the tablet updates it in place, [#305](https://github.com/martonpaulo/ink-tools/issues/305)) |
@@ -343,7 +343,7 @@ Older code names stay in npm packages, `pluginKey`, log prefixes, data folders a
   translation. A new plugin with its own `pluginID` (owner D40, [#110](https://github.com/martonpaulo/ink-tools/issues/110)); it replaced the
   first picture plugin, which is retired, uninstalled from the tablet ([#45](https://github.com/martonpaulo/ink-tools/issues/45)) and removed
   from the repository ([#288](https://github.com/martonpaulo/ink-tools/issues/288)).
-- **Device Link** — sends the current page or a lasso selection as a PNG to an iPhone or a Mac over
+- **Import & Export** (formerly Device Link, [#718](https://github.com/martonpaulo/ink-tools/issues/718)) — sends the current page or a lasso selection as a PNG to an iPhone or a Mac over
   LocalSend v2, and will receive from them ([#98](https://github.com/martonpaulo/ink-tools/issues/98), [#49](https://github.com/martonpaulo/ink-tools/issues/49)). Its network half is a native
   Java module, as Ink Tools Probe's listener is.
 - **Image Editing** — edit an image already on the page: lasso it and tap Enhance, Lighter, Darker, Undo or

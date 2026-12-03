@@ -58,7 +58,7 @@ nonisolated extension Copy {
         case "file": String(localized: "Note file on this Mac")
         case "advancedAdb": String(localized: "Advanced mode (cable or Wi-Fi)")
         case "browseAccess": String(localized: "Supernote Browse & Access (Wi-Fi)")
-        case "deviceLink": String(localized: "Device Link plugin (Wi-Fi)")
+        case "deviceLink": String(localized: "Import & Export plugin (Wi-Fi)")
         case "supernoteCloud": String(localized: "Supernote Cloud")
         default: id
         }
@@ -78,7 +78,7 @@ nonisolated extension Copy {
         case .sameWiFi: String(localized: "the same Wi-Fi as this Mac")
         case .browseAndAccessOn: String(localized: "Browse & Access turned on on the tablet")
         case .cloudAccount: String(localized: "a Supernote Cloud account")
-        case .deviceLinkPlugin: String(localized: "the Device Link plugin on the tablet")
+        case .deviceLinkPlugin: String(localized: "the Import & Export plugin on the tablet")
         case .sideloadingOn: String(localized: "Sideloading turned on on the tablet")
         case .cableOrWiFi: String(localized: "the USB cable or the same Wi-Fi")
         }

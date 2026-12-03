@@ -19,7 +19,7 @@ current value.
 - [Smart Pen](#smart-pen)
 - [Lasso Actions](#lasso-actions)
 - [Image Editing](#image-editing)
-- [Device Link](#device-link)
+- [Import & Export](#import--export)
 - [Account Sync](#account-sync)
 - [Puzzles](#puzzles)
 - [Handwriting Language](#handwriting-language)
@@ -105,19 +105,19 @@ plugin keeps a settings file ([#40](https://github.com/martonpaulo/ink-tools/iss
 | Styles › Order | the last style chosen comes first | fixed: it follows the person's last choice, kept in `styles.json` | `last` |
 | Save Edit Input | off | Image Editing › Debug › Save Edit Input | - |
 
-## Device Link
+## Import & Export
 
 Settings live in the private folder's `settings.json`.
 
 | Feature | Default | Change | Key |
 | :--- | :--- | :--- | :--- |
-| Send Page | lists the device picked last first | Device Link › Show First When Sending | `last` |
-| Send Selection | lists the device picked last first | Device Link › Show First When Sending | - |
-| Send Page › Saved Devices | each receiver that took an item, listed on each send with no search, the last used first; «Other Devices…» searches for the rest ([#670](https://github.com/martonpaulo/ink-tools/issues/670)) | Device Link › Saved Devices › Remove | `saved` |
-| Send Page › Trusted receivers | each receiver pinned on the first send | Device Link › Show First When Sending: picking the device again trusts a changed identity | `pins` |
+| Send Page | lists the device picked last first | Import & Export › Show First When Sending | `last` |
+| Send Selection | lists the device picked last first | Import & Export › Show First When Sending | - |
+| Send Page › Saved Devices | each receiver that took an item, listed on each send with no search, the last used first; «Other Devices…» searches for the rest ([#670](https://github.com/martonpaulo/ink-tools/issues/670)) | Import & Export › Saved Devices › Remove | `saved` |
+| Send Page › Trusted receivers | each receiver pinned on the first send | Import & Export › Show First When Sending: picking the device again trusts a changed identity | `pins` |
 | Send Page › Own identity | random, made once | fixed: a receiver knows this tablet by it | `fingerprint` |
 | Send Page › Name shown to LocalSend | «Supernote» | fixed: no setting yet; the owner decides whether one is needed | - |
-| Receive | off in the background; a tap on «Receive» listens for 2 minutes | Device Link › Receive in the Background | `background` |
+| Receive | off in the background; a tap on «Receive» listens for 2 minutes | Import & Export › Receive in the Background | `background` |
 | Receive › Largest file | 30 MB | fixed: the native receiver's limit | - |
 | Receive › Most pages of a PDF | 50 | fixed: more pages than a scan of study cards needs, few enough to render in seconds | - |
 | Receive › Font size of a received text | 32 | fixed: no setting yet; the owner decides whether one is needed | - |

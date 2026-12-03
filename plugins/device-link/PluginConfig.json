@@ -1,5 +1,5 @@
 {
-  "name": "Device Link",
+  "name": "Import & Export",
   "desc": "Send the current page or a lasso selection to an iPhone or a Mac over LocalSend, and receive text or a picture into the open note.",
   "author": "Marton Paulo",
   "iconPath": "assets/icon.png",

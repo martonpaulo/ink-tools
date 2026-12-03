@@ -10,7 +10,7 @@ heading `<h2 id="<folder>">` in the privacy policy that names the plugin by its 
 that gains network access cannot ship without saying what it sends and where.
 
 Four more `<h2>` sections must exist, one for each network use or stored secret that is not a plugin
-(`SECTIONS`: language pack downloads, the Supernote Cloud password, Browse & Access, a Device Link
+(`SECTIONS`: language pack downloads, the Supernote Cloud password, Browse & Access, an Import & Export
 sign-in token, #505), so a page that drops one fails.
 
 Prints one `missing<TAB>what` line per problem. Exit 0 with none, 1 with problems, 2 on a bad root.
@@ -34,7 +34,7 @@ SECTIONS = {
     "language-packs": "Language pack downloads",
     "supernote-cloud": "Supernote Cloud password",
     "browse-and-access": "Browse & Access",
-    "device-link-token": "Sign-in token sent through Device Link",
+    "device-link-token": "Sign-in token sent through Import & Export",
 }
 
 

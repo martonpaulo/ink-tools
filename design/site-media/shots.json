@@ -2,7 +2,7 @@
   "about": "The one owner of the site's tool images and videos (#414): each shot's slot (a tool card of site/index.html), crop, text alternative, caption and the steps that take it again. scripts/site_capture.py takes the shots on the Mac with the tablet over inkctl, on test notes under Note/Tests/ with synthetic content only; scripts/site_media.py writes each card's media block from the files present in site/media/ and checks them in the site gate. Every shot takes the one art box, 4:3 (#689); its crop is the region of the screen that shows the feature: left, top and width, fractions of the screen's width.",
   "art": {"width": 720, "height": 540},
   "budget": {"pictureBytes": 250000, "videoBytes": 2000000, "videoSeconds": 8, "altCharacters": 150},
-  "slots": ["smart-pen", "lasso-actions", "image-editing", "device-link", "account-sync", "handwriting-language", "note-editor"],
+  "slots": ["smart-pen", "lasso-actions", "image-editing", "import-export", "account-sync", "handwriting-language", "note-editor"],
   "shots": [
     {
       "id": "smart-pen-shapes", "slot": "smart-pen", "kind": "picture", "source": "tablet", "crop": {"left": 0.0556, "top": 0.1667, "width": 0.6667},
@@ -57,7 +57,7 @@
       ]
     },
     {
-      "id": "device-link-send", "slot": "device-link", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0, "width": 0.3889},
+      "id": "device-link-send", "slot": "import-export", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0, "width": 0.3889},
       "alt": "The Send Page window on a Supernote, with a Mac listed under «Send to».",
       "caption": "The iPhone or the Mac must be on the same Wi-Fi network as the tablet.",
       "steps": [
@@ -68,14 +68,14 @@
       ]
     },
     {
-      "id": "device-link-video", "slot": "device-link", "kind": "video", "source": "tablet", "seconds": 8, "posterAt": 4, "crop": {"left": 0, "top": 0, "width": 0.8889},
+      "id": "device-link-video", "slot": "import-export", "kind": "video", "source": "tablet", "seconds": 8, "posterAt": 4, "crop": {"left": 0, "top": 0, "width": 0.8889},
       "alt": "Video: a Supernote test page is sent to a Mac, then an image sent from the Mac lands in the open note.",
       "caption": "The page goes to the Mac, then a picture sent from the Mac lands in the same note. Waits are shortened.",
       "steps": [
         {"inkctl": ["localsend", "receive"]},
         {"inkctl": ["note", "new", "{shot_note}"]},
         {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
-        {"hand": "Open Receive in Device Link, then press Enter; the recording starts and the Mac sends the image."}
+        {"hand": "Open Receive in Import & Export, then press Enter; the recording starts and the Mac sends the image."}
       ],
       "record": [
         {"inkctl": ["localsend", "send", "plugins/image-editing/native/tests/fixtures/apple-on-leaves.png", "--ip", "{tablet_ip}"]}
