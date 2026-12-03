@@ -6,7 +6,9 @@ over a fixed catalogue of queries against the live sources, and keeps evidence t
 an agent can compare before and after a change.
 
 The lab is not part of the plugin: the bundle holds only what `index.js` imports, and `jest`
-ignores `lab/`. Nothing here runs in `npm run validate`; the tests of the lab's own logic do.
+ignores `lab/`. Nothing here runs in `npm run validate`, nor do the tests of the lab's own logic
+(`__tests__/lab*.test.ts`): `npm run test:lab` runs them, and a change to `lab/` or to them selects
+the on-request `lab-tests` gate ([#302](https://github.com/martonpaulo/ink-tools/issues/302)).
 
 ## What it needs
 

@@ -22,8 +22,14 @@ module.exports = {
   },
   // The shared package's own tests run in Bridge's suite (#93).
   roots: ['<rootDir>'],
-  // The search lab (lab/, #63) runs on its own against the live sources, never in the gate; the
-  // tests of its own logic do (#288).
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/.scratch/', '<rootDir>/lab/'],
+  // The search lab (lab/, #63) runs on its own against the live sources, never in the gate. The
+  // tests of its own logic (#288) run only with LAB_TESTS=1, `npm run test:lab`, the on-request
+  // lab-tests gate a lab change selects, as they double this suite's time (#302).
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/.scratch/',
+    '<rootDir>/lab/',
+    ...(process.env.LAB_TESTS === '1' ? [] : ['<rootDir>/__tests__/lab[A-Z]']),
+  ],
   modulePathIgnorePatterns: ['<rootDir>/.scratch/', '<rootDir>/lab/'],
 };

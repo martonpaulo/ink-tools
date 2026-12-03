@@ -8,6 +8,7 @@
     "lint:sn-adapter": "eslint --max-warnings 0 -c .eslintrc.js --resolve-plugins-relative-to . ../../packages/sn-adapter/src/official ../../packages/sn-adapter/official.ts",
     "typecheck": "tsc --noEmit",
     "test": "jest --passWithNoTests",
+    "test:lab": "LAB_TESTS=1 jest __tests__/lab",
     "validate": "npm run lint && npm run typecheck && npm test",
     "start": "react-native start",
     "build": "bash buildPlugin.sh && node scripts/native-build.cjs --package"
