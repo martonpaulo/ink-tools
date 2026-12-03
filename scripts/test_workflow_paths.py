@@ -129,6 +129,13 @@ class WorkflowPathsTest(unittest.TestCase):
     def test_this_repository_agrees(self):
         self.assertEqual(workflow_paths.check(ROOT)[0], [])
 
+    def test_a_change_to_gates_json_runs_this_check(self):
+        """A rule added to gates.json without its workflow path turned main's Scan red (#645)."""
+        data = json.loads((ROOT / "gates.json").read_text())
+        here = {gate["name"] for gate in data["gates"] if "workflow_paths.py" in gate["command"]}
+        chosen = {gate for rule in data["rules"] if rule["path"] == "gates.json" for gate in rule["gates"]}
+        self.assertTrue(here & chosen)
+
 
 if __name__ == "__main__":
     unittest.main()
