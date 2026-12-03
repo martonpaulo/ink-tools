@@ -25,7 +25,7 @@ import {
   pickState,
   startPick,
 } from '../src/send/pickSession';
-import {preselect, SelectionRead} from '../src/send/selectionKind';
+import {preselect, SelectionRead} from '@ink-tools/ink-core';
 import {fakeRelay} from '../test-support/fakeRelay';
 
 const mac: Device = {

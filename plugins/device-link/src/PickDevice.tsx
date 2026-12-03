@@ -19,7 +19,7 @@ import {
 } from '@ink-tools/ui-kit';
 import {copy} from './copy';
 import {Device} from './localsend/protocol';
-import type {SendKind} from './send/selectionKind';
+import type {SendKind} from '@ink-tools/ink-core';
 
 /** How many hex digits of a fingerprint tell two receivers with one alias apart. */
 export const FINGERPRINT_TAIL = 6;

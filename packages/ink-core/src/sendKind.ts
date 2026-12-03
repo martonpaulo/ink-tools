@@ -1,6 +1,7 @@
 /**
- * How «Send Selection» sends by default (#307): as text when the lasso is plain handwriting, as an
- * image when it holds drawings or arrows. It only preselects: the person can switch at any time
+ * How a send from the tablet goes by default (#307, #42): as text when the lasso is plain
+ * handwriting, as an image when it holds drawings or arrows. Device Link's «Send Selection» and
+ * the Telegram Digest send share it. It only preselects: the person can switch at any time
  * (owner, 2026-11-26, `docs/plugin-scope.md` › Rules for every feature).
  */
 import {STROKE_TYPE} from '@ink-tools/sn-adapter/official';
