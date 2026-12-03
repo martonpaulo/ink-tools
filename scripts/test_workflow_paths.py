@@ -97,6 +97,14 @@ class WorkflowPathsTest(unittest.TestCase):
             self.assertEqual(workflow_paths.main(["--root", str(root)]), 1)
         self.assertIn("missing\tvalidate-a.yml\tb/", out.getvalue())
 
+    def test_the_lab_tests_run_only_on_a_lab_change(self):
+        # The search lab's own tests left the lasso-actions gate for an on-request one (#302).
+        import gates
+        data = gates.load(ROOT)
+        self.assertIn("lab-tests", gates.select(data, ["plugins/lasso-actions/lab/lib.mjs"]))
+        self.assertIn("lab-tests", gates.select(data, ["plugins/lasso-actions/__tests__/labOrder.test.ts"]))
+        self.assertNotIn("lab-tests", gates.select(data, ["plugins/lasso-actions/index.js"]))
+
     def test_a_package_a_plugin_type_checks_must_select_its_gate(self):
         # Account Sync type-checked puzzle-core while puzzle-core selected only the packages and
         # puzzles gates, so a puzzle-core change passed locally and broke its CI (#500).
