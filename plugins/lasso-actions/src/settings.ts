@@ -250,6 +250,7 @@ export const DEFAULT_MODULES: Record<ModuleId, boolean> = {
   lookup: true,
   headings: true,
   collection: true,
+  merge: true,
 };
 
 /** Collection's own setting (#249): a paste empties the collection unless this is on. */

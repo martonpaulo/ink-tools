@@ -20,6 +20,24 @@ export const copy = {
   'module.collection': 'Collection',
   'module.collectionNote':
     'Lasso pieces from several pages one after another, then paste them together on another page.',
+  'module.merge': 'Merge',
+  'module.mergeNote':
+    'Lasso handwriting, shapes, text boxes and pictures and make them one picture in the same place.',
+  /** Merge's lasso button and its messages (#712). */
+  'button.merge': 'Merge Into Picture',
+  'permission.merge':
+    'Lasso Actions writes the merged picture in its own folder before it goes on your page.',
+  'merge.action': 'Merge',
+  'merge.lostQuestion': (kinds: readonly ('title' | 'link' | 'digest')[]) =>
+    `The selection holds ${kinds
+      .map(kind => ({title: 'a heading', link: 'a link', digest: 'a digest'})[kind])
+      .join(' and ')}. In the picture it stops working as one. Merge anyway?`,
+  'merge.done': 'Merged into one picture.',
+  'merge.doneShifted': 'Merged into one picture, moved to stay on the page.',
+  'merge.failed': 'The selection was not merged.',
+  'merge.empty': 'nothing is selected',
+  'merge.unnumbered': 'the tablet did not give the number of each element',
+  'merge.tooLarge': 'the selection is larger than the page',
   /** Collection's buttons and view (owner, #304; #249). */
   'button.collectionAdd': 'Add to Collection',
   'button.collectionCut': 'Cut to Collection',

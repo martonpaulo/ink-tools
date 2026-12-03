@@ -82,6 +82,7 @@ Settings live in the private folder's `settings.json`, version 2.
 | Headings › Heading Size | Own Size | Lasso Actions › Heading Size | `headings.size` |
 | Collection | left out of the default build ([#671](https://github.com/martonpaulo/ink-tools/issues/671)); in the build that has it, on | fixed: a build flag brings it back; then Lasso Actions › Modules › Collection | `modules.collection` |
 | Collection › Keep After Paste | off | Paste Collection › Keep After Paste | `collection.keepAfterPaste` |
+| Merge ([#712](https://github.com/martonpaulo/ink-tools/issues/712)) | on, as every module starts on ([#252](https://github.com/martonpaulo/ink-tools/issues/252)) | Lasso Actions › Modules › Merge | `modules.merge` |
 
 ## Image Editing
 

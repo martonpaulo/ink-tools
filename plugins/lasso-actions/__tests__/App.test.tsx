@@ -224,6 +224,7 @@ test('the Lookup module switch removes every Lookup button and its rows, and is 
     lookup: false,
     headings: true,
     collection: true,
+    merge: true,
   });
 });
 
