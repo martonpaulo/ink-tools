@@ -8,6 +8,12 @@ export const STROKE_TYPE = 0;
 export const PICTURE_TYPE = 200;
 /** `Element.TYPE_TEXT` (#187). */
 export const TEXT_TYPE = 500;
+/**
+ * The element types that stop working as themselves inside a picture (#712): `Element.TYPE_TITLE`
+ * (a Heading), `TYPE_LINK` (a stroke, text or to-do link), and a digest's `TYPE_TEXT_DIGEST_QUOTE`
+ * and `TYPE_TEXT_DIGEST_CREATE`.
+ */
+export const KIND_ONLY_TYPES = {title: [100], link: [600], digest: [501, 502]} as const;
 /** `Element.TYPE_GEO`: a line, polygon, circle or ellipse the tablet keeps as a shape (#463). */
 export const GEOMETRY_TYPE = 700;
 /** The fineliner, pen type 10: a new stroke's penType 0 is refused (code 302, #249). */

@@ -468,6 +468,17 @@
    ]
   },
   {
+   "out": "plugins/lasso-actions/assets/merge",
+   "kind": "plugin",
+   "tabler": [
+    "marquee",
+    {
+     "name": "photo",
+     "badge": true
+    }
+   ]
+  },
+  {
    "out": "design/icons/planned/headings/icon",
    "kind": "plugin",
    "planned": "#252",
@@ -615,10 +626,11 @@
    "motif": [
     "search",
     "letter-h",
-    "clipboard"
+    "clipboard",
+    "marquee"
    ],
    "except": {
-    "icon": "the plugin's own icon, the lasso, stands for every module; `search` marks Lookup's buttons, `letter-h` Headings' (#252), `clipboard` Collection's (#249)",
+    "icon": "the plugin's own icon, the lasso, stands for every module; `search` marks Lookup's buttons, `letter-h` Headings' (#252), `clipboard` Collection's (#249), `marquee` Merge's (#712)",
     "translate-es-pt": "two language codes and their arrow fill the box",
     "translate-pt-es": "as translate-es-pt",
     "translate-pt-zh": "as translate-es-pt",

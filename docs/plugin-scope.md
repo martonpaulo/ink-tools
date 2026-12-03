@@ -422,7 +422,7 @@ ship under until the merges land.
 | Target plugin | Modules (today's plugin) | Acts on |
 | :--- | :--- | :--- |
 | Smart Pen ([#305](https://github.com/martonpaulo/ink-tools/issues/305)) | Smart Shapes, Real-Time Text and Undo Conversion (built, smart-pen), Gestures ([#270](https://github.com/martonpaulo/ink-tools/issues/270)) | the pen while writing |
-| Lasso Actions ([#306](https://github.com/martonpaulo/ink-tools/issues/306)) | Lookup (built, lasso-actions), Headings (built, [#252](https://github.com/martonpaulo/ink-tools/issues/252); buttons «Heading 1» to «Heading 4»), Collection (built, [#249](https://github.com/martonpaulo/ink-tools/issues/249); buttons «Add to Collection», «Cut to Collection», «Paste Collection») | lassoed handwriting |
+| Lasso Actions ([#306](https://github.com/martonpaulo/ink-tools/issues/306)) | Lookup (built, lasso-actions), Headings (built, [#252](https://github.com/martonpaulo/ink-tools/issues/252); buttons «Heading 1» to «Heading 4»), Collection (built, [#249](https://github.com/martonpaulo/ink-tools/issues/249); buttons «Add to Collection», «Cut to Collection», «Paste Collection»), Merge (built, [#712](https://github.com/martonpaulo/ink-tools/issues/712); button «Merge Into Picture») | lassoed handwriting, shapes, text boxes and pictures |
 | Image Editing | unchanged, including «Straighten as document» in Document mode | a lassoed picture |
 | Device Link | unchanged; receives a photo as it is | the page and files |
 | Account Sync | unchanged | outside services |
