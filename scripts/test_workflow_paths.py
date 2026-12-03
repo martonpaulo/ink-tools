@@ -126,6 +126,13 @@ class WorkflowPathsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(workflow_paths.main(["--root", folder]), 2)
 
+    def test_a_gates_json_change_runs_this_check(self):
+        # #645 mapped packages/pack-store/ to three more gates in gates.json without their
+        # workflows' paths; gates.json did not select this gate, so only CI's Scan caught it.
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import gates  # noqa: E402
+        self.assertIn("quick", gates.select(gates.load(ROOT), ["gates.json"]))
+
     def test_this_repository_agrees(self):
         self.assertEqual(workflow_paths.check(ROOT)[0], [])
 
