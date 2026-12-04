@@ -129,6 +129,14 @@ class WorkflowPathsTest(unittest.TestCase):
     def test_this_repository_agrees(self):
         self.assertEqual(workflow_paths.check(ROOT)[0], [])
 
+    def test_a_change_that_can_drift_runs_this_check(self):
+        # A gates.json rule or a plugin's tsconfig.json can make a workflow's paths drift, so a
+        # change to either selects the `quick` gate that runs this check before it lands (#710).
+        import gates
+        data = gates.load(ROOT)
+        for path in ("gates.json", "plugins/account-sync/tsconfig.json"):
+            self.assertIn("quick", gates.select(data, [path]), path)
+
 
 if __name__ == "__main__":
     unittest.main()
