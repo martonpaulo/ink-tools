@@ -1,5 +1,5 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {CANCEL_TEXT, DONE_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, DONE_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, UNDO_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 
 /** The file-access text: its title is the Needs state's `what`, its step the `reason` (#538). */
 const PERMISSION_TITLE = 'Image Editing needs file access.';
@@ -66,7 +66,7 @@ export const copy = {
   'edit.enhance': 'Enhance',
   'edit.lighter': 'Lighter',
   'edit.darker': 'Darker',
-  'edit.undo': 'Undo',
+  'edit.undo': UNDO_TEXT,
   'edit.restore': 'Restore Original',
   'edit.rotate': 'Rotate 90°',
   'edit.mirror': 'Mirror',

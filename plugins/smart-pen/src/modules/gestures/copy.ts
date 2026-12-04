@@ -1,3 +1,5 @@
+import {REDO_TEXT, UNDO_TEXT} from '@ink-tools/ui-kit/controlsCopy';
+
 /** Every user-facing string of Smart Pen's Gestures module (#270). English only; never inline in components (#93). */
 export const copy = {
   'settings.gestures': 'Gestures',
@@ -19,7 +21,7 @@ export const copy = {
   'action.eraser1': 'Eraser 1',
   'action.eraser2': 'Eraser 2',
   'action.lasso': 'Lasso',
-  'action.undo': 'Undo',
-  'action.redo': 'Redo',
+  'action.undo': UNDO_TEXT,
+  'action.redo': REDO_TEXT,
   'action.none': 'Nothing',
 } as const;
