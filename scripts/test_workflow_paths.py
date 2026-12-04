@@ -129,6 +129,13 @@ class WorkflowPathsTest(unittest.TestCase):
     def test_this_repository_agrees(self):
         self.assertEqual(workflow_paths.check(ROOT)[0], [])
 
+    def test_a_gates_json_change_runs_this_check(self):
+        # A new gates.json row once landed without its workflow paths, as gates.json did not select
+        # the gate that compares the two; CI's Scan found it after the push.
+        import gates  # noqa: PLC0415
+
+        self.assertIn("quick", gates.select(gates.load(ROOT), ["gates.json"]))
+
 
 if __name__ == "__main__":
     unittest.main()
