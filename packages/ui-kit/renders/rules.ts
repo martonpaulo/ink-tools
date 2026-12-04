@@ -77,7 +77,7 @@ export type Measured = {
    * Each visible paged list's page: the room it has for its parts, what they use, the height from
    * its first part's top to the end of its first row, and whether a pager follows (#594).
    */
-  pagedPages?: {name: string; room: number; used: number; start: number; paged: boolean}[];
+  pagedPages?: {name: string; room: number; used: number; start: number; paged: boolean; settings?: boolean}[];
   /** Each radio's ring, with the box of its list of radio rows (#546). */
   rings?: {name: string; box: Box; list: Box}[];
 };
@@ -121,6 +121,17 @@ export function emptyPageBreaks(pages: NonNullable<Measured['pagedPages']>[numbe
     }
   });
   return found;
+}
+
+/**
+ * The break of a Settings page that pages (#715): every page of ui-kit's SplitSettings, the
+ * sections list included, fits one screen; a group that does not fit is split into more sidebar
+ * sections, named by what they hold, never into pages.
+ */
+export function settingsPagerBreaks(pages: NonNullable<Measured['pagedPages']>): string[] {
+  return pages
+    .filter(page => page.settings && page.paged)
+    .map(page => `the Settings page ${page.name} pages: split its rows into more sidebar sections, named by what they hold (#715)`);
 }
 
 /**

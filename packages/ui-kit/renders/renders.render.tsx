@@ -19,7 +19,7 @@ import {textStyles} from '../src/metrics';
 import {NEXT_PAGE_LABEL} from '../src/controlsCopy';
 import {PAGED_LIST_ID} from '../src/PagedList';
 import {animationBreaks, toHtml, WINDOW, WINDOW_NAME} from './html';
-import {breaksOf, emptyPageBreaks, pageCapBreaks, layoutBreaks, Measured, missingBarBreaks, Native, nativeBreaks, rawBreaks, scrollBreaks} from './rules';
+import {breaksOf, emptyPageBreaks, pageCapBreaks, settingsPagerBreaks, layoutBreaks, Measured, missingBarBreaks, Native, nativeBreaks, rawBreaks, scrollBreaks} from './rules';
 import {SCREENS as PLUGIN_SCREENS, settle} from './screens';
 import {KIT_SCREENS} from './kitScreens';
 import type {ReactTestRenderer} from 'react-test-renderer';
@@ -87,11 +87,18 @@ const LAYOUT_ROUNDS = 8;
 /**
  * The known breaks of the layout rules (#548, #576, #578) on screens another lane adopts the
  * shared pieces on, by the issue each rule names: each stays until its screen is fixed, and the
- * list only shrinks.
+ * list only shrinks. A key `<screen>@<window>` holds a break of that window alone (#715), as a
+ * Settings page may fit the Manta and page turned; a bare `<screen>` holds it in every window.
  */
-const KNOWN: Record<string, string[]> = JSON.parse(
-  fs.readFileSync(path.join(__dirname, 'known-breaks.json'), 'utf8'),
-).screens;
+const KNOWN: Record<string, string[]> = {};
+for (const [key, tags] of Object.entries<string[]>(
+  JSON.parse(fs.readFileSync(path.join(__dirname, 'known-breaks.json'), 'utf8')).screens,
+)) {
+  const [name, only] = key.split('@');
+  if (!only || only === WINDOW_NAME) {
+    KNOWN[name] = [...(KNOWN[name] ?? []), ...tags];
+  }
+}
 const SCROLL_TO_END =
   "document.querySelectorAll('[data-scroll]').forEach(el => { el.scrollTop = el.scrollHeight; })";
 
@@ -204,6 +211,7 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
     }
     // Every later page of a paged list, checked as the first (#548): its next arrow pressed.
     // Each page's room and use are kept, to find a page left mostly empty (#594).
+    report[screen.name].push(...settingsPagerBreaks(measured.pagedPages ?? []));
     const usage = [...(measured.pagedPages ?? []).slice(0, 1)];
     // Every page until the next arrow no longer acts; past the cap the screen breaks (#645).
     for (let shown = 2; ; shown++) {

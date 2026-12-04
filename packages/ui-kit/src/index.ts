@@ -22,7 +22,7 @@ export {NavList} from './NavList';
 export {Tabs} from './Tabs';
 export type {TabItem, TabsProps} from './Tabs';
 export type {NavItem, NavListProps} from './NavList';
-export {forgetOpenSections, MIN_SPLIT_WIDTH, SECTION_PANE_ID, SECTIONS_PANE_ID, SplitSettings} from './SplitSettings';
+export {forgetOpenSections, MIN_SPLIT_WIDTH, SECTION_PANE_ID, SECTIONS_PANE_ID, SETTINGS_ID, SplitSettings} from './SplitSettings';
 export type {SettingsSection, SplitSettingsProps} from './SplitSettings';
 export {ListRow} from './ListRow';
 // The space a plugin keeps, and the one action that frees what can be rebuilt (#645).

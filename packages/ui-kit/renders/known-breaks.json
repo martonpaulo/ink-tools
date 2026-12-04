@@ -1,4 +1,56 @@
 {
- "about": "Layout-rule breaks of screens whose plugin another lane adopts the shared pieces on (#548, #576, #578): per screen, the issue each breaking rule names, as the renders print it at the line's end. A screen's break of a listed issue is reported apart; the renders fail a break of an issue not listed, and a listed issue the screen no longer breaks, so the list only shrinks.",
- "screens": {}
+ "about": "Layout-rule breaks of screens whose plugin another lane adopts the shared pieces on (#548, #576, #578): per screen, the issue each breaking rule names, as the renders print it at the line's end. A screen's break of a listed issue is reported apart; the renders fail a break of an issue not listed, and a listed issue the screen no longer breaks, so the list only shrinks. A key `<screen>@<window>` (manta, turned, nomad) holds a break of that window alone (#715).",
+ "screens": {
+  "ui-kit-split-settings-open": [
+   "#715"
+  ],
+  "smart-pen-gestures": [
+   "#715"
+  ],
+  "smart-pen-gestures-unmet": [
+   "#715"
+  ],
+  "lasso-actions-lookup": [
+   "#715"
+  ],
+  "account-sync-titles": [
+   "#715"
+  ],
+  "account-sync-titles-all": [
+   "#715"
+  ],
+  "account-sync-titles-refused": [
+   "#715"
+  ],
+  "lasso-actions-storage@turned": [
+   "#715"
+  ],
+  "smart-pen-shapes@turned": [
+   "#715"
+  ],
+  "account-sync-owner-calendar@turned": [
+   "#715"
+  ],
+  "account-sync-connect@turned": [
+   "#715"
+  ],
+  "account-sync-ics-feeds@turned": [
+   "#715"
+  ],
+  "lasso-actions-storage@nomad": [
+   "#715"
+  ],
+  "smart-pen-shapes@nomad": [
+   "#715"
+  ],
+  "account-sync-owner-calendar@nomad": [
+   "#715"
+  ],
+  "account-sync-connect@nomad": [
+   "#715"
+  ],
+  "account-sync-ics-feeds@nomad": [
+   "#715"
+  ]
+ }
 }

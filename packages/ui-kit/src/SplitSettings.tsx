@@ -59,6 +59,11 @@ export const SECTIONS_PANE_ID = 'sections-pane';
  * leading edge, not the screen's.
  */
 export const SECTION_PANE_ID = 'section-pane';
+/**
+ * The `nativeID` of the whole Settings view in every layout: the renders fail a Settings page that
+ * pages there, as every page must fit one screen (#715).
+ */
+export const SETTINGS_ID = 'split-settings';
 
 /**
  * The last section open in each plugin's Settings, by its title, so the next open shows it again.
@@ -91,7 +96,7 @@ export function SplitSettings({title, sections, onClose, action, footer}: SplitS
 
   if (split) {
     return (
-      <View style={shared.screen}>
+      <View nativeID={SETTINGS_ID} style={shared.screen}>
         <TitleBar paneTitle={title} title={shown?.label ?? ''} onClose={onClose} action={action} />
         <View style={styles.panes}>
           <View nativeID={SECTIONS_PANE_ID} style={styles.left}>
@@ -112,7 +117,7 @@ export function SplitSettings({title, sections, onClose, action, footer}: SplitS
   }
   if (onPage) {
     return (
-      <View style={shared.screen}>
+      <View nativeID={SETTINGS_ID} style={shared.screen}>
         <TitleBar title={shown.label} onClose={onClose} onBack={() => setOpenKey(undefined)} action={action} />
         {shown.fixed}
         <PagedColumn key={shownKey}>{shown.content}</PagedColumn>
@@ -121,7 +126,7 @@ export function SplitSettings({title, sections, onClose, action, footer}: SplitS
     );
   }
   return (
-    <View style={shared.screen}>
+    <View nativeID={SETTINGS_ID} style={shared.screen}>
       <TitleBar title={title} onClose={onClose} action={action} />
       <PagedColumn>
         <RowGroup>

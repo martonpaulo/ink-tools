@@ -142,6 +142,8 @@ export function measurePage() {
         // The first part down to the end of its first row: what must fit for the part to start here.
         start: first ? (firstRow ? boxOf(firstRow.getBoundingClientRect()).bottom : first.bottom) - first.top : 0,
         paged: Boolean(pager),
+        // A Settings page, which must fit one screen (#715).
+        settings: Boolean(el.closest('[data-kind="split-settings"]')),
       };
     });
 

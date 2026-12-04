@@ -1,7 +1,7 @@
 name: Validate Renders
 
 # Runs only when a plugin's screens, the shared packages/ui-kit/ or this file changes (gates.json, #301): the
-# `renders` gate, every plugin screen drawn as the Manta shows it and then turned, checked against
+# `renders` gate, every plugin screen drawn as the Manta shows it, turned and on the Nomad, checked against
 # packages/ui-kit/renders/rules.ts. On a hosted runner, so a landing on the Mac leaves the gate here (#604);
 # the pictures are kept as the run's artifact.
 on:
@@ -62,11 +62,13 @@ jobs:
           npm install --global "playwright@$PLAYWRIGHT_VERSION"
           playwright install --with-deps chromium
 
-      - name: Run the gate (the Manta, then turned)
+      # The Nomad too, the narrow window where a Settings section opens as its own page (#715).
+      - name: Run the gate (the Manta, turned, then the Nomad)
         run: |
-          mkdir -p "$RUNNER_TEMP/renders/manta" "$RUNNER_TEMP/renders/turned"
+          mkdir -p "$RUNNER_TEMP/renders/manta" "$RUNNER_TEMP/renders/turned" "$RUNNER_TEMP/renders/nomad"
           RENDER_EVIDENCE="$RUNNER_TEMP/renders/manta" npm run renders
           RENDER_EVIDENCE="$RUNNER_TEMP/renders/turned" RENDER_WINDOW=turned npm run renders
+          RENDER_EVIDENCE="$RUNNER_TEMP/renders/nomad" RENDER_WINDOW=nomad npm run renders
 
       - name: Upload the renders
         if: always()

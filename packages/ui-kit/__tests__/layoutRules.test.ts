@@ -5,7 +5,7 @@
  * (#546), and no text falls under the contrast floor (#575). Fixtures in layout units, so each rule
  * is shown to fail on the break it names and to pass the shape that keeps it.
  */
-import {emptyPageBreaks, layoutBreaks, MAX_PAGES, Measured, pageCapBreaks} from '../renders/rules';
+import {emptyPageBreaks, layoutBreaks, MAX_PAGES, Measured, pageCapBreaks, settingsPagerBreaks} from '../renders/rules';
 
 const LIMITS = {textContrast: 7};
 const box = (left: number, top: number, right: number, bottom: number) => ({left, top, right, bottom});
@@ -146,6 +146,19 @@ describe('emptyPageBreaks (#594)', () => {
     expect(emptyPageBreaks([at(120, 0), at(790, 700)])).toEqual([]);
     expect(emptyPageBreaks([at(790, 0), at(100, 100)])).toEqual([]);
     expect(emptyPageBreaks([at(100, 0)])).toEqual([]);
+  });
+});
+
+describe('settingsPagerBreaks (#715)', () => {
+  const list = (paged: boolean, settings?: boolean) => ({name: 'Sync', room: 800, used: 700, start: 0, paged, settings});
+
+  it('fails a Settings page that pages', () => {
+    expect(settingsPagerBreaks([list(true, true)])).toEqual([expect.stringMatching(/^the Settings page Sync pages: .*\(#715\)$/)]);
+  });
+
+  it('passes a Settings page that fits, and a paged list outside Settings', () => {
+    expect(settingsPagerBreaks([list(false, true)])).toEqual([]);
+    expect(settingsPagerBreaks([list(true, false), list(true)])).toEqual([]);
   });
 });
 

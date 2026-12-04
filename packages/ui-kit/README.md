@@ -85,6 +85,12 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
   `rowHeight` or off that inset, and a text whose size is no native text role's.
 - Several pages of Settings are a `NavList` in a left pane, or a page opened from a row with a
   `Chevron` and left with the title bar's ‹, as the system Settings does.
+- A Settings page never pages: each page of `SplitSettings`, its list of sections included, fits one
+  screen on the Manta, the Manta turned and the Nomad. A group that does not fit is split into more
+  sections in the left pane, named by what they hold, never into pages. The renders fail a
+  `SplitSettings` page that shows a `Pager`, in each of the three windows; a page that still pages
+  waits in `renders/known-breaks.json` under its window (owner, 2026-12-03,
+  [#715](https://github.com/martonpaulo/ink-tools/issues/715)).
 
 ## Type
 
