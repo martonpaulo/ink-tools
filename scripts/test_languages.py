@@ -37,6 +37,21 @@ class Cases(unittest.TestCase):
             with self.subTest(**case):
                 self.assertEqual(languages.pair(case["from"], case["to"]), case["id"])
 
+    def test_resolve(self):
+        for case in CASES["resolve"]:
+            with self.subTest(why=case["why"]):
+                inputs = dict(feature=case["feature"], note=case["note"], my_languages=case["myLanguages"],
+                              system=case["system"], off=case.get("off", []))
+                if case["result"] is None:
+                    with self.assertRaises(ValueError):
+                        languages.resolve_languages(**inputs)
+                else:
+                    self.assertEqual(languages.resolve_languages(**inputs), case["result"])
+
+    def test_a_refused_value_names_its_source(self):
+        with self.assertRaisesRegex(ValueError, "^note xx_YY: not in the language registry$"):
+            languages.resolve_languages(note="xx_YY")
+
     def test_a_language_outside_the_registry_is_named(self):
         with self.assertRaises(KeyError):
             languages.fold("x", "zz")

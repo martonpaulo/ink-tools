@@ -1,5 +1,5 @@
 {
-  "about": "The one case table every language-registry reader runs (#500): TypeScript, Python, Java and Swift give these answers from languages.json. `myLanguages` and `myLanguagesWritten` are the My languages file's text, read and written (#502): `languages` null means the text is refused.",
+  "about": "The one case table every language-registry reader runs (#500): TypeScript, Python, Java and Swift give these answers from languages.json. `myLanguages` and `myLanguagesWritten` are the My languages file's text, read and written (#502): `languages` null means the text is refused. `resolve` is resolveLanguages() (#726): the feature's own choice, the note's language, My languages, then the system language; `off` lists the sources the firmware probe turned off; `result` null means a value is refused.",
   "fold": [
     {"language": "pt", "text": "coração", "grid": "CORACAO"},
     {"language": "pt", "text": "maçã", "grid": "MACA"},
@@ -49,5 +49,15 @@
   "myLanguagesWritten": [
     {"languages": ["pt", "en-US"], "text": "{\n  \"languages\": [\n    \"pt-BR\",\n    \"en-US\"\n  ]\n}\n"},
     {"languages": [], "text": "{\n  \"languages\": []\n}\n"}
+  ],
+  "resolve": [
+    {"why": "the feature's own choice wins", "feature": "de", "note": "fr", "myLanguages": ["pt-BR", "en-US"], "system": "es_ES", "result": {"language": "de-DE", "source": "feature", "languages": ["de-DE", "pt-BR", "en-US"], "off": []}},
+    {"why": "no choice: the note's language", "feature": null, "note": "en", "myLanguages": ["pt-BR", "en-US"], "system": "es_ES", "result": {"language": "en-US", "source": "note", "languages": ["en-US", "pt-BR"], "off": []}},
+    {"why": "no note language: the first of My languages", "feature": "", "note": null, "myLanguages": ["pt-BR", "en-US"], "system": "es_ES", "result": {"language": "pt-BR", "source": "myLanguages", "languages": ["pt-BR", "en-US"], "off": []}},
+    {"why": "an empty My languages: the system language, in the tablet's form", "feature": null, "note": null, "myLanguages": [], "system": "es_ES", "result": {"language": "es-ES", "source": "system", "languages": ["es-ES"], "off": []}},
+    {"why": "a note language the firmware probe turned off is skipped and reported", "feature": null, "note": "fr", "myLanguages": ["pt-BR"], "system": "es_ES", "off": ["note"], "result": {"language": "pt-BR", "source": "myLanguages", "languages": ["pt-BR"], "off": ["note"]}},
+    {"why": "a source turned off is reported even when it gave no value", "feature": null, "note": null, "myLanguages": null, "system": null, "off": ["system"], "result": {"language": null, "source": null, "languages": [], "off": ["system"]}},
+    {"why": "no source at all: no language, never a made-up one", "feature": null, "note": null, "myLanguages": null, "system": null, "result": {"language": null, "source": null, "languages": [], "off": []}},
+    {"why": "a value outside the registry is refused", "feature": "xx", "note": null, "myLanguages": null, "system": null, "result": null}
   ]
 }

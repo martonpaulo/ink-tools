@@ -20,10 +20,13 @@ def load(path: pathlib.Path = REGISTRY) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+NOT_IN_REGISTRY = "not in the language registry"
+
+
 def _entry(language: str, registry: dict) -> dict:
     code = language.split("-")[0]
     if code not in registry["languages"]:
-        raise KeyError(f"{language}: not in the language registry")
+        raise KeyError(f"{language}: {NOT_IN_REGISTRY}")
     return registry["languages"][code]
 
 
@@ -126,7 +129,7 @@ def normalize_my_languages(languages: list, registry: dict | None = None) -> lis
         try:
             code = tag(language, registry)
         except KeyError:
-            raise ValueError(f"{language}: not in the language registry") from None
+            raise ValueError(f"{language}: {NOT_IN_REGISTRY}") from None
         if code not in out:
             out.append(code)
     return out
@@ -174,3 +177,39 @@ def ensure_my_languages(read_text, write_text, initial: list) -> list[str]:
     """The list; when the file does not exist, it is created with `initial`, the tool's own default."""
     found = read_my_languages(read_text)
     return write_my_languages(write_text, initial) if found is None else found
+
+
+# resolveLanguages() (#726), the twin of ink-core's src/resolveLanguages.ts: the feature's own
+# choice, else the note's language, else the first of My languages, else the system language; the
+# answer names its source and the sources the firmware probe turned off. Both run the `resolve` rows.
+LANGUAGE_SOURCES = ("feature", "note", "myLanguages", "system")
+
+
+def _known(source: str, value: str, registry: dict) -> str:
+    code = value.replace("_", "-", 1)
+    if code.split("-")[0] not in registry["languages"]:
+        raise ValueError(f"{source} {value}: {NOT_IN_REGISTRY}")
+    return tag(code, registry)
+
+
+def resolve_languages(feature: str | None = None, note: str | None = None,
+                      my_languages: list | None = None, system: str | None = None,
+                      off: tuple | list = (), registry: dict | None = None) -> dict:
+    """{language, source, languages, off}; ValueError names a value outside the registry."""
+    registry = registry or load()
+    turned_off = [source for source in LANGUAGE_SOURCES if source in off]
+    candidates = {
+        "feature": [feature] if feature else [],
+        "note": [note] if note else [],
+        "myLanguages": list(my_languages or []),
+        "system": [system] if system else [],
+    }
+    tags = {source: [_known(source, value, registry) for value in candidates[source]]
+            for source in LANGUAGE_SOURCES if source not in turned_off}
+    source = next((name for name in LANGUAGE_SOURCES if tags.get(name)), None)
+    language = tags[source][0] if source else None
+    languages = [language] if language else []
+    for code in tags.get("myLanguages", []):
+        if code not in languages:
+            languages.append(code)
+    return {"language": language, "source": source, "languages": languages, "off": turned_off}
