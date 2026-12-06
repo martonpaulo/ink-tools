@@ -39,12 +39,12 @@ export const copy = {
   handoverAgain: 'Start Again',
   /** The page the phone opens: one field, Send, and what happens to the token. */
   handoverPage: (service: string) =>
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Send to Ink Tools</title>` +
-    `<style>body{font:18px system-ui,sans-serif;margin:24px;max-width:32em}input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:8px 0}</style>` +
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Send to Ink Tools</title>' +
+    '<style>body{font:18px system-ui,sans-serif;margin:24px;max-width:32em}input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:8px 0}</style>' +
     `<h1>Send your ${service} token</h1><p>Paste the token and press Send. It goes only to your tablet, once.</p>` +
     `<form method="post"><label for="token">${service} token</label><input id="token" name="token" type="password" required autocomplete="off"><button type="submit">Send</button></form>`,
   handoverDone: (service: string) =>
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sent to Ink Tools</title>` +
+    '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sent to Ink Tools</title>' +
     `<style>body{font:18px system-ui,sans-serif;margin:24px;max-width:32em}</style><h1>Sent</h1><p>Your ${service} token is on the tablet. You can close this page.</p>`,
   /** The places of the Storage group (#645). */
   storageSettings: 'Settings',
