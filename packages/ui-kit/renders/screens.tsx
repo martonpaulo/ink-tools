@@ -788,9 +788,9 @@ const LASSO_PACK_DEPS: PackDeps = {
   ask: async () => ({ok: true, value: false}),
 };
 /** My Languages over a synthetic file of three languages, the shared folder ready, or a permission missing (#726). */
-const myLanguagesDeps = (missing = false): MyLanguagesDeps => ({
+const myLanguagesDeps = (missing = false, languages: readonly string[] = LANGUAGES): MyLanguagesDeps => ({
   ...myLanguagesStore({
-    readText: async () => ({ok: true, value: JSON.stringify({languages: [...LANGUAGES]})}),
+    readText: async () => ({ok: true, value: JSON.stringify({languages: [...languages]})}),
     writeText: async () => ({ok: true, value: null}),
   }),
   check: myLanguagesCheck(async () => ({ok: true, value: missing ? {status: 'needs', missing: ['plugin.permission.FILE:WRITE']} : {status: 'ready'}}), async () => {}),
@@ -930,6 +930,9 @@ export const SCREENS: ScreenRender[] = [
   // One render per section of the two panes (#705).
   {name: 'lasso-actions-lookup', render: () => lassoActions(lassoActionsCopy['module.lookup'])},
   {name: 'lasso-actions-translate', render: () => lassoActions(lassoActionsCopy['settings.translate'])},
+  // My Languages lists two languages of one pair, then one language: only that pair's directions, then none, each with its note (#726).
+  {name: 'lasso-actions-translate-listed', render: () => lassoActions(lassoActionsCopy['settings.translate'], myLanguagesDeps(false, ['pt-BR', 'es-ES']))},
+  {name: 'lasso-actions-translate-none', render: () => lassoActions(lassoActionsCopy['settings.translate'], myLanguagesDeps(false, ['pt-BR']))},
   {name: 'lasso-actions-images', render: () => lassoActions(lassoActionsCopy['settings.sources'])},
   {name: 'lasso-actions-headings', render: () => lassoActions(lassoActionsCopy['module.headings'])},
   {name: 'lasso-actions-storage', render: () => lassoActions(lassoActionsCopy['settings.storage'])},

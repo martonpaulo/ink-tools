@@ -28,7 +28,7 @@ import {
 } from '@ink-tools/sn-adapter/official';
 import {myLanguagesStore} from '@ink-tools/ink-core/languages';
 import {copy} from './src/copy';
-import {askStates, BUTTONS, isOn, LassoButton, withSwitch} from './src/buttons';
+import {askStates, BUTTONS, isListed, isOn, LassoButton, Listed, withSwitch} from './src/buttons';
 import {Choice, currentChoice, onChoice} from './src/choose';
 import {ChooseScreen} from './src/ui/ChooseScreen';
 import {CollectionScreen} from './src/ui/CollectionScreen';
@@ -136,7 +136,28 @@ function SettingsScreen({
   myLanguages,
 }: {close: () => void} & StorageProps) {
   const [packDeps] = useState<PackDeps>(() => packs ?? devicePacks(ask));
-  const [languageDeps] = useState<MyLanguagesDeps>(() => myLanguages ?? deviceMyLanguages());
+  // The list the My Languages section read or wrote last, which the directions follow (#726).
+  const [listed, setListed] = useState<Listed>(null);
+  const [languageDeps] = useState<MyLanguagesDeps>(() => {
+    const base = myLanguages ?? deviceMyLanguages();
+    return {
+      ...base,
+      read: async () => {
+        const read = await base.read();
+        if (read.ok) {
+          setListed(read.value);
+        }
+        return read;
+      },
+      write: async next => {
+        const written = await base.write(next);
+        if (written.ok) {
+          setListed(written.value);
+        }
+        return written;
+      },
+    };
+  });
   const languages = useMyLanguagesSection(languageDeps);
   const [settings, setSettings] = useState<LassoSettings | null>(null);
   const [old, setOld] = useState<OldFolder[]>([]);
@@ -155,15 +176,23 @@ function SettingsScreen({
   }, []);
   const all = settings ?? defaultLassoSettings();
   const shown = all.lookup;
+  // A change to My Languages adds or removes the directions' buttons at once (#726).
+  useEffect(() => {
+    if (settings !== null) {
+      modulesChanged(settings, undefined, listed);
+    }
+    // Only the list: a switch change runs its own `modulesChanged` below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listed]);
   const changeAll = (next: LassoSettings) => {
     setSettings(next);
     saveSettings(next);
-    modulesChanged(next);
+    modulesChanged(next, undefined, listed);
   };
   const change = (lookup: LookupSettings) => changeAll({...all, lookup});
   // No caption: each group is a section of its own, whose bar names it (#715).
-  const group = (buttons: readonly LassoButton[]) => (
-    <RowGroup>
+  const group = (buttons: readonly LassoButton[], note?: string) => (
+    <RowGroup note={note}>
       {buttons.map(button => (
         <SwitchRow
           key={button.id}
@@ -222,7 +251,19 @@ function SettingsScreen({
           {
             key: 'translate',
             label: copy['settings.translate'],
-            content: group(BUTTONS.filter(button => 'direction' in button.switch)),
+            // Only the directions between two languages of My Languages, and a note saying so (#726).
+            content: (() => {
+              const directions = BUTTONS.filter(button => 'direction' in button.switch);
+              const offered = directions.filter(button => isListed(button, listed));
+              return group(
+                offered,
+                offered.length === directions.length
+                  ? undefined
+                  : offered.length === 0
+                    ? copy['settings.noDirections']
+                    : copy['settings.listedDirections'],
+              );
+            })(),
           },
           {
             key: 'sources',

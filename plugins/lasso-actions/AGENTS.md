@@ -90,7 +90,7 @@ the same 640 px box below the word as the definition (`src/textBox.ts`); its dev
 Each button follows its Settings switch (`src/buttons.ts`); the switches live in `settings.json`
 in the private plugin folder, moved once from `MyStyle/Lookup/`
 ([#22](https://github.com/martonpaulo/ink-tools/issues/22), plugin-files' settings store) (`src/settings.ts`) with the `directions` map, the picture modes on
-by default, the definition off, the summary on, ES→PT, ZH→PT and PT→ZH on, PT→ES off. `src/profile.ts`
+by default, the definition off, the summary on, ES→PT, ZH→PT and PT→ZH on, PT→ES off. With a My Languages file, Settings shows, and the plugin registers, only the directions whose two languages it lists, with a note saying so; no file, or a read that fails, leaves every direction to its switch, and a hidden direction keeps its switch (`isListed` in `src/buttons.ts`, [#726](https://github.com/martonpaulo/ink-tools/issues/726)). `src/profile.ts`
 is Lookup's entry into picture-search's file store and insert tier ([#142](https://github.com/martonpaulo/supernote-tools/issues/142)): folder
 `MyStyle/Lookup`, native modules `LookupFiles` and `LookupImage`, registered by
 `native/com/lookup/files/LookupFilesPackage.java`, which `scripts/native-build.cjs` compiles with the

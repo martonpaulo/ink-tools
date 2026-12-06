@@ -123,6 +123,11 @@ export const copy = {
     `Translate ${directionLabel(direction)}`,
   /** Lookup's sections carry its name, so each reads as part of Lookup (#715). */
   'settings.translate': 'Lookup: Translation',
+  /** The directions follow My Languages (#726): why some, or all, are not shown. */
+  'settings.listedDirections':
+    'Only directions between two languages in My Languages show here.',
+  'settings.noDirections':
+    'No direction shows: add both languages of a pair, such as Español and Português, to My Languages.',
   /** The picture options left in Settings (owner's presets, #105): the sources and Data Saver (#275, #715). */
   'settings.sources': 'Lookup: Images',
   /** Headings' size choice (owner D90). */

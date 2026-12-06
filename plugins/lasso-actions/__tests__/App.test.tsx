@@ -5,13 +5,15 @@
 import {headingLevel} from '../src/headings/buttons';
 import {ADD_ID} from '../src/collection/buttons';
 import React from 'react';
-import {Dimensions, NativeModules} from 'react-native';
+import {Dimensions, NativeModules, Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {PluginManager} from 'sn-plugin-lib';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import App from '../App';
-import {resetButtonsForTests} from '../src/buttons';
+import {BUTTONS, resetButtonsForTests} from '../src/buttons';
+import {copy} from '../src/copy';
+import type {MyLanguagesDeps} from '@ink-tools/ui-kit';
 import {DEFINE_BUTTON_ID} from '../src/definition';
 import {MODES} from '../src/modes';
 import {resetSettingsForTests} from '../src/profile';
@@ -32,10 +34,10 @@ beforeEach(() => {
   resetButtonsForTests();
 });
 
-async function open(close?: () => void): Promise<ReactTestRenderer> {
+async function open(close?: () => void, myLanguages?: MyLanguagesDeps): Promise<ReactTestRenderer> {
   let tree!: ReactTestRenderer;
   await act(async () => {
-    tree = renderer.create(<App close={close} />);
+    tree = renderer.create(<App close={close} myLanguages={myLanguages} />);
   });
   return tree;
 }
@@ -310,4 +312,35 @@ test('the view arms its own Back key module once, so Back never reaches the note
   await act(async () => {});
   expect(module.listen).toHaveBeenCalledTimes(1);
   module.restore();
+});
+
+/** A My Languages file holding `stored`, with nothing missing (#726). */
+const listed = (stored: string[] | null): MyLanguagesDeps => ({
+  read: async () => ({ok: true, value: stored}),
+  write: async next => ({ok: true, value: [...next]}),
+  offered: [],
+  nameOf: language => language,
+  check: async () => ({ok: true, value: null}),
+});
+
+/** The texts of the Translation section with My Languages holding `stored`. */
+async function translation(stored: string[] | null): Promise<string[]> {
+  const tree = await open(undefined, listed(stored));
+  await section(tree, copy['settings.translate']);
+  return tree.root.findAllByType(Text).map(node => [node.props.children].flat().join(''));
+}
+
+const DIRECTION_NAMES = BUTTONS.filter(button => 'direction' in button.switch).map(button => button.name);
+const directionsIn = (texts: string[]) => DIRECTION_NAMES.filter(name => texts.includes(name));
+
+test('the Translation section shows only the directions between two languages of My Languages, and says why (#726)', async () => {
+  const both = await translation(['pt-BR', 'es-ES']);
+  expect(directionsIn(both)).toEqual(['Translate Español → Português', 'Translate Português → Español']);
+  expect(both).toContain(copy['settings.listedDirections']);
+  const one = await translation(['pt-BR']);
+  expect(directionsIn(one)).toEqual([]);
+  expect(one).toContain(copy['settings.noDirections']);
+  const none = await translation(null);
+  expect(directionsIn(none)).toEqual(DIRECTION_NAMES);
+  expect(none).not.toContain(copy['settings.listedDirections']);
 });

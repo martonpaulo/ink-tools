@@ -25,7 +25,9 @@ import {addToCollection, DEVICE_HOST} from './src/collection/run';
 import {closeCollection, openCollection} from './src/collection/view';
 import {MERGE_ID} from './src/merge/buttons';
 import {DEVICE_HOST as MERGE_HOST, runMerge} from './src/merge/run';
-import {getSettings, readText, saveSettings} from './src/profile';
+import {getSettings, readText, saveSettings, writeText} from './src/profile';
+import {myLanguagesStore} from '@ink-tools/ink-core/languages';
+import {listedOrAll} from './src/buttons';
 import {nativeTimers, startActionChannel} from '@ink-tools/sn-adapter/actions';
 import {ACTION_PATH, settingsAction, TICKS_MODULE} from './src/actions';
 import {translateLasso} from './src/translation';
@@ -44,12 +46,18 @@ registerSettingsEntry(() => {
 
 // The saved switches register their lasso buttons (#142): a switch survives a restart. A module
 // that is off registers none (#306). A file in Word Lookup's shape is written once in the new one.
+// A direction registers only while My Languages lists both its languages (#726).
 getSettings()
   .then(async settings => {
     if (settings.oldShape) {
       await saveSettings({...settings, oldShape: false});
     }
-    await syncModules(settings);
+    const listed = await myLanguagesStore({readText, writeText}).read();
+    await syncModules(
+      settings,
+      undefined,
+      listedOrAll(listed, line => console.log(`Lookup: ${line}`)),
+    );
   })
   .catch(error => {
     console.error(`Lookup: buttons: ${error.message}`);

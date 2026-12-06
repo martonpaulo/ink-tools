@@ -12,6 +12,7 @@ import {
   syncStates,
   type ButtonDeps,
   type ButtonState,
+  type Listed,
   type PluginButton,
 } from './buttons';
 import {copy} from './copy';
@@ -99,10 +100,11 @@ export function activeLookup(
 export function moduleStates(
   settings: LassoSettings,
   collectionBuilt: boolean = COLLECTION_BUILT,
+  languages: Listed = null,
 ): ButtonState[] {
   return MODULES.flatMap(row =>
     row.id === 'lookup'
-      ? lookupStates(activeLookup(settings.modules, settings.lookup))
+      ? lookupStates(activeLookup(settings.modules, settings.lookup), languages)
       : row.buttons.map(button => ({
           button,
           on: settings.modules[row.id] && isBuilt(row.id, collectionBuilt),
@@ -110,18 +112,20 @@ export function moduleStates(
   );
 }
 
-/** At start-up: every module's buttons follow the saved switches. */
+/** At start-up: every module's buttons follow the saved switches and My Languages (#726). */
 export function syncModules(
   settings: LassoSettings,
   deps?: ButtonDeps,
+  languages: Listed = null,
 ): Promise<void> {
-  return syncStates(moduleStates(settings), deps);
+  return syncStates(moduleStates(settings, undefined, languages), deps);
 }
 
 /** The Settings path: the buttons follow the switches, then each missing permission is asked. */
 export function modulesChanged(
   settings: LassoSettings,
   deps?: ButtonDeps,
+  languages: Listed = null,
 ): Promise<void> {
-  return statesChanged(moduleStates(settings), deps);
+  return statesChanged(moduleStates(settings, undefined, languages), deps);
 }
