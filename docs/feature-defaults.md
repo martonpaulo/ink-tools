@@ -188,9 +188,6 @@ The app's own screen, titled «Handwriting Language»; settings live in its pref
 | :--- | :--- | :--- | :--- |
 | Switch Language | cycles Português (Brasil), English (US) and Español, each only when installed | Handwriting Language › Languages in the Cycle; one stays at least | `cycle` |
 | Switch Language › Cycle order | the default order, then the rest alphabetically | fixed: no setting yet; the owner decides whether one is needed | - |
-| Switch Language › Writing screens | keyboard, notes, Digest, To-Do and Email | fixed: from the registry of device facts | - |
-| Floating button | left out of the default build ([#617](https://github.com/martonpaulo/ink-tools/issues/617)); in the build that has it, Where You Write | fixed: a build flag brings it back; then Handwriting Language › Floating Button | `button` |
-| Floating button › Position | low on the trailing edge, clear of the note toolbar ([#587](https://github.com/martonpaulo/ink-tools/issues/587)) | drag the button; Handwriting Language › Reset Button Position | `place_x`, `place_y` |
 
 ## Note Editor
 

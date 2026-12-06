@@ -24,8 +24,8 @@ export const TOOL_ACTIONS = [
 export type ToolAction = (typeof TOOL_ACTIONS)[number];
 
 /**
- * The content description of NOTE's toolbar button each action presses, which Handwriting
- * Language's `WritingWatcher` finds the node by. `pen_1` to `pen_3`, `eraser_1`, `eraser_3`, `lasso`
+ * The content description of NOTE's toolbar button each action presses, which the accessibility
+ * service of #270 finds the node by. `pen_1` to `pen_3`, `eraser_1`, `eraser_3`, `lasso`
  * and `undo` were read from the toolbar [measured, #251]; the second eraser is `eraser_3` there.
  * shortcut: `redo` is not measured; the device round of #270 reads it and fixes this value.
  */

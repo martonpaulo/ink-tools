@@ -5,8 +5,8 @@
  * without either. A missing one shows Gestures as unavailable, with what is missing and the step
  * that fixes it; a check the host cannot answer is a failed check, never a met one.
  *
- * The service is known by its ready file in the shared folder, which `WritingWatcher` writes while
- * its service runs (the [mac] Task of #270). shortcut: a ready file left by a service that was
+ * The service is known by its ready file in the shared folder, which it writes while
+ * it runs (the [mac] Task of #270). shortcut: a ready file left by a service that was
  * stopped without its cleanup reads as ready; upgrade with a heartbeat time in the file if a device
  * round sees that.
  */
@@ -16,9 +16,9 @@ export type GestureRequirement =
   | {kind: 'permission'; permission: string}
   | {kind: 'service'; app: string; readyFile: string};
 
-/** The ready file's name in the shared folder; WritingWatcher.java writes the same name. */
+/** The ready file's name in the shared folder; the service of #270 writes the same name. */
 export const READY_FILE = 'handwriting-language-ready.json';
-/** The request file's name in the shared folder; WritingWatcher.java reads the same name. */
+/** The request file's name in the shared folder; the service of #270 reads the same name. */
 export const REQUEST_FILE = 'tool-request.json';
 
 export function gestureRequirements(

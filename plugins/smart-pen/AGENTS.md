@@ -39,7 +39,7 @@ that is off is never registered: no button, no pen listener.
   the motion listener and ignores a finger touch within the palm guard after the pen's last motion;
   its timings are [inference] until a device round measures them. A gesture writes
   `tool-request.json` in the Ink Tools shared folder, naming the toolbar button's content
-  description, and Handwriting Language's `WritingWatcher` presses it. `requirement.ts` declares
+  description, and the accessibility service of [#270](https://github.com/martonpaulo/ink-tools/issues/270)'s [mac] Task presses it (Handwriting Language's watcher, which it was to extend, was removed in [#740](https://github.com/martonpaulo/ink-tools/issues/740)). `requirement.ts` declares
   what Gestures need in data (the shared folder's file permissions and that service, known by its
   `handwriting-language-ready.json` in the same folder); with one missing they never listen, and
   Settings shows them as unavailable with the step that fixes it

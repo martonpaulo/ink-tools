@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
-/** The language cycle: which code comes next and the short label the button shows. Pure Java. */
+/** The language cycle: which code comes next, and each code's name. Pure Java. */
 final class LanguageCycle {
   /** The cycle a new install starts with, and the order every cycle keeps (#157). */
   static final List<String> DEFAULT = Collections.unmodifiableList(Arrays.asList("pt_BR", "en_US", "es_ES"));
@@ -53,20 +53,6 @@ final class LanguageCycle {
     }
     int index = current == null ? -1 : cycle.indexOf(current);
     return cycle.get((index + 1) % cycle.size());
-  }
-
-  /**
-   * The button's short label: the language part, `PT`; the country part, `TW`, when another code
-   * of the cycle has the same language part.
-   */
-  static String label(String code, List<String> cycle) {
-    String language = code.substring(0, 2);
-    for (String other : cycle) {
-      if (!other.equals(code) && other.startsWith(language + "_")) {
-        return code.substring(3);
-      }
-    }
-    return language.toUpperCase(Locale.ROOT);
   }
 
   /** The language's English name, `Portuguese (Brazil)`. */

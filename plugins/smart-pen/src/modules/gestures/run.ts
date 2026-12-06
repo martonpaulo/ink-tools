@@ -1,6 +1,6 @@
 /**
  * The Gestures module at run time (#270): it checks its requirements, then listens to the motion
- * listener and turns each gesture into the request file Handwriting Language's `WritingWatcher`
+ * listener and turns each gesture into the request file the accessibility service of #270
  * reads in the shared folder, naming the toolbar button to press. A gesture mapped to nothing
  * writes nothing; a failed write is logged, and the next gesture writes again.
  */

@@ -133,8 +133,7 @@
       "icon": "design/icons/readme/handwriting-language.png",
       "link": "apps/handwriting-language/",
       "features": [
-        {"name": "Switch Language", "text": "switch the tablet's handwriting language with one tap."},
-        {"name": "Floating button", "text": "a small button where you write.", "hidden": {"flag": "`node scripts/build.cjs --floating-button` or `LINGO_FLOATING_BUTTON=1`", "issue": 617}}
+        {"name": "Switch Language", "text": "switch the tablet's handwriting language with one tap."}
       ],
       "map": {
         "sources": [],

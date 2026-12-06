@@ -54,7 +54,6 @@ These features exist in the code but are left out of the default build, so the t
 | Tool | Feature | Build flag | Issue |
 | --- | --- | --- | --- |
 | Lasso Actions | Collection: Add to Collection and Cut to Collection gather lasso selections; Paste Collection puts them together on another page. | `bash buildPlugin.sh --collection` or `LASSO_COLLECTION=1` | [#671](https://github.com/martonpaulo/ink-tools/issues/671) |
-| Handwriting Language | Floating button: a small button where you write. | `node scripts/build.cjs --floating-button` or `LINGO_FLOATING_BUTTON=1` | [#617](https://github.com/martonpaulo/ink-tools/issues/617) |
 
 <!-- hidden:end -->
 
@@ -169,7 +168,7 @@ Use the highest level that delivers the outcome at acceptable cost and quality.
 | :--- | :--- | :--- | :--- | ---: |
 | 1️⃣ Official plugin API | lasso, insert an image, pages, files, buttons, dialogs | rarely, with Ratta's notice; affects the person | Mac tests, with the simulated adapter | 8 |
 | 2️⃣ Device data | Calendar, To-Do and Digest entries; the handwriting language; the note file format | any firmware update; the probe sees it; affects the person | a tablet probe of fields, paths and versions | 14 |
-| 3️⃣ System screens and components | native switches and bars, the helper app, Settings shortcuts | any firmware update; a call fails; affects the person | a tablet probe that loads and checks each one | 7 |
+| 3️⃣ System screens and components | native switches and bars, the helper app, Settings shortcuts | any firmware update; a call fails; affects the person | a tablet probe that loads and checks each one | 6 |
 | 4️⃣ Screen automation | find buttons by their text in Settings and in notes | any interface change; a step fails; affects only our tests | `inkctl doctor` before each test round | 3 |
 | 5️⃣ Observed device behaviour | the Back key, pen units, how Calendar and To-Do read entries | **silently**; affects the person | an effect test: write, read back, compare | 23 |
 

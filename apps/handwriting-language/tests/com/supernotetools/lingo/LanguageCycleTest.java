@@ -26,11 +26,6 @@ public final class LanguageCycleTest {
             .equals(Arrays.asList("pt_BR", "es_ES", "ja_JP", "zh_TW")),
         "the default codes first, in their order, then the others alphabetically");
 
-    check(LanguageCycle.label("pt_BR", cycle).equals("PT"), "the label is the language part");
-    List<String> chinese = Arrays.asList("pt_BR", "zh_CN", "zh_TW");
-    check(LanguageCycle.label("zh_CN", chinese).equals("CN"), "a shared language part shows the country");
-    check(LanguageCycle.label("zh_TW", chinese).equals("TW"), "a shared language part shows the country");
-    check(LanguageCycle.label("pt_BR", chinese).equals("PT"), "a language part of its own stays");
 
     check(LanguageCycle.isCode("pt_BR"), "pt_BR is a code");
     for (String name : new String[] {"math", "mul", "pt-BR", "PT_BR", "../x", "", null}) {

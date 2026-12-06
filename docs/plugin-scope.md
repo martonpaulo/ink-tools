@@ -208,12 +208,9 @@ folder that names the active language is outside the plugin sandbox ([#151](http
 [the study](research/2026-11-handwriting-language.md)). The name Lingo moved here from the
 translation plugin, which is removed ([#161](https://github.com/martonpaulo/ink-tools/issues/161)); the app was called Dialect before ([#160](https://github.com/martonpaulo/ink-tools/issues/160)).
 
-- **The floating button, shown only where you write, is off** (owner, [#617](https://github.com/martonpaulo/ink-tools/issues/617), 2026-11-28: it is not pretty; the code stays and
-  `node apps/handwriting-language/scripts/build.cjs --floating-button` builds it back in). It was the owner's choice
-  after trying both surfaces on the tablet ([#151](https://github.com/martonpaulo/ink-tools/issues/151)): a small button that shows the active language (`PT`, `EN`, `ES`) and
-  moves to the next one, visible while the handwriting keyboard is open or a handwriting screen
-  (Note, Digest, To-Do, Email) is in front; one setting keeps it always visible or always hidden.
-  While it is off, the app's sidebar entry and screen switch the language.
+- **The app's sidebar entry and screen switch the language**: the floating button that showed
+  where you write was removed (owner, [#740](https://github.com/martonpaulo/ink-tools/issues/740), 2026-12-06), after being off since
+  2026-11-28 ([#617](https://github.com/martonpaulo/ink-tools/issues/617): it is not pretty).
 - **No language line in the other tools**: the plugins that recognise ink do not show the active
   language; the app's screen shows it.
 - **Installed languages only**: the cycle holds the tablet's installed language packs, by default

@@ -1,12 +1,10 @@
 package com.supernotetools.lingo;
 
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Environment;
-import android.provider.Settings;
 import android.view.View;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -25,7 +23,6 @@ import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowEnvironment;
 import static org.robolectric.Shadows.shadowOf;
-import org.robolectric.shadows.ShadowSettings;
 
 /**
  * Renders the app's one screen off screen (#285): the real `SettingsActivity` on Robolectric's
@@ -63,8 +60,6 @@ public class ScreenRenders {
   /** What a screen state changes from «everything granted, three languages installed». */
   private static final class State {
     boolean files = true;
-    boolean overlay = true;
-    boolean watcher = true;
     /** Whether the registry turned the language folder's module off (#293). */
     boolean turnedOff;
     /** The codes left in the cycle. */
@@ -84,20 +79,6 @@ public class ScreenRenders {
     State state = new State();
     state.files = false;
     render("handwriting-language-files-off", state);
-  }
-
-  @Test
-  public void overlayOff() throws Exception {
-    State state = new State();
-    state.overlay = false;
-    render("handwriting-language-overlay-off", state);
-  }
-
-  @Test
-  public void writingDetectionOff() throws Exception {
-    State state = new State();
-    state.watcher = false;
-    render("handwriting-language-writing-detection-off", state);
   }
 
   @Test
@@ -169,9 +150,6 @@ public class ScreenRenders {
     Switcher.languageItem = state.turnedOff
         ? new Registry.Item(item.id, item.level, item.impact, item.owner, item.probe, item.unprobed, item.active, "until 2026-12-31")
         : item;
-    ShadowSettings.setCanDrawOverlays(state.overlay);
-    Settings.Secure.putString(context.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-        state.watcher ? new ComponentName(context, WritingWatcher.class).flattenToString() : "");
     // The version line reads the installed package; app.json's version, as the build writes it.
     PackageInfo info = new PackageInfo();
     info.packageName = context.getPackageName();

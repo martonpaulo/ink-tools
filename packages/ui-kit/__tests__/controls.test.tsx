@@ -284,14 +284,14 @@ describe('the native controls (#273)', () => {
     const find = (tree: ReactTestRenderer, id: string) =>
       tree.root.findAll(n => n.props.testID === id && typeof n.type === 'string');
     const three = render(
-      <RowGroup caption="Floating Button">
+      <RowGroup caption="Labels">
         <ListRow title="Always" />
         {false}
         <ListRow title="Only where you write" />
         <ListRow title="Hidden" />
       </RowGroup>,
     );
-    expect(texts(three)).toEqual(['Floating Button', 'Always', 'Only where you write', 'Hidden']);
+    expect(texts(three)).toEqual(['Labels', 'Always', 'Only where you write', 'Hidden']);
     expect(find(three, 'row-light-line')).toHaveLength(2);
     expect(find(three, 'group-line')).toHaveLength(1);
     expect(StyleSheet.flatten(find(three, 'group-line')[0].props.style)).toEqual({

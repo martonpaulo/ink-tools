@@ -20,30 +20,21 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * The app's one screen (#246), opened from the sidebar, the floating button's long press and the
- * system's app preferences, drawn with the Supernote's native controls (`Ink`, #275): the title
- * bar with × to close, the active language with «Switch to Next Language», where the floating
- * button shows as radio rows (and a reset of where it sits, #244), a switch row for each installed
- * language in the cycle, a row to the native language screen, and any missing permission or
- * service with the command that turns it on.
+ * The app's one screen (#246), opened from the sidebar and the system's app preferences, drawn
+ * with the Supernote's native controls (`Ink`, #275): the title bar with × to close, the active
+ * language with «Switch to Next Language», a switch row for each installed language in the cycle,
+ * a row to the native language screen, and the files permission when it is missing.
  * Built in code; black on white, no animation.
- *
- * Extras, for a device round over ADB: `--es button writing|always|hidden` sets the floating
- * button (ButtonRule.Mode keys).
  */
 public final class SettingsActivity extends Activity {
-  static final String EXTRA_BUTTON = "button";
-
-  /** Where the last error shows: beside the control whose action failed (#275). */
-  /** Where an error shows: each permission block has its own, so a failure shows once (#489). */
-  private enum Place { SWITCH, FILES, OVERLAY, WATCHER, CYCLE }
+  /** Where an error shows: beside the control whose action failed (#275), each block its own, so a failure shows once (#489). */
+  private enum Place { SWITCH, FILES, CYCLE }
 
   private LinearLayout page;
   private String error;
@@ -54,14 +45,12 @@ public final class SettingsActivity extends Activity {
    */
   private LinearLayout activeRow;
   private boolean activeReadFailed;
-  private final Map<ButtonRule.Mode, LinearLayout> modeRows = new EnumMap<>(ButtonRule.Mode.class);
   private final Map<String, LinearLayout> languageRows = new HashMap<>();
 
   @Override
   protected void onCreate(Bundle state) {
     super.onCreate(state);
     getWindow().setWindowAnimations(0);
-    readExtras(getIntent());
     LinearLayout screen = new LinearLayout(this);
     screen.setOrientation(LinearLayout.VERTICAL);
     screen.setBackgroundColor(Ink.PAPER);
@@ -81,33 +70,9 @@ public final class SettingsActivity extends Activity {
   }
 
   @Override
-  protected void onNewIntent(Intent intent) {
-    super.onNewIntent(intent);
-    readExtras(intent);
-  }
-
-  @Override
   protected void onResume() {
     super.onResume();
-    // The floating button hides while this screen is in front, so it covers none of its controls.
-    if (Features.FLOATING_BUTTON) {
-      OverlayService.ownScreen(true);
-    }
     render();
-  }
-
-  @Override
-  protected void onPause() {
-    if (Features.FLOATING_BUTTON) {
-      OverlayService.ownScreen(false);
-    }
-    super.onPause();
-  }
-
-  private void readExtras(Intent intent) {
-    if (Features.FLOATING_BUTTON && intent.hasExtra(EXTRA_BUTTON)) {
-      setButton(ButtonRule.mode(intent.getStringExtra(EXTRA_BUTTON)));
-    }
   }
 
   /**
@@ -118,7 +83,6 @@ public final class SettingsActivity extends Activity {
    */
   private void render() {
     page.removeAllViews();
-    modeRows.clear();
     languageRows.clear();
     boolean files = Environment.isExternalStorageManager();
 
@@ -152,9 +116,6 @@ public final class SettingsActivity extends Activity {
     switchError();
 
     Prefs prefs = new Prefs(this);
-    if (Features.FLOATING_BUTTON) {
-      renderButton(prefs);
-    }
 
     List<View> languages = new ArrayList<>();
     if (installed != null) {
@@ -184,37 +145,6 @@ public final class SettingsActivity extends Activity {
     }
   }
 
-  /** The floating button's group and its permissions; only a build with the button (#617) shows them. */
-  private void renderButton(Prefs prefs) {
-    boolean overlay = Settings.canDrawOverlays(this);
-    ButtonRule.Mode chosenMode = prefs.button();
-    List<View> modes = new ArrayList<>();
-    for (ButtonRule.Mode mode : ButtonRule.Mode.values()) {
-      LinearLayout row = Ink.radioRow(this, Copy.buttonMode(mode), Copy.buttonModeDetail(mode), mode == chosenMode);
-      row.setOnClickListener(view -> chooseMode(mode));
-      modeRows.put(mode, row);
-      modes.add(row);
-    }
-    // Resetting where the button sits is an action of its group, not a lone button (owner, #275).
-    boolean shown = overlay && chosenMode != ButtonRule.Mode.HIDDEN;
-    LinearLayout reset = Ink.actionRow(this, Copy.RESET_PLACE, shown);
-    reset.setOnClickListener(view -> {
-      new Prefs(this).clearPlace();
-      OverlayService.moveHome();
-    });
-    modes.add(reset);
-    addGroup(Ink.radioList(this, Ink.group(this, Copy.BUTTON_SECTION, modes, Copy.BUTTON_HELP)));
-    if (!overlay) {
-      missing(Place.OVERLAY, Copy.NEEDS_OVERLAY_WHAT, Copy.NEEDS_OVERLAY_WHY, Copy.OPEN_OVERLAY_PERMISSION, Copy.OVERLAY_SETTING, Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
-    }
-    if (chosenMode == ButtonRule.Mode.WRITING && !watcherOn()) {
-      // Android 11 has no screen for one service, so the list opens and the steps say what to tap;
-      // the system adds the service to the enabled ones and keeps the others (#489).
-      missing(Place.WATCHER, Copy.NEEDS_WATCHER_WHAT, Copy.NEEDS_WATCHER_WHY, Copy.OPEN_WATCHER_SETTINGS, Copy.WATCHER_SETTING,
-          new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-    }
-  }
-
   /** Settings › … › Handwriting Recognition Language, opened as the system opens it (#272). */
   private void openLanguageScreen() {
     Intent screen = new Intent().setComponent(new ComponentName(Registry.SettingsLanguagePage.PACKAGE, Registry.SettingsLanguagePage.ACTIVITY))
@@ -226,7 +156,7 @@ public final class SettingsActivity extends Activity {
     }
   }
 
-  /** «Switch to Next Language»: the next language in the cycle, as a tap on the floating button does. */
+  /** «Switch to Next Language»: the next language in the cycle. */
   private void switchLanguage() {
     String to;
     try {
@@ -242,51 +172,6 @@ public final class SettingsActivity extends Activity {
       return;
     }
     Ink.setValue(activeRow, LanguageCycle.name(to));
-  }
-
-  /** A radio row: only the two rows that change, unless the notes under the group change too. */
-  private void chooseMode(ButtonRule.Mode mode) {
-    ButtonRule.Mode before = new Prefs(this).button();
-    setButton(mode);
-    if (!modeNotes(before).equals(modeNotes(mode))) {
-      render();
-      return;
-    }
-    Ink.setRadio(modeRows.get(before), false);
-    Ink.setRadio(modeRows.get(mode), true);
-  }
-
-  /** What the page shows under the floating-button group for `mode`: the watcher note, the reset. */
-  private List<Boolean> modeNotes(ButtonRule.Mode mode) {
-    return Arrays.asList(mode == ButtonRule.Mode.WRITING && !watcherOn(), mode == ButtonRule.Mode.HIDDEN);
-  }
-
-  private void setButton(ButtonRule.Mode mode) {
-    new Prefs(this).setButton(mode);
-    if (!Features.FLOATING_BUTTON) {
-      return;
-    }
-    if (mode == ButtonRule.Mode.HIDDEN) {
-      OverlayService.stop(this);
-    } else {
-      OverlayService.start(this);
-      OverlayService.refresh();
-    }
-  }
-
-  /** Whether the system lists WritingWatcher as enabled, which the Accessibility screen sets. */
-  private boolean watcherOn() {
-    String enabled = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-    if (!Features.FLOATING_BUTTON || enabled == null) {
-      return false;
-    }
-    ComponentName watcher = new ComponentName(this, WritingWatcher.class);
-    for (String entry : enabled.split(":")) {
-      if (watcher.equals(ComponentName.unflattenFromString(entry))) {
-        return true;
-      }
-    }
-    return false;
   }
 
   private void toggle(String code) {
@@ -316,18 +201,11 @@ public final class SettingsActivity extends Activity {
     } else {
       Ink.setSwitch(languageRows.get(code), chosen.contains(code));
     }
-    // The button's label depends on the cycle (CN and TW when both Chinese codes are in it).
-    if (Features.FLOATING_BUTTON && prefs.button() != ButtonRule.Mode.HIDDEN) {
-      sendBroadcast(new Intent(Registry.HandwritingChangedBroadcast.ACTION).setPackage(getPackageName()));
-    }
   }
 
   /** The Needs state of a missing permission: what is missing, why, and the one fix, a button to its system screen (#494, #258). */
-  private void missing(Place place, String what, String why, String open, String setting, String screen) {
-    missing(place, what, why, open, setting, new Intent(screen, Uri.parse("package:" + getPackageName())));
-  }
-
-  private void missing(Place place, String what, String why, String open, String setting, Intent screen) {
+  private void missing(Place place, String what, String why, String open, String setting, String action) {
+    Intent screen = new Intent(action, Uri.parse("package:" + getPackageName()));
     bold(what);
     add(Ink.text(this, why, Ink.Role.HINT));
     Button button = Ink.button(this, open, true, true);

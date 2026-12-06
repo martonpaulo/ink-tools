@@ -6,9 +6,6 @@
  *
  *   node scripts/build.cjs           build build/outputs/lingo-app-<version>.apk, signed and verified
  *   node scripts/build.cjs --test    run the JVM tests (needs only a JDK)
- *
- * The floating button is off in the build (#617): add `--floating-button`, or set LINGO_FLOATING_BUTTON=1,
- * to build it back in (OverlayService, WritingWatcher, BootReceiver, their permissions and manifest entries).
  */
 const fs = require('node:fs');
 const os = require('node:os');
@@ -37,13 +34,9 @@ const TABLET_API = String(
 );
 const MIN_API = TABLET_API;
 const TARGET_API = TABLET_API;
-/** The classes the floating button needs, left out of the APK while it is off (#617). */
-const BUTTON_CLASSES = ['OverlayService', 'WritingWatcher', 'BootReceiver'];
-/** The class of the build's one switch, written before javac like Tokens. */
-const FEATURES_CLASS = 'Features';
 /** The classes with no Android import, which the JVM tests compile. */
-const PURE = ['ButtonGesture', 'ButtonPlace', 'ButtonRule', 'LanguageCycle', 'LanguageFiles', 'FileFailure', 'InternalFailure', 'Copy', 'Registry'];
-const TESTS = ['ButtonGestureTest', 'CopyTest', 'ButtonPlaceTest', 'ButtonRuleTest', 'LanguageCycleTest', 'LanguageFilesTest', 'FileFailureTest', 'RegistryTest'];
+const PURE = ['LanguageCycle', 'LanguageFiles', 'FileFailure', 'InternalFailure', 'Copy', 'Registry'];
+const TESTS = ['CopyTest', 'LanguageCycleTest', 'LanguageFilesTest', 'FileFailureTest', 'RegistryTest'];
 /** The native look's tokens, written from ui-kit's tokens.json before javac, never by hand (#275). */
 const TOKENS_CLASS = 'Tokens';
 /**
@@ -105,36 +98,8 @@ function javaSources(folder) {
     );
 }
 
-/** Whether this build includes the floating button (#617): `--floating-button` or LINGO_FLOATING_BUTTON=1. Off by default. */
-function floatingButton() {
-  return process.argv.includes('--floating-button') || process.env.LINGO_FLOATING_BUTTON === '1';
-}
-
-/** The manifest text, from app.json so the versions cannot drift; the button's parts only when `button` is on (#617). */
-function manifestText({versionCode, versionName: name}, button) {
-  const permissions = button
-    ? `  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-`
-    : '';
-  const components = button
-    ? `    <service android:name=".OverlayService" android:exported="false" />
-    <service android:name=".WritingWatcher" android:label="Handwriting Language" android:exported="true"
-        android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-      <intent-filter>
-        <action android:name="android.accessibilityservice.AccessibilityService" />
-      </intent-filter>
-      <meta-data android:name="android.accessibilityservice" android:resource="@xml/writing_watcher" />
-    </service>
-    <receiver android:name=".BootReceiver" android:exported="true">
-      <intent-filter>
-        <action android:name="android.intent.action.BOOT_COMPLETED" />
-        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-      </intent-filter>
-    </receiver>
-`
-    : '';
+/** The manifest text, from app.json so the versions cannot drift. */
+function manifestText({versionCode, versionName: name}) {
   return `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="${ANDROID_NS}"
     package="${PACKAGE}"
@@ -142,7 +107,7 @@ function manifestText({versionCode, versionName: name}, button) {
     android:versionName="${name}">
   <uses-sdk android:minSdkVersion="${MIN_API}" android:targetSdkVersion="${TARGET_API}" />
   <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-${permissions}  <application android:label="Handwriting Language" android:icon="@drawable/ic_launcher"
+  <application android:label="Handwriting Language" android:icon="@drawable/ic_launcher"
       android:allowBackup="false" android:hasCode="true">
     <activity android:name=".SettingsActivity" android:label="Handwriting Language" android:exported="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" android:launchMode="singleTask">
@@ -155,44 +120,17 @@ ${permissions}  <application android:label="Handwriting Language" android:icon="
         <category android:name="android.intent.category.DEFAULT" />
       </intent-filter>
     </activity>
-${components}  </application>
+  </application>
 </manifest>
 `;
 }
 
-/**
- * The two resources: the icon, res/drawable/ic_launcher.xml (#246), and WritingWatcher's
- * configuration (#195), written here. Window reading (canRetrieveWindowContent,
- * flagRetrieveInteractiveWindows) can be declared only in that XML, never from code; the views
- * stay in code.
- */
-function resources(work, aapt2, button) {
+/** The one resource: the icon, res/drawable/ic_launcher.xml (#246); the views stay in code. */
+function resources(work, aapt2) {
   const compiled = path.join(work, 'compiled');
   fs.mkdirSync(compiled);
-  if (button) {
-    watcherConfig(work, aapt2, compiled);
-  }
   run(aapt2, ['compile', '-o', compiled, path.join(root, 'res', 'drawable', 'ic_launcher.xml')]);
   return fs.readdirSync(compiled).map(name => path.join(compiled, name));
-}
-
-/** WritingWatcher's configuration, compiled into `compiled`; only a build with the floating button has it. */
-function watcherConfig(work, aapt2, compiled) {
-  const folder = path.join(work, 'res', 'xml');
-  fs.mkdirSync(folder, {recursive: true});
-  const file = path.join(folder, 'writing_watcher.xml');
-  fs.writeFileSync(
-    file,
-    `<?xml version="1.0" encoding="utf-8"?>
-<accessibility-service xmlns:android="${ANDROID_NS}"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
-    android:accessibilityFeedbackType="feedbackGeneric"
-    android:accessibilityFlags="flagRetrieveInteractiveWindows"
-    android:canRetrieveWindowContent="true"
-    android:notificationTimeout="0" />
-`,
-  );
-  run(aapt2, ['compile', '-o', compiled, file]);
 }
 
 /**
@@ -232,7 +170,6 @@ const KEY = {keystoreEnv: STABLE_KEYSTORE_ENV, stableAlias: STABLE_KEY_ALIAS, de
 function buildApk() {
   const t = tools();
   const info = app();
-  const button = floatingButton();
   const work = path.join(build, 'work');
   fs.rmSync(work, {recursive: true, force: true});
   const classes = path.join(work, 'classes');
@@ -241,11 +178,8 @@ function buildApk() {
     // -Werror: a new javac warning fails the build, as in the plugins (#32).
     '--release', '8', '-encoding', 'UTF-8', '-Xlint:-options', '-Werror',
     '-cp', t.androidJar, '-d', classes, ...javaSources(path.join(root, 'src')), ...javaSources(LANGUAGES),
-    tokensSource(work), featuresSource(work, button),
+    tokensSource(work),
   ]);
-  if (!button) {
-    pruneButton(classes);
-  }
   const jar = path.join(work, 'classes.jar');
   run(jdkTool('jar'), ['cf', jar, '-C', classes, '.']);
   const dex = path.join(work, 'dex');
@@ -255,12 +189,12 @@ function buildApk() {
     '--lib', t.androidJar, '--output', dex, jar,
   ]);
   const manifestFile = path.join(work, 'AndroidManifest.xml');
-  fs.writeFileSync(manifestFile, manifestText(info, button));
+  fs.writeFileSync(manifestFile, manifestText(info));
   const unsigned = path.join(work, 'unsigned.apk');
   run(t.aapt2, [
     'link', '--manifest', manifestFile, '-I', t.androidJar,
     '--min-sdk-version', MIN_API, '--target-sdk-version', TARGET_API, '-o', unsigned,
-    ...resources(work, t.aapt2, button),
+    ...resources(work, t.aapt2),
   ]);
   run('zip', ['-q', '-j', unsigned, path.join(dex, 'classes.dex')]);
   const aligned = path.join(work, 'aligned.apk');
@@ -282,27 +216,6 @@ function buildApk() {
   fs.rmSync(work, {recursive: true, force: true});
   console.log(`lingo-app: ${path.relative(root, apk)} ${fs.statSync(apk).size} bytes, ${info.versionName} (${info.versionCode})`);
   return apk;
-}
-
-/** Write `Features.java`, the build's one switch, under `work`; its path. Off, the compiler drops every guarded use of the button. */
-function featuresSource(work, button) {
-  const file = path.join(work, 'gen', ...PACKAGE.split('.'), `${FEATURES_CLASS}.java`);
-  fs.mkdirSync(path.dirname(file), {recursive: true});
-  fs.writeFileSync(
-    file,
-    `package ${PACKAGE};\n\n/** Written by scripts/build.cjs (#617); never edit. */\nfinal class ${FEATURES_CLASS} {\n  static final boolean FLOATING_BUTTON = ${button};\n\n  private ${FEATURES_CLASS}() {}\n}\n`,
-  );
-  return file;
-}
-
-/** Remove the floating button's classes from `classes`, so the APK holds none of them. */
-function pruneButton(classes) {
-  const folder = path.join(classes, ...PACKAGE.split('.'));
-  for (const name of fs.readdirSync(folder)) {
-    if (BUTTON_CLASSES.some(cls => name === `${cls}.class` || name.startsWith(`${cls}$`))) {
-      fs.rmSync(path.join(folder, name));
-    }
-  }
 }
 
 /** Write `Tokens.java` under `work`, and with `propertiesFile` the values its test reads; its path. */
@@ -333,8 +246,6 @@ function test() {
     // The language reader this app compiles passes the case table every reader runs (#500).
     run(jdkTool('java'), ['-cp', classes, 'com.inktools.languages.LanguagesTest', CASES]);
     run(jdkTool('java'), ['-cp', classes, 'com.supernotetools.lingo.ProblemStatesTest', root]);
-    // The watcher command over a stand-in adb, and the docs that show it (#489).
-    run(jdkTool('java'), ['-cp', classes, 'com.supernotetools.lingo.WatcherCommandTest', root]);
     require('./look-check.cjs').test(path.join(work, 'look'));
     testBadging();
     testManifest();
@@ -362,30 +273,23 @@ function testBadging() {
   console.log('badging rule ok');
 }
 
-/** The manifest with and without the floating button (#617): off, no overlay permission, accessibility service or OverlayService. */
+/** The manifest asks for all-files access and the launcher screen only: no overlay, boot or accessibility part (#740). */
 function testManifest() {
-  const info = {versionCode: 1, versionName: '0.0.0'};
-  const off = manifestText(info, false);
-  const on = manifestText(info, true);
-  const parts = ['SYSTEM_ALERT_WINDOW', 'FOREGROUND_SERVICE', 'RECEIVE_BOOT_COMPLETED', 'OverlayService', 'WritingWatcher', 'BootReceiver', 'AccessibilityService', 'BIND_ACCESSIBILITY_SERVICE'];
-  for (const part of parts) {
-    if (off.includes(part)) {
-      throw new Error(`manifest: the default build holds ${part}`);
-    }
-    if (!on.includes(part)) {
-      throw new Error(`manifest: the floating-button build lacks ${part}`);
+  const text = manifestText({versionCode: 1, versionName: '0.0.0'});
+  const gone = ['SYSTEM_ALERT_WINDOW', 'FOREGROUND_SERVICE', 'RECEIVE_BOOT_COMPLETED', 'AccessibilityService', 'BIND_ACCESSIBILITY_SERVICE', '<service', '<receiver'];
+  for (const part of gone) {
+    if (text.includes(part)) {
+      throw new Error(`manifest: it holds ${part}`);
     }
   }
-  for (const manifestFile of [off, on]) {
-    if (!manifestFile.includes('MANAGE_EXTERNAL_STORAGE') || !manifestFile.includes('.SettingsActivity')) {
-      throw new Error('manifest: the files permission or the launcher screen is missing');
-    }
+  if (!text.includes('MANAGE_EXTERNAL_STORAGE') || !text.includes('.SettingsActivity')) {
+    throw new Error('manifest: the files permission or the launcher screen is missing');
   }
   console.log('manifest rule ok');
 }
 
 // Before the main block: scripts/look-check.cjs, which the test below loads, reads these.
-module.exports = {NATIVE_ACCESS, app, failOnMissingJdk, badgingProblems, buildApk, featuresSource, floatingButton, javaSources, manifestText, test, tokensSource, tools};
+module.exports = {NATIVE_ACCESS, app, failOnMissingJdk, badgingProblems, buildApk, javaSources, manifestText, test, tokensSource, tools};
 
 /** A missing JDK is one line saying what to install, not a stack trace (#78); any other error is thrown on. */
 function failOnMissingJdk(error) {

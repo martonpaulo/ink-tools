@@ -23,7 +23,6 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `digest.provider` | 2 | sn-adapter | ok |
 | `handwriting.language-file` | 2 | handwriting-language | unprobed |
 | `handwriting.changed-broadcast` | 3 | handwriting-language | unprobed |
-| `handwriting.writing-screens` | 3 | handwriting-language | unprobed |
 | `image-editing.styles` | 1 | image-editing | not checked |
 | `note.activity` | 3 | inkctl | ok |
 | `note.screen-ids` | 4 | inkctl | unprobed |
@@ -71,4 +70,5 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `todo.twin-repair` | 5 | account-sync | unprobed |
 | `todo.sync-trigger` | 5 | inkctl | ok |
 | `ui.measured-tokens` | 5 | ui-kit | unprobed |
+| `handwriting.writing-screens` |  | not in the registry | unprobed |
 | `storage.cloud-conflict-folder` |  | not in the registry | unprobed |

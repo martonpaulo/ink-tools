@@ -43,7 +43,6 @@ public final class Registry {
       new Item("digest.provider", 2, "user", "sn-adapter", "sn-adapter probeCapability(digest)", null, "sn-adapter internals/digest.ts", null),
       new Item("handwriting.language-file", 2, "user", "handwriting-language", "inkctl firmware check", null, "handwriting-language AndroidFiles.java", null),
       new Item("handwriting.changed-broadcast", 3, "user", "handwriting-language", null, "sending it is the change itself", "handwriting-language Switcher.java", null),
-      new Item("handwriting.writing-screens", 3, "user", "handwriting-language", null, "#293 adds a resolve of each activity name", "handwriting-language ButtonRule.java", null),
       new Item("image-editing.styles", 1, "user", "image-editing", null, "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them", "image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift", null),
       new Item("note.activity", 3, "tests", "inkctl", "inkctl routes", null, "inkctl note open and note new", null),
       new Item("note.screen-ids", 4, "tests", "inkctl", null, "finding the controls is the test itself", "inkctl", null),

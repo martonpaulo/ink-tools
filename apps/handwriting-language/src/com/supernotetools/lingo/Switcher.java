@@ -11,7 +11,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
-/** One tap from either surface: switch the file, tell the system, log one line. */
+/** One switch from the screen: switch the file, tell the system, log one line. */
 final class Switcher {
   static final String TAG = "LingoApp";
 

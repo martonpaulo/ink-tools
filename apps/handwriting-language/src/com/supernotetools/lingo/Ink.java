@@ -190,8 +190,7 @@ final class Ink {
   }
 
   /**
-   * A row that does one thing when pressed, such as «Switch to Next Language» or «Reset Button
-   * Position»: its title only, as the native Settings offer an action in its group (#272, #275);
+   * A row that does one thing when pressed, such as «Switch to Next Language»: its title only, as the native Settings offer an action in its group (#272, #275);
    * one that cannot act now is grey and still says why in the group's note.
    */
   static LinearLayout actionRow(Context context, String title, boolean enabled) {
