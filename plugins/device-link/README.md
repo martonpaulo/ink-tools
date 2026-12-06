@@ -31,6 +31,11 @@ from them straight into the open note.
   ([#504](https://github.com/martonpaulo/ink-tools/issues/504)). Both note directions are declared
   with what each needs in `src/capability-table.json`.
 
+- Settings › Connect an Account › Todoist for Account Sync: a QR code of a one-time page on the
+  tablet's Wi-Fi; paste your Todoist token there on your phone, and Account Sync gets it with
+  nothing typed on the tablet. The page takes one token and closes after 5 minutes
+  ([#714](https://github.com/martonpaulo/ink-tools/issues/714)).
+
 ## Send from the iPhone with one Shortcut
 
 The Shortcut is ready-made: [Send to Supernote.shortcut](shortcuts/Send%20to%20Supernote.shortcut),

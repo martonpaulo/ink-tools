@@ -4,6 +4,15 @@ The monorepo's security rules that every subproject shares. The retired picture 
 each item of the application-security standard is archived in
 [`research/plugin-brief/security.md`](research/plugin-brief/security.md) ([#288](https://github.com/martonpaulo/ink-tools/issues/288)).
 
+## Contents
+
+- [Dependency audit](#dependency-audit)
+- [Native file paths](#native-file-paths)
+- [Wi-Fi ADB after a restart](#wi-fi-adb-after-a-restart)
+- [Android signing keys](#android-signing-keys)
+- [Account Sync sign-in secrets](#account-sync-sign-in-secrets)
+- [Tokens sent from the phone](#tokens-sent-from-the-phone)
+
 ## Dependency audit
 
 The weekly `Scan` workflow runs [`scripts/npm_audit.py`](../scripts/npm_audit.py) in every plugin and
@@ -87,7 +96,8 @@ one on the tablet ([#223](https://github.com/martonpaulo/ink-tools/issues/223)).
 ## Account Sync sign-in secrets
 
 Account Sync's sign-in secrets wait on the Mac in the login Keychain, service `ink-tools`, and reach
-the tablet only through `inkctl secret set <provider>`, which reads standard input. Each account is
+the tablet through `inkctl secret set <provider>`, which reads standard input, or, for a person
+with no Mac, from the phone as [Tokens sent from the phone](#tokens-sent-from-the-phone) says. Each account is
 the secret's name and each item's comment is its description: what uses it, where the value lives,
 how to rotate it ([#277](https://github.com/martonpaulo/ink-tools/issues/277)). `inkctl` writes the Google comments itself.
 
@@ -98,3 +108,23 @@ how to rotate it ([#277](https://github.com/martonpaulo/ink-tools/issues/277)). 
 | `ACCOUNT_SYNC_ICLOUD_PASSWORD` | The iCloud CalDAV sign-in (an app-specific password), through `inkctl secret set icloud`, which takes `<Apple ID>:<password>` from the two items on one line ([#30](https://github.com/martonpaulo/ink-tools/issues/30)) | Revoke it at account.apple.com, create a new one, store it here, send it again. |
 | `ACCOUNT_SYNC_GOOGLE_OAUTH_CLIENT` | `inkctl google login` and `inkctl secret set google-client` | Create a new «Desktop app» client in the Google Cloud console, store its JSON here, delete the old client the same day. |
 | `ACCOUNT_SYNC_GOOGLE_REFRESH_TOKEN` | Written by `inkctl google login`, sent by `inkctl secret set google`; with `calendar.app.created`, `inkctl sandbox google` makes and deletes only the calendars it made ([#297](https://github.com/martonpaulo/ink-tools/issues/297)) | Revoke it at myaccount.google.com/permissions, then run `inkctl google login`. The Google app is published, so the token does not expire after 7 days ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); the consent screen shows «Google hasn't verified this app», and the app is capped at 100 users. |
+
+## Tokens sent from the phone
+
+A Todoist token reaches the tablet with nothing typed on it and no relay (owner D173 B,
+[#714](https://github.com/martonpaulo/ink-tools/issues/714)): Import & Export › Settings › Connect
+an Account › Todoist for Account Sync opens a one-time page on the tablet's Wi-Fi address, its QR
+code on the screen, and the person pastes the token on the phone. Import & Export writes it as
+Account Sync's sign-in drop file, which Account Sync moves into its private folder and deletes when
+its Settings open or a sync starts.
+
+- **Clear text on the local network.** The page is plain HTTP, not HTTPS: the tablet's self-signed
+  certificate makes a phone browser show a full-page warning. So the token crosses the Wi-Fi in clear
+  for one request, and anyone who can read that network's traffic at that moment can read it.
+- **Its bounds.** The page's path holds 128 random bits, so only the phone that scanned the code
+  reaches it; any other path answers 404, and a peer off the local network 403. The page listens only while its view shows, 5 minutes at
+  most, takes one token and stops: a second send answers 410, a body over 4 KB 413. Nothing logs the
+  body, the path or the token (`plugins/device-link/native/src/com/relay/localsend/Handover.java`).
+- **Sign Out.** A personal Todoist token has no revoke call, so Account Sync's Sign Out deletes it
+  from the tablet only, and its question says to reset the token in Todoist › Settings ›
+  Integrations › Developer to stop it working.
