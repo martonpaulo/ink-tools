@@ -307,7 +307,7 @@ function AccountRow({
           subtitle={format('signIn.unreadable', {reason: signIn.reason})}
           label={copy['signOut.button']}
           accessibilityLabel={format('signOut.label', {provider: provider.name})}
-          question={format('signOut.confirm', {provider: provider.name})}
+          question={signOutQuestion(provider)}
           yes={copy['signOut.yes']}
           onConfirm={provider.onSignOut}
           ask={ask}
@@ -325,7 +325,7 @@ function AccountRow({
           }
           label={copy['signOut.button']}
           accessibilityLabel={format('signOut.label', {provider: provider.name})}
-          question={format('signOut.confirm', {provider: provider.name})}
+          question={signOutQuestion(provider)}
           yes={copy['signOut.yes']}
           onConfirm={provider.onSignOut}
           ask={ask}
@@ -333,6 +333,16 @@ function AccountRow({
         />
       );
   }
+}
+
+/**
+ * Sign Out's question. Todoist's says the token still works at Todoist until it is reset there, as a
+ * personal token has no revoke call (#714).
+ */
+export function signOutQuestion(provider: ProviderSignIn): string {
+  return provider.id === 'todoist'
+    ? copy['signOut.confirm.todoist']
+    : format('signOut.confirm', {provider: provider.name});
 }
 
 /** A confirm dialog that could not be shown, in the log; the row then asks itself (#296). */

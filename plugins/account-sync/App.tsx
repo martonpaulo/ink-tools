@@ -35,7 +35,7 @@ import {lastErrorLine, progressOf} from './src/statusText';
 import {settingsSections} from './src/SettingsForm';
 import {useTitlesSection} from './src/TitlesPage';
 import {ModuleRow, SettingsShell, ShellState} from './src/SettingsShell';
-import {createSecretStore} from './src/secretStore';
+import {createSecretStore, importSecretDrops, type SecretDrop} from './src/secretStore';
 import {Folder, loadSettings, saveSettings} from './src/settingsStore';
 import {bridgeSync, useSync} from './src/service';
 import type {SyncRunner} from './src/sync';
@@ -103,9 +103,15 @@ export default function App({
   sync = bridgeSync,
   close = () => closePluginView(),
   secrets,
+  importDrops,
   log = console.log,
 }: {
   folder?: Folder;
+  /**
+   * Moves a sign-in sent from the phone in (#714): Import & Export's one-time page writes the drop
+   * file, so Settings takes it when it opens, not only at the next sync. Tests pass a fake.
+   */
+  importDrops?: () => Promise<SecretDrop[]>;
   /** The sign-in secrets in the private folder (#116); tests pass a fake. */
   secrets?: SecretStore;
   /** Where a failure's details go; the screen shows one sentence. */
@@ -132,6 +138,8 @@ export default function App({
     [secrets, folder],
   );
   const [signIns, setSignIns] = useState<SignIns>({});
+  /** Counts the sign-ins Settings moved in from the phone as it opened (#714), so the rows read them. */
+  const [dropsIn, setDropsIn] = useState(0);
 
   const accounts = settings?.accounts;
   const readSignIns = useCallback(async () => {
@@ -150,7 +158,7 @@ export default function App({
   // the settings and the sign-ins again after each one, a pass whose modules were all blocked too.
   useEffect(() => {
     readSignIns();
-  }, [readSignIns, synced.runs]);
+  }, [readSignIns, synced.runs, dropsIn]);
 
   const signOut = async (provider: SecretProvider) => {
     try {
@@ -179,6 +187,40 @@ export default function App({
       await readSignIns();
     }
   };
+
+  // A sign-in sent from the phone waits in the drop folder (#714): take it as Settings opens, so the
+  // account reads connected at once. A drop that did not read is deleted, so the screen asks to send
+  // it again; the reason goes to the log only.
+  const [dropNotice, setDropNotice] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    (importDrops ?? (() => importSecretDrops(folder)))()
+      .then(drops => {
+        drops.forEach(drop =>
+          log(
+            drop.moved
+              ? `[Bridge] secrets: ${drop.provider} moved in as Settings opened`
+              : `[Bridge] secrets: ${drop.provider} not moved in: ${drop.problem}`,
+          ),
+        );
+        const failed = drops.find(drop => !drop.moved);
+        if (!live) {
+          return;
+        }
+        if (failed) {
+          setDropNotice(format('connect.dropProblem', {provider: copy[`provider.${failed.provider as 'todoist'}`]}));
+        }
+        if (drops.some(drop => drop.moved)) {
+          setDropsIn(count => count + 1);
+        }
+      })
+      .catch(e => log(`[Bridge] secrets: the drop folder check failed: ${(e as Error).message}`));
+    return () => {
+      live = false;
+    };
+    // Once per opening of Settings; a later drop waits for the next pass.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [removeNotice, setRemoveNotice] = useState<string | null>(null);
   const removeWritten = async (module: TwoWayModule) => {
@@ -233,7 +275,7 @@ export default function App({
     : settings
     ? {
         kind: 'ready',
-        notice: saveProblem ?? removeNotice ?? undefined,
+        notice: saveProblem ?? removeNotice ?? dropNotice ?? undefined,
         sync: {
           running: synced.running,
           onSyncNow: () => {

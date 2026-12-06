@@ -66,7 +66,7 @@ import PluginDiagnostics from '../../../plugins/ink-tools-probe/App';
 import {copy as diagnosticsCopy} from '../../../plugins/ink-tools-probe/src/copy';
 import type {ProbeOutcome} from '../../../plugins/ink-tools-probe/src/probe';
 import {connectProblem as accountSyncConnect, SettingsShell as AccountSyncSettings} from '../../../plugins/account-sync/src/SettingsShell';
-import {ConnectForm as AccountSyncConnectForm} from '../../../plugins/account-sync/src/ConnectForm';
+import {ConnectForm as AccountSyncConnectForm, ConnectSteps as AccountSyncConnectSteps} from '../../../plugins/account-sync/src/ConnectForm';
 import {useTitlesSection as useAccountSyncTitles} from '../../../plugins/account-sync/src/TitlesPage';
 import {DEFAULT_TITLE_MARKS} from '@ink-tools/sync-core';
 import {SIGN_IN_FORMS as ACCOUNT_SYNC_SIGN_IN_FORMS} from '../../../plugins/account-sync/src/signInForms';
@@ -752,6 +752,14 @@ const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
   }
   return form;
 })();
+/** Todoist's Connect page: the steps through Import & Export's one-time page (#714). */
+const ACCOUNT_SYNC_TODOIST_FORM = (() => {
+  const form = ACCOUNT_SYNC_SIGN_IN_FORMS.todoist;
+  if (form?.kind !== 'phone') {
+    throw new Error('the Todoist sign-in form is not sent from the phone');
+  }
+  return form;
+})();
 const SYNC = {running: false, onSyncNow: noop};
 /** Account Sync's Settings with these settings, runs, sign-ins and title marks, as App draws it (#411, #705). */
 function AccountSyncScreen({settings, runs, signIns, sync, marks}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks}) {
@@ -989,6 +997,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-titles-all', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLE_MARKS, accountSyncCopy['titles.marks.preview']], {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '~'}, time: {show: true, format: '12h'}, labels: {show: true, text: '#'}})},
   // Two marks the same and one empty: the page names the fields and saves nothing (#681).
   {name: 'account-sync-titles-refused', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLE_MARKS, accountSyncCopy['titles.comments']], {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}, attachments: {...DEFAULT_TITLE_MARKS.attachments, text: ''}})},
+  {name: 'account-sync-connect-phone', render: () => mount(<AccountSyncConnectSteps provider={{id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: noop}} form={ACCOUNT_SYNC_TODOIST_FORM} onClose={noop} />)},
   {name: 'account-sync-connect-form', render: () => mount(<AccountSyncConnectForm provider={{id: 'icloud', name: 'iCloud', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_ICLOUD_FORM} onClose={noop} />)},
   {name: 'ui-kit-loading', render: () => mount(<LoadingView title="Account Sync" onClose={() => {}} />)},
   {name: 'ui-kit-working', render: () => mount(<WorkingStrip working={WORKING} />), notFullView: 'the «Loading…» box sits over the note, as the native loading box does'},

@@ -307,7 +307,7 @@ describe('SettingsShell (#93)', () => {
       await press(tree, copy.cancel);
       expect(onSignOut).not.toHaveBeenCalled();
       await press(tree, 'Sign out of Todoist');
-      expect(texts(tree)).toContain('Sign out of Todoist? Account Sync deletes its sign-in from the tablet.');
+      expect(texts(tree)).toContain(copy['signOut.confirm.todoist']);
       // The in-row action keeps the row button's accessibility label (#670).
       await press(tree, 'Sign out of Todoist');
       expect(onSignOut).toHaveBeenCalledTimes(1);
@@ -330,7 +330,7 @@ describe('SettingsShell (#93)', () => {
       const tree = render(READY, () => {}, withSignIns(onSignOut), settings, ask);
       await press(tree, 'Sign out of Todoist');
       expect(ask).toHaveBeenCalledWith(
-        'Sign out of Todoist? Account Sync deletes its sign-in from the tablet.',
+        copy['signOut.confirm.todoist'],
         copy['signOut.yes'],
         copy.cancel,
       );

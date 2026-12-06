@@ -13,6 +13,9 @@ shows, not a separate calendar inside a plugin.
 - Sign in with its **own** Google account and read every Google calendar. You sign in once on
   the Mac with a `inkctl` command, which hands the token to the tablet; Google's device-code flow
   does not allow the Calendar scopes ([#64](https://github.com/martonpaulo/supernote-tools/issues/64)).
+- Connect Todoist with nothing typed on the tablet: Import & Export shows a code, you paste your
+  Todoist token on your phone, and Account Sync takes it when its Settings open
+  ([#714](https://github.com/martonpaulo/ink-tools/issues/714)).
 - Connect iCloud (CalDAV) and subscribe to ICS feeds.
 - Write all of them into the native Calendar through the `com.ratta.supernote.calendar.provider`
   content provider, as `tag=task` rows (which the native Google sync ignores, so no duplication).

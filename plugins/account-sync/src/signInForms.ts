@@ -1,7 +1,8 @@
 /**
  * What each provider needs to connect on the tablet, declared in data (#487, the declared-dependency
- * rule of #245): the fields a person types and how they become the stored secret, or why that
- * provider cannot connect on the tablet yet. Settings draws the form from this table alone.
+ * rule of #245): the fields a person types and how they become the stored secret, the steps that
+ * send it from the phone through Import & Export (#714, owner D173 B), or why that provider cannot
+ * connect on the tablet yet. Settings draws the form from this table alone.
  */
 import {composeICloudSignIn, type SecretProvider} from '@ink-tools/sync-core/secrets';
 import type {CopyKey} from './copy';
@@ -24,6 +25,11 @@ export type SignInForm =
       about: CopyKey;
       compose(values: Record<string, string>): Composed;
     }
+  /**
+   * Sent from the phone (#714): Import & Export's one-time page writes the sign-in drop file, which
+   * Settings takes when it opens and each sync takes first. Nothing is typed on the tablet.
+   */
+  | {kind: 'phone'; steps: CopyKey[]; about: CopyKey}
   /** No tablet route yet: the Needs state says why, with no step. */
   | {kind: 'unavailable'; reason: CopyKey};
 
@@ -31,13 +37,9 @@ const filled = (values: Record<string, string>, key: string) => (values[key] ?? 
 
 export const SIGN_IN_FORMS: Partial<Record<SecretProvider, SignInForm>> = {
   todoist: {
-    kind: 'typed',
-    fields: [{key: 'token', label: 'connect.todoist.token', secure: true}],
-    about: 'connect.todoist.about',
-    compose: values => {
-      const token = filled(values, 'token');
-      return token ? {ok: true, secret: token} : {ok: false, problem: 'connect.empty'};
-    },
+    kind: 'phone',
+    steps: ['connect.todoist.step.open', 'connect.todoist.step.send', 'connect.todoist.step.back'],
+    about: 'connect.todoist.reset',
   },
   icloud: {
     kind: 'typed',

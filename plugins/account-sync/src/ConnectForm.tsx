@@ -6,7 +6,7 @@
  */
 import React, {useState} from 'react';
 import {ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
-import {Button, metrics, shared, TitleBar, useBackKey} from '@ink-tools/ui-kit';
+import {Button, metrics, numberedSteps, RowGroup, shared, TitleBar, useBackKey} from '@ink-tools/ui-kit';
 import {copy, format} from './copy';
 import type {ProviderSignIn} from './SettingsShell';
 import type {SignInForm} from './signInForms';
@@ -81,6 +81,33 @@ export function ConnectForm({
             onPress={save}
           />
         </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+/**
+ * The «Connect» page of a provider whose sign-in comes from the phone (#714, owner D173 B): the
+ * steps through Import & Export's one-time page as the group's note, text and not rows to press, as
+ * Import & Export lists them, then what Sign Out can and cannot end. Settings takes the token when it
+ * opens again, so the ×, or Back, is the only control.
+ */
+export function ConnectSteps({
+  provider,
+  form,
+  onClose,
+}: {
+  provider: ProviderSignIn;
+  form: Extract<SignInForm, {kind: 'phone'}>;
+  onClose: () => void;
+}): React.JSX.Element {
+  useBackKey(onClose);
+  return (
+    <View style={shared.screen}>
+      <TitleBar title={format('connect.title', {provider: provider.name})} onClose={onClose} />
+      <ScrollView style={styles.rows} contentContainerStyle={styles.gap}>
+        <RowGroup note={numberedSteps(form.steps.map(step => copy[step]))}>{null}</RowGroup>
+        <Text style={shared.subtitle}>{copy[form.about]}</Text>
       </ScrollView>
     </View>
   );

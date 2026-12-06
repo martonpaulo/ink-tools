@@ -4,7 +4,7 @@ import {NativeModules, Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
-import {forgetOpenSections} from '@ink-tools/ui-kit';
+import {CLOSE_TEXT, forgetOpenSections} from '@ink-tools/ui-kit';
 import {findInSections, mockMantaWindow, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
 import {fail, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import App from '../App';
@@ -285,19 +285,73 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
   // The sign-out forgets the account it named (#433).
   expect(JSON.parse(files[`${DIR}/settings.json`]).accounts).toEqual({});
   expect(screenBreaks(tree.root)).toEqual([]);
-  // Connect again on the tablet, with no Mac (#487): the typed token is saved and the row reads it.
+  // Connect again with nothing typed on the tablet (#714, owner D173 B): the page lists the steps
+  // through Import & Export's one-time page and holds no field; its × goes back to Settings.
   await tap('Connect Todoist');
-  expect(texts(tree)).toContain('Connect Todoist');
+  expect(texts(tree)).toEqual(
+    expect.arrayContaining([
+      'Connect Todoist',
+      `1. ${copy['connect.todoist.step.open']}`,
+      copy['connect.todoist.reset'],
+    ]),
+  );
+  expect(tree.root.findAll(n => typeof n.props.onChangeText === 'function')).toHaveLength(0);
   expect(screenBreaks(tree.root)).toEqual([]);
-  await tap('Connect Todoist');
-  expect(texts(tree)).toContain(copy['connect.empty']);
+  await act(async () => tree.root.findByProps({accessibilityLabel: CLOSE_TEXT}).props.onPress());
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist Account', copy['signIn.out']]));
   expect(secrets.write).not.toHaveBeenCalled();
-  const field = tree.root.find(n => n.props.accessibilityLabel === copy['connect.todoist.token'] && typeof n.props.onChangeText === 'function');
-  expect(field.props.secureTextEntry).toBe(true);
-  await act(async () => field.props.onChangeText(' synthetic-token-5678 '));
-  await tap('Connect Todoist');
-  expect(secrets.write).toHaveBeenCalledWith('todoist', 'synthetic-token-5678');
+});
+
+test('Todoist\'s Sign Out says the token still works at Todoist until it is reset there (#714)', async () => {
+  const secrets: SecretStore = {read: async () => 'synthetic-token-wxyz', remove: async () => {}, write: async () => {}};
+  const base = defaultSettings();
+  files[`${DIR}/settings.json`] = JSON.stringify({
+    ...base,
+    modules: {...base.modules, todo: true},
+    providers: {...base.providers, todoist: true},
+  });
+  const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
+  const row = findInSections(tree, n => n.props.accessibilityLabel === 'Sign out of Todoist' && typeof n.props.onPress === 'function')!;
+  await act(async () => row.props.onPress());
+  expect(texts(tree).join(' ')).toContain(copy['signOut.confirm.todoist']);
+});
+
+test('Settings takes a token sent from the phone as it opens, so Todoist reads connected (#714)', async () => {
+  const stored: Partial<Record<SecretProvider, string>> = {};
+  const secrets: SecretStore = {read: async p => stored[p] ?? null, remove: async () => {}, write: async () => {}};
+  const base = defaultSettings();
+  files[`${DIR}/settings.json`] = JSON.stringify({
+    ...base,
+    modules: {...base.modules, todo: true},
+    providers: {...base.providers, todoist: true},
+  });
+  const log = jest.fn();
+  const importDrops = jest.fn(async () => {
+    stored.todoist = 'synthetic-token-5678';
+    return [{provider: 'todoist' as const, moved: true as const}];
+  });
+  const tree = await mountApp(<App folder={folder as never} secrets={secrets} importDrops={importDrops} log={log} />);
+  expect(importDrops).toHaveBeenCalledTimes(1);
   expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist Account', copy['signIn.in']]));
+  expect(log).toHaveBeenCalledWith('[Bridge] secrets: todoist moved in as Settings opened');
+});
+
+test('a sent token that did not read asks to send it again, with the reason in the log only (#714)', async () => {
+  const secrets: SecretStore = {read: async () => null, remove: async () => {}, write: async () => {}};
+  const base = defaultSettings();
+  files[`${DIR}/settings.json`] = JSON.stringify({
+    ...base,
+    modules: {...base.modules, todo: true},
+    providers: {...base.providers, todoist: true},
+  });
+  const log = jest.fn();
+  const importDrops = async () => [{provider: 'todoist' as const, moved: false as const, problem: 'the drop file is empty'}];
+  const tree = await mountApp(<App folder={folder as never} secrets={secrets} importDrops={importDrops} log={log} />);
+  const shown = tree.root.findAllByType(Text).map(n => n.props.children).join(' ');
+  expect(shown).toContain('The Todoist sign-in sent from the phone did not read, so it was deleted. Send it again from Import & Export.');
+  expect(shown).not.toContain('the drop file is empty');
+  expect(log).toHaveBeenCalledWith('[Bridge] secrets: todoist not moved in: the drop file is empty');
+  expect(screenBreaks(tree.root)).toEqual([]);
 });
 
 test('a sign-out that fails says so in one sentence and logs why (#116)', async () => {

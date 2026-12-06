@@ -6,7 +6,7 @@
  * since Back never reaches the view on the Manta (#204, #266, #274), and the screen's one action,
  * «Sync Now», at its trailing edge, as the native title bar puts a screen's action (#411). A
  * settings read that failed is ui-kit's Error state with its reason and Retry, and «Connect» opens
- * the provider's form, typed on the tablet (#487), or, for a provider that cannot connect on the
+ * the provider's form, typed on the tablet (#487), its steps from the phone (#714), or, for a provider that cannot connect on the
  * tablet yet, the Needs state that says why (#256); each keeps the ×.
  */
 import React, {useState} from 'react';
@@ -17,7 +17,7 @@ import type {Result} from '@ink-tools/sn-adapter/official';
 import type {ModuleStatus, SignIn} from '@ink-tools/sync-core';
 import type {SecretProvider} from '@ink-tools/sync-core/secrets';
 import {copy, format} from './copy';
-import {ConnectForm} from './ConnectForm';
+import {ConnectForm, ConnectSteps} from './ConnectForm';
 import {SIGN_IN_FORMS} from './signInForms';
 
 export type ModuleRow = {
@@ -118,6 +118,9 @@ export function SettingsShell({
           onClose={() => setConnecting(null)}
         />
       );
+    }
+    if (form?.kind === 'phone') {
+      return <ConnectSteps provider={connecting} form={form} onClose={() => setConnecting(null)} />;
     }
     return <Needs problem={connectProblem(connecting)} onClose={() => setConnecting(null)} />;
   }
