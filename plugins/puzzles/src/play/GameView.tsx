@@ -263,8 +263,8 @@ export function GameView({
       if (languages && !languages.ok) {
         pages.log(`${game.id}: My Languages was not read, so the first playable language shows: ${languages.message}`);
       }
-      const options = preferLanguages([...game.options, placeOption('empty')], languages?.ok ? languages.value : null);
-      setChoices(recalled(options, last.ok ? last.value : null));
+      const preferred = preferLanguages([...game.options, placeOption('empty')], languages?.ok ? languages.value : null);
+      setChoices(recalled(preferred, last.ok ? last.value : null));
       // The page the Puzzles view read a moment ago, as it opened on it, is not read again (#601).
       if (opened) {
         show(opened.here, opened.name);
