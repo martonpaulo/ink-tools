@@ -30,11 +30,8 @@ export function HandoverView({ports}: {ports: HandoverPorts}): React.JSX.Element
   const over = state.kind !== 'starting' && state.kind !== 'open' && state.kind !== 'sent';
   return (
     <>
-      <RowGroup>
-        {numberedSteps(copy.handoverSteps).map(step => (
-          <Text key={step} style={shared.text}>{step}</Text>
-        ))}
-      </RowGroup>
+      {/* The steps as the group's note, as a Needs state lists its steps: text, not rows to press. */}
+      <RowGroup note={numberedSteps(copy.handoverSteps)}>{null}</RowGroup>
       {state.kind === 'open' ? (
         <View>
           <QrCode value={state.url} />
