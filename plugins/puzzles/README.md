@@ -23,7 +23,7 @@ the current one, its grid drawn as the page's background, solved with the pen
 - **Dots and Boxes**, **Gomoku**, **Ultimate Tic-Tac-Toe**: «Add Page» puts an empty board with a
   score area after the current page, for two players who take turns with the pen.
 - A word game, **Fill-in**, offers each language Puzzles has a word list for; a language it cannot
-  play shows greyed out, with the reason.
+  play shows greyed out, with the reason. A game opens on the first of My Languages it can play.
 
 Versions follow SemVer with a numbered beta: `0.1.0-beta.1` reads `0.1.0 beta 1` on the tablet
 ([#155](https://github.com/martonpaulo/ink-tools/issues/155)).

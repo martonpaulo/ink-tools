@@ -98,10 +98,10 @@ only, so the note never changes. Sudoku has it, from puzzle-core's `hintSudoku` 
    the game opens. A game whose play the shared view cannot hold gives its own view, which takes
    `onBack` and `onClose` and shows ui-kit's `TitleBar` with Close. Its Jest test drives the view
    through `testing/gameView.tsx`'s fake pages.
-3. A word game's languages come from `resolveLanguages()` over My languages
-   ([#502](https://github.com/martonpaulo/ink-tools/issues/502)) once it lands; until then from
-   puzzle-core's `wordLanguageOffers` over the bundled lists, through `src/play/languages.ts`'s
-   `languageOption`, never a list written in the plugin. A language with no list, or with letters
+3. A word game offers puzzle-core's `wordLanguageOffers` over the bundled lists, through
+   `src/play/languages.ts`'s `languageOption`, never a list written in the plugin. It opens on its
+   kept language, else the first of My Languages it can play, in `resolveLanguages()`'s order
+   (`preferLanguages`, read as the game opens, [#726](https://github.com/martonpaulo/ink-tools/issues/726)). A language with no list, or with letters
    the page font lacks, is a greyed-out choice with its reason (ui-kit's `Choice.unavailable`),
    which the view never picks ([#484](https://github.com/martonpaulo/ink-tools/issues/484),
    [#398](https://github.com/martonpaulo/ink-tools/issues/398)). The lists come from

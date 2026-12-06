@@ -8,7 +8,7 @@ import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {cellCenter, encodePng, PAGE_LAYOUT, placedPageCode, type Grid, type InkStroke, type PageLayoutVersion, type ReadText} from '@ink-tools/puzzle-core';
 import {THROWN_CODE} from '@ink-tools/sn-adapter/official';
-import {GameView} from '../src/play/GameView';
+import {GameView, type GameViewDeps} from '../src/play/GameView';
 import type {Here, PagePorts, Place} from '../src/play/pages';
 import type {KeptChoices} from '../src/play/kept';
 import type {Choices, PuzzleGame} from '../src/play/puzzle';
@@ -121,10 +121,21 @@ export function fakeKept(file: Record<string, Choices> = {}): KeptChoices & {fil
 }
 
 /** One game's view on these pages, with a fixed seed and, unless given, no kept choices. */
-export async function mount(game: PuzzleGame, pages: PagePorts, onBack = () => {}, kept: KeptChoices = fakeKept()) {
+/** A My Languages read of a tablet with no list (#726). */
+const NO_LIST: NonNullable<GameViewDeps['myLanguages']> = async () => ({ok: true, value: null});
+
+export async function mount(
+  game: PuzzleGame,
+  pages: PagePorts,
+  onBack = () => {},
+  kept: KeptChoices = fakeKept(),
+  myLanguages: NonNullable<GameViewDeps['myLanguages']> = NO_LIST,
+) {
   let tree!: ReactTestRenderer;
   await act(async () => {
-    tree = renderer.create(<GameView game={game} pages={pages} seed={() => SEED} kept={kept} onBack={onBack} onClose={() => {}} />);
+    tree = renderer.create(
+      <GameView game={game} pages={pages} seed={() => SEED} kept={kept} myLanguages={myLanguages} onBack={onBack} onClose={() => {}} />,
+    );
   });
   return tree;
 }

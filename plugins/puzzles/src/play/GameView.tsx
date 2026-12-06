@@ -40,7 +40,9 @@ import {encodePng, knownPageLayout, pageCodeParts, parsePuzzleCode, placedPageCo
 import type {Game, GameViewProps} from '../games';
 import {playCopy} from './copy';
 import {devicePages, type Here, type PagePorts} from './pages';
-import {deviceKept, type KeptChoices} from './kept';
+import {myLanguagesStore} from '@ink-tools/ink-core/languages';
+import {deviceKept, deviceTextFiles, type KeptChoices} from './kept';
+import {LANGUAGE_OPTION, preferLanguages} from './languages';
 import {placeOf, placeOption, type PageFill} from './place';
 import {clock, offered, stepTimes, recalled, settle, type Choices, type GamePage, type Hint, type PageShape, type Puzzle, type PuzzleGame, type PuzzleOption, type Verdict} from './puzzle';
 
@@ -55,7 +57,12 @@ export type GameViewDeps = {
   pages?: PagePorts;
   seed?: () => string;
   kept?: KeptChoices;
+  /** Reads My Languages (#726); tests pass a fake. */
+  myLanguages?: () => Promise<{ok: true; value: string[] | null} | {ok: false; message: string}>;
 };
+
+/** My Languages as the tablet holds it. */
+const deviceMyLanguages = () => myLanguagesStore(deviceTextFiles()).read();
 
 /**
  * The puzzle a page holds, by its background's name: `made` once a press made it from its code,
@@ -158,6 +165,7 @@ export function GameView({
   pages: given,
   seed = freshSeed,
   kept: givenKept,
+  myLanguages = deviceMyLanguages,
 }: GameViewProps & GameViewDeps & {game: PuzzleGame}): React.JSX.Element {
   const pages = useMemo(() => given ?? devicePages(), [given]);
   const kept = useMemo(() => givenKept ?? deviceKept(), [givenKept]);
@@ -246,12 +254,17 @@ export function GameView({
     // The page files an earlier Add Page left, as its insert ended this JavaScript before it could.
     pages.clear();
     // The game's last choices first, so the view never shows its defaults and then changes (#569).
-    kept.recall(game.id).then(last => {
-      if (last.ok) {
-        setChoices(recalled([...game.options, placeOption('empty')], last.value));
-      } else {
+    // A word game also reads My Languages, for the language it opens on when none is kept (#726).
+    const listed = game.options.some(option => option.id === LANGUAGE_OPTION) ? myLanguages() : Promise.resolve(null);
+    Promise.all([kept.recall(game.id), listed]).then(([last, languages]) => {
+      if (!last.ok) {
         pages.log(`${game.id}: the last choices were not read, so the defaults show: ${last.message}`);
       }
+      if (languages && !languages.ok) {
+        pages.log(`${game.id}: My Languages was not read, so the first playable language shows: ${languages.message}`);
+      }
+      const options = preferLanguages([...game.options, placeOption('empty')], languages?.ok ? languages.value : null);
+      setChoices(recalled(options, last.ok ? last.value : null));
       // The page the Puzzles view read a moment ago, as it opened on it, is not read again (#601).
       if (opened) {
         show(opened.here, opened.name);
@@ -259,7 +272,7 @@ export function GameView({
         read();
       }
     });
-  }, [game, kept, opened, pages, read, show]);
+  }, [game, kept, myLanguages, opened, pages, read, show]);
 
   /**
    * The page on screen now and its puzzle of this game: `board` when the page still holds it, else
