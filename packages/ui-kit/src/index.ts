@@ -12,7 +12,7 @@ export {useWorking, WorkingStrip} from './WorkingStrip';
 export {ProgressBar, ProgressSlot, shareDone} from './ProgressBar';
 export type {ProgressBarProps} from './ProgressBar';
 export {useArmOnRoot, useBackKey} from './backKey';
-export {CLOSE_TEXT, closeThen, RETRY_TEXT} from './problem';
+export {CLOSE_TEXT, closeThen, numberedSteps, RETRY_TEXT} from './problem';
 export type {Fix, Problem} from './problem';
 export {ErrorView, LoadingView, Needs} from './ProblemView';
 // The native controls (#273), one component each.

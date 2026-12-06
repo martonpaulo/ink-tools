@@ -11,7 +11,7 @@ import {Button} from './Button';
 import {CodeBlock} from './CodeBlock';
 import {LoadingMark} from './marks';
 import {metrics} from './metrics';
-import {COMMAND_TEXT, Problem, RETRY_TEXT} from './problem';
+import {COMMAND_TEXT, numberedSteps, Problem, RETRY_TEXT} from './problem';
 import {shared} from './styles';
 import {TitleBar} from './TitleBar';
 import {WORKING_TEXT} from './working';
@@ -114,9 +114,9 @@ function ProblemView({
       )}
       {fix !== undefined && 'steps' in fix && (
         <View testID="problem-steps">
-          {fix.steps.map((step, index) => (
+          {numberedSteps(fix.steps).map(step => (
             <Text key={step} style={shared.text}>
-              {`${index + 1}. ${step}`}
+              {step}
             </Text>
           ))}
         </View>

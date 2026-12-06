@@ -78,6 +78,14 @@ export type RelayNative = {
   imageSize(path: string): Promise<{width: number; height: number}>;
   /** Moves a received file to `target`; false when `target` exists or the move failed (#504). */
   move(source: string, target: string): Promise<boolean>;
+  /**
+   * Opens the one-time token page on the Wi-Fi address (#714): `page` is the form, `done` the answer
+   * to the accepted token; rejects `NO_WIFI` with no Wi-Fi address. The token comes as the event
+   * `handoverToken`, the window's end as `handoverEnded`.
+   */
+  startHandover(page: string, done: string): Promise<{url: string}>;
+  /** Closes the token page; its URL answers nothing after. */
+  stopHandover(): Promise<boolean>;
   /** The PDF's page count; rejects `BROKEN` (#710). */
   pdfPageCount(pdfPath: string): Promise<number>;
   /** Page `page` (from 1) as a PNG at `pngPath`; rejects `PAGE` past the last or `BROKEN` (#710). */
@@ -140,5 +148,7 @@ export function relay(modules: Record<string, unknown> = NativeModules): Relay {
     renderPdf: call('renderPdf'),
     pdfPageCount: call('pdfPageCount'),
     renderPdfPage: call('renderPdfPage'),
+    startHandover: call('startHandover'),
+    stopHandover: call('stopHandover'),
   } as Relay;
 }

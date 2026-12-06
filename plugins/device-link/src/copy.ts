@@ -16,6 +16,36 @@ export const copy = {
   receiveSection: 'Receiving',
   storageSection: STORAGE_CAPTION,
   aboutSection: ABOUT_TEXT,
+  /**
+   * «Connect an Account» (#714, owner D173 B): a token pasted on the phone reaches a tool through a
+   * one-time page the tablet serves on the Wi-Fi, so nothing is typed on the tablet.
+   */
+  connectSection: 'Connect an Account',
+  connectNote: 'Send an account token from your phone, so nothing is typed on the tablet. The phone must be on the same Wi-Fi.',
+  connectTodoist: 'Todoist for Account Sync',
+  handoverSteps: [
+    'On your phone, open Todoist > Settings > Integrations > Developer and copy the API token.',
+    'Scan this code with the phone camera, or type the address under it.',
+    'Paste the token on the page and press Send.',
+  ],
+  handoverStarting: 'Opening the page…',
+  handoverOpen: 'The page stays open for 5 minutes and takes one token.',
+  handoverNoWifi: 'The tablet is not on Wi-Fi. Join the same Wi-Fi as your phone, then open this page again.',
+  handoverSent: 'Todoist token sent to Account Sync. Open Account Sync to finish.',
+  handoverEnded: 'The page closed after 5 minutes, and nothing was sent. Start again to send a token.',
+  handoverRefused: 'The token was not valid, so nothing was sent. Start again and paste the whole token.',
+  handoverFailed: 'The page could not open, so nothing was sent. Start again.',
+  handoverWriteFailed: 'The token arrived but was not saved, so Account Sync did not get it. Start again.',
+  handoverAgain: 'Start Again',
+  /** The page the phone opens: one field, Send, and what happens to the token. */
+  handoverPage: (service: string) =>
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Send to Ink Tools</title>` +
+    `<style>body{font:18px system-ui,sans-serif;margin:24px;max-width:32em}input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:8px 0}</style>` +
+    `<h1>Send your ${service} token</h1><p>Paste the token and press Send. It goes only to your tablet, once.</p>` +
+    `<form method="post"><label for="token">${service} token</label><input id="token" name="token" type="password" required autocomplete="off"><button type="submit">Send</button></form>`,
+  handoverDone: (service: string) =>
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sent to Ink Tools</title>` +
+    `<style>body{font:18px system-ui,sans-serif;margin:24px;max-width:32em}</style><h1>Sent</h1><p>Your ${service} token is on the tablet. You can close this page.</p>`,
   /** The places of the Storage group (#645). */
   storageSettings: 'Settings',
   storageReceived: 'Received Files',

@@ -10,6 +10,10 @@ import tokens from './tokens.json';
  */
 export type Fix = {label: string; run: () => void} | {steps: string[]; command?: string};
 
+/** Steps as a screen numbers them, «1. Open Settings.», the one owner of that form (#714). */
+export const numberedSteps = (steps: readonly string[]): string[] =>
+  steps.map((step, index) => `${index + 1}. ${step}`);
+
 export type Problem = {
   /** What is missing or what failed, in plain words. */
   what: string;

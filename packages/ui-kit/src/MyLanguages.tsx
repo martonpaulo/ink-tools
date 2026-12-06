@@ -14,7 +14,7 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {REMOVE_LABEL} from './controlsCopy';
 import {ListRow} from './ListRow';
-import {RETRY_TEXT, type Problem} from './problem';
+import {numberedSteps, RETRY_TEXT, type Problem} from './problem';
 import {ActionRow, RowGroup} from './SettingRows';
 import type {SettingsSection} from './SplitSettings';
 import {WORKING_TEXT} from './working';
@@ -61,7 +61,7 @@ type State =
 
 /** A problem's sentences, for a group's note: what, why, and the steps of a fix that has no button. */
 function problemNote({what, reason, fix}: Problem): string[] {
-  const steps = fix !== undefined && 'steps' in fix ? fix.steps.map((step, index) => `${index + 1}. ${step}`) : [];
+  const steps = fix !== undefined && 'steps' in fix ? numberedSteps(fix.steps) : [];
   return [what, ...(reason === undefined ? [] : [reason]), ...steps];
 }
 
