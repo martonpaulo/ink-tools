@@ -129,7 +129,6 @@
   ],
   "counts": {
    "plugins/account-sync": 2,
-   "plugins/device-link": 1,
    "plugins/image-editing": 1,
    "plugins/smart-pen": 1
   },
