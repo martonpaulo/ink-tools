@@ -4,6 +4,8 @@ name: Validate Note Editor
 # registry copies live in NoteFormat/, and scan.yml checks them against registry/, #294), the bug form it fills or this file
 # changes, never for its Markdown alone (gates.json, #301): the NoteFormat reader's own
 # `swift test` (#261), then the app's `make check`: build, lint, tests and invariants (#262).
+# The renders job, about 44 minutes, runs only when the app's views or resources or this file
+# change, once a night and by hand (#794).
 on:
   push:
     branches: [main]
@@ -11,6 +13,8 @@ on:
   pull_request:
     paths: ['apps/note-editor/NoteFormat/**', 'apps/note-editor/Sources/**', 'apps/note-editor/Tests/**', 'apps/note-editor/Support/**', 'apps/note-editor/scripts/**', 'apps/note-editor/Package.swift', 'apps/note-editor/Makefile', 'apps/note-editor/.swiftlint.yml', 'apps/note-editor/.swift-format', 'registry/languages/**', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-note-editor.yml']
   workflow_dispatch:
+  schedule:
+    - cron: '37 3 * * *'
 
 permissions:
   contents: read
@@ -33,6 +37,7 @@ env:
 jobs:
   validate:
     name: validate note-editor
+    if: github.event_name != 'schedule'
     runs-on: xcode-27
     timeout-minutes: 40
     defaults:
@@ -69,12 +74,44 @@ jobs:
       - name: Check the app (build, lint, tests, invariants)
         run: make check
 
+  # Whether the push or pull request changes what a render draws: the app's views, its resources or
+  # this file (#794). A new branch's first push has no base, so it renders.
+  views:
+    name: views note-editor
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare with the base
+        id: diff
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --no-tags --depth=1 origin "$BASE"
+          git diff --name-only "$BASE" HEAD > "$RUNNER_TEMP/changed.txt"
+          if grep -qE '^(apps/note-editor/Sources/NoteEditor/|apps/note-editor/Support/|[.]github/workflows/validate-note-editor[.]yml$)' "$RUNNER_TEMP/changed.txt"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # RenderTests run only with RENDER_EVIDENCE set: every window state, light and dark, at three sizes,
   # off screen (#604). Their own job beside `validate`: in one job, `make check` (14 min) and the
   # renders (over 24 min) passed its 40-minute bound and every run was cancelled (2026-11-29).
   # The pictures are kept as the run's artifact.
   renders:
     name: renders note-editor
+    needs: views
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || needs.views.outputs.changed == 'true') }}
     runs-on: xcode-27
     timeout-minutes: 50
     defaults:
