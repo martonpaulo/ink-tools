@@ -178,7 +178,7 @@ CONVERSIONS = {1000, 1024, 60000}
 # Test code the copy's TEST_FILE does not name: JVM tests, test helpers and fixtures of a package.
 MORE_TESTS = re.compile(r"(^|/)(native-tests|test-support|testing)/")
 # Skill Deck's own check scripts, copied unchanged into each subproject's gate: one source, upstream.
-VENDORED = re.compile(r"(^|/)scripts/(dry_check|text_check|issue_links|gates|sleep_guard)\.py$")
+VENDORED = re.compile(r"(^|/)scripts/(dry_check|text_check|issue_links|gates|sleep_guard|live_build_check)\.py$")
 TOOL_ROOTS = ("plugins", "packages", "apps", "cli")
 
 

@@ -71,6 +71,12 @@ class Constants(Tree):
         self.assertIn("plugins/a/src/size.ts:1:", out)
         self.assertNotIn("4096", out)  # one tool may name its own value twice; the copy's checks own that
 
+    def test_a_vendored_workbench_copy_is_left_to_its_source(self):
+        # live_build_check.py is copied unchanged from Workbench, so its constants are not ours (#783).
+        files = {"cli/b/src/b.py": "DEFAULT_TIMEOUT = 600.0\n", "scripts/live_build_check.py": "DEFAULT_TIMEOUT = 600.0\n"}
+        status, out, _ = self.run_on(files, {"crossTool": {"constants": {}}})
+        self.assertEqual(status, 0, out)
+
     def test_a_twins_row_naming_its_owner_passes(self):
         row = {"rule": "page width", "owner": "plugins/a/src/size.ts", "other": "cli/b/src/b.py",
                "pattern": r"PAGE_WIDTH = 1920", "golden": "", "open": 295}

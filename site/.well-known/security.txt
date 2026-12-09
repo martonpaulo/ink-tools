@@ -1,0 +1,4 @@
+Contact: mailto:info@martonpaulo.com
+Policy: https://github.com/martonpaulo/ink-tools/blob/main/SECURITY.md
+Canonical: https://inktools.martonpaulo.com/.well-known/security.txt
+Preferred-Languages: en
