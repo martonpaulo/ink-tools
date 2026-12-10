@@ -957,7 +957,9 @@ describe('Verify Sync (#790)', () => {
       if (url.endsWith('/sync') && body.sync_token !== undefined) {
         tokens.push(body.sync_token);
         // The first read lists the 50 open; once they are done, a read answers them so, with a newer token.
-        if (body.sync_token === '*') return answer({sync_token: 's1', full_sync: true, items: open, projects});
+        if (body.sync_token === '*') {
+          return answer({sync_token: 's1', full_sync: true, items: open, projects});
+        }
         return answer({sync_token: done ? 's2' : 's1', full_sync: false, items: done ? open.map(t => ({...t, checked: true})) : [], projects: []});
       }
       if (url.includes('/tasks/completed/by_completion_date')) {
