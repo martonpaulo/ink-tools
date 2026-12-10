@@ -51,7 +51,7 @@ import {readHelperForeground} from './src/foreground';
 import {helperAppState, nativeApps, type AppsPort, type ForegroundState} from '@ink-tools/sn-adapter/official';
 import nativeModules from './native-modules.json';
 import {deviceOnline} from './src/autoSync';
-import {checkModules, type ModuleNeeds} from './src/needs';
+import {checkModules, onNeedsCheckAsked, type ModuleNeeds} from './src/needs';
 import type {HttpFetch} from '@ink-tools/sync-core';
 import type {SyncRunner} from './src/sync';
 
@@ -290,15 +290,18 @@ export default function App({
     };
   }, [takeDrops]);
 
-  // What each module needs (#778): checked as Settings opens and again as each pass starts, never
-  // on a timer. Ink Tools Helper's state comes from its apps module and the foreground file (#771).
+  // What each module needs (#778): checked as Settings opens, again as each pass starts and when the
+  // foreground watch asks (`onNeedsCheckAsked`), never on a timer. Ink Tools Helper's state comes from
+  // its apps module and the foreground file (#771).
   const [needs, setNeeds] = useState<ModuleNeeds>({});
-  const checked = useRef(false);
+  const [asked, setAsked] = useState(0);
+  useEffect(() => onNeedsCheckAsked(() => setAsked(count => count + 1)), []);
+  const checked = useRef({opened: false, asked: 0});
   useEffect(() => {
-    if (checked.current && !synced.running) {
+    if (checked.current.opened && !synced.running && checked.current.asked === asked) {
       return;
     }
-    checked.current = true;
+    checked.current = {opened: true, asked};
     let live = true;
     const helper = async () => {
       const state = await foreground();
@@ -316,7 +319,7 @@ export default function App({
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [synced.running]);
+  }, [synced.running, asked]);
 
   // A removal that did not finish says so in its module's row; one that passed is a toast (#774, #775).
   const [removeNotice, setRemoveNotice] = useState<{module: TwoWayModule; line: string} | null>(null);

@@ -12,6 +12,7 @@ import {fail, FOREGROUND_PATH, ok, registerSettingsEntry, THROWN_CODE} from '@in
 import {PluginManager} from 'sn-plugin-lib';
 import App from '../App';
 import {copy} from '../src/copy';
+import {askNeedsCheck} from '../src/needs';
 import type {SyncRunner, SyncSnapshot} from '../src/sync';
 import type {SecretProvider, SecretStore} from '@ink-tools/sync-core/secrets';
 import type {SecretDrop} from '../src/secretStore';
@@ -479,6 +480,23 @@ describe("the modules' needs (#778)", () => {
       jest.useRealTimers();
     }
     expect(online).toHaveBeenCalledTimes(1);
+  });
+
+  test('a pass that starts and a foreground change each run one check, and nothing after unmount', async () => {
+    todoOn();
+    const online = jest.fn(async () => true);
+    const {runner, publish} = fakeRunner();
+    const tree = await mountApp(<App folder={folder as never} secrets={secrets} online={online} sync={runner} />);
+    expect(online).toHaveBeenCalledTimes(1);
+    await act(async () => publish({...runner.snapshot(), running: true}));
+    expect(online).toHaveBeenCalledTimes(2);
+    await act(async () => publish({...runner.snapshot(), running: false}));
+    expect(online).toHaveBeenCalledTimes(2);
+    await act(async () => askNeedsCheck());
+    expect(online).toHaveBeenCalledTimes(3);
+    tree.unmount();
+    askNeedsCheck();
+    expect(online).toHaveBeenCalledTimes(3);
   });
 });
 

@@ -9,6 +9,7 @@ import {name as appName} from './app.json';
 import {bridgePace, bridgeSync} from './src/service';
 import {deviceOnline, startAutoSync, todoInFront} from './src/autoSync';
 import {readForegroundFile} from './src/foreground';
+import {askNeedsCheck} from './src/needs';
 import {onSettingsSaved} from './src/settingsStore';
 import {watchProviders} from './src/providerWatch';
 import {
@@ -50,6 +51,8 @@ watchForeground({
       console.log(`[Bridge] foreground: not available: ${next.reason}: the background interval alone runs`);
     }
     autoSync.foreground(todoInFront(next));
+    // The third moment the modules' needs are checked (#778): Helper's state may have changed.
+    askNeedsCheck();
   },
 });
 

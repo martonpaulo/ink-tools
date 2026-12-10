@@ -4,7 +4,8 @@
  * people would not guess, so it gets a row of its own. An account is not declared here: each
  * provider's sign-in row already says Connect or Connected (#116).
  *
- * The checks run when Settings opens, never on a timer; before each pass the scheduler checks the
+ * The checks run when Settings opens, as each pass starts and when the foreground watch reads a
+ * change (`askNeedsCheck`), never on a timer; before each pass the scheduler also checks the
  * internet itself (`startAutoSync`'s `online`).
  */
 import {checkNeeds, clockNeed, helperNeed, internetNeed, type HelperState, type Need, type NeedResult} from '@ink-tools/ui-kit';
@@ -69,4 +70,21 @@ export async function checkModules(deps: NeedsDeps): Promise<ModuleNeeds> {
   const shared = {...deps, online: once(deps.online), helper: once(deps.helper)};
   const entries = await Promise.all(MODULES.map(async module => [module, await checkNeeds(moduleNeeds(module, shared))] as const));
   return Object.fromEntries(entries);
+}
+
+const checkAsked = new Set<() => void>();
+
+/**
+ * Asks an open Settings to check the needs again (#778): `index.js` calls it when the foreground
+ * watch reads a change, the third moment beside Settings opening and a pass starting. Nothing
+ * runs while no Settings listens: the next opening checks anyway.
+ */
+export function askNeedsCheck(): void {
+  checkAsked.forEach(listener => listener());
+}
+
+/** Calls `listener` on each `askNeedsCheck`; answers the stop function. */
+export function onNeedsCheckAsked(listener: () => void): () => void {
+  checkAsked.add(listener);
+  return () => checkAsked.delete(listener);
 }
