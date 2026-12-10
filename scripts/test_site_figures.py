@@ -94,6 +94,32 @@ class Page(unittest.TestCase):
         self.assertNotIn("<strong>Crop</strong>", cards["Lasso Actions"])
         self.assertNotIn("interim", page)
 
+    def test_the_card_and_the_readme_row_show_the_same_fields_in_the_same_order(self):
+        # #816: one record, one order on both pages: icon, name, kind; version; download; features; coming.
+        readme_figures = site_figures.readme_figures
+        data = json.loads((self.tmp / "docs/tools.json").read_text(encoding="utf-8"))
+        releases = json.loads((self.tmp / site_figures.RELEASES).read_text(encoding="utf-8"))["releases"]
+        values = ["Stable", "Beta", "Coming soon"]
+        readme = readme_figures.readme_block(data, values, releases=releases)
+        page = site_figures.generate(self.tmp)
+        kinds = "|".join(readme_figures.KINDS.values())
+        fields = re.compile(rf'<img src="/?([^"]+)"|<(?:b|h3)>([^<]+)</(?:b|h3)>|class="kind">([^<]+)<|<a [^>]*>({kinds})</a>|'
+                            r'<a[^>]*href="([^"]+)"[^>]*>(?:v[^<]+|Stable|Beta|Download|Download Beta)<|'
+                            r'<(?:strong|b)>([^<]+)</(?:strong|b)>|(Coming)<')
+
+        def seen(text):
+            out = []
+            for match in fields.finditer(text):
+                value = next(v for v in match.groups() if v)
+                out.append(Path(value).stem if match.group(1) else value.lower() if match.group(3) or match.group(4) else value)
+            return out
+        for tool in readme_figures.shown_tools(data["tools"]):
+            row = next(line for line in readme.splitlines() if f"<b>{site_figures.esc(tool['name'])}</b>" in line)
+            card = page[:page.index(f"<h3>{site_figures.esc(tool['name'])}</h3>")]
+            card = page[card.rindex("    <li class="):]
+            card = card[:card.index("    </li>")]
+            self.assertEqual(seen(card), seen(row), tool["name"])
+
     def test_the_download_buttons_carry_no_dot(self):
         # #816: the button's colour and word carry the status.
         css = (ROOT / site_figures.CSS).read_text(encoding="utf-8")
@@ -269,21 +295,25 @@ class Layout(unittest.TestCase):
         «Coming soon»; a developer tool with none shows its source, or nothing; an Internal one with a release downloads."""
         releases = {"a": {"tag": "a-v1.0.0", "version": "1.0.0", "file": "A.snplg", "stable": True},
                     "b": {"tag": "b-v1.0.0-beta.2", "version": "1.0.0-beta.2", "file": "B.snplg", "stable": False}}
-        def tool(prefix, section="tools", status="Beta", link=None):
-            return {"name": "T", "status": status, "section": section, "link": link or f"https://x/releases?q={prefix}&e=1"}
-        self.assertIn("releases/download/a-v1.0.0/A.snplg", "".join(site_figures.download(tool("a"), releases)))
-        self.assertIn(">v1.0.0</a>", site_figures.version_link(tool("a"), releases))
+        def view(prefix, status="Beta", link=None):
+            tool = {"name": "T", "status": status, "kind": "plugin", "features": [],
+                    "link": link or f"https://x/releases?q={prefix}&e=1"}
+            return site_figures.readme_figures.tool_view(tool, releases)
+        def download(prefix, section="tools", status="Beta", link=None):
+            return "".join(site_figures.download(view(prefix, status, link), section))
+        self.assertIn("releases/download/a-v1.0.0/A.snplg", download("a"))
+        self.assertIn(">v1.0.0</a>", site_figures.version_link(view("a")))
         # #787: a beta's version drops its pre-release suffix, which the Download Beta button says;
         # the full version stays in the button's name.
-        self.assertIn(">v1.0.0</a>", site_figures.version_link(tool("b"), releases))
-        self.assertIn("T 1.0.0-beta.2", "".join(site_figures.download(tool("b"), releases)))
-        self.assertIn(">Download Beta<", "".join(site_figures.download(tool("b"), releases)))
-        self.assertIn(">Download<", "".join(site_figures.download(tool("a", status="Stable"), releases)))
-        self.assertIn(site_figures.COMING_SOON, "".join(site_figures.download(tool("c"), releases)))
-        self.assertEqual(site_figures.version_link(tool("c"), releases), "")
-        self.assertEqual(site_figures.download(tool("c", "developer"), releases), [])
-        self.assertIn("/tree/main/cli/inkctl/", "".join(site_figures.download(tool("c", "developer", link="cli/inkctl/"), releases)))
-        self.assertIn("releases/download/a-v1.0.0", "".join(site_figures.download(tool("a", "developer", "Stable"), releases)))
+        self.assertIn(">v1.0.0</a>", site_figures.version_link(view("b")))
+        self.assertIn("T 1.0.0-beta.2", download("b"))
+        self.assertIn(">Download Beta<", download("b"))
+        self.assertIn(">Download<", download("a", status="Stable"))
+        self.assertIn(site_figures.COMING_SOON, download("c"))
+        self.assertEqual(site_figures.version_link(view("c")), "")
+        self.assertEqual(download("c", "developer"), "")
+        self.assertIn("/tree/main/cli/inkctl/", download("c", "developer", link="cli/inkctl/"))
+        self.assertIn("releases/download/a-v1.0.0", download("a", "developer", "Stable"))
 
     def test_the_version_is_quiet_until_hover(self):
         """#758: the version under the button has no underline or arrow at rest, both on hover or focus."""
@@ -298,8 +328,8 @@ class Layout(unittest.TestCase):
         releases = {"a": {"tag": "a-v1.0.0", "version": "1.0.0", "file": "A.snplg"},
                     "b": {"tag": "b-v1.0.0-beta.2", "version": "1.0.0-beta.2", "file": "B.snplg"}}
         def card(prefix):
-            tool = {"name": "T", "status": "Beta", "section": "tools", "link": f"https://x/releases?q={prefix}&e=1"}
-            return site_figures.version_link(tool, releases)
+            tool = {"name": "T", "status": "Beta", "kind": "plugin", "features": [], "link": f"https://x/releases?q={prefix}&e=1"}
+            return site_figures.version_link(site_figures.readme_figures.tool_view(tool, releases))
         for prefix in ("a", "b"):  # the same link on a stable and a beta; the arrow comes from the stylesheet alone
             self.assertIn(f'<a class="version" href="{site_figures.REPO_URL}/releases/tag/{releases[prefix]["tag"]}"', card(prefix))
             self.assertNotIn("\u2197", card(prefix))

@@ -37,6 +37,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import readme_figures  # the one model of the tools both pages show (#816)
+
 SHOTS = Path("design/site-media/shots.json")
 PAGE = Path("site/index.html")
 TOOLS = Path("docs/tools.json")
@@ -106,7 +108,9 @@ def slug(text: str) -> str:
 def load(root: Path) -> tuple[dict, list[str], list[Shot]]:
     data = json.loads((root / SHOTS).read_text(encoding="utf-8"))
     slots = data["slots"]
-    tools = {slug(tool["name"]): tool["name"] for tool in json.loads((root / TOOLS).read_text(encoding="utf-8"))["tools"]}
+    # The tools both pages show, the interim plugin's card included (#816).
+    shown = readme_figures.shown_tools(json.loads((root / TOOLS).read_text(encoding="utf-8"))["tools"])
+    tools = {slug(tool["name"]): tool["name"] for tool in shown}
     for slot in slots:
         if slot not in tools:
             raise MediaError(f"the slot «{slot}» names no tool of {TOOLS}")
@@ -125,6 +129,9 @@ def load(root: Path) -> tuple[dict, list[str], list[Shot]]:
         seen.add(shot_id)
         if raw["slot"] not in slots:
             raise MediaError(f"shot {shot_id} names the slot «{raw['slot']}», which slots does not list")
+        named_for = [slot for slot in tools if shot_id.startswith(slot + "-")]
+        if named_for and raw["slot"] not in named_for:
+            raise MediaError(f"shot {shot_id} is named for {tools[named_for[0]]} but sits under {tools[raw['slot']]} (#816)")
         if raw["kind"] not in KINDS or raw.get("source") not in SOURCES:
             raise MediaError(f"shot {shot_id} needs a kind in {KINDS} and a source in {SOURCES}")
         alt, caption = raw.get("alt", "").strip(), raw.get("caption", "").strip()

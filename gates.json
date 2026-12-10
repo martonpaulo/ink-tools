@@ -253,7 +253,7 @@
     {"path": "SECURITY.md", "gates": ["site"]},
     {"path": "scripts/readme_figures.py", "gates": ["site"]},
     {"path": "docs/tools.json", "gates": ["site"]},
-    {"path": "docs/releases.json", "gates": ["site"]},
+    {"path": "docs/releases.json", "gates": ["site", "docs"]},
     {"path": "docs/install.md", "gates": ["site"]},
     {"path": "README.md", "gates": ["site"]},
     {"path": "design/icons/readme/", "gates": ["site"]},

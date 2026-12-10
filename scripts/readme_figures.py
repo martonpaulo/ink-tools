@@ -9,6 +9,7 @@ Sources, each the one owner of its values:
 - docs/architecture.md › Layer rules: the level table's public columns and the rule sentence;
 - registry/items/: how many items sit at each level, and each tool's levels;
 - AGENTS.md's `- README Status values:` line: the three tool statuses, each shown with its coloured dot (#816);
+- docs/releases.json: each tool's version and download file, which its status links (#816);
 - docs/tool-facts.json (written by scripts/tool_facts.py) and the registry's `off` kill switches: which
   released tool is Broken now, with its reason and issue (#436).
 
@@ -29,8 +30,10 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import NamedTuple, Optional
 
 sys.dont_write_bytecode = True  # no __pycache__ beside the root scripts, which no gate rule names
+from tool_facts import REPOSITORY as REPO_NAME  # noqa: E402  the one owner of the name (#659)
 
 CREDITS_START = "<!-- credits:start: written by scripts/readme_figures.py from docs/tools.json -->"
 CREDITS_END = "<!-- credits:end -->"
@@ -158,8 +161,20 @@ def plain(text):
 
 # A feature with one of these statuses is not in a build yet: it names its open issue (#781).
 UNSHIPPED = ("Coming soon",)
-# Each status's dot, the colours of the landing page's download buttons (owner, 2026-12-10, #816).
-DOTS = {"Stable": "\U0001F7E2", "Beta": "\U0001F7E1", "Coming soon": "\u26aa"}
+
+
+class Status(NamedTuple):
+    dot: str  # the README's mark before the status word
+    download: Optional[str]  # the page's Download button word; None for no release
+    tint: Optional[str]  # the page's button class: green for Stable, yellow for Beta
+
+
+# The one status table both pages read (owner, 2026-12-10, #816): green Stable, yellow Beta, grey Coming soon,
+# which the page shows as its dashed box and the README as a word with no link.
+STATUSES = {"Stable": Status("\U0001F7E2", "Download", "stable"),
+            "Beta": Status("\U0001F7E1", "Download Beta", "beta"),
+            "Coming soon": Status("\u26aa", None, None)}
+DOTS = {status: row.dot for status, row in STATUSES.items()}
 
 
 def feature_status(tool, feature):
@@ -167,21 +182,77 @@ def feature_status(tool, feature):
     return feature.get("status", tool["status"])
 
 
-def feature_lines(tool):
+REPO_URL = f"https://github.com/{REPO_NAME}"
+RELEASES_URL = REPO_URL + "/releases?q={}&expanded=true"
+# docs/releases.json, written by site_figures.py fetch: the version and file both pages link (#816).
+# shortcut: the README holds the last committed fetch while a deploy fetches afresh; refresh it on a
+# schedule when a release leaves the README behind.
+RELEASES = "docs/releases.json"
+# The kind under a tool's name, the same words on both pages (#816).
+KINDS = {"plugin": "plugin", "app": "tablet app", "Mac app": "Mac app", "CLI": "Mac command line"}
+
+
+def prefix_of(tool):
+    match = RELEASE_QUERY.search(tool.get("link", ""))
+    return match.group(1) if match else None
+
+
+def shown_version(version):
+    """A beta's version without its pre-release suffix, «0.2.0» for «0.2.0-beta.34», since the status
+    already says it (#787)."""
+    return version.split("-", 1)[0]
+
+
+def download_url(row):
+    return f"{REPO_URL}/releases/download/{row['tag']}/{row['file']}"
+
+
+def load_releases(root):
+    path = root / RELEASES
+    return json.loads(path.read_text(encoding="utf-8"))["releases"] if path.is_file() else {}
+
+
+class ToolView(NamedTuple):
+    """One tool as both pages show it, in their order (owner, 2026-12-10, #816): icon, name, kind; version;
+    download; features; the «Coming» features."""
+    icon: str
+    name: str
+    kind: str
+    kind_url: str
+    version: Optional[str]  # «v0.2.0», a beta's without its suffix; None with no release
+    version_url: Optional[str]
+    full_version: Optional[str]  # «0.2.0-beta.34», for the download's accessible name
+    status: str
+    download: Optional[str]  # the release file; None with no release
+    features: list
+    coming: list
+
+
+def tool_view(tool, releases):
+    """The ToolView of a tools.json record and its docs/releases.json row, the one model both writers read."""
+    if tool["kind"] not in KINDS:
+        raise SystemExit(f"docs/tools.json: {tool['name']}: kind {tool['kind']!r} is not one of {', '.join(KINDS)}")
+    row = releases.get(prefix_of(tool) or "")
+    return ToolView(
+        icon=tool.get("icon", ""), name=tool["name"], kind=KINDS[tool["kind"]], kind_url=tool.get("link", ""),
+        version=f"v{shown_version(row['version'])}" if row else None,
+        version_url=f"{REPO_URL}/releases/tag/{row['tag']}" if row else None,
+        full_version=row["version"] if row else None, status=tool["status"],
+        download=download_url(row) if row else None,
+        features=[f for f in tool["features"] if feature_status(tool, f) not in UNSHIPPED],
+        coming=[f for f in tool["features"] if feature_status(tool, f) in UNSHIPPED])
+
+
+def feature_lines(view):
     """A tool's features for the README (#781, #816): the available ones as bullets, then a «Coming» list of
     the planned ones. Two states only, the same as the landing page."""
-    ready = [f for f in tool["features"] if feature_status(tool, f) not in UNSHIPPED]
-    soon = [f for f in tool["features"] if feature_status(tool, f) in UNSHIPPED]
     line = lambda f: f"<b>{esc(f['name'])}</b>: {code(f['text'])}"
     bullets = lambda features: "<ul>" + "".join(f"<li>{line(f)}</li>" for f in features) + "</ul>" if features else ""
-    out = bullets(ready)
-    if soon:
+    out = bullets(view.features)
+    if view.coming:
         # With every feature coming, the tool's «Coming soon» already says it: no «Coming» line (#787).
-        out += ("<i>Coming</i>" if ready else "") + bullets(soon)
+        out += ("<i>Coming</i>" if view.features else "") + bullets(view.coming)
     return out
-
-
-RELEASES_URL = "https://github.com/martonpaulo/ink-tools/releases?q={}&expanded=true"
 
 
 def shown_tools(tools):
@@ -201,10 +272,22 @@ def shown_tools(tools):
     return out
 
 
-def readme_block(data, values, broken=None):
-    """The Tools tables. A Name cell holds the icon, name, kind and the status of `values` with its dot (#816),
-    and nothing else but the warning line of a tool in `broken`, with its reason, linked to its issue (#436)."""
-    broken = broken or {}
+def name_cell(view, warning):
+    """A README Name cell (#816): the icon, name, linked kind, linked version and the dotted status linked to
+    the download, each on its own line with no «·», and nothing else but the Broken `warning` (#436)."""
+    icon = f'<p align="center"><img src="{esc(view.icon)}" width="48" height="48" alt=""></p>' if view.icon else ""
+    lines = [f"{icon}<b>{esc(view.name)}</b>", f'<a href="{esc(view.kind_url)}">{esc(view.kind)}</a>']
+    if view.version:
+        lines.append(f'<a href="{esc(view.version_url)}">{esc(view.version)}</a>')
+    status = f'<a href="{esc(view.download)}">{esc(view.status)}</a>' if view.download else esc(view.status)
+    lines.append(f"{DOTS[view.status]} {status}{warning}")
+    return '<td align="center"><br>' + "<br>".join(lines) + "<br><br></td>"
+
+
+def readme_block(data, values, broken=None, releases=None):
+    """The Tools tables, one row per tool_view; `broken` gives a tool's warning line, its reason linked to its
+    issue (#436)."""
+    broken, releases = broken or {}, releases or {}
     out = []
     for section in data["sections"]:
         out += ([] if out and out[-1] == "" else [""]) + [f"## {section['title']}", ""]
@@ -216,16 +299,12 @@ def readme_block(data, values, broken=None):
                     (f"{tool['name']} › {f['name']}", feature_status(tool, f)) for f in tool["features"]]:
                 if value not in values:
                     raise SystemExit(f"docs/tools.json: {where}: status {value!r} is not one of {', '.join(values)}")
-            icon = (f'<p align="center"><img src="{tool["icon"]}" width="48" height="48" alt=""></p>'
-                    if tool.get("icon") else "")
             warning = ""
             if tool["name"] in broken:
                 reason, number = broken[tool["name"]]
                 warning = f'<br><sub>{BROKEN}: {esc(reason)} (<a href="{ISSUES}{number}">#{number}</a>)</sub>'
-            name = (f'<td align="center"><br>{icon}<b>{esc(tool["name"])}</b><br>'
-                    f'<a href="{esc(tool["link"])}">{esc(tool["kind"])}</a> · '
-                    f'{DOTS[tool["status"]]} {esc(tool["status"])}{warning}<br><br></td>')
-            out.append(f"  <tr>{name}<td><br>{feature_lines(tool)}<br></td></tr>")
+            view = tool_view(tool, releases)
+            out.append(f"  <tr>{name_cell(view, warning)}<td><br>{feature_lines(view)}<br></td></tr>")
         out += ["</table>", ""]
     return "\n".join([TOOLS_START] + out + [TOOLS_END])
 
@@ -332,9 +411,12 @@ def keycaps(levels):
     return " ".join(KEYCAPS[n] for n in levels)
 
 
-def cell(lines):
-    """A Markdown table cell with one item per line."""
-    return "<br>".join(plain(line) for line in lines)
+def cell(items):
+    """A Markdown table cell: one value as itself, several as a bullet list, never bare lines (owner,
+    2026-12-10, #816)."""
+    if len(items) == 1:
+        return plain(items[0])
+    return "<ul>" + "".join(f"<li>{plain(item)}</li>" for item in items) + "</ul>" if items else ""
 
 
 def slug(name):
@@ -379,8 +461,7 @@ def map_block(data, registry_tools):
             else:
                 edges.append((source_node, node, dashed))
         levels = row_levels(tool, registry_tools)
-        sources = [f"{s['outside'][i]}" + (" (planned)" if s.get("planned") and i == 0 else "")
-                   for s in m["sources"] for i in range(len(s["outside"]))]
+        sources = [name + (" (planned)" if s.get("planned") else "") for s in m["sources"] for name in s["outside"]]
         via = [s["via"] + (" (planned)" if s.get("planned") else "") for s in m["sources"] if s.get("via")]
         table.append(f"| {title} | {cell(sources) or 'nothing from outside'} | {cell(via + [ADAPTERS[m['supernote']][0]])} "
                      f"| {cell(m['tablet'])} | {keycaps(levels)} |")
@@ -545,7 +626,7 @@ def generate(root):
     readme = (root / "README.md").read_text(encoding="utf-8")
     readme = with_block(readme, credits_block(data["credits"]), CREDITS_START, CREDITS_END)
     broken = broken_tools(data["tools"], facts, load_off(root))
-    readme = with_block(readme, readme_block(data, values, broken), TOOLS_START, TOOLS_END)
+    readme = with_block(readme, readme_block(data, values, broken, load_releases(root)), TOOLS_START, TOOLS_END)
     readme = with_block(readme, map_block(data, registry_tools), MAP_START, MAP_END)
     readme = with_block(readme, levels_block(levels, rule, counts), LEVELS_START, LEVELS_END)
     pages = {"README.md": readme}
@@ -584,10 +665,13 @@ LINKED = re.compile(r'^<a href="[^"]+">(.*)</a>$|^\[(.*)\]\([^)]+\)$')
 EMOJI_THEN_LINK = re.compile(r'^(\S+)(?:&nbsp;| )<a href="[^"]+">([^<]*)</a>$')
 
 
-# `<a href="...">plugin</a> · Beta`: the word after the kind link, up to the next tag.
-STATUS_AFTER_KIND = re.compile(r"</a>\s*·\s*([^<]+)")
-# The whole Name cell (#816): icon, name, linked kind, dotted status and at most the Broken warning (#436).
-NAME_CELL = re.compile(r'^<br>(?:<p align="center"><img [^>]*></p>)?<b>[^<]+</b><br><a href="[^"]*">[^<]+</a> · [^<]+'
+# `plugin</a>[<br><a href="...">v0.2.0</a>]<br>🟡 <a href="...">Beta</a>`: the dot and word on the line after
+# the kind and the version.
+STATUS_AFTER_KIND = re.compile(r'</a>(?:<br><a href="[^"]*">v[^<]*</a>)?<br>([^<]+)(?:<a href="[^"]*">([^<]*)</a>)?')
+# The whole Name cell (#816): icon, name, linked kind, linked version and dotted status, each on its own line,
+# and at most the Broken warning (#436).
+NAME_CELL = re.compile(r'^<br>(?:<p align="center"><img [^>]*></p>)?<b>[^<]+</b><br><a href="[^"]*">[^<]+</a>'
+                       r'(?:<br><a href="[^"]*">v[^<]+</a>)?<br>[^<]+(?:<a href="[^"]*">[^<]+</a>)?'
                        r'(?:<br><sub>Broken: [^<]*\(<a href="[^"]+">#\d+</a>\)</sub>)?<br><br>$')
 MARKS = re.compile("[\U0001F534\U0001F535\U0001F7E0-\U0001F7EB\u26AA\u26AB]")  # coloured circles: only a status has one
 
@@ -629,7 +713,7 @@ def bad_cells(readme_text, values):
             if not status:
                 bad.append((number, "no status after the kind"))
             else:
-                text = status.group(1).strip()
+                text = (status.group(1) + (status.group(2) or "")).strip()
                 dot, _, word = text.partition(" ") if text[:1] in DOTS.values() else ("", "", text)
                 if word not in values:
                     bad.append((number, word))
@@ -660,6 +744,24 @@ def plugin_status_problems(root):
     return [f"{readme}: no «**Status: {status}.**», the status docs/tools.json gives Account Sync"]
 
 
+PADDING = re.compile(r"^(?:<br>)+|(?:<br>)+$")
+
+
+def bare_line_cells(readme_text):
+    """(line number, cell) for each table cell that lists values on bare lines joined by <br>, not as bullets
+    (owner, 2026-12-10, #816). A Tools Name cell, whose lines are its fields, is NAME_CELL's, and the <br>
+    that pads a cell's top and bottom is no line of values."""
+    bad = []
+    for number, line in enumerate(readme_text.splitlines(), 1):
+        if not is_row(line):
+            continue
+        cells = row_cells(line)
+        if line.lstrip().startswith('<tr><td align="center">'):
+            cells = cells[1:]
+        bad += [(number, c) for c in cells if "<br>" in PADDING.sub("", c)]
+    return bad
+
+
 def readme_status_problems(root):
     """The README Status rules as problem lines: AGENTS.md's values line, a Status table, each cell or
     status word in the vocabulary with its dot, nothing else in a Name cell, no colour mark on a feature, no
@@ -673,6 +775,8 @@ def readme_status_problems(root):
     if re.search(r"^Status: ", readme, re.M):
         problems.append("README.md: a «Status:» legend line; each dot sits beside its word, so no legend is needed")
     problems += [f"README.md:{number}: {cell!r} is not a status ({', '.join(values)})" for number, cell in bad]
+    problems += [f"README.md:{number}: {cell!r} lists values on bare lines; show them as bullets (#816)"
+                 for number, cell in bare_line_cells(readme)]
     return problems + plugin_status_problems(root)
 
 

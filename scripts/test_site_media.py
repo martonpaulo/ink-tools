@@ -179,6 +179,15 @@ class SiteMediaTest(Fixture):
         with self.assertRaisesRegex(site_media.MediaError, "the slot «pen» names no tool"):
             site_media.run(self.root, write=False)
 
+    def test_a_shot_named_for_a_tool_sits_under_that_tool(self) -> None:
+        """#816: Image Editing's picture sat under Lasso Actions' caption; a shot id that opens with a tool's
+        slot belongs to that tool."""
+        self.write(str(site_media.TOOLS), json.dumps({"tools": [{"name": "Pen"}, {"name": "Brush"}]}))
+        self.shots[0]["id"] = "brush-still"
+        self.save()
+        with self.assertRaisesRegex(site_media.MediaError, "brush-still is named for Brush but sits under Pen"):
+            site_media.run(self.root, write=False)
+
     def test_shot_without_alt_text_fails(self) -> None:
         self.shots[0]["alt"] = " "
         self.save()

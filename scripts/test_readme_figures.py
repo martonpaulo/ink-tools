@@ -125,7 +125,7 @@ class Pieces(unittest.TestCase):
         data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}], "tools": [tool]}
         table = readme_figures.readme_block(data, ["Stable", "Beta", "Coming soon"])
         row = table[table.index("  <tr><td"):table.index("</table>")]
-        self.assertIn('<td align="center"><br><b>A</b><br><a href="x">plugin</a> · \U0001F7E1 Beta<br><br></td>', row)
+        self.assertIn('<td align="center"><br><b>A</b><br><a href="x">plugin</a><br>\U0001F7E1 Beta<br><br></td>', row)
         self.assertIn("<td><br><ul><li><b>Lookup</b>: looks up.</li></ul><i>Coming</i><ul><li><b>Gestures</b>: taps.</li></ul>"
                       "<br></td>", row)
         for gone in ("planned,", "issues/270", "Status:"):
@@ -152,7 +152,7 @@ class Pieces(unittest.TestCase):
         self.assertEqual(first[1], "<br><ul><li><b>F</b>: f.</li></ul><br>")
         self.assertEqual(second[1], "<br><ul><li><b>G</b>: g.</li></ul><br>")
         self.assertIn('<b>P</b><br><a href="https://github.com/martonpaulo/ink-tools/releases?q=p&amp;expanded=true">'
-                      "plugin</a> · \U0001F7E1 Beta<br><br>", second[0])
+                      "plugin</a><br>\U0001F7E1 Beta<br><br>", second[0])
         found = readme_figures.closed_issue_problems({"tools": [tool]}, {"featureIssues": {"717": "closed"}})
         self.assertEqual(len(found), 1)
         self.assertIn("`interim` issue 717 is closed", found[0])
@@ -198,8 +198,65 @@ class Pieces(unittest.TestCase):
                           for n, status in (("S", "Stable"), ("B", "Beta"), ("C", "Coming soon"))]}
         rows = [line for line in readme_figures.readme_block(data, ["Stable", "Beta", "Coming soon"]).splitlines()
                 if line.startswith("  <tr><td")]
-        self.assertEqual([readme_figures.row_cells(row)[0].split(" · ")[1] for row in rows],
-                         ["\U0001F7E2 Stable<br><br>", "\U0001F7E1 Beta<br><br>", "\u26aa Coming soon<br><br>"])
+        self.assertEqual([readme_figures.row_cells(row)[0].split("</a>")[1] for row in rows],
+                         ["<br>\U0001F7E2 Stable<br><br>", "<br>\U0001F7E1 Beta<br><br>", "<br>\u26aa Coming soon<br><br>"])
+
+    def test_a_released_tool_shows_its_version_and_links_its_status_to_the_download(self):
+        # #816: the page's version and download, from the same docs/releases.json; the kind reads as the page's.
+        data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}],
+                "tools": [{"name": "A", "section": "tools", "status": "Beta", "kind": "app", "features": [],
+                           "link": "https://github.com/martonpaulo/ink-tools/releases?q=a&expanded=true"}]}
+        releases = {"a": {"tag": "a-v0.2.0-beta.3", "version": "0.2.0-beta.3", "file": "A.apk", "stable": False}}
+        values = ["Stable", "Beta", "Coming soon"]
+        table = readme_figures.readme_block(data, values, releases=releases)
+        base = "https://github.com/martonpaulo/ink-tools/releases"
+        # Each item on its own line, with no «·» between them (owner, 2026-12-10, #816).
+        self.assertIn(f'>tablet app</a><br><a href="{base}/tag/a-v0.2.0-beta.3">v0.2.0</a><br>\U0001F7E1 '
+                      f'<a href="{base}/download/a-v0.2.0-beta.3/A.apk">Beta</a><br><br></td>', table)
+        self.assertEqual(readme_figures.bad_cells(table, values), (True, []) if "<img" in table else (False, []))
+
+    def test_both_pages_read_one_view_of_each_tool(self):
+        # #816: one record gives the fields both pages show, in their order, and one status table their colours.
+        tool = {"name": "A", "section": "tools", "status": "Beta", "kind": "app", "icon": "i.png",
+                "link": "https://github.com/martonpaulo/ink-tools/releases?q=a&expanded=true",
+                "features": [{"name": "F", "text": "f."}, {"name": "G", "text": "g.", "status": "Coming soon", "issue": 1}]}
+        releases = {"a": {"tag": "a-v0.2.0-beta.3", "version": "0.2.0-beta.3", "file": "A.apk", "stable": False}}
+        view = readme_figures.tool_view(tool, releases)
+        base = "https://github.com/martonpaulo/ink-tools/releases"
+        self.assertEqual((view.icon, view.name, view.kind, view.version, view.download, view.status),
+                         ("i.png", "A", "tablet app", "v0.2.0", f"{base}/download/a-v0.2.0-beta.3/A.apk", "Beta"))
+        self.assertEqual(view.version_url, f"{base}/tag/a-v0.2.0-beta.3")
+        self.assertEqual(([f["name"] for f in view.features], [f["name"] for f in view.coming]), (["F"], ["G"]))
+        self.assertEqual({s: tuple(v) for s, v in readme_figures.STATUSES.items()},
+                         {"Stable": ("\U0001F7E2", "Download", "stable"), "Beta": ("\U0001F7E1", "Download Beta", "beta"),
+                          "Coming soon": ("\u26aa", None, None)})
+        unreleased = readme_figures.tool_view(dict(tool, status="Coming soon", link="plugins/a/"), releases)
+        self.assertEqual((unreleased.version, unreleased.download), (None, None))
+        with self.assertRaises(SystemExit):
+            readme_figures.tool_view(dict(tool, kind="phone app"), releases)
+
+    def test_a_cell_of_several_values_is_a_bullet_list(self):
+        # Owner, 2026-12-10, #816: every table cell that lists several values shows bullets, not bare lines.
+        self.assertEqual(readme_figures.cell(["a"]), "a")
+        self.assertEqual(readme_figures.cell(["a", "b"]), "<ul><li>a</li><li>b</li></ul>")
+        tool = {"name": "A", "status": "Beta", "kind": "plugin", "section": "tools", "link": "x", "features": [],
+                "map": {"sources": [{"outside": ["LocalSend app", "Wikipedia"], "via": "LocalSend"},
+                                    {"outside": ["Todoist"]}],
+                        "logic": [], "supernote": "ts", "tablet": ["the page"], "registry": []}}
+        row = next(line for line in readme_figures.map_block({"tools": [tool]}, {}).splitlines()
+                   if line.startswith("| A |"))
+        self.assertIn("| <ul><li>LocalSend app</li><li>Wikipedia</li><li>Todoist</li></ul> |", row)
+        self.assertIn("| the page |", row)
+
+    def test_the_gate_fails_on_values_on_bare_lines(self):
+        table = "| Tool | Source |\n| :--- | :--- |\n| A | {} |\n"
+        self.assertEqual(readme_figures.bare_line_cells(table.format("<ul><li>a</li><li>b</li></ul>")), [])
+        self.assertEqual(readme_figures.bare_line_cells(table.format("a<br>b")), [(3, "a<br>b")])
+        # A Tools Name cell puts its fields on their own lines (#816), and a feature cell pads its lists.
+        name = ('<tr><td align="center"><br><b>A</b><br><a href="x">plugin</a><br>\U0001F7E1 Beta<br><br></td>'
+                "<td><br><ul><li>f</li></ul><br></td></tr>")
+        self.assertEqual(readme_figures.bare_line_cells(name), [])
+        self.assertEqual(readme_figures.bare_line_cells((ROOT / "README.md").read_text(encoding="utf-8")), [])
 
     def test_an_unknown_status_stops_the_generation(self):
         data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}],
@@ -265,8 +322,9 @@ class Pieces(unittest.TestCase):
         self.assertNotIn("\u20e3", mermaid)
         self.assertNotIn("probe", mermaid.lower().split("accdescr")[1].split("\n", 1)[1])
         self.assertIn("| Pen | nothing from outside | sn-adapter | the page | 1\ufe0f\u20e3 5\ufe0f\u20e3 |", block)
-        self.assertIn("| Sync | Todoist<br>Chat app (planned) | TaskProvider<br>Digest source (planned)<br>sn-adapter "
-                      "| To-Do<br>Calendar | 1\ufe0f\u20e3 |", block)
+        self.assertIn("| Sync | <ul><li>Todoist</li><li>Chat app (planned)</li></ul> | <ul><li>TaskProvider</li>"
+                      "<li>Digest source (planned)</li><li>sn-adapter</li></ul> | <ul><li>To-Do</li><li>Calendar</li></ul> "
+                      "| 1\ufe0f\u20e3 |", block)
 
     def test_a_row_without_an_icon_file_fails(self):
         data = {"tools": [{"name": "A", "icon": "design/icons/readme/none.png"}, {"name": "B"},
@@ -442,16 +500,19 @@ class Vocabulary(unittest.TestCase):
         html = '<table>\n  <tr><th>Name</th><th>What it does</th></tr>\n  <tr>' + row + '</tr>\n</table>\n'
         values = ["Stable", "Beta", "Coming soon"]
         broken = '<br><sub>Broken: It fails (<a href="u">#9</a>)</sub>'
-        for good in (" · \U0001F7E2 Stable", " · \U0001F7E1 Beta", " · \u26aa Coming soon", " · \U0001F7E1 Beta" + broken):
+        version = '<br><a href="v">v0.1.0</a>'
+        for good in ("<br>\U0001F7E2 Stable", version + '<br>\U0001F7E2 <a href="d">Stable</a>', "<br>\u26aa Coming soon",
+                     version + '<br>\U0001F7E1 <a href="d">Beta</a>' + broken):
             self.assertEqual(readme_figures.bad_cells(html.format(good), values), (True, []), good)
-        for cell, message in (("", "no status after the kind"), (" · \U0001F7E1 Working", "Working"),
-                              (" · Beta", "without its dot"), (" · \U0001F7E2 Beta", "without its dot"),
-                              (" · \U0001F7E1 Beta<br><sub>A note.</sub>", "beyond icon, name, kind and status"),
-                              (" · \U0001F7E1 Beta<br><br>More" + broken, "beyond icon, name, kind and status")):
+        for cell, message in (("", "no status after the kind"), ("<br>\U0001F7E1 Working", "Working"),
+                              (' · <a href="v">v0.1.0</a><br>\U0001F7E1 Beta', "beyond icon, name, kind"),
+                              ("<br>Beta", "without its dot"), ('<br>\U0001F7E2 <a href="d">Beta</a>', "without its dot"),
+                              ("<br>\U0001F7E1 Beta<br><sub>A note.</sub>", "beyond icon, name, kind"),
+                              ("<br>\U0001F7E1 Beta<br><br>More" + broken, "beyond icon, name, kind")):
             found = readme_figures.bad_cells(html.format(cell), values)[1]
             self.assertEqual(len(found), 1, cell)
             self.assertIn(message, found[0][1], cell)
-        dotted = html.format(" · \U0001F7E1 Beta").replace("<b>F</b>", "\U0001F7E2 <b>F</b>")
+        dotted = html.format("<br>\U0001F7E1 Beta").replace("<b>F</b>", "\U0001F7E2 <b>F</b>")
         self.assertIn("colour mark", readme_figures.bad_cells(dotted, values)[1][0][1])
 
     def test_a_table_without_status_is_ignored(self):

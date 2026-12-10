@@ -2,7 +2,7 @@
   "about": "The one owner of the site's tool images and videos (#414): each shot's slot (the slug of its tool's docs/tools.json name, which its caption shows), crop, text alternative, caption and the steps that take it again. scripts/site_capture.py takes the shots on the Mac with the tablet over inkctl, on test notes under Note/Tests/ with synthetic content only; scripts/site_media.py writes the home page's media:gallery block, after the tool list and outside the cards (#757), from the files present in site/media/ and checks them in the site gate. Every shot takes the one art box, 4:3 (#689); its crop is the region of the screen that shows the feature: left, top and width, fractions of the screen's width.",
   "art": {"width": 720, "height": 540},
   "budget": {"pictureBytes": 250000, "videoBytes": 2000000, "videoSeconds": 8, "altCharacters": 150},
-  "slots": ["smart-pen", "lasso-actions", "send-insert", "account-sync", "handwriting-language", "note-editor"],
+  "slots": ["smart-pen", "lasso-actions", "image-editing", "send-insert", "account-sync", "handwriting-language", "note-editor"],
   "shots": [
     {
       "id": "smart-pen-shapes", "slot": "smart-pen", "kind": "picture", "source": "tablet", "crop": {"left": 0.0556, "top": 0.1667, "width": 0.6667},
@@ -46,8 +46,8 @@
       ]
     },
     {
-      "id": "image-editing-edit", "slot": "lasso-actions", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0.61, "width": 0.6},
-      "alt": "The picture buttons of Lasso Actions on a Supernote: Enhance, Lighter, Darker, Remove background, Make sticker, Crop and Erase.",
+      "id": "image-editing-edit", "slot": "image-editing", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0.61, "width": 0.6},
+      "alt": "The picture buttons of Image Editing on a Supernote: Enhance, Lighter, Darker, Remove background, Make sticker, Crop and Erase.",
       "steps": [
         {"inkctl": ["note", "new", "{shot_note}"]},
         {"inkctl": ["note", "insert-picture", "plugins/image-editing/native/tests/fixtures/apple-on-leaves.png"]},

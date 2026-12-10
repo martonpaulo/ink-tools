@@ -78,7 +78,7 @@
       ],
       "map": {
         "sources": [
-          {"outside": ["LocalSend app", "on an iPhone or a Mac"], "via": "LocalSend v2 protocol"}
+          {"outside": ["LocalSend app on an iPhone or a Mac"], "via": "LocalSend v2 protocol"}
         ],
         "logic": ["ink-core: page to PNG, receive and insert"],
         "supernote": "ts",
@@ -163,7 +163,7 @@
         ],
         "logic": ["NoteFormat: read and draw a note"],
         "supernote": "swift",
-        "tablet": ["notes", "through inkctl"],
+        "tablet": ["notes through inkctl"],
         "registry": ["note-editor"]
       }
     },
@@ -181,7 +181,7 @@
         "sources": [],
         "logic": ["inkctl", "over USB or Wi-Fi ADB"],
         "supernote": "python",
-        "tablet": ["screens", "settings", "notes", "for tests and setup"],
+        "tablet": ["screens", "settings", "notes, for tests and setup"],
         "registry": ["inkctl"]
       }
     },
