@@ -1,10 +1,15 @@
 import {
   BUNDLED_DESCRIPTOR as D,
   DigestEntry,
+  digestCollectionByNameUri,
+  digestCollectionFilter,
+  digestCollectionKey,
+  digestCollectionUri,
   digestCountUri,
   digestIdentifier,
   digestInsertUri,
   digestUpdateUri,
+  toDigestCollectionInsert,
   toDigestInsert,
   toDigestUpdate,
 } from '../src';
@@ -65,4 +70,19 @@ test('an update names the entry by identifier and keeps its creation time', () =
   expect(row.knowledge_unique_identifier).toBe('inktools-saved-a1b2-c3');
   expect(row).not.toHaveProperty('creation_time');
   expect(row.content).toBe('A page title\n\nThe excerpt.');
+});
+
+test('the «Saved» collection is found by name and inserted from a name and description (#42)', () => {
+  const base = 'content://com.ratta.supernote.knowledge.provider';
+  expect(digestCollectionUri(D)).toBe(`${base}/knowledge_base`);
+  expect(digestCollectionByNameUri(D)).toBe(`${base}/knowledge_base/by_name`);
+  expect(digestCollectionFilter(D, 'Saved')).toEqual({name: 'Saved'});
+  expect(toDigestCollectionInsert(D, 'Saved', 'From Telegram')).toEqual({name: 'Saved', description: 'From Telegram'});
+  expect(() => toDigestCollectionInsert(D, ' ', '')).toThrow(/needs a name/);
+});
+
+test('a lookup answers the first collection key, and null when no row holds one', () => {
+  expect(digestCollectionKey(D, [{id: 1, unique_attribute: ''}, {id: 2, unique_attribute: 'kb-2'}])).toBe('kb-2');
+  expect(digestCollectionKey(D, [])).toBeNull();
+  expect(digestCollectionKey(D, [{id: 3, unique_attribute: null}])).toBeNull();
 });

@@ -12,6 +12,10 @@ import {
   BUNDLED_DESCRIPTOR,
   Descriptor,
   DigestEntry,
+  digestCollectionByNameUri,
+  digestCollectionFilter,
+  digestCollectionKey,
+  digestCollectionUri,
   digestCountUri,
   digestInsertUri,
   digestUpdateUri,
@@ -19,6 +23,7 @@ import {
   port,
   REGISTRY_ITEMS,
   RegistryItem,
+  toDigestCollectionInsert,
   toDigestInsert,
   toDigestUpdate,
 } from '@ink-tools/sn-adapter';
@@ -42,9 +47,8 @@ export interface DeviceDigest {
 }
 
 /**
- * `collection` is a Digest collection's `unique_attribute`; empty writes into the default one.
- * shortcut: no «Saved» collection is found or created yet, so entries go to the collection given;
- * upgrade when the Saved module lands with its `knowledge_base` lookup (#42).
+ * `collection` is a Digest collection's `unique_attribute`, such as `savedCollection` answers;
+ * empty writes into the default one.
  */
 export function createDeviceDigest(
   rows: ContentRows,
@@ -87,5 +91,37 @@ export function providerDigest(rows: ContentRows, collection: string, d: Descrip
       }
       return result;
     },
+  };
+}
+
+/**
+ * The key of the Digest collection named `name`, found through `knowledge_base/by_name` and made
+ * through `knowledge_base` when none exists (#42). The answer is kept, so the provider is asked once
+ * while the host lives; a failed lookup is not kept, and the next call asks again.
+ */
+export function savedCollection(
+  rows: ContentRows,
+  name: string,
+  description: string,
+  d: Descriptor = BUNDLED_DESCRIPTOR,
+): () => Promise<string> {
+  let known: Promise<string> | null = null;
+  const lookup = async (): Promise<string | null> =>
+    digestCollectionKey(d, await rows.query(digestCollectionByNameUri(d), digestCollectionFilter(d, name)));
+  const find = async (): Promise<string> => {
+    const found = await lookup();
+    if (found !== null) {return found;}
+    await rows.insert(digestCollectionUri(d), toDigestCollectionInsert(d, name, description));
+    // The insert answers a row id, not the key an entry names, so the key is read back by name.
+    const made = await lookup();
+    if (made === null) {throw new Error(`the Digest made no collection named ${JSON.stringify(name)}`);}
+    return made;
+  };
+  return () => {
+    known ??= find().catch(error => {
+      known = null;
+      throw error;
+    });
+    return known;
   };
 }

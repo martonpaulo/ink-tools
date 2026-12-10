@@ -82,6 +82,14 @@ export interface DigestRules {
   sourceTypeSelfAdd: number;
   contentMaxLength: number;
   commentMaxLength: number;
+  /** Path that lists the Digest's collections and inserts one from its name and description. */
+  collectionPath: string;
+  /** Path that answers the collections of one name, given as the filter's only argument. */
+  collectionByNamePath: string;
+  collectionNameKey: string;
+  collectionDescriptionKey: string;
+  /** The column that holds a collection's key, which an entry names its collection by. */
+  collectionKeyColumn: string;
 }
 
 export interface Descriptor {
@@ -96,7 +104,7 @@ type RuleType = 'string' | 'boolean' | 'number' | 'string[]' | 'number-map';
 const RULE_TYPES: Record<Capability, Record<string, RuleType>> = {
   calendar: {writeTag: 'string', cancelledStatus: 'string', writeStatus: 'string', writeState: 'number', linkPrefix: 'string', requiredOnInsert: 'string[]'},
   todo: {requiredOnInsert: 'string[]', needsExistingList: 'boolean', allowNoList: 'boolean', writeHasSync: 'number', insertDefaults: 'number-map', insertNow: 'string[]', statusOpen: 'string', statusCompleted: 'string', timeUnit: 'string'},
-  digest: {insertPath: 'string', countByIdentifierPath: 'string', updateByIdentifierPath: 'string', updateIdentifierKey: 'string', identifierKey: 'string', sourceTypeSelfAdd: 'number', contentMaxLength: 'number', commentMaxLength: 'number'},
+  digest: {insertPath: 'string', countByIdentifierPath: 'string', updateByIdentifierPath: 'string', updateIdentifierKey: 'string', identifierKey: 'string', sourceTypeSelfAdd: 'number', contentMaxLength: 'number', commentMaxLength: 'number', collectionPath: 'string', collectionByNamePath: 'string', collectionNameKey: 'string', collectionDescriptionKey: 'string', collectionKeyColumn: 'string'},
 };
 
 /** The fields the adapter reads and writes in each table; an update that lacks one is refused (#101). */

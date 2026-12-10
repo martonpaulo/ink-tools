@@ -46,6 +46,37 @@ export function digestUpdateUri(d: Descriptor): string {
   return uri(d, d.digest.rules.updateByIdentifierPath);
 }
 
+/** Where the Digest's collections are listed and a new one is inserted (#42). */
+export function digestCollectionUri(d: Descriptor): string {
+  return uri(d, d.digest.rules.collectionPath);
+}
+
+/** Answers the collections named as the filter's one value (`selectionArgs[0]`). */
+export function digestCollectionByNameUri(d: Descriptor): string {
+  return uri(d, d.digest.rules.collectionByNamePath);
+}
+
+/** The filter of a lookup by name, the one key the provider reads. */
+export function digestCollectionFilter(d: Descriptor, name: string): Row {
+  return {[d.digest.rules.collectionNameKey]: name};
+}
+
+/** The values of one insert into `digestCollectionUri`. */
+export function toDigestCollectionInsert(d: Descriptor, name: string, description: string): Row {
+  const r = d.digest.rules;
+  if (name.trim() === '') throw new Error('a Digest collection needs a name');
+  return {[r.collectionNameKey]: name, [r.collectionDescriptionKey]: description};
+}
+
+/** The key of the first collection in a lookup's rows, or null when none has one. */
+export function digestCollectionKey(d: Descriptor, rows: readonly Row[]): string | null {
+  for (const row of rows) {
+    const key = row[d.digest.rules.collectionKeyColumn];
+    if (typeof key === 'string' && key !== '') return key;
+  }
+  return null;
+}
+
 /** Cut to `max` UTF-16 units, as Java's `String.length` counts them, never inside a surrogate pair. */
 function cut(text: string, max: number): string {
   if (text.length <= max) return text;

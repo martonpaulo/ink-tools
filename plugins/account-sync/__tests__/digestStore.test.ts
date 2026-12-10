@@ -1,7 +1,7 @@
 /** The Digest store over an in-memory Knowledge provider (#42). */
 import type {DigestEntry, Row} from '@ink-tools/sn-adapter';
 import type {ContentRows} from '../src/deviceStores';
-import {createDeviceDigest} from '../src/digestStore';
+import {createDeviceDigest, savedCollection} from '../src/digestStore';
 
 const BASE = 'content://com.ratta.supernote.knowledge.provider';
 const INSERT = `${BASE}/knowledge/insert`;
@@ -91,4 +91,61 @@ test('an update the provider applied to no entry is a failure', async () => {
   const {provider} = knowledge(() => [{count: 1}]);
   const result = await createDeviceDigest(provider).write([entry()]);
   expect(result).toEqual({inserted: 0, updated: 0, failed: [{sourceId: 'a1', reason: expect.stringContaining('changed no entry')}]});
+});
+
+/** A provider with only the two collection paths: a lookup by name, and an insert that makes a key. */
+function collections(start: Row[] = []) {
+  const kept = [...start];
+  const calls: string[] = [];
+  const provider: ContentRows = {
+    query: async (uri, where) => {
+      calls.push(`query ${uri.slice(BASE.length)}`);
+      if (uri !== `${BASE}/knowledge_base/by_name`) {throw new Error(`Unknown URI: ${uri}`);}
+      return kept.filter(row => row.name === where.name);
+    },
+    insert: async (uri, row) => {
+      calls.push(`insert ${uri.slice(BASE.length)}`);
+      if (uri !== `${BASE}/knowledge_base`) {throw new Error(`Unknown URI: ${uri}`);}
+      kept.push({id: kept.length + 1, unique_attribute: `kb-${kept.length + 1}`, name: row.name, base_desc: row.description});
+      return String(kept.length);
+    },
+    update: async () => 0,
+    updateIn: async () => 0,
+    remove: async () => 0,
+  };
+  return {provider, kept, calls};
+}
+
+test('the «Saved» collection is made once when missing, then reused (#42)', async () => {
+  const kb = collections([{id: 1, unique_attribute: 'kb-1', name: 'Other'}]);
+  const saved = savedCollection(kb.provider, 'Saved', 'From Telegram');
+  expect(await saved()).toBe('kb-2');
+  expect(await saved()).toBe('kb-2');
+  expect(kb.kept.filter(row => row.name === 'Saved')).toEqual([{id: 2, unique_attribute: 'kb-2', name: 'Saved', base_desc: 'From Telegram'}]);
+  expect(kb.calls).toEqual(['query /knowledge_base/by_name', 'insert /knowledge_base', 'query /knowledge_base/by_name']);
+});
+
+test('an existing «Saved» collection is found, never made twice', async () => {
+  const kb = collections([{id: 4, unique_attribute: 'kb-4', name: 'Saved'}]);
+  expect(await savedCollection(kb.provider, 'Saved', '')()).toBe('kb-4');
+  expect(kb.calls).toEqual(['query /knowledge_base/by_name']);
+});
+
+test('a collection the provider does not show after the insert is a failure, and the next call asks again', async () => {
+  const kb = collections();
+  let hide = true;
+  const query = kb.provider.query;
+  kb.provider.query = async (uri, where) => (hide ? [] : query(uri, where));
+  const saved = savedCollection(kb.provider, 'Saved', '');
+  await expect(saved()).rejects.toThrow(/made no collection named "Saved"/);
+  hide = false;
+  expect(await saved()).toBe('kb-1');
+});
+
+test('entries written with the found collection name it', async () => {
+  const kb = collections([{id: 7, unique_attribute: 'kb-7', name: 'Saved'}]);
+  const store = knowledge();
+  const key = await savedCollection(kb.provider, 'Saved', '')();
+  await createDeviceDigest(store.provider, key).write([entry()]);
+  expect(store.rows[0].knowledge_base_unique_attribute).toBe('kb-7');
 });
