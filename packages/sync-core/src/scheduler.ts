@@ -142,6 +142,9 @@ export function startScheduler(ports: SchedulerPorts, initial: SchedulerPace): S
         log(`scheduler: ${reason} skipped: no network`);
         return;
       }
+      // This pass covers every trigger so far; one during the network check that found no network
+      // stays queued for the next pass, which then runs no extra follow-up (#810).
+      again = false;
       let result: PassResult;
       try {
         result = await ports.run(reason);
@@ -160,7 +163,6 @@ export function startScheduler(ports: SchedulerPorts, initial: SchedulerPace): S
       running = false;
     }
     if (again && !stopped) {
-      again = false;
       attempt('request');
     }
   }

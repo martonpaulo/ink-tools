@@ -255,6 +255,26 @@ test('with no network no pass starts and the wait does not grow; a failed check 
   expect(p.reasons).toEqual(['tick']);
 });
 
+test('a request during a network check that finds none runs once with the next pass, with no extra follow-up (#810)', async () => {
+  let answer: (up: boolean) => void = () => {};
+  let online: () => Promise<boolean> = async () => true;
+  const {timers, p, scheduler} = await started({online: () => online()});
+  online = () => new Promise<boolean>(resolve => (answer = resolve));
+  timers.advance(5 * MINUTE);
+  await flush();
+  // A tablet edit asks for a pass while the tick's network check runs; the network is down.
+  scheduler.request();
+  answer(false);
+  await flush();
+  expect(p.reasons).toEqual(['start']);
+  // The network returns: the next tick's pass covers the edit, and no follow-up pass comes after it.
+  online = async () => true;
+  timers.advance(5 * MINUTE);
+  await flush();
+  await p.end();
+  expect(p.reasons).toEqual(['start', 'tick']);
+});
+
 test('a Settings change applies at once; a pace that does not read keeps the one before', async () => {
   let pace: () => Promise<SchedulerPace> = async () => PACE;
   const {timers, p, scheduler, log} = await started({pace: () => pace()});
