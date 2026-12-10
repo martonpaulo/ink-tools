@@ -88,7 +88,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   Test Mode while `testMode` is on), `sync-state.<mode>.json` (links, the deleted record, the
   Todoist writes not confirmed yet, the Calendar's times) and `sync-cache.<mode>.json` (Todoist's
   items and sync token, at most `SYNC_CACHE_MAX_BYTES`) in the private folder, through plugin-files'
-  durable store: each write goes to `<file>.tmp`, then `moveFile` over the file. The runner reads
+  durable store: each write goes to `<file>.tmp`, then `moveFile` over the file, one save of a file at a time, and a read takes a `.tmp` a crash left before the file ([#811](https://github.com/martonpaulo/ink-tools/issues/811), [#815](https://github.com/martonpaulo/ink-tools/issues/815)). The runner reads
   them once per mode, writes the state after each pass and each removal, and the outbox writes it
   before a Todoist command is sent, so a restart re-sends the same command id and Todoist runs it once.
   A state file that does not read stops the sync with its reason; a cache that does not read is
@@ -120,7 +120,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   and the secret store writes the file ([#487](https://github.com/martonpaulo/ink-tools/issues/487)). **Todoist** connects from the phone through
   Import & Export by OAuth with PKCE, or a pasted API token, as `todoist.secret` ([#770](https://github.com/martonpaulo/ink-tools/issues/770)): an OAuth sign-in is
   sync-core's credential document (`oauth.ts`, `todoistSignIn.ts`), refreshed before it expires and written back with `replace`
-  (a temporary file, then a move) before the new token is used, and a read puts back a `.tmp` a crash inside that move left alone ([#808](https://github.com/martonpaulo/ink-tools/issues/808)); Log Out revokes it at Todoist first (`signOutOf`). **Google** has no tablet route
+  (a temporary file, then a move) before the new token is used, and a read takes the `.tmp` a crash left, the newer sign-in, which Connect and the drop-file import delete before they write ([#808](https://github.com/martonpaulo/ink-tools/issues/808), [#815](https://github.com/martonpaulo/ink-tools/issues/815)); writes to one sign-in file run one at a time ([#811](https://github.com/martonpaulo/ink-tools/issues/811)); Log Out revokes it at Todoist first (`signOutOf`). **Google** has no tablet route
   until the published app's sign-in lands ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); its «Connect…» shows why. The
   developer route, `inkctl secret set <provider>` on the Mac, writes the same files
   ([#116](https://github.com/martonpaulo/ink-tools/issues/116)), and the Google refresh token comes only from it (its

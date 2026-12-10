@@ -5,7 +5,7 @@
  * `BridgeFiles` module, as it reads its Settings (#40), and deletes one to sign out. A refused read throws with the module's reason: an unreadable secret is
  * never shown as signed out, and never sent to a service.
  */
-import {durableTempPath, readDurableText} from '@ink-tools/plugin-files';
+import {durableTempPath, oneAtATime, readDurableText} from '@ink-tools/plugin-files';
 import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {
   parseGoogleClient,
@@ -19,6 +19,38 @@ import {UnreachableError, type HttpFetch} from '@ink-tools/sync-core';
 import {revokeTodoistSignIn} from '@ink-tools/sync-core/todoistSignIn';
 import {callFiles, TextFiles} from './files';
 import {Folder} from './settingsStore';
+
+/** Deletes `target`; throws `stillThere` when the module answers the file is still there. */
+async function deleteOrThrow(target: string, stillThere: string, files?: TextFiles) {
+  const removed = await callFiles(f => {
+    if (!f.deleteFile) {
+      throw new Error('the file module cannot delete a file');
+    }
+    return f.deleteFile(target);
+  }, files);
+  if (!removed.ok) {
+    throw new Error(removed.message);
+  }
+  // The module answers false when the file is still there after the delete.
+  if (removed.value === false) {
+    throw new Error(stillThere);
+  }
+}
+
+/**
+ * Writes a whole sign-in over `file` after the writes queued before it (#811): Connect on the
+ * tablet and the drop-file import. A `.tmp` a stopped `replace` left goes first, as a read takes
+ * the `.tmp` before the file, so it would hide this newer sign-in (#815).
+ */
+async function writeSecret(file: string, secret: string, files?: TextFiles) {
+  await oneAtATime(file, async () => {
+    await deleteOrThrow(durableTempPath(file), 'an older one is still beside it', files);
+    const written = await callFiles(f => f.writeText(file, secret), files);
+    if (!written.ok) {
+      throw new Error(written.message);
+    }
+  });
+}
 
 /** The module's move, refused by a module that has none. */
 const moverOf = (f: TextFiles) => (from: string, to: string) => {
@@ -42,7 +74,7 @@ export function createSecretStore(
   return {
     async read(provider) {
       const file = await path(provider);
-      // A crash inside `replace`'s move leaves the rotated sign-in only in the `.tmp` (#808).
+      // A `replace` a crash stopped leaves the rotated sign-in in the `.tmp`, the newer one (#808, #815).
       const read = await callFiles(
         f => readDurableText({readText: p => f.readText(p), moveFile: moverOf(f)}, file),
         files,
@@ -55,43 +87,35 @@ export function createSecretStore(
     async write(provider, value) {
       // The value read back must be the value written: an empty one or a control character throws.
       const secret = parseSecret(value);
-      const file = await path(provider);
-      const written = await callFiles(f => f.writeText(file, secret), files);
-      if (!written.ok) {
-        throw new Error(written.message);
+      try {
+        await writeSecret(await path(provider), secret, files);
+      } catch (e) {
+        throw new Error(`the ${provider} sign-in was not saved: ${(e as Error).message}`);
       }
     },
     async replace(provider, value) {
       const secret = parseSecret(value);
       const file = await path(provider);
       const temp = durableTempPath(file);
-      const written = await callFiles(f => f.writeText(temp, secret), files);
-      if (!written.ok) {
-        throw new Error(written.message);
-      }
-      const moved = await callFiles(f => moverOf(f)(temp, file), files);
-      if (!moved.ok) {
-        throw new Error(moved.message);
-      }
+      await oneAtATime(file, async () => {
+        const written = await callFiles(f => f.writeText(temp, secret), files);
+        if (!written.ok) {
+          throw new Error(written.message);
+        }
+        const moved = await callFiles(f => moverOf(f)(temp, file), files);
+        if (!moved.ok) {
+          throw new Error(moved.message);
+        }
+      });
     },
     async remove(provider) {
       const file = await path(provider);
-      // The `.tmp` goes first: a sign-in a crash left there would come back on the next read (#808).
-      for (const target of [durableTempPath(file), file]) {
-        const removed = await callFiles(f => {
-          if (!f.deleteFile) {
-            throw new Error('the file module cannot delete a file');
-          }
-          return f.deleteFile(target);
-        }, files);
-        if (!removed.ok) {
-          throw new Error(removed.message);
+      await oneAtATime(file, async () => {
+        // The `.tmp` goes first: a sign-in a crash left there would come back on the next read (#808).
+        for (const target of [durableTempPath(file), file]) {
+          await deleteOrThrow(target, `the ${provider} sign-in was not deleted`, files);
         }
-        // The module answers false when the file is still there after the delete.
-        if (removed.value === false) {
-          throw new Error(`the ${provider} sign-in was not deleted`);
-        }
-      }
+      });
     },
   };
 }
@@ -152,29 +176,21 @@ export async function importSecretDrops(
         if (!dir.ok) {
           problem = dir.message;
         } else {
-          const target = secretPath(dir.value, provider);
-          const written = await callFiles(
-            f => f.writeText(target, value!),
-            files,
-          );
-          if (!written.ok) {
-            problem = `the secret was not saved: ${written.message}`;
+          try {
+            await writeSecret(secretPath(dir.value, provider), value, files);
+          } catch (e) {
+            problem = `the secret was not saved: ${(e as Error).message}`;
           }
         }
       }
     }
     if (read.ok) {
-      const removed = await callFiles(f => {
-        if (!f.deleteFile) {
-          throw new Error('the file module cannot delete a file');
-        }
-        return f.deleteFile(drop);
-      }, files);
-      if (!removed.ok || removed.value === false) {
-        const why = removed.ok ? 'it is still there' : removed.message;
+      try {
+        await deleteOrThrow(drop, 'it is still there', files);
+      } catch (e) {
         problem = `${
           problem ? `${problem}; ` : ''
-        }the drop file was not deleted: ${why}`;
+        }the drop file was not deleted: ${(e as Error).message}`;
       }
     }
     done.push(

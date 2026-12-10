@@ -105,8 +105,9 @@ test('a broken drop file is deleted too, and its problem never holds the value',
 });
 
 test('a drop file that cannot be deleted is a problem, not a move', async () => {
-  const {native} = disk({[DROP]: 'tok-SYNTHETIC-1234'});
-  native.deleteFile = async () => false;
+  const {files, native} = disk({[DROP]: 'tok-SYNTHETIC-1234'});
+  // The module answers false only for a file still there: a missing file is gone, so true.
+  native.deleteFile = async p => p !== DROP && delete files[p];
   const [drop] = await importSecretDrops(folder, native);
   expect(drop).toEqual({
     provider: 'todoist',
@@ -232,17 +233,83 @@ describe('an OAuth sign-in (#770)', () => {
     expect(files[`${DIR}todoist.secret.tmp`]).toBeUndefined();
   });
 
-  test('a read during a replace takes the file and leaves the .tmp for the move (#808)', async () => {
-    const {files, native, store} = await signedIn();
-    const before = files[`${DIR}todoist.secret`];
-    const move = native.moveFile!;
-    native.moveFile = async (from, to) => {
-      // The replace wrote the `.tmp` and has not moved it yet: the file still wins.
-      expect(await store.read('todoist')).toBe(before);
+  /** A store whose next move stops before it starts, as a host killed between the write and the move. */
+  async function stoppedReplace() {
+    const signed = await signedIn();
+    const move = signed.native.moveFile!;
+    let crash = true;
+    signed.native.moveFile = async (from, to) => {
+      if (crash) {
+        crash = false;
+        throw new Error('the host stopped');
+      }
       return move(from, to);
     };
-    await store.replace!('todoist', '{"version":1,"data":"next"}');
-    expect(files[`${DIR}todoist.secret`]).toBe('{"version":1,"data":"next"}');
+    await expect(signed.store.replace!('todoist', NEXT)).rejects.toThrow('the host stopped');
+    return signed;
+  }
+  const NEXT = '{"version":1,"data":"next"}';
+
+  test('a read after a replace stopped between its write and its move returns the new sign-in (#815)', async () => {
+    const {files, store} = await stoppedReplace();
+    expect(files[`${DIR}todoist.secret.tmp`]).toBe(NEXT);
+    expect(await store.read('todoist')).toBe(NEXT);
+  });
+
+  test('a sign-in written after that stopped replace wins over its .tmp (#815)', async () => {
+    const {files, store} = await stoppedReplace();
+    await store.write('todoist', 'tok-SYNTHETIC-9012');
+    expect(await store.read('todoist')).toBe('tok-SYNTHETIC-9012');
+    expect(files[`${DIR}todoist.secret.tmp`]).toBeUndefined();
+  });
+
+  test('a sign-in the drop file brings after that stopped replace wins over its .tmp (#815)', async () => {
+    const {files, native, store} = await stoppedReplace();
+    files[DROP] = 'tok-SYNTHETIC-3456\n';
+    expect(await importSecretDrops(folder, native)).toEqual([{provider: 'todoist', moved: true}]);
+    expect(await store.read('todoist')).toBe('tok-SYNTHETIC-3456');
+    expect(files[`${DIR}todoist.secret.tmp`]).toBeUndefined();
+  });
+
+  test('a write whose leftover .tmp cannot be deleted throws and writes nothing (#815)', async () => {
+    const {files, native, store} = await stoppedReplace();
+    const before = files[`${DIR}todoist.secret`];
+    native.deleteFile = async () => false;
+    await expect(store.write('todoist', 'tok-SYNTHETIC-9012')).rejects.toThrow(
+      'the todoist sign-in was not saved: an older one is still beside it',
+    );
+    expect(files[`${DIR}todoist.secret`]).toBe(before);
+    files[DROP] = 'tok-SYNTHETIC-3456';
+    expect(await importSecretDrops(folder, native)).toEqual([
+      {
+        provider: 'todoist',
+        moved: false,
+        problem:
+          'the secret was not saved: an older one is still beside it; the drop file was not deleted: it is still there',
+      },
+    ]);
+    expect(files[`${DIR}todoist.secret`]).toBe(before);
+  });
+
+  test('a read during a replace takes its .tmp and leaves it for the move (#808, #815)', async () => {
+    const {files, native, store} = await signedIn();
+    const move = native.moveFile!;
+    native.moveFile = async (from, to) => {
+      // The replace wrote the `.tmp` and has not moved it yet: the newer sign-in wins, and stays.
+      expect(await store.read('todoist')).toBe(NEXT);
+      expect(files[`${DIR}todoist.secret.tmp`]).toBe(NEXT);
+      return move(from, to);
+    };
+    await store.replace!('todoist', NEXT);
+    expect(files[`${DIR}todoist.secret`]).toBe(NEXT);
+    expect(files[`${DIR}todoist.secret.tmp`]).toBeUndefined();
+  });
+
+  test('two overlapping replaces both complete, and the later one is kept (#811)', async () => {
+    const {files, store} = await signedIn();
+    const later = '{"version":1,"data":"later"}';
+    await Promise.all([store.replace!('todoist', NEXT), store.replace!('todoist', later)]);
+    expect(files[`${DIR}todoist.secret`]).toBe(later);
     expect(files[`${DIR}todoist.secret.tmp`]).toBeUndefined();
   });
 
