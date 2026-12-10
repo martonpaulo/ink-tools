@@ -6,6 +6,7 @@ import com.facebook.react.bridge.ReactApplicationContext;
 import com.inktools.files.FilesPackage;
 import com.inktools.files.Registry;
 import com.inktools.files.SafePaths;
+import com.inktools.apps.AppsModule;
 import com.inktools.backkey.BackKeyModule;
 import com.inktools.timer.TickModule;
 import java.util.ArrayList;
@@ -25,6 +26,8 @@ public class BridgeFilesPackage extends FilesPackage {
   static final String TICKS_MODULE = "BridgeTicks";
   /** The Back key module's name; App.tsx `BACK_MODULE` names the same (#300). */
   static final String BACK_MODULE = "AccountSyncBack";
+  /** The installed apps and services module (#778); native-modules.json `apps` names the same. */
+  static final String APPS_MODULE = "BridgeApps";
 
   public BridgeFilesPackage() {
     // Its private folder, EXPORT, MyStyle/Bridge and the sign-in drop folder of
@@ -42,6 +45,8 @@ public class BridgeFilesPackage extends FilesPackage {
     modules.add(new TickModule(context, TICKS_MODULE));
     // sn-adapter's Back key: Back closes the view, never the note behind it (#300).
     modules.add(new BackKeyModule(context, BACK_MODULE));
+    // sn-adapter's apps module: Ink Tools Helper's install and service state (#778).
+    modules.add(new AppsModule(context, APPS_MODULE));
     return modules;
   }
 }

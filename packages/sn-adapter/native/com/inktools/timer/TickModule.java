@@ -3,9 +3,9 @@ package com.inktools.timer;
 import android.os.Handler;
 import android.os.Looper;
 import com.facebook.react.bridge.ReactApplicationContext;
-import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.modules.core.DeviceEventManagerModule;
+import com.inktools.module.NamedModule;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -23,19 +23,12 @@ import java.util.Map;
  * <p>shortcut: a Handler counts uptime, which stops while the tablet sleeps, so a tick waits for the
  * tablet to wake; an AlarmManager alarm would wake it, when a sync during sleep is wanted.
  */
-public final class TickModule extends ReactContextBaseJavaModule {
-  private final String name;
+public final class TickModule extends NamedModule {
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final Map<Integer, Runnable> ticks = new HashMap<>();
 
   public TickModule(ReactApplicationContext context, String name) {
-    super(context);
-    this.name = name;
-  }
-
-  @Override
-  public String getName() {
-    return name;
+    super(context, name);
   }
 
   /** Emits {@code <name>Tick} with {@code key} every {@code periodMs}; a second start of a key replaces it. */
@@ -55,7 +48,7 @@ public final class TickModule extends ReactContextBaseJavaModule {
                   }
                   getReactApplicationContext()
                       .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter.class)
-                      .emit(name + "Tick", id);
+                      .emit(getName() + "Tick", id);
                   handler.postDelayed(this, period);
                 }
               };

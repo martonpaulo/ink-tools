@@ -14,6 +14,7 @@ export * from './elementValues';
 export * from './file';
 export * from './fileSelector';
 export * from './foreground';
+export * from './apps';
 export * from './headings';
 export * from './hostCopies';
 export * from './image';
