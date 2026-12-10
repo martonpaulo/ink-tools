@@ -165,8 +165,19 @@ class Pack(unittest.TestCase):
         self.assertEqual(manifest["bytes"], len(body))
         self.assertEqual(json.loads(body)["version"], "2026.11.28")
         self.assertEqual(manifest["licences"], ["CC-BY-2.0-FR", "CC-BY-SA-4.0", "Unicode-3.0"])
+        self.assertEqual(manifest["scripts"], ["Latin"])
         self.assertEqual({s["source"] for s in manifest["sources"]}, {"cldr", "tatoeba", "wiktextract"})
         self.assertEqual(len([s for s in manifest["sources"] if s["source"] == "cldr"]), 3)
+
+    def test_scripts_name_every_script_of_the_alphabet(self):
+        self.assertEqual(p.scripts("ABΓΔ"), ["Greek", "Latin"])
+        self.assertEqual(p.scripts("АБ"), ["Cyrillic"])
+
+    def test_notice_names_every_pack_source_licence(self):
+        notice = (p.REPOSITORY / "NOTICE.md").read_text(encoding="utf-8")
+        for licence in p.LICENCES.values():
+            with self.subTest(licence=licence):
+                self.assertIn(f"`{licence}`", notice)
 
     def test_a_gz_file_of_every_language_gives_only_the_language(self):
         with tempfile.TemporaryDirectory() as tmp:
