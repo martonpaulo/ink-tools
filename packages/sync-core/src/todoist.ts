@@ -1,5 +1,4 @@
 import {HttpFetch, requireHttps} from './http';
-import {DAY} from './ics';
 import {AccessSource} from './oauth';
 import {createOutbox, newUuid, Outbox, OutboxCommand, OutboxEntry, OutboxVerdict} from './outbox';
 import services from './services.json';
@@ -632,7 +631,9 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       const wanted = new Set(remoteIds);
       const names = new Map([...(opts.cache?.items.values() ?? [])].map(t => [String(t.id), t.content]));
       const found = new Map<string, TodoistTask>();
-      const since = new Date(now - services.todoistDoneWindowDays * DAY).toISOString();
+      const start = new Date(now);
+      start.setUTCDate(start.getUTCDate() - services.todoistDoneWindowDays);
+      const since = start.toISOString();
       const window = `since=${enc(since)}&until=${enc(new Date(now).toISOString())}&limit=${services.todoistDonePageSize}`;
       let cursor: string | null = null;
       for (let page = 0; page < services.todoistDonePagesMax && found.size < wanted.size; page++) {

@@ -24,8 +24,7 @@ export interface IcsEvent {
   cancelled?: boolean;
 }
 
-/** One day in milliseconds. */
-export const DAY = 86400000;
+const DAY = 86400000;
 
 export function unfold(text: string): string[] {
   return text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
