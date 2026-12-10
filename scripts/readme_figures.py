@@ -8,7 +8,7 @@ Sources, each the one owner of its values:
   `credits`, the Supernote projects the README Credits section names (#424);
 - docs/architecture.md › Layer rules: the level table's public columns and the rule sentence;
 - registry/items/: how many items sit at each level, and each tool's levels;
-- AGENTS.md's `- README Status values:` line: the three tool statuses, each shown with its coloured dot (#816);
+- AGENTS.md's `- README Status values:` line: the three tool statuses, each shown with its coloured dot, small in <sub> (#816);
 - docs/releases.json: each tool's version and download file, which its status links (#816);
 - docs/tool-facts.json (written by scripts/tool_facts.py) and the registry's `off` kill switches: which
   released tool is Broken now, with its reason and issue (#436).
@@ -251,7 +251,7 @@ def feature_lines(view):
     out = bullets(view.features)
     if view.coming:
         # With every feature coming, the tool's «Coming soon» already says it: no «Coming» line (#787).
-        out += ("<i>Coming</i>" if view.features else "") + bullets(view.coming)
+        out += ("<sub>COMING</sub>" if view.features else "") + bullets(view.coming)
     return out
 
 
@@ -280,7 +280,7 @@ def name_cell(view, warning):
     if view.version:
         lines.append(f'<a href="{esc(view.version_url)}">{esc(view.version)}</a>')
     status = f'<a href="{esc(view.download)}">{esc(view.status)}</a>' if view.download else esc(view.status)
-    lines.append(f"{DOTS[view.status]} {status}{warning}")
+    lines.append(f"<sub>{DOTS[view.status]}</sub> {status}{warning}")
     return '<td align="center"><br>' + "<br>".join(lines) + "<br><br></td>"
 
 
@@ -667,11 +667,11 @@ EMOJI_THEN_LINK = re.compile(r'^(\S+)(?:&nbsp;| )<a href="[^"]+">([^<]*)</a>$')
 
 # `plugin</a>[<br><a href="...">v0.2.0</a>]<br>🟡 <a href="...">Beta</a>`: the dot and word on the line after
 # the kind and the version.
-STATUS_AFTER_KIND = re.compile(r'</a>(?:<br><a href="[^"]*">v[^<]*</a>)?<br>([^<]+)(?:<a href="[^"]*">([^<]*)</a>)?')
+STATUS_AFTER_KIND = re.compile(r'</a>(?:<br><a href="[^"]*">v[^<]*</a>)?<br>(?:<sub>([^<]+)</sub>)?([^<]+)(?:<a href="[^"]*">([^<]*)</a>)?')
 # The whole Name cell (#816): icon, name, linked kind, linked version and dotted status, each on its own line,
 # and at most the Broken warning (#436).
 NAME_CELL = re.compile(r'^<br>(?:<p align="center"><img [^>]*></p>)?<b>[^<]+</b><br><a href="[^"]*">[^<]+</a>'
-                       r'(?:<br><a href="[^"]*">v[^<]+</a>)?<br>[^<]+(?:<a href="[^"]*">[^<]+</a>)?'
+                       r'(?:<br><a href="[^"]*">v[^<]+</a>)?<br>(?:<sub>[^<]+</sub>)?[^<]+(?:<a href="[^"]*">[^<]+</a>)?'
                        r'(?:<br><sub>Broken: [^<]*\(<a href="[^"]+">#\d+</a>\)</sub>)?<br><br>$')
 MARKS = re.compile("[\U0001F534\U0001F535\U0001F7E0-\U0001F7EB\u26AA\u26AB]")  # coloured circles: only a status has one
 
@@ -713,8 +713,8 @@ def bad_cells(readme_text, values):
             if not status:
                 bad.append((number, "no status after the kind"))
             else:
-                text = (status.group(1) + (status.group(2) or "")).strip()
-                dot, _, word = text.partition(" ") if text[:1] in DOTS.values() else ("", "", text)
+                dot = status.group(1) or ""
+                word = (status.group(2) + (status.group(3) or "")).strip()
                 if word not in values:
                     bad.append((number, word))
                 elif dot != DOTS.get(word):
