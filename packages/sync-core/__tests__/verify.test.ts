@@ -18,7 +18,7 @@ const none = Object.fromEntries(MISMATCH_KINDS.map(kind => [kind, 0]));
 describe('Verify Sync counts (#790)', () => {
   test('a matched pair with equal fields counts once and differs in nothing', () => {
     const counts = verifyTasks([remote('r1', 'Buy milk')], [row('l1', 'Buy milk')], [link('r1', 'l1')], {policy: SEND});
-    expect(counts).toEqual({service: 1, tablet: 1, matched: 1, duplicates: 0, missingOnTablet: 0, missingOnService: 0, mismatches: none});
+    expect(counts).toEqual({service: 1, tablet: 1, matched: 1, duplicates: 0, missingOnTablet: 0, missingOnService: 0, unread: 0, mismatches: none});
   });
 
   test('a second live row for one service task is a duplicate, by a link or by its own id', () => {
@@ -38,6 +38,11 @@ describe('Verify Sync counts (#790)', () => {
     const rows = [row('l1', 'Kept', {modified: 1}), row('l2', 'Pulled', {modified: 9}), row('l3', 'Done', {completed: true, modified: 9})];
     const counts = verifyTasks([], rows, [], {policy: {sendTabletOnly: false, firstLinked: 5}, fromService: d => d.localId === 'l2'});
     expect(counts.missingOnService).toBe(0);
+  });
+
+  test('a row linked to a service task Verify did not read is neither matched nor missing (#813)', () => {
+    const counts = verifyTasks([], [row('l1', 'Open', {modified: 9})], [link('r1', 'l1')], {policy: SEND, unread: ['r1']});
+    expect(counts).toMatchObject({tablet: 1, matched: 0, missingOnService: 0, unread: 1});
   });
 
   test('a completed service task with no row is not missing; a deleted row is neither live nor missing', () => {

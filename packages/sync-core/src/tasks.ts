@@ -77,6 +77,12 @@ export interface TaskProvider {
   /** One task by id, completed or not; null when it no longer exists. */
   get(remoteId: string): Promise<RemoteTask | null>;
   /**
+   * The completed tasks among the ids, in a bounded number of requests, for Verify Sync (#813):
+   * `unread` holds the ids it read neither way, which are not known to be gone. An id it read as
+   * gone is in neither list.
+   */
+  doneAmong?(remoteIds: string[], now: number): Promise<{tasks: RemoteTask[]; unread: string[]}>;
+  /**
    * A new task, in the list `listId` when given, in one request: a task never lands in the Inbox on
    * its way to its list (#676). A list that holds the most tasks the service allows throws `ListFull`.
    */
@@ -265,7 +271,7 @@ export function tabletProvider(provider: TaskProvider, limits: TabletLimits | un
     whole.set(t.remoteId, t.detail);
     return {...t, detail: tabletDetail(t.detail, limits.detail), ...(t.list ? {list: list(t.list)} : {})};
   };
-  const {lists, createList} = provider;
+  const {lists, createList, doneAmong} = provider;
   return {
     ...provider,
     list: async () => (await provider.list()).map(task),
@@ -273,6 +279,10 @@ export function tabletProvider(provider: TaskProvider, limits: TabletLimits | un
       const t = await provider.get(remoteId);
       return t && task(t);
     },
+    ...(doneAmong ? {doneAmong: async (ids: string[], now: number) => {
+      const {tasks, unread} = await doneAmong.call(provider, ids, now);
+      return {tasks: tasks.map(task), unread};
+    }} : {}),
     create: async (c, listId, origin) => task(await provider.create(c, listId, origin)),
     update: async (remoteId, c) => {
       const was = whole.get(remoteId);

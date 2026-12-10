@@ -6,7 +6,7 @@ import {
   setProvider,
   setTitleMarks,
 } from '@ink-tools/sync-core/settings';
-import {credentialText, DEFAULT_TITLE_MARKS, exchangeCode, TODOIST_CLIENT} from '@ink-tools/sync-core';
+import {credentialText, DEFAULT_TITLE_MARKS, exchangeCode, TODOIST_API, TODOIST_CLIENT} from '@ink-tools/sync-core';
 import {fakeTodoistOAuth} from '../../../packages/sync-core/testing/todoistOAuth';
 import type {CapabilityStatus} from '@ink-tools/sn-adapter';
 import type {Row} from '@ink-tools/sn-adapter';
@@ -938,6 +938,45 @@ describe('Verify Sync (#790)', () => {
     // The log holds counts only, never a title.
     expect(dev.lines.join('\n')).not.toContain('Buy milk');
     expect(dev.lines.some(line => line.startsWith('[Bridge] verify: service 1'))).toBe(true);
+  });
+
+  test('with 50 completed linked tasks it sends two Todoist requests and leaves the shared sync token (#813)', async () => {
+    const net = network();
+    const open = Array.from({length: 50}, (_, i) => ({id: `r${i}`, project_id: 'p1', content: `Task ${i}`, description: '', checked: false, due: null}));
+    const projects = [{id: 'p1', name: 'Inbox', inbox_project: true}];
+    const todoist: string[] = [];
+    const tokens: unknown[] = [];
+    let done = false;
+    const answer = (body: unknown) => ({ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body), headers: NO_HEADERS});
+    const fetch: SyncDevice['fetch'] = async (url, init) => {
+      if (!url.startsWith(TODOIST_API)) {
+        return net.fetch(url, init);
+      }
+      todoist.push(`${init?.method} ${url.replace(/\?.*$/, '')}`);
+      const body = init?.body ? JSON.parse(String(init.body)) : {};
+      if (url.endsWith('/sync') && body.sync_token !== undefined) {
+        tokens.push(body.sync_token);
+        // The first read lists the 50 open; once they are done, a read answers them so, with a newer token.
+        if (body.sync_token === '*') return answer({sync_token: 's1', full_sync: true, items: open, projects});
+        return answer({sync_token: done ? 's2' : 's1', full_sync: false, items: done ? open.map(t => ({...t, checked: true})) : [], projects: []});
+      }
+      if (url.includes('/tasks/completed/by_completion_date')) {
+        return answer({items: open.map(t => ({...t, checked: true})), next_cursor: null});
+      }
+      return answer({results: [], next_cursor: null});
+    };
+    const dev = device({fetch});
+    const runner = createSyncRunner(dev);
+    expect((await runner.syncNow()).runs.todo?.counts.added).toBe(50);
+    done = true;
+    todoist.length = 0;
+    const counts = await runner.verify();
+    expect(todoist).toEqual([`POST ${TODOIST_API}/sync`, `GET ${TODOIST_API}/tasks/completed/by_completion_date`]);
+    expect(counts.unread).toBe(0);
+    // The next pass still asks from the token its own last read kept, not the one Verify read.
+    tokens.length = 0;
+    await runner.syncNow();
+    expect(tokens[0]).toBe('s1');
   });
 
   test('signed out of Todoist, it says why and does not run', async () => {

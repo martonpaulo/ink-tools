@@ -29,5 +29,9 @@
   "todoistCommandsMax": 100,
   "todoistProjectTasksMax": 300,
   "todoistRequestsPer15Minutes": 1000,
+  "todoistDoneWindowDays": 89,
+  "todoistDonePageSize": 200,
+  "todoistDonePagesMax": 5,
+  "todoistDoneReadsMax": 5,
   "testFillTasks": 20
 }

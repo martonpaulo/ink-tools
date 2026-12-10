@@ -24,6 +24,11 @@ export interface VerifyCounts {
   missingOnTablet: number;
   /** Open tablet rows with no service task, that the settings would send. */
   missingOnService: number;
+  /**
+   * Linked service tasks Verify did not read, past its request cap (#813). Their tablet rows count in
+   * `tablet` and nowhere else: neither matched nor missing.
+   */
+  unread: number;
   mismatches: Record<MismatchKind, number>;
 }
 
@@ -35,6 +40,8 @@ export interface VerifyOptions {
   policy: TabletOnlyPolicy;
   /** The store's mark on a row it pulled from the service, which is never tablet-only (#676). */
   fromService?: DeviceTaskStore['fromService'];
+  /** The service ids Verify did not read (#813): a row linked to one is neither matched nor missing. */
+  unread?: string[];
 }
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -111,8 +118,10 @@ export function verifyTasks(remotes: RemoteTask[], devices: DeviceTask[], links:
   const linkOf = new Map(links.map(l => [l.localId, l.remoteId]));
   const rowsOf = new Map<string, DeviceTask[]>();
   const unpaired: DeviceTask[] = [];
+  const unread = new Set(options.unread ?? []);
   for (const d of live) {
     const remoteId = linkOf.get(d.localId) ?? options.serviceIdOf?.(d, byId) ?? null;
+    if (remoteId !== null && unread.has(remoteId)) continue;
     if (remoteId !== null && byId.has(remoteId)) rowsOf.set(remoteId, [...(rowsOf.get(remoteId) ?? []), d]);
     else unpaired.push(d);
   }
@@ -130,6 +139,7 @@ export function verifyTasks(remotes: RemoteTask[], devices: DeviceTask[], links:
     duplicates,
     missingOnTablet: open.filter(r => !rowsOf.has(r.remoteId)).length,
     missingOnService: unpaired.filter(d => !d.completed && !options.fromService?.(d) && maySend(d.modified, options.policy)).length,
+    unread: unread.size,
     mismatches,
   };
 }

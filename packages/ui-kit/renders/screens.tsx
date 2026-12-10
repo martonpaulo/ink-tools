@@ -794,7 +794,7 @@ type AccountSyncLastPass = NonNullable<Parameters<typeof useAccountSyncTestMode>
 /** Verify Sync's synthetic counts (#790): a long line, with a duplicate, an item missing on each side and two kinds that differ. */
 const ACCOUNT_SYNC_VERIFY_RUNNER = {
   verify: async () => ({
-    service: 42, tablet: 43, matched: 40, duplicates: 1, missingOnTablet: 2, missingOnService: 1,
+    service: 42, tablet: 43, matched: 40, duplicates: 1, missingOnTablet: 2, missingOnService: 1, unread: 0,
     mismatches: {title: 0, completed: 0, parent: 0, list: 1, dueDate: 2, dueTime: 0, recurrence: 0},
   }),
 };

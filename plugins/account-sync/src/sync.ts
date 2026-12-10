@@ -879,23 +879,25 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
       throw new Error(kept.problem);
     }
     const titles: TitleSettings = {marks: titleMarksOf(settings), earlier: settings.earlierTitleMarks};
-    const todoist = createTodoistProvider({token, fetch: device.fetch, cache: kept.cache, titles, outbox: kept.outbox});
+    // Its own copy of the cache (#813): Verify moves no sync token and leaves the pass's state as it was.
+    const cache = {...kept.cache, items: new Map(kept.cache.items), projects: new Map(kept.cache.projects)};
+    const todoist = createTodoistProvider({token, fetch: device.fetch, cache, titles, outbox: kept.outbox});
     const project = testObjectOf(settings);
     const [scoped, store] = project ? [scopedProvider(todoist, project), scopedStore(stores.tasks, project)] : [todoist, stores.tasks];
     // The tablet sees Todoist through its limits, as the pass does, so a cut title is no mismatch (#676).
     const provider = tabletProvider(scoped, store.limits);
     const remotes = await provider.list();
     const open = new Set(remotes.map(r => r.remoteId));
-    // A linked task done on Todoist is not in its open list: read it, so its row is matched, not missing.
-    for (const link of kept.state.links) {
-      if (!open.has(link.remoteId)) {
-        const done = await provider.get(link.remoteId);
-        if (done) {
-          remotes.push(done);
-        }
-      }
+    // A linked task done on Todoist is not in its open list: read it, so its row is matched, not
+    // missing, in a bounded number of requests (#813).
+    const closed = [...new Set(kept.state.links.map(link => link.remoteId).filter(id => !open.has(id)))];
+    if (!provider.doneAmong) {
+      throw new Error('the Todoist provider cannot read done tasks');
     }
+    const done = await provider.doneAmong(closed, device.now());
+    remotes.push(...done.tasks);
     return verifyTasks(remotes, await store.list(), kept.state.links, {
+      unread: done.unread,
       marks: titles.marks,
       serviceIdOf: store.serviceIdOf?.bind(store),
       fromService: store.fromService?.bind(store),

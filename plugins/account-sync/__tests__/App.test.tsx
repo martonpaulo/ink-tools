@@ -22,7 +22,7 @@ import {TODOIST_CLIENT} from '@ink-tools/sync-core/todoistSignIn';
 const DIR = '/data/plugins/bridge';
 /** Verify Sync's counts (#790): one duplicate, one item missing on each side, two fields that differ. */
 const VERIFIED = {
-  service: 3, tablet: 4, matched: 2, duplicates: 1, missingOnTablet: 1, missingOnService: 1,
+  service: 3, tablet: 4, matched: 2, duplicates: 1, missingOnTablet: 1, missingOnService: 1, unread: 0,
   mismatches: {title: 0, completed: 0, parent: 0, list: 0, dueDate: 1, dueTime: 0, recurrence: 1},
 };
 const folder = async () => ok(DIR);

@@ -1,4 +1,5 @@
 import {HttpFetch, requireHttps} from './http';
+import {DAY} from './ics';
 import {AccessSource} from './oauth';
 import {createOutbox, newUuid, Outbox, OutboxCommand, OutboxEntry, OutboxVerdict} from './outbox';
 import services from './services.json';
@@ -597,6 +598,12 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
     return {tasks: [...cache.items.values()], projects: [...cache.projects.values()]};
   };
 
+  /** One task by id; a task now assigned to someone else reads as gone, so it leaves the tablet (#680). */
+  const getOne = async (remoteId: string): Promise<RemoteTask | null> => {
+    const t = await getRaw(remoteId);
+    return t && (await mine(t)) ? read(t) : null;
+  };
+
   return {
     async list() {
       const {tasks: listed, projects: rows} = await snapshot();
@@ -611,10 +618,55 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       }
       return out;
     },
-    async get(remoteId) {
-      // A task now assigned to someone else reads as gone, so it leaves the tablet (#680).
-      const t = await getRaw(remoteId);
-      return t && (await mine(t)) ? read(t) : null;
+    get: getOne,
+    /**
+     * The done tasks among the ids (#813): from `GET /tasks/completed/by_completion_date` over the
+     * last `todoistDoneWindowDays` days, at most `todoistDonePagesMax` pages; then one read each, at
+     * most `todoistDoneReadsMax` in all, for an id the pages did not answer and for a found task whose
+     * comments or parent name need a read. Doist's own SDK (todoist-api-python 4.0.1,
+     * `get_completed_tasks_by_completion_date`) gives the range as up to 3 months and `limit` as 1 to
+     * 200, answered as `items` with `next_cursor`; https://developer.todoist.com/api/v1/ was not
+     * reachable from the session that wrote this.
+     */
+    async doneAmong(remoteIds, now) {
+      const wanted = new Set(remoteIds);
+      const names = new Map([...(opts.cache?.items.values() ?? [])].map(t => [String(t.id), t.content]));
+      const found = new Map<string, TodoistTask>();
+      const since = new Date(now - services.todoistDoneWindowDays * DAY).toISOString();
+      const window = `since=${enc(since)}&until=${enc(new Date(now).toISOString())}&limit=${services.todoistDonePageSize}`;
+      let cursor: string | null = null;
+      for (let page = 0; page < services.todoistDonePagesMax && found.size < wanted.size; page++) {
+        const answer = (await call('GET', `/tasks/completed/by_completion_date?${window}${cursor ? `&cursor=${enc(cursor)}` : ''}`)) as {
+          items?: TodoistTask[];
+          next_cursor?: string | null;
+        } | null;
+        for (const t of answer?.items ?? []) {
+          names.set(String(t.id), t.content);
+          if (wanted.has(String(t.id))) found.set(String(t.id), t);
+        }
+        cursor = answer?.next_cursor ?? null;
+        if (!cursor) break;
+      }
+      const tasks: RemoteTask[] = [];
+      const unread: string[] = [];
+      let reads = services.todoistDoneReadsMax;
+      for (const id of wanted) {
+        const t = found.get(id);
+        if (t && !(await mine(t))) continue;
+        const parent = t?.parent_id ? names.get(String(t.parent_id)) : undefined;
+        if (t && !t.note_count && (!t.parent_id || parent !== undefined)) {
+          tasks.push({...fromTodoist(t, parent, undefined, titles), completed: true});
+          continue;
+        }
+        if (reads === 0) {
+          unread.push(id);
+          continue;
+        }
+        reads--;
+        const done = t ? {...(await read(t)), completed: true} : await getOne(id);
+        if (done) tasks.push(done);
+      }
+      return {tasks, unread};
     },
     async create(c, listId, origin?: TaskOrigin) {
       // Made in its project by the add itself, never moved there after (#676); a done task is

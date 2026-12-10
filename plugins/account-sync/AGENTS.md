@@ -76,7 +76,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   `task` and the To-Do tasks made from the service, proved by their link or, after a restart, by
   their `inktoolsrt` id (`fromService`). The Calendar's sync time then moves past the removal, so
   the next pass never sends a cancelled row to the service as a delete.
-  **Verify Sync** ([#790](https://github.com/martonpaulo/ink-tools/issues/790)): a Developer Tools row (`src/VerifySync.tsx`), the runner's `verify` between passes: it reads Todoist and the To-Do of the mode on now, pairs them as the pass does (sync-core's `verify.ts`), writes to neither side, and saves only counts to `EXPORT/account-sync-verify-<stamp>.txt`.
+  **Verify Sync** ([#790](https://github.com/martonpaulo/ink-tools/issues/790)): a Developer Tools row (`src/VerifySync.tsx`), the runner's `verify` between passes: it reads Todoist and the To-Do of the mode on now, pairs them as the pass does (sync-core's `verify.ts`), writes to neither side, and saves only counts to `EXPORT/account-sync-verify-<stamp>.txt`. It reads on its own copy of the Todoist cache and reads the done linked tasks through `doneAmong`, a bounded number of requests; a link past that bound counts as `unread` ([#813](https://github.com/martonpaulo/ink-tools/issues/813)).
   **Test Mode** ([#768](https://github.com/martonpaulo/ink-tools/issues/768), replacing D176 A of [#423](https://github.com/martonpaulo/ink-tools/issues/423)): a page of the Developer Tools (`src/TestMode.tsx`),
   `testMode` in `settings.json`. While on, To-Do sees only the Todoist project `testObjectName` (sync-core's
   `services.json`) and its lists, Calendar only the calendars of that name (`scope.ts`, no repair); a pass with no
