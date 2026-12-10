@@ -322,13 +322,6 @@ main {
   font-size: var(--text-sm);
 }
 
-/* The dot between kind and version is drawn here, and left out at phone width, where the line
-   wraps and a dot would end a line alone. */
-.tool-meta .version::before {
-  content: "·";
-  margin-right: var(--space-2xs);
-}
-
 .tool-note {
   margin: 0;
 }
@@ -355,16 +348,36 @@ main {
   border: 1px solid currentColor;
 }
 
-.button.download.stable,
-.button.download.stable:hover {
+.button.download {
+  transition: background-color var(--duration-fast) ease-out, border-color var(--duration-fast) ease-out;
+}
+
+.button.download.stable {
   color: var(--status-stable-fg);
   background: var(--status-stable-bg);
 }
 
-.button.download.beta,
-.button.download.beta:hover {
+.button.download.beta {
   color: var(--status-beta-fg);
   background: var(--status-beta-bg);
+}
+
+/* Hover: a slightly darker fill and a stronger border in the button's own hue. Focus: a 3 px ring in the
+   same dark hue, 7:1 on the page (#816). The «Coming soon» chip is no link and has neither. */
+.button.download.stable:hover {
+  background: color-mix(in srgb, var(--status-stable-fg) 16%, var(--status-stable-bg));
+  border-color: color-mix(in srgb, var(--status-stable-fg) 80%, black);
+}
+
+.button.download.beta:hover {
+  background: color-mix(in srgb, var(--status-beta-fg) 16%, var(--status-beta-bg));
+  border-color: color-mix(in srgb, var(--status-beta-fg) 80%, black);
+}
+
+.button.download:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+  border-radius: var(--radius-pill);
 }
 
 /* Plain disc bullets, in the text's own colour, no coloured dot (owner, #787). */
@@ -738,10 +751,6 @@ a.version:focus-visible::after {
 }
 
 @media (max-width: 480px) {
-  .tool-meta .version::before {
-    content: none;
-  }
-
   .tool-action {
     grid-column: 1 / -1;
   }
@@ -760,7 +769,8 @@ a.version:focus-visible::after {
 
 @media (prefers-reduced-motion: reduce) {
   .button,
-  .button:hover {
+  .button:hover,
+  .button.download {
     transform: none;
     transition: none;
   }

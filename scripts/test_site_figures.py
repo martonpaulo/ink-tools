@@ -125,6 +125,11 @@ class Page(unittest.TestCase):
         # #816: the button's colour and word carry the status.
         css = (ROOT / site_figures.CSS).read_text(encoding="utf-8")
         self.assertNotIn(".button.download::before", css)
+        # #816: no dot between kind and version; the Download buttons have a hover and a focus ring.
+        self.assertNotIn("version::before", css)
+        for rule in (".button.download.stable:hover", ".button.download.beta:hover", ".button.download:focus-visible"):
+            self.assertIn(rule, css)
+        self.assertNotIn(".chip:hover", css)
 
     def test_the_page_has_two_feature_states_ready_then_coming_and_no_issue(self):
         # #781: a not-yet feature moves under the «Coming» subheading, after the ready ones, with no dot,
