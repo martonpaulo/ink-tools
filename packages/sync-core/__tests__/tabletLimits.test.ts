@@ -380,6 +380,31 @@ describe('a linked row the tablet purged (#676)', () => {
     expect(out.errors).toHaveLength(1);
   });
 
+  /** 20 seen links, their service tasks, and the tablet rows a read returns: all but `missing`. */
+  function seenTwenty(missing: number) {
+    const ids = Array.from({length: 20}, (_, i) => `t${i}`);
+    const links = ids.map(id => link(id, `l${id}`, c(id), {seen: true}));
+    const w = world(ids.map(id => r(id, '', {title: id})), ids.slice(missing).map(id => d(`l${id}`, '', {title: id})));
+    return {w, links};
+  }
+
+  test('an empty whole read of 20 seen links removes nothing, keeps every link and warns (#807)', async () => {
+    const {w, links} = seenTwenty(20);
+    const out = await syncTasks(w.provider, w.store, links, PULL);
+    expect(w.log).toEqual([]);
+    expect(out.links).toEqual(links);
+    expect(out.counts.removedRemote).toBe(0);
+    expect(out.warnings).toEqual([expect.stringContaining('20 of 20')]);
+  });
+
+  test('a whole read missing one of 20 seen links still removes that one service task (#807)', async () => {
+    const {w, links} = seenTwenty(1);
+    const out = await syncTasks(w.provider, w.store, links, PULL);
+    expect(w.log).toEqual(['remove remote t0']);
+    expect(out.counts.removedRemote).toBe(1);
+    expect(out.warnings).toEqual([]);
+  });
+
   test('a failed read stops the pass and removes nothing', async () => {
     const w = world([r('a', '')], []);
     w.store.list = async () => {

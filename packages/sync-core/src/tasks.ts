@@ -485,9 +485,17 @@ export async function syncTasks(
   const linkedRemote = new Set(previous.map(l => l.remoteId));
   const linkedLocal = new Set(previous.map(l => l.localId));
 
+  const unread = unreadWhole(store, previous, devices);
+  if (unread) result.warnings.push(`The tablet's To-Do read missed ${unread} synced tasks, so nothing was removed on the service. Delete them there too if you deleted them on the tablet.`);
+
   // Each linked pair is compared and its change sent either way; the step counts the pairs.
   const compared = step('send', previous.length);
   for (const link of previous) {
+    if (unread && link.seen === true && !devices.has(link.localId)) {
+      result.links.push(link); // kept as it is: a failed read is no purge (#807)
+      compared();
+      continue;
+    }
     try {
       const next = await syncLinked(provider, store, link, remotes, devices, result, lists, Boolean(store.readsWholeTable));
       if (next) result.links.push(next);
@@ -540,6 +548,22 @@ export async function syncTasks(
     local: [...new Set(result.deleted.local)].filter(id => devices.has(id)),
   };
   return result;
+}
+
+/**
+ * A whole read may miss at most one in `PURGE_SHARE_PARTS` seen links and still be read as the person's
+ * purge (#807). A larger miss, of at least `PURGE_SUSPECT_MIN` rows, is a read that came back empty or cut, such
+ * as while the native To-Do sync holds the table: it must never remove service tasks (#69).
+ */
+const PURGE_SHARE_PARTS = 4;
+const PURGE_SUSPECT_MIN = 2;
+
+/** `missed of seen` when a whole-table read misses too many seen links to be a purge, else null (#807). */
+function unreadWhole(store: DeviceTaskStore, links: TaskLink[], devices: Map<string, DeviceTask>): string | null {
+  if (!store.readsWholeTable) return null;
+  const seen = links.filter(l => l.seen === true);
+  const missed = seen.filter(l => !devices.has(l.localId)).length;
+  return missed >= PURGE_SUSPECT_MIN && missed * PURGE_SHARE_PARTS > seen.length ? `${missed} of ${seen.length}` : null;
 }
 
 async function syncLinked(
