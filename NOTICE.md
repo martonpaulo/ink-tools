@@ -53,6 +53,6 @@ a whole sentence or entry:
 - [Tatoeba](https://tatoeba.org), its contributors, the word frequencies, `CC-BY-2.0-FR`
   (Creative Commons Attribution 2.0 France).
 - [Wiktionary](https://www.wiktionary.org/), its contributors, through
-  [wiktextract](https://github.com/tatuylonen/wiktextract) on [kaikki.org](https://kaikki.org), the
+  wiktextract on [kaikki.org](https://kaikki.org), the
   dictionary words, their tags and the clues, `CC-BY-SA-4.0` (Creative Commons Attribution-ShareAlike
   4.0); the clues of a pack are shared under the same licence.
