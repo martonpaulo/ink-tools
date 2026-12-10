@@ -21,8 +21,10 @@ overlay surface removed there.
   the black title bar with the drawn × to close at the leading edge (Back closes it too) and the
   title centred on its full width, the native text style of each role in regular weight, the
   active language as a value row with «Switch to Next Language» as an action row of its group
-  ([#272](https://github.com/martonpaulo/ink-tools/issues/272)), a switch row (the native pill with «ON» or «OFF» beside it) for each
-  installed language in the cycle, a chevron row that opens Settings › Handwriting Recognition
+  ([#272](https://github.com/martonpaulo/ink-tools/issues/272)), a chevron row «Languages in the Cycle» showing how many are in it, «3 of 6», which opens
+  `CycleActivity`, a page of its own with a switch row (the native pill with «ON» or «OFF» beside it) for each installed
+  language, since six of them do not fit the Nomad beside the other rows ([#793](https://github.com/martonpaulo/ink-tools/issues/793)); the row is grey and does not open while the
+  languages are not read, and the note under it says why; a chevron row that opens Settings › Handwriting Recognition
   Language, a missing permission as ui-kit's Needs state (what is missing in the row-title role, why in the hint style, one primary
   button to the system screen that grants it, [#258](https://github.com/martonpaulo/ink-tools/issues/258)), and a failed switch as its Error state (what failed, the reason, what to try, Retry and Close; the words in `Copy`, `ProblemStatesTest` checks them against `problem.ts`). Another error shows in ink beside the control whose action failed. It is a plain sentence with the
   next step, from `Copy`; the detail stays in the `LingoApp` log line, an `InternalFailure` log for a failed read or write of
@@ -84,7 +86,7 @@ node scripts/build.cjs          # build/outputs/lingo-app-<version>.apk, signed 
 ```
 
 - The gate (`gates.json` › `handwriting-language`, CI `validate-handwriting-language.yml`) runs both, with `javac -Werror`: a new warning fails the build. It does not run the renders:
-  `RENDER_EVIDENCE=<dir> node scripts/renders.cjs` draws the real screen off screen, with no device, on Robolectric's native graphics (JVM; first run downloads about 400 MB into `.toolchain/renders/`): the first page's four states, its five errors (a failed switch, the last language kept, no language screen, no permission screen, the folder not read) and the About and Logs pages, at three widths, `renders/ScreenRenders.java`, each failing when the page is taller than one screen, as no Settings page scrolls or pages ([#715](https://github.com/martonpaulo/ink-tools/issues/715)), asked for by the root `AGENTS.md` › Interface paths ([#285](https://github.com/martonpaulo/ink-tools/issues/285)); its font is not the tablet's. `node scripts/look-check.cjs --screen NAME --ours PNG --out SHEET.png` measures a render against the native values and draws the side-by-side sheet ([`native-catalog.md`](../../packages/ui-kit/native-catalog.md#look-check), [#299](https://github.com/martonpaulo/ink-tools/issues/299)).
+  `RENDER_EVIDENCE=<dir> node scripts/renders.cjs` draws the real screen off screen, with no device, on Robolectric's native graphics (JVM; first run downloads about 400 MB into `.toolchain/renders/`): the first page's four states and six installed languages, the cycle page with one language off and with six, the errors (a failed switch, the last language kept, no language screen, no permission screen, the folder not read) and the About and Logs pages, at three widths, `renders/ScreenRenders.java`, each failing when the page is taller than one screen, as no Settings page scrolls or pages ([#715](https://github.com/martonpaulo/ink-tools/issues/715)), asked for by the root `AGENTS.md` › Interface paths ([#285](https://github.com/martonpaulo/ink-tools/issues/285)); its font is not the tablet's. `node scripts/look-check.cjs --screen NAME --ours PNG --out SHEET.png` measures a render against the native values and draws the side-by-side sheet ([`native-catalog.md`](../../packages/ui-kit/native-catalog.md#look-check), [#299](https://github.com/martonpaulo/ink-tools/issues/299)).
 - Logic with no Android import goes in `LanguageCycle` or `LanguageFiles` and gets a JVM test;
   the Android classes stay thin.
 - All visible copy is in `Copy.java`; the native controls (title bar, list row, switch,

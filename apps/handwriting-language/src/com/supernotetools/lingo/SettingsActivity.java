@@ -1,11 +1,9 @@
 package com.supernotetools.lingo;
 
-import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.net.Uri;
-import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
 import android.view.View;
@@ -16,25 +14,21 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * The app's one screen (#246), opened from the sidebar and the system's app preferences, drawn
  * with the Supernote's native controls (`Ink`, #275): the title bar with × to close, the active
- * language with «Switch to Next Language», a switch row for each installed language in the cycle,
+ * language with «Switch to Next Language», the row to «Languages in the Cycle» (`CycleActivity`, #793),
  * a row to the native language screen, the files permission when it is missing, and the row to
  * About (`AboutActivity`, #766).
  * Built in code; black on white, no animation.
  */
-public final class SettingsActivity extends Activity {
+public final class SettingsActivity extends InkPage {
   /** Where an error shows: beside the control whose action failed (#275), each block its own, so a failure shows once (#489). */
   /** Package-private so a render can show each error (#563). */
   enum Place { SWITCH, FILES, CYCLE }
 
-  private LinearLayout page;
   private String error;
   private Place errorPlace;
   /**
@@ -43,19 +37,11 @@ public final class SettingsActivity extends Activity {
    */
   private LinearLayout activeRow;
   private boolean activeReadFailed;
-  private final Map<String, LinearLayout> languageRows = new HashMap<>();
 
-  @Override
-  protected void onCreate(Bundle state) {
-    super.onCreate(state);
-    page = Ink.screen(this, Copy.TITLE);
+  public SettingsActivity() {
+    super(Copy.TITLE);
   }
 
-  @Override
-  protected void onResume() {
-    super.onResume();
-    render();
-  }
 
   /**
    * Rebuilt on each resume, since a permission may have changed in between; a tap changes only its
@@ -63,9 +49,9 @@ public final class SettingsActivity extends Activity {
    * group (`Ink.group`): its caption, its rows, then the note that explains it; a missing
    * permission or an error follows under it, so no text sits between a caption and its rows (#275).
    */
-  private void render() {
+  @Override
+  void render() {
     page.removeAllViews();
-    languageRows.clear();
     boolean files = Environment.isExternalStorageManager();
 
     List<String> installed = null;
@@ -78,7 +64,7 @@ public final class SettingsActivity extends Activity {
       installed = Switcher.installed();
     } catch (IOException readError) {
       // The row says what is missing; the cycle note under it gives the next step (#280).
-      AppLog.error("surface=screen read error=" + readError.getMessage());
+      readFailed(readError);
       activeReadFailed = true;
       turnedOff = readError instanceof FileFailure && ((FileFailure) readError).kind == FileFailure.Kind.TURNED_OFF;
     }
@@ -97,23 +83,22 @@ public final class SettingsActivity extends Activity {
     }
     switchError();
 
-    Prefs prefs = new Prefs(this);
-
-    List<View> languages = new ArrayList<>();
+    // The cycle on a page of its own (#793): six languages do not fit the Nomad beside the other
+    // rows, and a Settings page never scrolls (#715). The row shows how many are in the cycle; it
+    // opens only once the languages are read, and the note under it says why not.
+    LinearLayout cycle;
     if (installed != null) {
-      Set<String> chosen = prefs.cycle();
-      for (String code : installed) {
-        // The name only: a code such as pt_BR stays in the log and the preferences (owner, #275).
-        LinearLayout row = Ink.switchRow(this, LanguageCycle.name(code), chosen.contains(code));
-        row.setOnClickListener(view -> toggle(code));
-        languageRows.put(code, row);
-        languages.add(row);
-      }
+      List<String> inCycle = new ArrayList<>(installed);
+      inCycle.retainAll(new Prefs(this).cycle());
+      cycle = Ink.chevronRow(this, Copy.CYCLE_SECTION, Copy.cycleCount(inCycle.size(), installed.size()));
+      cycle.setOnClickListener(view -> startActivity(new Intent(this, CycleActivity.class)));
+    } else {
+      cycle = Ink.actionRow(this, Copy.CYCLE_SECTION, false);
     }
     // An unread folder lists no language: say so, not that none is installed (#275).
     String cycleNote = !files ? Copy.CYCLE_NO_FILES
-        : turnedOff ? Copy.FAILURE_TURNED_OFF : installed == null ? Copy.CYCLE_NOT_READ : Copy.CYCLE_HELP;
-    addGroup(Ink.group(this, Copy.CYCLE_SECTION, languages, cycleNote));
+        : turnedOff ? Copy.FAILURE_TURNED_OFF : installed == null ? Copy.CYCLE_NOT_READ : null;
+    addGroup(Ink.group(this, null, Collections.singletonList(cycle), cycleNote));
     // The native screen that installs more languages, one tap away (owner, #275).
     LinearLayout install = Ink.chevronRow(this, Copy.INSTALL_LANGUAGES);
     install.setOnClickListener(view -> openLanguageScreen());
@@ -153,35 +138,6 @@ public final class SettingsActivity extends Activity {
       return;
     }
     Ink.setValue(activeRow, LanguageCycle.name(to));
-  }
-
-  private void toggle(String code) {
-    Prefs prefs = new Prefs(this);
-    Set<String> chosen = prefs.cycle();
-    if (chosen.contains(code)) {
-      chosen.remove(code);
-    } else {
-      chosen.add(code);
-    }
-    try {
-      List<String> left = Switcher.installed();
-      left.retainAll(chosen);
-      if (left.isEmpty()) {
-        fail(Place.CYCLE, Copy.CYCLE_LAST);
-        return;
-      }
-    } catch (IOException readError) {
-      AppLog.error("surface=screen read error=" + readError.getMessage());
-      fail(Place.CYCLE, FileFailure.sentence(readError));
-      return;
-    }
-    prefs.setCycle(chosen);
-    if (error != null) {
-      error = null;
-      render();
-    } else {
-      Ink.setSwitch(languageRows.get(code), chosen.contains(code));
-    }
   }
 
   /** The Needs state of a missing permission: what is missing, why, and the one fix, a button to its system screen (#494, #258). */

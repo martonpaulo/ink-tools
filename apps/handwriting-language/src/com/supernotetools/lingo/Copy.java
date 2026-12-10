@@ -27,6 +27,10 @@ final class Copy {
   static final String NEEDS_FILES_WHAT = "All-files access is off.";
   static final String NEEDS_FILES_WHY = "Without it the language cannot be read or switched.";
   static final String CYCLE_SECTION = "Languages in the Cycle";
+  /** The cycle row's value (#793): how many installed languages are in the cycle, «3 of 6». */
+  static String cycleCount(int inCycle, int installed) {
+    return inCycle + " of " + installed;
+  }
   static final String CYCLE_HELP = "Only installed languages are listed.";
   static final String INSTALL_LANGUAGES = "Handwriting Recognition Language";
   static final String INSTALL_PATH = "Install more in Settings › Display & Input › Language & Region › Handwriting Recognition Language.";

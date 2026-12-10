@@ -19,6 +19,7 @@ public final class CopyTest {
       LanguageCycleTest.check(!Copy.failure(kind).contains("adb"), kind + " asks for no computer");
     }
     LanguageCycleTest.check(texts > 0, "the copy has texts");
+    LanguageCycleTest.check(Copy.cycleCount(3, 6).equals("3 of 6"), "the cycle row says how many of the installed are in the cycle (#793)");
     System.out.println("CopyTest ok: " + texts + " texts");
   }
 }

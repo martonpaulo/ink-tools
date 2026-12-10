@@ -1,9 +1,7 @@
 package com.supernotetools.lingo;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.os.Bundle;
 import android.os.Environment;
 import android.widget.LinearLayout;
 import java.io.File;
@@ -20,25 +18,18 @@ import java.util.Date;
  * out, as ui-kit leaves it out of a plugin whose calls do not go through plugin-files' `logged`:
  * here it would change nothing.
  */
-public final class AboutActivity extends Activity {
-  private LinearLayout page;
+public final class AboutActivity extends InkPage {
   /** Export Logs' note: the written path or the failure, until the section is turned off. */
   private String exportNote;
 
-  @Override
-  protected void onCreate(Bundle state) {
-    super.onCreate(state);
-    page = Ink.screen(this, Copy.ABOUT);
+  public AboutActivity() {
+    super(Copy.ABOUT);
   }
 
-  @Override
-  protected void onResume() {
-    super.onResume();
-    render();
-  }
 
   /** Rebuilt on each resume and each change: the switch adds or removes a whole section. */
-  private void render() {
+  @Override
+  void render() {
     page.removeAllViews();
     Prefs prefs = new Prefs(this);
     boolean show = prefs.developerTools();

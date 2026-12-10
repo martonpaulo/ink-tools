@@ -1,8 +1,6 @@
 package com.supernotetools.lingo;
 
-import android.app.Activity;
 import android.graphics.Typeface;
-import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -15,18 +13,14 @@ import java.util.List;
  * half the screen high that scrolls up and down only, in the monospaced face, as ui-kit's
  * `CodeBlock` shows the plugins' logs; with no line yet, its empty note. Read when it shows.
  */
-public final class LogsActivity extends Activity {
-  private LinearLayout page;
-
-  @Override
-  protected void onCreate(Bundle state) {
-    super.onCreate(state);
-    page = Ink.screen(this, Copy.LOGS);
+public final class LogsActivity extends InkPage {
+  public LogsActivity() {
+    super(Copy.LOGS);
   }
 
+  /** Read each time it shows. */
   @Override
-  protected void onResume() {
-    super.onResume();
+  void render() {
     page.removeAllViews();
     List<String> lines = RunLog.APP.newestFirst();
     if (lines.isEmpty()) {

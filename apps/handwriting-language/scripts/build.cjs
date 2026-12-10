@@ -124,7 +124,9 @@ function manifestText({versionCode, versionName: name}) {
         <category android:name="android.intent.category.DEFAULT" />
       </intent-filter>
     </activity>
-    <!-- The About page and its Logs page (#766): opened only from the app's own screen. -->
+    <!-- The cycle page (#793), the About page and its Logs page (#766): opened only from the app's own screen. -->
+    <activity android:name=".CycleActivity" android:label="Languages in the Cycle" android:exported="false"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar" />
     <activity android:name=".AboutActivity" android:label="About" android:exported="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" />
     <activity android:name=".LogsActivity" android:label="Logs" android:exported="false"
@@ -295,8 +297,8 @@ function testManifest() {
   if (!text.includes('MANAGE_EXTERNAL_STORAGE') || !text.includes('.SettingsActivity')) {
     throw new Error('manifest: the files permission or the launcher screen is missing');
   }
-  // The second pages open only from the app's own screen (#766).
-  for (const page of ['AboutActivity', 'LogsActivity']) {
+  // The second pages open only from the app's own screen (#766, #793).
+  for (const page of ['CycleActivity', 'AboutActivity', 'LogsActivity']) {
     if (!text.includes(`android:name=".${page}" android:label="`) || !new RegExp(`\\.${page}"[^>]*android:exported="false"`).test(text)) {
       throw new Error(`manifest: ${page} is missing or exported`);
     }

@@ -67,6 +67,8 @@ public class ScreenRenders {
     boolean turnedOff;
     /** The codes left in the cycle. */
     String[] cycle = {"en_US", "pt_BR", "es_ES"};
+    /** The installed language packs. */
+    String[] installed = {"en_US", "pt_BR", "es_ES"};
     /** The page drawn: the first page, or the About or Logs page (#766). */
     Class<? extends Activity> page = SettingsActivity.class;
     /** «Show Developer Tools» on. */
@@ -74,7 +76,7 @@ public class ScreenRenders {
     /** The language folder is missing though the access is granted: «Not read: the language folder…». */
     boolean folderMissing;
     /** Shows one error on the first page, as a failed action leaves it (#563). */
-    Consumer<SettingsActivity> error;
+    Consumer<Activity> error;
     /** The state is known to be taller than one screen (see the issue named where it is set). */
     boolean mayScroll;
   }
@@ -101,7 +103,27 @@ public class ScreenRenders {
   public void oneLanguageOff() throws Exception {
     State state = new State();
     state.cycle = new String[] {"en_US", "es_ES"};
+    state.page = CycleActivity.class;
     render("handwriting-language-one-language-off", state);
+  }
+
+  /** The six languages measured on the Manta on 2026-12-09, all in the cycle (#793). */
+  @Test
+  public void sixLanguages() throws Exception {
+    State state = new State();
+    state.installed = new String[] {"pt_BR", "en_US", "es_ES", "ja_JP", "zh_CN", "zh_TW"};
+    state.cycle = state.installed;
+    render("handwriting-language-six-languages", state);
+  }
+
+  /** The cycle page with the same six languages (#793). */
+  @Test
+  public void sixLanguagesCycle() throws Exception {
+    State state = new State();
+    state.installed = new String[] {"pt_BR", "en_US", "es_ES", "ja_JP", "zh_CN", "zh_TW"};
+    state.cycle = state.installed;
+    state.page = CycleActivity.class;
+    render("handwriting-language-six-languages-cycle", state);
   }
 
   @Test
@@ -121,23 +143,22 @@ public class ScreenRenders {
   @Test
   public void switchFailed() throws Exception {
     State state = new State();
-    state.error = page -> page.fail(SettingsActivity.Place.SWITCH, Copy.SWITCH_FAILED);
-    // shortcut: the Error state is taller than the small screen (#715 holds the fix); drop this when it fits.
-    state.mayScroll = true;
+    state.error = page -> ((SettingsActivity) page).fail(SettingsActivity.Place.SWITCH, Copy.SWITCH_FAILED);
     render("handwriting-language-switch-failed", state);
   }
 
   @Test
   public void cycleLast() throws Exception {
     State state = new State();
-    state.error = page -> page.fail(SettingsActivity.Place.CYCLE, Copy.CYCLE_LAST);
+    state.page = CycleActivity.class;
+    state.error = page -> ((CycleActivity) page).fail(Copy.CYCLE_LAST);
     render("handwriting-language-cycle-last", state);
   }
 
   @Test
   public void noLanguageScreen() throws Exception {
     State state = new State();
-    state.error = page -> page.fail(SettingsActivity.Place.CYCLE, Copy.NO_LANGUAGE_SCREEN);
+    state.error = page -> ((SettingsActivity) page).fail(SettingsActivity.Place.CYCLE, Copy.NO_LANGUAGE_SCREEN);
     render("handwriting-language-no-language-screen", state);
   }
 
@@ -145,7 +166,7 @@ public class ScreenRenders {
   public void noPermissionScreen() throws Exception {
     State state = new State();
     state.files = false;
-    state.error = page -> page.fail(SettingsActivity.Place.FILES, Copy.noScreen(Copy.FILES_SETTING));
+    state.error = page -> ((SettingsActivity) page).fail(SettingsActivity.Place.FILES, Copy.noScreen(Copy.FILES_SETTING));
     render("handwriting-language-no-permission-screen", state);
   }
 
@@ -202,7 +223,7 @@ public class ScreenRenders {
     controller.get().setTheme(android.R.style.Theme_Material_Light_NoActionBar);
     Activity activity = controller.setup().get();
     if (state.error != null) {
-      state.error.accept((SettingsActivity) activity);
+      state.error.accept(activity);
     }
     View root = activity.findViewById(android.R.id.content);
     root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
@@ -252,7 +273,7 @@ public class ScreenRenders {
     }
     File root = new File(Environment.getExternalStorageDirectory(), Registry.HandwritingLanguageFile.FOLDER);
     File packs = new File(root, Registry.HandwritingLanguageFile.PACKS);
-    for (String code : new String[] {"en_US", "pt_BR", "es_ES"}) {
+    for (String code : state.installed) {
       folder(new File(packs, code));
     }
     File active = new File(new File(root, Registry.HandwritingLanguageFile.CURRENT), "en_US");
