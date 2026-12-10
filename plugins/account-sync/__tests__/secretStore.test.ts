@@ -313,6 +313,21 @@ describe('an OAuth sign-in (#770)', () => {
     expect(files[`${DIR}todoist.secret.tmp`]).toBeUndefined();
   });
 
+  test('a refresh a pass saves after Sign Out began leaves no sign-in file (#809)', async () => {
+    const {server, files, native, store} = await signedIn();
+    // The pass's refresh save comes while Sign Out deletes the file, so it runs after the delete.
+    const remove = native.deleteFile!;
+    let save: Promise<void> | undefined;
+    native.deleteFile = async p => {
+      save ??= store.replace!('todoist', NEXT);
+      return remove(p);
+    };
+    await signOutOf(store, 'todoist', server.fetch);
+    await expect(save).rejects.toThrow('the todoist sign-in was signed out, so its refresh is not saved');
+    expect(files).toEqual({});
+    expect(await store.read('todoist')).toBeNull();
+  });
+
   test('Sign Out deletes a .tmp a crash left too, so the sign-in does not come back (#808)', async () => {
     const {files, store} = await signedIn();
     files[`${DIR}todoist.secret.tmp`] = '{"version":1,"data":"next"}';

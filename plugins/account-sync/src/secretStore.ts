@@ -98,6 +98,18 @@ export function createSecretStore(
       const file = await path(provider);
       const temp = durableTempPath(file);
       await oneAtATime(file, async () => {
+        // A rotation replaces a sign-in that is there: one gone was signed out while a pass was
+        // refreshing it, so the pass's save throws and never writes it back (#809).
+        const current = await callFiles(
+          f => readDurableText({readText: p => f.readText(p), moveFile: moverOf(f)}, file),
+          files,
+        );
+        if (!current.ok) {
+          throw new Error(current.message);
+        }
+        if (current.value === null) {
+          throw new Error(`the ${provider} sign-in was signed out, so its refresh is not saved`);
+        }
         const written = await callFiles(f => f.writeText(temp, secret), files);
         if (!written.ok) {
           throw new Error(written.message);
