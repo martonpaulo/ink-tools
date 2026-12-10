@@ -81,18 +81,16 @@ class Page(unittest.TestCase):
         self.assertNotIn("coming-title", card)
         self.assertIn('<ul class="features coming">', card)
 
-    def test_an_interim_plugin_has_its_own_card_and_no_note(self):
-        # #816: no interim note; the separate Image Editing plugin is a card of its own until #717 lands.
+    def test_a_plugin_being_merged_has_no_card_and_its_features_are_coming(self):
+        # #816 (owner, 2026-12-10): Image Editing merges into Lasso Actions (#717), so it has no card, and its
+        # picture features are Coming features of Lasso Actions, with no second download.
         page = site_figures.generate(self.tmp)
-        releases = json.loads((self.tmp / site_figures.RELEASES).read_text(encoding="utf-8"))["releases"]
-        row = releases["image-editing"]
-        cards = {name: page[page.index(f"<h3>{name}</h3>"):].split("    </li>")[0]
-                 for name in ("Lasso Actions", "Image Editing")}
-        self.assertIn(f"releases/download/{row['tag']}/{row['file']}", cards["Image Editing"])
-        self.assertNotIn(f"releases/download/{row['tag']}", cards["Lasso Actions"])
-        self.assertIn("<strong>Crop</strong>", cards["Image Editing"])
-        self.assertNotIn("<strong>Crop</strong>", cards["Lasso Actions"])
-        self.assertNotIn("interim", page)
+        self.assertNotIn("<h3>Image Editing</h3>", page)
+        card = page[page.index("<h3>Lasso Actions</h3>"):].split("    </li>")[0]
+        coming = card[card.index('<ul class="features coming">'):]
+        self.assertIn("<strong>Crop</strong>", coming)
+        self.assertEqual(card.count("releases/download/"), 1)
+        self.assertNotIn("image-editing", card)
 
     def test_the_card_and_the_readme_row_show_the_same_fields_in_the_same_order(self):
         # #816: one record, one order on both pages: icon, name, kind; version; download; features; coming.
@@ -114,7 +112,7 @@ class Page(unittest.TestCase):
                 value = "Coming" if match.group(7) else value  # the README says COMING in <sub>, the page Coming in CSS caps
                 out.append(Path(value).stem if match.group(1) else value.lower() if match.group(3) or match.group(4) else value)
             return out
-        for tool in readme_figures.shown_tools(data["tools"]):
+        for tool in data["tools"]:
             row = next(line for line in readme.splitlines() if f"<b>{site_figures.esc(tool['name'])}</b>" in line)
             card = page[:page.index(f"<h3>{site_figures.esc(tool['name'])}</h3>")]
             card = page[card.rindex("    <li class="):]

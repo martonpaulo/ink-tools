@@ -1,8 +1,11 @@
 {
-  "about": "The one owner of every tool row the README shows: its Tools and Developer tools tables and the tool map diagram. scripts/readme_figures.py writes them; status is a word of AGENTS.md's README Status values, and so is a feature's `status`, which defaults to its tool's; a Coming soon feature names its open `issue`, an available one names none (#781); map.sources lists each outside service group, one item per line, with the service adapter it enters through (via) when it has one; supernote names the runtime whose adapter reads the registry; registry names the registry tools whose items give the row's levels (#407, #412); network lists each service a plugin sends data to, which its release notes print, an empty list for none (#373). interim names, until a merge lands, the separate plugin that ships some of a tool's features today: its name, its release prefix in docs/releases.json, its status, its icon, the features it ships, the issue that retires it and its own network list; the page and the README show it as its own card and row with those features (#816), and release_notes.py reads its network list; tabletName is the name the tablet shows until a display rename lands, which release_notes.py matches (#787). credits holds the README Credits section: the Supernote projects whose code Ink Tools uses or whose ideas it follows, in two groups; notCredited lists the general libraries and data a NOTICE.md links that stay out of it, so --check fails when a NOTICE.md links a repository in neither (#424).",
+  "about": "The one owner of every tool row the README shows: its Tools and Developer tools tables and the tool map diagram. scripts/readme_figures.py writes them; status is a word of AGENTS.md's README Status values, and so is a feature's `status`, which defaults to its tool's; a Coming soon feature names its open `issue`, an available one names none (#781); map.sources lists each outside service group, one item per line, with the service adapter it enters through (via) when it has one; supernote names the runtime whose adapter reads the registry; registry names the registry tools whose items give the row's levels (#407, #412); network lists each service a plugin sends data to, which its release notes print, an empty list for none (#373). Every tool is a target tool: a plugin in `tools` is one of the five of docs/plugin-scope.md › Plugin grouping, and a feature that ships today only in a separate plugin is a Coming soon feature of its target tool naming the merge issue (owner, 2026-12-10, #816). merging lists each separate plugin that still ships until its merge issue closes, which no page shows: its name, the tool it merges into, that issue and its network list, which release_notes.py reads; tabletName is the name the tablet shows until a display rename lands, which release_notes.py matches (#787). credits holds the README Credits section: the Supernote projects whose code Ink Tools uses or whose ideas it follows, in two groups; notCredited lists the general libraries and data a NOTICE.md links that stay out of it, so --check fails when a NOTICE.md links a repository in neither (#424).",
   "sections": [
     {"id": "tools", "title": "Tools", "intro": "For people who use the tablet."},
     {"id": "developer", "title": "Developer tools", "intro": "For people who build or test Ink Tools. With [Homebrew](https://brew.sh), `brew install --cask martonpaulo/tap/note-editor` installs the same signed Note Editor, and `brew upgrade` updates it."}
+  ],
+  "merging": [
+    {"name": "Image Editing", "into": "Lasso Actions", "issue": 717, "network": []}
   ],
   "tools": [
     {
@@ -30,16 +33,15 @@
       "network": ["Wikimedia Commons and Wikidata: the word you look up, to find an image", "Openclipart: the word you look up, to find a drawing", "Wiktionary and Wikipedia: the word you look up, for its definition, translation or summary", "Apertium: the word you translate, when Wiktionary has no Portuguese and Spanish translation", "GitHub: to download the word lists and emoji images it uses. Nothing of yours is sent"],
       "icon": "design/icons/readme/lasso-actions.png",
       "link": "https://github.com/martonpaulo/ink-tools/releases?q=lasso-actions&expanded=true",
-      "interim": {"name": "Image Editing", "release": "image-editing", "status": "Beta", "icon": "design/icons/readme/image-editing.png", "features": ["Enhance", "Crop", "Erase", "Remove Background", "Make Sticker", "Document"], "issue": 717, "network": []},
       "features": [
         {"name": "Lookup", "text": "lasso a handwritten word, then add a sticker, a photo, a definition or a short Wikipedia summary, or translate it."},
         {"name": "Headings", "text": "turn a lassoed handwritten line into a typed heading, from level 1 to 4."},
-        {"name": "Enhance", "text": "make a lassoed image clear on e-ink with one tap. Lighter and Darker adjust it."},
-        {"name": "Crop", "text": "draw a rectangle around the part to keep."},
-        {"name": "Erase", "text": "draw over the part to erase."},
-        {"name": "Remove Background", "text": "keep the subject and drop what is behind it."},
-        {"name": "Make Sticker", "text": "turn the image into a sticker."},
-        {"name": "Document", "text": "straighten a photo of a page."},
+        {"name": "Enhance", "text": "make a lassoed image clear on e-ink with one tap. Lighter and Darker adjust it.", "status": "Coming soon", "issue": 717},
+        {"name": "Crop", "text": "draw a rectangle around the part to keep.", "status": "Coming soon", "issue": 717},
+        {"name": "Erase", "text": "draw over the part to erase.", "status": "Coming soon", "issue": 717},
+        {"name": "Remove Background", "text": "keep the subject and drop what is behind it.", "status": "Coming soon", "issue": 717},
+        {"name": "Make Sticker", "text": "turn the image into a sticker.", "status": "Coming soon", "issue": 717},
+        {"name": "Document", "text": "straighten a photo of a page.", "status": "Coming soon", "issue": 717},
         {"name": "To Hanzi and To Pinyin", "text": "turn lassoed Chinese handwriting into Hanzi or Pinyin text.", "status": "Coming soon", "issue": 678},
         {"name": "To Handwriting", "text": "turn a lassoed picture or text box into handwriting strokes in its place.", "status": "Coming soon", "issue": 711},
         {"name": "Merge into Picture", "text": "turn a lassoed mix of strokes, shapes, text and pictures into one picture in its place.", "status": "Coming soon", "issue": 712},

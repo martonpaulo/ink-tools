@@ -18,7 +18,7 @@ SCRIPT = ROOT / "scripts/readme_figures.py"
 
 def copy_inputs(target):
     """A throwaway root holding only what the generator reads, and the README it writes into."""
-    for rel in ("AGENTS.md", "README.md", "plugins/account-sync/README.md", "docs/product.md", "site/index.html", "docs/tools.json", "docs/tool-facts.json", "docs/architecture.md", "registry/items",
+    for rel in ("AGENTS.md", "README.md", "plugins/account-sync/README.md", "docs/product.md", "docs/plugin-scope.md", "site/index.html", "docs/tools.json", "docs/tool-facts.json", "docs/architecture.md", "registry/items",
                 "design/icons/readme", "design/icons/apps"):
         source, dest = ROOT / rel, target / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -140,26 +140,29 @@ class Pieces(unittest.TestCase):
         self.assertIn("A › F: issue 680 is closed", found[0])
         self.assertEqual(readme_figures.closed_issue_problems({"tools": [tool]}, {}), [])
 
-    def test_an_interim_plugin_has_its_own_row_until_its_merge_issue_closes(self):
-        # #816: no note anywhere; the separate plugin is a row of its own, with the features it ships.
-        interim = {"name": "P", "release": "p", "status": "Beta", "icon": "p.png", "features": ["G"], "issue": 717,
-                   "network": []}
-        tool = {"name": "A", "section": "tools", "status": "Stable", "kind": "plugin", "link": "x",
-                "features": [{"name": "F", "text": "f."}, {"name": "G", "text": "g."}], "interim": interim}
-        data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}], "tools": [tool]}
-        table = readme_figures.readme_block(data, ["Stable", "Beta", "Coming soon"])
-        first, second = [readme_figures.row_cells(row) for row in table.splitlines() if row.startswith("  <tr><td")]
-        self.assertEqual(first[1], "<br><ul><li><b>F</b>: f.</li></ul><br>")
-        self.assertEqual(second[1], "<br><ul><li><b>G</b>: g.</li></ul><br>")
-        self.assertIn('<b>P</b><br><a href="https://github.com/martonpaulo/ink-tools/releases?q=p&amp;expanded=true">'
-                      "plugin</a><br><sub><sup>\U0001F7E1</sup></sub>&nbsp;Beta<br><br>", second[0])
-        found = readme_figures.closed_issue_problems({"tools": [tool]}, {"featureIssues": {"717": "closed"}})
-        self.assertEqual(len(found), 1)
-        self.assertIn("`interim` issue 717 is closed", found[0])
-        for bad in ({"release": "p"}, dict(interim, features=["Gone"])):
-            self.assertTrue([p for p in readme_figures.data_problems(Path(tempfile.gettempdir()),
-                                                                     {"tools": [dict(tool, interim=bad)]})
-                             if "`interim`" in p], bad)
+    def test_every_plugin_in_docs_tools_json_is_a_target_plugin_of_docs_plugin_scope_md(self):
+        # #816 (owner, 2026-12-10): both pages show only target tools. Source: the first column of
+        # docs/plugin-scope.md › Plugin grouping, which readme_figures.target_plugins reads; no interim row.
+        data = json.loads((ROOT / "docs/tools.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(readme_figures.target_plugins(ROOT)), 5)
+        self.assertEqual(readme_figures.target_problems(ROOT, data), [])
+        self.assertNotIn("interim", json.dumps(data["tools"]))
+        retired = dict(data["tools"][0], name="Image Editing", tabletName=None)
+        found = readme_figures.target_problems(ROOT, dict(data, tools=data["tools"] + [retired]))
+        self.assertEqual(len(found), 2, found)  # not a target plugin, and also a `merging` plugin
+        self.assertIn("Image Editing: not a target plugin", found[0])
+        lasso = next(t for t in data["tools"] if t["name"] == "Lasso Actions")
+        found = readme_figures.target_problems(ROOT, dict(data, tools=[t for t in data["tools"] if t is not lasso]))
+        self.assertTrue(any("Lasso Actions of docs/plugin-scope.md has no row" in p for p in found), found)
+
+    def test_a_merging_plugin_is_removed_when_its_merge_issue_closes(self):
+        data = {"tools": [], "merging": [{"name": "P", "into": "A", "issue": 717, "network": []}]}
+        found = readme_figures.closed_issue_problems(data, {"featureIssues": {"717": "closed"}})
+        self.assertEqual(found, ["docs/tools.json: merging P: issue 717 is closed, so the merge landed; remove it (#816)"])
+        self.assertEqual(readme_figures.closed_issue_problems(data, {"featureIssues": {"717": "open"}}), [])
+        tools = json.loads((ROOT / "docs/tools.json").read_text(encoding="utf-8"))
+        bad = dict(tools, merging=[{"name": "P", "into": "Nobody", "issue": 717, "network": []}])
+        self.assertTrue([p for p in readme_figures.target_problems(ROOT, bad) if "merging P" in p])
 
     def test_a_feature_status_and_its_issue_must_agree(self):
         def problems(feature):

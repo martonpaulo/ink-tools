@@ -57,11 +57,13 @@ class FeatureDefaultsTest(unittest.TestCase):
     def test_a_section_of_no_tool_fails(self):
         self.assertIn("unknown-tool", self.run_on(GOOD + "\n## Other\n\n| Feature | Default | Change | Key |\n| a | b | fixed: c | - |\n"))
 
-    def test_a_tablet_name_and_an_interim_plugin_hold_a_target_tools_rows(self):
-        # #787: «Games» shows a target name; its section keeps the tablet's name, and the «Pen» feature
-        # «Crop» keeps its row in the section of the interim plugin that still holds it.
-        tools = {"tools": [dict(TOOLS["tools"][0], features=[{"name": "Shapes"}, {"name": "Crop"}],
-                                interim={"name": "Editor"}), {"name": "Play", "tabletName": "Games"}]}
+    def test_a_tablet_name_and_a_merging_plugin_hold_their_sections(self):
+        # #787: «Games» shows a target name; its section keeps the tablet's name. #816: the `merging` plugin
+        # «Editor» still ships, so it keeps its section; its «Crop» is a Coming soon feature of «Pen».
+        tools = {"tools": [dict(TOOLS["tools"][0], features=[{"name": "Shapes"},
+                                                             {"name": "Crop", "status": "Coming soon", "issue": 717}]),
+                           {"name": "Play", "tabletName": "Games"}],
+                 "merging": [{"name": "Editor", "into": "Pen", "issue": 717, "network": []}]}
         editor = "\n## Editor\n\n| Feature | Default | Change | Key |\n| :--- | :--- | :--- | :--- |\n| Crop | on | Editor › Crop | - |\n"
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -69,8 +71,8 @@ class FeatureDefaultsTest(unittest.TestCase):
             (root / "docs/tools.json").write_text(json.dumps(tools), encoding="utf-8")
             (root / "docs/feature-defaults.md").write_text(GOOD + editor, encoding="utf-8")
             self.assertEqual(feature_defaults.check(root), [])
-            (root / "docs/feature-defaults.md").write_text(GOOD, encoding="utf-8")
-            self.assertEqual([p[0] for p in feature_defaults.check(root)], ["missing-feature"])
+            (root / "docs/tools.json").write_text(json.dumps(dict(tools, merging=[])), encoding="utf-8")
+            self.assertEqual([p[0] for p in feature_defaults.check(root)], ["unknown-tool"])
 
     def test_a_listed_feature_with_no_row_fails_and_a_planned_one_passes(self):
         self.assertEqual(self.run_on(GOOD.replace("| Shapes", "| Strokes")), ["missing-feature"])

@@ -183,7 +183,6 @@ def feature_status(tool, feature):
 
 
 REPO_URL = f"https://github.com/{REPO_NAME}"
-RELEASES_URL = REPO_URL + "/releases?q={}&expanded=true"
 # docs/releases.json, written by site_figures.py fetch: the version and file both pages link (#816).
 # shortcut: the README holds the last committed fetch while a deploy fetches afresh; refresh it on a
 # schedule when a release leaves the README behind.
@@ -255,21 +254,36 @@ def feature_lines(view):
     return out
 
 
-def shown_tools(tools):
-    """The rows and cards both pages show: `tools`, and after a tool with `interim` the separate plugin that
-    still ships some of its features, as a tool of its own with those features, so no note says it (#816)."""
-    out = []
-    for tool in tools:
-        interim = tool.get("interim")
-        if not interim:
-            out.append(tool)
-            continue
-        out.append(dict(tool, features=[f for f in tool["features"] if f["name"] not in interim["features"]]))
-        out.append({"name": interim["name"], "section": tool["section"], "kind": "plugin",
-                    "status": interim["status"], "icon": interim["icon"], "link": RELEASES_URL.format(interim["release"]),
-                    "features": [dict(f, status=feature_status(tool, f)) for f in tool["features"]
-                                 if f["name"] in interim["features"]]})
-    return out
+TARGET_DOC = "docs/plugin-scope.md"
+MERGING = "docs/tools.json: merging {}"  # where a `merging` problem points (#816)
+
+
+def target_plugins(root):
+    """The five target plugins, the first column of docs/plugin-scope.md › Plugin grouping's table (#816)."""
+    text = (root / TARGET_DOC).read_text(encoding="utf-8")
+    section = text.split("\n## Plugin grouping\n", 1)[1].split("\n## ", 1)[0]
+    return {m.group(1) for m in re.finditer(r"^\| \[([^\]]+)\]\(#plugin-", section, re.M)}
+
+
+def target_problems(root, data):
+    """A plugin both pages show that is not a target plugin, or a target plugin with no row (owner, 2026-12-10,
+    #816): a plugin being merged has no row or card; its features are Coming soon features of its target tool,
+    and `merging` keeps only what its releases need. A plugin matches by its name or its `tabletName`."""
+    targets = target_plugins(root)
+    plugins = [t for t in data["tools"] if t["kind"] == "plugin" and t["section"] == "tools"]
+    problems = [f"docs/tools.json: {t['name']}: not a target plugin of {TARGET_DOC} › Plugin grouping; show its "
+                "features as Coming soon features of its target tool, naming the merge issue"
+                for t in plugins if not {t["name"], t.get("tabletName")} & targets]
+    shown = {n for t in plugins for n in (t["name"], t.get("tabletName"))}
+    problems += [f"docs/tools.json: target plugin {name} of {TARGET_DOC} has no row" for name in sorted(targets - shown)]
+    tools = {t["name"] for t in data["tools"]}
+    for m in data.get("merging", []):
+        if set(m) != {"name", "into", "issue", "network"} or m.get("into") not in tools or not isinstance(m.get("issue"), int):
+            problems.append(MERGING.format(m.get("name")) + ": holds the plugin's name, the tool it merges "
+                            "into, the merge issue and its network list (#816)")
+        elif m["name"] in tools:
+            problems.append(MERGING.format(m["name"]) + " is also a tool row; no page shows it (#816)")
+    return problems
 
 
 def name_cell(view, warning):
@@ -294,7 +308,7 @@ def readme_block(data, values, broken=None, releases=None):
         if section["intro"]:
             out += [section["intro"], ""]
         out += ["<table>", "  <tr><th>Name</th><th>What it does</th></tr>"]
-        for tool in (t for t in shown_tools(data["tools"]) if t["section"] == section["id"]):
+        for tool in (t for t in data["tools"] if t["section"] == section["id"]):
             for where, value in [(tool["name"], tool["status"])] + [
                     (f"{tool['name']} › {f['name']}", feature_status(tool, f)) for f in tool["features"]]:
                 if value not in values:
@@ -527,14 +541,6 @@ def data_problems(root, data):
                 problems.append(f"{where}: `planned` is gone; set `status` to Coming soon and name its `issue` (#781)")
             if "hidden" in f:
                 problems.append(f"{where}: `hidden` is gone: every feature ships or leaves the code (#741)")
-        interim = tool.get("interim")
-        if interim is not None and (
-                set(interim) != {"name", "release", "status", "icon", "features", "issue", "network"}
-                or not isinstance(interim.get("issue"), int)
-                or not set(interim["features"]) <= {f["name"] for f in tool.get("features", [])}):
-            problems.append(f"docs/tools.json: {tool['name']}: `interim` holds the separate plugin's name, release, "
-                            "status, icon, its features among the tool's, the issue whose merge removes it and "
-                            "its network list (#787, #816)")
         icon = tool.get("icon")
         if not icon or not (root / icon).is_file():
             problems.append(f"docs/tools.json: {tool['name']}: no icon file ({icon or 'no icon'}); draw it with scripts/icons.py")
@@ -556,9 +562,8 @@ def closed_issue_problems(data, facts):
             "coming; drop `status` and `issue` if it shipped, or remove it (run scripts/tool_facts.py to refresh)"
             for tool in data["tools"] for f in tool.get("features", [])
             if feature_status(tool, f) in UNSHIPPED and states.get(str(f.get("issue"))) == "closed"] + [
-        f"docs/tools.json: {tool['name']}: `interim` issue {tool['interim']['issue']} is closed, so the merge landed; "
-        "remove `interim` (#787)"
-        for tool in data["tools"] if states.get(str(tool.get("interim", {}).get("issue"))) == "closed"]
+        MERGING.format(m["name"]) + f": issue {m['issue']} is closed, so the merge landed; remove it (#816)"
+        for m in data.get("merging", []) if states.get(str(m.get("issue"))) == "closed"]
 
 
 # «formerly Word Lookup», «formerly Device Transfer, then Device Link» in docs/product.md › Display names.
@@ -614,7 +619,7 @@ def generate(root):
     """{relative path: expected text} for every file this script owns."""
     data = json.loads((root / "docs/tools.json").read_text(encoding="utf-8"))
     facts = json.loads((root / FACTS).read_text(encoding="utf-8"))
-    problems = (data_problems(root, data) + closed_issue_problems(data, facts) + credit_problems(root, data["credits"])
+    problems = (data_problems(root, data) + target_problems(root, data) + closed_issue_problems(data, facts) + credit_problems(root, data["credits"])
                 + status_problems(data["tools"], lambda prefix: release_tags(root, prefix)))
     if problems:
         raise SystemExit("\n".join(problems))

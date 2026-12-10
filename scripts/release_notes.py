@@ -39,11 +39,11 @@ PERMISSIONS = {
 
 def tool_entry(root, name):
     """The `docs/tools.json` entry of the plugin whose `PluginConfig.json` name is `name`, or None: the
-    tool with that name or that `tabletName`, the name the tablet shows until a rename lands, or a tool's
-    `interim` plugin of that name, which holds its own `network` list (#787)."""
-    tools = json.loads((root / TOOLS).read_text(encoding="utf-8"))["tools"]
-    return next((tool for tool in tools if name in (tool["name"], tool.get("tabletName"))), None) or next(
-        (tool["interim"] for tool in tools if tool.get("interim", {}).get("name") == name), None)
+    tool with that name or that `tabletName`, the name the tablet shows until a rename lands (#787), or the
+    `merging` plugin of that name, which no page shows but which holds its own `network` list (#816)."""
+    data = json.loads((root / TOOLS).read_text(encoding="utf-8"))
+    return next((tool for tool in data["tools"] if name in (tool["name"], tool.get("tabletName"))), None) or next(
+        (m for m in data.get("merging", []) if m["name"] == name), None)
 
 
 def asset_file(root, folder):

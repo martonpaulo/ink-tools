@@ -58,9 +58,8 @@ def regressions(issues, names):
 
 
 def feature_issues(tools):
-    """The issue numbers the features of `tools` and their `interim` notes (#787) name, sorted, each once."""
-    return sorted({f["issue"] for t in tools for f in t.get("features", []) if isinstance(f.get("issue"), int)}
-                  | {t["interim"]["issue"] for t in tools if isinstance(t.get("interim", {}).get("issue"), int)})
+    """The issue numbers the features of `tools` name, sorted, each once."""
+    return sorted({f["issue"] for t in tools for f in t.get("features", []) if isinstance(f.get("issue"), int)})
 
 
 def fetch(repo, names, numbers=()):

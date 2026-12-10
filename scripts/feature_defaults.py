@@ -67,17 +67,15 @@ def check(root: Path) -> list[tuple[str, str, str]]:
     doc = root / DOC
     if not doc.is_file():
         return [("missing-file", DOC, "the file does not exist")]
-    listed = json.loads((root / TOOLS).read_text(encoding="utf-8"))["tools"]
+    data = json.loads((root / TOOLS).read_text(encoding="utf-8"))
+    listed = data["tools"]
     found = sections(doc.read_text(encoding="utf-8"))
-    # A plugin's section is named as the tablet shows it (`tabletName`) until a display rename lands, and
-    # a separate `interim` plugin keeps its own section until its merge lands (#787).
+    # A plugin's section is named as the tablet shows it (`tabletName`) until a display rename lands (#787),
+    # and a `merging` plugin, which still ships, keeps its own section until its merge lands (#816).
     def names(tool: dict) -> list[str]:
         return [n for n in (tool["name"], tool.get("tabletName")) if n]
 
-    def interim(tool: dict) -> list[str]:
-        return [tool["interim"]["name"]] if "interim" in tool else []
-
-    known = {n for tool in listed for n in names(tool) + interim(tool)}
+    known = {n for tool in listed for n in names(tool)} | {m["name"] for m in data.get("merging", [])}
     problems: list[tuple[str, str, str]] = []
     problems += [("missing-tool", tool["name"], "no section") for tool in listed
                  if not any(n in found for n in names(tool))]
@@ -86,7 +84,7 @@ def check(root: Path) -> list[tuple[str, str, str]]:
         own = [found[n] for n in names(tool) if n in found]
         if not own:
             continue
-        rows = [row for section in own + [found.get(n, []) for n in interim(tool)] for row in section]
+        rows = [row for section in own for row in section]
         named = {row[0].split(" › ")[0] for row in rows if row}
         for feature in tool.get("features", []):
             if feature.get("status") != "Coming soon" and feature["name"] not in named:

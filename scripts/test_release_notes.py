@@ -68,12 +68,13 @@ class Notes(unittest.TestCase):
         self.assertEqual(release_notes.check(self.root), ["plugins/other: no entry named 'Other' in docs/tools.json"])
 
     def test_a_plugin_shown_under_a_target_name_or_merged_is_found(self):
-        # #787: the pages show the target product; a plugin matches by its tabletName or as an interim plugin.
+        # #787, #816: the pages show the target product; a plugin matches by its tabletName or as a `merging`
+        # plugin, which no page shows but which holds its own network list.
         self.plugin("other", "Other", [READ])
         self.plugin("merged", "Merged", [READ])
         self.tools[0]["tabletName"] = "Other"
-        self.tools[0]["interim"] = {"name": "Merged", "network": []}
-        self.save_tools()
+        (self.root / release_notes.TOOLS).write_text(json.dumps(
+            {"tools": self.tools, "merging": [{"name": "Merged", "into": "Pen", "issue": 717, "network": []}]}))
         self.assertEqual(release_notes.check(self.root), [])
 
     def release(self, folder, prefix, file_cell):

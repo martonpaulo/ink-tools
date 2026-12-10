@@ -155,8 +155,7 @@ def fetch(root):
     releases = [rel for page in json.loads(out) for rel in page]
     releases.sort(key=lambda rel: rel.get("published_at") or "", reverse=True)
     data = json.loads((root / "docs/tools.json").read_text(encoding="utf-8"))
-    prefixes = sorted({p for p in map(prefix_of, data["tools"]) if p}
-                      | {t["interim"]["release"] for t in data["tools"] if "interim" in t})
+    prefixes = sorted({p for p in map(prefix_of, data["tools"]) if p})
     stars = json.loads(subprocess.run(["gh", "api", f"repos/{REPO}"], capture_output=True, text=True,
                                       check=True).stdout)["stargazers_count"]
     body = {"about": "Written by scripts/site_figures.py fetch from the GitHub releases (#437): for each "
@@ -293,7 +292,7 @@ def tools_block(data, releases, media, broken=None):
                 '  <div class="container">', f'  <h2 id="{section["id"]}-title">{esc(section["title"])}</h2>']
         if section["intro"]:
             out.append(f'  <p class="lead">{inline(section["intro"])}</p>')
-        tools = [t for t in readme_figures.shown_tools(data["tools"]) if t["section"] == section["id"]]
+        tools = [t for t in data["tools"] if t["section"] == section["id"]]
         out.append('  <ul class="tools">')
         for tool in tools:
             out += card(tool, releases, "card tool", broken.get(tool["name"]))
@@ -401,7 +400,7 @@ def icon_path(tool):
 
 def icon_problems(root, data):
     return [f"site/{icon_path(t)}: {t['name']} has no page icon; run python3 scripts/icons.py"
-            for t in readme_figures.shown_tools(data["tools"]) if not (root / "site" / icon_path(t)).is_file()]
+            for t in data["tools"] if not (root / "site" / icon_path(t)).is_file()]
 
 
 # ---------------------------------------------------------------- page checks (#439)
