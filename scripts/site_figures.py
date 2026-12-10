@@ -399,7 +399,7 @@ def packs_block(packs):
     out = ["", *section_head("packs", "Puzzles language packs"),
            f'  <p class="lead">Each pack gives Puzzles the words and clues of one language. Their sources are in '
            f'<a href="{esc(notice)}" {EXTERNAL}>the notice</a>.</p>', '  <ul class="credits">']
-    out += [f'    <li><a href="{esc(p["url"])}">{esc(p["name"])}</a>: {p["size"] / MEGABYTE:.2f} MB, '
+    out += [f'    <li><a href="{esc(p["url"])}" {EXTERNAL}>{esc(p["name"])}</a>: {p["size"] / MEGABYTE:.2f} MB, '
             f'{" and ".join(f"<code>{esc(licence)}</code>" for licence in p["licences"])}.</li>' for p in packs]
     return out + ["  </ul>", "  </div>", "</section>", ""]
 

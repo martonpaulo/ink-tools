@@ -71,6 +71,7 @@ class Page(unittest.TestCase):
              "sha256": "a" * 64, "licences": ["CC-BY-2.0-FR", "Unicode-3.0"]},
             {"language": "aa", "name": "Ay", "version": "2026.12.10", "file": "aa-2026.12.10.json", "bytes": 1330000,
              "sha256": "b" * 64, "licences": ["CC-BY-SA-4.0"]}]}
+        site_figures.write_packs(self.tmp, None, None)  # the repo's own list is real since packs-2026.12.10
         self.assertNotIn('id="packs"', site_figures.generate(self.tmp))
         site_figures.write_packs(self.tmp, "packs-2026.12.10", index)
         page = site_figures.generate(self.tmp)
@@ -78,6 +79,8 @@ class Page(unittest.TestCase):
         section = section[:section.index("</section>")]
         self.assertLess(section.index(">Ay<"), section.index(">Zed<"))
         self.assertIn("/releases/download/packs-2026.12.10/zz-2026.12.10.json", section)
+        # validate-site.sh refuses an external link without these: main went red without them (46789a58).
+        self.assertIn('zz-2026.12.10.json" target="_blank" rel="noopener">', section)
         self.assertIn("0.98 MB, <code>CC-BY-2.0-FR</code> and <code>Unicode-3.0</code>.", section)
         self.assertEqual(site_figures.section_problems("p", page) + site_figures.repetition_problems("p", page), [])
         # The same packs make the tablet's remote catalog, in the shape pack-store's parseRemoteCatalog checks (#503).
