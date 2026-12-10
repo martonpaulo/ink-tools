@@ -48,6 +48,19 @@ import Testing
             ])
     }
 
+    /// A page whose ink the Mac rewrites keeps no recognised words, which may no longer be on it;
+    /// the other pages keep their blocks (#440).
+    @Test func testARewrittenPageKeepsNoStaleWords() throws {
+        let note = try Self.note(recognition: Array(Data(Self.json.utf8).base64EncodedData()), page: 1)
+        #expect(try !note.recognizedWords(page: 1).isEmpty)
+        let edited = try NoteFile(
+            bytes: try NoteWriter.drawText(
+                note, page: 1, text: "Ink", in: PageRect(x: 100, y: 100, width: 300, height: 120), fontSize: 80))
+        #expect(edited.pages[1].metadata["RECOGNSTATUS"] == "0")
+        #expect(try edited.recognizedWords(page: 1).isEmpty)
+        for index in [0, 2, 3] { #expect(edited.pages[index] == note.pages[index]) }
+    }
+
     /// The recognition block the Manta stored for «o rato roeu a roupa», written with the pen in a
     /// Real-Time Recognition note (`es_ES`), as its bytes are: only the words and their boxes, never
     /// the handwriting (#321). The tablet read «roeu» as «roen».

@@ -98,6 +98,9 @@ public enum NoteWriter {
     }
 
     static let halfCoverage: UInt8 = 128
+    /// A page's recognition status, and its value for a page with no recognition (#440).
+    static let recognitionStatusKey = "RECOGNSTATUS"
+    static let recognitionNone = "0"
     static let dirtyKey = "DIRTY"
 
     /// Adds `strokes` to page `index` (from 0) as real stroke records, which the tablet lassos and
@@ -264,6 +267,13 @@ public enum NoteWriter {
         var pageText = Array(try file.block(at: pageAddress))
         for (pageKey, address) in changes {
             pageText = try replacing(pageKey, with: address, in: pageText, block: pageAddress)
+        }
+        // The page's ink changed, so the tablet's recognised words may no longer be on it: the page
+        // is marked as not recognised, as a new page is, and its old words are no longer read (#440).
+        // shortcut: only `RECOGNSTATUS` changes, on the assumption that the tablet recognises a page
+        // of status 0 again on its next open; the device round of #440 checks it.
+        if let status = page.metadata[recognitionStatusKey], status != recognitionNone {
+            pageText = try replacing(recognitionStatusKey, with: recognitionNone, in: pageText, block: pageAddress)
         }
         let newPageAddress = out.count
         out += lengthPrefixed(pageText)
