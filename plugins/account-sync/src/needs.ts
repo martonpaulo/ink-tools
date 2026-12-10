@@ -32,6 +32,21 @@ export const HELPER_FIXES = {
   turnOn: {steps: [copy['helper.turnOnStep']]},
 };
 
+/**
+ * The To-Do group's note while Ink Tools Helper is not ready (#771, #778): why the faster sync needs
+ * it, then the one step for its state, install when it is missing, turn on when it is off. Null when
+ * Helper is ready or was not read yet.
+ */
+export function helperNote(results: readonly NeedResult[] = []): string | null {
+  const helper = results.find(result => result.id === 'helper');
+  if (helper?.state.status !== 'missing') {
+    return null;
+  }
+  const fix = helper.state.problem.fix;
+  const step = fix && 'steps' in fix ? fix.steps[0] : undefined;
+  return step ? `${copy['todo.needsHelper']} ${step}` : copy['todo.needsHelper'];
+}
+
 /** The needs of `module`, in the order its status line names a failure. */
 export function moduleNeeds(module: ModuleId, {online, helper, now = Date.now}: NeedsDeps): Need[] {
   const clock = clockNeed(now, CLOCK_EARLIEST);

@@ -418,11 +418,11 @@ describe('Ink Tools Helper and the app in front (#771)', () => {
   };
   const secrets: SecretStore = {read: async () => null, remove: async () => {}, write: async () => {}};
 
-  test('without Helper, the To-Do group says the faster sync needs it, and the log says why', async () => {
+  test('without Helper, the To-Do group says the faster sync needs it and how to install it, and the log says why', async () => {
     todoOn();
     const log = jest.fn();
     const tree = await mountApp(<App folder={folder as never} secrets={secrets} log={log} />);
-    expect(texts(tree)).toContain(copy['todo.needsHelper']);
+    expect(texts(tree)).toContain(`${copy['todo.needsHelper']} ${copy['helper.installStep']}`);
     expect(log).toHaveBeenCalledWith(expect.stringContaining('[Bridge] foreground: not available: no foreground file'));
     expect(screenBreaks(tree.root)).toEqual([]);
   });
@@ -431,14 +431,14 @@ describe('Ink Tools Helper and the app in front (#771)', () => {
     todoOn();
     files[FOREGROUND_PATH] = JSON.stringify({v: 1, state: 'on', at: 1});
     const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
-    expect(texts(tree)).not.toContain(copy['todo.needsHelper']);
+    expect(texts(tree).join(' ')).not.toContain(copy['todo.needsHelper']);
   });
 
-  test('installed but turned off, from the apps module, still says the faster sync needs it (#778)', async () => {
+  test('installed but turned off, from the apps module, says to turn it on (#778)', async () => {
     todoOn();
     const apps = {version: async () => '0.1.0', serviceEnabled: async () => false};
     const tree = await mountApp(<App folder={folder as never} secrets={secrets} apps={apps} />);
-    expect(texts(tree)).toContain(copy['todo.needsHelper']);
+    expect(texts(tree)).toContain(`${copy['todo.needsHelper']} ${copy['helper.turnOnStep']}`);
   });
 });
 

@@ -1,4 +1,6 @@
 /** Bridge's opt-in switches over the sync-core Settings rules (#40). */
+import type {Fix} from '@ink-tools/ui-kit';
+import {HELPER_FIXES, type ModuleNeeds} from '../src/needs';
 import React from 'react';
 import {Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
@@ -203,24 +205,31 @@ describe('SettingsForm (#40)', () => {
   });
 });
 
-describe('the Ink Tools Helper line (#771)', () => {
-  const shown = (props: Partial<SettingsFormProps>, settings: BridgeSettings) => {
+describe('the Ink Tools Helper line (#771, #778)', () => {
+  const helper = (fix?: Fix): ModuleNeeds => ({
+    todo: [{id: 'helper', kind: 'hidden', state: fix ? {status: 'missing', problem: {what: 'Helper', fix}} : {status: 'ready'}}],
+  });
+  const MISSING = `${copy['todo.needsHelper']} ${copy['helper.installStep']}`;
+  const OFF = `${copy['todo.needsHelper']} ${copy['helper.turnOnStep']}`;
+  const notes = (props: Partial<SettingsFormProps>, settings: BridgeSettings) => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = renderer.create(<SettingsForm settings={settings} onChange={() => {}} {...props} />);
     });
-    return tree.root.findAllByType(Text).some(node => node.props.children === copy['todo.needsHelper']);
+    return tree.root.findAllByType(Text).map(node => node.props.children).filter(text => text === MISSING || text === OFF);
   };
   const todoOn = setModule(defaultSettings(), 'todo', true);
 
-  it('shows under an on To-Do when Helper is missing', () => {
-    expect(shown({helperMissing: true}, todoOn)).toBe(true);
+  it('under an on To-Do, says install when Helper is missing and turn on when it is off', () => {
+    expect(notes({needs: helper(HELPER_FIXES.install)}, todoOn)).toEqual([MISSING]);
+    expect(notes({needs: helper(HELPER_FIXES.turnOn)}, todoOn)).toEqual([OFF]);
   });
 
-  it('stays away with Helper, with To-Do off, and while the settings load', () => {
-    expect(shown({}, todoOn)).toBe(false);
-    expect(shown({helperMissing: true}, defaultSettings())).toBe(false);
-    expect(shown({helperMissing: true, loading: true}, todoOn)).toBe(false);
+  it('stays away with Helper ready, not read yet, with To-Do off, and while the settings load', () => {
+    expect(notes({needs: helper()}, todoOn)).toEqual([]);
+    expect(notes({}, todoOn)).toEqual([]);
+    expect(notes({needs: helper(HELPER_FIXES.install)}, defaultSettings())).toEqual([]);
+    expect(notes({needs: helper(HELPER_FIXES.install), loading: true}, todoOn)).toEqual([]);
   });
 });
 

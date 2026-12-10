@@ -13,7 +13,7 @@
 import React from 'react';
 import {ActionRow, ChoiceList, ConfirmedRow, knownFailureLine, ModuleRow as ModuleStateRow, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type SettingsSubPage, type StorageMeasure} from '@ink-tools/ui-kit';
 import {BRIDGE_PLACE_LABELS, freeBridgeStorage, measureBridgeStorage} from './storage';
-import type {ModuleNeeds} from './needs';
+import {helperNote, type ModuleNeeds} from './needs';
 import type {Choice} from '@ink-tools/ui-kit';
 import {
   BridgeSettings,
@@ -80,11 +80,9 @@ export type SettingsFormProps = {
   /** The Storage group's measure (#645): the private folder's, unless a test passes its own. */
   measureStorage?: StorageMeasure;
   /**
-   * Ink Tools Helper's service is not on (#771): the To-Do group, while on, says the faster sync
-   * while To-Do is open needs it. Unknown until read, so nothing shows before.
+   * Each module's needs as Settings last checked them (#778): a failing known need is the status
+   * line, and To-Do's Helper need, while not ready, the group's note with its step (#771).
    */
-  helperMissing?: boolean;
-  /** Each module's needs as Settings last checked them (#778): a failing known need is the status line. */
   needs?: ModuleNeeds;
   /** «Task Titles ›» (#681), a page of To-Do before its intervals (#779); without it, no such row. */
   titles?: SettingsSubPage;
@@ -101,7 +99,6 @@ export function settingsSections({
   ask = confirm,
   loading = false,
   measureStorage = measureBridgeStorage,
-  helperMissing = false,
   needs = {},
   titles,
   developer = [],
@@ -134,7 +131,7 @@ export function settingsSections({
           : {};
     return {key: module, label: name, icon: module, ...pages, content: (
       <>
-        <RowGroup note={module === 'todo' && on && helperMissing ? copy['todo.needsHelper'] : undefined}>
+        <RowGroup note={(module === 'todo' && on && helperNote(needs.todo)) || undefined}>
           {/* The module's state in its own row, a running pass's count too (#774). */}
           <ModuleStateRow
             title={format('module.switch', {module: name})}

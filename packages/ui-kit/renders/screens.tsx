@@ -77,6 +77,7 @@ import {VerifySyncRow as AccountSyncVerifyRow} from '../../../plugins/account-sy
 import {DEFAULT_TITLE_MARKS} from '@ink-tools/sync-core';
 import {SIGN_IN_FORMS as ACCOUNT_SYNC_SIGN_IN_FORMS} from '../../../plugins/account-sync/src/signInForms';
 import {settingsSections as accountSyncSections} from '../../../plugins/account-sync/src/SettingsForm';
+import {HELPER_FIXES} from '../../../plugins/account-sync/src/needs';
 import {lastErrorLine as accountSyncLastError, progressOf as accountSyncProgress} from '../../../plugins/account-sync/src/statusText';
 import {moduleLive as accountSyncLive, type ModuleLive as AccountSyncLive} from '../../../plugins/account-sync/src/moduleLive';
 import {moduleRows as accountSyncRows} from '../../../plugins/account-sync/App';
@@ -774,7 +775,12 @@ const DEVELOPER_ON = developerTools(true);
 const DEVELOPER_SECTION = [DEVELOPER_TEXT.section];
 const DEVELOPER_LOGS = [DEVELOPER_TEXT.section, DEVELOPER_TEXT.logs];
 /** Account Sync's Settings with these settings, runs, sign-ins and title marks, as App draws it (#411, #705). */
-function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing, needs, developer = DEVELOPER_OFF, lastPass, live = {}}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; helperMissing?: boolean; needs?: Parameters<typeof accountSyncSections>[0]['needs']; developer?: DeveloperToolsPort; lastPass?: AccountSyncLastPass; live?: Partial<Record<string, AccountSyncLive>>}) {
+/** To-Do's Helper need, not ready, with the fix for its state (#778). */
+const helperNeeds = (fix: keyof typeof HELPER_FIXES): Parameters<typeof accountSyncSections>[0]['needs'] => ({
+  todo: [{id: 'helper', kind: 'hidden', state: {status: 'missing', problem: {what: 'Ink Tools Helper', fix: HELPER_FIXES[fix]}}}],
+});
+
+function AccountSyncScreen({settings, runs, signIns, sync, marks, needs, developer = DEVELOPER_OFF, lastPass, live = {}}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; needs?: Parameters<typeof accountSyncSections>[0]['needs']; developer?: DeveloperToolsPort; lastPass?: AccountSyncLastPass; live?: Partial<Record<string, AccountSyncLive>>}) {
   const titles = accountSyncTitles(marks, noop);
   const modules = accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop);
   // Test Mode's rows and banner (#768), with a runner that does nothing.
@@ -785,7 +791,7 @@ function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing,
     <AccountSyncSettings
       state={{kind: 'ready', sync}}
       banner={testMode.banner}
-      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: modules.map(row => ({...row, live: live[row.id]})), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, helperMissing, needs, developer: developerSections})}
+      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: modules.map(row => ({...row, live: live[row.id]})), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, needs, developer: developerSections})}
       onClose={noop}
     />
   );
@@ -1036,7 +1042,9 @@ export const SCREENS: ScreenRender[] = [
   // Log Out whose revoke Todoist refused: the To-Do row says where to end the access (#770, #789, #774).
   {name: 'account-sync-signed-out-not-revoked', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedOut'}}, SYNC, undefined, DEFAULT_TITLE_MARKS, accountSyncLines(SIGNED_IN, {moduleLines: [{module: 'todo', line: accountSyncFormat('signOut.notRevoked', {provider: 'Todoist'})}]}))},
   /** To-Do on without Ink Tools Helper: the To-Do group says the faster sync needs it (#771). */
-  {name: 'account-sync-needs-helper', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} helperMissing />)},
+  // Ink Tools Helper not ready (#771, #778): missing says install, off says turn on.
+  {name: 'account-sync-needs-helper', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} needs={helperNeeds('install')} />)},
+  {name: 'account-sync-helper-off', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} needs={helperNeeds('turnOn')} />)},
   // A known need that fails, the internet, as the To-Do status line (#778).
   {name: 'account-sync-offline', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} needs={{todo: [{id: 'internet', kind: 'known', state: {status: 'missing', problem: {what: NEEDS_COPY.noInternet}}}]}} />)},
   {name: 'account-sync-signed-in-long', render: () => accountSync(OWNER, {}, {todoist: {state: 'signedIn', account: accountName(`Sample Tester With A Very Long Given Name (${'sample.tester.with.a.long.address'.repeat(2)}@example.com)`)}, google: {state: 'signedIn'}, icloud: {state: 'signedIn', account: 'tester@example.org'}})},

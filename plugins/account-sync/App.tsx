@@ -317,7 +317,6 @@ export default function App({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [synced.running]);
-  const helperMissing = needs.todo?.some(result => result.id === 'helper' && result.state.status === 'missing') ?? false;
 
   // A removal that did not finish says so in its module's row; one that passed is a toast (#774, #775).
   const [removeNotice, setRemoveNotice] = useState<{module: TwoWayModule; line: string} | null>(null);
@@ -470,7 +469,6 @@ export default function App({
               onChange: change,
               modules,
               onConnect,
-              helperMissing,
               needs,
               titles,
               developer: developerSections,
