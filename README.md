@@ -11,30 +11,22 @@ Independent tools for Supernote e-ink tablets: device plugins, a tablet app, a M
 [![Stars](https://img.shields.io/github/stars/martonpaulo/ink-tools?style=flat&labelColor=30363d&color=0a66c8&label=stars)](https://github.com/martonpaulo/ink-tools/stargazers)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-0a66c8?style=flat&labelColor=30363d)](LICENSE)
 
-[![Account Sync](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-account-sync.yml?branch=main&style=flat&labelColor=30363d&label=Account%20Sync)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-account-sync.yml)
-[![Send & Insert](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-device-link.yml?branch=main&style=flat&labelColor=30363d&label=Send%20%26%20Insert)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-device-link.yml)
-[![Image Editing](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-image-editing.yml?branch=main&style=flat&labelColor=30363d&label=Image%20Editing)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-image-editing.yml)
-[![Lasso Actions](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-lasso-actions.yml?branch=main&style=flat&labelColor=30363d&label=Lasso%20Actions)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-lasso-actions.yml)
-[![Puzzles](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-puzzles.yml?branch=main&style=flat&labelColor=30363d&label=Puzzles)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-puzzles.yml)
 [![Smart Pen](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-smart-pen.yml?branch=main&style=flat&labelColor=30363d&label=Smart%20Pen)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-smart-pen.yml)
-[![Ink Tools Probe](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-ink-tools-probe.yml?branch=main&style=flat&labelColor=30363d&label=Ink%20Tools%20Probe)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-ink-tools-probe.yml)
+[![Lasso Actions](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-lasso-actions.yml?branch=main&style=flat&labelColor=30363d&label=Lasso%20Actions)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-lasso-actions.yml)
+[![Send & Insert](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-device-link.yml?branch=main&style=flat&labelColor=30363d&label=Send%20%26%20Insert)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-device-link.yml)
+[![Account Sync](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-account-sync.yml?branch=main&style=flat&labelColor=30363d&label=Account%20Sync)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-account-sync.yml)
+[![Puzzles](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-puzzles.yml?branch=main&style=flat&labelColor=30363d&label=Puzzles)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-puzzles.yml)
+
 [![Handwriting Language](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-handwriting-language.yml?branch=main&style=flat&labelColor=30363d&label=Handwriting%20Language)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-handwriting-language.yml)
 [![Ink Tools Helper](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-ink-tools-helper.yml?branch=main&style=flat&labelColor=30363d&label=Ink%20Tools%20Helper)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-ink-tools-helper.yml)
+[![Ink Tools Probe](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-ink-tools-probe.yml?branch=main&style=flat&labelColor=30363d&label=Ink%20Tools%20Probe)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-ink-tools-probe.yml)
 [![Note Editor](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-note-editor.yml?branch=main&style=flat&labelColor=30363d&label=Note%20Editor)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-note-editor.yml)
-[![inkctl](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-inkctl.yml?branch=main&style=flat&labelColor=30363d&label=inkctl)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-inkctl.yml)
-[![packages](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-packages.yml?branch=main&style=flat&labelColor=30363d&label=packages)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-packages.yml)
-[![renders](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-renders.yml?branch=main&style=flat&labelColor=30363d&label=renders)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-renders.yml)
-[![design](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-design.yml?branch=main&style=flat&labelColor=30363d&label=design)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-design.yml)
-[![site](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-site.yml?branch=main&style=flat&labelColor=30363d&label=site)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-site.yml)
-[![scan](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/scan.yml?branch=main&style=flat&labelColor=30363d&label=scan)](https://github.com/martonpaulo/ink-tools/actions/workflows/scan.yml)
+[![Ink Tools Control](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-inkctl.yml?branch=main&style=flat&labelColor=30363d&label=Ink%20Tools%20Control)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-inkctl.yml)
+
 [![Supernote](https://img.shields.io/badge/Supernote-Manta%20%7C%20Nomad-0a66c8?style=flat&labelColor=30363d)](https://supernote.com/)
 [![macOS 27+](https://img.shields.io/badge/macOS-27%2B-0a66c8?style=flat&labelColor=30363d)](https://www.apple.com/macos/)
 
 </div>
-
-A monorepo of independent subprojects. Each keeps its own `AGENTS.md`, versioning and releases.
-The plugins and the tablet apps use SemVer with a numbered beta. The home page, with the privacy policy, is
-[inktools.martonpaulo.com](https://inktools.martonpaulo.com/).
 
 <!-- tools:start: written by scripts/readme_figures.py from docs/tools.json -->
 
