@@ -64,7 +64,7 @@ export function arrow(
   a: P,
   b: P,
   h: number,
-  style: 'barb-tip-barb' | 'triangle' | 'open-v',
+  style: 'barb-tip-barb' | 'triangle' | 'open-v' | 'closed-from-base',
   deg = 30,
   bow = 0,
 ): P[] {
@@ -76,10 +76,14 @@ export function arrow(
     x: b.x + h * (bx * Math.cos(s * r) - by * Math.sin(s * r)),
     y: b.y + h * (bx * Math.sin(s * r) + by * Math.cos(s * r)),
   });
+  // A closed head drawn from its base (#822): the shaft stops at the base's middle, then the pen
+  // goes to one corner, the tip, the other corner and back to the base.
+  const baseOf = {x: (barb(1).x + barb(-1).x) / 2, y: (barb(1).y + barb(-1).y) / 2};
   const heads = {
     'barb-tip-barb': [b, barb(1), b, barb(-1)],
     triangle: [b, barb(1), barb(-1), b],
     'open-v': [b, barb(1), barb(-1)],
+    'closed-from-base': [baseOf, barb(1), b, barb(-1), baseOf],
   };
   // Optional bow: the shaft passes through a midpoint pushed sideways by `bow` × its length.
   const mid = {

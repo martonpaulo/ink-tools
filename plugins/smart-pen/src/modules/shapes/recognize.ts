@@ -347,8 +347,13 @@ function cumulative(path: P[]): number[] {
 /**
  * Arrow drawn in one stroke: a straight shaft from the start, then a small head at its far end
  * (tip, barb, tip, barb, or a closed triangle). The tip is the first point farthest from the start;
- * the head must stay small, go back behind the tip and reach both sides of the shaft.
+ * the head must stay small, go back behind the tip and reach both sides of the shaft. The head is
+ * every point from where the path first comes within the head's reach of the tip, so a closed head
+ * drawn from its base (base, one corner, tip, other corner, base) has both sides (#822).
  */
+/** How far from the tip, in head spans, a point still belongs to the head (#822). */
+const HEAD_REACH = 1.15;
+
 export function recognizeArrow(
   path: P[],
   minSize: number,
@@ -369,9 +374,14 @@ export function recognizeArrow(
   const u = {x: (tip.x - tail.x) / chord, y: (tip.y - tail.y) / chord};
   const lateral = (q: P, o: P) => (q.x - o.x) * -u.y + (q.y - o.y) * u.x;
   const along = (q: P, o: P) => (q.x - o.x) * u.x + (q.y - o.y) * u.y;
+  const span = Math.max(...path.slice(tipIdx).map(q => dist(q, tip)));
+  // The head starts where the path first comes within its reach of the tip: a corner of a closed
+  // head drawn before the tip lies about as far from the tip as the last corner does.
+  const reach = HEAD_REACH * span;
+  const headIdx = Math.max(1, Math.min(tipIdx, path.findIndex(q => dist(q, tip) <= reach)));
 
-  // Shaft straightness: largest and mean distance to the start-to-tip line.
-  const shaft = path.slice(0, tipIdx + 1);
+  // Shaft straightness: largest and mean distance to the start-to-tip line, up to the head.
+  const shaft = path.slice(0, headIdx + 1);
   const devs = shaft.map(q => Math.abs(lateral(q, tail)));
   const maxDev = Math.max(...devs) / chord;
   const meanDev = devs.reduce((s, d) => s + d, 0) / devs.length / chord;
@@ -382,10 +392,9 @@ export function recognizeArrow(
     };
   }
 
-  const head = path.slice(tipIdx);
+  const head = path.slice(headIdx);
   const len = cumulative(path);
   const headLen = len[len.length - 1] - len[tipIdx];
-  const span = Math.max(...head.map(q => dist(q, tip)));
   if (headLen < 15 || span < 10) {
     return {shape: null, reason: 'arrow: no head'};
   }

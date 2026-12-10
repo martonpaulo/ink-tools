@@ -109,6 +109,20 @@ describe('what stays ink', () => {
     expect(recognize(arc(120, 120, 20, 25, 1.05), opts).reason).toMatch(
       /too small/,
     ));
+  // #822: the owner draws a closed head from its base, which read as «head on one side only».
+  test.each(['closed-from-base', 'triangle', 'open-v', 'barb-tip-barb'] as const)(
+    'an arrow whose head is drawn as %s',
+    style => {
+      for (const [a, b] of [
+        [{x: 100, y: 300}, {x: 800, y: 330}],
+        [{x: 600, y: 600}, {x: 150, y: 200}],
+      ]) {
+        for (const h of [40, 60, 90]) {
+          expect(kind(hand(arrow(a, b, h, style), 3))).toBe('arrow');
+        }
+      }
+    },
+  );
   test('a small arrow under the minimum size', () =>
     expect(
       kind(
