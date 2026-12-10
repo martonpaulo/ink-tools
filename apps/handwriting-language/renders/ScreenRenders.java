@@ -60,15 +60,20 @@ public class ScreenRenders {
     }
   }
 
+  /** The default cycle's codes, pt_BR, en_US and es_ES, from the one reader that names them. */
+  private static final String[] THREE = LanguageCycle.DEFAULT.toArray(new String[0]);
+  /** The six languages measured on the Manta on 2026-12-09 (#793): the default three, then Japanese and both Chinese. */
+  private static final String[] SIX = {THREE[0], THREE[1], THREE[2], "ja_JP", "zh_CN", "zh_TW"};
+
   /** What a screen state changes from «everything granted, three languages installed». */
   private static final class State {
     boolean files = true;
     /** Whether the registry turned the language folder's module off (#293). */
     boolean turnedOff;
     /** The codes left in the cycle. */
-    String[] cycle = {"en_US", "pt_BR", "es_ES"};
+    String[] cycle = THREE;
     /** The installed language packs. */
-    String[] installed = {"en_US", "pt_BR", "es_ES"};
+    String[] installed = THREE;
     /** The page drawn: the first page, or the About or Logs page (#766). */
     Class<? extends Activity> page = SettingsActivity.class;
     /** «Show Developer Tools» on. */
@@ -102,7 +107,7 @@ public class ScreenRenders {
   @Test
   public void oneLanguageOff() throws Exception {
     State state = new State();
-    state.cycle = new String[] {"en_US", "es_ES"};
+    state.cycle = new String[] {THREE[1], THREE[2]};
     state.page = CycleActivity.class;
     render("handwriting-language-one-language-off", state);
   }
@@ -111,7 +116,7 @@ public class ScreenRenders {
   @Test
   public void sixLanguages() throws Exception {
     State state = new State();
-    state.installed = new String[] {"pt_BR", "en_US", "es_ES", "ja_JP", "zh_CN", "zh_TW"};
+    state.installed = SIX;
     state.cycle = state.installed;
     render("handwriting-language-six-languages", state);
   }
@@ -128,7 +133,7 @@ public class ScreenRenders {
   @Test
   public void sixLanguagesCycle() throws Exception {
     State state = new State();
-    state.installed = new String[] {"pt_BR", "en_US", "es_ES", "ja_JP", "zh_CN", "zh_TW"};
+    state.installed = SIX;
     state.cycle = state.installed;
     state.page = CycleActivity.class;
     render("handwriting-language-six-languages-cycle", state);
@@ -286,7 +291,7 @@ public class ScreenRenders {
     for (String code : state.installed) {
       folder(new File(packs, code));
     }
-    File active = new File(new File(root, Registry.HandwritingLanguageFile.CURRENT), "en_US");
+    File active = new File(new File(root, Registry.HandwritingLanguageFile.CURRENT), THREE[1]);
     folder(active.getParentFile());
     if (!active.isFile() && !active.createNewFile()) {
       throw new IOException("cannot write " + active);

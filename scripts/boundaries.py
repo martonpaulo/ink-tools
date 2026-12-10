@@ -285,7 +285,7 @@ NOT_LANGUAGE = frozenset({"am", "an", "as", "at", "be", "he", "hi", "id", "in", 
 PLATFORM_LANGUAGE = re.compile(r"\bandroid\.icu\b|\bIntl\.|\bLocale\((?!identifier: \"en_US_POSIX\")")
 # The files that held language-code literals or platform calls when the rules landed (#500).
 PENDING_LANGUAGE = {
-    "apps/handwriting-language/renders/ScreenRenders.java": 9,
+    "apps/handwriting-language/renders/ScreenRenders.java": 3,
     "apps/handwriting-language/src/com/supernotetools/lingo/LanguageCycle.java": 3,
     "apps/handwriting-language/src/com/supernotetools/lingo/Registry.java": 1,
     "cli/inkctl/src/inkctl": 5,
