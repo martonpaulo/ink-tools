@@ -81,16 +81,23 @@ class Page(unittest.TestCase):
         self.assertNotIn("coming-title", card)
         self.assertIn('<ul class="features coming">', card)
 
-    def test_an_interim_plugin_gets_a_second_download_from_the_releases(self):
-        # #787: Lasso Actions links the separate Image Editing plugin's newest release until #717 lands.
+    def test_an_interim_plugin_has_its_own_card_and_no_note(self):
+        # #816: no interim note; the separate Image Editing plugin is a card of its own until #717 lands.
         page = site_figures.generate(self.tmp)
         releases = json.loads((self.tmp / site_figures.RELEASES).read_text(encoding="utf-8"))["releases"]
         row = releases["image-editing"]
-        card = page[page.index("<h3>Lasso Actions</h3>"):]
-        card = card[:card.index("    </li>")]
-        self.assertIn(f"releases/download/{row['tag']}/{row['file']}", card)
-        self.assertIn('class="tool-note interim"', card)
-        self.assertNotIn("<h3>Image Editing</h3>", page)
+        cards = {name: page[page.index(f"<h3>{name}</h3>"):].split("    </li>")[0]
+                 for name in ("Lasso Actions", "Image Editing")}
+        self.assertIn(f"releases/download/{row['tag']}/{row['file']}", cards["Image Editing"])
+        self.assertNotIn(f"releases/download/{row['tag']}", cards["Lasso Actions"])
+        self.assertIn("<strong>Crop</strong>", cards["Image Editing"])
+        self.assertNotIn("<strong>Crop</strong>", cards["Lasso Actions"])
+        self.assertNotIn("interim", page)
+
+    def test_the_download_buttons_carry_no_dot(self):
+        # #816: the button's colour and word carry the status.
+        css = (ROOT / site_figures.CSS).read_text(encoding="utf-8")
+        self.assertNotIn(".button.download::before", css)
 
     def test_the_page_has_two_feature_states_ready_then_coming_and_no_issue(self):
         # #781: a not-yet feature moves under the «Coming» subheading, after the ready ones, with no dot,

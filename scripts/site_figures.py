@@ -280,19 +280,6 @@ def features_block(tool):
     return out
 
 
-def interim_note(tool, releases):
-    """The small second download of a tool whose features ship partly as a separate plugin until a merge
-    lands (#787): its `interim` text and the newest release of `interim.release`; nothing without one."""
-    interim = tool.get("interim")
-    row = releases.get(interim["release"]) if interim else None
-    if not row:
-        return []
-    word = DOWNLOAD_WORDS["Stable" if row["stable"] else "Beta"][0]
-    label = f"{interim['name']} {row['version']}"
-    return [f'      <p class="tool-note interim">{esc(interim["text"])} · <a href="{esc(download_url(row))}" '
-            f'title="{esc(label)}" {EXTERNAL}>{word}<span class="visually-hidden"> {esc(label)}</span></a></p>']
-
-
 def card(tool, releases, classes="card", broken=None):
     """One tool's card: the name, the kind and version under it, and the action that carries the status,
     with no status pill (owner, #787); `broken` is its (reason, issue number) when it fails now (#436)."""
@@ -315,7 +302,7 @@ def card(tool, releases, classes="card", broken=None):
     if broken:
         reason, number = broken
         out.append(f'      <p class="tool-note">{esc(reason)} (<a href="{readme_figures.ISSUES}{number}" {EXTERNAL}>#{number}</a>)</p>')
-    return out + interim_note(tool, releases) + features_block(tool) + ["    </li>"]
+    return out + features_block(tool) + ["    </li>"]
 
 
 def gallery(media):
@@ -336,7 +323,7 @@ def tools_block(data, releases, media, broken=None):
                 '  <div class="container">', f'  <h2 id="{section["id"]}-title">{esc(section["title"])}</h2>']
         if section["intro"]:
             out.append(f'  <p class="lead">{inline(section["intro"])}</p>')
-        tools = [t for t in data["tools"] if t["section"] == section["id"]]
+        tools = [t for t in readme_figures.shown_tools(data["tools"]) if t["section"] == section["id"]]
         out.append('  <ul class="tools">')
         for tool in tools:
             out += card(tool, releases, "card tool", broken.get(tool["name"]))
@@ -444,7 +431,7 @@ def icon_path(tool):
 
 def icon_problems(root, data):
     return [f"site/{icon_path(t)}: {t['name']} has no page icon; run python3 scripts/icons.py"
-            for t in data["tools"] if not (root / "site" / icon_path(t)).is_file()]
+            for t in readme_figures.shown_tools(data["tools"]) if not (root / "site" / icon_path(t)).is_file()]
 
 
 # ---------------------------------------------------------------- page checks (#439)

@@ -333,11 +333,6 @@ main {
   margin: 0;
 }
 
-.tool-note.interim {
-  color: var(--secondary);
-  font-size: var(--text-sm);
-}
-
 .tool-action .button,
 .chip {
   min-height: var(--control-height-compact);
@@ -355,19 +350,9 @@ main {
 }
 
 /* The Download button carries the tool's status (#787): green «Download» for Stable, yellow
-   «Download Beta» for Beta, each with the dot the status pill had; the word is the cue, the colour
-   only repeats it. */
+   «Download Beta» for Beta, with no dot (#816); the word is the cue, the colour only repeats it. */
 .button.download {
-  gap: 0.4em;
   border: 1px solid currentColor;
-}
-
-.button.download::before {
-  content: "";
-  width: 0.5em;
-  height: 0.5em;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 .button.download.stable,

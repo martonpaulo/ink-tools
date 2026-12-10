@@ -8,7 +8,7 @@ Sources, each the one owner of its values:
   `credits`, the Supernote projects the README Credits section names (#424);
 - docs/architecture.md › Layer rules: the level table's public columns and the rule sentence;
 - registry/items/: how many items sit at each level, and each tool's levels;
-- AGENTS.md's `- README Status values:` line: the three tool statuses, as words;
+- AGENTS.md's `- README Status values:` line: the three tool statuses, each shown with its coloured dot (#816);
 - docs/tool-facts.json (written by scripts/tool_facts.py) and the registry's `off` kill switches: which
   released tool is Broken now, with its reason and issue (#436).
 
@@ -158,6 +158,8 @@ def plain(text):
 
 # A feature with one of these statuses is not in a build yet: it names its open issue (#781).
 UNSHIPPED = ("Coming soon",)
+# Each status's dot, the colours of the landing page's download buttons (owner, 2026-12-10, #816).
+DOTS = {"Stable": "\U0001F7E2", "Beta": "\U0001F7E1", "Coming soon": "\u26aa"}
 
 
 def feature_status(tool, feature):
@@ -166,30 +168,42 @@ def feature_status(tool, feature):
 
 
 def feature_lines(tool):
-    """A tool's features for the README (#781): the available ones, one per line with no mark, then a
-    «Coming» list of the planned ones. Two states only, the same as the landing page."""
+    """A tool's features for the README (#781, #816): the available ones as bullets, then a «Coming» list of
+    the planned ones. Two states only, the same as the landing page."""
     ready = [f for f in tool["features"] if feature_status(tool, f) not in UNSHIPPED]
     soon = [f for f in tool["features"] if feature_status(tool, f) in UNSHIPPED]
     line = lambda f: f"<b>{esc(f['name'])}</b>: {code(f['text'])}"
-    out = [line(f) for f in ready]
+    bullets = lambda features: "<ul>" + "".join(f"<li>{line(f)}</li>" for f in features) + "</ul>" if features else ""
+    out = bullets(ready)
     if soon:
         # With every feature coming, the tool's «Coming soon» already says it: no «Coming» line (#787).
-        out += (["<i>Coming</i>"] if ready else []) + [line(f) for f in soon]
-    return "<br>".join(out)
+        out += ("<i>Coming</i>" if ready else "") + bullets(soon)
+    return out
 
 
 RELEASES_URL = "https://github.com/martonpaulo/ink-tools/releases?q={}&expanded=true"
 
 
-def interim_line(interim):
-    """A tool's `interim` note (#787): the separate plugin that still holds some of its features until a
-    merge lands, with a link to that plugin's releases, from its release prefix."""
-    return f'{esc(interim["text"])} · <a href="{esc(RELEASES_URL.format(interim["release"]))}">Download</a>'
+def shown_tools(tools):
+    """The rows and cards both pages show: `tools`, and after a tool with `interim` the separate plugin that
+    still ships some of its features, as a tool of its own with those features, so no note says it (#816)."""
+    out = []
+    for tool in tools:
+        interim = tool.get("interim")
+        if not interim:
+            out.append(tool)
+            continue
+        out.append(dict(tool, features=[f for f in tool["features"] if f["name"] not in interim["features"]]))
+        out.append({"name": interim["name"], "section": tool["section"], "kind": "plugin",
+                    "status": interim["status"], "icon": interim["icon"], "link": RELEASES_URL.format(interim["release"]),
+                    "features": [dict(f, status=feature_status(tool, f)) for f in tool["features"]
+                                 if f["name"] in interim["features"]]})
+    return out
 
 
 def readme_block(data, values, broken=None):
-    """The Tools tables; a tool in `broken` shows a warning line with its reason, linked to its issue,
-    only while it is broken (#436). A tool's status is one of `values`, a word in its Name cell."""
+    """The Tools tables. A Name cell holds the icon, name, kind and the status of `values` with its dot (#816),
+    and nothing else but the warning line of a tool in `broken`, with its reason, linked to its issue (#436)."""
     broken = broken or {}
     out = []
     for section in data["sections"]:
@@ -197,22 +211,21 @@ def readme_block(data, values, broken=None):
         if section["intro"]:
             out += [section["intro"], ""]
         out += ["<table>", "  <tr><th>Name</th><th>What it does</th></tr>"]
-        for tool in (t for t in data["tools"] if t["section"] == section["id"]):
+        for tool in (t for t in shown_tools(data["tools"]) if t["section"] == section["id"]):
             for where, value in [(tool["name"], tool["status"])] + [
                     (f"{tool['name']} › {f['name']}", feature_status(tool, f)) for f in tool["features"]]:
                 if value not in values:
                     raise SystemExit(f"docs/tools.json: {where}: status {value!r} is not one of {', '.join(values)}")
             icon = (f'<p align="center"><img src="{tool["icon"]}" width="48" height="48" alt=""></p>'
                     if tool.get("icon") else "")
-            note = f"<br><sub>{code(tool['note'])}</sub>" if tool.get("note") else ""
-            if tool.get("interim"):
-                note += f"<br><sub>{interim_line(tool['interim'])}</sub>"
+            warning = ""
             if tool["name"] in broken:
                 reason, number = broken[tool["name"]]
-                note += f'<br><sub>{BROKEN}: {esc(reason)} (<a href="{ISSUES}{number}">#{number}</a>)</sub>'
+                warning = f'<br><sub>{BROKEN}: {esc(reason)} (<a href="{ISSUES}{number}">#{number}</a>)</sub>'
             name = (f'<td align="center"><br>{icon}<b>{esc(tool["name"])}</b><br>'
-                    f'<a href="{esc(tool["link"])}">{esc(tool["kind"])}</a> · {esc(tool["status"])}{note}<br><br></td>')
-            out.append(f"  <tr>{name}<td><br>{feature_lines(tool)}<br><br></td></tr>")
+                    f'<a href="{esc(tool["link"])}">{esc(tool["kind"])}</a> · '
+                    f'{DOTS[tool["status"]]} {esc(tool["status"])}{warning}<br><br></td>')
+            out.append(f"  <tr>{name}<td><br>{feature_lines(tool)}<br></td></tr>")
         out += ["</table>", ""]
     return "\n".join([TOOLS_START] + out + [TOOLS_END])
 
@@ -434,10 +447,13 @@ def data_problems(root, data):
             if "hidden" in f:
                 problems.append(f"{where}: `hidden` is gone: every feature ships or leaves the code (#741)")
         interim = tool.get("interim")
-        if interim is not None and (set(interim) != {"text", "release", "name", "issue", "network"}
-                                    or not isinstance(interim.get("issue"), int)):
-            problems.append(f"docs/tools.json: {tool['name']}: `interim` holds text, release, name, the "
-                            "issue whose merge removes it and the plugin's network list (#787)")
+        if interim is not None and (
+                set(interim) != {"name", "release", "status", "icon", "features", "issue", "network"}
+                or not isinstance(interim.get("issue"), int)
+                or not set(interim["features"]) <= {f["name"] for f in tool.get("features", [])}):
+            problems.append(f"docs/tools.json: {tool['name']}: `interim` holds the separate plugin's name, release, "
+                            "status, icon, its features among the tool's, the issue whose merge removes it and "
+                            "its network list (#787, #816)")
         icon = tool.get("icon")
         if not icon or not (root / icon).is_file():
             problems.append(f"docs/tools.json: {tool['name']}: no icon file ({icon or 'no icon'}); draw it with scripts/icons.py")
@@ -570,7 +586,10 @@ EMOJI_THEN_LINK = re.compile(r'^(\S+)(?:&nbsp;| )<a href="[^"]+">([^<]*)</a>$')
 
 # `<a href="...">plugin</a> · Beta`: the word after the kind link, up to the next tag.
 STATUS_AFTER_KIND = re.compile(r"</a>\s*·\s*([^<]+)")
-MARKS = re.compile("[\U0001F534\U0001F535\U0001F7E0-\U0001F7EB\u26AA\u26AB]")  # the coloured circles the README once used
+# The whole Name cell (#816): icon, name, linked kind, dotted status and at most the Broken warning (#436).
+NAME_CELL = re.compile(r'^<br>(?:<p align="center"><img [^>]*></p>)?<b>[^<]+</b><br><a href="[^"]*">[^<]+</a> · [^<]+'
+                       r'(?:<br><sub>Broken: [^<]*\(<a href="[^"]+">#\d+</a>\)</sub>)?<br><br>$')
+MARKS = re.compile("[\U0001F534\U0001F535\U0001F7E0-\U0001F7EB\u26AA\u26AB]")  # coloured circles: only a status has one
 
 
 def status_value(cell):
@@ -609,10 +628,17 @@ def bad_cells(readme_text, values):
             status = STATUS_AFTER_KIND.search(row[0])
             if not status:
                 bad.append((number, "no status after the kind"))
-            elif status.group(1).strip() not in values:
-                bad.append((number, status.group(1).strip()))
-            if MARKS.search(line):
-                bad.append((number, "a colour mark: features and tools carry none"))
+            else:
+                text = status.group(1).strip()
+                dot, _, word = text.partition(" ") if text[:1] in DOTS.values() else ("", "", text)
+                if word not in values:
+                    bad.append((number, word))
+                elif dot != DOTS.get(word):
+                    bad.append((number, f"{word} without its dot {DOTS.get(word)}"))
+                elif not NAME_CELL.match(row[0]):
+                    bad.append((number, "text beyond icon, name, kind and status in the Name cell"))
+            if any(MARKS.search(cell) for cell in row[1:]):
+                bad.append((number, "a colour mark: a feature carries none"))
             continue
         found = True
         if set(row[-1]) <= set(":- "):
@@ -636,7 +662,8 @@ def plugin_status_problems(root):
 
 def readme_status_problems(root):
     """The README Status rules as problem lines: AGENTS.md's values line, a Status table, each cell or
-    status word in the vocabulary, no colour mark, no legend line, and Account Sync's README status."""
+    status word in the vocabulary with its dot, nothing else in a Name cell, no colour mark on a feature, no
+    legend line, and Account Sync's README status."""
     values = allowed((root / "AGENTS.md").read_text(encoding="utf-8"))
     if not values:
         return [f"AGENTS.md: no `{VALUES_LINE}` line with backticked values"]
@@ -644,7 +671,7 @@ def readme_status_problems(root):
     found, bad = bad_cells(readme, values)
     problems = [] if found else ["README.md: no table whose last column is Status"]
     if re.search(r"^Status: ", readme, re.M):
-        problems.append("README.md: a «Status:» legend line; the statuses are words, so no legend is needed")
+        problems.append("README.md: a «Status:» legend line; each dot sits beside its word, so no legend is needed")
     problems += [f"README.md:{number}: {cell!r} is not a status ({', '.join(values)})" for number, cell in bad]
     return problems + plugin_status_problems(root)
 
