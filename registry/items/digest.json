@@ -69,7 +69,12 @@
           "identifierKey": "unique_identifier",
           "sourceTypeSelfAdd": 4,
           "contentMaxLength": 15000,
-          "commentMaxLength": 2000
+          "commentMaxLength": 2000,
+          "collectionPath": "knowledge_base",
+          "collectionByNamePath": "knowledge_base/by_name",
+          "collectionNameKey": "name",
+          "collectionDescriptionKey": "description",
+          "collectionKeyColumn": "unique_attribute"
         }
       }
     }
