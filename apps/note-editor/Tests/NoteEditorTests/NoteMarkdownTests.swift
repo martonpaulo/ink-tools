@@ -45,6 +45,22 @@ struct NoteMarkdownTests {
         #expect(NoteMarkdown.text([deep], untitled: "Heading") == "###### Deep\n")
     }
 
+    /// A Heading over a typed text box says the box's words once (#703); one over handwriting keeps
+    /// its read words.
+    @Test func aHeadingOverATextBoxSaysTheBoxsWordsOnce() {
+        let page = NoteMarkdown.Page(
+            headings: [
+                .init(level: 1, box: CGRect(x: 90, y: 90, width: 500, height: 80), text: nil),
+                .init(level: 2, box: CGRect(x: 90, y: 400, width: 500, height: 70), text: "Seeds"),
+            ],
+            textBoxes: [
+                .init(box: CGRect(x: 100, y: 100, width: 300, height: 60), text: "Plan"),
+                .init(box: CGRect(x: 90, y: 700, width: 300, height: 60), text: "Below"),
+            ],
+            words: [Self.word("Seeds", x: 100, y: 410)])
+        #expect(NoteMarkdown.text([page], untitled: "Heading") == "# Plan\n\n## Seeds\n\nBelow\n")
+    }
+
     /// A handwriting line that reads like Markdown stays text (#364).
     @Test func aHandwritingLineNeverBecomesMarkdownSyntax() {
         #expect(NoteMarkdown.escaped("- seeds") == "\\- seeds")

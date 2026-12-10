@@ -6,7 +6,8 @@ import Foundation
 /// A note's text as Markdown: each page from top to bottom, a Heading as `#` repeated by its level,
 /// a text box as its text, and the handwriting's lines in reading order, lines next to each other
 /// one paragraph, pages apart by a thematic break. A word whose middle lies in a Heading or a text
-/// box is left out of the handwriting, as that block already says it.
+/// box is left out of the handwriting, as that block already says it, and a Heading over a text box
+/// takes that box's text.
 public enum NoteMarkdown {
     /// What one page says.
     public struct Page: Sendable, Equatable {
@@ -72,12 +73,27 @@ public enum NoteMarkdown {
             let middle = CGPoint(x: word.box.midX, y: word.box.midY)
             return !covered.contains { $0.contains(middle) }
         }
+        // A Heading over a typed text box, such as a pasted `# Plan` (#404), says that box's words
+        // once: the box is the Heading's text and is not its own block (#703).
+        let typed = page.textBoxes.filter { !$0.text.isEmpty }
+        func inside(_ heading: Page.Heading) -> [Page.TextBox] {
+            typed.filter { heading.box.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
+                .sorted { $0.box.minY < $1.box.minY }
+        }
         var placed: [(top: CGFloat, text: String, line: Bool)] = []
+        var titled: [Page.TextBox] = []
         for heading in page.headings {
             let marks = String(repeating: "#", count: min(max(heading.level, 1), maxLevel))
-            placed.append((heading.box.minY, "\(marks) \(heading.text ?? untitled)", false))
+            let boxes = inside(heading)
+            titled += boxes
+            let words =
+                boxes.isEmpty
+                ? heading.text ?? untitled
+                : boxes.map { $0.text.split(whereSeparator: \.isNewline).joined(separator: " ") }
+                    .joined(separator: " ")
+            placed.append((heading.box.minY, "\(marks) \(words)", false))
         }
-        for box in page.textBoxes where !box.text.isEmpty {
+        for box in typed where !titled.contains(box) {
             placed.append((box.box.minY, box.text, false))
         }
         for line in ReadingOrder.lines(words) {
