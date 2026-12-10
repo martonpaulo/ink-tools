@@ -335,6 +335,7 @@ export const copy = {
   'titles.restoreOne.label': 'Restore Default, {value}',
   'titles.problem.empty': '{first} is empty. Choose its characters or turn it off.',
   'titles.problem.same': '{first} and {second} are the same. Change one of them.',
+  'titles.problem.reserved': 'Typing {symbol} and a space always sets {level}, so {first} cannot use it.',
   'titles.problem.contains': '{first} and {second} start the same way, so a title cannot tell them apart. Change one of them.',
   'titles.problem.separator': '{first} is the same as {second}. Change one of them.',
   'titles.problem.length': 'Parent Name Length must start at 1 or more and end at least as long. Choose one of the lengths.',

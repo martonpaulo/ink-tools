@@ -174,8 +174,14 @@ describe('ToolPopup (#777)', () => {
     expect(cell(tree, 'A').props.accessibilityState.selected).toBe(true);
     expect(border('B')).toEqual([]);
     const disabled = cell(tree, 'C');
-    expect(disabled.props.disabled).toBe(true);
+    expect(disabled.props.accessibilityState.disabled).toBe(true);
     expect(disabled.props.accessibilityHint).toBe('Already the comment mark');
+    // A tap on it shows the reason under the grid and chooses nothing (#779).
+    const shown = () => tree.root.findAllByType(Text).filter(node => node.props.children === 'Already the comment mark');
+    expect(shown()).toEqual([]);
+    act(() => disabled.props.onPress());
+    expect(shown().length).toBe(1);
+    expect(cell(tree, 'A').props.accessibilityState.selected).toBe(true);
   });
 
   it('moves focus into the popup and back to its row on close', () => {

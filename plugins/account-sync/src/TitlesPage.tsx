@@ -2,7 +2,7 @@
  * «Task Titles ›», a page of To-Do (#779): which Todoist fields the tablet's To-Do titles show, and
  * with which characters. One row per mark, its value at the trailing edge; each row opens the
  * mark's own page (owner D190 A), where a mark with several levels, Priority, shows every level with
- * its own symbol choice. A symbol is a tap on a grid of sync-core's `TITLE_MARK_SYMBOLS`, never
+ * its own symbol choice. A symbol is a tap on a grid of the mark's own grid in sync-core's `TITLE_MARK_GRIDS`, never
  * typed: a plugin field cannot paste and the handwriting keyboard writes no emoji (#681). Every
  * choice saves at once and the next pass rewrites the titles; a choice that `titleMarksProblems`
  * would refuse is disabled with the reason, so no refused set ever exists.
@@ -28,8 +28,8 @@ import {
   type SettingsSubPage,
 } from '@ink-tools/ui-kit';
 import {confirm} from '@ink-tools/sn-adapter/official';
-import {DEFAULT_TITLE_MARKS, PARENT_LENGTH_CHOICES, PRIORITY_LEVELS, tabletTitle, TITLE_MARK_SYMBOLS, titleMarksProblems} from '@ink-tools/sync-core';
-import type {TitleField, TitleMarks, TitleMarksProblem, TitleParts} from '@ink-tools/sync-core';
+import {DEFAULT_TITLE_MARKS, PARENT_LENGTH_CHOICES, PRIORITY_LEVELS, tabletTitle, TITLE_MARK_GRIDS, titleMarksProblems} from '@ink-tools/sync-core';
+import type {GridField, TitleField, TitleMarks, TitleMarksProblem, TitleParts} from '@ink-tools/sync-core';
 import {copy, format, type CopyKey} from './copy';
 import type {Ask} from './SettingsShell';
 
@@ -77,6 +77,11 @@ const fieldName = (field: TitleField) => copy[`titles.field.${field}`];
 /** A refusal in one sentence, naming its field or its two fields. */
 export function problemText(problem: TitleMarksProblem): string {
   const [first, second] = problem.fields.map(fieldName);
+  if (problem.problem === 'reserved') {
+    // The other level's typed `!` group and that level's own name (#779).
+    const level = problem.fields[1] as Priority;
+    return format('titles.problem.reserved', {first, symbol: DEFAULT_TITLE_MARKS.priority[level].text, level: copy[`titles.show.${level}`]});
+  }
   return format(`titles.problem.${problem.problem}`, {first, second: second ?? ''});
 }
 
@@ -90,9 +95,10 @@ export function refusalOf(saved: TitleMarks, next: TitleMarks): string | undefin
   return fresh && problemText(fresh);
 }
 
-/** The symbols a mark's grid offers: sync-core's list, and the saved one when it is not in it, never dropped. */
-export function symbolsFor(saved: string): readonly string[] {
-  return saved && !TITLE_MARK_SYMBOLS.includes(saved) ? [...TITLE_MARK_SYMBOLS, saved] : TITLE_MARK_SYMBOLS;
+/** The symbols a mark's grid offers: its own grid in sync-core, and the saved one when it is not in it, never dropped. */
+export function symbolsFor(field: GridField, saved: string): readonly string[] {
+  const grid = TITLE_MARK_GRIDS[field];
+  return saved && !grid.includes(saved) ? [...grid, saved] : grid;
 }
 
 /** A separator between two names, so a `›` never reads as the row's chevron (#779). */
@@ -150,8 +156,8 @@ export function titlesPage(
     }
   };
   /** The grid of one mark's symbols: each choice that would be refused, disabled with its reason; `wrap` on a page, else in a popup. */
-  const grid = (field: TitleField, value: string, on: boolean, offReason: string, apply: (symbol: string) => TitleMarks, wrap = true) => {
-    const choices: PopupChoice[] = symbolsFor(value).map(symbol => ({
+  const grid = (field: GridField, value: string, on: boolean, offReason: string, apply: (symbol: string) => TitleMarks, wrap = true) => {
+    const choices: PopupChoice[] = symbolsFor(field, value).map(symbol => ({
       key: symbol,
       label: symbol,
       accessibilityLabel: format('titles.choose.symbol', {symbol, field: fieldName(field)}),
@@ -207,7 +213,7 @@ export function titlesPage(
             // «Off» is the grid's first cell, in place of a switch, so the popup fits by its row on every screen.
             const choices: PopupChoice[] = [
               {key: OFF_CELL, label: copy['titles.off'], accessibilityLabel: format('titles.choose.symbol', {symbol: copy['titles.off'], field})},
-              ...symbolsFor(mark.text).map(symbol => ({
+              ...symbolsFor(key, mark.text).map(symbol => ({
                 key: symbol,
                 label: symbol,
                 accessibilityLabel: format('titles.choose.symbol', {symbol, field}),

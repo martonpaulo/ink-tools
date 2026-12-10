@@ -5,7 +5,8 @@ import {
   DEFAULT_TITLE_MARKS,
   TABLET_TITLE_MAX,
   PARENT_LENGTH_CHOICES,
-  TITLE_MARK_SYMBOLS,
+  TITLE_MARK_GRIDS,
+  FORMER_DEFAULT_TITLE_MARKS,
   UNTITLED,
   createTodoistProvider,
   cutText,
@@ -20,6 +21,7 @@ import {
   toTodoistBody,
   updateBody,
 } from '../src';
+import {defaultSettings, setTitleMarks, titleMarksOf} from '../src/settings';
 import type {DeviceTask, DeviceTaskStore, RemoteTask, TaskContent, TaskProvider, TitleMarks} from '../src';
 
 const parts = {name: 'Pagar com milhas', priority: 1};
@@ -27,7 +29,7 @@ const parts = {name: 'Pagar com milhas', priority: 1};
 describe('the tablet title (#680)', () => {
   test("shows the owner's example", () => {
     expect(tabletTitle({name: 'Pagar com milhas', priority: 4, parent: 'Comprar passagem', recurring: true, comments: 1, attachments: 2}))
-      .toBe('!!! Comprar passagem ❯ Pagar com milhas 🔁 💬1 📎2');
+      .toBe('!!! Comprar passagem ❯ Pagar com milhas 🔁 🗨1 📎2');
   });
 
   test('priority: P1 to P3 as 3 to 1 marks, P4 as nothing', () => {
@@ -225,19 +227,65 @@ describe('configured title marks (#681)', () => {
     expect(at({...DEFAULT_TITLE_MARKS, repeat: {show: true, text: ' '}})).toEqual([{problem: 'empty', fields: ['repeat']}]);
     expect(at({...DEFAULT_TITLE_MARKS, repeat: {show: false, text: ''}})).toEqual([]);
     expect(at({...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '📎'}})).toEqual([{problem: 'same', fields: ['repeat', 'attachments']}]);
-    expect(at({...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '💬💬'}})).toEqual([{problem: 'contains', fields: ['repeat', 'comments']}]);
+    expect(at({...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '🗨🗨'}})).toEqual([{problem: 'contains', fields: ['repeat', 'comments']}]);
     expect(at({...DEFAULT_TITLE_MARKS, parent: {...DEFAULT_TITLE_MARKS.parent, separator: '🔁'}})).toEqual([{problem: 'separator', fields: ['separator', 'repeat']}]);
     expect(at({...DEFAULT_TITLE_MARKS, parent: {...DEFAULT_TITLE_MARKS.parent, min: 9, max: 8}})).toEqual([{problem: 'length', fields: ['parentLength']}]);
     const p1Bang = {...DEFAULT_TITLE_MARKS, priority: {...DEFAULT_TITLE_MARKS.priority, p1: {show: true, text: '!'}, p3: {show: true, text: '★'}}};
-    expect(at(p1Bang)).toContainEqual({problem: 'same', fields: ['p1', 'p3']});
+    expect(at(p1Bang)).toContainEqual({problem: 'reserved', fields: ['p1', 'p3']});
   });
 
-  test('the symbols a mark offers to tap hold every default mark, each once (#681)', () => {
+  test("each mark's grid is the owner's set of 2026-12-10, its default in it, each symbol once (#779)", () => {
     const {priority, repeat, comments, attachments, labels, parent} = DEFAULT_TITLE_MARKS;
-    const defaults = [priority.p1.text, priority.p2.text, priority.p3.text, repeat.text, comments.text, attachments.text, labels.text, parent.separator, parent.cut];
-    expect(TITLE_MARK_SYMBOLS.slice(0, defaults.length)).toEqual(defaults);
-    expect(new Set(TITLE_MARK_SYMBOLS).size).toBe(TITLE_MARK_SYMBOLS.length);
-    expect(TITLE_MARK_SYMBOLS).toEqual(expect.arrayContaining(['↻', '★']));
+    expect(TITLE_MARK_GRIDS.p1).toEqual(['!!!', '!!', '!', '‼', '❗', '①', '❶', '★', '☆', '⚑', '🚩', '🔥']);
+    expect(TITLE_MARK_GRIDS.p2).toEqual(['!!!', '!!', '!', '‼', '❗', '②', '❷', '★', '☆', '⚑', '🚩', '🔥']);
+    expect(TITLE_MARK_GRIDS.p3).toEqual(['!!!', '!!', '!', '‼', '❗', '③', '❸', '★', '☆', '⚑', '🚩', '🔥']);
+    expect(TITLE_MARK_GRIDS.repeat).toEqual(['🔁', '↻', '↺', '🔄']);
+    expect(TITLE_MARK_GRIDS.comments).toEqual(['🗨', '✎', '✍', '❝']);
+    expect(TITLE_MARK_GRIDS.attachments).toEqual(['📎', '+', '⧉', '📁']);
+    expect(TITLE_MARK_GRIDS.labels).toEqual(['#', '🏷', '§', '⌗']);
+    expect(TITLE_MARK_GRIDS.separator).toEqual(['❯', '»', '▶', '➜']);
+    expect(TITLE_MARK_GRIDS.cut).toEqual(['…', '⋯']);
+    // The default is first, except priority, whose three grids keep one order.
+    const firsts = [repeat.text, comments.text, attachments.text, labels.text, parent.separator, parent.cut];
+    expect([TITLE_MARK_GRIDS.repeat, TITLE_MARK_GRIDS.comments, TITLE_MARK_GRIDS.attachments, TITLE_MARK_GRIDS.labels, TITLE_MARK_GRIDS.separator, TITLE_MARK_GRIDS.cut].map(grid => grid[0])).toEqual(firsts);
+    for (const key of ['p1', 'p2', 'p3'] as const) expect(TITLE_MARK_GRIDS[key]).toContain(priority[key].text);
+    for (const grid of Object.values(TITLE_MARK_GRIDS)) expect(new Set(grid).size).toBe(grid.length);
+    expect(Object.values(TITLE_MARK_GRIDS).flat()).not.toEqual(expect.arrayContaining(['❕']));
+    expect(TITLE_MARK_GRIDS.cut).not.toEqual(expect.arrayContaining(['~']));
+    expect(titleMarksProblems(DEFAULT_TITLE_MARKS)).toEqual([]);
+  });
+
+  test('two priority levels never hold the same symbol, and Restore Defaults stays valid (#779)', () => {
+    const both = (p1: string, p2: string): TitleMarks => ({...DEFAULT_TITLE_MARKS, priority: {...DEFAULT_TITLE_MARKS.priority, p1: {show: true, text: p1}, p2: {show: true, text: p2}}});
+    for (const symbol of ['★', '🔥', '‼', '❗']) expect(titleMarksProblems(both(symbol, symbol))).toContainEqual({problem: 'same', fields: ['p1', 'p2']});
+    expect(titleMarksProblems(both('①', '②'))).toEqual([]);
+    // Every symbol of P2's grid that P1 holds now is refused for P2.
+    for (const symbol of TITLE_MARK_GRIDS.p2.filter(text => !text.startsWith('!'))) {
+      expect(titleMarksProblems(both(symbol, symbol)).length).toBeGreaterThan(0);
+    }
+  });
+
+  test('a title written before a mark changed reaches Todoist with no mark, current or earlier (#779)', () => {
+    const before = {id: '1', content: 'Pagar com milhas', priority: 4, parent_id: '9', due: {date: '2026-12-01', is_recurring: true}, note_count: 1};
+    const task = (title: string) => ({title, detail: '', due: null, completed: false});
+    // The person chooses ✎ for comments, then ★ for P1: the tablet still shows the titles of the default.
+    let s = setTitleMarks(defaultSettings(), {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '✎'}});
+    s = setTitleMarks(s, {...titleMarksOf(s), priority: {...DEFAULT_TITLE_MARKS.priority, p1: {show: true, text: '★'}}});
+    const titles = {marks: titleMarksOf(s), earlier: s.earlierTitleMarks};
+    const parts = {name: 'Pagar com milhas', priority: 4, parent: 'Comprar passagem', recurring: true, comments: 1};
+    const old = tabletTitle(parts, DEFAULT_TITLE_MARKS);
+    const middle = tabletTitle(parts, s.earlierTitleMarks![0]);
+    for (const title of [old, middle, tabletTitle(parts, titles.marks)]) {
+      expect(readTabletTitle(title, true, titles.marks, titles.earlier)).toEqual({priority: 4, name: 'Pagar com milhas'});
+      expect(updateBody(before, task(title), titles)).toEqual({});
+      // The person renames the task on the tablet: the new name goes, never a mark.
+      expect(updateBody(before, task(title.replace('Pagar com milhas', 'Pagar em dinheiro')), titles)).toEqual({content: 'Pagar em dinheiro'});
+    }
+    // A title of the former default, 💬, from before any choice was saved, after a pass forgot the earlier sets.
+    const former = tabletTitle(parts, FORMER_DEFAULT_TITLE_MARKS[0]);
+    expect(former).toContain('💬1');
+    expect(updateBody(before, task(former.replace('Pagar com milhas', 'Pagar em dinheiro')), {marks: titles.marks})).toEqual({content: 'Pagar em dinheiro'});
+    expect(toTodoistBody(task(former), {marks: titles.marks}).content).toBe('Comprar passagem ❯ Pagar com milhas');
   });
 
   test('the parent lengths offered hold the default, 8 to 16, each in order (#779)', () => {

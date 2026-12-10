@@ -433,12 +433,22 @@ deleted on the tablet archives its project, never deletes it. A new tablet list 
 project, sent under the same «Send Tablet-Only Items» rule as a task.
 
 **To-Do titles** ([#680](https://github.com/martonpaulo/ink-tools/issues/680), owner, 2026-12-01): the tablet title shows what its To-Do cannot,
-as in `!!! Comprar passagem ❯ Pagar com milhas 🔁 💬1 📎2`: priority as `!!!`, `!!` or `!` and a
+as in `!!! Comprar passagem ❯ Pagar com milhas 🔁 🗨1 📎2`: priority as `!!!`, `!!` or `!` and a
 space at the start (P4 shows nothing), editable on the tablet; the parent task's name (whole words,
-8 to 16 characters) and ` ❯ `; ` 🔁` repeats, ` 💬N` comments, ` 📎N` attachments at the end. The
+8 to 16 characters) and ` ❯ `; ` 🔁` repeats, ` 🗨N` comments, ` 📎N` attachments at the end. The
 parent and the end marks are never sent back: a changed one is restored on the same pass. A tablet
 name that is the start of the Todoist name changes nothing; an empty one goes as `(untitled)`. A comment
-with text counts in `💬N` and one with a file in `📎N`, read only for a task that has comments.
+with text counts in `🗨N` and one with a file in `📎N`, read only for a task that has comments.
+
+**Task Title marks** ([#779](https://github.com/martonpaulo/ink-tools/issues/779), owner, 2026-12-10): To-Do › Task Titles sets each mark from its
+own grid, its default first, in `TITLE_MARK_GRIDS` (`packages/sync-core/src/titles.ts`): the three
+priority levels share one order (`!!! !! ! ‼ ❗`, the level's circled and filled digit, `★ ☆ ⚑ 🚩 🔥`),
+Repeat `🔁 ↻ ↺ 🔄`, Comments `🗨 ✎ ✍ ❝`, Attachments `📎 + ⧉ 📁`, Labels `# 🏷 § ⌗` (off), the
+parent separator `❯ » ▶ ➜` and the cut mark `… ⋯`; Time is off, 24-hour by default. Two shown
+priority levels never hold the same symbol: the grid shows one another level holds as unavailable,
+with the reason. A saved symbol no longer in its grid keeps working and shows selected. A title
+already on the tablet keeps its old marks; reading a tablet edit strips the current marks, each
+earlier set Account Sync wrote, and each former default (💬).
 
 **To-Do rows the tablet's own sync takes** ([#676](https://github.com/martonpaulo/ink-tools/issues/676), 2026-12-09): a detail or a list
 name past the tablet's limit (`textMax` in `registry/items/todo.json`, measured in

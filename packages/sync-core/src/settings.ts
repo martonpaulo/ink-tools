@@ -115,7 +115,7 @@ export function restoreTodoIntervals(s: BridgeSettings): BridgeSettings {
   return rest;
 }
 
-/** The most earlier title-mark sets kept; an older one drops out, as a pass rewrites titles at once. */
+/** The most earlier title-mark sets kept; past it a middle one drops out, never the oldest (#779). */
 export const MAX_EARLIER_TITLE_MARKS = 5;
 
 /** The services whose account a pass reads, with no secret part (#433). */
@@ -303,9 +303,12 @@ export function setTitleMarks(s: BridgeSettings, marks: TitleMarks): BridgeSetti
   if (titleMarksProblems(marks).length) throw new Error('settings: the title marks cannot be read back');
   const now = titleMarksOf(s);
   if (sameMarks(now, marks)) return s;
-  const earlier = [now, ...(s.earlierTitleMarks ?? [])]
-    .filter((set, i, all) => !sameMarks(set, marks) && all.findIndex(other => sameMarks(other, set)) === i)
-    .slice(0, MAX_EARLIER_TITLE_MARKS);
+  const kept = [now, ...(s.earlierTitleMarks ?? [])].filter(
+    (set, i, all) => !sameMarks(set, marks) && all.findIndex(other => sameMarks(other, set)) === i,
+  );
+  // Past the limit the oldest set stays, as the titles the last pass wrote carry it; the sets
+  // between it and the newest were shown only between passes, if at all (#779).
+  const earlier = kept.length > MAX_EARLIER_TITLE_MARKS ? [...kept.slice(0, MAX_EARLIER_TITLE_MARKS - 1), kept[kept.length - 1]] : kept;
   return {...s, titleMarks: marks, earlierTitleMarks: earlier};
 }
 

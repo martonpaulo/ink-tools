@@ -237,7 +237,8 @@ export const POPUP_GRID_COLUMNS =
 /**
  * A grid of choices in a popup, as the pen popover's pen types (#777): a ring of `popupCell` per
  * choice, one every `popupCellPitch`, its touch target the whole pitch; the chosen one wears the
- * selection border and is `selected`; one that cannot be chosen is dashed and grey, its reason its hint.
+ * selection border and is `selected`; one that cannot be chosen is dashed and grey, its reason its
+ * hint, and a tap on it shows that reason under the grid instead of choosing it (#779).
  */
 export function PopupGrid({
   choices,
@@ -254,6 +255,7 @@ export function PopupGrid({
    */
   wrap?: boolean;
 }): React.JSX.Element {
+  const [reason, setReason] = useState<string>();
   const rows: PopupChoice[][] = [];
   choices.forEach((choice, index) => {
     if (wrap ? index === 0 : index % POPUP_GRID_COLUMNS === 0) {
@@ -275,9 +277,8 @@ export function PopupGrid({
                 accessibilityLabel={choice.accessibilityLabel ?? choice.label}
                 accessibilityHint={choice.disabled}
                 accessibilityState={{selected: chosen, disabled}}
-                disabled={disabled}
                 style={wrap ? styles.pageCellTarget : styles.cellTarget}
-                onPress={() => onChoose(choice.key)}>
+                onPress={() => (disabled ? setReason(choice.disabled) : onChoose(choice.key))}>
                 <View style={[styles.cell, disabled && shared.disabledOutline]}>
                   <Text style={[shared.text, disabled && shared.disabledText]}>{choice.label}</Text>
                   {chosen && <View testID="selection-border" style={styles.chosen} />}
@@ -287,6 +288,7 @@ export function PopupGrid({
           })}
         </View>
       ))}
+      {reason !== undefined && <Text style={[shared.text, !wrap && styles.gridReason]}>{reason}</Text>}
     </View>
   );
 }
@@ -336,6 +338,8 @@ const styles = StyleSheet.create({
   grid: {marginHorizontal: -CELL_SPILL, paddingVertical: CELL_SPILL},
   gridRow: {flexDirection: 'row'},
   gridWrap: {flexWrap: 'wrap'},
+  // Back inside the popup's inset, which the grid's spill steps past.
+  gridReason: {marginHorizontal: CELL_SPILL},
   cellTarget: {width: metrics.popupCellPitch, height: metrics.popupCellPitch, alignItems: 'center', justifyContent: 'center'},
   // Inside the screen padding: an edge cell's target never reaches into it (#779).
   pageGrid: {paddingVertical: PAGE_CELL_SPILL},

@@ -59,7 +59,7 @@ describe('Verify Sync counts (#790)', () => {
   });
 
   test('a title split reads the parent, the repeat mark and a 12-hour time', () => {
-    expect(splitTitle('!! Home ❯ Paint the door 🔁 💬2 3:00 PM', DEFAULT_TITLE_MARKS)).toEqual({
+    expect(splitTitle('!! Home ❯ Paint the door 🔁 🗨2 3:00 PM', DEFAULT_TITLE_MARKS)).toEqual({
       parent: 'Home', recurring: true, time: '3:00 PM', rest: '!! Paint the door',
     });
   });

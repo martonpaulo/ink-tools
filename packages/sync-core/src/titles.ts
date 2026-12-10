@@ -2,14 +2,14 @@
  * The tablet title as a view of a service task (#680). The tablet's To-Do shows a title and a date
  * only, so the fields it cannot show go into the title as marks, in the owner's final set:
  *
- *   `!!! Comprar passagem ❯ Pagar com milhas 🔁 💬1 📎2`
+ *   `!!! Comprar passagem ❯ Pagar com milhas 🔁 🗨1 📎2`
  *
  * - priority: `!!!`, `!!`, `!` and a space at the start (the API's priority 4, 3 and 2; 1 shows
  *   nothing); editable on the tablet;
  * - the parent task's name and ` ❯ ` before the name; never editable;
- * - ` 🔁` repeats, ` 💬N` comments, ` 📎N` attachments at the end; never editable.
+ * - ` 🔁` repeats, ` 🗨N` comments, ` 📎N` attachments at the end; never editable.
  *
- * None of `❯ 🔁 💬 📎` is on a Supernote keyboard layout, so a person cannot type a mark by mistake.
+ * None of `❯ 🔁 🗨 📎` is on a Supernote keyboard layout, so a person cannot type a mark by mistake.
  * Each mark, the separator, the parent's length and cut, and the display-only time of day and
  * labels are set by `TitleMarks` (#681); `DEFAULT_TITLE_MARKS` is the set above.
  */
@@ -44,41 +44,50 @@ export interface TitleMarks {
   labels: Mark;
 }
 
-/** #680's final set, which Restore Defaults brings back (#681). */
+/** The owner's set of 2026-12-10 (#779), #680's with 🗨 for comments; Restore Defaults brings it back (#681). */
 export const DEFAULT_TITLE_MARKS: TitleMarks = {
   priority: {p1: {show: true, text: '!!!'}, p2: {show: true, text: '!!'}, p3: {show: true, text: '!'}},
   repeat: {show: true, text: '🔁'},
-  comments: {show: true, text: '💬', count: true},
+  comments: {show: true, text: '🗨', count: true},
   attachments: {show: true, text: '📎', count: true},
   parent: {show: true, separator: '❯', min: 8, max: 16, cut: ELLIPSIS},
   time: {show: false, format: '24h'},
   labels: {show: false, text: '#'},
 };
 
+/** A mark a symbol grid sets: the priority levels, the trailing marks, and the parent's separator and cut. */
+export type GridField = 'p1' | 'p2' | 'p3' | 'repeat' | 'comments' | 'attachments' | 'labels' | 'separator' | 'cut';
+
+/** P1 to P3 share one order, so a symbol always sits in the same cell; slots 6 and 7 are the level's digit. */
+const priorityGrid = (digit: string, filled: string): readonly string[] => ['!!!', '!!', '!', '‼', '❗', digit, filled, '★', '☆', '⚑', '🚩', '🔥'];
+
 /**
- * The symbols Account Sync offers to tap for a mark (#681): every default mark first, then common
- * ones. A plugin's text field cannot paste and the handwriting keyboard writes no emoji
- * (`docs/supernote.md` › Plugins), so a tap is the one way back to a symbol such as 🔁.
+ * The default sets earlier builds wrote with no choice saved, so a title still on the tablet from one
+ * is read whole: a changed default never reaches `earlierTitleMarks`, as nothing was chosen (#779).
+ * #680's set had 💬 for comments.
  */
-export const TITLE_MARK_SYMBOLS: readonly string[] = [
-  ...new Set([
-    ...Object.values(DEFAULT_TITLE_MARKS.priority).map(mark => mark.text),
-    DEFAULT_TITLE_MARKS.repeat.text,
-    DEFAULT_TITLE_MARKS.comments.text,
-    DEFAULT_TITLE_MARKS.attachments.text,
-    DEFAULT_TITLE_MARKS.labels.text,
-    DEFAULT_TITLE_MARKS.parent.separator,
-    DEFAULT_TITLE_MARKS.parent.cut,
-    '↻',
-    '★',
-    '☆',
-    '✓',
-    '•',
-    '→',
-    '»',
-    '⚑',
-  ]),
-];
+export const FORMER_DEFAULT_TITLE_MARKS: readonly TitleMarks[] = [{...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '💬'}}];
+
+/**
+ * The symbols Account Sync offers to tap for each mark (#681; owner, 2026-12-10, #779): each mark has
+ * its own grid in a fixed order, its default first except for priority, whose three grids keep one
+ * order. A plugin's text field cannot paste and the handwriting keyboard writes no emoji
+ * (`docs/supernote.md` › Plugins), so a tap is the one way back to a symbol such as 🔁. Every glyph
+ * draws with the tablet's own fonts (Roboto, NotoSansSymbols, NotoColorEmoji). Left out on purpose:
+ * ❕ (too faint on e-ink), and `~` and `–` as a cut mark (they read as part of the name). A saved
+ * symbol outside its grid still works and is offered as its selected choice.
+ */
+export const TITLE_MARK_GRIDS: Readonly<Record<GridField, readonly string[]>> = {
+  p1: priorityGrid('①', '❶'),
+  p2: priorityGrid('②', '❷'),
+  p3: priorityGrid('③', '❸'),
+  repeat: ['🔁', '↻', '↺', '🔄'],
+  comments: ['🗨', '✎', '✍', '❝'],
+  attachments: ['📎', '+', '⧉', '📁'],
+  labels: ['#', '🏷', '§', '⌗'],
+  separator: ['❯', '»', '▶', '➜'],
+  cut: [ELLIPSIS, '⋯'],
+};
 
 /**
  * The parent name lengths Account Sync offers, the shortest and the longest a subtask's parent is
@@ -253,9 +262,9 @@ function tailPattern(sets: readonly TitleMarks[], shown: TailShown): RegExp | nu
 }
 
 /**
- * Read a tablet title back with the marks it is shown with now, and `earlier` sets a title written
- * before a change may still carry, so the next pass rewrites it and no mark reaches the service as
- * text (#681). A group of 1-3 `!` and a space at the very start is always a priority, whatever the
+ * Read a tablet title back with the marks it is shown with now, `earlier` sets a title written
+ * before a change may still carry, and the former defaults (`FORMER_DEFAULT_TITLE_MARKS`), so the
+ * next pass rewrites it and no mark the plugin wrote reaches the service as text (#681, #779). A group of 1-3 `!` and a space at the very start is always a priority, whatever the
  * marks (`!Atenção` is text); a configured priority mark and a space sets it too. Only the trailing
  * run of marks is marks; for a subtask, the text up to the first separator is its parent. A changed
  * or removed mark or parent is ignored: the caller restores it.
@@ -267,7 +276,7 @@ export function readTabletTitle(
   earlier: readonly TitleMarks[] = [],
   shown: TailShown = {},
 ): TabletTitle {
-  const sets = [marks, ...earlier];
+  const sets = [marks, ...earlier, ...FORMER_DEFAULT_TITLE_MARKS];
   let priority = 1;
   let rest = title;
   const group = /^(!{1,3}) /.exec(title);
@@ -297,12 +306,12 @@ export function readTabletTitle(
 }
 
 /** A field of the «Todoist titles» page, as `TitleMarksProblem` names it. */
-export type TitleField = 'p1' | 'p2' | 'p3' | 'repeat' | 'comments' | 'attachments' | 'labels' | 'separator' | 'cut' | 'parentLength';
+export type TitleField = GridField | 'parentLength';
 
 /** Why a set of marks is refused, naming the field or the two fields (#681). */
 export interface TitleMarksProblem {
-  /** `same` also names a priority mark that is another level's always-read `!` group. */
-  problem: 'empty' | 'same' | 'contains' | 'separator' | 'length';
+  /** `reserved`: a priority mark that is another level's always-read `!` group, that level second. */
+  problem: 'empty' | 'same' | 'reserved' | 'contains' | 'separator' | 'length';
   fields: [TitleField] | [TitleField, TitleField];
 }
 
@@ -332,7 +341,7 @@ export function titleMarksProblems(marks: TitleMarks): TitleMarksProblem[] {
     const bang = /^(!{1,3})(?: |$)/.exec(mark.text);
     if (mark.show && bang && bang[1] !== DEFAULT_TITLE_MARKS.priority[key].text) {
       const other = PRIORITY_KEYS.find(k => DEFAULT_TITLE_MARKS.priority[k].text === bang[1]) as TitleField;
-      problems.push({problem: 'same', fields: [key, other]});
+      problems.push({problem: 'reserved', fields: [key, other]});
     }
   }
   const filled = on.filter(([, mark]) => mark.text.trim());
@@ -367,7 +376,7 @@ export function sameName(tablet: string, service: string, cuts: readonly string[
 }
 
 /** The cut characters a title of these sets may end with, for `sameName` (#681). */
-export const cutsOf = (sets: readonly TitleMarks[]): string[] => [...new Set(sets.map(set => set.parent.cut))];
+export const cutsOf = (sets: readonly TitleMarks[]): string[] => [...new Set([...sets, ...FORMER_DEFAULT_TITLE_MARKS].map(set => set.parent.cut))];
 
 /** The service's name for a tablet name, and the rest past its `max` units for the description. */
 export function serviceName(name: string, max: number): {name: string; overflow: string} {

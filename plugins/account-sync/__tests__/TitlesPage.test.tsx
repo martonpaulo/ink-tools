@@ -9,7 +9,7 @@ import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {TOOL_POPUP_ID} from '@ink-tools/ui-kit/ToolPopup';
 import {ok} from '@ink-tools/sn-adapter/official';
-import {DEFAULT_TITLE_MARKS, type TitleMarks} from '@ink-tools/sync-core';
+import {DEFAULT_TITLE_MARKS, TITLE_MARK_GRIDS, type TitleMarks} from '@ink-tools/sync-core';
 import {defaultSettings, setModule} from '@ink-tools/sync-core/settings';
 import {markValues, refusalOf, symbolsFor, titlesPage} from '../src/TitlesPage';
 import {SettingsShell} from '../src/SettingsShell';
@@ -44,6 +44,13 @@ const open = (tree: ReactTestRenderer, ...labels: string[]) => labels.forEach(la
 const cell = (tree: ReactTestRenderer, symbol: string, field: string) =>
   tree.root.find(node => node.props.accessibilityLabel === format('titles.choose.symbol', {symbol, field}) && typeof node.props.onPress === 'function');
 const TODO_TITLES = [copy['module.todo'], copy['titles.title']];
+/** Lays out each priority row as a device does, so its popup can stand by it, then opens the row `label`. */
+const openLevel = (tree: ReactTestRenderer, label: string) => {
+  for (const row of tree.root.findAll(node => node.props.collapsable === false && typeof node.props.onLayout === 'function')) {
+    act(() => row.props.onLayout({nativeEvent: {layout: {x: 0, y: 300, width: 900, height: 120}}}));
+  }
+  press(tree, label);
+};
 
 beforeEach(() => {
   // The Manta's window, as the renders draw it.
@@ -96,11 +103,13 @@ test('Priority shows its three levels as rows of their marks; a row opens its gr
 });
 
 test('a choice another mark already holds, or that prefixes it, is disabled and says why (#681, #779)', () => {
-  const {tree, saved} = render();
+  // Each mark's grid is its own, so only a kept symbol from outside its grid can meet another's.
+  const marks: TitleMarks = {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '✎'}};
+  const {tree, saved} = render(marks);
   open(tree, ...TODO_TITLES, copy['titles.comments']);
-  const taken = cell(tree, DEFAULT_TITLE_MARKS.repeat.text, copy['titles.field.comments']);
+  const taken = cell(tree, '✎', copy['titles.field.comments']);
   expect(taken.props.accessibilityState.disabled).toBe(true);
-  expect(taken.props.accessibilityHint).toBe(refusalOf(DEFAULT_TITLE_MARKS, {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: DEFAULT_TITLE_MARKS.repeat.text}}));
+  expect(taken.props.accessibilityHint).toBe(refusalOf(marks, {...marks, comments: {...marks.comments, text: '✎'}}));
   expect(taken.props.accessibilityHint).toContain(copy['titles.field.repeat']);
   expect(saved).toEqual([]);
 });
@@ -108,16 +117,45 @@ test('a choice another mark already holds, or that prefixes it, is disabled and 
 test('a mark that is off greys its grid, saying to turn it on (#779)', () => {
   const {tree} = render();
   open(tree, ...TODO_TITLES, copy['titles.labels']);
-  const any = cell(tree, symbolsFor(DEFAULT_TITLE_MARKS.labels.text)[0], copy['titles.field.labels']);
+  const any = cell(tree, symbolsFor('labels', DEFAULT_TITLE_MARKS.labels.text)[0], copy['titles.field.labels']);
   expect(any.props.accessibilityHint).toBe(format('titles.offReason', {mark: copy['titles.show.labels']}));
 });
 
-test('a saved symbol outside the list stays offered and chosen, never dropped (#779)', () => {
-  expect(symbolsFor('§')).toContain('§');
-  expect(symbolsFor(DEFAULT_TITLE_MARKS.repeat.text)).not.toContain('§');
-  const {tree} = render({...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '§'}});
+test('a saved symbol outside its grid, such as ❕ or the former 💬, stays offered and chosen, never dropped (#779)', () => {
+  expect(symbolsFor('repeat', '§')).toContain('§');
+  expect(symbolsFor('repeat', DEFAULT_TITLE_MARKS.repeat.text)).not.toContain('§');
+  const {tree, saved} = render({...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '§'}, comments: {...DEFAULT_TITLE_MARKS.comments, text: '💬'}});
   open(tree, ...TODO_TITLES, copy['titles.repeat']);
   expect(cell(tree, '§', copy['titles.field.repeat']).props.accessibilityState.selected).toBe(true);
+  expect(saved).toEqual([]);
+  const old = render({...DEFAULT_TITLE_MARKS, priority: {...DEFAULT_TITLE_MARKS.priority, p1: {show: true, text: '❕'}}});
+  open(old.tree, ...TODO_TITLES, copy['titles.priority']);
+  expect(button(old.tree, `${copy['titles.field.p1']}, ❕`) !== undefined).toBe(true);
+  openLevel(old.tree, `${copy['titles.field.p1']}, ❕`);
+  expect(cell(old.tree, '❕', copy['titles.field.p1']).props.accessibilityState.selected).toBe(true);
+  expect(old.saved).toEqual([]);
+});
+
+test('each mark offers its own grid; a symbol another priority level holds is unavailable, with the reason (#779)', () => {
+  const marks: TitleMarks = {...DEFAULT_TITLE_MARKS, priority: {...DEFAULT_TITLE_MARKS.priority, p1: {show: true, text: '★'}}};
+  const {tree, saved} = render(marks);
+  open(tree, ...TODO_TITLES, copy['titles.priority']);
+  openLevel(tree, `${copy['titles.field.p2']}, ${DEFAULT_TITLE_MARKS.priority.p2.text}`);
+  for (const symbol of TITLE_MARK_GRIDS.p2) {expect(cell(tree, symbol, copy['titles.field.p2'])).toBeDefined();}
+  const taken = cell(tree, '★', copy['titles.field.p2']);
+  expect(taken.props.accessibilityState.disabled).toBe(true);
+  expect(taken.props.accessibilityHint).toContain(copy['titles.field.p1']);
+  act(() => taken.props.onPress());
+  expect(saved).toEqual([]);
+  // A typed `!!!` always reads as P1, so P2 cannot take it, and says why.
+  expect(cell(tree, '!!!', copy['titles.field.p2']).props.accessibilityHint).toBe(format('titles.problem.reserved', {first: copy['titles.field.p2'], symbol: '!!!', level: copy['titles.show.p1']}));
+  act(() => cell(tree, '②', copy['titles.field.p2']).props.onPress());
+  expect(saved.at(-1)?.priority.p2).toEqual({show: true, text: '②'});
+  // Comments offers its own four, not priority's.
+  const comments = render();
+  open(comments.tree, ...TODO_TITLES, copy['titles.comments']);
+  for (const symbol of TITLE_MARK_GRIDS.comments) {expect(cell(comments.tree, symbol, copy['titles.field.comments'])).toBeDefined();}
+  expect(comments.tree.root.findAll(node => node.props.accessibilityLabel === format('titles.choose.symbol', {symbol: '★', field: copy['titles.field.comments']}))).toEqual([]);
 });
 
 test('Restore Default puts back one mark; Restore Defaults, once confirmed, every mark (#779)', async () => {

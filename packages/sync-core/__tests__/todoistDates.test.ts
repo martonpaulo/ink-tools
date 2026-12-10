@@ -129,7 +129,7 @@ describe('comments, attachments and the assignee (#680)', () => {
   test('counts are read only for tasks with comments, and only own or unassigned tasks are listed', async () => {
     const calls: string[] = [];
     const listed = await provider(calls).list();
-    expect(listed.map(t => t.title)).toEqual(['Plain', 'Discussed 💬2 📎2', 'Mine']);
+    expect(listed.map(t => t.title)).toEqual(['Plain', 'Discussed 🗨2 📎2', 'Mine']);
     expect(calls).toEqual(['GET /projects', 'GET /tasks', 'GET /comments?task_id=2', 'GET /user']);
   });
 
@@ -139,6 +139,6 @@ describe('comments, attachments and the assignee (#680)', () => {
     expect(await p.get('4')).toBeNull();
     expect(await p.update('4', content({title: 'Theirs edited'}))).toBeNull();
     expect(calls.filter(c => c.startsWith('POST'))).toEqual([]);
-    expect((await p.get('2'))?.title).toBe('Discussed 💬2 📎2');
+    expect((await p.get('2'))?.title).toBe('Discussed 🗨2 📎2');
   });
 });

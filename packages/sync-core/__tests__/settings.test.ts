@@ -204,6 +204,8 @@ describe('the Todoist title marks (#681)', () => {
     let s = defaultSettings();
     for (let i = 0; i < MAX_EARLIER_TITLE_MARKS + 3; i++) s = setTitleMarks(s, {...DEFAULT_TITLE_MARKS, labels: {show: true, text: `#${i}`}});
     expect(s.earlierTitleMarks).toHaveLength(MAX_EARLIER_TITLE_MARKS);
+    // The oldest set, which the titles of the last pass carry, is never the one dropped (#779).
+    expect(s.earlierTitleMarks![MAX_EARLIER_TITLE_MARKS - 1]).toEqual(DEFAULT_TITLE_MARKS);
     const [newest, ...older] = s.earlierTitleMarks!;
     expect(forgetEarlierTitleMarks(s, older).earlierTitleMarks).toEqual([newest]);
     expect(forgetEarlierTitleMarks(s, s.earlierTitleMarks!).earlierTitleMarks).toBeUndefined();
