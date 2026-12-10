@@ -155,7 +155,8 @@ jobs:
           python3 -B -m unittest scripts/test_license_check.py
 
       - name: Install rsvg-convert for the icon tiles (#271)
-        run: sudo apt-get install -y --no-install-recommends librsvg2-bin
+        # The runner image's package lists go stale, so read them first (#837).
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends librsvg2-bin
 
       - name: Check the icons drawn from design/icons/icons.json (#271)
         run: |

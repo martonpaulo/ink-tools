@@ -27,6 +27,9 @@ A workflow runs only for what its gate reads (#724): no `validate-<gate>.yml` li
 plugin's folder (`foreign`; a check that reads every plugin, such as the screens type check, runs in
 a shared workflow, `validate-renders.yml`), and none lists the whole `registry/**` (`whole-registry`; each consumer lists the
 registry files it reads, and `scan.yml` checks the generated copies).
+In every workflow, a line that runs `apt-get install` runs `apt-get update` before it on the same
+line, since the runner image's package lists go stale and the install then finds no candidate
+(`stale-apt`, #837).
 
 Prints one `kind<TAB>workflow<TAB>path` line per problem. Exit 0 with none, 1 with problems, 2 on a
 bad root. Python's standard library only.
@@ -181,7 +184,19 @@ def check(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], list[str]]:
         problems += [("foreign", name, glob) for glob in globs if foreign_plugin(glob, gate)]
         problems += [("whole-registry", name, glob) for glob in globs if glob == WHOLE_REGISTRY]
     problems += unmapped_packages(root, data)
+    problems += stale_apt(root)
     return problems, [gate for gate in gates if gate not in seen]
+
+
+def stale_apt(root: pathlib.Path) -> list[tuple[str, str, str]]:
+    """Each workflow line that installs with apt-get before it updates the package lists (#837)."""
+    problems = []
+    for file in sorted((root / WORKFLOWS).glob("*.yml")):
+        for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), 1):
+            install = line.find("apt-get install")
+            if install >= 0 and "apt-get update" not in line[:install]:
+                problems.append(("stale-apt", file.name, f"line {number}"))
+    return problems
 
 
 WHOLE_REGISTRY = "registry/**"

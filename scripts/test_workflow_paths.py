@@ -157,6 +157,15 @@ class WorkflowPathsTest(unittest.TestCase):
                 file.write_text(body + f"concurrency:\n  group: {group}{suffix}\n  cancel-in-progress: true\n")
                 self.assertEqual(workflow_paths.check(root)[0], expected, (dispatch, suffix))
 
+    def test_an_apt_install_without_an_update_before_it_fails(self):
+        folder, root = repository([("plugins/a/", ["a"])], {"a": ["plugins/a/**"]})
+        with folder:
+            file = root / ".github" / "workflows" / "scan.yml"
+            file.write_text("steps:\n  - run: sudo apt-get install -y librsvg2-bin\n")
+            self.assertEqual(workflow_paths.check(root)[0], [("stale-apt", "scan.yml", "line 2")])
+            file.write_text("steps:\n  - run: sudo apt-get update && sudo apt-get install -y librsvg2-bin\n")
+            self.assertEqual(workflow_paths.check(root)[0], [])
+
     def test_a_workflow_that_lists_another_plugins_folder_fails(self):
         rules = [("plugins/a/", ["a"]), ("plugins/b/", ["a", "b"]), ("plugins/*/src/**", ["a"])]
         self.assertEqual(self.problems(rules, {"a": ["plugins/a/**", "plugins/b/**", "plugins/*/src/**"]}),
