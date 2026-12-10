@@ -92,3 +92,18 @@ export type {IconButtonProps, IconKind} from './IconButton';
 export type {ErrorViewProps, NeedsProps} from './ProblemView';
 export type {SolvedViewProps} from './SolvedView';
 export {FIRMWARE_REASON, firmwareProblem, holdFirmwareNotice} from './firmwareProblem';
+export {
+  accountNeed,
+  appNeed,
+  checkNeeds,
+  clockNeed,
+  deviceCheckNeed,
+  freeSpaceNeed,
+  helperNeed,
+  hiddenNeeds,
+  internetNeed,
+  knownFailureLine,
+  permissionNeed,
+} from './requirements';
+export type {HelperState, Need, NeedKind, NeedResult, NeedState} from './requirements';
+export {NEEDS_COPY, notRunningLine} from './requirementsCopy';
