@@ -2,11 +2,15 @@ name: Packs
 
 # The Puzzles language packs (#802): builds one pack per language of packages/puzzle-core/packs.json
 # on GitHub's runner, which reaches downloads.tatoeba.org and kaikki.org, and publishes them with
-# their manifests and index.json as one GitHub Release, packs-<version>. Run by hand: no owner Mac,
-# no stored secret. Nothing is published unless every language built and every manifest matches
-# its pack.
+# their manifests and index.json as one GitHub Release, packs-<version>. Run by hand or monthly, as
+# kaikki.org refreshes its Wiktionary extractions about that often (#828): no owner Mac, no stored
+# secret. Nothing is published unless every language built and every manifest matches its pack; a
+# language that fails is named in the run. A rebuild whose packs hold the content of the newest
+# packs release publishes nothing, so a month with no new Wiktionary data adds no release.
 
 on:
+  schedule:
+    - cron: '17 3 2 * *'
   workflow_dispatch:
     inputs:
       version:
@@ -54,19 +58,46 @@ jobs:
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/packs"
+          failed=""
           for code in $(python3 packages/puzzle-core/scripts/pack_sources.py --list); do
             sources="$RUNNER_TEMP/sources-$code"
-            paths="$(python3 packages/puzzle-core/scripts/pack_sources.py "$code" --out "$sources")"
-            IFS=$'\t' read -r cldr tatoeba wiktextract <<< "$paths"
-            python3 packages/puzzle-core/scripts/build_pack.py --language "$code" --cldr "$cldr" \
-              --tatoeba "$tatoeba" --wiktextract "$wiktextract" --out "$out" --version "$VERSION"
+            # One language's failure is named and the others still build; nothing is published after.
+            if paths="$(python3 packages/puzzle-core/scripts/pack_sources.py "$code" --out "$sources")"; then
+              IFS=$'\t' read -r cldr tatoeba wiktextract grid <<< "$paths"
+              flags=()
+              if [ "$grid" = "no-grid" ]; then flags=(--no-grid); fi
+              python3 packages/puzzle-core/scripts/build_pack.py --language "$code" --cldr "$cldr" \
+                --tatoeba "$tatoeba" --wiktextract "$wiktextract" --out "$out" --version "$VERSION" "${flags[@]}" \
+                || failed="$failed $code"
+            else
+              failed="$failed $code"
+            fi
             # The runner's disk holds one language's sources at a time.
-            rm -r "$sources"
+            rm -rf "$sources"
           done
+          if [ -n "$failed" ]; then
+            echo "::error::these languages did not build:$failed"
+            exit 1
+          fi
           python3 packages/puzzle-core/scripts/pack_sources.py --index "$out"
           echo "PACKS=$out" >> "$GITHUB_ENV"
 
+      - name: Skip a rebuild with no new data
+        run: |
+          set -euo pipefail
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.tag_name | startswith("packs-"))] | sort_by(.created_at) | last | .tag_name // ""')"
+          if [ -n "$latest" ]; then
+            gh release download "$latest" --repo "$GITHUB_REPOSITORY" --pattern index.json --dir "$RUNNER_TEMP/previous"
+            result="$(python3 packages/puzzle-core/scripts/pack_sources.py --same "$PACKS" "$RUNNER_TEMP/previous/index.json")"
+            if [ "$result" = "same" ]; then
+              echo "::notice::every pack holds the content of $latest; nothing to publish"
+              echo "SAME=1" >> "$GITHUB_ENV"
+            fi
+          fi
+
       - name: Publish the release
+        if: env.SAME != '1'
         run: |
           set -euo pipefail
           gh release create "packs-$VERSION" "$PACKS"/*.json --repo "$GITHUB_REPOSITORY" \

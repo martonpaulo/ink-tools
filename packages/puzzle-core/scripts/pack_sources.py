@@ -4,18 +4,24 @@
     pack_sources.py CODE --out DIR [--packs FILE]
     pack_sources.py --list [--packs FILE]
     pack_sources.py --index DIR [--packs FILE]
+    pack_sources.py --same DIR PREVIOUS_INDEX
 
 `packages/puzzle-core/packs.json` names each language the packs workflow builds and its wiktextract
-file; Tatoeba's per-language export follows from the language registry's ISO 639-3 code, and CLDR's
+file; Tatoeba's per-language export follows from the language registry's ISO 639-3 code (or the
+entry's own `tatoeba` code, where Tatoeba files the language under another, such as `cmn` for
+Chinese), and CLDR's
 files from the pinned packages of `registry/languages/sources.json`, checked by their SHA-256. Each
 download is streamed to disk, since a wiktextract file can be gigabytes. A URL outside the three
 hosts, an HTTP error or a download shorter than its Content-Length exits non-zero, so the workflow
 publishes nothing.
 
-Prints one line, `<cldr dir>\t<tatoeba file>\t<wiktextract file>`, the three paths build_pack.py takes;
+Prints one line, `<cldr dir>\t<tatoeba file>\t<wiktextract file>\t<grid|no-grid>`, the three paths
+build_pack.py takes and whether the language has a letter grid (an entry's `"grid": false`, #828);
 `--list` prints each language's code, one per line. `--index DIR` checks every manifest in DIR
 against its pack (bytes and SHA-256), requires one pack per language of the packs file, all of one
-version, and writes `DIR/index.json`, the list the site and the tablet read.
+version, and writes `DIR/index.json`, the list the site and the tablet read. `--same DIR PREVIOUS`
+prints `same` when every pack of DIR's index has the content of the previous release's index, so a
+scheduled rebuild with no new data publishes no release, and `changed` otherwise (#828).
 """
 from __future__ import annotations
 
@@ -63,7 +69,7 @@ def checked(url: str) -> str:
 def urls(code: str, packs: dict, registry: dict | None = None) -> dict[str, str]:
     """The language's Tatoeba and wiktextract URLs."""
     return {
-        "tatoeba": checked(TATOEBA.format(code=languages.apertium(code, registry))),
+        "tatoeba": checked(TATOEBA.format(code=entry(code, packs).get("tatoeba") or languages.apertium(code, registry))),
         "wiktextract": checked(entry(code, packs)["wiktextract"]),
     }
 
@@ -132,6 +138,16 @@ def index(out: pathlib.Path, packs: dict) -> pathlib.Path:
     return target
 
 
+def same(index_path: pathlib.Path, previous_path: pathlib.Path) -> bool:
+    """Whether every pack of the index has the content of the previous index, language by language.
+    A previous index without `content` (before #828) is never the same."""
+    def contents(path: pathlib.Path) -> dict[str, str | None]:
+        packs = json.loads(path.read_text(encoding="utf-8"))["packs"]
+        return {item["language"]: item.get("content") for item in packs}
+    now, before = contents(index_path), contents(previous_path)
+    return None not in now.values() and now == before
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("code", nargs="?")
@@ -139,7 +155,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--packs", type=pathlib.Path, default=PACKS)
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--index", type=pathlib.Path)
+    parser.add_argument("--same", type=pathlib.Path, nargs=2, metavar=("DIR", "PREVIOUS_INDEX"))
     args = parser.parse_args(argv)
+    if args.same:
+        print("same" if same(args.same[0] / "index.json", args.same[1]) else "changed")
+        return 0
     packs = load(args.packs)
     if args.index:
         print(index(args.index, packs))
@@ -152,7 +172,8 @@ def main(argv: list[str] | None = None) -> int:
     found = urls(args.code, packs)
     tatoeba = download(found["tatoeba"], args.out / pathlib.PurePosixPath(urllib.parse.urlsplit(found["tatoeba"]).path).name)
     wiktextract = download(found["wiktextract"], args.out / f"{args.code}-wiktextract.jsonl.gz")
-    print(f"{cldr(args.code, args.out)}\t{tatoeba}\t{wiktextract}")
+    grid = "grid" if entry(args.code, packs).get("grid", True) else "no-grid"
+    print(f"{cldr(args.code, args.out)}\t{tatoeba}\t{wiktextract}\t{grid}")
     return 0
 
 
