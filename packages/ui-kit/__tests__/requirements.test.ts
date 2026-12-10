@@ -80,11 +80,12 @@ describe('checkNeeds and the status line', () => {
     expect(hiddenNeeds(results).map(result => result.id)).toEqual(['helper']);
   });
 
-  it('a checker that throws reads missing with its reason, and the others still answer', async () => {
+  it('a checker that throws reads unknown with its reason, fills no status line, and the others still answer', async () => {
     const broken = {id: 'broken', kind: 'known' as const, check: async (): Promise<NeedState> => Promise.reject(new Error('no FILE:READ'))};
     const results = await checkNeeds([broken, internetNeed(yes)]);
-    expect(results[0].state).toEqual({status: 'missing', problem: {what: 'a check could not run', reason: 'no FILE:READ'}});
+    expect(results[0].state).toEqual({status: 'unknown', reason: 'no FILE:READ'});
     expect(results[1].state).toEqual({status: 'ready'});
+    expect(knownFailureLine(results)).toBeNull();
   });
 
   it('starts no timer: an hour on a fake clock runs no check', async () => {

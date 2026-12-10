@@ -14,7 +14,11 @@ import {NEEDS_COPY, notRunningLine} from './requirementsCopy';
 
 export type NeedKind = 'known' | 'hidden';
 
-export type NeedState = {status: 'ready'} | {status: 'missing'; problem: Problem};
+/**
+ * `unknown` when the check itself could not run (no module in this build, a refused read): never
+ * ready, and never a failure the status line states, since the module may well run.
+ */
+export type NeedState = {status: 'ready'} | {status: 'missing'; problem: Problem} | {status: 'unknown'; reason: string};
 
 export type Need = {
   /** Stable, for the log and Copy Diagnostics: `internet`, `app:todo`. */
@@ -145,7 +149,7 @@ export function helperNeed(state: () => Promise<HelperState>, fixes: {install: F
 }
 
 /**
- * Runs every need at once. A checker that throws is that need missing with the error's reason,
+ * Runs every need at once. A checker that throws is that need unknown with the error's reason,
  * never ready, and the others still answer.
  */
 export async function checkNeeds(needs: readonly Need[]): Promise<NeedResult[]> {
@@ -155,7 +159,7 @@ export async function checkNeeds(needs: readonly Need[]): Promise<NeedResult[]> 
         return {id, kind, state: await check()};
       } catch (error) {
         const reason = error instanceof Error ? error.message.trim() : String(error ?? '').trim();
-        return {id, kind, state: missing(NEEDS_COPY.checkFailed, reason || undefined)};
+        return {id, kind, state: {status: 'unknown', reason: reason || NEEDS_COPY.checkFailed}};
       }
     }),
   );

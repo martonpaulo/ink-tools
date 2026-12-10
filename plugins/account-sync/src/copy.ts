@@ -14,6 +14,8 @@ export const copy = {
   'about.digest': 'Saves messages from a connected account to Digest. No account connects yet.',
   /** Under the To-Do group when Ink Tools Helper's service is not on (#771). */
   'todo.needsHelper': 'Syncing more often while To-Do is open needs the Ink Tools Helper app.',
+  'helper.installStep': 'Install the Ink Tools Helper app on the tablet.',
+  'helper.turnOnStep': 'In the tablet Settings, turn on Ink Tools Helper under Accessibility, and allow it to manage all files.',
   /** The automatic sync's two intervals, pages of the To-Do section (#764). */
   'interval.background': 'Background Interval',
   'interval.background.note': 'How often Account Sync syncs every module that is on while To-Do is not open.',

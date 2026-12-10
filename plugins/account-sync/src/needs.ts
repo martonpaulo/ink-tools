@@ -1,0 +1,57 @@
+/**
+ * What each Account Sync module needs to run (#778), from ui-kit's shared checkers: the clock and
+ * the internet for Calendar and To-Do, the clock for Digest, and Ink Tools Helper for To-Do, a need
+ * people would not guess, so it gets a row of its own. An account is not declared here: each
+ * provider's sign-in row already says Connect or Connected (#116).
+ *
+ * The checks run when Settings opens, never on a timer; before each pass the scheduler checks the
+ * internet itself (`startAutoSync`'s `online`).
+ */
+import {checkNeeds, clockNeed, helperNeed, internetNeed, type HelperState, type Need, type NeedResult} from '@ink-tools/ui-kit';
+import type {ModuleId} from '@ink-tools/sync-core/settings';
+import {MODULES} from '@ink-tools/sync-core/settings';
+import {copy} from './copy';
+
+/**
+ * shortcut: the clock is wrong when it reads before 2026-01-01, a date no Account Sync build
+ * predates; upgrade to the build's own date if a wrong clock ever reads later than that.
+ */
+export const CLOCK_EARLIEST = Date.UTC(2026, 0, 1);
+
+export type NeedsDeps = {
+  online: () => Promise<boolean>;
+  helper: () => Promise<HelperState>;
+  now?: () => number;
+};
+
+export type ModuleNeeds = Partial<Record<ModuleId, NeedResult[]>>;
+
+/** The Helper row's fixes: the steps only the person can do on the tablet. */
+export const HELPER_FIXES = {
+  install: {steps: [copy['helper.installStep']]},
+  turnOn: {steps: [copy['helper.turnOnStep']]},
+};
+
+/** The needs of `module`, in the order its status line names a failure. */
+export function moduleNeeds(module: ModuleId, {online, helper, now = Date.now}: NeedsDeps): Need[] {
+  const clock = clockNeed(now, CLOCK_EARLIEST);
+  switch (module) {
+    case 'calendar':
+      return [clock, internetNeed(online)];
+    case 'todo':
+      return [clock, internetNeed(online), helperNeed(helper, HELPER_FIXES)];
+    case 'digest':
+      return [clock];
+  }
+}
+
+/** Every module's needs, checked at once; the shared reads (internet, Helper) run once each. */
+export async function checkModules(deps: NeedsDeps): Promise<ModuleNeeds> {
+  const once = <T,>(read: () => Promise<T>) => {
+    let value: Promise<T> | null = null;
+    return () => (value ??= read());
+  };
+  const shared = {...deps, online: once(deps.online), helper: once(deps.helper)};
+  const entries = await Promise.all(MODULES.map(async module => [module, await checkNeeds(moduleNeeds(module, shared))] as const));
+  return Object.fromEntries(entries);
+}
