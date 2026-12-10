@@ -67,6 +67,19 @@ test('a create confirmed by a pass whose links were never saved is linked by the
   expect(second.outbox.entries()).toEqual([]);
 });
 
+test('a project confirmed by a pass that failed after the answer is reused, never created again (#812)', async () => {
+  const todoist = fakeTodoist();
+  const disk = {entries: [] as OutboxEntry[]};
+  // The pass made the project, then failed before it saved the list link: only the outbox reached the disk.
+  const made = await host(todoist, disk).provider.createList!('Trip');
+  expect(disk.entries).toEqual([expect.objectContaining({remoteId: made.remoteId, command: expect.objectContaining({type: 'project_add'})})]);
+
+  const second = host(todoist, disk);
+  expect(await second.provider.createList!('Trip')).toEqual(made);
+  expect(todoist.log.commands.filter(c => c.type === 'project_add')).toHaveLength(1);
+  expect([...todoist.projects.values()].filter(p => p.name === 'Trip')).toHaveLength(1);
+});
+
 test('pending writes go again in batches of at most 100 commands', async () => {
   const todoist = fakeTodoist();
   const entries = Array.from({length: 250}, (_, i): OutboxEntry => ({uuid: `u${i}`, command: {type: 'item_delete', args: {id: `gone${i}`}}}));

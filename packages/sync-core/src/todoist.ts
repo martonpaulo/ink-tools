@@ -655,6 +655,9 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       return projectLists(opts.cache ? (await snapshot()).projects : await all<TodoistProject>('/projects'));
     },
     async createList(name) {
+      // A project an earlier pass made whose list link was never saved is that list's (#812).
+      const made = outbox.confirmed().find(e => e.command.type === 'project_add' && e.command.args.name === name);
+      if (made?.remoteId !== undefined) return projectLists([{id: made.remoteId, name}])[0];
       const add: OutboxCommand = {type: 'project_add', temp_id: newId(), args: {name}};
       const [result] = await write([add]);
       return projectLists([{id: created(add, result), name}])[0];

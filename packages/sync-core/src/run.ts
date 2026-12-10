@@ -219,11 +219,12 @@ export async function runTodoModule(
   listLinks: ListLink[] = [],
   deleted: DeletedRows = noDeletedRows(),
 ): Promise<{run: ModuleRun; links: TaskLink[]; listLinks: ListLink[]; deleted: DeletedRows}> {
-  // Every entry kept before the pass went to `replay`, which linked each confirmed create; a create
-  // confirmed during the pass leaves once its link is in the result. Any other waits for the next pass.
+  // Every entry kept before the pass went to `replay`, which linked each confirmed create, or to
+  // `createList`, which reused its project (#812); a create confirmed during the pass leaves once its
+  // task or list link is in the result. Any other waits for the next pass.
   const before = new Set(m.outbox?.entries().map(e => e.uuid));
   const result = await syncTasks(m.provider, m.store, links, policy, listLinks, m.progress, deleted);
-  const linked = new Set(result.links.map(l => l.remoteId));
+  const linked = new Set([...result.links, ...result.listLinks].map(l => l.remoteId));
   m.outbox?.clearConfirmed(e => before.has(e.uuid) || (e.remoteId !== undefined && linked.has(e.remoteId)));
   return {run: tasksRun(now(), result), links: result.links, listLinks: result.listLinks, deleted: result.deleted};
 }

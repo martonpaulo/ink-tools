@@ -2,8 +2,8 @@
  * The writes to a service that are not confirmed yet (#765). Each one is kept with its `uuid` before
  * it is sent, sent again with the same `uuid` after a failure, which the service de-duplicates, and
  * removed once the service confirms it. A confirmed create stays, with its new id, until the link it
- * makes is saved (`clearConfirmed`): a restart in between still links the row, and never sends it
- * a second time.
+ * makes is saved (`clearConfirmed`): a restart in between still links the row, or reuses the
+ * project it made (#812), and never sends it a second time.
  *
  * Generic: the command is the adapter's own shape; only the adapter knows what it means.
  */
@@ -70,8 +70,10 @@ export function createOutbox(initial: readonly OutboxEntry[] = [], persist: (ent
       entries = entries.flatMap(e => {
         const verdict = verdicts.get(e.uuid);
         if (!verdict) return [e];
-        // A confirmed create waits for its link to be saved; any other confirmed or refused entry is done.
-        if (verdict.ok && e.localId !== undefined && verdict.remoteId !== undefined) return [{...e, remoteId: verdict.remoteId}];
+        // A confirmed create waits, with its new id, for its link to be saved, also one with no tablet
+        // row such as `project_add`, so a pass that fails after the answer never creates it again
+        // (#812); any other confirmed or refused entry is done.
+        if (verdict.ok && verdict.remoteId !== undefined) return [{...e, remoteId: verdict.remoteId}];
         return [];
       });
       await save();
