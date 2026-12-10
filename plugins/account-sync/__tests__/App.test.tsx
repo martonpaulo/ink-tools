@@ -433,6 +433,53 @@ describe('Ink Tools Helper and the app in front (#771)', () => {
     const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
     expect(texts(tree)).not.toContain(copy['todo.needsHelper']);
   });
+
+  test('installed but turned off, from the apps module, still says the faster sync needs it (#778)', async () => {
+    todoOn();
+    const apps = {version: async () => '0.1.0', serviceEnabled: async () => false};
+    const tree = await mountApp(<App folder={folder as never} secrets={secrets} apps={apps} />);
+    expect(texts(tree)).toContain(copy['todo.needsHelper']);
+  });
+});
+
+describe("the modules' needs (#778)", () => {
+  const todoOn = () => {
+    const base = defaultSettings();
+    files[`${DIR}/settings.json`] = JSON.stringify({...base, modules: {...base.modules, todo: true}, providers: {...base.providers, todoist: true}});
+  };
+  const secrets: SecretStore = {read: async () => null, remove: async () => {}, write: async () => {}};
+
+  test('offline, an on module says so in its status line; online, no such line', async () => {
+    todoOn();
+    const offline = await mountApp(<App folder={folder as never} secrets={secrets} online={async () => false} />);
+    expect(texts(offline)).toContain('On, but not running: no internet connection.');
+    offline.unmount();
+    const online = await mountApp(<App folder={folder as never} secrets={secrets} online={async () => true} />);
+    expect(texts(online)).not.toContain('On, but not running: no internet connection.');
+  });
+
+  test('an internet check that cannot run fills no status line', async () => {
+    todoOn();
+    const tree = await mountApp(<App folder={folder as never} secrets={secrets} online={async () => Promise.reject(new Error('no networkState'))} />);
+    expect(texts(tree).join(' ')).not.toContain('a check could not run');
+    expect(texts(tree).join(' ')).not.toContain('no internet connection');
+  });
+
+  test('the checks run once as Settings opens, and none on an hour of a fake clock', async () => {
+    todoOn();
+    const online = jest.fn(async () => true);
+    await mountApp(<App folder={folder as never} secrets={secrets} online={online} />);
+    expect(online).toHaveBeenCalledTimes(1);
+    jest.useFakeTimers();
+    try {
+      await act(async () => {
+        jest.advanceTimersByTime(60 * 60 * 1000);
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+    expect(online).toHaveBeenCalledTimes(1);
+  });
 });
 
 test('a sign-out that fails says so in one sentence and logs why (#116)', async () => {

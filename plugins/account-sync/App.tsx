@@ -48,7 +48,10 @@ import {createSecretStore, importSecretDrops, signOutOf, type SecretDrop} from '
 import {Folder, loadSettings, saveSettings} from './src/settingsStore';
 import {bridgeSync, device, useSync} from './src/service';
 import {readHelperForeground} from './src/foreground';
-import type {ForegroundState} from '@ink-tools/sn-adapter/official';
+import {helperAppState, nativeApps, type AppsPort, type ForegroundState} from '@ink-tools/sn-adapter/official';
+import nativeModules from './native-modules.json';
+import {deviceOnline} from './src/autoSync';
+import {checkModules, type ModuleNeeds} from './src/needs';
 import type {HttpFetch} from '@ink-tools/sync-core';
 import type {SyncRunner} from './src/sync';
 
@@ -117,6 +120,8 @@ export default function App({
   secrets,
   importDrops,
   foreground = readHelperForeground,
+  apps = nativeApps(nativeModules.apps),
+  online = () => deviceOnline(),
   fetch = device.fetch,
   log = console.log,
   developer = DEVELOPER_TOOLS,
@@ -124,6 +129,10 @@ export default function App({
   folder?: Folder;
   /** Ink Tools Helper's state and the app in front (#771), read once as Settings opens; tests pass a fake. */
   foreground?: () => Promise<ForegroundState>;
+  /** Ink Tools Helper's install and service state (#778), null without the module; tests pass a fake. */
+  apps?: AppsPort | null;
+  /** The internet, for the modules' needs (#778); tests pass a fake. */
+  online?: () => Promise<boolean>;
   /**
    * The Developer Tools' store, log and export (#766), and the export of «Verify Sync»'s counts
    * (#790); tests pass ui-kit's in-memory one.
@@ -281,24 +290,34 @@ export default function App({
     };
   }, [takeDrops]);
 
-  // Whether Ink Tools Helper tells the app in front (#771): without it, the To-Do group says the
-  // faster sync while To-Do is open needs it. Read once per opening of Settings.
-  const [helperMissing, setHelperMissing] = useState(false);
+  // What each module needs (#778): checked as Settings opens and again as each pass starts, never
+  // on a timer. Ink Tools Helper's state comes from its apps module and the foreground file (#771).
+  const [needs, setNeeds] = useState<ModuleNeeds>({});
+  const checked = useRef(false);
   useEffect(() => {
+    if (checked.current && !synced.running) {
+      return;
+    }
+    checked.current = true;
     let live = true;
-    foreground().then(state => {
+    const helper = async () => {
+      const state = await foreground();
       if (state.status === 'not-available') {
         log(`[Bridge] foreground: not available: ${state.reason}`);
       }
+      return helperAppState(apps, state);
+    };
+    checkModules({online, helper}).then(results => {
       if (live) {
-        setHelperMissing(state.status === 'not-available');
+        setNeeds(results);
       }
     });
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [synced.running]);
+  const helperMissing = needs.todo?.some(result => result.id === 'helper' && result.state.status === 'missing') ?? false;
 
   // A removal that did not finish says so in its module's row; one that passed is a toast (#774, #775).
   const [removeNotice, setRemoveNotice] = useState<{module: TwoWayModule; line: string} | null>(null);
@@ -452,6 +471,7 @@ export default function App({
               modules,
               onConnect,
               helperMissing,
+              needs,
               titles,
               developer: developerSections,
             })

@@ -11,8 +11,9 @@
  * disabled while its module is off, and every change goes through the sync-core rules.
  */
 import React from 'react';
-import {ActionRow, ChoiceList, ConfirmedRow, ModuleRow as ModuleStateRow, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type SettingsSubPage, type StorageMeasure} from '@ink-tools/ui-kit';
+import {ActionRow, ChoiceList, ConfirmedRow, knownFailureLine, ModuleRow as ModuleStateRow, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type SettingsSubPage, type StorageMeasure} from '@ink-tools/ui-kit';
 import {BRIDGE_PLACE_LABELS, freeBridgeStorage, measureBridgeStorage} from './storage';
+import type {ModuleNeeds} from './needs';
 import type {Choice} from '@ink-tools/ui-kit';
 import {
   BridgeSettings,
@@ -83,6 +84,8 @@ export type SettingsFormProps = {
    * while To-Do is open needs it. Unknown until read, so nothing shows before.
    */
   helperMissing?: boolean;
+  /** Each module's needs as Settings last checked them (#778): a failing known need is the status line. */
+  needs?: ModuleNeeds;
   /** «Task Titles ›» (#681), a page of To-Do before its intervals (#779); without it, no such row. */
   titles?: SettingsSubPage;
   /** About and the Developer Tools behind its switch, ui-kit's `useDeveloperTools`, listed last (#766). */
@@ -99,6 +102,7 @@ export function settingsSections({
   loading = false,
   measureStorage = measureBridgeStorage,
   helperMissing = false,
+  needs = {},
   titles,
   developer = [],
 }: SettingsFormProps): SettingsSection[] {
@@ -136,6 +140,7 @@ export function settingsSections({
             title={format('module.switch', {module: name})}
             status={
               row?.live?.line ??
+              (on ? knownFailureLine(needs[module] ?? []) : null) ??
               (row
                 ? statusLine(row.status, format(`about.${module}`, {providers: providerNames(module)}), now)
                 : format(`about.${module}`, {providers: providerNames(module)}))

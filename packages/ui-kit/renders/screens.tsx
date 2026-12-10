@@ -23,7 +23,7 @@ import {
 } from '@ink-tools/ui-kit';
 import type {Working} from '@ink-tools/ui-kit';
 import {ADD_LANGUAGE_TEXT, forgetOpenSections, myLanguagesCheck, MY_LANGUAGES_TEXT, STORAGE_FREED_PLACES, STORAGE_KEPT_PLACES, type MyLanguagesDeps} from '@ink-tools/ui-kit';
-import {DEVELOPER_TEXT, useDeveloperTools, type DeveloperToolsPort} from '@ink-tools/ui-kit';
+import {DEVELOPER_TEXT, NEEDS_COPY, useDeveloperTools, type DeveloperToolsPort} from '@ink-tools/ui-kit';
 import {ABOUT_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 import {memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
 import accountSyncPlugin from '../../../plugins/account-sync/PluginConfig.json';
@@ -774,7 +774,7 @@ const DEVELOPER_ON = developerTools(true);
 const DEVELOPER_SECTION = [DEVELOPER_TEXT.section];
 const DEVELOPER_LOGS = [DEVELOPER_TEXT.section, DEVELOPER_TEXT.logs];
 /** Account Sync's Settings with these settings, runs, sign-ins and title marks, as App draws it (#411, #705). */
-function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing, developer = DEVELOPER_OFF, lastPass, live = {}}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; helperMissing?: boolean; developer?: DeveloperToolsPort; lastPass?: AccountSyncLastPass; live?: Partial<Record<string, AccountSyncLive>>}) {
+function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing, needs, developer = DEVELOPER_OFF, lastPass, live = {}}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; helperMissing?: boolean; needs?: Parameters<typeof accountSyncSections>[0]['needs']; developer?: DeveloperToolsPort; lastPass?: AccountSyncLastPass; live?: Partial<Record<string, AccountSyncLive>>}) {
   const titles = accountSyncTitles(marks, noop);
   const modules = accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop);
   // Test Mode's rows and banner (#768), with a runner that does nothing.
@@ -785,7 +785,7 @@ function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing,
     <AccountSyncSettings
       state={{kind: 'ready', sync}}
       banner={testMode.banner}
-      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: modules.map(row => ({...row, live: live[row.id]})), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, helperMissing, developer: developerSections})}
+      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: modules.map(row => ({...row, live: live[row.id]})), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, helperMissing, needs, developer: developerSections})}
       onClose={noop}
     />
   );
@@ -1037,6 +1037,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-signed-out-not-revoked', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedOut'}}, SYNC, undefined, DEFAULT_TITLE_MARKS, accountSyncLines(SIGNED_IN, {moduleLines: [{module: 'todo', line: accountSyncFormat('signOut.notRevoked', {provider: 'Todoist'})}]}))},
   /** To-Do on without Ink Tools Helper: the To-Do group says the faster sync needs it (#771). */
   {name: 'account-sync-needs-helper', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} helperMissing />)},
+  // A known need that fails, the internet, as the To-Do status line (#778).
+  {name: 'account-sync-offline', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} needs={{todo: [{id: 'internet', kind: 'known', state: {status: 'missing', problem: {what: NEEDS_COPY.noInternet}}}]}} />)},
   {name: 'account-sync-signed-in-long', render: () => accountSync(OWNER, {}, {todoist: {state: 'signedIn', account: accountName(`Sample Tester With A Very Long Given Name (${'sample.tester.with.a.long.address'.repeat(2)}@example.com)`)}, google: {state: 'signedIn'}, icloud: {state: 'signedIn', account: 'tester@example.org'}})},
   {name: 'account-sync-connect', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}}, SYNC, accountSyncCopy['module.calendar'])},
   {name: 'account-sync-ics-feeds', render: () => accountSync(ICS_FEEDS, {}, {}, SYNC, [accountSyncCopy['module.calendar'], accountSyncCopy['ics.caption']])},
