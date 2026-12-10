@@ -20,6 +20,9 @@ shared package a plugin's `tsconfig.json` names must select that plugin's gate, 
 `packages/package.json` the `packages` gate (`unmapped`, #500, #796).
 A workflow with a concurrency group groups a push to `main` by its SHA, so a newer push never cancels
 it, in progress or queued, and every commit gets a run of its own (`cancels-main`, #577).
+A dispatchable workflow with a concurrency group declares the dispatch input `proof` and ends its
+group with `${{ inputs.proof }}`, so N proof runs of one ref never cancel each other (`no-proof`,
+#836, workbench#2747).
 A workflow runs only for what its gate reads (#724): no `validate-<gate>.yml` lists another
 plugin's folder (`foreign`; a check that reads every plugin, such as the screens type check, runs in
 a shared workflow, `validate-renders.yml`), and none lists the whole `registry/**` (`whole-registry`; each consumer lists the
@@ -58,6 +61,19 @@ def cancels_main(text: str) -> bool:
     `cancel-in-progress: false` too, GitHub cancels a run still queued when a newer one joins."""
     match = re.search(r"^concurrency:\n(?:  #.*\n)*  group: (.*)$", text, re.MULTILINE)
     return bool(match) and MAIN_GROUP not in match.group(1)
+
+
+PROOF = "${{ inputs.proof }}"
+
+
+def lacks_proof(text: str) -> bool:
+    """Whether a dispatchable workflow's concurrency group lets one proof run cancel another: it has no
+    `proof` dispatch input, or its group does not end with that input."""
+    group = re.search(r"^concurrency:\n(?:  #.*\n)*  group: (.*)$", text, re.MULTILINE)
+    if not group or not re.search(r"^  workflow_dispatch:", text, re.MULTILINE):
+        return False
+    declared = re.search(r"^  workflow_dispatch:\n    inputs:\n(?:      .*\n)*?      proof:\n", text, re.MULTILINE)
+    return not declared or not group.group(1).rstrip().endswith(PROOF)
 
 
 def literal(pattern: str) -> str:
@@ -153,6 +169,8 @@ def check(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], list[str]]:
         text = file.read_text(encoding="utf-8")
         if cancels_main(text):
             problems.append(("cancels-main", name, "concurrency.group"))
+        if lacks_proof(text):
+            problems.append(("no-proof", name, "concurrency.group"))
         globs = push_paths(text)
         if globs is None:
             problems.append(("no-paths", name, "on.push.paths"))

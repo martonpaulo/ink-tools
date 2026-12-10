@@ -7,6 +7,10 @@ name: Search lab
 on:
   workflow_dispatch:
     inputs:
+      proof:
+        description: 'Proof run number, from gh_rest.py workflow run --proof N; empty for a plain run'
+        required: false
+        default: ''
       run:
         description: 'Run name: letters, digits, dot, dash or underscore'
         default: ci
@@ -25,7 +29,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lab-${{ github.ref }}
+  group: lab-${{ github.ref }}${{ inputs.proof }}
   cancel-in-progress: true
 
 jobs:

@@ -8,6 +8,11 @@ on:
   pull_request:
     paths: ['plugins/account-sync/**', 'packages/native-build/**', 'packages/ui-kit/**', 'packages/sn-adapter/**', 'packages/picture-search/**', 'packages/plugin-files/**', 'scripts/plugin-version.cjs', 'docs/feature-defaults.md', 'packages/sync-core/**', 'packages/base64/**', 'packages/puzzle-core/**', 'packages/ink-core/**', 'packages/pack-store/**', '.github/workflows/validate-account-sync.yml']
   workflow_dispatch:
+    inputs:
+      proof:
+        description: 'Proof run number, from gh_rest.py workflow run --proof N; empty for a plain run'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -15,7 +20,7 @@ permissions:
 concurrency:
   # A push to main runs alone, by its SHA, so every commit gets its own run; a branch or pull request
   # cancels its own older run.
-  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}${{ inputs.proof }}
   cancel-in-progress: true
 
 jobs:

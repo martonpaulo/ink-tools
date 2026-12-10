@@ -138,6 +138,25 @@ class WorkflowPathsTest(unittest.TestCase):
                 file.write_text(text + f"concurrency:\n  group: {group}\n  cancel-in-progress: {cancel}\n")
                 self.assertEqual(workflow_paths.check(root)[0], expected, group)
 
+    def test_a_dispatchable_group_without_the_proof_input_fails(self):
+        # Ten proof runs of one ref shared one group and nine were cancelled (#836).
+        folder, root = repository([("plugins/a/", ["a"])], {"a": ["plugins/a/**"]})
+        group = "ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}"
+        proof = "  workflow_dispatch:\n    inputs:\n      proof:\n        default: ''\n"
+        with folder:
+            file = root / ".github" / "workflows" / "validate-a.yml"
+            text = file.read_text()
+            for dispatch, suffix, expected in [
+                ("  workflow_dispatch:\n", "", [("no-proof", "validate-a.yml", "concurrency.group")]),
+                (proof, "", [("no-proof", "validate-a.yml", "concurrency.group")]),
+                ("  workflow_dispatch:\n", workflow_paths.PROOF, [("no-proof", "validate-a.yml", "concurrency.group")]),
+                (proof, workflow_paths.PROOF, []),
+                ("", "", []),
+            ]:
+                body = text.replace("on:\n", "on:\n" + dispatch, 1)
+                file.write_text(body + f"concurrency:\n  group: {group}{suffix}\n  cancel-in-progress: true\n")
+                self.assertEqual(workflow_paths.check(root)[0], expected, (dispatch, suffix))
+
     def test_a_workflow_that_lists_another_plugins_folder_fails(self):
         rules = [("plugins/a/", ["a"]), ("plugins/b/", ["a", "b"]), ("plugins/*/src/**", ["a"])]
         self.assertEqual(self.problems(rules, {"a": ["plugins/a/**", "plugins/b/**", "plugins/*/src/**"]}),

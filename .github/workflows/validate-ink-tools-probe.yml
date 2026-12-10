@@ -8,6 +8,11 @@ on:
   pull_request:
     paths: ['plugins/ink-tools-probe/**', 'packages/native-build/**', 'packages/sn-adapter/**', 'packages/sn-adapter/native/**', 'packages/sn-adapter/src/internals/descriptor.json', 'scripts/plugin-version.cjs', 'packages/sn-adapter/plugin-config.js', 'packages/ui-kit/**', '.github/workflows/validate-ink-tools-probe.yml']
   workflow_dispatch:
+    inputs:
+      proof:
+        description: 'Proof run number, from gh_rest.py workflow run --proof N; empty for a plain run'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -15,7 +20,7 @@ permissions:
 concurrency:
   # A push to main runs alone, by its SHA, so every commit gets its own run; a branch or pull request
   # cancels its own older run.
-  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}${{ inputs.proof }}
   cancel-in-progress: true
 
 jobs:
