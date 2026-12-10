@@ -34,8 +34,6 @@ export type RecognizeOptions = {
   shapes: Record<ShapeKind, boolean>;
   /** Arrows within this angle of horizontal or vertical are snapped to it (0 = never). */
   arrowSnapDegrees: number;
-  /** Rectangles tilted less than this are straightened. */
-  rectSnapDegrees: number;
 };
 
 export type Metrics = {
@@ -210,8 +208,12 @@ const rotate = (p: P, a: number): P => ({
   y: p.x * Math.sin(a) + p.y * Math.cos(a),
 });
 
-/** Minimum-area enclosing rectangle over rotations of ±45°, and the mean distance of points to its edges. */
-export function fitRect(pts: P[], snapDegrees: number) {
+/**
+ * Minimum-area enclosing rectangle over rotations of ±45°, and the mean distance of points to its
+ * edges, measured at the drawn tilt. Its corners are that rectangle turned level about its centre:
+ * a held square or rectangle always snaps with its sides parallel to the page's axes (#824).
+ */
+export function fitRect(pts: P[]) {
   let best = {area: Infinity, deg: 0, l: 0, t: 0, r: 0, b: 0};
   const box = (deg: number) => {
     const a = (-deg * Math.PI) / 180;
@@ -234,9 +236,6 @@ export function fitRect(pts: P[], snapDegrees: number) {
       best = c;
     }
   }
-  if (Math.abs(best.deg) <= snapDegrees) {
-    best = box(0);
-  }
   const a = (-best.deg * Math.PI) / 180;
   const small = Math.max(1, Math.min(best.r - best.l, best.b - best.t));
   const err =
@@ -254,12 +253,14 @@ export function fitRect(pts: P[], snapDegrees: number) {
     }, 0) /
     pts.length /
     small;
-  const back = (x: number, y: number) => rotate({x, y}, -a);
+  const centre = rotate({x: (best.l + best.r) / 2, y: (best.t + best.b) / 2}, -a);
+  const halfW = (best.r - best.l) / 2;
+  const halfH = (best.b - best.t) / 2;
   const corners: [P, P, P, P] = [
-    back(best.l, best.t),
-    back(best.r, best.t),
-    back(best.r, best.b),
-    back(best.l, best.b),
+    {x: centre.x - halfW, y: centre.y - halfH},
+    {x: centre.x + halfW, y: centre.y - halfH},
+    {x: centre.x + halfW, y: centre.y + halfH},
+    {x: centre.x - halfW, y: centre.y + halfH},
   ];
   return {corners, err, w: best.r - best.l, h: best.b - best.t};
 }
@@ -533,7 +534,7 @@ export function recognize(raw: P[], opts: RecognizeOptions): Recognition {
   const loop = resample([...path.slice(0, end + 1), path[0]], 65).slice(0, 64);
 
   const circle = fitCircle(loop);
-  const rect = fitRect(loop, opts.rectSnapDegrees);
+  const rect = fitRect(loop);
   const tri = fitTriangle(loop);
   // Corners are counted on a loop fine enough for the short side: with a fixed 64 points, the two
   // corners of a long thin rectangle's short side merged into one.

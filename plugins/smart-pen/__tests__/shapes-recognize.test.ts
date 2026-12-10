@@ -30,7 +30,6 @@ const opts: RecognizeOptions = {
   minSize: minSizePx(DEFAULT_SETTINGS),
   shapes: DEFAULT_SETTINGS.shapes,
   arrowSnapDegrees: SNAP_DEGREES,
-  rectSnapDegrees: SNAP_DEGREES,
 };
 const kind = (pts: P[], o = opts) => recognize(pts, o).shape?.kind ?? null;
 const triangle = (a: P, b: P, c: P) =>
@@ -222,5 +221,39 @@ describe('a held triangle comes out equilateral and level (#823)', () => {
     expect(pointing(turned(20))).toBe(-1);
     expect(pointing(turned(40))).toBe(1);
     expect(pointing(turned(80))).toBe(1);
+  });
+});
+
+describe('a held square or rectangle always snaps level (#824)', () => {
+  const level = (c: readonly P[]) =>
+    c.every((p, i) => {
+      const q = c[(i + 1) % c.length];
+      return Math.abs(p.x - q.x) < 1e-6 || Math.abs(p.y - q.y) < 1e-6;
+    });
+  const box = (pts: P[]) => {
+    const {shape} = recognize(pts, opts);
+    if (shape?.kind !== 'rect' && shape?.kind !== 'square') {
+      throw new Error(`expected a rectangle or a square, got ${shape?.kind}`);
+    }
+    return shape;
+  };
+  const centre = (c: readonly P[]) => ({x: (c[0].x + c[2].x) / 2, y: (c[0].y + c[2].y) / 2});
+
+  test.each([5, 20, 40, -30])('a rectangle tilted %i degrees comes out level, at its centre', deg => {
+    const shape = box(hand(rotateAll(rect(200, 300, 800, 600), deg, {x: 500, y: 450}), 4));
+    expect(shape.kind).toBe('rect');
+    expect(level(shape.corners)).toBe(true);
+    const c = centre(shape.corners);
+    expect(Math.hypot(c.x - 500, c.y - 450)).toBeLessThan(15);
+    // The long side stays the long side: the drawn 600 by 300 box keeps its proportions.
+    const w = Math.abs(shape.corners[1].x - shape.corners[0].x);
+    const h = Math.abs(shape.corners[3].y - shape.corners[0].y);
+    expect(w / h).toBeGreaterThan(1.6);
+  });
+
+  test.each([0, 25])('a square tilted %i degrees is still a square, level', deg => {
+    const shape = box(hand(rotateAll(rect(300, 300, 700, 700), deg, {x: 500, y: 500}), 4));
+    expect(shape.kind).toBe('square');
+    expect(level(shape.corners)).toBe(true);
   });
 });

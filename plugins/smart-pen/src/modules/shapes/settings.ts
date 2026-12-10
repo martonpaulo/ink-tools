@@ -30,7 +30,7 @@ export const HOLD_MS = 350;
 export const STILL_RADIUS_PX = 12;
 /** Snap's middle tolerance on its 1 (strict) to 5 (lenient) scale. */
 export const TOLERANCE = 3;
-/** Rectangles and arrows within this angle of the page axes are straightened. */
+/** Arrows within this angle of the page axes are straightened; rectangles always are (#824). */
 export const SNAP_DEGREES = 8;
 
 let current: Settings = DEFAULT_SETTINGS;

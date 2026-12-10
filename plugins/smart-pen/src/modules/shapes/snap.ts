@@ -270,7 +270,6 @@ export async function handleStroke(
     minSize: minSizePx(settings),
     shapes: settings.shapes,
     arrowSnapDegrees: SNAP_DEGREES,
-    rectSnapDegrees: SNAP_DEGREES,
   });
   if (!found.shape) {
     host.log(`kept as ink: ${found.reason}`);
