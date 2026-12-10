@@ -5,7 +5,7 @@
   "slots": ["smart-pen", "lasso-actions", "send-insert", "account-sync", "handwriting-language", "note-editor"],
   "shots": [
     {
-      "id": "smart-pen-shapes", "slot": "smart-pen", "kind": "picture", "source": "tablet", "crop": {"left": 0.0556, "top": 0.1667, "width": 0.6667},
+      "id": "smart-pen-shapes", "slot": "smart-pen", "kind": "picture", "source": "tablet", "crop": {"left": 0.08, "top": 0.06, "width": 0.6667},
       "alt": "A Supernote test page with a hand-drawn triangle, circle and arrow turned into clean shapes.",
       "steps": [
         {"inkctl": ["note", "new", "{shot_note}"]},
@@ -13,12 +13,11 @@
       ]
     },
     {
-      "id": "smart-pen-text", "slot": "smart-pen", "kind": "video", "source": "tablet", "seconds": 8, "posterAt": 6, "crop": {"left": 0.0556, "top": 0.1667, "width": 0.6667},
-      "alt": "Video: a handwritten word on a Supernote test page becomes typed text right after it is written.",
-      "caption": "The word «casa» is written by hand and becomes typed text in its place. Waits are shortened.",
+      "id": "smart-pen-text", "slot": "smart-pen", "kind": "picture", "source": "tablet", "crop": {"left": 0.278, "top": 0.338, "width": 0.3333},
+      "alt": "A Supernote test page where the handwritten word «casa» became typed text in its place.",
       "steps": [
         {"inkctl": ["note", "new", "{shot_note}"]},
-        {"hand": "Turn Real-Time Text on, then press Enter; the recording starts and you write «casa» on the page."}
+        {"hand": "Check that Real-Time Text is on (the button switches it, so pressing it blindly can turn it off), write «casa» in the upper middle of the page, and press Enter when it has become typed text."}
       ]
     },
     {
