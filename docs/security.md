@@ -10,6 +10,7 @@ each item of the application-security standard is archived in
 - [Native file paths](#native-file-paths)
 - [Wi-Fi ADB after a restart](#wi-fi-adb-after-a-restart)
 - [Android signing keys](#android-signing-keys)
+- [Language pack releases](#language-pack-releases)
 - [Account Sync sign-in secrets](#account-sync-sign-in-secrets)
 - [Tokens sent from the phone](#tokens-sent-from-the-phone)
 - [The app in front](#the-app-in-front)
@@ -93,6 +94,19 @@ one on the tablet ([#223](https://github.com/martonpaulo/ink-tools/issues/223)).
   a tablet with Sideloading on would accept, so a leak means a new key, new secrets and one uninstall
   on every tablet ([#494](https://github.com/martonpaulo/ink-tools/issues/494)). Both apps choose their key through
   `packages/native-build/signing.cjs`.
+
+## Language pack releases
+
+The `Packs` workflow, `.github/workflows/packs.yml`, builds the Puzzles language packs and publishes
+them as the GitHub Release `packs-<version>` ([#802](https://github.com/martonpaulo/ink-tools/issues/802)).
+
+- It runs only by hand, reads no stored secret, and its one job holds `contents: write` through the
+  workflow's own token, to create that release.
+- It downloads only over HTTPS from `downloads.tatoeba.org`, `kaikki.org` and `registry.npmjs.org`;
+  `packages/puzzle-core/scripts/pack_sources.py` refuses any other host, and CLDR's packages are
+  checked against the SHA-256 pins of `registry/languages/sources.json`.
+- It publishes nothing unless every language built and each pack matches its manifest's size and
+  SHA-256. The tablet checks the SHA-256 again before it installs a pack ([#503](https://github.com/martonpaulo/ink-tools/issues/503)).
 
 ## Account Sync sign-in secrets
 

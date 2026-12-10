@@ -13,12 +13,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import site_figures  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-INPUTS = ("AGENTS.md", "README.md", "docs/tools.json", "docs/tool-facts.json", "docs/releases.json", "docs/install.md",
+INPUTS = ("AGENTS.md", "README.md", "docs/tools.json", "docs/tool-facts.json", "docs/releases.json", "docs/packs.json", "docs/install.md",
           "design/site-media/shots.json", "site/index.html")
 
 
 def release(tag, prerelease=True, files=("X.snplg",), draft=False):
     return {"tag_name": tag, "prerelease": prerelease, "draft": draft, "assets": [{"name": f} for f in files]}
+
+
+class PackReleases(unittest.TestCase):
+    def test_the_newest_packs_release_with_its_index_is_taken(self):
+        rows = [release("packs-2026.12.11", False, ("de-2026.12.11.json",)),
+                release("packs-2026.12.10", False, ("index.json",)), release("packs-2026.12.09", False, ("index.json",))]
+        self.assertEqual(site_figures.newest_packs(rows), "packs-2026.12.10")
+        self.assertIsNone(site_figures.newest_packs([release("a-v1.0.0", False)]))
+
+    def test_a_packs_release_is_never_a_tool_download(self):
+        self.assertEqual(site_figures.pick_releases([release("packs-2026.12.10", False, ("x.zip",))], ["packs"]), {})
 
 
 class PickReleases(unittest.TestCase):
@@ -52,6 +63,30 @@ class Page(unittest.TestCase):
 
     def test_the_committed_page_is_a_fresh_generation(self):
         self.assertEqual(site_figures.generate(self.tmp), (ROOT / "site/index.html").read_text(encoding="utf-8"))
+
+    def test_the_packs_index_becomes_one_section_that_passes_the_page_checks(self):
+        # #802: each published pack with its size and licences; no section before the first release.
+        index = {"version": "2026.12.10", "packs": [
+            {"language": "zz", "name": "Zed", "version": "2026.12.10", "file": "zz-2026.12.10.json", "bytes": 980000,
+             "sha256": "a" * 64, "licences": ["CC-BY-2.0-FR", "Unicode-3.0"]},
+            {"language": "aa", "name": "Ay", "version": "2026.12.10", "file": "aa-2026.12.10.json", "bytes": 1330000,
+             "sha256": "b" * 64, "licences": ["CC-BY-SA-4.0"]}]}
+        self.assertNotIn('id="packs"', site_figures.generate(self.tmp))
+        site_figures.write_packs(self.tmp, "packs-2026.12.10", index)
+        page = site_figures.generate(self.tmp)
+        section = page[page.index('<section class="section" id="packs"'):]
+        section = section[:section.index("</section>")]
+        self.assertLess(section.index(">Ay<"), section.index(">Zed<"))
+        self.assertIn("/releases/download/packs-2026.12.10/zz-2026.12.10.json", section)
+        self.assertIn("0.98 MB, <code>CC-BY-2.0-FR</code> and <code>Unicode-3.0</code>.", section)
+        self.assertEqual(site_figures.section_problems("p", page) + site_figures.repetition_problems("p", page), [])
+        # The same packs make the tablet's remote catalog, in the shape pack-store's parseRemoteCatalog checks (#503).
+        packs = json.loads((self.tmp / "docs/packs.json").read_text(encoding="utf-8"))["packs"]
+        rows = json.loads(site_figures.catalog(packs))["packs"]
+        self.assertEqual(rows[1], {"language": "zz", "version": "2026.12.10", "size": 980000, "sha256": "a" * 64,
+                                   "licence": "CC-BY-2.0-FR, Unicode-3.0",
+                                   "url": f"{site_figures.REPO_URL}/releases/download/packs-2026.12.10/zz-2026.12.10.json"})
+        self.assertEqual(json.loads(site_figures.catalog([])), {"packs": []})
 
     def test_a_status_change_reaches_the_download_button(self):
         # #787: the action carries the status, with no pill: Stable «Download», Beta «Download Beta».

@@ -63,7 +63,12 @@ SITE_URL = "https://inktools.martonpaulo.com/"
 PAGES = ("site/index.html", "site/privacy/index.html", "site/404.html")
 CSS = "site/styles/main.css"
 MIN_WORDS = 4  # a shorter run, such as «Download» or «Version 0.1.0», is a label, not a sentence
-BLOCKS = ("stats", "tools", "install", "credits")
+BLOCKS = ("stats", "tools", "install", "packs", "credits")
+PACKS = "docs/packs.json"
+PACKS_TAG = "packs-"  # the packs workflow's releases (#802), never a tool's Download
+PACKS_INDEX = "index.json"
+MEGABYTE = 1000 * 1000  # a pack's size on the page, in decimal megabytes as a download shows it
+CATALOG = "site/packs/catalog.json"
 MAX_COLUMNS = 3  # a flow's widest column count, on a desktop; the stylesheet narrows it on a tablet and a phone
 INSTALL_HEADING = re.compile(r"^## (Install .+)$", re.M)
 STEP_HEADING = re.compile(r"^## ((?:Install|Update|Remove) .+)$", re.M)
@@ -165,6 +170,40 @@ def fetch(root):
             "downloads": total_downloads(releases), "stars": stars,
             "releases": pick_releases(releases, prefixes)}
     (root / RELEASES).write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tag = newest_packs(releases)
+    index = json.loads(subprocess.run(["gh", "release", "download", tag, "--repo", REPO, "--pattern", PACKS_INDEX,
+                                       "--output", "-"], capture_output=True, text=True, check=True).stdout) if tag else None
+    write_packs(root, tag, index)
+
+
+def newest_packs(releases):
+    """The tag of the newest published packs release that holds its index, or None before the first."""
+    for rel in releases:
+        if not rel.get("draft") and rel["tag_name"].startswith(PACKS_TAG) and \
+                any(a["name"] == PACKS_INDEX for a in rel.get("assets", [])):
+            return rel["tag_name"]
+    return None
+
+
+def write_packs(root, tag, index):
+    """docs/packs.json: each pack of the release's index with its download URL; an empty list before
+    the first packs release, so the page shows no packs section and the catalog offers no pack."""
+    packs = [{"language": p["language"], "name": p["name"], "version": p["version"], "size": p["bytes"],
+              "sha256": p["sha256"], "licences": p["licences"],
+              "url": f"{REPO_URL}/releases/download/{tag}/{p['file']}"}
+             for p in (index or {}).get("packs", [])]
+    body = {"about": "Written by scripts/site_figures.py fetch from the newest packs-<version> release's "
+                     "index.json (#802): the home page's Language packs section and site/packs/catalog.json, "
+                     "the tablet's remote catalog (#503), list these.",
+            "tag": tag, "packs": sorted(packs, key=lambda p: p["name"])}
+    (root / PACKS).write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def catalog(packs):
+    """site/packs/catalog.json, the remote catalog pack-store's parseRemoteCatalog reads (#503, #802)."""
+    rows = [{"language": p["language"], "version": p["version"], "size": p["size"], "sha256": p["sha256"],
+             "licence": ", ".join(p["licences"]), "url": p["url"]} for p in packs]
+    return json.dumps({"packs": rows}, indent=1, ensure_ascii=False) + "\n"
 
 
 # ---------------------------------------------------------------- blocks
@@ -274,11 +313,16 @@ def card(tool, releases, classes="card", broken=None):
     return out + features_block(view) + ["    </li>"]
 
 
+def section_head(name, title_html):
+    """The opening lines every generated section shares: the section, its one container and its heading."""
+    return [f'<section class="section" id="{name}" aria-labelledby="{name}-title">', '  <div class="container">',
+            f'  <h2 id="{name}-title">{title_html}</h2>']
+
+
 def gallery(media):
     """The section of the tools' pictures and videos, whose figures site_media.py writes (#757)."""
     note, body = media
-    return ["", '<section class="section" id="gallery" aria-labelledby="gallery-title">',
-            '  <div class="container">', '  <h2 id="gallery-title">See the tools at work</h2>',
+    return ["", *section_head("gallery", esc("See the tools at work")),
             '  <div class="gallery">', f"    <!-- media:gallery: {note} -->", *("    " + line for line in body),
             "    <!-- /media:gallery -->", "  </div>", "  </div>", "</section>"]
 
@@ -288,8 +332,7 @@ def tools_block(data, releases, media, broken=None):
     broken = broken or {}
     out = []
     for section in data["sections"]:
-        out += ["", f'<section class="section" id="{section["id"]}" aria-labelledby="{section["id"]}-title">',
-                '  <div class="container">', f'  <h2 id="{section["id"]}-title">{esc(section["title"])}</h2>']
+        out += ["", *section_head(section["id"], esc(section["title"]))]
         if section["intro"]:
             out.append(f'  <p class="lead">{inline(section["intro"])}</p>')
         tools = [t for t in data["tools"] if t["section"] == section["id"]]
@@ -347,6 +390,20 @@ def install_block(text):
     return out + ["</div>", ""]
 
 
+def packs_block(packs):
+    """The Language packs section (#802), one line per pack with its size and licences; nothing
+    before the first packs release."""
+    if not packs:
+        return []
+    notice = f"{REPO_URL}/blob/main/NOTICE.md"
+    out = ["", *section_head("packs", "Puzzles language packs"),
+           f'  <p class="lead">Each pack gives Puzzles the words and clues of one language. Their sources are in '
+           f'<a href="{esc(notice)}" {EXTERNAL}>the notice</a>.</p>', '  <ul class="credits">']
+    out += [f'    <li><a href="{esc(p["url"])}">{esc(p["name"])}</a>: {p["size"] / MEGABYTE:.2f} MB, '
+            f'{" and ".join(f"<code>{esc(licence)}</code>" for licence in p["licences"])}.</li>' for p in packs]
+    return out + ["  </ul>", "  </div>", "</section>", ""]
+
+
 def credits_block(credits):
     lines = {}
     for group in credits["groups"]:
@@ -389,6 +446,8 @@ def generate(root):
     broken = readme_figures.broken_tools(data["tools"], facts, readme_figures.load_off(root))
     page = replace(page, "tools", tools_block(data, releases, media, broken), "    ")
     page = replace(page, "install", install_block((root / "docs/install.md").read_text(encoding="utf-8")), "        ")
+    packs = json.loads((root / PACKS).read_text(encoding="utf-8"))["packs"]
+    page = replace(page, "packs", packs_block(packs), "    ")
     page = replace(page, "credits", credits_block(data["credits"]), "        ")
     return page
 
@@ -656,15 +715,19 @@ def main():
         fetch(root)
         return 0
     data = json.loads((root / "docs/tools.json").read_text(encoding="utf-8"))
-    body = generate(root)
-    path = root / PAGE
+    written = {PAGE: generate(root),
+               CATALOG: catalog(json.loads((root / PACKS).read_text(encoding="utf-8"))["packs"])}
     problems = []
     if args.check:
         problems = icon_problems(root, data) + page_problems(root)
-        if path.read_text(encoding="utf-8") != body:
-            problems.append(f"{PAGE}: differs from a fresh generation; run python3 scripts/site_figures.py")
+        for name, body in written.items():
+            path = root / name
+            if not path.is_file() or path.read_text(encoding="utf-8") != body:
+                problems.append(f"{name}: differs from a fresh generation; run python3 scripts/site_figures.py")
     else:
-        path.write_text(body, encoding="utf-8")
+        for name, body in written.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(body, encoding="utf-8")
     for line in problems:
         print(line)
     return 1 if problems else 0

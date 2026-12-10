@@ -41,3 +41,18 @@ carries two third-party files, both unchanged:
   johnny_automatic, from Dorothy Daly's *Italian Cooking* (not in copyright), CC0 1.0.
 - `fonts/caveat-latin-600-normal.woff2`: Caveat, copyright 2014 The Caveat Project Authors, SIL Open
   Font License 1.1 (`fonts/OFL-Caveat.txt`).
+
+The Puzzles language packs ([#802](https://github.com/martonpaulo/ink-tools/issues/802)), published as
+GitHub Releases assets `packs-<version>`, are built by
+`packages/puzzle-core/scripts/build_pack.py` from three sources; each pack's manifest names every
+source file with its SHA-256 and licence. A pack keeps word counts, letters and short glosses, never
+a whole sentence or entry:
+
+- [Unicode CLDR](https://cldr.unicode.org/), the letters and folding of each language, `Unicode-3.0`
+  (Unicode License v3).
+- [Tatoeba](https://tatoeba.org), its contributors, the word frequencies, `CC-BY-2.0-FR`
+  (Creative Commons Attribution 2.0 France).
+- [Wiktionary](https://www.wiktionary.org/), its contributors, through
+  wiktextract on [kaikki.org](https://kaikki.org), the
+  dictionary words, their tags and the clues, `CC-BY-SA-4.0` (Creative Commons Attribution-ShareAlike
+  4.0); the clues of a pack are shared under the same licence.

@@ -1,0 +1,80 @@
+name: Packs
+
+# The Puzzles language packs (#802): builds one pack per language of packages/puzzle-core/packs.json
+# on GitHub's runner, which reaches downloads.tatoeba.org and kaikki.org, and publishes them with
+# their manifests and index.json as one GitHub Release, packs-<version>. Run by hand: no owner Mac,
+# no stored secret. Nothing is published unless every language built and every manifest matches
+# its pack.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Pack version, YYYY.MM.DD; empty for today (UTC)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packs
+  cancel-in-progress: false
+
+jobs:
+  packs:
+    name: build and publish
+    runs-on: ubuntu-latest
+    # The English Wiktionary extraction is about 3 GB compressed and is read whole.
+    timeout-minutes: 240
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Refuse a version already published
+        run: |
+          version="$INPUT_VERSION"
+          if [ -z "$version" ]; then version="$(date -u +%Y.%m.%d)"; fi
+          case "$version" in
+            [0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]) ;;
+            *) echo "::error::$version is not YYYY.MM.DD"; exit 1 ;;
+          esac
+          if gh release view "packs-$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::packs-$version is already published"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Build every pack
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/packs"
+          for code in $(python3 packages/puzzle-core/scripts/pack_sources.py --list); do
+            sources="$RUNNER_TEMP/sources-$code"
+            paths="$(python3 packages/puzzle-core/scripts/pack_sources.py "$code" --out "$sources")"
+            IFS=$'\t' read -r cldr tatoeba wiktextract <<< "$paths"
+            python3 packages/puzzle-core/scripts/build_pack.py --language "$code" --cldr "$cldr" \
+              --tatoeba "$tatoeba" --wiktextract "$wiktextract" --out "$out" --version "$VERSION"
+            # The runner's disk holds one language's sources at a time.
+            rm -r "$sources"
+          done
+          python3 packages/puzzle-core/scripts/pack_sources.py --index "$out"
+          echo "PACKS=$out" >> "$GITHUB_ENV"
+
+      - name: Publish the release
+        run: |
+          set -euo pipefail
+          gh release create "packs-$VERSION" "$PACKS"/*.json --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --latest=false --title "Puzzles language packs $VERSION" \
+            --notes "One Puzzles language pack per language, each with its manifest, and index.json listing them (#802). Built from Unicode CLDR, Tatoeba and Wiktionary through wiktextract; licences in NOTICE.md."
+          expected="$(find "$PACKS" -name '*.json' | wc -l)"
+          published="$(gh release view "packs-$VERSION" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length')"
+          if [ "$published" != "$expected" ]; then
+            echo "::error::packs-$VERSION holds $published files, $expected were built"
+            exit 1
+          fi

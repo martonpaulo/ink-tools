@@ -24,7 +24,7 @@ session's proxy refuses two of the hosts). Each language is read the same way:
   never hold its own answer (#802). No other filter: the sources' own tags decide (owner, 2026-11-27).
 
 The pack is `<out>/<code>-<version>.json` with `<out>/<code>-<version>.manifest.json` beside it:
-the pack's SHA-256 and size, each source with its file's SHA-256 and licence, so the tablet checks
+the pack's SHA-256 and size, the scripts its letters are written in, each source with its file's SHA-256 and licence, so the tablet checks
 the download and shows its size first (#503).
 """
 from __future__ import annotations
@@ -246,6 +246,12 @@ def cldr_files(cldr: pathlib.Path, code: str) -> list[pathlib.Path]:
     return [path for path in names if path.is_file()]
 
 
+def scripts(alphabet: str) -> list[str]:
+    """The Unicode scripts the pack's letters are written in, so the tablet knows which fonts it needs
+    (decision row of 2026-11-27): the first word of each letter's Unicode name, «LATIN» as «Latin»."""
+    return sorted({unicodedata.name(letter[0]).split(" ")[0].title() for letter in alphabet if letter.isalpha()})
+
+
 def write(out: pathlib.Path, pack: dict, version: str, sources: list[dict]) -> pathlib.Path:
     """Writes the pack and its manifest; answers the manifest's path."""
     out.mkdir(parents=True, exist_ok=True)
@@ -260,6 +266,7 @@ def write(out: pathlib.Path, pack: dict, version: str, sources: list[dict]) -> p
         "bytes": len(body),
         "sha256": sha256(body),
         "words": len(pack["words"]),
+        "scripts": scripts(pack["alphabet"]),
         "sources": sources,
         "licences": sorted({s["licence"] for s in sources}),
     }

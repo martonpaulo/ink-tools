@@ -1,0 +1,11 @@
+{
+  "about": "The Puzzles language packs the packs workflow builds and publishes (#802): each language's code, its name on the site, and its Wiktionary extraction from kaikki.org. Clues come from the language's own Wiktionary edition (owner, Inbox D192 A, on #484). Tatoeba's file follows from the language registry's ISO 639-3 code, CLDR from registry/languages/sources.json.",
+  "languages": [
+    {"code": "de", "name": "German", "wiktextract": "https://kaikki.org/dictionary/downloads/de/de-extract.jsonl.gz"},
+    {"code": "en", "name": "English", "wiktextract": "https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz"},
+    {"code": "es", "name": "Spanish", "wiktextract": "https://kaikki.org/dictionary/downloads/es/es-extract.jsonl.gz"},
+    {"code": "fr", "name": "French", "wiktextract": "https://kaikki.org/dictionary/downloads/fr/fr-extract.jsonl.gz"},
+    {"code": "it", "name": "Italian", "wiktextract": "https://kaikki.org/dictionary/downloads/it/it-extract.jsonl.gz"},
+    {"code": "pt", "name": "Portuguese", "wiktextract": "https://kaikki.org/dictionary/downloads/pt/pt-extract.jsonl.gz"}
+  ]
+}
