@@ -5,7 +5,7 @@
  * `BridgeFiles` module, as it reads its Settings (#40), and deletes one to sign out. A refused read throws with the module's reason: an unreadable secret is
  * never shown as signed out, and never sent to a service.
  */
-import {durableTempPath} from '@ink-tools/plugin-files';
+import {durableTempPath, readDurableText} from '@ink-tools/plugin-files';
 import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {
   parseGoogleClient,
@@ -19,6 +19,14 @@ import {UnreachableError, type HttpFetch} from '@ink-tools/sync-core';
 import {revokeTodoistSignIn} from '@ink-tools/sync-core/todoistSignIn';
 import {callFiles, TextFiles} from './files';
 import {Folder} from './settingsStore';
+
+/** The module's move, refused by a module that has none. */
+const moverOf = (f: TextFiles) => (from: string, to: string) => {
+  if (!f.moveFile) {
+    throw new Error('the file module cannot move a file');
+  }
+  return f.moveFile(from, to);
+};
 
 export function createSecretStore(
   folder: Folder,
@@ -34,7 +42,11 @@ export function createSecretStore(
   return {
     async read(provider) {
       const file = await path(provider);
-      const read = await callFiles(f => f.readText(file), files);
+      // A crash inside `replace`'s move leaves the rotated sign-in only in the `.tmp` (#808).
+      const read = await callFiles(
+        f => readDurableText({readText: p => f.readText(p), moveFile: moverOf(f)}, file),
+        files,
+      );
       if (!read.ok) {
         throw new Error(read.message);
       }
@@ -57,30 +69,28 @@ export function createSecretStore(
       if (!written.ok) {
         throw new Error(written.message);
       }
-      const moved = await callFiles(f => {
-        if (!f.moveFile) {
-          throw new Error('the file module cannot move a file');
-        }
-        return f.moveFile(temp, file);
-      }, files);
+      const moved = await callFiles(f => moverOf(f)(temp, file), files);
       if (!moved.ok) {
         throw new Error(moved.message);
       }
     },
     async remove(provider) {
       const file = await path(provider);
-      const removed = await callFiles(f => {
-        if (!f.deleteFile) {
-          throw new Error('the file module cannot delete a file');
+      // The `.tmp` goes first: a sign-in a crash left there would come back on the next read (#808).
+      for (const target of [durableTempPath(file), file]) {
+        const removed = await callFiles(f => {
+          if (!f.deleteFile) {
+            throw new Error('the file module cannot delete a file');
+          }
+          return f.deleteFile(target);
+        }, files);
+        if (!removed.ok) {
+          throw new Error(removed.message);
         }
-        return f.deleteFile(file);
-      }, files);
-      if (!removed.ok) {
-        throw new Error(removed.message);
-      }
-      // The module answers false when the file is still there after the delete.
-      if (removed.value === false) {
-        throw new Error(`the ${provider} sign-in was not deleted`);
+        // The module answers false when the file is still there after the delete.
+        if (removed.value === false) {
+          throw new Error(`the ${provider} sign-in was not deleted`);
+        }
       }
     },
   };

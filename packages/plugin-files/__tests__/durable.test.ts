@@ -2,7 +2,7 @@
  * The durable store (#765): a save that stops at any step never leaves a half file where the reader
  * looks, a missing file is the empty value, and an unreadable one is an error that refuses writes.
  */
-import {createDurableStore, DurableCodec, durableTempPath} from '../src/durable';
+import {createDurableStore, DurableCodec, durableTempPath, readDurableText} from '../src/durable';
 import {memoryFiles} from '../testing/durableFiles';
 
 const PATH = '/private/state.json';
@@ -51,6 +51,18 @@ test.each([
   await expect(store.save({items: ['b']})).rejects.toThrow(`crashed at ${step}`);
   // A restart reads the file, else the whole temporary copy the move had not put in place yet.
   expect(await createDurableStore(disk.port, PATH, codec).load()).toMatchObject({ok: true, value: {items: expected}});
+  // The file is in place again, so no later step can lose the only copy (#808).
+  expect([...disk.files.keys()]).toContain(PATH);
+});
+
+test('a read takes the .tmp only when the file is missing, and leaves one beside the file alone (#808)', async () => {
+  const disk = memoryFiles({[durableTempPath(PATH)]: text(2, {items: ['b']})});
+  expect(await readDurableText(disk.port, PATH)).toBe(text(2, {items: ['b']}));
+  expect([...disk.files.entries()]).toEqual([[PATH, text(2, {items: ['b']})]]);
+  disk.files.set(durableTempPath(PATH), text(2, {items: ['c']}));
+  // A save between its write and its move: the file wins, and the move still finds its `.tmp`.
+  expect(await readDurableText(disk.port, PATH)).toBe(text(2, {items: ['b']}));
+  expect(disk.files.get(durableTempPath(PATH))).toBe(text(2, {items: ['c']}));
 });
 
 test('a version 1 file migrates on read', async () => {

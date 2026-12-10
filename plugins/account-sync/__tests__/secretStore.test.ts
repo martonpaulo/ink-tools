@@ -209,7 +209,7 @@ describe('an OAuth sign-in (#770)', () => {
       delete files[from];
       return null;
     };
-    return {server, files, store: createSecretStore(folder, native), moves};
+    return {server, files, native, store: createSecretStore(folder, native), moves};
   }
 
   test('a rotated sign-in replaces the file through a temporary file and a move', async () => {
@@ -218,6 +218,40 @@ describe('an OAuth sign-in (#770)', () => {
     expect(moves).toEqual([`${DIR}todoist.secret.tmp -> ${DIR}todoist.secret`]);
     expect(files[`${DIR}todoist.secret`]).toBe('{"version":1,"data":"next"}');
     expect(files[`${DIR}todoist.secret.tmp`]).toBeUndefined();
+  });
+
+  // The native move deletes the file, then renames the `.tmp`: a crash between the two leaves only
+  // the `.tmp`, whose rotated token is the one Todoist still accepts (#808).
+  test('a crash inside the move leaves the rotated sign-in in the .tmp, which the next read puts back (#808)', async () => {
+    const {files, store} = await signedIn();
+    const next = '{"version":1,"data":"next"}';
+    delete files[`${DIR}todoist.secret`];
+    files[`${DIR}todoist.secret.tmp`] = next;
+    expect(await store.read('todoist')).toBe(next);
+    expect(files[`${DIR}todoist.secret`]).toBe(next);
+    expect(files[`${DIR}todoist.secret.tmp`]).toBeUndefined();
+  });
+
+  test('a read during a replace takes the file and leaves the .tmp for the move (#808)', async () => {
+    const {files, native, store} = await signedIn();
+    const before = files[`${DIR}todoist.secret`];
+    const move = native.moveFile!;
+    native.moveFile = async (from, to) => {
+      // The replace wrote the `.tmp` and has not moved it yet: the file still wins.
+      expect(await store.read('todoist')).toBe(before);
+      return move(from, to);
+    };
+    await store.replace!('todoist', '{"version":1,"data":"next"}');
+    expect(files[`${DIR}todoist.secret`]).toBe('{"version":1,"data":"next"}');
+    expect(files[`${DIR}todoist.secret.tmp`]).toBeUndefined();
+  });
+
+  test('Sign Out deletes a .tmp a crash left too, so the sign-in does not come back (#808)', async () => {
+    const {files, store} = await signedIn();
+    files[`${DIR}todoist.secret.tmp`] = '{"version":1,"data":"next"}';
+    await store.remove('todoist');
+    expect(files).toEqual({});
+    expect(await store.read('todoist')).toBeNull();
   });
 
   test('Sign Out revokes at Todoist, then deletes the file', async () => {

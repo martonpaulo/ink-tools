@@ -120,7 +120,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   and the secret store writes the file ([#487](https://github.com/martonpaulo/ink-tools/issues/487)). **Todoist** connects from the phone through
   Import & Export by OAuth with PKCE, or a pasted API token, as `todoist.secret` ([#770](https://github.com/martonpaulo/ink-tools/issues/770)): an OAuth sign-in is
   sync-core's credential document (`oauth.ts`, `todoistSignIn.ts`), refreshed before it expires and written back with `replace`
-  (a temporary file, then a move) before the new token is used; Log Out revokes it at Todoist first (`signOutOf`). **Google** has no tablet route
+  (a temporary file, then a move) before the new token is used, and a read puts back a `.tmp` a crash inside that move left alone ([#808](https://github.com/martonpaulo/ink-tools/issues/808)); Log Out revokes it at Todoist first (`signOutOf`). **Google** has no tablet route
   until the published app's sign-in lands ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); its «Connect…» shows why. The
   developer route, `inkctl secret set <provider>` on the Mac, writes the same files
   ([#116](https://github.com/martonpaulo/ink-tools/issues/116)), and the Google refresh token comes only from it (its

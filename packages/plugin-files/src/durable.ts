@@ -5,7 +5,8 @@
  *
  * The native move deletes the old file before its rename (`PackFiles.move`), so a crash between the
  * two leaves only the `.tmp`. The `.tmp` is always whole: the native `writeText` itself writes a
- * `.part` and renames it. So a read takes the file, and the `.tmp` only when the file is missing.
+ * `.part` and renames it. So a read takes the file, and the `.tmp` only when the file is missing,
+ * which it then moves in place (`readDurableText`, #808).
  *
  * A missing file is the codec's empty value, the migration from the in-memory start to the first
  * version. Any other unreadable file is an error, never a reset, and the store then refuses to
@@ -49,6 +50,28 @@ export type DurableStore<T> = {
 /** The temporary file a save writes before it moves it in place. */
 export const durableTempPath = (path: string): string => `${path}.tmp`;
 
+/**
+ * The text of a file written through `<file>.tmp` and a move: the file, else the `.tmp` a crash
+ * between the move's delete and its rename left alone, moved in place first so the file is there
+ * again (#808). A `.tmp` beside the file is left as it is: it may be a save between its write and
+ * its move, which that move still needs; the next save writes over it.
+ */
+export async function readDurableText(
+  files: Pick<DurableFiles, 'readText' | 'moveFile'>,
+  path: string,
+): Promise<string | null> {
+  const text = await files.readText(path);
+  if (text !== null) {
+    return text;
+  }
+  const temp = durableTempPath(path);
+  const saved = await files.readText(temp);
+  if (saved !== null) {
+    await files.moveFile(temp, path);
+  }
+  return saved;
+}
+
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** The value of one file's text, or why it does not read. */
@@ -80,7 +103,7 @@ export function createDurableStore<T>(files: DurableFiles, path: string, codec: 
 
   async function load(): Promise<DurableLoad<T>> {
     try {
-      const text = (await files.readText(path)) ?? (await files.readText(temp));
+      const text = await readDurableText(files, path);
       if (text === null) {
         unreadable = null;
         return {ok: true, value: codec.empty(), from: 'none'};
