@@ -4,6 +4,7 @@
  * Whether the pen was held is checked before recognition (snap.test.ts).
  */
 import {
+  levelTriangle,
   recognize,
   squareOf,
   type P,
@@ -165,4 +166,61 @@ test('squareOf keeps the centre and the tilt', () => {
   ]);
   expect(corners[0]).toEqual({x: 5, y: -5});
   expect(corners[2]).toEqual({x: 95, y: 85});
+});
+
+describe('a held triangle comes out equilateral and level (#823)', () => {
+  const sides = ([a, b, c]: [P, P, P]) => [Math.hypot(a.x - b.x, a.y - b.y), Math.hypot(b.x - c.x, b.y - c.y), Math.hypot(c.x - a.x, c.y - a.y)];
+  const centre = (c: readonly P[]) => ({x: (c[0].x + c[1].x + c[2].x) / 3, y: (c[0].y + c[1].y + c[2].y) / 3});
+  /** The apex's side of the base: -1 above it (pointing up), 1 below it. */
+  const pointing = (c: [P, P, P]) => {
+    const base = c.filter((p, i) => c.some((q, j) => j !== i && Math.abs(q.y - p.y) < 1e-6));
+    const apex = c.find(p => !base.includes(p))!;
+    return Math.sign(apex.y - base[0].y);
+  };
+  const triangleOf = (pts: P[]): [P, P, P] => {
+    const {shape} = recognize(pts, opts);
+    if (shape?.kind !== 'triangle') {
+      throw new Error(`expected a triangle, got ${shape?.kind}`);
+    }
+    return shape.corners;
+  };
+
+  test('a tilted, uneven triangle becomes equilateral with a horizontal base, at the same centre', () => {
+    const drawn: [P, P, P] = [{x: 220, y: 690}, {x: 540, y: 230}, {x: 790, y: 640}];
+    const corners = triangleOf(hand(rotateAll(triangle(...drawn), 12, {x: 500, y: 500}), 5));
+    const [s0, s1, s2] = sides(corners);
+    expect(Math.abs(s0 - s1)).toBeLessThan(0.5);
+    expect(Math.abs(s1 - s2)).toBeLessThan(0.5);
+    const flat = corners.filter((p, i) => corners.some((q, j) => j !== i && Math.abs(q.y - p.y) < 1e-6));
+    expect(flat).toHaveLength(2);
+    // Within 2% of the side: the centre is the fitted corners', which a wobbly hand moves a little.
+    const fitted = centre(corners);
+    const drawnCentre = centre(rotateAll(drawn, 12, {x: 500, y: 500}));
+    expect(Math.hypot(fitted.x - drawnCentre.x, fitted.y - drawnCentre.y)).toBeLessThan(0.02 * s0);
+  });
+
+  test('the centre and the mean side are kept exactly', () => {
+    const drawn: [P, P, P] = [{x: 100, y: 400}, {x: 260, y: 120}, {x: 430, y: 380}];
+    const corners = levelTriangle(drawn);
+    const a = centre(drawn);
+    const b = centre(corners);
+    expect(b.x).toBeCloseTo(a.x, 6);
+    expect(b.y).toBeCloseTo(a.y, 6);
+    const mean = sides(drawn).reduce((s, x) => s + x, 0) / 3;
+    for (const side of sides(corners)) {
+      expect(side).toBeCloseTo(mean, 6);
+    }
+  });
+
+  test('an apex above the base points up, below points down, and a turned one picks the nearer', () => {
+    expect(pointing(levelTriangle([{x: 0, y: 300}, {x: 160, y: 20}, {x: 330, y: 290}]))).toBe(-1);
+    expect(pointing(levelTriangle([{x: 0, y: 0}, {x: 160, y: 280}, {x: 330, y: 10}]))).toBe(1);
+    // An equilateral triangle pointing up, turned: pointing down is the same triangle turned 60
+    // degrees, so 20 degrees stays up, while 40 and 80 degrees (20 from a down one) point down.
+    const up: P[] = [{x: 500, y: 300}, {x: 673.2, y: 600}, {x: 326.8, y: 600}];
+    const turned = (deg: number) => levelTriangle(rotateAll(up, deg, {x: 500, y: 500}) as [P, P, P]);
+    expect(pointing(turned(20))).toBe(-1);
+    expect(pointing(turned(40))).toBe(1);
+    expect(pointing(turned(80))).toBe(1);
+  });
 });

@@ -318,6 +318,35 @@ export function fitTriangle(loop: P[]): {corners: [P, P, P]; err: number} {
   return {corners, err: mean / shortestHeight};
 }
 
+/** An equilateral triangle's height over its side, √3 / 2, and its centre's height over the base. */
+const EQUILATERAL_HEIGHT = Math.sqrt(3) / 2;
+const CENTRE_ABOVE_BASE = 1 / 3;
+
+/**
+ * A drawn triangle's corners turned into an equilateral triangle with a horizontal base (#823): the
+ * mean side, the same centre (the corners' mean), pointing up or down, whichever has its corners
+ * nearer the drawn ones. Page y grows downwards, so «up» has its apex at the smaller y.
+ */
+export function levelTriangle(corners: [P, P, P]): [P, P, P] {
+  const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+  const cx = mean(corners.map(c => c.x));
+  const cy = mean(corners.map(c => c.y));
+  const side = Math.max(1, mean(corners.map((c, i) => dist(c, corners[(i + 1) % corners.length]))));
+  // An equilateral triangle's centre is a third of its height above the base.
+  const height = side * EQUILATERAL_HEIGHT;
+  const pointing = (sign: 1 | -1): [P, P, P] => [
+    {x: cx, y: cy - sign * height * (1 - CENTRE_ABOVE_BASE)},
+    {x: cx + side / 2, y: cy + sign * height * CENTRE_ABOVE_BASE},
+    {x: cx - side / 2, y: cy + sign * height * CENTRE_ABOVE_BASE},
+  ];
+  // How far the drawn corners are from a candidate's: each drawn corner to its nearest one.
+  const misfit = (candidate: [P, P, P]) =>
+    corners.reduce((sum, q) => sum + Math.min(...candidate.map(c => dist(q, c))), 0);
+  const up = pointing(1);
+  const down = pointing(-1);
+  return misfit(up) <= misfit(down) ? up : down;
+}
+
 /** A rectangle's corners turned into a square of the mean side, same centre and tilt. */
 export function squareOf(corners: [P, P, P, P]): [P, P, P, P] {
   const [c0, c1, , c3] = corners;
@@ -566,7 +595,7 @@ export function recognize(raw: P[], opts: RecognizeOptions): Recognition {
     opts.shapes.triangle && corners >= 2 && corners <= 4 && tri.err <= 0.06 * k;
   if (triangleOk && tri.err < rect.err) {
     return {
-      shape: {kind: 'triangle', corners: tri.corners},
+      shape: {kind: 'triangle', corners: levelTriangle(tri.corners)},
       reason: 'triangle',
       metrics,
     };
