@@ -10,6 +10,7 @@ each item of the application-security standard is archived in
 - [Native file paths](#native-file-paths)
 - [Wi-Fi ADB after a restart](#wi-fi-adb-after-a-restart)
 - [Android signing keys](#android-signing-keys)
+- [Language pack releases](#language-pack-releases)
 - [Account Sync sign-in secrets](#account-sync-sign-in-secrets)
 - [Tokens sent from the phone](#tokens-sent-from-the-phone)
 - [The app in front](#the-app-in-front)
