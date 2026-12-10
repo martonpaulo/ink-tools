@@ -2,6 +2,7 @@ package com.supernotetools.lingo;
 
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -54,11 +55,15 @@ public final class CycleActivity extends InkPage {
     // No caption: the title bar already names the list.
     page.addView(Ink.group(this, null, languages, note), new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-    if (error != null) {
+    // A failed read already says so in the note, so its error line would say it twice.
+    if (error != null && installed != null) {
       LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
       params.topMargin = Ink.space(this);
-      page.addView(Ink.text(this, error, Ink.Role.ROW_TITLE), params);
+      TextView line = Ink.text(this, error, Ink.Role.ROW_TITLE);
+      // Said when it comes, as the page keeps the focus on the switch that was tapped.
+      line.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+      page.addView(line, params);
     }
   }
 

@@ -31,6 +31,7 @@ final class Copy {
   static String cycleCount(int inCycle, int installed) {
     return inCycle + " of " + installed;
   }
+  static final String CYCLE_NONE = "No handwriting language is installed. Install one with Handwriting Recognition Language below.";
   static final String CYCLE_HELP = "Only installed languages are listed.";
   static final String INSTALL_LANGUAGES = "Handwriting Recognition Language";
   static final String INSTALL_PATH = "Install more in Settings › Display & Input › Language & Region › Handwriting Recognition Language.";

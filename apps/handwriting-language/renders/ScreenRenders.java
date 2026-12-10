@@ -116,7 +116,15 @@ public class ScreenRenders {
     render("handwriting-language-six-languages", state);
   }
 
-  /** The cycle page with the same six languages (#793). */
+  /** No language pack installed: the cycle row is grey and its note says how to install one (#793). */
+  @Test
+  public void noLanguages() throws Exception {
+    State state = new State();
+    state.installed = new String[0];
+    render("handwriting-language-no-languages", state);
+  }
+
+    /** The cycle page with the same six languages (#793). */
   @Test
   public void sixLanguagesCycle() throws Exception {
     State state = new State();
@@ -273,6 +281,8 @@ public class ScreenRenders {
     }
     File root = new File(Environment.getExternalStorageDirectory(), Registry.HandwritingLanguageFile.FOLDER);
     File packs = new File(root, Registry.HandwritingLanguageFile.PACKS);
+    // The packs folder exists with no pack in it when none is installed.
+    folder(packs);
     for (String code : state.installed) {
       folder(new File(packs, code));
     }

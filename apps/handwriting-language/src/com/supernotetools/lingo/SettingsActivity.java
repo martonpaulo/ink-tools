@@ -87,7 +87,7 @@ public final class SettingsActivity extends InkPage {
     // rows, and a Settings page never scrolls (#715). The row shows how many are in the cycle; it
     // opens only once the languages are read, and the note under it says why not.
     LinearLayout cycle;
-    if (installed != null) {
+    if (installed != null && !installed.isEmpty()) {
       List<String> inCycle = new ArrayList<>(installed);
       inCycle.retainAll(new Prefs(this).cycle());
       cycle = Ink.chevronRow(this, Copy.CYCLE_SECTION, Copy.cycleCount(inCycle.size(), installed.size()));
@@ -97,7 +97,8 @@ public final class SettingsActivity extends InkPage {
     }
     // An unread folder lists no language: say so, not that none is installed (#275).
     String cycleNote = !files ? Copy.CYCLE_NO_FILES
-        : turnedOff ? Copy.FAILURE_TURNED_OFF : installed == null ? Copy.CYCLE_NOT_READ : null;
+        : turnedOff ? Copy.FAILURE_TURNED_OFF : installed == null ? Copy.CYCLE_NOT_READ
+        : installed.isEmpty() ? Copy.CYCLE_NONE : null;
     addGroup(Ink.group(this, null, Collections.singletonList(cycle), cycleNote));
     // The native screen that installs more languages, one tap away (owner, #275).
     LinearLayout install = Ink.chevronRow(this, Copy.INSTALL_LANGUAGES);
@@ -197,12 +198,15 @@ public final class SettingsActivity extends InkPage {
     if (heading != null) {
       heading(heading);
     }
-    heading(error);
+    // Said when it comes, as the page keeps the focus where the tap was.
+    heading(error).setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
   }
 
   /** A heading line in the row-title role, regular weight as every ui-kit text role is (#563). */
-  private void heading(String value) {
-    add(Ink.text(this, value, Ink.Role.ROW_TITLE));
+  private TextView heading(String value) {
+    TextView text = Ink.text(this, value, Ink.Role.ROW_TITLE);
+    add(text);
+    return text;
   }
 
   /** A full-width view, one spacing step under the one before. */
