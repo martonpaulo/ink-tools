@@ -1,7 +1,7 @@
 /** Classic sudoku in the Puzzles view (#383): a size, a band that size offers, «Check» and «Show Solution». */
 import {Image} from 'react-native';
 import {act} from 'react-test-renderer';
-import {MEDIA_FRAME_ID, PAGED_LIST_ID} from '@ink-tools/ui-kit';
+import {MEDIA_FRAME_ID, PAGED_LIST_ID, TopMediaFrame} from '@ink-tools/ui-kit';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {
   drawCellHint,
@@ -103,8 +103,11 @@ describe('the sudoku game (#383)', () => {
     const {pages} = fakePages({code: CODE});
     const tree = await mount(SUDOKU, pages);
     await press(tree, playCopy['here.answer']);
+    // The room under the line first, where the picture sits at the top (#819), then its own frame.
+    const room = tree.root.findByType(TopMediaFrame).findAll(node => typeof node.props.onLayout === 'function')[0];
+    act(() => room.props.onLayout({nativeEvent: {layout: {width: 1000, height: 1000}}}));
     const frame = tree.root.findByProps({testID: MEDIA_FRAME_ID});
-    act(() => frame.props.onLayout({nativeEvent: {layout: {width: 1000, height: 1000}}}));
+    act(() => frame.props.onLayout({nativeEvent: {layout: {width: 750, height: 1000}}}));
     const picture = tree.root.findByType(Image);
     expect(picture.props.resizeMode).toBe('contain');
     expect(picture.props.style).toEqual({width: 750, height: 1000});

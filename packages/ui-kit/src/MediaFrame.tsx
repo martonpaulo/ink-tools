@@ -6,7 +6,7 @@
  * width and height from its own measured box instead, so the gaps on opposite sides are equal.
  */
 import React, {useState} from 'react';
-import {Image, LayoutChangeEvent, StyleSheet, View} from 'react-native';
+import {Image, LayoutChangeEvent, StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
 
 /** The `nativeID` of the frame and of its picture, which the render rules find them by (#576). */
 export const MEDIA_FRAME_ID = 'media-frame';
@@ -60,6 +60,31 @@ export function MediaFrame({uri, width, height, accessibilityLabel}: MediaFrameP
   );
 }
 
+/**
+ * A picture fitted to the room `style` gives it and placed at the room's top, so it reads with the
+ * lines above it instead of floating in the free space below (#753 audit, #819); its frame is the
+ * picture's own size, so MediaFrame still centres it with no gap (#576). Nothing is drawn before
+ * the room is known.
+ */
+export function TopMediaFrame({style, ...picture}: MediaFrameProps & {style?: StyleProp<ViewStyle>}): React.JSX.Element {
+  const [room, setRoom] = useState<Size | null>(null);
+  const onLayout = (event: LayoutChangeEvent) => {
+    const {width: roomWidth, height: roomHeight} = event.nativeEvent.layout;
+    setRoom(current => (current && current.width === roomWidth && current.height === roomHeight ? current : {width: roomWidth, height: roomHeight}));
+  };
+  const size = room ? fitSize(picture, room) : null;
+  return (
+    <View style={[styles.room, style]} onLayout={onLayout}>
+      {size && (
+        <View style={size}>
+          <MediaFrame {...picture} />
+        </View>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   frame: {flex: 1, alignSelf: 'stretch', justifyContent: 'center', alignItems: 'center'},
+  room: {flex: 1, alignSelf: 'stretch', alignItems: 'center'},
 });

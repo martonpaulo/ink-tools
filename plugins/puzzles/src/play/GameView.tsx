@@ -27,7 +27,7 @@ import {
   ErrorView,
   ListRow,
   LoadingView,
-  MediaFrame,
+  TopMediaFrame,
   metrics,
   PagedColumn,
   RowGroup,
@@ -696,7 +696,8 @@ function Picture({
     <View style={shared.screen}>
       <TitleBar title={title} onBack={onBack} onClose={onClose} />
       <RowGroup note={note} />
-      <MediaFrame uri={uri} width={raster.width} height={raster.height} accessibilityLabel={note} />
+      {/* At the top of the room, under the line, never centred below a band of paper (#819). */}
+      <TopMediaFrame uri={uri} width={raster.width} height={raster.height} accessibilityLabel={note} />
     </View>
   );
 }

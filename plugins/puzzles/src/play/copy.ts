@@ -66,7 +66,7 @@ export const playCopy = {
   /** The row of the page's puzzle: its game, its size when the game offers sizes (#545), its difficulty; then its code. */
   'here.title': (game: string, band: string, size?: string) => (size === undefined ? `${game}, ${band}` : `${game}, ${size}, ${band}`),
   /** A solved page's note, under «Solved» (#819): success, never the open page's «so far». */
-  'verdict.solved': 'Every entry is right. Well done.',
+  'verdict.solved': 'Everything is right. Well done.',
   'verdict.open': 'Nothing is wrong so far.',
   'verdict.wrong': (count: number) => (count === 1 ? '1 mistake is circled.' : `${count} mistakes are circled.`),
   /** Added after the verdict when some entries could not be read. */

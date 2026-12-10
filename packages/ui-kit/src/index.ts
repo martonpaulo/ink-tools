@@ -75,7 +75,7 @@ export type {PagerProps} from './Pager';
 // A list of same-family rows pages, never scrolls (#548); a picture shows centred in its frame (#576).
 export {PAGED_LIST_ID, PagedColumn, PagedList} from './PagedList';
 export type {PagedColumnProps, PagedListProps} from './PagedList';
-export {MEDIA_FRAME_ID, MEDIA_ID, MediaFrame} from './MediaFrame';
+export {MEDIA_FRAME_ID, MEDIA_ID, MediaFrame, TopMediaFrame} from './MediaFrame';
 // The one frame of a Settings preview, and a sample task in it (#776).
 export {PREVIEW_FRAME_ID, PreviewFrame, TaskPreview} from './PreviewFrame';
 export type {PreviewFrameProps} from './PreviewFrame';
