@@ -6,8 +6,16 @@
 import type {Rect} from '../lasso';
 import {isAccent, MARK_SHARE, median, type InkStroke, type Point, type Word} from './words';
 
-/** A stroke taller than this many letter heights is a drawing. */
+/** A stroke taller than this many letter heights is a drawing, unless it is an ascender or a descender. */
 export const TALL_SHARE = 2.5;
+/**
+ * An ascender («t», «l») or a descender («p», «g») leaves the line's letter band on one side only, by
+ * at most this many letter heights, and is a letter however tall (#821: a «t» of 2.7 letter heights).
+ * [inference: handwritten ascenders and descenders reach one to two x-heights.]
+ */
+export const REACH_SHARE = 2;
+/** How far, in letter heights, the other end of an ascender or a descender may leave the band. */
+export const BAND_SLACK_SHARE = 0.5;
 /** A stroke wider than this many letter heights and flatter than FLAT_SHARE is a line or an arrow. */
 export const LONG_SHARE = 6;
 export const FLAT_SHARE = 0.5;
@@ -93,6 +101,23 @@ export function accentsOf(word: Word): Set<InkStroke> {
   return new Set(word.strokes.filter(stroke => isAccent(stroke.rect, bandTop, letter)));
 }
 
+/** The letter band the other letters of the word draw: their median top and bottom. */
+function bandOf(letters: readonly InkStroke[]): {top: number; bottom: number} | null {
+  if (letters.length === 0) {
+    return null;
+  }
+  return {top: median(letters.map(s => s.rect.top)), bottom: median(letters.map(s => s.rect.bottom))};
+}
+
+/** Whether a stroke leaves the letter band on one side only, within REACH_SHARE letter heights. */
+export function ascendsOrDescends(rect: Rect, band: {top: number; bottom: number}, letterHeight: number): boolean {
+  const slack = BAND_SLACK_SHARE * letterHeight;
+  const reach = REACH_SHARE * letterHeight;
+  const ascender = rect.top >= band.top - reach && rect.bottom <= band.bottom + slack;
+  const descender = rect.top >= band.top - slack && rect.bottom <= band.bottom + reach;
+  return ascender || descender;
+}
+
 /** Why the word stays handwriting before recognition, or null when it goes on. */
 export function wordKept(word: Word): Kept | null {
   if (word.letterHeight > MAX_LETTER_PX) {
@@ -102,16 +127,21 @@ export function wordKept(word: Word): Kept | null {
   for (const stroke of word.strokes) {
     // Weighed against the word's other letters, marks left out: a drawing among few letters pulls
     // the line's median up, and an accent or a bar pulls it down.
-    const all = word.strokes
-      .filter(other => other !== stroke && !accents.has(other))
-      .map(other => height(other.rect));
-    const others = all.filter(each => each >= MARK_SHARE * median(all));
+    const rest = word.strokes.filter(other => other !== stroke && !accents.has(other));
+    const all = rest.map(other => height(other.rect));
+    const letters = rest.filter(other => height(other.rect) >= MARK_SHARE * median(all));
+    const others = letters.map(other => height(other.rect));
     const letterHeight = accents.has(stroke)
       ? 0
       : others.length
         ? median(others)
         : word.letterHeight;
-    const kept = strokeKept(stroke, letterHeight);
+    let kept = strokeKept(stroke, letterHeight);
+    const band = bandOf(letters);
+    if (kept === 'tall' && band && ascendsOrDescends(stroke.rect, band, letterHeight)) {
+      // A letter part, not a drawing: still checked as a line or a scribble.
+      kept = strokeKept(stroke, 0);
+    }
     if (kept) {
       return kept;
     }

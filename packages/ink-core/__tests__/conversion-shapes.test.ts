@@ -1,5 +1,5 @@
 import {answerKept, selfCrossings, strokeKept, wordKept} from '../src/conversion/shapes';
-import type {Word} from '../src/conversion/words';
+import type {InkStroke, Word} from '../src/conversion/words';
 import {letter, scribble, stroke} from '../testing/ink';
 
 const wordOf = (strokes = [letter(0), letter(30)], letterHeight = 40): Word => ({
@@ -50,4 +50,41 @@ test('an answer that is not a word keeps the strokes', () => {
 test('a tall letter with an accent is still a word («lá»)', () => {
   const word = wordOf([stroke(0, 60, 20, 80), letter(30), stroke(32, 85, 10, 10)], 40);
   expect(wordKept(word)).toBeNull();
+});
+
+// The device check of #821: «três palavras curtas», heights in px from the plugin log. The letter band
+// is 29 px; «t» and «l» rise above it, «p» falls below it, and the accents sit over it.
+const LOGGED = [79, 8, 29, 30, 14, 29, 73, 29, 58, 25, 36, 23, 28, 26, 33, 25, 29, 77, 1, 30, 33];
+const BASELINE = 300;
+function loggedLine(): InkStroke[] {
+  return LOGGED.map((h, i) => {
+    const left = i * 25;
+    if (h < 15) {
+      return stroke(left, BASELINE - 29 - 6 - h, 8, h); // an accent over the band
+    }
+    if (h > 50 && i % 2 === 0) {
+      return stroke(left, BASELINE - h, 12, h); // an ascender, on the baseline
+    }
+    if (h > 50) {
+      return stroke(left, BASELINE - 29, 12, h); // a descender, from the band's top
+    }
+    return stroke(left, BASELINE - h, 20, h);
+  });
+}
+const lineWord = (strokes: InkStroke[]): Word => ({
+  strokes,
+  rect: {left: 0, top: BASELINE - 80, right: 600, bottom: BASELINE + 50},
+  letterHeight: 29,
+});
+
+test('ascenders and descenders of a written line are letters, not drawings (#821)', () => {
+  expect(wordKept(lineWord(loggedLine()))).toBeNull();
+});
+
+test('a drawing among the letters of that line still stays handwriting (#821)', () => {
+  // A stroke of the same 79 px that leaves the band on both sides, and one that rises far above it.
+  const across = stroke(600, BASELINE - 29 - 25, 12, 79);
+  expect(wordKept(lineWord([...loggedLine(), across]))).toBe('tall');
+  const high = stroke(600, BASELINE - 29 - 90, 12, 79);
+  expect(wordKept(lineWord([...loggedLine(), high]))).toBe('tall');
 });
