@@ -220,7 +220,7 @@ ink-tools/
   packages/
     sn-adapter/     # Supernote adapter: official sn-plugin-lib tier + internals tier (descriptor, adapt-on/off probe)
     sync-core/      # diff, recurrence expansion, mapping, module orchestration (provider-agnostic)
-    ink-core/       # handwrite -> recognise -> lasso -> insert-on-page (shared by Lasso Actions, Device Link, Image Editing, Smart Pen, Puzzles)
+    ink-core/       # handwrite -> recognise -> lasso -> insert-on-page (shared by Lasso Actions, Device Link, Image Editing, Smart Pen, Puzzles, Account Sync)
     picture-search/ # the picture search core and its pure-Java pixel measures (for Lasso Actions and Image Editing)
     plugin-files/   # a plugin's profile, small text files, settings store, run log and native file module, with no picture code (#623; for Smart Pen, Account Sync, Lasso Actions and Image Editing, and its Storage report for Device Link, #645)
     puzzle-core/    # Puzzles: seeded generators with one solution and a difficulty rating, and the page drawing in 16 greys as a PNG background (for Puzzles, later the editor)
