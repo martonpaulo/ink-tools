@@ -21,6 +21,7 @@ import {
   type SudokuHint,
   type SudokuUnit,
   type EliminationTechnique,
+  puzzleArea,
 } from '@ink-tools/puzzle-core';
 import {playCopy} from '../play/copy';
 import {drawn, unreadWhy, type PageShape, type Puzzle, type PuzzleGame, type Verdict} from '../play/puzzle';
@@ -91,6 +92,7 @@ function board(puzzle: Sudoku, shape: PageShape): Puzzle {
         }
       }
     },
+    area: () => puzzleArea(page, layout),
     answer: () => drawCellAnswers(page, layout.grid, sudokuExpected(puzzle)),
   };
 }

@@ -6,7 +6,7 @@
  * the check (`docs/architecture.md` › Layer rules); the view only shows what these return.
  */
 import type {Choice} from '@ink-tools/ui-kit';
-import type {Hand, InkStroke, Orientation, Raster, Recognize} from '@ink-tools/puzzle-core';
+import type {Box, Hand, InkStroke, Orientation, Raster, Recognize} from '@ink-tools/puzzle-core';
 
 export type Choices = Readonly<Record<string, string>>;
 
@@ -139,6 +139,8 @@ export type Puzzle = GamePage & {
   hint?: (ink: readonly InkStroke<object>[], read: Recognize<object>) => Promise<Hint>;
   /** The page with the answer on it, which the view shows and the note never gets. */
   answer: () => Raster;
+  /** The puzzle area of the page, which «Check» shows in place of the whole page (#819); found when asked, so «Add Page» pays nothing. */
+  area: () => Box;
 };
 
 /** The game list's tabs, in their order; the first is the one a first opening shows (#665). */

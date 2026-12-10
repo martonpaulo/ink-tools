@@ -6,6 +6,7 @@
 import { type InkStroke } from '../check/cells';
 import { drawCentredText, FONT_WEIGHTS } from './font';
 import { cellCenter, type Cell, type Grid } from './grid';
+import { type Box, type PageLayout } from './layout';
 import { TEXT_SIZE, TONES, type Tone } from './look';
 import { fillDisc, fillPolygon, type Raster, strokeLine } from './raster';
 
@@ -37,6 +38,52 @@ const FULL_TURN = 2 * Math.PI;
 export function copyRaster(raster: Raster): Raster {
   // The copy keeps no row flags: rows painted on it are then compared by the PNG encoder.
   return { width: raster.width, height: raster.height, pixels: raster.pixels.slice() };
+}
+
+/** The paper kept around the puzzle area, as a share of a cell (#819). */
+export const VIEW_AREA_MARGIN = 0.5;
+
+/**
+ * The puzzle area of a printed page (#819): the box of its printed marks above the footer (the
+ * grid, its outside clues and any side or lower panel), with half a cell of paper around it, inside
+ * the page. It reads the page as printed, never a picture with ink on it, so ink in the margins
+ * never widens it. A page with nothing printed above its footer throws.
+ */
+export function puzzleArea(page: Raster, layout: PageLayout): Box {
+  const bottom = Math.min(page.height, Math.floor(layout.footer.y));
+  let left = page.width;
+  let right = -1;
+  let top = -1;
+  let last = -1;
+  for (let y = 0; y < bottom; y += 1) {
+    const row = y * page.width;
+    for (let x = 0; x < page.width; x += 1) {
+      if (page.pixels[row + x] === TONES.paper) continue;
+      if (top < 0) top = y;
+      last = y;
+      if (x < left) left = x;
+      if (x > right) right = x;
+    }
+  }
+  if (top < 0) throw new Error('the page has nothing printed above its footer');
+  const margin = Math.round(layout.grid.cell * VIEW_AREA_MARGIN);
+  const x = Math.max(0, left - margin);
+  const y = Math.max(0, top - margin);
+  return { x, y, width: Math.min(page.width, right + 1 + margin) - x, height: Math.min(bottom, last + 1 + margin) - y };
+}
+
+/** The part of `raster` inside `box`, which must lie inside it. */
+export function cropRaster(raster: Raster, box: Box): Raster {
+  const { x, y, width, height } = box;
+  if (x < 0 || y < 0 || width < 1 || height < 1 || x + width > raster.width || y + height > raster.height) {
+    throw new RangeError(`the box ${x},${y} ${width} x ${height} is not inside a ${raster.width} x ${raster.height} picture`);
+  }
+  const pixels = new Uint8Array(width * height);
+  for (let row = 0; row < height; row += 1) {
+    const from = (y + row) * raster.width + x;
+    pixels.set(raster.pixels.subarray(from, from + width), row * width);
+  }
+  return { width, height, pixels };
 }
 
 /** A polyline through `points`, `width` pixels wide. */

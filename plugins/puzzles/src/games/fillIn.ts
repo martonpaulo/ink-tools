@@ -17,6 +17,7 @@ import {
   puzzleCode,
   type Difficulty,
   type FillIn,
+  puzzleArea,
 } from '@ink-tools/puzzle-core';
 import {playCopy} from '../play/copy';
 import {languageOption, LISTS, listOf} from '../play/languages';
@@ -34,7 +35,8 @@ const BANDS = Object.keys(FILL_IN_BANDS) as Difficulty[];
 function board(puzzle: FillIn, shape: PageShape): Puzzle {
   const options = {orientation: shape.orientation, hand: shape.hand};
   const code = puzzleCode(puzzle.id);
-  const {grid} = layoutFillInPage(puzzle, options, fillInCopy.heading).page;
+  const layout = layoutFillInPage(puzzle, options, fillInCopy.heading).page;
+  const {grid} = layout;
   const text = {game: fillInCopy.title, difficulty: playCopy.bands[puzzle.id.difficulty], rule: fillInCopy.rule, heading: fillInCopy.heading};
   const page = drawFillInPage(puzzle, options, text, code);
   return {
@@ -46,6 +48,7 @@ function board(puzzle: FillIn, shape: PageShape): Puzzle {
       const solved = found.wrong.length === 0 && found.empty.length === 0 && unread.length === 0;
       return {picture: drawCellCheck(page, grid, ink, found.wrong, unread), wrong: found.wrong.length, unread: unread.length, solved};
     },
+    area: () => puzzleArea(page, layout),
     answer: () => drawCellAnswers(page, grid, fillInExpected(puzzle)),
   };
 }

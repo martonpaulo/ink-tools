@@ -17,6 +17,7 @@ import {
   type CellMark,
   type Difficulty,
   type LightUp,
+  puzzleArea,
 } from '@ink-tools/puzzle-core';
 import {playCopy} from '../play/copy';
 import {drawn, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
@@ -37,6 +38,7 @@ function board(puzzle: LightUp, shape: PageShape): Puzzle {
       const found = checkLightUp(puzzle, layout, ink);
       return {picture: drawCellFrameCheck(page, layout.grid, ink, found.wrong), wrong: found.wrong.length, unread: 0, solved: found.solved};
     },
+    area: () => puzzleArea(page, layout),
     answer: () => drawCellMarks(page, layout.grid, bulbs),
   };
 }

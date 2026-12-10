@@ -192,6 +192,8 @@ export function expectSolvedView(tree: ReactTestRenderer, note: string = playCop
   expect(tree.root.findAll(node => node.props.testID === SOLVED_VIEW_ID && typeof node.type === 'string')).toHaveLength(1);
   expect(shownTexts(tree.root)).toEqual(expect.arrayContaining([playCopy['solved.title'], note]));
   expect(shownTexts(tree.root)).not.toContain(playCopy['verdict.title']);
+  // A solved page reads as success, never as the open page's «so far» (#819).
+  expect(shownTexts(tree.root)).not.toContain(playCopy['verdict.open']);
 }
 
 /**

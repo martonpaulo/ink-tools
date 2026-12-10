@@ -17,6 +17,7 @@ import {
   type CellMark,
   type Difficulty,
   type Nonogram,
+  puzzleArea,
 } from '@ink-tools/puzzle-core';
 import {playCopy} from '../play/copy';
 import {drawn, unreadWhy, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
@@ -41,6 +42,7 @@ function board(puzzle: Nonogram, shape: PageShape): Puzzle {
       const solved = found.wrong.length === 0 && unread.length === 0 && found.empty.every(cell => !puzzle.solution[cell]);
       return {picture: drawCellCheck(page, layout.grid, ink, found.wrong, unread), wrong: found.wrong.length, unread: unread.length, why: unreadWhy(found.unread, layout.grid.columns), solved};
     },
+    area: () => puzzleArea(page, layout),
     answer: () => drawCellMarks(page, layout.grid, shaded),
   };
 }

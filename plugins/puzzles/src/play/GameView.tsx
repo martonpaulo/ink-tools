@@ -37,7 +37,7 @@ import {
   useBackKey,
   type Problem,
 } from '@ink-tools/ui-kit';
-import {encodePng, knownPageLayout, pageCodeParts, parsePuzzleCode, placedPageCode, seedFromNumber, toBase64, withPageLayout, type Raster} from '@ink-tools/puzzle-core';
+import {cropRaster, encodePng, knownPageLayout, pageCodeParts, parsePuzzleCode, placedPageCode, seedFromNumber, toBase64, withPageLayout, type Raster} from '@ink-tools/puzzle-core';
 import type {Game, GameViewProps} from '../games';
 import {playCopy} from './copy';
 import {devicePages, type Here, type PagePorts} from './pages';
@@ -420,7 +420,7 @@ export function GameView({
       press: string,
       retry: () => void,
       use: (puzzle: Puzzle, ink: Parameters<Puzzle['check']>[0], read: Parameters<Puzzle['check']>[1]) => Promise<T>,
-    ): Promise<{board: PageBoard; found: T} | null> => {
+    ): Promise<{board: PageBoard; puzzle: Puzzle; found: T} | null> => {
       // One wait screen per press: «Preparing the puzzle…» at once when its puzzle is still to make.
       setScreen({kind: 'working', text: shown.made() ? undefined : playCopy['here.preparing']});
       pages.log(`${game.id}: ${press} pressed on ${shown.code}`);
@@ -449,7 +449,7 @@ export function GameView({
         const found = await use(puzzle, ink.value, recognize);
         times.step(press);
         pages.log(`${game.id}: ${press} ${board.code} timed: ${times.line()}`);
-        return {board, found};
+        return {board, puzzle, found};
       } catch (error) {
         failed(playCopy['error.check'], retry, String(error));
         return null;
@@ -462,9 +462,11 @@ export function GameView({
     async (shown: PageBoard) => {
       const done = await readInk(shown, 'check', () => check(shown), (puzzle, ink, recognize) => puzzle.check(ink, recognize));
       if (!done) {return;}
-      const {board, found: verdict} = done;
-      pages.log(`${game.id}: checked ${board.code}: ${verdict.wrong} wrong, solved ${verdict.solved}`);
-      for (const line of verdict.why ?? []) {pages.log(`${game.id}: unread ${line}`);}
+      const {board, puzzle, found} = done;
+      pages.log(`${game.id}: checked ${board.code}: ${found.wrong} wrong, solved ${found.solved}`);
+      for (const line of found.why ?? []) {pages.log(`${game.id}: unread ${line}`);}
+      // The puzzle area only, so it shows larger than the whole page did (#819).
+      const verdict = {...found, picture: cropRaster(found.picture, puzzle.area())};
       setScreen({kind: 'verdict', board, verdict});
     },
     [game.id, pages, readInk],

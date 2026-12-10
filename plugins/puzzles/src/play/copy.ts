@@ -65,7 +65,8 @@ export const playCopy = {
   'here.none': (game: string) => `This page has no ${game}. Open ${/^[AEIOU]/i.test(game) ? 'an' : 'a'} ${game} page to check it or see its solution.`,
   /** The row of the page's puzzle: its game, its size when the game offers sizes (#545), its difficulty; then its code. */
   'here.title': (game: string, band: string, size?: string) => (size === undefined ? `${game}, ${band}` : `${game}, ${size}, ${band}`),
-  'verdict.solved': 'Nothing is wrong.',
+  /** A solved page's note, under «Solved» (#819): success, never the open page's «so far». */
+  'verdict.solved': 'Every entry is right. Well done.',
   'verdict.open': 'Nothing is wrong so far.',
   'verdict.wrong': (count: number) => (count === 1 ? '1 mistake is circled.' : `${count} mistakes are circled.`),
   /** Added after the verdict when some entries could not be read. */

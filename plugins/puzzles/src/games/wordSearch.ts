@@ -20,6 +20,7 @@ import {
   type WordSearchBand,
   type WordSearchGame,
   type WordSearchSource,
+  puzzleArea,
 } from '@ink-tools/puzzle-core';
 import {WORD_AVOID, WORD_LISTS} from '@ink-tools/puzzle-core/word-lists';
 import {playCopy} from '../play/copy';
@@ -47,6 +48,7 @@ function board(game: WordSearchGame, shape: PageShape): Puzzle {
       const solved = found.wrong.length === 0 && found.missing.length === 0;
       return {picture: drawWordSearchCheck(page, grid, ink, found.wrong), wrong: found.wrong.length, unread: 0, solved};
     },
+    area: () => puzzleArea(page, layout),
     answer: () => drawWordSearchAnswer(game, page, grid),
   };
 }

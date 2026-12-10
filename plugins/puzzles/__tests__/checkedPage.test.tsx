@@ -1,0 +1,29 @@
+/** The «Check» result shows the puzzle area, larger, and a solved page's success line (#819). */
+import {MediaFrame} from '@ink-tools/ui-kit';
+import {shownTexts} from '@ink-tools/ui-kit/problemTest';
+import {drawNonogramPage, generateNonogram, layoutNonogramPage, puzzleArea, puzzleCode} from '@ink-tools/puzzle-core';
+import {NONOGRAM, nonogramCopy} from '../src/games/nonogram';
+import {playCopy} from '../src/play/copy';
+import {fakePages, HERE, mount, press, SEED} from '../testing/gameView';
+
+const PUZZLE = generateNonogram(SEED, {width: 5, height: 5}, 'easy');
+const CODE = puzzleCode(PUZZLE.id);
+
+test('«Check» shows the puzzle area of the page, not the whole page', async () => {
+  const tree = await mount(NONOGRAM, fakePages({code: CODE}).pages);
+  await press(tree, playCopy['here.check']);
+  expect(shownTexts(tree.root)).toContain(playCopy['verdict.title']);
+  const [frame] = tree.root.findAllByType(MediaFrame);
+  const {width, height} = frame.props;
+  const layout = layoutNonogramPage(PUZZLE, {orientation: HERE.orientation, hand: 'right'});
+  const raster = drawNonogramPage(PUZZLE, layout, {game: nonogramCopy.title, difficulty: playCopy.bands.easy, rule: nonogramCopy.rule});
+  const area = puzzleArea(raster, layout);
+  expect({width, height}).toEqual({width: area.width, height: area.height});
+  expect(width).toBeLessThan(raster.width);
+  expect(height).toBeLessThan(raster.height);
+});
+
+test('a solved page says it is right, never «so far»', () => {
+  expect(playCopy['verdict.solved']).not.toContain(playCopy['verdict.open']);
+  expect(playCopy['verdict.solved']).not.toMatch(/nothing is wrong/i);
+});

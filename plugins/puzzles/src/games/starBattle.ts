@@ -20,6 +20,7 @@ import {
   type CellMark,
   type Difficulty,
   type StarBattle,
+  puzzleArea,
 } from '@ink-tools/puzzle-core';
 import {playCopy} from '../play/copy';
 import {drawn, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
@@ -52,6 +53,7 @@ function board(puzzle: StarBattle, shape: PageShape): Puzzle {
       const solved = found.wrong.length === 0 && found.empty.length === 0;
       return {picture: drawCellCheck(page, layout.grid, ink, found.wrong, []), wrong: found.wrong.length, unread: 0, solved};
     },
+    area: () => puzzleArea(page, layout),
     answer: () => drawCellMarks(page, layout.grid, stars),
   };
 }

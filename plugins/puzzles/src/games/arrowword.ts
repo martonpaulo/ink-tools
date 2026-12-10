@@ -19,6 +19,7 @@ import {
   type Arrowword,
   type Difficulty,
   type WordLanguage,
+  puzzleArea,
 } from '@ink-tools/puzzle-core';
 import {arrowwordClueBanks} from '@ink-tools/puzzle-core/word-lists';
 import {playCopy} from '../play/copy';
@@ -48,6 +49,7 @@ function board(puzzle: Arrowword, shape: PageShape): Puzzle {
       const solved = found.wrong.length === 0 && found.empty.length === 0 && unread.length === 0;
       return {picture: drawCellCheck(page, grid, ink, found.wrong, unread), wrong: found.wrong.length, unread: unread.length, why: unreadWhy(found.unread, grid.columns), solved};
     },
+    area: () => puzzleArea(page, layout),
     answer: () => drawCellAnswers(page, grid, arrowwordAnswers(puzzle)),
   };
 }

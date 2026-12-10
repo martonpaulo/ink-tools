@@ -13,6 +13,7 @@ import {
   puzzleCode,
   type Difficulty,
   type Futoshiki,
+  puzzleArea,
 } from '@ink-tools/puzzle-core';
 import {playCopy} from '../play/copy';
 import {drawn, unreadWhy, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
@@ -36,6 +37,7 @@ function board(puzzle: Futoshiki, shape: PageShape): Puzzle {
       const solved = found.wrong.length === 0 && found.empty.length === 0 && unread.length === 0;
       return {picture: drawCellCheck(page, layout.grid, ink, found.wrong, unread), wrong: found.wrong.length, unread: unread.length, why: unreadWhy(found.unread, layout.grid.columns), solved};
     },
+    area: () => puzzleArea(page, layout),
     answer: () => drawCellAnswers(page, layout.grid, new Map(open)),
   };
 }

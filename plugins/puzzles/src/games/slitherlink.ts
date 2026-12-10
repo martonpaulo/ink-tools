@@ -18,6 +18,7 @@ import {
   slitherlinkLoop,
   type Difficulty,
   type Slitherlink,
+  puzzleArea,
 } from '@ink-tools/puzzle-core';
 import {playCopy} from '../play/copy';
 import {drawn, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
@@ -39,6 +40,7 @@ function board(puzzle: Slitherlink, shape: PageShape): Puzzle {
       const found = checkSlitherlink(puzzle, grid, ink);
       return {picture: drawLineCheck(page, grid, ink, found.wrong.map(key => edgeEnds(grid, key))), wrong: found.wrong.length, unread: 0, solved: found.solved};
     },
+    area: () => puzzleArea(page, layout),
     answer: () => drawEdgeAnswers(page, grid, slitherlinkLoop(puzzle)),
   };
 }

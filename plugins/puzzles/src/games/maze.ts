@@ -16,6 +16,7 @@ import {
   puzzleCode,
   type Maze,
   type MazeShape,
+  puzzleArea,
 } from '@ink-tools/puzzle-core';
 import {playCopy} from '../play/copy';
 import {drawn, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
@@ -44,6 +45,7 @@ function board(maze: Maze, shape: PageShape): Puzzle {
         solved: found.solved,
       };
     },
+    area: () => puzzleArea(page, layout),
     answer: () => drawMazeAnswer(maze, layout, page),
   };
 }
