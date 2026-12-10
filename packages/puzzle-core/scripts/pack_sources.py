@@ -68,7 +68,17 @@ def urls(code: str, packs: dict, registry: dict | None = None) -> dict[str, str]
     }
 
 
-def download(url: str, path: pathlib.Path, opener=urllib.request.urlopen) -> pathlib.Path:
+class CheckedRedirects(urllib.request.HTTPRedirectHandler):
+    """A redirect stays HTTPS on the build's hosts, or the download fails."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return super().redirect_request(req, fp, code, msg, headers, checked(newurl))
+
+
+OPENER = urllib.request.build_opener(CheckedRedirects).open
+
+
+def download(url: str, path: pathlib.Path, opener=OPENER) -> pathlib.Path:
     """Streams the URL to `path`; fails on a body shorter than its Content-Length."""
     request = urllib.request.Request(url, headers={"User-Agent": "ink-tools-packs"})
     path.parent.mkdir(parents=True, exist_ok=True)

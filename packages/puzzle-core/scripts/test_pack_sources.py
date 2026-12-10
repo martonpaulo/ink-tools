@@ -47,6 +47,20 @@ class Registry(unittest.TestCase):
                 s.checked(url)
 
 
+class Redirects(unittest.TestCase):
+    def follow(self, target: str):
+        request = s.urllib.request.Request("https://kaikki.org/a.gz")
+        return s.CheckedRedirects().redirect_request(request, None, 302, "Found", {}, target)
+
+    def test_a_redirect_to_an_allowed_host_is_followed(self):
+        self.assertEqual(self.follow("https://kaikki.org/b.gz").full_url, "https://kaikki.org/b.gz")
+
+    def test_a_redirect_out_of_the_hosts_fails(self):
+        for url in ["https://example.com/a.gz", "http://kaikki.org/a.gz"]:
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                self.follow(url)
+
+
 class Download(unittest.TestCase):
     def fetch(self, body: bytes, length: int | None) -> pathlib.Path:
         with tempfile.TemporaryDirectory() as tmp:
