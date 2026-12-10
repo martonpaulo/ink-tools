@@ -105,12 +105,8 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
 - **Digest writer** ([#42](https://github.com/martonpaulo/ink-tools/issues/42)): `src/digestStore.ts` writes `DigestEntry` items into the
   tablet's Digest over the same `BridgeProviders` calls, counted by identifier, then inserted or
   updated, never deleted (the provider refuses a plugin's delete); paths and rules are in
-  `../../docs/research/2026-11-digest-provider.md`. `savedCollection` finds the «Saved» collection
-  through `knowledge_base/by_name`, makes it through `knowledge_base` when missing, and keeps the key.
-  `src/savedMessages.ts` is the two-way sync with Telegram «Saved Messages» over a `SavedMessagesClient`
-  (TDLib on the tablet, D182 A): a received message becomes an entry named `telegram-<id>`, and each send
-  is written in its state before it leaves, so it is never imported back, also after a restart. No
-  TDLib client, runner or Settings switch calls them yet. Not yet run on the tablet.
+  `../../docs/research/2026-11-digest-provider.md`. `savedCollection` finds or makes the «Saved» collection once; `src/savedMessages.ts` syncs
+  Telegram «Saved Messages» both ways over a `SavedMessagesClient` (TDLib, D182 A), each send written down first so it never comes back. No runner calls them yet. Not yet run on the tablet.
 - **Sign-in secrets** ([#90](https://github.com/martonpaulo/supernote-tools/issues/90), owner D16 A): one file per provider (`secretFileName` in
   `packages/sync-core/src/secrets.ts`) in Bridge's private plugin folder. Settings shows no part of a
   secret: a connected row names its account as its trailing value ([#433](https://github.com/martonpaulo/ink-tools/issues/433), [#779](https://github.com/martonpaulo/ink-tools/issues/779)), with a «Log Out» per provider,
