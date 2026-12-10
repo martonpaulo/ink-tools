@@ -4,11 +4,12 @@
 
 # Ink Tools
 
-Independent tools for Supernote e-ink tablets: device plugins, a tablet app, a Mac control tool and a Mac notebook editor.
+Plugins and Mac tools for your Supernote: write, sync and play on your tablet, and edit your notes on your Mac.
 
-**[Website](https://inktools.martonpaulo.com/)**
+**[Website](https://inktools.martonpaulo.com/)** · [Privacy](https://inktools.martonpaulo.com/privacy/)
 
-[![Stars](https://img.shields.io/github/stars/martonpaulo/ink-tools?style=flat&labelColor=30363d&color=0a66c8&label=stars)](https://github.com/martonpaulo/ink-tools/stargazers)
+[![Supernote](https://img.shields.io/badge/Supernote-Manta%20%7C%20Nomad-0a66c8?style=flat&labelColor=30363d)](https://supernote.com/)
+[![macOS 27+](https://img.shields.io/badge/macOS-27%2B-0a66c8?style=flat&labelColor=30363d)](https://www.apple.com/macos/)
 [![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-0a66c8?style=flat&labelColor=30363d)](LICENSE)
 
 [![Smart Pen](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-smart-pen.yml?branch=main&style=flat&labelColor=30363d&label=Smart%20Pen)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-smart-pen.yml)
@@ -18,13 +19,11 @@ Independent tools for Supernote e-ink tablets: device plugins, a tablet app, a M
 [![Puzzles](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-puzzles.yml?branch=main&style=flat&labelColor=30363d&label=Puzzles)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-puzzles.yml)
 
 [![Handwriting Language](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-handwriting-language.yml?branch=main&style=flat&labelColor=30363d&label=Handwriting%20Language)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-handwriting-language.yml)
+[![Note Editor](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-note-editor.yml?branch=main&style=flat&labelColor=30363d&label=Note%20Editor)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-note-editor.yml)
+
 [![Ink Tools Helper](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-ink-tools-helper.yml?branch=main&style=flat&labelColor=30363d&label=Ink%20Tools%20Helper)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-ink-tools-helper.yml)
 [![Ink Tools Probe](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-ink-tools-probe.yml?branch=main&style=flat&labelColor=30363d&label=Ink%20Tools%20Probe)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-ink-tools-probe.yml)
-[![Note Editor](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-note-editor.yml?branch=main&style=flat&labelColor=30363d&label=Note%20Editor)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-note-editor.yml)
 [![Ink Tools Control](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-inkctl.yml?branch=main&style=flat&labelColor=30363d&label=Ink%20Tools%20Control)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-inkctl.yml)
-
-[![Supernote](https://img.shields.io/badge/Supernote-Manta%20%7C%20Nomad-0a66c8?style=flat&labelColor=30363d)](https://supernote.com/)
-[![macOS 27+](https://img.shields.io/badge/macOS-27%2B-0a66c8?style=flat&labelColor=30363d)](https://www.apple.com/macos/)
 
 </div>
 

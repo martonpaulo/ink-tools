@@ -56,8 +56,8 @@ Import & Export, Account Sync and Puzzles; Image Editing joins Lasso Actions
 [`plugin-scope.md` › Plugin grouping](plugin-scope.md#plugin-grouping).
 
 «Supernote» is Ratta's trademark, so a tool's name, icon and look carry no brand. The brand appears
-only as a referential use, to say what the tools work with: «Independent tools for Supernote e-ink
-tablets», «for Supernote notebooks» in a description
+only as a referential use, to say what the tools work with: «Plugins and Mac tools for your
+Supernote», «for Supernote notebooks» in a description
 ([#175](https://github.com/martonpaulo/ink-tools/issues/175), [#177](https://github.com/martonpaulo/ink-tools/issues/177)).
 
 Each tool shows a feature name in Supernote's own wording, and its buttons read like the tablet's
