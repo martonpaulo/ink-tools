@@ -105,7 +105,7 @@ class SiteMediaTest(Fixture):
         self.assertIn("behind", site_media.run(self.root, write=False)[0])
         self.assertEqual(site_media.run(self.root, write=True), [])
         page = self.page()
-        self.assertIn(f'<img src="/media/pen-still.jpg" width="{WIDTH}" height="{HEIGHT}" alt="A test page with a clean triangle." loading="lazy" decoding="async">', page)
+        self.assertIn(f'<a class="shot-open" href="/media/pen-still.jpg"><img src="/media/pen-still.jpg" width="{WIDTH}" height="{HEIGHT}" alt="A test page with a clean triangle." loading="lazy" decoding="async"></a>', page)
         self.assertIn("<figcaption><strong>Pen</strong> A held stroke becomes a shape.</figcaption>", page)
         self.assertNotIn("<video", page)
         self.assertEqual(site_media.run(self.root, write=False), [])
@@ -126,7 +126,7 @@ class SiteMediaTest(Fixture):
     def test_written_block_keeps_its_indent(self) -> None:
         self.media("pen-still.jpg", jpeg(WIDTH, HEIGHT))
         site_media.run(self.root, write=True)
-        self.assertIn("\n    <figure class=\"shot\">\n      <img ", self.page())
+        self.assertIn("\n    <figure class=\"shot\">\n      <a class=\"shot-open\" href=", self.page())
 
     def test_video_without_its_poster_fails(self) -> None:
         self.media("pen-motion.mp4", mp4(WIDTH, HEIGHT, SECONDS))

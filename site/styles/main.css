@@ -482,6 +482,11 @@ a.version:focus-visible::after {
   margin: 0;
 }
 
+/* The link that opens a picture at full size (#837): the picture's own box. */
+.shot-open {
+  display: block;
+}
+
 .shot img,
 .shot video {
   display: block;

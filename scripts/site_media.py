@@ -14,7 +14,8 @@ not taken yet shows nothing and the page never links a missing file. Each figure
 with its tool's name:
 
 - a picture is site/media/ID.jpg, an <img> with its width, height and alt text, loaded lazily
-  (the section sits below the fold), with its caption after the tool's name;
+  (the section sits below the fold), inside a link to the same file, which opens it at full size
+  with no client script (#837), with its caption after the tool's name;
 - a video is site/media/ID.mp4 with its poster site/media/ID-poster.jpg, a muted <video> with
   controls, playsinline and preload="none", so it loads only when played; its caption is the
   text description beside it, named by aria-describedby.
@@ -260,7 +261,8 @@ def figure(shot: Shot) -> str:
     if shot.kind == "picture":
         return (
             '<figure class="shot">\n'
-            f'  <img src="{MEDIA_URL}{shot.id}.jpg" width="{shot.width}" height="{shot.height}" alt="{alt}" loading="lazy" decoding="async">\n'
+            # A link to the file itself, so it opens at full size with no client script (#837).
+            f'  <a class="shot-open" href="{MEDIA_URL}{shot.id}.jpg"><img src="{MEDIA_URL}{shot.id}.jpg" width="{shot.width}" height="{shot.height}" alt="{alt}" loading="lazy" decoding="async"></a>\n'
             f"  <figcaption>{tool}" + (f" {caption}" if caption else "") + "</figcaption>\n"
             "</figure>"
         )
