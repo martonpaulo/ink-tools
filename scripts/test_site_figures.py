@@ -105,12 +105,13 @@ class Page(unittest.TestCase):
         kinds = "|".join(readme_figures.KINDS.values())
         fields = re.compile(rf'<img src="/?([^"]+)"|<(?:b|h3)>([^<]+)</(?:b|h3)>|class="kind">([^<]+)<|<a [^>]*>({kinds})</a>|'
                             r'<a[^>]*href="([^"]+)"[^>]*>(?:v[^<]+|Stable|Beta|Download|Download Beta)<|'
-                            r'<(?:strong|b)>([^<]+)</(?:strong|b)>|(Coming)<')
+                            r'<(?:strong|b)>([^<]+)</(?:strong|b)>|((?i:Coming))<')
 
         def seen(text):
             out = []
             for match in fields.finditer(text):
                 value = next(v for v in match.groups() if v)
+                value = "Coming" if match.group(7) else value  # the README says COMING in <sub>, the page Coming in CSS caps
                 out.append(Path(value).stem if match.group(1) else value.lower() if match.group(3) or match.group(4) else value)
             return out
         for tool in readme_figures.shown_tools(data["tools"]):

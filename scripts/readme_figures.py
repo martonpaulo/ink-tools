@@ -667,7 +667,7 @@ EMOJI_THEN_LINK = re.compile(r'^(\S+)(?:&nbsp;| )<a href="[^"]+">([^<]*)</a>$')
 
 # `plugin</a>[<br><a href="...">v0.2.0</a>]<br>🟡 <a href="...">Beta</a>`: the dot and word on the line after
 # the kind and the version.
-STATUS_AFTER_KIND = re.compile(r'</a>(?:<br><a href="[^"]*">v[^<]*</a>)?<br>(?:<sub>([^<]+)</sub>)?([^<]+)(?:<a href="[^"]*">([^<]*)</a>)?')
+STATUS_AFTER_KIND = re.compile(r'</a>(?:<br><a href="[^"]*">v[^<]*</a>)?<br>(?:<sub>(?P<dot>[^<]+)</sub>)?(?P<word>[^<]+)(?:<a href="[^"]*">(?P<link>[^<]*)</a>)?')
 # The whole Name cell (#816): icon, name, linked kind, linked version and dotted status, each on its own line,
 # and at most the Broken warning (#436).
 NAME_CELL = re.compile(r'^<br>(?:<p align="center"><img [^>]*></p>)?<b>[^<]+</b><br><a href="[^"]*">[^<]+</a>'
@@ -713,8 +713,8 @@ def bad_cells(readme_text, values):
             if not status:
                 bad.append((number, "no status after the kind"))
             else:
-                dot = status.group(1) or ""
-                word = (status.group(2) + (status.group(3) or "")).strip()
+                dot = status["dot"] or ""
+                word = (status["word"] + (status["link"] or "")).strip()
                 if word not in values:
                     bad.append((number, word))
                 elif dot != DOTS.get(word):
