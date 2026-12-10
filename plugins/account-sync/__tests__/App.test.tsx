@@ -441,6 +441,18 @@ describe('Ink Tools Helper and the app in front (#771)', () => {
     const tree = await mountApp(<App folder={folder as never} secrets={secrets} apps={apps} />);
     expect(texts(tree)).toContain(`${copy['todo.needsHelper']} ${copy['helper.turnOnStep']}`);
   });
+
+  test('Helper turned off while Settings is open shows its note at the foreground change', async () => {
+    todoOn();
+    files[FOREGROUND_PATH] = JSON.stringify({v: 1, state: 'on', at: 1});
+    let enabled = true;
+    const apps = {version: async () => '0.1.0', serviceEnabled: async () => enabled};
+    const tree = await mountApp(<App folder={folder as never} secrets={secrets} apps={apps} />);
+    expect(texts(tree).join(' ')).not.toContain(copy['todo.needsHelper']);
+    enabled = false;
+    await act(async () => askNeedsCheck());
+    expect(texts(tree)).toContain(`${copy['todo.needsHelper']} ${copy['helper.turnOnStep']}`);
+  });
 });
 
 describe("the modules' needs (#778)", () => {
