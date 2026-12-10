@@ -1,3 +1,52 @@
 {
- "packs": []
+ "packs": [
+  {
+   "language": "en",
+   "version": "2026.12.10",
+   "size": 1316241,
+   "sha256": "7a84f4e8ad0cd199c0ab3bde21aeb42431929ea1a9f47fdbdbea6b37d8ad1b8b",
+   "licence": "CC-BY-2.0-FR, CC-BY-SA-4.0, Unicode-3.0",
+   "url": "https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/en-2026.12.10.json"
+  },
+  {
+   "language": "fr",
+   "version": "2026.12.10",
+   "size": 1395627,
+   "sha256": "5266aabb2953404658f9f3ca006a00b48f08f1ea8760372cefca828d969419ea",
+   "licence": "CC-BY-2.0-FR, CC-BY-SA-4.0, Unicode-3.0",
+   "url": "https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/fr-2026.12.10.json"
+  },
+  {
+   "language": "de",
+   "version": "2026.12.10",
+   "size": 1529096,
+   "sha256": "bdd39b4c5bfbbce0241465cc04e1a486b34eccbdc0ace64b20212035016246bd",
+   "licence": "CC-BY-2.0-FR, CC-BY-SA-4.0, Unicode-3.0",
+   "url": "https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/de-2026.12.10.json"
+  },
+  {
+   "language": "it",
+   "version": "2026.12.10",
+   "size": 1284721,
+   "sha256": "9d4b60206287cb5f3f6ed13ba1204e65b3ae95e2d4993fdb0d92f28957b56364",
+   "licence": "CC-BY-2.0-FR, CC-BY-SA-4.0, Unicode-3.0",
+   "url": "https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/it-2026.12.10.json"
+  },
+  {
+   "language": "pt",
+   "version": "2026.12.10",
+   "size": 1277406,
+   "sha256": "77ac2f3127f393a23c87a899e519bdf030889034ea1bdff900eee9f7899a917e",
+   "licence": "CC-BY-2.0-FR, CC-BY-SA-4.0, Unicode-3.0",
+   "url": "https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/pt-2026.12.10.json"
+  },
+  {
+   "language": "es",
+   "version": "2026.12.10",
+   "size": 1514446,
+   "sha256": "d002624c61714ae0eb89de061af9a079652d29074c7fb0742c627affc1638f9b",
+   "licence": "CC-BY-2.0-FR, CC-BY-SA-4.0, Unicode-3.0",
+   "url": "https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/es-2026.12.10.json"
+  }
+ ]
 }

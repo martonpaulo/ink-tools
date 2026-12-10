@@ -1,6 +1,6 @@
 {
   "about": "Written by scripts/site_figures.py fetch from the GitHub releases (#437): for each release prefix of docs/tools.json, the newest stable release, else the newest beta, and its file. The home page's Download buttons link these files. `downloads` and `stars` are the hero's counts (#443).",
-  "downloads": 45,
+  "downloads": 55,
   "stars": 2,
   "releases": {
     "account-sync": {
@@ -19,12 +19,6 @@
       "tag": "handwriting-language-v0.1.0-beta.14",
       "version": "0.1.0-beta.14",
       "file": "lingo-app-0.1.0-beta.14.apk",
-      "stable": false
-    },
-    "image-editing": {
-      "tag": "image-editing-v0.1.0-beta.19",
-      "version": "0.1.0-beta.19",
-      "file": "Retouch-0.1.0-beta.19.snplg",
       "stable": false
     },
     "ink-tools-helper": {
