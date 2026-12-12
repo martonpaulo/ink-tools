@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build one language's Puzzles pack from public data, with no code per language (#484).
 
-    build_pack.py --language CODE --cldr DIR --tatoeba FILE --wiktextract FILE --out DIR [--version V]
+    build_pack.py --language CODE --cldr DIR --tatoeba FILE --wiktextract FILE --out DIR [--version V] [--no-grid]
 
 Every input is a local file: the build host downloads them first (they are large, and the cloud
 session's proxy refuses two of the hosts). Each language is read the same way:
@@ -15,6 +15,11 @@ session's proxy refuses two of the hosts). Each language is read the same way:
   a letter still outside the alphabet is dropped.
 - **Words**: the Tatoeba per-language sentence export (`id`, language, text; `.bz2` or plain), the
   number of sentences each folded word stands in, most frequent first. Only the counts are kept.
+  A run of letters of a script written without spaces (Han, kana, Thai) that Wiktionary does not
+  have whole is split into the longest words Wiktionary has, from its start (#828).
+- **No letter grid** (`--no-grid`, Japanese, Chinese and Korean, #828): the pack says `grid: false`, its
+  alphabet is empty and its words keep their own letters, unfolded; the letter-grid games read the
+  flag and show themselves unavailable (#506).
 - **Dictionary**: a wiktextract JSONL (`.gz` read as it is), of the language alone or of every
   language, as kaikki.org publishes it. A word stays
   only when Wiktionary has it; a word whose every entry is a proper noun (`pos` `name`) is dropped,
@@ -25,7 +30,9 @@ session's proxy refuses two of the hosts). Each language is read the same way:
 
 The pack is `<out>/<code>-<version>.json` with `<out>/<code>-<version>.manifest.json` beside it:
 the pack's SHA-256 and size, the scripts its letters are written in, each source with its file's SHA-256 and licence, so the tablet checks
-the download and shows its size first (#503).
+the download and shows its size first (#503). The manifest's `content` is the SHA-256 of the pack
+without its version, so a rebuild that changed nothing is known as one (#828). A pack with no word
+fails the build: an empty pack is never published.
 """
 from __future__ import annotations
 
@@ -54,6 +61,11 @@ AVOID_TAGS = frozenset({"vulgar", "offensive"})
 # The longest clue a pack keeps, in characters; the crossword's own fit check decides what a grid shows.
 # shortcut: a guess at two short lines; set it from the clue cell's measured fit (#400) on the Mac run.
 CLUE_CHARACTERS = 84
+# The scripts written without spaces between words, by the first word of a letter's Unicode name.
+UNSPACED = frozenset({"CJK", "HIRAGANA", "KATAKANA", "THAI", "LAO", "KHMER", "MYANMAR"})
+# The longest word, in letters, the split of an unspaced run looks up.
+# shortcut: longest match on Wiktionary's words, not ICU's dictionary; use ICU when a pack's words read wrong.
+LONGEST_WORD = 8
 
 LICENCES = {
     "cldr": "Unicode-3.0",
@@ -88,10 +100,30 @@ def facts(cldr: pathlib.Path, code: str) -> dict:
     return {"languages": {code: entry}, "latinAscii": table, "exceptions": {}}
 
 
-def fold(word: str, code: str, known: dict) -> str | None:
-    """The word in the grid's letters, or None when a letter has no place in it or it is too short."""
+def fold(word: str, code: str, known: dict, grid: bool = True) -> str | None:
+    """The word in the grid's letters, or None when a letter has no place in it or it is too short.
+    Without a grid, the word in its own letters, upper case."""
+    if not grid:
+        return unicodedata.normalize("NFC", word).upper()
     folded = languages.fold(word, code, known)
     return folded if folded is not None and len(folded) >= MIN_LETTERS else None
+
+
+def unspaced(text: str) -> bool:
+    """Whether every letter of the text is of a script written without spaces between words."""
+    return bool(text) and all(unicodedata.name(ch, "").split(" ")[0] in UNSPACED for ch in text)
+
+
+def split(run: str, known: set[str]) -> list[str]:
+    """An unspaced run as the longest words Wiktionary has, from its start; a letter that starts no
+    word stands alone, so the words after it are still found."""
+    out, start = [], 0
+    while start < len(run):
+        end = next((end for end in range(min(len(run), start + LONGEST_WORD), start + 1, -1)
+                    if run[start:end] in known), start + 1)
+        out.append(run[start:end])
+        start = end
+    return out
 
 
 # ---------- Tatoeba and wiktextract ----------
@@ -169,7 +201,10 @@ def bare(text: str) -> str:
 
 
 def names(gloss: str, word: str) -> bool:
-    """Whether a gloss writes the word it explains, which would give the answer away (#802)."""
+    """Whether a gloss writes the word it explains, which would give the answer away (#802). An
+    unspaced word is looked for anywhere in the gloss, which has no spaces to split at (#828)."""
+    if unspaced(word):
+        return bare(word) in bare(gloss)
     return bare(word) in {bare(part) for part in LETTERS.findall(gloss)}
 
 
@@ -180,7 +215,9 @@ def tokens(sentence: str, words: Dictionary) -> list[str]:
     out = []
     for match in WORD.finditer(unicodedata.normalize("NFC", sentence)):
         token = match.group().lower()
-        if APOSTROPHE.search(token) and token not in words.known:
+        if token not in words.known and unspaced(token):
+            out.extend(split(token, words.known))
+        elif APOSTROPHE.search(token) and token not in words.known:
             *clipped, last = APOSTROPHE.split(token)
             out.extend(part for part in clipped if part and not {f"{part}'", f"{part}’"} & words.known)
             if last:
@@ -193,33 +230,37 @@ def tokens(sentence: str, words: Dictionary) -> list[str]:
 # ---------- the pack ----------
 
 
-def build(code: str, cldr: pathlib.Path, tatoeba: pathlib.Path, wiktextract: pathlib.Path) -> dict:
+def build(code: str, cldr: pathlib.Path, tatoeba: pathlib.Path, wiktextract: pathlib.Path,
+          grid: bool = True) -> dict:
     known = facts(cldr, code)
     words = Dictionary.read(wiktextract, code)
     offensive = words.avoid
     counts: collections.Counter = collections.Counter()
     for sentence in sentences(tatoeba):
         counts.update(set(tokens(sentence, words)))
-    avoid = {f for w in offensive if (f := fold(w, code, known)) and len(f) >= AVOID_MIN_LETTERS}
+    avoid = {f for w in offensive if (f := fold(w, code, known, grid)) and len(f) >= AVOID_MIN_LETTERS}
     merged: collections.Counter = collections.Counter()
     clues: dict[str, str] = {}
     for word, n in counts.items():
         if word not in words.common or word in offensive:
             continue
-        folded = fold(word, code, known)
+        folded = fold(word, code, known, grid)
         if folded is None or folded in avoid:
             continue
         merged[folded] += n
         clue = words.clues.get(word)
         # Folded words merge (café, cafe), so the clue is checked against the folded answer too (#802).
-        if clue and folded not in {fold(part, code, known) for part in LETTERS.findall(clue)}:
+        if clue and not names(clue, folded) and folded not in {fold(part, code, known, grid) for part in LETTERS.findall(clue)}:
             clues.setdefault(folded, clue)
     ranked = [w for w, n in sorted(merged.items(), key=lambda item: (-item[1], item[0])) if n >= MIN_SENTENCES]
     ranked = ranked[:MAX_WORDS]
+    if not ranked:
+        raise SystemExit(f"{code}: no word is in both Tatoeba and Wiktionary; no pack")
     return {
         "format": FORMAT,
         "language": code,
-        "alphabet": "".join(known["languages"][code]["letters"]),
+        "grid": grid,
+        "alphabet": "".join(known["languages"][code]["letters"]) if grid else "",
         "words": ranked,
         "scores": [score(rank, len(ranked)) for rank in range(1, len(ranked) + 1)],
         "clues": {w: clues[w] for w in ranked if w in clues},
@@ -252,11 +293,17 @@ def scripts(alphabet: str) -> list[str]:
     return sorted({unicodedata.name(letter[0]).split(" ")[0].title() for letter in alphabet if letter.isalpha()})
 
 
+def letters(pack: dict) -> str:
+    """The letters a pack is written in: its alphabet, or its words' letters when it has no grid."""
+    return pack["alphabet"] if pack["grid"] else "".join(sorted(set("".join(pack["words"]))))
+
+
 def write(out: pathlib.Path, pack: dict, version: str, sources: list[dict]) -> pathlib.Path:
     """Writes the pack and its manifest; answers the manifest's path."""
     out.mkdir(parents=True, exist_ok=True)
     stem = f"{pack['language']}-{version}"
     body = (json.dumps({**pack, "version": version}, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+    content = json.dumps(pack, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     (out / f"{stem}.json").write_bytes(body)
     manifest = {
         "format": FORMAT,
@@ -265,8 +312,10 @@ def write(out: pathlib.Path, pack: dict, version: str, sources: list[dict]) -> p
         "file": f"{stem}.json",
         "bytes": len(body),
         "sha256": sha256(body),
+        "content": sha256(content),
+        "grid": pack["grid"],
         "words": len(pack["words"]),
-        "scripts": scripts(pack["alphabet"]),
+        "scripts": scripts(letters(pack)),
         "sources": sources,
         "licences": sorted({s["licence"] for s in sources}),
     }
@@ -283,8 +332,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--wiktextract", type=pathlib.Path, required=True)
     parser.add_argument("--out", type=pathlib.Path, required=True)
     parser.add_argument("--version", default=datetime.date.today().isoformat())
+    parser.add_argument("--no-grid", action="store_true", help="the language has no letter grid (#828)")
     args = parser.parse_args(argv)
-    pack = build(args.language, args.cldr, args.tatoeba, args.wiktextract)
+    pack = build(args.language, args.cldr, args.tatoeba, args.wiktextract, grid=not args.no_grid)
     sources = [source("cldr", p) for p in cldr_files(args.cldr, args.language)]
     sources += [source("tatoeba", args.tatoeba), source("wiktextract", args.wiktextract)]
     manifest = write(args.out, pack, args.version, sources)

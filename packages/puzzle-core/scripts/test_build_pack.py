@@ -169,6 +169,23 @@ class Pack(unittest.TestCase):
         self.assertEqual({s["source"] for s in manifest["sources"]}, {"cldr", "tatoeba", "wiktextract"})
         self.assertEqual(len([s for s in manifest["sources"] if s["source"] == "cldr"]), 3)
 
+    def test_a_pack_with_no_word_fails(self):
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SystemExit):
+            paths = tree(pathlib.Path(tmp))
+            paths["wiktextract"].write_text("", encoding="utf-8")
+            p.build(CODE, paths["cldr"], paths["tatoeba"], paths["wiktextract"])
+
+    def test_the_content_hash_ignores_the_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            paths = tree(root)
+            pack = p.build(CODE, paths["cldr"], paths["tatoeba"], paths["wiktextract"])
+            one = json.loads(p.write(root / "a", pack, "2026.12.01", []).read_text(encoding="utf-8"))
+            two = json.loads(p.write(root / "b", pack, "2027.01.02", []).read_text(encoding="utf-8"))
+        self.assertNotEqual(one["sha256"], two["sha256"])
+        self.assertEqual(one["content"], two["content"])
+        self.assertTrue(one["grid"])
+
     def test_scripts_name_every_script_of_the_alphabet(self):
         self.assertEqual(p.scripts("ABΓΔ"), ["Greek", "Latin"])
         self.assertEqual(p.scripts("АБ"), ["Cyrillic"])
@@ -191,6 +208,41 @@ class Pack(unittest.TestCase):
 
     def test_the_same_inputs_build_the_same_pack(self):
         self.assertEqual(self.build(), self.build())
+
+
+class Unspaced(unittest.TestCase):
+    """A language written without spaces and with no letter grid (#828), on synthetic Han words."""
+    KNOWN = {"甲乙", "丙", "甲乙丙丁"}
+
+    def test_a_run_splits_into_the_longest_known_words(self):
+        self.assertEqual(p.split("甲乙丙丁丙甲乙戊", self.KNOWN), ["甲乙丙丁", "丙", "甲乙", "戊"])
+
+    def test_only_unspaced_scripts_split(self):
+        self.assertTrue(p.unspaced("甲乙かナ"))
+        self.assertFalse(p.unspaced("tavo"))
+        self.assertFalse(p.unspaced("한국"))
+
+    def test_a_gloss_holding_the_unspaced_word_is_no_clue(self):
+        self.assertTrue(p.names("甲乙的丙", "甲乙"))
+        self.assertFalse(p.names("丙丁", "甲乙"))
+
+    def test_a_pack_with_no_grid_keeps_its_own_letters(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            paths = tree(root)
+            lines = "".join(f"{n}\t{CODE}\t{text}\n" for n, text in enumerate(["甲乙丙。", "甲乙戊。", "丙甲乙。", "丙丁。"], 1))
+            paths["tatoeba"].write_bytes(bz2.compress(lines.encode("utf-8")))
+            entries = [{"word": "甲乙", "pos": "noun", "senses": [{"glosses": ["a thing"]}]},
+                       {"word": "丙", "pos": "noun", "senses": [{"glosses": ["丙 again"]}]}]
+            paths["wiktextract"].write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries), encoding="utf-8")
+            pack = p.build(CODE, paths["cldr"], paths["tatoeba"], paths["wiktextract"], grid=False)
+            manifest = json.loads(p.write(root / "out", pack, "2026.12.10", []).read_text(encoding="utf-8"))
+        self.assertFalse(pack["grid"])
+        self.assertEqual(pack["alphabet"], "")
+        self.assertEqual(pack["words"], ["丙", "甲乙"])
+        self.assertEqual(pack["clues"], {"甲乙": "a thing"})
+        self.assertFalse(manifest["grid"])
+        self.assertEqual(manifest["scripts"], ["Cjk"])
 
 
 if __name__ == "__main__":
