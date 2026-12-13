@@ -146,6 +146,7 @@ Project process rules (owner, 2026-11-16, [`docs/decisions.md`](docs/decisions.m
 
 - Every Ink Tools decision is asked and answered on the vision artifact (<https://claude.ai/artifact/KtFTFK5Wu46RZ2K7y8rDty>, store `choices`); the Inbox carries only actions.
 - Tablet test rounds are batched: the agent drives every step over `inkctl`, and the owner does only the pen steps.
+- Every test note and test file an agent puts on the tablet lives only under `Note/Tests/` (the Mac mirror's `Supernote/Note/Tests`); nothing is created, edited or left anywhere else on the tablet (owner, 2026-12-13).
 - An issue whose code landed and whose only open lines need the tablet stays open with `status: needs-device-check` ([rule](docs/architecture.md#device-checks-and-layouts)).
 
 ## Configuration and repository hygiene
