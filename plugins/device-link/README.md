@@ -51,11 +51,14 @@ signed for anyone, built from [its source](shortcuts/Send%20to%20Supernote.plist
 1. Install LocalSend on the iPhone.
 2. Open the `.shortcut` file on the iPhone and tap «Add Shortcut».
 3. On the tablet, tap «Receive».
-4. On the iPhone, share a text or a photo, pick «Send to Supernote», then LocalSend, then
-   «Supernote».
+4. On the iPhone, share a text, a photo, a PDF or a `.note` file, pick «Send to Supernote», then
+   LocalSend, then «Supernote».
 
-The Shortcut shows in the Share Sheet for Text and Images. It converts an image to JPEG (iPhone
-photos are HEIC, which the note does not take) and passes a text on as it is. LocalSend for iOS
+The Shortcut shows in the Share Sheet for Text, Images, PDFs and Files. It converts an image to
+JPEG (iPhone photos are HEIC, which the note does not take) and passes a text, a PDF, a `.note`
+or any other file on as it is; the tablet refuses a kind it does not take. The PDF and `.note`
+sends are not yet checked on a device
+([#752](https://github.com/martonpaulo/ink-tools/issues/752)). LocalSend for iOS
 has no Shortcuts action
 ([localsend#1074](https://github.com/localsend/localsend/issues/1074)), so the Shortcut ends in
 the Share Sheet: the taps on LocalSend and on «Supernote» stay.

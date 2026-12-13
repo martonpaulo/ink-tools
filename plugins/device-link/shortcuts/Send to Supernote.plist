@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Source of «Send to Supernote.shortcut» (#49). Re-sign after an edit, on a Mac; `shortcuts
+<!-- Source of «Send to Supernote.shortcut» (#49, #752). Re-sign after an edit, on a Mac; `shortcuts
      sign` refuses an input whose name does not end in .shortcut («isn't in the correct format»):
      cp "Send to Supernote.plist" /tmp/unsigned.shortcut
-     shortcuts sign --mode anyone --input /tmp/unsigned.shortcut --output "Send to Supernote.shortcut" -->
+     shortcuts sign --mode anyone --input /tmp/unsigned.shortcut --output "Send to Supernote.shortcut"
+     The first If is the type check (#752): an input whose file extension is not an image's (a PDF,
+     a .note, any other file) is shared as it is, since «Get Images from Input» would turn a PDF
+     into one image per page. An input with no file extension (a text, a picture held in memory)
+     goes on to the image branch as before. -->
 <plist version="1.0">
 <dict>
 	<key>WFWorkflowClientVersion</key>
@@ -27,6 +31,8 @@
 	<array>
 		<string>WFStringContentItem</string>
 		<string>WFImageContentItem</string>
+		<string>WFPDFContentItem</string>
+		<string>WFGenericFileContentItem</string>
 	</array>
 	<key>WFWorkflowOutputContentItemClasses</key>
 	<array/>
@@ -36,6 +42,108 @@
 	<true/>
 	<key>WFWorkflowActions</key>
 	<array>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.text.match</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>1961C14C-EE49-4C8E-8182-67E4B3CBE65B</string>
+				<key>WFMatchTextPattern</key>
+				<string>(?m)^(?!\.?(heic|heif|jpe?g|png|gif|tiff?|webp|bmp|dng|avif)$).+$</string>
+				<key>WFMatchTextCaseSensitive</key>
+				<false/>
+				<key>text</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>string</key>
+						<string>&#xFFFC;</string>
+						<key>attachmentsByRange</key>
+						<dict>
+							<key>{0, 1}</key>
+							<dict>
+								<key>Type</key>
+								<string>ExtensionInput</string>
+								<key>Aggrandizements</key>
+								<array>
+									<dict>
+										<key>Type</key>
+										<string>WFPropertyVariableAggrandizement</string>
+										<key>PropertyName</key>
+										<string>File Extension</string>
+										<key>PropertyUserInfo</key>
+										<string>WFFileExtensionProperty</string>
+									</dict>
+								</array>
+							</dict>
+						</dict>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>BC6F0808-9CF2-4B8D-8929-2B08424A5C83</string>
+				<key>WFControlFlowMode</key>
+				<integer>0</integer>
+				<key>WFCondition</key>
+				<integer>100</integer>
+				<key>WFInput</key>
+				<dict>
+					<key>Type</key>
+					<string>Variable</string>
+					<key>Variable</key>
+					<dict>
+						<key>Value</key>
+						<dict>
+							<key>Type</key>
+							<string>ActionOutput</string>
+							<key>OutputName</key>
+							<string>Matches</string>
+							<key>OutputUUID</key>
+							<string>1961C14C-EE49-4C8E-8182-67E4B3CBE65B</string>
+						</dict>
+						<key>WFSerializationType</key>
+						<string>WFTextTokenAttachment</string>
+					</dict>
+				</dict>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.share</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>Type</key>
+						<string>ExtensionInput</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>BC6F0808-9CF2-4B8D-8929-2B08424A5C83</string>
+				<key>WFControlFlowMode</key>
+				<integer>1</integer>
+			</dict>
+		</dict>
 		<dict>
 			<key>WFWorkflowActionIdentifier</key>
 			<string>is.workflow.actions.detect.images</string>
@@ -172,6 +280,17 @@
 			<dict>
 				<key>GroupingIdentifier</key>
 				<string>34DEE25B-10E5-4233-BA0B-3EF3A7372274</string>
+				<key>WFControlFlowMode</key>
+				<integer>2</integer>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.conditional</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>GroupingIdentifier</key>
+				<string>BC6F0808-9CF2-4B8D-8929-2B08424A5C83</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 			</dict>
