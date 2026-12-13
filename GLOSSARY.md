@@ -8,6 +8,7 @@ this table only names them. A new name for a product part is recorded here first
 | Term | Definition | Do not write |
 | --- | --- | --- |
 | Account Sync | the plugin in `plugins/account-sync` that syncs to-dos and calendars with the native Supernote apps | - |
+| Break Apart | the planned Lasso Actions action that breaks a lassoed piece (a merged image, any image, a sticker, a text box, a pasted block) into parts that can be edited ([#848](https://github.com/martonpaulo/ink-tools/issues/848)) | Unmerge |
 | device check | a check that needs the tablet; an issue waiting only on one carries `status: needs-device-check` | device test |
 | Device Link | the plugin in `plugins/device-link` that moves images and text between the tablet and a phone or Mac over LocalSend | Device Transfer |
 | display name | the feature name a tool shows, in Supernote's own wording, in `PluginConfig.json` `name`, the visible copy and the docs | - |
