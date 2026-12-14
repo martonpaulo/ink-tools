@@ -52,6 +52,13 @@ test('the copies on disk since the first read are removed, not the path the elem
   expect(fake.remove.mock.calls.map(([path]) => path)).toEqual(written);
 });
 
+test('with an end time, a copy written after it stays (#865)', async () => {
+  const kept = at(READ_AT + 5000 + HOST_COPY_SLACK_MS + 1);
+  const fake = deps(true, [at(READ_AT + 421), kept]);
+  expect(await removeHostCopiesSince(READ_AT, fake.deps, READ_AT + 5000)).toEqual({removed: 1, of: 1});
+  expect(fake.remove.mock.calls.map(([path]) => path)).toEqual([at(READ_AT + 421)]);
+});
+
 test('without FILE:DELETE on Allow nothing is listed or deleted, so no press waits on a question', async () => {
   // «Ask Every Time» left the delete with no answer for 20 s on the Manta (#641).
   const fake = deps(false, [at(READ_AT)]);

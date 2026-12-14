@@ -62,7 +62,7 @@ export type MergeHost = {
   remove: (path: string) => Promise<Result<boolean>>;
   now: () => number;
   /** Removes the host copies written since a ms time, and logs what it did (#641). */
-  dropCopies: (since: number) => Promise<void>;
+  dropCopies: (since: number, until?: number) => Promise<void>;
   recycle: (element: object) => Promise<Result<true>>;
   /** A success line. */
   toast: (text: string) => void;
@@ -95,7 +95,7 @@ async function merge(host: MergeHost): Promise<MergeDone> {
   const from = host.now();
   const elements = await host.elements();
   const read = elements.ok && holdsPicture(elements.value) ? {from, to: host.now()} : null;
-  const done = await mergeRead(host, elements, read);
+  const done = await mergeRead(host, elements, read, from);
   if (done.kind !== 'merged' && read) {
     await host.dropCopies(read.from);
   }
@@ -106,6 +106,7 @@ async function mergeRead(
   host: MergeHost,
   elements: Result<object[]>,
   read: {from: number; to: number} | null,
+  pressed: number,
 ): Promise<MergeDone> {
   if (!elements.ok) {
     return failed(`getLassoElements ${whyNot(elements)}`);
@@ -157,7 +158,7 @@ async function mergeRead(
   try {
     const done = await write(host, path, elements.value, nums, lasso.value, page.value, size.value);
     if (done.kind === 'merged') {
-      keepMerge(host, {
+      await keepMerge(host, {
         path: file.value,
         page: page.value,
         layer: commonLayer(elements.value),
@@ -165,7 +166,7 @@ async function mergeRead(
         picture: done.rect,
         originals: elements.value,
         read,
-      });
+      }, pressed);
     }
     return done;
   } finally {
@@ -230,8 +231,8 @@ function previewSize(pngPath: string): Promise<Result<Size>> {
 }
 
 /** Removes the host copies since `since` and logs one line a device round can check (#641). */
-async function dropCopies(since: number): Promise<void> {
-  const done = await removeHostCopiesSince(since);
+async function dropCopies(since: number, until?: number): Promise<void> {
+  const done = await removeHostCopiesSince(since, undefined, until);
   lookupLog(`merge: host copies: removed ${done.removed} of ${done.of}${done.kept ? `; kept: ${done.kept}` : ''}`);
 }
 

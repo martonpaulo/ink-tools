@@ -8,14 +8,15 @@
  * the only readable file of an original picture is the host copy the merge's own lasso read left
  * at the root of `.data/plugin/` (#641). So the record keeps that read's time span, the undo gives
  * each original picture its copy, and the copies are removed with sn-adapter's
- * `removeHostCopiesSince` once the record goes: after the undo, or at the next merge.
+ * `removeHostCopiesSince` once the record goes: after the undo, or at the next press that merges,
+ * which removes only the copies written before it started (#865).
  *
  * Only the last merge is kept, in memory: the elements hold the host's handles, which a restart of
  * the plugin loses [inference]. shortcut: a restart drops the undo and leaves that merge's host
  * copies until a later drop; persist the record only if the device round shows the handles survive.
  */
 import type {Rect} from '@ink-tools/ink-core';
-import {PICTURE_TYPE, type Result} from '@ink-tools/sn-adapter/official';
+import {HOST_COPY_SLACK_MS, PICTURE_TYPE, type Result} from '@ink-tools/sn-adapter/official';
 import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from '../copy';
 import {whyNot} from '../textBox';
@@ -34,8 +35,6 @@ export type MergeRecord = {
   originals: object[];
   /** The ms span of the merge's lasso read when it held a picture: its host copies (#641). */
   read: {from: number; to: number} | null;
-  /** The first ms of the host copies of the merges this one replaced, removed with this record's (#865). */
-  stale?: number;
 };
 
 let last: MergeRecord | null = null;
@@ -48,16 +47,22 @@ export function setLastMerge(record: MergeRecord | null): void {
 
 /**
  * Keeps `record`, a merge that is done, as the last merge: the one before is dropped only now, so a
- * cancelled or failed press leaves «Undo Merge» working (#865). Its originals are recycled; its
- * host copies stay until this record goes, as a removal by time would take this merge's own copies.
+ * cancelled or failed press leaves «Undo Merge» working (#865). Its originals are recycled and its
+ * host copies removed, up to the start of this press (`before`, ms), so this merge's own stay.
+ * shortcut: a copy written within twice the copies' slack before the press stays; it goes with a
+ * later drop since an older time, if any.
  */
-export function keepMerge(host: Pick<UndoMergeHost, 'recycle'>, record: MergeRecord): void {
-  const before = last;
-  before?.originals.forEach(each => host.recycle(each).catch(() => {}));
-  const times = [before?.read?.from, before?.stale, record.stale].filter(
-    (each): each is number => typeof each === 'number',
-  );
-  last = times.length > 0 ? {...record, stale: Math.min(...times)} : record;
+export async function keepMerge(
+  host: Pick<UndoMergeHost, 'dropCopies' | 'recycle'>,
+  record: MergeRecord,
+  before: number,
+): Promise<void> {
+  const previous = last;
+  last = record;
+  previous?.originals.forEach(each => host.recycle(each).catch(() => {}));
+  if (previous?.read) {
+    await host.dropCopies(previous.read.from, before - 2 * HOST_COPY_SLACK_MS);
+  }
 }
 
 /** How far, in page pixels, the host may have moved the picture's rect [inference, as #188's]. */
@@ -119,8 +124,8 @@ export type UndoMergeHost = {
   ) => Promise<Result<boolean>>;
   reload: () => Promise<Result<boolean>>;
   select: (rect: Rect) => Promise<Result<boolean>>;
-  /** Removes the host copies written since a ms time, and logs what it did. */
-  dropCopies: (since: number) => Promise<void>;
+  /** Removes the host copies written since a ms time, up to `until` when given, and logs what it did. */
+  dropCopies: (since: number, until?: number) => Promise<void>;
   recycle: (element: object) => Promise<Result<true>>;
   now: () => number;
   toast: (text: string) => void;
@@ -141,7 +146,7 @@ export async function forgetMerge(
   const record = last;
   last = null;
   record?.originals.forEach(each => host.recycle(each).catch(() => {}));
-  const times = [record?.read?.from, record?.stale, also].filter((each): each is number => typeof each === 'number');
+  const times = [record?.read?.from, also].filter((each): each is number => typeof each === 'number');
   if (times.length > 0) {
     await host.dropCopies(Math.min(...times));
   }

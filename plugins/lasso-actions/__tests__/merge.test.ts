@@ -51,8 +51,8 @@ function fakeHost(over: Partial<MergeHost> = {}) {
       return said('remove');
     },
     now: () => 42,
-    dropCopies: async since => {
-      calls.push(`drop since ${since}`);
+    dropCopies: async (since, until) => {
+      calls.push(until === undefined ? `drop since ${since}` : `drop since ${since} until ${until}`);
     },
     recycle: async () => ok(true),
     toast: text => toasts.push(text),
@@ -208,18 +208,18 @@ test('a merge keeps its originals and its lasso read for Undo Merge, and the nex
   });
   expect(lastMerge()?.originals).toHaveLength(3);
   const recycled: object[] = [];
-  const {host, calls} = fakeHost({recycle: async each => {
+  const {host, calls} = fakeHost({
+    now: () => 42042,
+    recycle: async each => {
       recycled.push(each);
       return ok(true);
     },
   });
   await runMerge(host);
-  expect(calls).not.toContain('drop since 41');
+  // The next press that merges removes the last merge's copies, up to its own start less twice the slack.
+  expect(calls).toContain('drop since 41 until 40042');
   expect(recycled).toHaveLength(3);
-  expect(lastMerge()).toMatchObject({read: {from: 42, to: 42}, stale: 41});
-  const undone = fakeUndo({copies: async () => ok(['/copy/2.png'])});
-  expect(await runUndoMerge(undone.host)).toEqual({kind: 'undone'});
-  expect(undone.calls).toContain('drop since 41');
+  expect(lastMerge()).toMatchObject({read: {from: 42042, to: 42042}});
 });
 
 test('a cancelled or failed Merge press keeps the last merge for Undo Merge (#865)', async () => {

@@ -94,18 +94,20 @@ export async function listHostCopies(
 
 /**
  * Removes the host copies written since `since` (ms, the start of the first read that held a
- * picture), when FILE:DELETE is held now; an older copy and any other file are never touched. A
- * failed list or delete is counted as kept, never thrown, so the press that read goes on.
+ * picture), up to `until` when given, both widened as in listHostCopies, when FILE:DELETE is held
+ * now; a copy outside the span and any other file are never touched. A failed list or delete is
+ * counted as kept, never thrown, so the press that read goes on.
  */
 export async function removeHostCopiesSince(
   since: number,
   deps: HostCopyDeps = DEVICE,
+  until: number = Number.POSITIVE_INFINITY,
 ): Promise<HostCopyRemoval> {
   const held = await deps.has(PERMISSION_FILE_DELETE);
   if (!held.ok || !held.value) {
     return {removed: 0, of: 0, kept: 'FILE:DELETE is not on Allow'};
   }
-  const listed = await listHostCopies(since, undefined, deps.list);
+  const listed = await listHostCopies(since, until, deps.list);
   if (!listed.ok) {
     return {removed: 0, of: 0, kept: `list failed: ${listed.message}`};
   }
