@@ -18,6 +18,8 @@ import java.util.List;
 public final class RetouchPackage extends Ink2PicFilesPackage {
   /** The Back key module's name; src/native.ts `BACK_MODULE` names the same. */
   static final String BACK_MODULE = "ImageEditingBack";
+  /** The edits module's name; src/native.ts `IMAGE_MODULE` names the same. */
+  static final String IMAGE_MODULE = "RetouchImage";
 
   /** PluginConfig.json `pluginID`, the name of the plugin's private folder; a test pins the two. */
   static final String PLUGIN_ID = "l5m9ev3xmshh37u8";
@@ -38,7 +40,7 @@ public final class RetouchPackage extends Ink2PicFilesPackage {
   @Override
   public List<NativeModule> createNativeModules(ReactApplicationContext context) {
     List<NativeModule> modules = new ArrayList<>(super.createNativeModules(context));
-    modules.add(new RetouchModule(context, roots()));
+    modules.add(new RetouchModule(context, IMAGE_MODULE, roots()));
     modules.add(new BackKeyModule(context, BACK_MODULE));
     return modules;
   }

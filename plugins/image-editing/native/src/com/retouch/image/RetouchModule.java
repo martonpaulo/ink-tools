@@ -44,14 +44,21 @@ public final class RetouchModule extends ReactContextBaseJavaModule {
   /** The only folders this module touches, Retouch's own (#302). */
   private final SafePaths.Roots roots;
 
-  public RetouchModule(ReactApplicationContext context, SafePaths.Roots roots) {
+  /**
+   * The React module name, unique in the host (#142): src/native.ts `IMAGE_MODULE` names the
+   * same, so the plugin that registers the module chooses it (#717).
+   */
+  private final String name;
+
+  public RetouchModule(ReactApplicationContext context, String name, SafePaths.Roots roots) {
     super(context);
+    this.name = name;
     this.roots = roots;
   }
 
   @Override
   public String getName() {
-    return "RetouchImage";
+    return name;
   }
 
   /** A new React instance makes a new module: this one's thread stops with it. */
