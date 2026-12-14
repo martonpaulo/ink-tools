@@ -10,6 +10,7 @@ import {
   type P,
   type RecognizeOptions,
 } from '../src/modules/shapes/recognize';
+import {geometryFor} from '../src/modules/shapes/geometry';
 import {
   DEFAULT_SETTINGS,
   minSizePx,
@@ -121,6 +122,23 @@ describe('what stays ink', () => {
           expect(kind(hand(arrow(a, b, h, style), 3))).toBe('arrow');
         }
       }
+    },
+  );
+  // #822, D198 A: every clean arrow draws a closed head, whichever head the person drew.
+  test.each(['closed-from-base', 'triangle', 'open-v', 'barb-tip-barb'] as const)(
+    'the clean arrow of a head drawn as %s has a closed head',
+    style => {
+      const found = recognize(
+        hand(arrow({x: 100, y: 300}, {x: 800, y: 330}, 60, style), 3),
+        opts,
+      ).shape;
+      expect(found?.kind).toBe('arrow');
+      const {points} = geometryFor(found!, {type: 0, color: 0, width: 300}, false) as {
+        points: P[];
+      };
+      // tail, tip, one barb, the other barb, the tip again: the head's three sides.
+      expect(points[4]).toEqual(points[1]);
+      expect(points[2]).not.toEqual(points[3]);
     },
   );
   test('a small arrow under the minimum size', () =>

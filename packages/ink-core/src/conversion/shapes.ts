@@ -68,14 +68,31 @@ export function selfCrossings(points: readonly Point[]): number {
   return count;
 }
 
+/** The share of the stroke's width, centred, whose points measure a shaft's height. */
+export const SHAFT_SHARE = 0.5;
+
+/**
+ * The height of the stroke's middle SHAFT_SHARE of its width: a line's or an arrow's shaft, with an
+ * arrow head at one end left out (#822). The box's height when fewer than two points lie there.
+ */
+export function shaftHeight(stroke: InkStroke): number {
+  const {rect} = stroke;
+  const margin = ((1 - SHAFT_SHARE) / 2) * width(rect);
+  const ys = stroke.points
+    .filter(p => p.x >= rect.left + margin && p.x <= rect.right - margin)
+    .map(p => p.y);
+  return ys.length < 2 ? height(rect) : Math.max(...ys) - Math.min(...ys);
+}
+
 /** Why one stroke stays handwriting, or null when it may be a letter. */
 export function strokeKept(stroke: InkStroke, letterHeight: number): Kept | null {
   const {rect} = stroke;
   if (letterHeight > 0 && height(rect) > TALL_SHARE * letterHeight) {
     return 'tall';
   }
-  const base = Math.max(letterHeight, height(rect));
-  if (width(rect) > LONG_SHARE * base && height(rect) < FLAT_SHARE * base) {
+  // A line or an arrow: long, with a flat shaft. The shaft, not the box, is measured, so an arrow
+  // whose head is taller than half a letter stays handwriting too (#822).
+  if (width(rect) > LONG_SHARE * letterHeight && shaftHeight(stroke) < FLAT_SHARE * letterHeight) {
     return 'long';
   }
   if (selfCrossings(stroke.points) >= SCRIBBLE_CROSSINGS) {

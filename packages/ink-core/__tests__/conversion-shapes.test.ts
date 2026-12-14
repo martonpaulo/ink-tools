@@ -1,5 +1,5 @@
-import {answerKept, selfCrossings, strokeKept, wordKept} from '../src/conversion/shapes';
-import type {InkStroke, Word} from '../src/conversion/words';
+import {answerKept, selfCrossings, shaftHeight, strokeKept, wordKept} from '../src/conversion/shapes';
+import type {InkStroke, Point, Word} from '../src/conversion/words';
 import {letter, scribble, stroke} from '../testing/ink';
 
 const wordOf = (strokes = [letter(0), letter(30)], letterHeight = 40): Word => ({
@@ -21,6 +21,32 @@ test('a stroke far taller than the letters stays handwriting', () => {
 test('an underline or an arrow shaft stays handwriting', () => {
   expect(strokeKept(stroke(0, 140, 400, 6), 40)).toBe('long');
   expect(strokeKept(stroke(0, 100, 100, 10), 40)).toBeNull(); // a dash in a word
+});
+
+// #822: the shaft is measured, not the box, so a head taller than half a letter keeps the arrow.
+const shaftThenHead = (head: Point[]): InkStroke => {
+  const points = [0, 100, 200, 300, 400].map(x => ({x, y: 120})).concat(head);
+  const xs = points.map(p => p.x);
+  const ys = points.map(p => p.y);
+  return {
+    id: 'arrow',
+    rect: {left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys)},
+    points,
+  };
+};
+
+test('an arrow with a closed or an open head stays handwriting', () => {
+  const closed = shaftThenHead([{x: 370, y: 95}, {x: 370, y: 145}, {x: 400, y: 120}]);
+  const open = shaftThenHead([{x: 370, y: 95}, {x: 400, y: 120}, {x: 370, y: 145}]);
+  expect(closed.rect.bottom - closed.rect.top).toBeGreaterThan(40); // taller than a letter
+  expect(strokeKept(closed, 40)).toBe('long');
+  expect(strokeKept(open, 40)).toBe('long');
+  expect(wordKept(wordOf([letter(0), closed]))).toBe('long');
+});
+
+test('a long word in one stroke is not a line', () => {
+  expect(shaftHeight(stroke(0, 100, 400, 40))).toBe(40);
+  expect(strokeKept(stroke(0, 100, 400, 40), 40)).toBeNull();
 });
 
 test('a scribble stays handwriting', () => {
