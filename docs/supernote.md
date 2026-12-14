@@ -747,14 +747,31 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
     shows only those 4, though the other strokes lie inside its 180 x 180 px rect.
   - Only the lassoed elements go: after three merges of part of a page, a lasso over the whole page
     counted every element left outside the lassos (strokes, a text box) and one picture per merge.
-  - Whether the preview's padding stays transparent is not measured: the host's copy of the inserted
-    picture is a 1-channel gray PNG, and the page draws the ruled lines across a picture and kept a
-    stroke under the picture's rect visible, so the screen shows them either way.
+  - The host's copy of the inserted picture is a 1-channel gray PNG, and the page draws the ruled
+    lines across a picture and kept a stroke under the picture's rect visible. The padding hides
+    nothing: see the next round.
   - The tablet's own Undo does not bring the originals back: pressed after a merge on page 2, it
     changed nothing on page 2 and opened page 1, and the picture stayed. It did not take back the
     strokes and text boxes the plugin had inserted on that page either.
   - A merge whose lasso holds a picture leaves one host copy (see the bullet above), as its
-    `getLassoElements` reads the picture; Merge does not remove it yet.
+    `getLassoElements` reads the picture; «Undo Merge» removes it.
+- «Merge Into Picture» and «Undo Merge» on a blank page [measured, Lasso Actions 0.2.0 beta 34
+  from `main` `7bab0867`, Manta, the same firmware, 2026-12-14,
+  [#712](https://github.com/martonpaulo/ink-tools/issues/712)]:
+  - A lasso over 9 strokes, a text box, a polygon and a picture became one picture: a lasso again
+    counted one picture, and the screen inside the lasso, before and after, differed in 0 pixels
+    besides the lasso handles.
+  - The lasso read gives each element `pageNum` -1, and the write refuses it, code 107 (the bullet
+    above on `pageNum`): the first build's «Undo Merge» failed on it, and `7bab0867` sets the page.
+  - «Undo Merge» then put back all 13 elements (9 strokes, 1 text box, 1 polygon, 1 geometry, 1
+    picture), the screen differed in 0 pixels from the one before the merge, and the log said
+    «host copies: removed 2 of 2»: `.data/plugin/` listed the same files as before the merge.
+  - A lasso holding a heading shows the warning before the merge; its Cancel changed nothing: the
+    lasso counts and `.data/plugin/` stayed the same.
+  - A picture's white hides nothing under it: a merged «i», its picture grown to 180 x 180 px over
+    the left 40 px of a black 200 px picture, left that strip black, and a plain white 100 px
+    picture inserted over the black one's middle left it black too (0 pixels changed), though a
+    lasso counted 3 pictures.
 - A plugin can put ink and pictures on the open page and lasso them with no pen [measured,
   2026-11-16, a throwaway probe on sn-plugin-lib 0.2.3, [#148](https://github.com/martonpaulo/ink-tools/issues/148)]:
   - A stroke: `createElement(0)`, then for each point `stroke.points.add(i, {x, y})`,
