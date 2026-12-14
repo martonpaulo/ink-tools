@@ -196,7 +196,7 @@ async function merged(): Promise<void> {
   expect((await runMerge(host)).kind).toBe('merged');
 }
 
-test('a merge keeps its originals and its lasso read for Undo Merge, and the next merge drops them', async () => {
+test('a merge keeps its originals and its lasso read for Undo Merge, and the next merge that is done replaces them', async () => {
   await merged();
   expect(lastMerge()).toMatchObject({
     path: '/Note/Tests/a.note',
@@ -207,9 +207,56 @@ test('a merge keeps its originals and its lasso read for Undo Merge, and the nex
     read: {from: 41, to: 42},
   });
   expect(lastMerge()?.originals).toHaveLength(3);
-  const {host, calls} = fakeHost();
+  const recycled: object[] = [];
+  const {host, calls} = fakeHost({recycle: async each => {
+      recycled.push(each);
+      return ok(true);
+    },
+  });
   await runMerge(host);
-  expect(calls[0]).toBe('drop since 41');
+  expect(calls).not.toContain('drop since 41');
+  expect(recycled).toHaveLength(3);
+  expect(lastMerge()).toMatchObject({read: {from: 42, to: 42}, stale: 41});
+  const undone = fakeUndo({copies: async () => ok(['/copy/2.png'])});
+  expect(await runUndoMerge(undone.host)).toEqual({kind: 'undone'});
+  expect(undone.calls).toContain('drop since 41');
+});
+
+test('a cancelled or failed Merge press keeps the last merge for Undo Merge (#865)', async () => {
+  await merged();
+  const cancelled = fakeHost({
+    elements: async () => ok([stroke(1), {type: 100, numInPage: 2}]),
+    ask: async () => ok(false),
+  });
+  expect(await runMerge(cancelled.host)).toEqual({kind: 'cancelled'});
+  const empty = fakeHost({elements: async () => ok([])});
+  expect((await runMerge(empty.host)).kind).toBe('failed');
+  const tooLarge = fakeHost({previewSize: async () => ok({width: 5000, height: 5000})});
+  expect((await runMerge(tooLarge.host)).kind).toBe('failed');
+  // Only the failed press's own read goes (from 42); the kept merge's copies, from 41, stay.
+  expect([...cancelled.calls, ...empty.calls, ...tooLarge.calls].filter(line => line.startsWith('drop'))).toEqual(['drop since 42']);
+  expect(lastMerge()).toMatchObject({read: {from: 41, to: 42}});
+  expect(await runUndoMerge(fakeUndo().host)).toEqual({kind: 'undone'});
+});
+
+test('every exit of Undo Merge after an ink-only merge removes the host copy of its own read (#865)', async () => {
+  const ink = async () => {
+    setLastMerge(null);
+    expect((await runMerge(fakeHost({elements: async () => ok([stroke(3), stroke(4)])}).host)).kind).toBe('merged');
+    expect(lastMerge()?.read).toBeNull();
+  };
+  await ink();
+  const refused = fakeUndo({replace: async () => ok(false)});
+  expect((await runUndoMerge(refused.host)).kind).toBe('failed');
+  expect(refused.calls).toContain('drop since 99');
+  await ink();
+  const unread = fakeUndo({elements: async () => fail(904, 'gone')});
+  expect((await runUndoMerge(unread.host)).kind).toBe('failed');
+  expect(unread.calls).toEqual(['drop since 99']);
+  await ink();
+  const other = fakeUndo({elements: async () => ok([stroke(4)])});
+  expect((await runUndoMerge(other.host)).kind).toBe('nothing');
+  expect(other.calls).toEqual(['drop since 99']);
 });
 
 test('Undo Merge puts the originals back in place of the picture in one call, the picture from its host copy', async () => {
