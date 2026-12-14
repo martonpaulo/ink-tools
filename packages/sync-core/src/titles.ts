@@ -152,8 +152,8 @@ export function shortenLinks(value: string): string {
 
 /**
  * The way back of `shortenLinks`: the name as edited on the tablet, with the links `original` holds
- * put around their words again. No link is lost: one whose shown form was edited away wraps its old
- * words when they are still there, else it goes at the end.
+ * put around their words again, in their order. No link is lost: one whose shown form was edited away
+ * wraps its old words when they are still after the links before it, else it goes at the end.
  */
 export function restoreLinks(edited: string, original: string): string {
   let out = '';
@@ -175,16 +175,22 @@ export function restoreLinks(edited: string, original: string): string {
     const start = rest.startsWith(before) ? before.length : 0;
     const words = end < 0 ? '' : rest.slice(start, end).trim();
     if (!words) {
-      lost.push(link);
+      // Its shown form was edited away: wrap its old words where they are still, after the links
+      // already put back, so a link never lands inside an earlier link's words or address (#864).
+      const own = link.text ? rest.indexOf(link.text) : -1;
+      if (own < 0) {
+        lost.push(link);
+        continue;
+      }
+      out += rest.slice(0, own) + link.raw;
+      rest = rest.slice(own + link.text.length);
       continue;
     }
     out += `${rest.slice(0, start)}[${words}](${link.url})`;
     rest = rest.slice(end + mark.length);
   }
   out += rest;
-  for (const link of lost) {
-    out = link.text && out.includes(link.text) ? out.replace(link.text, () => link.raw) : `${out} ${link.raw}`.trim();
-  }
+  for (const link of lost) out = `${out} ${link.raw}`.trim();
   return out;
 }
 

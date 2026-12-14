@@ -1,6 +1,7 @@
 import {
   listPath,
   restoreLinks,
+  shortenLinks,
   noteLine,
   withNoteLine,
   withoutNoteLine,
@@ -350,6 +351,17 @@ describe('links in a name (#856)', () => {
     ['Other words', 'Other words [Buy the ticket](https://example.com/a)'],
   ])('an edit to «%s» keeps the link', (edited, content) => {
     expect(restoreLinks(edited, '[Buy the ticket](https://example.com/a)')).toBe(content);
+  });
+
+  test('a lost link whose words are in an earlier link\'s address is put back at its own words (#864)', () => {
+    const original = '[a](https://x.com/api) [api](https://y.com)';
+    expect(shortenLinks(original)).toBe('a (x.com) api (y.com)');
+    expect(restoreLinks('a (x.com) api', original)).toBe(original);
+  });
+
+  test('a lost link with the same words as an earlier link is put back at its own words (#864)', () => {
+    const original = '[go](https://a.com) and [go](https://b.com)';
+    expect(restoreLinks('go (a.com) and go', original)).toBe(original);
   });
 
   test('a bare address stays whole around edited words', () => {
