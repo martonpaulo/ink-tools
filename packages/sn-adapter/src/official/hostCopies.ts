@@ -70,6 +70,29 @@ const DEVICE: HostCopyDeps = {
 export type HostCopyRemoval = {removed: number; of: number; kept?: string};
 
 /**
+ * The host copies named from `since` to `until` (ms, each widened by {@link HOST_COPY_SLACK_MS}),
+ * oldest first: the copies the reads of that span made. Merge keeps them to put its pictures back
+ * (#712).
+ */
+export async function listHostCopies(
+  since: number,
+  until: number = Number.POSITIVE_INFINITY,
+  list: HostCopyDeps['list'] = DEVICE.list,
+): Promise<Result<string[]>> {
+  const listed = await list(HOST_COPY_FOLDER);
+  if (!listed.ok) {
+    return listed;
+  }
+  const from = since - HOST_COPY_SLACK_MS;
+  const to = until + HOST_COPY_SLACK_MS;
+  const timed = listed.value.flatMap(entry => {
+    const time = entry.folder ? null : hostCopyTime(entry.path);
+    return time !== null && time >= from && time <= to ? [{time, path: entry.path}] : [];
+  });
+  return ok(timed.sort((a, b) => a.time - b.time).map(each => each.path));
+}
+
+/**
  * Removes the host copies written since `since` (ms, the start of the first read that held a
  * picture), when FILE:DELETE is held now; an older copy and any other file are never touched. A
  * failed list or delete is counted as kept, never thrown, so the press that read goes on.
@@ -82,14 +105,11 @@ export async function removeHostCopiesSince(
   if (!held.ok || !held.value) {
     return {removed: 0, of: 0, kept: 'FILE:DELETE is not on Allow'};
   }
-  const listed = await deps.list(HOST_COPY_FOLDER);
+  const listed = await listHostCopies(since, undefined, deps.list);
   if (!listed.ok) {
     return {removed: 0, of: 0, kept: `list failed: ${listed.message}`};
   }
-  const from = since - HOST_COPY_SLACK_MS;
-  const copies = listed.value
-    .filter(entry => !entry.folder && (hostCopyTime(entry.path) ?? -1) >= from)
-    .map(entry => entry.path);
+  const copies = listed.value;
   let removed = 0;
   for (const path of copies) {
     const gone = await deps.remove(path);

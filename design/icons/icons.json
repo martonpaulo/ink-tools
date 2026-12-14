@@ -441,6 +441,17 @@
    ]
   },
   {
+   "out": "plugins/lasso-actions/assets/undo-merge",
+   "kind": "plugin",
+   "tabler": [
+    "marquee",
+    {
+     "name": "arrow-back-up",
+     "badge": true
+    }
+   ]
+  },
+  {
    "out": "plugins/lasso-actions/assets/headings",
    "kind": "plugin",
    "tabler": [

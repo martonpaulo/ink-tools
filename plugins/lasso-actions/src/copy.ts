@@ -38,6 +38,16 @@ export const copy = {
   'merge.empty': 'nothing is selected',
   'merge.unnumbered': 'the tablet did not give the number of each element',
   'merge.tooLarge': 'the selection is larger than the page',
+  /** «Undo Merge» (#712): the last merge's picture becomes its original elements again. */
+  'button.undoMerge': 'Undo Merge',
+  'permission.mergeDelete':
+    'Lasso Actions removes the copies of your pictures the tablet leaves behind after a merge.',
+  'merge.undone': 'The merge is undone.',
+  'merge.undoNothing': 'There is no merge to undo.',
+  'merge.undoElsewhere': 'The last merge is on another page.',
+  'merge.undoNotLassoed': 'Lasso the merged picture, then press Undo Merge.',
+  'merge.undoFailed': 'The merge was not undone.',
+  'merge.undoNoCopy': 'the tablet kept no copy of a merged picture',
   /** «Heading 1» to «Heading 4», the Headings screen's levels (#304, #820). */
   'button.heading': (level: number) => `Heading ${level}`,
   /** Headings' one lasso row (#820): a verb and a noun, «…» as it opens the Headings screen (#666). */

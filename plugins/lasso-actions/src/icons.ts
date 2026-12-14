@@ -21,6 +21,7 @@ export const ICONS: Readonly<Record<string, number>> = {
   'heading-3.png': require('../assets/heading-3.png'),
   'heading-4.png': require('../assets/heading-4.png'),
   'merge.png': require('../assets/merge.png'),
+  'undo-merge.png': require('../assets/undo-merge.png'),
 };
 
 /** The URI the host loads for `file`, or undefined when no icon has that name. */

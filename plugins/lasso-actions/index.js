@@ -21,8 +21,9 @@ import {warmRanking} from '@ink-tools/picture-search';
 import {syncModules} from './src/modules';
 import {HEADINGS_ID} from './src/headings/buttons';
 import {clearHeadingChoice, pressHeadings} from './src/headings/menu';
-import {MERGE_ID} from './src/merge/buttons';
-import {DEVICE_HOST as MERGE_HOST, runMerge} from './src/merge/run';
+import {MERGE_ID, UNDO_MERGE_ID} from './src/merge/buttons';
+import {DEVICE_HOST as MERGE_HOST, runMerge, UNDO_HOST} from './src/merge/run';
+import {runUndoMerge} from './src/merge/undo';
 import {getSettings, readText, saveSettings, writeText} from './src/profile';
 import {myLanguagesStore} from '@ink-tools/ink-core/languages';
 import {listedOrAll, removeRetiredButtons} from './src/buttons';
@@ -85,6 +86,15 @@ const listening = startButtonQueue(id => {
       .run(() => runMerge(MERGE_HOST))
       .catch(error => {
         console.error(`Lookup: merge: ${error.message}`);
+      });
+    return true;
+  }
+  if (id === UNDO_MERGE_ID) {
+    // Undo Merge (#712): the last merge's picture becomes its original elements again.
+    working
+      .run(() => runUndoMerge(UNDO_HOST))
+      .catch(error => {
+        console.error(`Lookup: undo merge: ${error.message}`);
       });
     return true;
   }

@@ -6,6 +6,7 @@ import {
   holdsPicture,
   hostCopyTime,
   isHostCopy,
+  listHostCopies,
   ok,
   PERMISSION_FILE_DELETE,
   removeHostCopiesSince,
@@ -65,4 +66,12 @@ test('a failed listing or delete is counted as kept, never thrown', async () => 
   expect(await removeHostCopiesSince(READ_AT, listless.deps)).toEqual({removed: 0, of: 0, kept: 'list failed: denied'});
   const fake = deps(true, [at(READ_AT)], false);
   expect(await removeHostCopiesSince(READ_AT, fake.deps)).toEqual({removed: 0, of: 1, kept: 'a delete failed'});
+});
+
+test('the copies of one span are listed oldest first, and a later read is not one of them (#712)', async () => {
+  const later = at(READ_AT + 60000);
+  const fake = deps(true, [later, at(READ_AT + 300), at(READ_AT - 200), at(READ_AT - HOST_COPY_SLACK_MS - 1)]);
+  expect(await listHostCopies(READ_AT, READ_AT + 500, fake.list)).toEqual(ok([at(READ_AT - 200), at(READ_AT + 300)]));
+  fake.list.mockResolvedValueOnce(fail(1, 'denied'));
+  expect((await listHostCopies(READ_AT, READ_AT + 500, fake.list)).ok).toBe(false);
 });

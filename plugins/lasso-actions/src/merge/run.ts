@@ -3,7 +3,9 @@
  * originals deleted by number and the picture inserted in one `batchUpdatePageElements`, then the
  * picture is lassoed for Image Editing (#168). It runs over a host interface, so the tests use a
  * fake page; `DEVICE_HOST` is the tablet's. A failed step changes nothing it has not already
- * changed, names the call that failed, and the preview file is removed in every outcome.
+ * changed, names the call that failed, and the preview file is removed in every outcome. A merge
+ * that wrote keeps what «Undo Merge» needs (src/merge/undo.ts); any other outcome removes the host
+ * copies its lasso read left (#641).
  */
 import type {Rect, Size} from '@ink-tools/ink-core';
 import {
@@ -11,13 +13,18 @@ import {
   buildElement,
   confirm,
   fail,
+  getCurrentFilePath,
   getCurrentPageNum,
   getLassoElements,
   getLassoRect,
+  holdsPicture,
   lassoElements,
   lassoImage,
+  listHostCopies,
   ok,
+  recycleElement,
   reloadFile,
+  removeHostCopiesSince,
   Result,
   THROWN_CODE,
 } from '@ink-tools/sn-adapter/official';
@@ -29,12 +36,14 @@ import {deleteFile, pluginFolder} from '../profile';
 import {lookupLog, showToast, whyNot} from '../textBox';
 import {working} from '../working';
 import {commonLayer, deleteNums, kindsLost, pictureRect} from './merge';
+import {forgetMerge, setLastMerge, type UndoMergeHost} from './undo';
 
 export type MergeHost = {
   elements: () => Promise<Result<object[]>>;
   lassoRect: () => Promise<Result<Rect>>;
   pageSize: () => Promise<Result<Size>>;
   page: () => Promise<Result<number>>;
+  filePath: () => Promise<Result<string>>;
   /** The private plugin folder, where the preview is written. */
   folder: () => Promise<Result<string>>;
   preview: (pngPath: string) => Promise<Result<string>>;
@@ -52,6 +61,9 @@ export type MergeHost = {
   select: (rect: Rect) => Promise<Result<boolean>>;
   remove: (path: string) => Promise<Result<boolean>>;
   now: () => number;
+  /** Removes the host copies written since a ms time, and logs what it did (#641). */
+  dropCopies: (since: number) => Promise<void>;
+  recycle: (element: object) => Promise<Result<true>>;
   /** A success line. */
   toast: (text: string) => void;
   /** Holds a failure on the tablet in ui-kit's Error state, with Close (#438). */
@@ -79,7 +91,23 @@ export async function runMerge(host: MergeHost): Promise<MergeDone> {
 }
 
 async function merge(host: MergeHost): Promise<MergeDone> {
+  // One merge is kept for «Undo Merge»: a new press drops the last one and its host copies.
+  await forgetMerge(host);
+  const from = host.now();
   const elements = await host.elements();
+  const read = elements.ok && holdsPicture(elements.value) ? {from, to: host.now()} : null;
+  const done = await mergeRead(host, elements, read);
+  if (done.kind !== 'merged' && read) {
+    await host.dropCopies(read.from);
+  }
+  return done;
+}
+
+async function mergeRead(
+  host: MergeHost,
+  elements: Result<object[]>,
+  read: {from: number; to: number} | null,
+): Promise<MergeDone> {
   if (!elements.ok) {
     return failed(`getLassoElements ${whyNot(elements)}`);
   }
@@ -104,11 +132,12 @@ async function merge(host: MergeHost): Promise<MergeDone> {
       return {kind: 'cancelled'};
     }
   }
-  const [lasso, page, size, folder] = await Promise.all([
+  const [lasso, page, size, folder, file] = await Promise.all([
     host.lassoRect(),
     host.page(),
     host.pageSize(),
     host.folder(),
+    host.filePath(),
   ]);
   if (!lasso.ok) {
     return failed(`getLassoRect ${whyNot(lasso)}`);
@@ -122,9 +151,24 @@ async function merge(host: MergeHost): Promise<MergeDone> {
   if (!folder.ok) {
     return failed(`plugin folder ${whyNot(folder)}`);
   }
+  if (!file.ok) {
+    return failed(`getCurrentFilePath ${whyNot(file)}`);
+  }
   const path = `${folder.value}/merge-${host.now()}.png`;
   try {
-    return await write(host, path, elements.value, nums, lasso.value, page.value, size.value);
+    const done = await write(host, path, elements.value, nums, lasso.value, page.value, size.value);
+    if (done.kind === 'merged') {
+      setLastMerge({
+        path: file.value,
+        page: page.value,
+        layer: commonLayer(elements.value),
+        lasso: lasso.value,
+        picture: done.rect,
+        originals: elements.value,
+        read,
+      });
+    }
+    return done;
   } finally {
     const removed = await host.remove(path);
     if (!removed.ok) {
@@ -186,11 +230,18 @@ function previewSize(pngPath: string): Promise<Result<Size>> {
   });
 }
 
+/** Removes the host copies since `since` and logs one line a device round can check (#641). */
+async function dropCopies(since: number): Promise<void> {
+  const done = await removeHostCopiesSince(since);
+  lookupLog(`merge: host copies: removed ${done.removed} of ${done.of}${done.kept ? `; kept: ${done.kept}` : ''}`);
+}
+
 export const DEVICE_HOST: MergeHost = {
   elements: getLassoElements,
   lassoRect: getLassoRect,
   pageSize: currentPageSize,
   page: getCurrentPageNum,
+  filePath: getCurrentFilePath,
   folder: pluginFolder,
   preview: lassoImage,
   previewSize,
@@ -200,6 +251,24 @@ export const DEVICE_HOST: MergeHost = {
   reload: reloadFile,
   select: lassoElements,
   remove: deleteFile,
+  now: Date.now,
+  dropCopies,
+  recycle: recycleElement,
+  toast: showToast,
+  fail: problem => working.hold(problem),
+  log: lookupLog,
+};
+
+export const UNDO_HOST: UndoMergeHost = {
+  filePath: getCurrentFilePath,
+  page: getCurrentPageNum,
+  elements: getLassoElements,
+  copies: (from, to) => listHostCopies(from, to),
+  replace: batchUpdatePageElements,
+  reload: reloadFile,
+  select: lassoElements,
+  dropCopies,
+  recycle: recycleElement,
   now: Date.now,
   toast: showToast,
   fail: problem => working.hold(problem),

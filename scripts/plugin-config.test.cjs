@@ -24,8 +24,9 @@ const PERMISSIONS = {
   // DELETE removes the files older builds left in MyStyle/Probe at start (#148).
   'ink-tools-probe': ['INTERNET', 'FILE:READ', 'FILE:WRITE', 'FILE:DELETE'],
   // INTERNET for Wiktionary and the picture sources, READ for the lasso calls (#115, #128), WRITE
-  // for the settings file and the prepared pictures (#142).
-  'lasso-actions': ['INTERNET', 'FILE:READ', 'FILE:WRITE'],
+  // for the settings file and the prepared pictures (#142); DELETE for the host copies a merge's
+  // lasso read leaves (#712, #641).
+  'lasso-actions': ['INTERNET', 'FILE:READ', 'FILE:WRITE', 'FILE:DELETE'],
   // READ and WRITE: every game writes its page background and inserts the page (#377, #379);
   // DELETE: the page picture is deleted once the page is in the note (#541).
   puzzles: ['FILE:READ', 'FILE:WRITE', 'FILE:DELETE'],

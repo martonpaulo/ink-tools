@@ -55,7 +55,7 @@ Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup
 `pluginKey` ([#306](https://github.com/martonpaulo/ink-tools/issues/306)).
 
 - Built: **Lookup** ([lookup](#lookup)), **Headings** («Heading 1» to «Heading 4», [#252](https://github.com/martonpaulo/ink-tools/issues/252); lassoed handwriting becomes a typed heading, [#755](https://github.com/martonpaulo/ink-tools/issues/755)),
-  **Merge** («Merge Into Picture», landed, its device check open,
+  **Merge** («Merge Into Picture» and «Undo Merge», landed, its device check open,
   [#712](https://github.com/martonpaulo/ink-tools/issues/712)).
 - Moving in: **Image Editing** becomes a module, its editor and Settings included, and the Image
   Editing plugin is uninstalled after the migration ([#717](https://github.com/martonpaulo/ink-tools/issues/717); the editor's redesign,
@@ -75,7 +75,7 @@ Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup
     4» and «Merge Into Picture»; Image Editing's «Image Editing…» when it moves in. Every other
     action, and each new one, starts off unless its own issue records the owner turning it on.
   - Rows (2026-12-14, from the code): 13 today, 11 on: Lookup 8 («Insert Sticker», «Choose
-    Image…», «Insert Definition», «Insert Summary», four «Translate X → Y»), Headings 4, Merge 1.
+    Image…», «Insert Definition», «Insert Summary», four «Translate X → Y»), Headings 4, Merge 2.
     With every planned action, 21: «Image Editing…» ([#717](https://github.com/martonpaulo/ink-tools/issues/717)), [#711](https://github.com/martonpaulo/ink-tools/issues/711), «To Hanzi» and «To
     Pinyin» ([#678](https://github.com/martonpaulo/ink-tools/issues/678)), [#618](https://github.com/martonpaulo/ink-tools/issues/618), [#616](https://github.com/martonpaulo/ink-tools/issues/616), [#620](https://github.com/martonpaulo/ink-tools/issues/620) and [#42](https://github.com/martonpaulo/ink-tools/issues/42)'s lasso button, 12 on; 18 rows and
     9 on once Headings is one row ([#820](https://github.com/martonpaulo/ink-tools/issues/820)).

@@ -1,9 +1,12 @@
 /** «Merge Into Picture» over a fake page (#712): the warning, Cancel, the delete list, the place and each failed call. */
 import {fail, ok, PICTURE_TYPE, STROKE_TYPE, TEXT_TYPE} from '@ink-tools/sn-adapter/official';
 import type {Rect} from '@ink-tools/ink-core';
-import {MERGE_ID} from '../src/merge/buttons';
+import {MERGE_ID, UNDO_MERGE_ID} from '../src/merge/buttons';
 import {commonLayer, deleteNums, kindsLost, pictureRect} from '../src/merge/merge';
 import {MergeHost, runMerge} from '../src/merge/run';
+import {lastMerge, mergedNumber, runUndoMerge, setLastMerge, UndoMergeHost, withCopies} from '../src/merge/undo';
+
+beforeEach(() => setLastMerge(null));
 
 const PAGE = {width: 1404, height: 1872};
 const LASSO: Rect = {left: 400, top: 500, right: 800, bottom: 800};
@@ -26,6 +29,7 @@ function fakeHost(over: Partial<MergeHost> = {}) {
     lassoRect: async () => ok(LASSO),
     pageSize: async () => ok(PAGE),
     page: async () => ok(2),
+    filePath: async () => ok('/Note/Tests/a.note'),
     folder: async () => ok('/plugin'),
     preview: async path => {
       files.add(path);
@@ -47,6 +51,10 @@ function fakeHost(over: Partial<MergeHost> = {}) {
       return said('remove');
     },
     now: () => 42,
+    dropCopies: async since => {
+      calls.push(`drop since ${since}`);
+    },
+    recycle: async () => ok(true),
     toast: text => toasts.push(text),
     fail: problem => failures.push(`${problem.what} ${problem.reason}`),
     log: () => {},
@@ -127,7 +135,9 @@ test.each([
   expect(failures[0]).toContain(call);
   expect(toasts).toEqual([]);
   expect(calls).not.toContain('reload');
-  expect(calls[calls.length - 1]).toBe('remove');
+  // The lasso held a picture: its host copy goes once the merge cannot be undone (#641).
+  expect(calls.slice(-2)).toEqual(['remove', 'drop since 42']);
+  expect(lastMerge()).toBeNull();
 });
 
 test('a failed lasso read changes nothing', async () => {
@@ -139,4 +149,119 @@ test('a failed lasso read changes nothing', async () => {
 test("Merge's button id stays past the retired Collection and Convert to Text ids (#609, #741)", () => {
   // A tablet keeps the button registered by this id: Headings' 2000 to 2003, then four retired ids.
   expect(MERGE_ID).toBe(2008);
+});
+
+/** A fake page for «Undo Merge»: the lassoed merged picture, the host copies, and every call. */
+function fakeUndo(over: Partial<UndoMergeHost> = {}) {
+  const calls: string[] = [];
+  const toasts: string[] = [];
+  const failures: string[] = [];
+  const inserted: object[][] = [];
+  const said = (line: string) => {
+    calls.push(line);
+    return ok(true);
+  };
+  const host: UndoMergeHost = {
+    filePath: async () => ok('/Note/Tests/a.note'),
+    page: async () => ok(2),
+    elements: async () => ok([{type: PICTURE_TYPE, numInPage: 12, picture: {rect: {left: 395, top: 493, right: 806, bottom: 806}}}]),
+    copies: async (from, to) => {
+      calls.push(`copies ${from}-${to}`);
+      return ok(['/copy/1.png']);
+    },
+    replace: async (nums, elements, page, layer) => {
+      inserted.push(elements);
+      calls.push(`replace ${nums.join(',')} on page ${page} layer ${layer}: ${elements.length}`);
+      return ok(true);
+    },
+    reload: async () => said('reload'),
+    select: async rect => said(`select ${rect.left},${rect.top},${rect.right},${rect.bottom}`),
+    dropCopies: async since => {
+      calls.push(`drop since ${since}`);
+    },
+    recycle: async () => ok(true),
+    now: () => 99,
+    toast: text => toasts.push(text),
+    fail: problem => failures.push(`${problem.what} ${problem.reason}`),
+    log: () => {},
+    ...over,
+  };
+  return {host, calls, toasts, failures, inserted};
+}
+
+/** Merges the fake page's stroke, text box and picture, so «Undo Merge» has a record. */
+async function merged(): Promise<void> {
+  let clock = 40;
+  const {host} = fakeHost({now: () => (clock += 1)});
+  expect((await runMerge(host)).kind).toBe('merged');
+}
+
+test('a merge keeps its originals and its lasso read for Undo Merge, and the next merge drops them', async () => {
+  await merged();
+  expect(lastMerge()).toMatchObject({
+    path: '/Note/Tests/a.note',
+    page: 2,
+    layer: 0,
+    lasso: LASSO,
+    picture: {left: 394, top: 494, right: 806, bottom: 806},
+    read: {from: 41, to: 42},
+  });
+  expect(lastMerge()?.originals).toHaveLength(3);
+  const {host, calls} = fakeHost();
+  await runMerge(host);
+  expect(calls[0]).toBe('drop since 41');
+});
+
+test('Undo Merge puts the originals back in place of the picture in one call, the picture from its host copy', async () => {
+  await merged();
+  const {host, calls, toasts, inserted} = fakeUndo();
+  expect(await runUndoMerge(host)).toEqual({kind: 'undone'});
+  expect(calls).toEqual([
+    'copies 41-42',
+    'replace 12 on page 2 layer 0: 3',
+    'reload',
+    'select 400,500,800,800',
+    'drop since 41',
+  ]);
+  expect(inserted[0][2]).toMatchObject({type: PICTURE_TYPE, numInPage: 9, picture: {picturePath: '/copy/1.png'}});
+  expect(toasts).toEqual(['The merge is undone.']);
+  expect(lastMerge()).toBeNull();
+});
+
+test('Undo Merge with no merge, on another page or with another lasso changes nothing', async () => {
+  const none = fakeUndo();
+  expect(await runUndoMerge(none.host)).toEqual({kind: 'nothing', why: 'There is no merge to undo.'});
+  await merged();
+  const elsewhere = fakeUndo({page: async () => ok(3)});
+  expect((await runUndoMerge(elsewhere.host)).kind).toBe('nothing');
+  expect(elsewhere.toasts).toEqual(['The last merge is on another page.']);
+  const other = fakeUndo({elements: async () => ok([stroke(4)])});
+  expect(await runUndoMerge(other.host)).toEqual({kind: 'nothing', why: 'Lasso the merged picture, then press Undo Merge.'});
+  expect(other.calls).toEqual([]);
+  expect(lastMerge()).not.toBeNull();
+});
+
+test('a failed Undo Merge names the call and keeps the merge, so the press can be tried again', async () => {
+  await merged();
+  const refused = fakeUndo({replace: async () => ok(false)});
+  expect(await runUndoMerge(refused.host)).toEqual({kind: 'failed', why: 'batchUpdatePageElements answered false'});
+  expect(refused.failures).toEqual(['The merge was not undone. batchUpdatePageElements answered false']);
+  expect(refused.calls).not.toContain('reload');
+  const copyless = fakeUndo({copies: async () => ok([])});
+  expect((await runUndoMerge(copyless.host)).kind).toBe('failed');
+  expect(copyless.failures[0]).toContain('no copy of a merged picture');
+  expect(lastMerge()).not.toBeNull();
+});
+
+test('withCopies gives each picture the next copy, and refuses when they differ in number', () => {
+  const a = {type: PICTURE_TYPE, picture: {rect: LASSO}};
+  const b = {type: PICTURE_TYPE, picture: {rect: LASSO}};
+  expect(withCopies([stroke(1), a, b], ['/1.png', '/2.png'])?.map(each => (each as {picture?: {picturePath?: string}}).picture?.picturePath)).toEqual([undefined, '/1.png', '/2.png']);
+  expect(withCopies([a], [])).toBeNull();
+  expect(withCopies([stroke(1)], [])).toEqual([stroke(1)]);
+  expect(mergedNumber({path: '', page: 0, layer: null, lasso: LASSO, picture: LASSO, originals: [], read: null}, [{type: PICTURE_TYPE, numInPage: 5, picture: {rect: {...LASSO, left: 405}}}])).toBeNull();
+});
+
+test("Undo Merge's id skips Make Heading…'s 2009", () => {
+  expect(UNDO_MERGE_ID).toBe(2010);
 });
