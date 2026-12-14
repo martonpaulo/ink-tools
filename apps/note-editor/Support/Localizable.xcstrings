@@ -1574,7 +1574,7 @@
       }
     },
     "Drop Edits…" : {
-      "comment" : "Notice button while the tablet is away (#520)",
+      "comment" : "Notice button while edits wait to be sent (#520, #695, #316)",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1584,22 +1584,22 @@
         }
       }
     },
-    "Drop the %lld edits that wait for the tablet?" : {
+    "Drop the %lld edits that wait to be sent?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drop the %lld edits that wait for the tablet?"
+            "value" : "Drop the %lld edits that wait to be sent?"
           }
         }
       }
     },
-    "Drop the edit that waits for the tablet?" : {
+    "Drop the edit that waits to be sent?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Drop the edit that waits for the tablet?"
+            "value" : "Drop the edit that waits to be sent?"
           }
         }
       }
@@ -3203,6 +3203,16 @@
         }
       }
     },
+    "Press the Back key on the tablet, or open another note." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press the Back key on the tablet, or open another note."
+          }
+        }
+      }
+    },
     "Previous Match" : {
       "localizations" : {
         "en" : {
@@ -3646,7 +3656,7 @@
       }
     },
     "Save a Copy…" : {
-      "comment" : "Notice button while the tablet is away (#520)",
+      "comment" : "Notice button while edits wait to be sent (#520, #695, #316)",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4178,12 +4188,12 @@
         }
       }
     },
-    "The %lld edits that waited for the tablet were taken back." : {
+    "The %lld edits that waited to be sent were taken back." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The %lld edits that waited for the tablet were taken back."
+            "value" : "The %lld edits that waited to be sent were taken back."
           }
         }
       }
@@ -4328,12 +4338,12 @@
         }
       }
     },
-    "The edit that waited for the tablet was taken back." : {
+    "The edit that waited to be sent was taken back." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The edit that waited for the tablet was taken back."
+            "value" : "The edit that waited to be sent was taken back."
           }
         }
       }
@@ -4698,6 +4708,26 @@
         }
       }
     },
+    "The tablet is asleep with a note open. %lld edits wait on this Mac and are sent when this note is not open there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tablet is asleep with a note open. %lld edits wait on this Mac and are sent when this note is not open there."
+          }
+        }
+      }
+    },
+    "The tablet is asleep with a note open. 1 edit waits on this Mac and is sent when this note is not open there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tablet is asleep with a note open. 1 edit waits on this Mac and is sent when this note is not open there."
+          }
+        }
+      }
+    },
     "The tablet is not connected" : {
       "localizations" : {
         "en" : {
@@ -4814,6 +4844,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This note has no pages"
+          }
+        }
+      }
+    },
+    "This note is open on the tablet. %lld edits wait on this Mac and are sent when it is closed there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This note is open on the tablet. %lld edits wait on this Mac and are sent when it is closed there."
+          }
+        }
+      }
+    },
+    "This note is open on the tablet. 1 edit waits on this Mac and is sent when it is closed there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This note is open on the tablet. 1 edit waits on this Mac and is sent when it is closed there."
           }
         }
       }
@@ -5121,6 +5171,16 @@
         }
       }
     },
+    "Wake the tablet; if this note is open there, press the Back key." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wake the tablet; if this note is open there, press the Back key."
+          }
+        }
+      }
+    },
     "Where edits are saved" : {
       "localizations" : {
         "en" : {
@@ -5300,6 +5360,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "inkctl answered something that is not the helper's answer."
+          }
+        }
+      }
+    },
+    "inkctl answered something that is not the tablet's open note." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inkctl answered something that is not the tablet's open note."
           }
         }
       }

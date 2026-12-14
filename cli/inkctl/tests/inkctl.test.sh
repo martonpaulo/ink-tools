@@ -192,8 +192,9 @@ case "$1" in
             "getprop ro.build.fingerprint; pm list packages --show-versioncode")
                 cat "$ADB_FILES/fingerprint" 2>/dev/null || echo test/fingerprint:11/1
                 printf 'package:com.ratta.supernote.note versionCode:%s\npackage:com.example.two versionCode:3\n' "$(cat "$ADB_FILES/note-version" 2>/dev/null || echo 100)" ;;
-            getprop*) printf 'Firmware.1\n%s\nPhysical size: 1920x2560\n  level: 93\n    mResumedActivity: ActivityRecord{fa2 u0 %s t1}\n' "$(cat "$ADB_FILES/model" 2>/dev/null)" "$(cat "$ADB_FILES/foreground")" ;;
-            dumpsys*) printf '    mResumedActivity: ActivityRecord{fa2 u0 %s t1}\n' "$(cat "$ADB_FILES/foreground")" ;;
+            # A sleeping tablet names its resumed activity only on a ResumedActivity line (#316).
+            getprop*) printf 'Firmware.1\n%s\nPhysical size: 1920x2560\n  level: 93\n    %s: ActivityRecord{fa2 u0 %s t1}\n' "$(cat "$ADB_FILES/model" 2>/dev/null)" "$(if [ -f "$ADB_FILES/asleep" ]; then echo ResumedActivity; else echo mResumedActivity; fi)" "$(cat "$ADB_FILES/foreground")" ;;
+            dumpsys*) printf '    %s: ActivityRecord{fa2 u0 %s t1}\n' "$(if [ -f "$ADB_FILES/asleep" ]; then echo ResumedActivity; else echo mResumedActivity; fi)" "$(cat "$ADB_FILES/foreground")" ;;
             "if [ "*)
                 condition=${2#if \[ }; condition=${condition%% \]; then*}
                 eval "set -- $condition"
@@ -445,6 +446,9 @@ reset_device
 # Status and JSON.
 check "status reads firmware, battery and foreground" "$(run status --json | field "['firmware'],d['battery'],d['activity'],d['screen']")" "('Firmware.1', 93, '$calendar_activity', '1920x2560')"
 check "--json also works before the command" "$(run --json status | field "['battery']")" "93"
+: > "$files/asleep"
+check "status reads the foreground of a sleeping tablet, named only on a ResumedActivity line (#316)" "$(run status --json | field "['activity']")" "$calendar_activity"
+rm -f "$files/asleep"
 check "an error in JSON keeps a name for the reader" "$(run files ls Absent --json 2>/dev/null | field "['error']")" "not_found"
 
 # Firmware. The network is replaced inside the command, so nothing leaves this computer.
@@ -2165,6 +2169,18 @@ check "note edit writes the request in Device Link's folder and prints the answe
 check "note edit sends the note's path and the operations as the action edit" "$(action_field "d['action'], d['args']['path'], [op['op'] for op in d['args']['ops']]")" "('edit', '$root/Note/Tests/Edit.note', ['deleteElements', 'insertElements'])"
 check "note edit copies each picture to the helper's folder and names it there" "$(cat "$files/picture-paths")|$(action_field "d['args']['ops'][1]['elements'][0]['file']")" "$helper_folder/picture-1.png|$helper_folder/picture-1.png"
 check "note edit presses nothing and reads no screen" "$(called 'input tap')$(called 'uiautomator')" "00"
+# After hardware Back the helper still names the note it showed, where its open-note calls fail
+# (Manta, 2026-12-14): the request says whether NOTE shows a note, asleep too (#316).
+shown_before=$(cat "$files/foreground")
+printf '%s' "$calendar_activity" > "$files/foreground"
+run note edit Note/Tests/Edit.note "$work/local/ops.json" >/dev/null
+check "note edit tells the helper no note is shown when another app is on screen (#316)" "$(action_field "d['args']['shown']")" "False"
+printf '%s' "$note_activity" > "$files/foreground"
+: > "$files/asleep"
+run note edit Note/Tests/Edit.note "$work/local/ops.json" >/dev/null
+check "note edit tells the helper a note is shown on a sleeping tablet that shows NOTE (#316)" "$(action_field "d['args']['shown']")" "True"
+rm -f "$files/asleep"
+printf '%s' "$shown_before" > "$files/foreground"
 check "an action answered at once reads no plugin list, which takes 1 s on the tablet (#286)" "$(called 'content query --uri content://com.ratta.supernote.pluginhost/plugins')" "0"
 # Device Link turned off reads no request: the edit is refused after one check of the plugin list,
 # 2 s into its wait, never left to its 60 s (#579), and its request is taken back (#286).
@@ -2239,6 +2255,14 @@ printf '%s' "$calendar_activity" > "$files/foreground"
 rm -f "$files/action-answer"
 result=$(run note current --timeout 2)
 check "with no note on screen, note current answers null at once, pushing no request" "$?$(called ' push ')|$result|$(run note current --json | field "['note'], d['page']")" "00|no note is open: the screen shows $calendar_activity|(None, None)"
+# A sleeping tablet that shows a note: --no-wake answers asleep, waking nothing and pushing no request (#316).
+printf '%s' "$note_activity" > "$files/foreground"
+: > "$files/asleep"
+rm -f "$files/power"
+: > "$log"
+check "note current --no-wake leaves a sleeping tablet asleep and answers asleep (#316)" "$(run --read-only note current --no-wake --json | field "['note'], d['asleep']")|$(called 'keyevent WAKEUP')$(called ' push ')" "(None, True)|00"
+rm -f "$files/asleep"
+printf '%s' "$calendar_activity" > "$files/foreground"
 action_line 'device-link ACTION_ID 1/1 {"ok":false,"code":1,"message":"getNoteSystemTemplates failed: -1 no list"}' > "$files/action-answer"
 run note templates >/dev/null 2>"$work/err"
 check "a failed list exits 1 with the helper's message" "$?$(grep -c 'getNoteSystemTemplates failed' "$work/err")" "11"

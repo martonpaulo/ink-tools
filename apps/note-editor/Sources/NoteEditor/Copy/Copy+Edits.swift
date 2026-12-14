@@ -17,10 +17,18 @@ nonisolated extension Copy {
     static let dismiss = String(localized: "Dismiss")
     static let openConflictNote = String(localized: "Open Conflict Note", comment: "Refusal bar button (#475)")
 
-    /// The notice while edits cannot be sent (#520, #695): why, how many edits wait, what happens
-    /// to them, and the step that sends them.
+    /// The notice while edits cannot be sent (#520, #695, #316): why, how many edits wait, what
+    /// happens to them, and the step that sends them.
     static func editsWaiting(_ count: Int, for reason: HoldReason = .unreachable) -> String {
-        if reason == .helperOff { return editsWaitingForHelper(count) }
+        switch reason {
+        case .unreachable: editsWaitingForTablet(count)
+        case .helperOff: editsWaitingForHelper(count)
+        case .noteOpen: editsWaitingForClose(count)
+        case .tabletAsleep: editsWaitingForWake(count)
+        }
+    }
+
+    private static func editsWaitingForTablet(_ count: Int) -> String {
         let waiting =
             count == 1
             ? String(
@@ -46,6 +54,43 @@ nonisolated extension Copy {
         return "\(waiting) \(helperOnStep)"
     }
 
+    /// A page move or a template change rewrites the whole note, which the tablet's next save of
+    /// the open note would undo, so it waits until the note is closed there (#316).
+    private static func editsWaitingForClose(_ count: Int) -> String {
+        let waiting =
+            count == 1
+            ? String(
+                localized:
+                    "This note is open on the tablet. 1 edit waits on this Mac and is sent when it is closed there."
+            )
+            : String(
+                localized:
+                    "This note is open on the tablet. \(count) edits wait on this Mac and are sent when it is closed there."
+            )
+        return "\(waiting) \(closeNoteStep)"
+    }
+
+    /// The tablet sleeps with a note on screen, perhaps this one, and is not woken to name it (#316).
+    private static func editsWaitingForWake(_ count: Int) -> String {
+        let waiting =
+            count == 1
+            ? String(
+                localized:
+                    "The tablet is asleep with a note open. 1 edit waits on this Mac and is sent when this note is not open there."
+            )
+            : String(
+                localized:
+                    "The tablet is asleep with a note open. \(count) edits wait on this Mac and are sent when this note is not open there."
+            )
+        return "\(waiting) \(wakeStep)"
+    }
+
+    /// How the person closes the note on the tablet (#316).
+    static let closeNoteStep = String(localized: "Press the Back key on the tablet, or open another note.")
+
+    /// How the person lets the Mac see which note the sleeping tablet shows (#316).
+    static let wakeStep = String(localized: "Wake the tablet; if this note is open there, press the Back key.")
+
     /// Where the person turns the plugin back on.
     static let helperOnStep = String(localized: "Turn it on in the tablet's Settings › Apps › Plugins.")
 
@@ -53,14 +98,14 @@ nonisolated extension Copy {
     static let reconnectStep = String(localized: "Connect the tablet by cable or Wi-Fi and unlock it.")
 
     static let saveHeldCopy = String(
-        localized: "Save a Copy…", comment: "Notice button while the tablet is away (#520)")
+        localized: "Save a Copy…", comment: "Notice button while edits wait to be sent (#520, #695, #316)")
     static let dropHeldEdits = String(
-        localized: "Drop Edits…", comment: "Notice button while the tablet is away (#520)")
+        localized: "Drop Edits…", comment: "Notice button while edits wait to be sent (#520, #695, #316)")
 
     static func dropHeldTitle(_ count: Int) -> String {
         count == 1
-            ? String(localized: "Drop the edit that waits for the tablet?")
-            : String(localized: "Drop the \(count) edits that wait for the tablet?")
+            ? String(localized: "Drop the edit that waits to be sent?")
+            : String(localized: "Drop the \(count) edits that wait to be sent?")
     }
 
     static let dropHeldMessage = String(
@@ -71,8 +116,8 @@ nonisolated extension Copy {
 
     static func heldEditsDropped(_ count: Int) -> String {
         count == 1
-            ? String(localized: "The edit that waited for the tablet was taken back.")
-            : String(localized: "The \(count) edits that waited for the tablet were taken back.")
+            ? String(localized: "The edit that waited to be sent was taken back.")
+            : String(localized: "The \(count) edits that waited to be sent were taken back.")
     }
 
     static let openingConflictNote = String(localized: "Opening…", comment: "Refusal bar button while the note copies")

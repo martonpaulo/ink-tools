@@ -172,6 +172,24 @@ public struct Inkctl: Sendable, TabletWriting {
         }
     }
 
+    /// The note on the tablet's screen (`inkctl --json --read-only note current`, #320), with
+    /// `--no-wake` when a sleeping tablet must stay asleep (#316).
+    public func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+        struct Answer: Decodable {
+            let note: String?
+            let asleep: Bool?
+        }
+        let result = try await run(["note", "current"] + (waking ? [] : ["--no-wake"]))
+        let answer: Answer
+        do {
+            answer = try JSONDecoder().decode(Answer.self, from: result.stdout)
+        } catch {
+            throw .failed(String(localized: "inkctl answered something that is not the tablet's open note."))
+        }
+        if answer.asleep == true { return .asleep }
+        return answer.note.map(OpenNote.note) ?? .noNote
+    }
+
     /// Replaces one note with the Mac's file (`inkctl --json files push --overwrite`): the write
     /// path's one Mac-written route, a page move, and Revert to Backup (#313).
     public func push(_ local: URL, to note: String) async throws(InkctlFailure) {

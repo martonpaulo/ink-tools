@@ -1164,6 +1164,12 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   restarted; that, not a stale binding, is what held after the Settings view. Since then the
   channel gives up on an action after `ACTION_RUN_LIMIT_MS` and takes the next request [measured,
   Manta, 2026-11-27, [#474](https://github.com/martonpaulo/ink-tools/issues/474)].
+- After a note is closed with Back, `getCurrentFilePath` still answers that note, while an
+  open-note call fails with «getNoteTotalPageNum: The handwriting app is not open», so a plugin
+  learns whether NOTE shows a note from the screen's activity, never from that path; inkctl tells
+  Device Link's editor helper with `shown`. Asleep, `dumpsys activity activities` names the
+  resumed activity only on a `ResumedActivity:` line, with no `mResumedActivity:` line, so inkctl
+  reads both [measured, Manta, 2026-12-14, [#316](https://github.com/martonpaulo/ink-tools/issues/316)].
 - An enable through the bridge after a disable once got no callback: PluginHost logged
   `PluginSec DENY reason=other_plugin` on the plugin's own `.npk` and the call timed out; an
   uninstall and an install loaded it [reported by the device round of 2026-11-17, Image Editing,

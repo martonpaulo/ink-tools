@@ -89,7 +89,12 @@ export const NO_HEADING = 0;
  */
 export type TextChange = {text: string; fontSize: number; style?: TextStyle};
 
-export type EditRequest = {path: string; ops: Operation[]};
+/**
+ * `shown` is whether NOTE shows a note on screen, as inkctl reads the screen's activity: after
+ * hardware Back `getCurrentFilePath` still names the note NOTE closed, where the open-note calls
+ * fail (Manta, 2026-12-14, #316). A request without it trusts `getCurrentFilePath`, as before.
+ */
+export type EditRequest = {path: string; ops: Operation[]; shown?: boolean};
 
 /** A text element sent with `heading` (#404): its rect, lassoed once it is on the page, and the Heading level it gets. */
 export type TextHeading = {rect: EditRect; level: HeadingLevel; index: number};
@@ -441,7 +446,8 @@ export function parseRequest(args: Record<string, unknown>): EditRequest {
     }
   });
   headingMovesNumbers(ops);
-  return {path: args.path, ops};
+  check(args.shown === undefined || typeof args.shown === 'boolean', 'shown must be true or false');
+  return typeof args.shown === 'boolean' ? {path: args.path, ops, shown: args.shown} : {path: args.path, ops};
 }
 
 /**
@@ -816,13 +822,17 @@ const SAVES_FIRST = new Set<Operation['op']>(['modifyElements', 'transformElemen
 /** The action `edit`: never a success for an operation that did not apply. */
 export function editAction(host: EditHost, now: () => number = Date.now) {
   return async (args: Record<string, unknown>): Promise<ActionResult> => {
-    const openNote = await openNotePath(host);
+    let openNote = await openNotePath(host);
     let request: EditRequest;
     try {
       request = parseRequest(args);
     } catch (error) {
       const refusal = (error as {refusal?: string}).refusal ?? REFUSAL.badRequest;
       throw new ActionRefused(`${refusal}: ${(error as Error).message}`, undefined, {refusal, openNote});
+    }
+    if (request.shown === false) {
+      // NOTE shows no note, so none is open: the note goes by path, with no save first.
+      openNote = null;
     }
     if (!(await host.penIdle())) {
       throw new ActionRefused(`${REFUSAL.penDown}: the pen stayed on the page; nothing was applied`, undefined, {refusal: REFUSAL.penDown, openNote});

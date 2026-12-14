@@ -158,8 +158,8 @@ final class RenderTests {
         try await render("page-failed", Self.sizes) { StateView(.pageFailed("page 2: the layer bitmap ends early")) }
     }
 
-    /// The notice while the tablet is away (#520) and while Send & Insert is off (#695): three edits
-    /// drawn and waiting, with Save a Copy… and Drop Edits…. Nothing reaches a tablet.
+    /// The notice while the tablet is away (#520), while Send & Insert is off (#695) and while the
+    /// note is open on the tablet (#316): three edits drawn and waiting, with Save a Copy… and Drop Edits…. Nothing reaches a tablet.
     @Test func heldStates() async throws {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         let copy = scratch.appending(path: "Held.note")
@@ -171,6 +171,8 @@ final class RenderTests {
         try Fixtures.data("content.note").write(to: onTablet)
         let tablets: [(String, any TabletWriting)] = [
             ("edit-held", AwayTablet()), ("edit-helper-off", HelperOffTablet(note: onTablet)),
+            ("edit-note-open", NoteOpenTablet(note: onTablet, open: live.tabletPath)),
+            ("edit-tablet-asleep", NoteOpenTablet(note: onTablet, open: live.tabletPath, asleep: true)),
         ]
         for (name, tablet) in tablets {
             try Fixtures.data("content.note").write(to: copy)
@@ -183,6 +185,7 @@ final class RenderTests {
                 try await Task.sleep(for: .milliseconds(10))
             }
             #expect(editor.hold != nil && editor.pending.count == 3)
+            if (tablet as? NoteOpenTablet)?.asleep == true { try await Self.askAsleep(editor) }
             let pages = await Self.drawn(editor.shown, page: 2)
             try await render(name, Self.sizes) {
                 NotebookView(pages: pages, page: 2, live: live, editor: editor)

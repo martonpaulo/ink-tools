@@ -83,6 +83,18 @@ public final class TimedTablet: TabletWriting, @unchecked Sendable {
         lock.withLock { steps.append(step) }
     }
 
+    public func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+        let started = now()
+        do {
+            let answer = try await tablet.openNote(waking: waking)
+            record("open note", since: started)
+            return answer
+        } catch {
+            record("open note (failed)", since: started)
+            throw error
+        }
+    }
+
     public func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
         let started = now()
         do {

@@ -57,6 +57,9 @@ extension WritePathTests {
     final class PullLost: TabletWriting, @unchecked Sendable {
         let tablet: FakeTablet
         init(_ tablet: FakeTablet) { self.tablet = tablet }
+        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+            try await tablet.openNote(waking: waking)
+        }
         func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
             try await tablet.edit(note: note, operations: operations)
         }
@@ -143,6 +146,10 @@ extension NoteEditorTests {
         private var open = false
 
         init(_ tablet: WritePathTests.FakeTablet) { self.tablet = tablet }
+
+        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+            try await tablet.openNote(waking: waking)
+        }
 
         var waiting: Bool { lock.withLock { gate != nil } }
 

@@ -113,7 +113,7 @@ by page id). A failure leaves the Mac's copy and keeps the backup.
   with its reason. Each destination is a capability of the note-transport adapters ([#496](https://github.com/martonpaulo/ink-tools/issues/496)).
 - Route T, the default while a tablet is connected: `inkctl note edit` hands the operations to the helper inside Device Link
   ([#312](https://github.com/martonpaulo/ink-tools/issues/312)), which applies them with the tablet's file API.
-- Route B, saving on the Mac: any edit when the user picks it or no tablet is connected (generalized from the recorded exceptions, 2026-11-27); the measured cases below stay the proven ones, each refused while the note is open on the tablet:
+- Route B, saving on the Mac: any edit when the user picks it or no tablet is connected (generalized from the recorded exceptions, 2026-11-27); the measured cases below stay the proven ones, a page move and a template change each waiting in the queue while the note is open on the tablet, or the tablet sleeps with a note on screen, and sent once it is closed there, a restore refused then ([#316](https://github.com/martonpaulo/ink-tools/issues/316)):
   - a page move: `NoteWriter.movePage`, then `inkctl files push`; [#263](https://github.com/martonpaulo/ink-tools/issues/263) measured every
     layer and element block byte-equal, and the tablet's save rewrites only page metadata, and it keeps the page's
     `PAGEID` as the tablet's own move does, where the file API's copy and delete gives a new one

@@ -42,8 +42,9 @@ snapshot, and coordinates only as the last resort. Every command takes --json.
                                  not, through Device Link's helper, with no screen tap (#312)
   note templates                 the tablet's page templates, through Device Link: system ones by
                                  name, the PNGs in MyStyle by full path; read-only (#451)
-  note current                   the note open on the tablet and its page on screen, counted from 1,
-                                 through Device Link; read-only (#320)
+  note current [--no-wake]       the note open on the tablet and its page on screen, counted from 1,
+                                 through Device Link; read-only (#320); --no-wake answers asleep
+                                 for a sleeping tablet that shows a note (#316)
   lang get|set CODE|cycle        read or switch the handwriting language, everywhere on the device;
                                  cycle goes pt_BR, en_US, es_ES among the installed packs
   screen FILE.png                save what the screen shows
@@ -793,7 +794,9 @@ NO_ROWS = "No result found"
 HIERARCHY_OPEN = "<hierarchy"
 HIERARCHY_CLOSE = "</hierarchy>"
 BOUNDS = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
-RESUMED = re.compile(r"mResumedActivity: ActivityRecord\{\S+ \S+ (\S+?/\S+)")
+# Awake, `dumpsys activity activities` names the resumed activity on an `mResumedActivity:` line;
+# asleep, only on a `ResumedActivity:` line (Manta, 2026-12-14, #316), so both are read.
+RESUMED = re.compile(r"\bm?ResumedActivity: ActivityRecord\{\S+ \S+ (\S+?/\S+)")
 LOG_LINE = re.compile(
     r"(?P<time>\d\d-\d\d \d\d:\d\d:\d\d\.\d+) (?P<level>[VDIWEF])/(?P<tag>.*?)\(\s*(?P<pid>\d+)\): (?P<message>.*)"
 )
@@ -1237,15 +1240,18 @@ class Device:
         `ink write` with the screen on (device round 13, #286)."""
         if self.awake:
             return
-        if SCREEN_AWAKE not in self.shell("dumpsys power | grep -m1 mWakefulness= || true"):
+        if not self.screen_on():
             self.shell("input keyevent WAKEUP")
         self.awake = True
+
+    def screen_on(self) -> bool:
+        return SCREEN_AWAKE in self.shell("dumpsys power | grep -m1 mWakefulness= || true")
 
     def test(self, condition: str) -> bool:
         return self.shell(f"if [ {condition} ]; then echo yes; else echo no; fi").strip() == "yes"
 
     def activity(self) -> str:
-        output = self.shell("dumpsys activity activities | grep -m1 mResumedActivity || true")
+        output = self.shell("dumpsys activity activities | grep -m1 -E '^ *m?ResumedActivity:' || true")
         match = RESUMED.search(output)
         return match.group(1) if match else ""
 
@@ -2098,7 +2104,7 @@ def parse_listing(output: str) -> list[dict]:
 def command_status(device: Device, args: argparse.Namespace):
     output = device.shell(
         f"getprop ro.build.display.id; getprop {BOARD_PROPERTY}; wm size; dumpsys battery | grep level; "
-        "dumpsys activity activities | grep -m1 mResumedActivity || true"
+        "dumpsys activity activities | grep -m1 -E '^ *m?ResumedActivity:' || true"
     )
     lines = output.splitlines()
     first = lines[0].strip() if output.strip() else ""
@@ -3211,7 +3217,10 @@ def command_note_edit(device: Device, args: argparse.Namespace):
         remote = f"{folder}/picture-{index}{os.path.splitext(element['file'])[1].lower()}"
         push_file(device, element["file"], remote, overwrite=True)
         element["file"] = remote
-    answer = run_action(device, "device-link", "edit", {"path": path, "ops": operations}, args.timeout)
+    # The helper's open note stays the last one NOTE showed after hardware Back, where its open-note
+    # calls fail (Manta, 2026-12-14, #316): the screen says whether NOTE still shows a note.
+    shown = device.activity() == NOTE_ACTIVITY
+    answer = run_action(device, "device-link", "edit", {"path": path, "ops": operations, "shown": shown}, args.timeout)
     return answer, f"edited: {len(answer.get('results', []))} operations on {path} in {answer.get('ms')} ms; open note: {answer.get('openNote')}"
 
 
@@ -3226,7 +3235,8 @@ def command_note_element(device: Device, args: argparse.Namespace):
     path = remote_path(args.path)
     if not device.test(f"-f {shlex.quote(path)}"):
         raise not_found(path)
-    answer = run_action(device, "device-link", "edit", {"path": path, "ops": [{"op": "readElement", "page": args.page - 1, "num": args.num}]}, args.timeout)
+    request = {"path": path, "ops": [{"op": "readElement", "page": args.page - 1, "num": args.num}], "shown": device.activity() == NOTE_ACTIVITY}
+    answer = run_action(device, "device-link", "edit", request, args.timeout)
     results = answer.get("results") or []
     element = results[0].get("element") if len(results) == 1 and isinstance(results[0], dict) else None
     if not isinstance(element, dict):
@@ -3258,10 +3268,13 @@ def command_note_current(device: Device, args: argparse.Namespace):
     both are null. An answer with a note but no page index from 0 is a failure, never a page.
     With no note on screen Device Link reads no action file: the Files list on screen left the call
     waiting its whole 60 s for no answer (tablet row 155, 2026-11-28), so the screen's activity
-    answers that case at once."""
+    answers that case at once. With --no-wake a sleeping tablet that shows a note is not woken, as
+    Device Link reads no request while it sleeps: the answer says `asleep`, and names no note (#316)."""
     shown = device.activity()
     if shown != NOTE_ACTIVITY:
         return {"note": None, "page": None}, f"no note is open: the screen shows {shown or 'no activity'}"
+    if args.no_wake and not device.screen_on():
+        return {"note": None, "page": None, "asleep": True}, "a note is open on the sleeping tablet, which was not woken"
     answer = run_action(device, "device-link", "current", {}, args.timeout)
     note, page = answer.get("openNote"), answer.get("page")
     if note is None and page is None:
@@ -5634,7 +5647,9 @@ def build_parser() -> argparse.ArgumentParser:
     digested = add(notes, "digest", command_note_digest)
     digested.add_argument("path", help="a saved note in Note/Tests/")
     add(notes, "templates", command_note_templates).add_argument("--timeout", type=float, default=ACTION_TIMEOUT, help=ACTION_TIMEOUT_HELP)
-    add(notes, "current", command_note_current).add_argument("--timeout", type=float, default=ACTION_TIMEOUT, help=ACTION_TIMEOUT_HELP)
+    current = add(notes, "current", command_note_current)
+    current.add_argument("--timeout", type=float, default=ACTION_TIMEOUT, help=ACTION_TIMEOUT_HELP)
+    current.add_argument("--no-wake", action="store_true", help="never wake a sleeping tablet: answer asleep instead")
     read_element = add(notes, "element", command_note_element)
     read_element.add_argument("path", help="the note, open or not")
     read_element.add_argument("--page", type=int, required=True, help="the page, from 1")

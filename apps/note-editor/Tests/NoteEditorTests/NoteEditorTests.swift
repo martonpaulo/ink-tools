@@ -92,31 +92,39 @@ import Testing
         #expect(editor.history.redoKind == nil)
     }
 
-    @Test func aRefusedMoveIsTakenBackWithItsMessageAndTheFirstStays() async throws {
+    /// A move on the note open on the tablet stays drawn and waits, with the notice and no
+    /// refusal; once the note is closed there, the watch's next answer sends it (#316).
+    @Test func aMoveOnTheOpenNoteWaitsDrawnAndIsSentOnceTheNoteIsClosed() async throws {
         let editor = try editor()
         let before = Self.ids(editor.shown)
         editor.movePage(from: 0, to: 1)
         await settle(editor)
-        let first = NoteEdit.movePage(from: 0, to: 1).apply(to: before)
-        // The note is open on the tablet now, so the Mac may not write the next move.
+        let first = try #require(NoteEdit.movePage(from: 0, to: 1).apply(to: before))
+        let both = NoteEdit.movePage(from: 2, to: 3).apply(to: first)
         tablet.openNote = WritePathTests.note
         editor.movePage(from: 2, to: 3)
-        #expect(Self.ids(editor.shown) != first)
-        await settle(editor)
-        #expect(Self.ids(editor.shown) == first)
+        for _ in 0..<6000 where editor.hold == nil {
+            // timing-independent: a poll on the hold with a deadline; the assertion below fails a hang.
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(Self.ids(editor.shown) == both)
         #expect(try Self.ids(tablet.bytes) == first)
-        #expect(editor.refusal == WriteFailure.openOnTablet.message)
-        #expect(editor.history.undoKind == .movePage(from: 0, to: 1))
+        #expect(editor.hold == .noteOpen)
+        #expect(editor.refusal == nil)
+        tablet.openNote = nil
+        editor.tabletBack()
+        await settle(editor)
+        #expect(editor.hold == nil)
+        #expect(try Self.ids(tablet.bytes) == both)
+        #expect(editor.history.undoKind == .movePage(from: 2, to: 3))
     }
 
-    /// Found on the Manta (2026-11-27): «open on the tablet» stayed over a later send that pushed.
+    /// Found on the Manta (2026-11-27): a refusal stayed over a later send that pushed.
     @Test func theNextAppliedSendClosesTheRefusalBar() async throws {
         let editor = try editor()
-        tablet.openNote = WritePathTests.note
-        editor.movePage(from: 0, to: 1)
-        await settle(editor)
-        #expect(editor.refusal == WriteFailure.openOnTablet.message)
-        tablet.openNote = nil
+        try await refusedMove(editor, "device-link gave no answer in 60 s")
+        #expect(editor.refusal?.contains("no answer in 60 s") == true)
+        tablet.failEdit = nil
         editor.movePage(from: 2, to: 3)
         await settle(editor)
         #expect(editor.refusal == nil)
@@ -126,15 +134,10 @@ import Testing
     /// older «no answer» bar. A refusal of a send made after the bar showed takes its place (#316).
     @Test func aNewerRefusalReplacesTheBarsOlderMessage() async throws {
         let editor = try editor()
-        tablet.failEdit = .failed("device-link gave no answer in 60 s")
-        #expect(editor.moveElements(ElementMove(page: 0, elements: try selection(), dx: 10, dy: 10)))
-        await settle(editor)
+        try await refusedMove(editor, "device-link gave no answer in 60 s")
         #expect(editor.refusal?.contains("no answer in 60 s") == true)
-        tablet.failEdit = nil
-        tablet.openNote = WritePathTests.note
-        editor.movePage(from: 2, to: 3)
-        await settle(editor)
-        #expect(editor.refusal == WriteFailure.openOnTablet.message)
+        try await refusedMove(editor, "tablet-refused: no-element", by: 20)
+        #expect(editor.refusal?.contains("no-element") == true)
     }
 
     /// A send already on its way when the bar showed says nothing of the bar's cause (#316 audit).
@@ -333,6 +336,13 @@ import Testing
     }
 
     /// The selection of page 1 of `content.note`: its text box and its picture.
+    /// Moves the selection by `offset` with the tablet refusing the edit with `message`, then waits.
+    func refusedMove(_ editor: NoteEditor, _ message: String, by offset: Int = 10) async throws {
+        tablet.failEdit = .failed(message)
+        #expect(editor.moveElements(ElementMove(page: 0, elements: try selection(), dx: offset, dy: offset)))
+        await settle(editor)
+    }
+
     func selection() throws -> [MovedElement] {
         try NoteFile(data: original).elements(page: 0).map { element in
             MovedElement(
@@ -462,9 +472,7 @@ import Testing
 
     @Test func aRefusedMoveLeavesTheSelectionInPlaceAndSaysWhy() async throws {
         let editor = try editor()
-        tablet.failEdit = .failed("device-link edit: no-element: operation 1")
-        #expect(editor.moveElements(ElementMove(page: 0, elements: try selection(), dx: 10, dy: 10)))
-        await settle(editor)
+        try await refusedMove(editor, "device-link edit: no-element: operation 1")
         #expect(editor.liftedChanges(on: 0).isEmpty && editor.history.undoKind == nil)
         #expect(editor.refusal?.contains("no-element") == true)
     }

@@ -173,6 +173,56 @@ import Testing
         #expect(!outcomes.all.contains { if case .refused = $0 { true } else { false } })
     }
 
+    static let move = TabletOperation(
+        note: note, baseHash: "base", page: 0, change: .movePage(from: 0, to: 1))
+
+    /// A page move on the note open on the tablet waits instead of being taken back, keeping no
+    /// backup and pushing nothing; a `resume` while it is open asks without waking the tablet, and
+    /// once the note is closed there the move is sent once, with one backup (#316).
+    @Test func aPageMoveOnTheOpenNoteWaitsAndIsSentOnceTheNoteIsClosed() async throws {
+        let (tablet, outcomes, sender) = try sender()
+        tablet.openNote = Self.note
+        await sender.drew(Self.move, undo: 1)
+        #expect(outcomes.all == [.started(1), .held(waiting: 1, reason: .noteOpen)])
+        #expect(try backupCount() == 0)
+        await sender.resume()
+        #expect(outcomes.all.last == .held(waiting: 1, reason: .noteOpen))
+        #expect(!tablet.calls.contains("push"))
+        #expect(tablet.calls.last == "open note no-wake")
+        tablet.openNote = nil
+        await sender.resume()
+        #expect(outcomes.all.contains { if case .applied(1, _, _) = $0 { true } else { false } })
+        #expect(!outcomes.all.contains { if case .refused = $0 { true } else { false } })
+        #expect(tablet.calls.filter { $0 == "push" }.count == 1)
+        #expect(try backupCount() == 1)
+    }
+
+    /// A sleeping tablet with a note on screen keeps the move waiting, saying the tablet is asleep,
+    /// and the question never wakes it: no call but the no-wake read reaches it. Awake on another
+    /// note, the move is sent (#316).
+    @Test func aSleepingTabletWithTheNoteOpenKeepsTheMoveWaitingAndAsleep() async throws {
+        let (tablet, outcomes, sender) = try sender()
+        tablet.openNote = Self.note
+        await sender.drew(Self.move, undo: 1)
+        tablet.asleep = true
+        let before = tablet.calls.count
+        await sender.resume()
+        #expect(Array(tablet.calls.dropFirst(before)) == ["open note no-wake"])
+        #expect(outcomes.all.last == .held(waiting: 1, reason: .tabletAsleep))
+        tablet.asleep = false
+        tablet.openNote = "/storage/emulated/0/Note/Other.note"
+        await sender.resume()
+        #expect(outcomes.all.contains { if case .applied(1, _, _) = $0 { true } else { false } })
+    }
+
+    /// Another note open on the tablet does not hold the move (#316).
+    @Test func aPageMoveIsSentAtOnceWhileAnotherNoteIsOpen() async throws {
+        let (tablet, outcomes, sender) = try sender()
+        tablet.openNote = "/storage/emulated/0/Note/Other.note"
+        await sender.drew(Self.move, undo: 1)
+        #expect(outcomes.all.contains { if case .applied(1, _, _) = $0 { true } else { false } })
+    }
+
     private func backupCount() throws -> Int {
         let files = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
         return files.compactMap { $0 as? URL }.filter {
@@ -184,8 +234,9 @@ import Testing
     @Test func aFailureOtherThanUnreachableStillRefusesOnlyThatEdit() {
         #expect(WriteFailure.tablet(.notConnected("gone")).hold == .unreachable)
         #expect(WriteFailure.tablet(.helperOff).hold == .helperOff)
+        #expect(WriteFailure.openOnTablet.hold == .noteOpen)
         for failure: WriteFailure in [
-            .staleBase, .openOnTablet, .tablet(.failed("no-element")), .tablet(.missing), .untouchedPagesChanged([2]),
+            .staleBase, .tablet(.failed("no-element")), .tablet(.missing), .untouchedPagesChanged([2]),
         ] {
             #expect(failure.hold == nil, "\(failure)")
         }
@@ -316,6 +367,10 @@ import Testing
         init(_ fake: WritePathTests.FakeTablet, clock: ManualClock) {
             self.fake = fake
             self.clock = clock
+        }
+
+        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+            try await fake.openNote(waking: waking)
         }
 
         func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {

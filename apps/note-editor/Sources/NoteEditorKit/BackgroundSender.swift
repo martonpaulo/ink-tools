@@ -23,6 +23,12 @@ public enum HoldReason: Sendable, Equatable {
     case unreachable
     /// Send & Insert, which applies the edits, is turned off on the tablet (#695).
     case helperOff
+    /// The note is open on the tablet, whose next save would undo an edit the Mac writes whole: a
+    /// page move or a template change waits until it is closed there (#316).
+    case noteOpen
+    /// The tablet sleeps with a note on screen, which the Mac does not wake to name: a `.noteOpen`
+    /// edit waits until the tablet is awake and shows another note or none (#316).
+    case tabletAsleep
 }
 
 /// What the editor does after the tablet answers.
@@ -157,6 +163,7 @@ extension WriteFailure {
         switch self {
         case .tablet(.notConnected): .unreachable
         case .tablet(.helperOff): .helperOff
+        case .openOnTablet: .noteOpen
         default: nil
         }
     }
@@ -358,12 +365,14 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
     }
 
     /// Sends the held edits, in order (#520). With the helper off, it first asks whether it answers,
-    /// as each send keeps a backup first and the watch calls this every few seconds (#695).
+    /// as each send keeps a backup first and the watch calls this every few seconds (#695). With the
+    /// note open on the tablet, it first asks whether it is still open, never waking the tablet (#316).
     public func resume() async {
         guard let reason = held, !asking else { return }
-        if reason == .helperOff, let note = queue.waiting.first?.operation.note {
+        if reason != .unreachable, let note = queue.waiting.first?.operation.note {
             asking = true
-            let still = await path.holdReason(asking: note)
+            let closing = reason == .noteOpen || reason == .tabletAsleep
+            let still = closing ? await path.closeReason(of: note) : await path.holdReason(asking: note)
             asking = false
             // Dropped while the question ran.
             guard held != nil else { return }

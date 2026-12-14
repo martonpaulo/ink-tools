@@ -101,6 +101,27 @@ describe('operations on a closed note go through the file API by path', () => {
     expect(open.calls).toContain(`modifyOpen ${JSON.stringify([0, [{type: 500, placed: true}], 3])}`);
   });
 
+  // After hardware Back getCurrentFilePath still names the closed note, where the open-note calls
+  // failed with «The handwriting app is not open» (Manta, 2026-12-14, #316).
+  it('takes a note NOTE no longer shows by path, with no save, and answers no open note (#316)', async () => {
+    const modify = {op: 'modifyElements', page: 0, num: 4, rect: RECT};
+    const back = host(NOTE);
+    const answer = await editAction(back.fake, () => 0)({path: NOTE, ops: [{op: 'insertElements', page: 1, elements: [text]}, modify], shown: false});
+    expect(back.calls).toContain(`insertByPath ${JSON.stringify([NOTE, 1, [{built: 'text'}]])}`);
+    expect(back.calls.some(call => /^(insertOpen|modifyOpen|save) /.test(call))).toBe(false);
+    expect(answer).toMatchObject({open: false, openNote: null});
+    const shown = host(NOTE);
+    expect(await editAction(shown.fake)({path: NOTE, ops: [modify], shown: true})).toMatchObject({open: true, openNote: NOTE});
+    expect(shown.calls.some(call => call.startsWith('modifyOpen '))).toBe(true);
+  });
+
+  it('refuses a shown that is not true or false, and writes nothing (#316)', async () => {
+    const fake = host(NOTE);
+    const refused = await refusal(editAction(fake.fake)({path: NOTE, ops: [{op: 'insertElements', page: 1, elements: [text]}], shown: 'no'}));
+    expect(refused.message).toContain('shown must be true or false');
+    expect(fake.calls.some(call => /^(insert|modify)/.test(call))).toBe(false);
+  });
+
   it.each([-1, 4, 1.5, '1'])('refuses the layer %p, and writes nothing (#334)', async layer => {
     const {fake, calls} = host();
     const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [text], layer}]}));

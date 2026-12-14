@@ -58,8 +58,20 @@ public struct EditAnswer: Sendable, Equatable {
     }
 }
 
+/// What the tablet's screen shows, read with no write (#316).
+public enum OpenNote: Sendable, Equatable {
+    /// No note is on screen.
+    case noNote
+    /// This note is on screen, by the tablet's path.
+    case note(String)
+    /// The tablet sleeps with a note on screen, which it was not woken to name.
+    case asleep
+}
+
 /// The tablet calls of the write path; `Inkctl` is the real one.
 public protocol TabletWriting: Sendable {
+    /// The note on the tablet's screen; with `waking` false a sleeping tablet stays asleep (#316).
+    func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote
     /// Applies the helper's operations, in a JSON file, to `note`.
     func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer
     /// Replaces `note` with the Mac's file.
@@ -235,12 +247,13 @@ public struct WritePath: Sendable {
             }
             throw .restoreConflict(conflict)
         }
+        // Asked before the backup, so a refusal keeps none (#316).
+        try await refuseWhenOpen(note)
         do {
             try backups.keep(copy, for: note)
         } catch {
             throw .backup(error.localizedDescription)
         }
-        try await refuseWhenOpen(note)
         do {
             _ = try await tablet.push(backup, to: note)
         } catch {
@@ -266,6 +279,9 @@ public struct WritePath: Sendable {
     private func apply(_ operation: TabletOperation, copy: URL, current: URL, work: URL) async throws(WriteFailure)
         -> URL
     {
+        // A Mac-written edit waits while the note is open on the tablet: asked before the backup,
+        // so each try while it waits keeps none (#316).
+        if operation.route == .mac { try await refuseWhenOpen(operation.note) }
         let backup: URL
         do {
             backup = try backups.keep(current, for: operation.note)
@@ -295,7 +311,6 @@ public struct WritePath: Sendable {
                 throw .partlyWritten(failure, edit: operation.change, readBack: readBack)
             }
         case .mac:
-            try await refuseWhenOpen(operation.note)
             edited.formUnion(try await writeOnMac(operation, from: current, to: operation.note, work: work))
         }
         try await pullAndCheck(
@@ -424,14 +439,36 @@ public struct WritePath: Sendable {
         }
     }
 
+    /// Whether an edit that waits for `note` to close on the tablet still waits, asked without
+    /// waking it, as the watch calls this every few seconds (#316): `.noteOpen` while the tablet
+    /// shows that note, `.tabletAsleep` while it sleeps with a note on screen. Nil when it shows
+    /// none or another note, or answers a failure the send then meets and reports.
+    /// shortcut: a sleeping tablet with any note on screen holds the edit, as it is not woken to
+    /// name the note; wake it to read the note if a hold for another note is reported.
+    public func closeReason(of note: String) async -> HoldReason? {
+        do {
+            switch try await tablet.openNote(waking: false) {
+            case .asleep: return .tabletAsleep
+            case .note(let open) where Self.same(open, note): return .noteOpen
+            case .noNote, .note: return nil
+            }
+        } catch {
+            return WriteFailure.tablet(error).hold
+        }
+    }
+
+    /// The Mac names a note relative to the shared storage and the tablet names it absolute, so
+    /// both are compared in one spelling (#316).
+    static func same(_ open: String, _ note: String) -> Bool {
+        TabletCopyLocation.sharedPath(open) == TabletCopyLocation.sharedPath(note)
+    }
+
     /// A Mac-written note is refused while the tablet has it open: the tablet's next save would
     /// write its own copy over it. The Mac names a note relative to the shared storage and the
     /// helper answers it absolute, so both are compared in one spelling (#316).
     private func refuseWhenOpen(_ note: String) async throws(WriteFailure) {
         let answer = try await openNote(note)
-        if let open = answer.openNote,
-            TabletCopyLocation.sharedPath(open) == TabletCopyLocation.sharedPath(note)
-        {
+        if let open = answer.openNote, Self.same(open, note) {
             throw .openOnTablet
         }
     }

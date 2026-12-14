@@ -47,6 +47,8 @@ import Testing
         /// operation of the request fails (#470).
         var writesBeforeFailing = false
         var openNote: String?
+        /// The tablet sleeps with `openNote` on screen: a read that may not wake it names no note (#316).
+        var asleep = false
         /// What the tablet does to the bytes on an edit, as its save would.
         var onEdit: (Data) -> Data = { $0 + Data("edited".utf8) }
 
@@ -63,6 +65,11 @@ import Testing
 
         func write(_ data: Data, to note: String) {
             if Self.isTheNote(note) { bytes = data } else { others[note] = data }
+        }
+
+        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+            calls.append(waking ? "open note" : "open note no-wake")
+            return asleep && openNote != nil && !waking ? .asleep : openNote.map(OpenNote.note) ?? .noNote
         }
 
         func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {

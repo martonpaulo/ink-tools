@@ -82,6 +82,18 @@ enum LoadedMac {
             ])
     }
 
+    /// The open note is read read-only; without waking, a sleeping tablet answers asleep (#316).
+    @Test func theOpenNoteIsReadReadOnlyAndASleepingTabletStaysAsleep() async throws {
+        let open = try fake(#"echo '{"note": "/storage/emulated/0/Note/Tests/Edit.note", "page": 2}'"#)
+        #expect(try await open.openNote(waking: true) == .note("/storage/emulated/0/Note/Tests/Edit.note"))
+        #expect(try arguments() == ["--json", "--read-only", "note", "current"])
+        let asleep = try fake(#"echo '{"note": null, "page": null, "asleep": true}'"#)
+        #expect(try await asleep.openNote(waking: false) == .asleep)
+        #expect(try arguments() == ["--json", "--read-only", "note", "current", "--no-wake"])
+        let none = try fake(#"echo '{"note": null, "page": null}'"#)
+        #expect(try await none.openNote(waking: false) == .noNote)
+    }
+
     @Test func theTabletsTemplatesAreReadReadOnly() async throws {
         let inkctl = try fake(
             #"echo '{"system": [{"name": "style_white"}, {"name": "style_5mm_grid"}], "custom": [{"name": "week", "path": "/storage/emulated/0/MyStyle/week.png"}]}'"#

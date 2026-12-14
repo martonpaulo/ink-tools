@@ -77,6 +77,10 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   page move and of Change Template…: while a release turns that writer off (registry item
   `notefile.writer-byte-edit`), both are refused and a sentence under the page list says why;
   every edit the tablet applies goes on ([#294](https://github.com/martonpaulo/ink-tools/issues/294)).
+  While the note is open on the tablet, or the tablet sleeps with a note on screen, a page move and
+  Change Template… wait in the queue, drawn, and the notice says how to close the note there; they
+  are sent once it is closed. Revert to Backup is refused then, with the same step
+  ([#316](https://github.com/martonpaulo/ink-tools/issues/316)).
 - Pages are added and deleted by the helper ([#329](https://github.com/martonpaulo/ink-tools/issues/329)); the Mac draws them at once from
   `NotePreview`, an in-memory copy never written or sent. A deleted page's ink is only in the
   backup kept before its send, so its undo is that backup, by Revert to Backup's route B. Pages
@@ -89,7 +93,7 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
 - Edit › Change Template…, also in the page list's menu, puts the selected pages or all pages on
   one of the tablet's templates, from the same list, as one edit and one Undo
   ([#337](https://github.com/martonpaulo/ink-tools/issues/337)). A page already on it is left
-  out. It goes by route B, so it is refused while the note is open on the tablet; the pages are
+  out. It goes by route B, so it waits while the note is open on the tablet; the pages are
   drawn at once when another page stores the template. A change that would hide content
   (`HiddenContent`) or drop a PDF background asks first, naming the pages; Undo is the backup kept
   before the send.

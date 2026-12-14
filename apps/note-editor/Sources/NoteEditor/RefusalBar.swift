@@ -18,7 +18,6 @@ struct RefusalBar: View {
         HStack(spacing: 8) {
             Label(message, systemImage: systemImage)
                 .symbolRenderingMode(.multicolor)
-                .help(message)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // A narrow window cuts the sentence: the whole of it shows under the pointer.
                 .help(message)

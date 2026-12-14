@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import NoteEditorKit
+import Testing
 
 @testable import NoteEditor
 @testable import NoteFormat
@@ -33,6 +34,8 @@ extension RenderTests {
 
         init(pullWaits: Bool = false) { self.pullWaits = pullWaits }
 
+        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote { .noNote }
+
         func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
             // timing-independent: a stand-in for a tablet that has not answered yet; no result waits on it.
             try? await Task.sleep(for: .seconds(3600))
@@ -50,6 +53,7 @@ extension RenderTests {
     /// A tablet that cannot be reached, as with the cable out: every call fails at once (#520).
     final class AwayTablet: TabletWriting {
         static let failure = InkctlFailure.notConnected("no tablet answers on USB or Wi-Fi")
+        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote { throw Self.failure }
         func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer { throw Self.failure }
         func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw Self.failure }
         func pull(_ note: String, to destination: URL) async throws(InkctlFailure) { throw Self.failure }
@@ -60,6 +64,7 @@ extension RenderTests {
     final class HelperOffTablet: TabletWriting {
         let note: URL
         init(note: URL) { self.note = note }
+        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote { throw .helperOff }
         func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer { throw .helperOff }
         func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw .helperOff }
         func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
@@ -70,6 +75,42 @@ extension RenderTests {
             }
         }
         func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { throw .helperOff }
+    }
+
+    /// A tablet with the note open on it: the note is read, and a page move waits until the note is
+    /// closed there; `asleep`, the tablet sleeps with it on screen (#316).
+    final class NoteOpenTablet: TabletWriting {
+        let note: URL
+        let open: String
+        let asleep: Bool
+        init(note: URL, open: String, asleep: Bool = false) {
+            self.note = note
+            self.open = open
+            self.asleep = asleep
+        }
+        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote { asleep ? .asleep : .note(open) }
+        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
+            EditAnswer(openNote: open)
+        }
+        func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw .cancelled }
+        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
+            do {
+                try FileManager.default.copyItem(at: self.note, to: destination)
+            } catch {
+                throw .failed(error.localizedDescription)
+            }
+        }
+        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { [] }
+    }
+
+    /// Asks a sleeping `NoteOpenTablet` again, as the watch does, until the notice says it sleeps.
+    static func askAsleep(_ editor: NoteEditor) async throws {
+        editor.tabletBack()
+        for _ in 0..<6000 where editor.hold != .tabletAsleep {
+            // timing-independent: a poll on the editor's state with a deadline; the expectation below fails a hang.
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(editor.hold == .tabletAsleep)
     }
 
     /// The system's alert with the confirmation's words, as SwiftUI's `alert` shows them, drawn off
