@@ -17,7 +17,7 @@ export const copy = {
     'Lasso a handwritten word and insert an image, a definition, a summary or a translation for it.',
   'module.headings': 'Headings',
   'module.headingsNote':
-    'Lasso a handwritten line and make it a heading of level 1 to 4, moved to the left margin.',
+    'Lasso a handwritten line, press Make Heading… and choose a level from 1 to 4, as typed text or ink. The heading moves to the left margin.',
   'module.merge': 'Merge',
   'module.mergeNote':
     'Lasso handwriting, shapes, text boxes and pictures and make them one picture in the same place.',
@@ -38,23 +38,31 @@ export const copy = {
   'merge.empty': 'nothing is selected',
   'merge.unnumbered': 'the tablet did not give the number of each element',
   'merge.tooLarge': 'the selection is larger than the page',
-  /** «Heading 1» to «Heading 4» (owner, #304). */
+  /** «Heading 1» to «Heading 4», the Headings screen's levels (#304, #820). */
   'button.heading': (level: number) => `Heading ${level}`,
+  /** Headings' one lasso row (#820): a verb and a noun, «…» as it opens the Headings screen (#666). */
+  'button.headings': 'Make Heading…',
   'permission.heading':
     'Lasso Actions makes the lassoed line a heading in your note.',
   /** Toasts of a Headings press (#252). */
-  'heading.noLasso': 'Lasso a handwritten line first, then press a heading.',
+  'heading.noLasso': 'Lasso a handwritten line first, then press Make Heading…',
+  'heading.lassoLost': 'The lasso was lost. Lasso the line again and press Make Heading…',
   'heading.failed': 'The heading could not be made.',
   /** The Error state's reason under a failed heading (#256); the details go to the log. */
-  'heading.failedReason': closeThen('lasso the line and press the heading again.'),
+  'heading.failedReason': closeThen('lasso the line and make the heading again.'),
   'heading.notMoved':
     'The heading was made, but it could not be moved to the margin.',
   /** A typed heading's failures (#755): no words read, handwriting removed, text not titled. */
   'heading.noText': 'No words were read in the lassoed handwriting.',
-  'heading.noTextReason': closeThen('write the line again more clearly, lasso it and press the heading.'),
+  'heading.noTextReason': closeThen('write the line again more clearly, lasso it and make the heading again.'),
   'heading.notWritten': 'The heading text could not be written.',
   'heading.notWrittenReason': 'The handwriting was removed: press Undo on the tablet to bring it back.',
   'heading.notTitled': 'The text was written, but it could not be made a heading.',
+  /** The Headings screen (#820): «Typed Text» or «Ink», then a level. */
+  'heading.typed': 'Typed Text',
+  'heading.ink': 'Ink',
+  'heading.textBox': 'The lasso holds a text box, so the heading stays typed text.',
+  'heading.level': 'Level',
   /** The picture modes' lasso buttons and «Choose Image» (#156, #295). */
   'button.sticker': 'Insert Sticker',
   /** The lasso button, whose press opens the Choose Image view, so it ends with «…» (#666). */

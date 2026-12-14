@@ -9,7 +9,14 @@ import {ALL_DIRECTIONS, directionId, legacyDirectionId} from '@ink-tools/ink-cor
 import {DEFAULT_ADAPTERS} from '@ink-tools/picture-search';
 import type {SettingsCodec} from './profile';
 import {MODULE_IDS, type ModuleId} from './moduleIds';
-import {DEFAULT_HEADING_SIZE, HEADING_SIZES, type HeadingSize} from './headings/levels';
+import {
+  DEFAULT_HEADING_FORM,
+  DEFAULT_HEADING_SIZE,
+  HEADING_FORMS,
+  HEADING_SIZES,
+  type HeadingForm,
+  type HeadingSize,
+} from './headings/levels';
 
 export const SETTINGS_VERSION = 1;
 
@@ -257,7 +264,8 @@ export const DEFAULT_MODULES: Record<ModuleId, boolean> = {
  * against the default title, lasso again, move.
  * shortcut: a change of «Heading Size» in Settings drops the flag; give it a row if the order wins.
  */
-export type HeadingsSettings = {size: HeadingSize; moveFirstWaitMs?: number};
+/** `form`: the Headings screen's last «Typed Text» or «Ink» choice, kept for the next press (#820). */
+export type HeadingsSettings = {size: HeadingSize; form: HeadingForm; moveFirstWaitMs?: number};
 
 /** The longest wait the move-first flag takes: the press's own 1 s limit, so a typo never stalls it. */
 export const MOVE_FIRST_WAIT_MAX_MS = 1000;
@@ -285,7 +293,7 @@ export type LassoSettings = {
 export const defaultLassoSettings = (): LassoSettings => ({
   modules: {...DEFAULT_MODULES},
   lookup: fresh(),
-  headings: {size: DEFAULT_HEADING_SIZE},
+  headings: {size: DEFAULT_HEADING_SIZE, form: DEFAULT_HEADING_FORM},
   otherModules: {},
   oldShape: false,
 });
@@ -341,13 +349,19 @@ export function parseLassoSettings(text: string | null): {
     isObject(raw.lookup) ? JSON.stringify(raw.lookup) : null,
   );
   // A `collection` key is from a build with the removed Collection module (#741): read as nothing.
-  const headings: HeadingsSettings = {size: DEFAULT_HEADING_SIZE};
+  const headings: HeadingsSettings = {size: DEFAULT_HEADING_SIZE, form: DEFAULT_HEADING_FORM};
   // A missing `headings` is a file from before the size choice; anything else wrong is named.
   const size = isObject(raw.headings) ? raw.headings.size : raw.headings === undefined ? undefined : null;
   if (HEADING_SIZES.includes(size as HeadingSize)) {
     headings.size = size as HeadingSize;
   } else if (size !== undefined) {
     problems.push('settings: headings.size is not own or full; own size is used');
+  }
+  const form = isObject(raw.headings) ? raw.headings.form : undefined;
+  if (HEADING_FORMS.includes(form as HeadingForm)) {
+    headings.form = form as HeadingForm;
+  } else if (form !== undefined) {
+    problems.push('settings: headings.form is not typed or ink; typed text is used');
   }
   const wait = isObject(raw.headings) ? raw.headings.moveFirstWaitMs : undefined;
   if (typeof wait === 'number' && Number.isInteger(wait) && wait >= 0 && wait <= MOVE_FIRST_WAIT_MAX_MS) {
@@ -398,6 +412,7 @@ export const LASSO_SETTINGS: SettingsCodec<LassoSettings> = {
       ...MODULE_IDS.map(id => `${id} ${settings.modules[id] ? 'on' : 'off'}`),
       LOOKUP_DESCRIBE(settings.lookup),
       `heading size ${settings.headings.size}`,
+      `heading form ${settings.headings.form}`,
       ...(settings.headings.moveFirstWaitMs === undefined
         ? []
         : [`heading move first, wait ${settings.headings.moveFirstWaitMs} ms`]),

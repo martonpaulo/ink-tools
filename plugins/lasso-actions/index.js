@@ -19,8 +19,8 @@ import {pictureLasso} from './src/pictures';
 import {checkFirmware} from './src/firmware';
 import {warmRanking} from '@ink-tools/picture-search';
 import {syncModules} from './src/modules';
-import {headingLevel} from './src/headings/buttons';
-import {headingLasso} from './src/headings/run';
+import {HEADINGS_ID} from './src/headings/buttons';
+import {clearHeadingChoice, pressHeadings} from './src/headings/menu';
 import {MERGE_ID} from './src/merge/buttons';
 import {DEVICE_HOST as MERGE_HOST, runMerge} from './src/merge/run';
 import {getSettings, readText, saveSettings, writeText} from './src/profile';
@@ -39,9 +39,10 @@ DEVELOPER_TOOLS.read();
 
 AppRegistry.registerComponent(appName, () => App);
 
-// The Settings entry always opens Settings, never a Choose screen left from an earlier press.
+// The Settings entry always opens Settings, never a Choose or Headings screen left from an earlier press.
 registerSettingsEntry(() => {
   clearChoice();
+  clearHeadingChoice();
   showPluginView();
 }).catch(error => {
   console.error(`Lookup: ${error.message}`);
@@ -87,14 +88,9 @@ const listening = startButtonQueue(id => {
       });
     return true;
   }
-  const level = headingLevel(id);
-  if (level !== null) {
-    // Headings (#252): the lasso becomes a native title, moved to the margin.
-    // Its strip waits for the press's 1 s limit, so a fast press opens no view (#252).
-    headingLasso(level)
-      .catch(error => {
-        console.error(`Lookup: heading: ${error.message}`);
-      });
+  if (id === HEADINGS_ID) {
+    // Headings (#820): reads the lasso, then opens the view on the Headings screen.
+    pressHeadings();
     return true;
   }
   if (id === DEFINE_BUTTON_ID) {

@@ -2,7 +2,7 @@
  * Lookup's Settings view keeps the shared size rules, shows one switch per lasso button, and each
  * switch registers or removes its button and is saved (#93, #111, #115, #142, #167, #174).
  */
-import {headingLevel} from '../src/headings/buttons';
+import {HEADINGS_ID} from '../src/headings/buttons';
 import {MERGE_ID} from '../src/merge/buttons';
 import React from 'react';
 import {Dimensions, NativeModules, Text} from 'react-native';
@@ -65,6 +65,13 @@ async function section(tree: ReactTestRenderer, label: string) {
   );
   await act(async () => {
     row.props.onPress();
+  });
+}
+/** Opens a Settings section and taps the switch or choice with that spoken name. */
+async function tapIn(tree: ReactTestRenderer, name: string, label: string) {
+  await section(tree, name);
+  await act(async () => {
+    toggle(tree, label).props.onPress();
   });
 }
 const isChecked = (node: {props: {accessibilityState?: {checked?: boolean}}}) =>
@@ -135,10 +142,7 @@ test('one switch per lasso button: the sticker on, the definition off, no «Inse
 
 test('the «Insert Definition» switch registers its lasso button and saves the switch', async () => {
   const tree = await open();
-  await section(tree, 'Lookup');
-  await act(async () => {
-    toggle(tree, 'Insert Definition').props.onPress();
-  });
+  await tapIn(tree, 'Lookup', 'Insert Definition');
   expect(PluginManager.registerButton).toHaveBeenCalledWith(
     2,
     ['NOTE'],
@@ -174,7 +178,7 @@ test('the image switches off: no image button, and Settings still opens; a saved
   const ids = jest
     .mocked(PluginManager.registerButton)
     .mock.calls.map(call => (call[2] as {id: number}).id)
-    .filter(id => headingLevel(id) === null && id !== MERGE_ID);
+    .filter(id => id !== HEADINGS_ID && id !== MERGE_ID);
   expect(ids).toEqual([DEFINE_BUTTON_ID]);
 });
 
@@ -211,10 +215,7 @@ test("one switch per translation direction, the owner's three on, and a tap save
 test('the Lookup module switch removes every Lookup button and its rows, and is saved (#306)', async () => {
   const tree = await open();
   // Turning a switch on registers its button, so the module switch has one to remove.
-  await section(tree, 'Lookup');
-  await act(async () => {
-    toggle(tree, 'Insert Definition').props.onPress();
-  });
+  await tapIn(tree, 'Lookup', 'Insert Definition');
   await section(tree, 'General');
   await act(async () => {
     toggle(tree, 'Lookup').props.onPress();
@@ -345,4 +346,14 @@ test('About holds the Developer Tools switch, and the section shows only while i
     tree = renderer.create(<App developer={developer} />);
   });
   await expectDeveloperToolsSwitch(tree, developer);
+});
+
+test('a Heading Size change keeps the saved heading form and the move-first wait (#820)', async () => {
+  files.readText.mockResolvedValue(
+    JSON.stringify({version: 2, modules: {lookup: true, headings: true, merge: true}, lookup: {}, headings: {size: 'own', form: 'ink', moveFirstWaitMs: 250}}),
+  );
+  const tree = await open();
+  await tapIn(tree, 'Headings', 'Heading Size: Full Width');
+  const writes = files.writeText.mock.calls as unknown as [string, string][];
+  expect(JSON.parse(writes[writes.length - 1][1]).headings).toEqual({size: 'full', form: 'ink', moveFirstWaitMs: 250});
 });

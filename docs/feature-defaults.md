@@ -79,6 +79,7 @@ Settings live in the private folder's `settings.json`, version 2.
 | Lookup › Saved pictures folder | the plugin's private folder | fixed: it is not synced, and each synced file slows every sync | - |
 | Headings | on | Lasso Actions › Modules › Headings | `modules.headings` |
 | Headings › Heading Size | Own Size | Lasso Actions › Heading Size | `headings.size` |
+| Headings › Typed Text or Ink | Typed Text | Make Heading… › Typed Text or Ink, kept from the last heading | `headings.form` |
 | Merge ([#712](https://github.com/martonpaulo/ink-tools/issues/712)) | on, as every module starts on ([#252](https://github.com/martonpaulo/ink-tools/issues/252)) | Lasso Actions › Modules › Merge | `modules.merge` |
 
 ## Image Editing

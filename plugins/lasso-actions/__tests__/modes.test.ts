@@ -193,7 +193,8 @@ test('only the sticker mode has a lasso button; the photo mode is a Choose tab (
     ['illustration', FIRST_BUTTON_ID, 'Insert Sticker'],
     ['photo', null, 'Photos'],
   ]);
-  expect(RETIRED_BUTTON_IDS).toEqual([FIRST_BUTTON_ID + 1]);
+  // «Insert Image» (#754) and the four Heading rows «Make Heading…» replaced (#820).
+  expect(RETIRED_BUTTON_IDS).toEqual([FIRST_BUTTON_ID + 1, 2000, 2001, 2002, 2003]);
   const ids = BUTTONS.map(button => button.id);
   RETIRED_BUTTON_IDS.forEach(id => expect(ids).not.toContain(id));
   expect(BUTTONS.map(button => button.name)).not.toContain('Insert Image');
@@ -211,7 +212,7 @@ test('start-up asks to remove the retired rows without waiting for an answer (#7
   expect(
     removeRetiredButtons({unregister: unregister as never, log: line => lines.push(line)}),
   ).toBeUndefined();
-  expect(unregister.mock.calls.map(call => call[0])).toEqual([FIRST_BUTTON_ID + 1]);
+  expect(unregister.mock.calls.map(call => call[0])).toEqual(RETIRED_BUTTON_IDS);
   await Promise.resolve();
   await Promise.resolve();
   expect(lines).toEqual([`removed lasso row ${FIRST_BUTTON_ID + 1} of an earlier build`]);

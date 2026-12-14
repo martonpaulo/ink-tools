@@ -17,6 +17,14 @@ export const HEADING_SIZES = ['own', 'full'] as const;
 export type HeadingSize = (typeof HEADING_SIZES)[number];
 export const DEFAULT_HEADING_SIZE: HeadingSize = 'own';
 
+/**
+ * What a heading of lassoed handwriting becomes (#820): `typed`, a typed text box (#755, the
+ * default), or `ink`, the strokes kept and titled. A lassoed text box is titled as it is either way.
+ */
+export const HEADING_FORMS = ['typed', 'ink'] as const;
+export type HeadingForm = (typeof HEADING_FORMS)[number];
+export const DEFAULT_HEADING_FORM: HeadingForm = 'typed';
+
 export function levelStyle(level: HeadingLevel): TitleStyle {
   return headingStyle(level);
 }

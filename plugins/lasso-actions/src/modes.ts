@@ -70,11 +70,18 @@ export const MODES: readonly Mode[] = [
   },
 ];
 
+/** Headings' first id (#252), 1000 after Lookup's, clear of every Lookup id (src/headings/buttons.ts). */
+export const FIRST_HEADING_ID = FIRST_BUTTON_ID + 1000;
+
+/** The «Heading 1» to «Heading 4» rows of earlier builds (#252), replaced by «Make Heading…» (#820). */
+export const RETIRED_HEADING_IDS: readonly number[] = [0, 1, 2, 3].map(index => FIRST_HEADING_ID + index);
+
 /**
- * The lasso rows of earlier builds (#754): «Insert Image», FIRST_BUTTON_ID + 1. A tablet keeps a
- * button by its id across updates, so start-up asks to remove it, and the id is never used again.
+ * The lasso rows of earlier builds: «Insert Image», FIRST_BUTTON_ID + 1 (#754), and the four Heading
+ * rows (#820). A tablet keeps a button by its id across updates, so start-up asks to remove each,
+ * and no id is used again.
  */
-export const RETIRED_BUTTON_IDS: readonly number[] = [FIRST_BUTTON_ID + 1];
+export const RETIRED_BUTTON_IDS: readonly number[] = [FIRST_BUTTON_ID + 1, ...RETIRED_HEADING_IDS];
 
 /** «Choose Image…»'s tabs in order, Photos first and open first (owner, 2026-12-07, #754). */
 export const CHOOSE_MODES: readonly Mode[] = (['photo', 'illustration'] as const).map(

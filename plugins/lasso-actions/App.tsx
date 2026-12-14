@@ -35,6 +35,8 @@ import {DEVELOPER_TOOLS} from './src/developerTools';
 import {askStates, BUTTONS, isListed, isOn, LassoButton, Listed, withSwitch} from './src/buttons';
 import {Choice, currentChoice, onChoice} from './src/choose';
 import {ChooseScreen} from './src/ui/ChooseScreen';
+import {currentHeadingChoice, HeadingChoice, onHeadingChoice} from './src/headings/menu';
+import {HeadingScreen} from './src/ui/HeadingScreen';
 import {working} from './src/working';
 import {getSettings, readText, saveSettings, writeText} from './src/profile';
 import {OldFolder, oldFolders} from './src/library';
@@ -64,7 +66,8 @@ const sourceLabel = (name: string): string =>
  * «Insert Definition» (#115), then one «Translate Español → Português» switch per direction (#174). Each switch
  * registers or removes its button and is saved to the private folder's settings.json (#142, #22). On open, the
  * view asks for each permission a switched-on button still needs: a press with one missing opens it.
- * While «Choose picture» has a word waiting, the view is its Choose screen instead (#156); while a
+ * While «Choose picture» has a word waiting, the view is its Choose screen instead (#156), and while
+ * «Make Heading…» has a lasso waiting, its Headings screen (#820); while a
  * no-view button works, it is the «Loading…» strip (#103). Settings shows ui-kit's two panes, General
  * with the module switches, a section per module that is on, then Storage and About (#705); it closes by its
  * title bar's ×, as the Choose screen does by its «Close», since Back never reaches the view on the
@@ -133,11 +136,16 @@ export default function App({
   useArmOnRoot(rootTag => armBackKey(BACK_MODULE, rootTag));
   const [choice, setChoice] = useState<Choice | null>(currentChoice());
   useEffect(() => onChoice(setChoice), []);
+  const [heading, setHeading] = useState<HeadingChoice | null>(currentHeadingChoice());
+  useEffect(() => onHeadingChoice(setHeading), []);
   if (useWorking(working)) {
     return <WorkingStrip working={working} />;
   }
   if (choice) {
     return <ChooseScreen choice={choice} />;
+  }
+  if (heading) {
+    return <HeadingScreen choice={heading} />;
   }
   return <SettingsScreen close={close} {...storage} />;
 }
@@ -328,7 +336,7 @@ function SettingsScreen({
                   label: copy[size === 'own' ? 'settings.headingOwn' : 'settings.headingFull'],
                 }))}
                 value={all.headings.size}
-                onChange={size => changeAll({...all, headings: {size}})}
+                onChange={size => changeAll({...all, headings: {...all.headings, size}})}
                 note={copy['settings.headingSizeHint']}
               />
             ),

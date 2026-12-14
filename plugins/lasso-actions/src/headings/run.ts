@@ -1,8 +1,8 @@
 /**
- * One Headings press (#252, #755): lassoed handwriting becomes typed text, read in the tablet's
+ * One heading (#252, #755, #820): with the form «Typed Text», lassoed handwriting becomes typed text, read in the tablet's
  * recognition language, in a bold box of the level's size at the heading's place, titled with the
- * level's style, so the note's «Headings» tab lists its words; a lassoed text box with no strokes
- * becomes a native title of the level's style as it is, then the lasso box moves to the heading's place, on its own line at the leading margin, at the
+ * level's style, so the note's «Headings» tab lists its words; with «Ink», or for a lassoed text box
+ * with no strokes, the lasso becomes a native title of the level's style as it is, then the lasso box moves to the heading's place, on its own line at the leading margin, at the
  * size Settings › «Heading Size» names (levels.ts `placement`, owner D90). Making the title clears the lasso on the tablet, so the press lassoes the
  * title's strokes again by their rect before it moves them, as docs/supernote.md's lasso rule says
  * for a call that clears the lasso. It runs over a host interface, so the tests use a fake page;
@@ -31,10 +31,12 @@ import {lookupLog, UNPLACED, whyNot} from '../textBox';
 import {getSettings} from '../profile';
 import {moveFirstWait} from '../settings';
 import {
+  DEFAULT_HEADING_FORM,
   HEADING_FONT_SIZES,
   headingBox,
   levelStyle,
   placement,
+  type HeadingForm,
   type HeadingLevel,
   type HeadingSize,
 } from './levels';
@@ -97,7 +99,8 @@ export type HeadingOutcome =
     };
 
 /**
- * Makes the lasso a heading of `level`. Nothing changes when the lasso or the page cannot be read,
+ * Makes the lasso a heading of `level` in `form` (#820): `typed` turns lassoed strokes into a typed
+ * box, `ink` keeps them and titles them; a lasso with no strokes is titled as it is. Nothing changes when the lasso or the page cannot be read,
  * or the lasso is a pasted piece with no place on the page yet (#165). A failed title leaves the
  * lasso untouched; a failed lasso again or resize keeps the title and says so. A second press on a heading only
  * changes its style, since the host's title call changes a lassoed title's style.
@@ -105,8 +108,9 @@ export type HeadingOutcome =
 export async function applyHeading(
   level: HeadingLevel,
   host: HeadingHost,
+  form: HeadingForm = DEFAULT_HEADING_FORM,
 ): Promise<HeadingOutcome> {
-  const tag = `heading ${level}`;
+  const tag = form === 'ink' ? `heading ${level} ink` : `heading ${level}`;
   const started = Date.now();
   // The two reads are independent bridge calls: asked together, the press waits for one round trip
   // instead of two (device round 7 measured 1.07 s for a warm press, #252).
@@ -148,7 +152,7 @@ export async function applyHeading(
     host.fail({what: copy['heading.noLasso']});
     return {ok: false, why: 'lasso'};
   }
-  if (elements.value.some(element => (element as {type?: unknown}).type === STROKE_TYPE)) {
+  if (form === 'typed' && hasStrokes(elements.value)) {
     return typedHeading(level, host, {rect: rect.value, page: page.value, size}, elements.value, {
       tag,
       started,
@@ -186,6 +190,11 @@ export async function applyHeading(
       `(reads ${reads}, title ${title}, lasso again ${relasso}, move ${move})`,
   );
   return {ok: true, rect: target};
+}
+
+/** True when the lassoed elements hold handwriting, which the form may keep as ink or type (#820). */
+export function hasStrokes(elements: readonly object[]): boolean {
+  return elements.some(element => (element as {type?: unknown}).type === STROKE_TYPE);
 }
 
 type Press = {tag: string; started: number; reads: number; lap: () => number};
@@ -324,22 +333,3 @@ export const DEVICE_HOST: HeadingHost = {
   fail: problem => working.hold(problem),
   log: lookupLog,
 };
-
-/**
- * How long a press runs before the «Loading…» strip opens the plugin view: the press's own limit,
- * under 1 s (#252). The strip at once opened a full-screen plugin view over the note while the host
- * made the title and lassoed again; those two host steps took 0.85 to 1.0 s of a warm press
- * (tablet shift 31), against 184 to 299 ms for a lasso with no view opening (docs/supernote.md).
- * A press that ends before the delay opens no view, as Image Editing's edits (`STRIP_AFTER_MS`).
- * The view does not slow a typed heading's host steps: with the strip at 4 s its lasso and title
- * took 756 to 806 ms, against 691 ms at 1 s (Manta, 2026-12-10, #755).
- */
-export const HEADING_STRIP_AFTER_MS = 1000;
-
-/** The press of one «Heading N» button, on the tablet, under the strip of `run` (index.js). */
-export function headingLasso(
-  level: HeadingLevel,
-  run: typeof working.run = working.run,
-): Promise<HeadingOutcome> {
-  return run(() => applyHeading(level, DEVICE_HOST), {showAfterMs: HEADING_STRIP_AFTER_MS});
-}

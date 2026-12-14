@@ -13,6 +13,7 @@ import {
   syncModules,
 } from '../src/modules';
 import {HEADING_BUTTONS} from '../src/headings/buttons';
+import {RETIRED_BUTTON_IDS} from '../src/modes';
 import {
   defaultSettings,
   LASSO_SETTINGS_VERSION,
@@ -123,7 +124,7 @@ test('a switch of the removed Convert to Text module is kept and registers no bu
   expect(MODULES.map(row => row.id)).not.toContain('convert');
 });
 
-test('Headings registers its four lasso buttons while it is on, and none while it is off (#252)', async () => {
+test('Headings registers its one «Make Heading…» button while it is on, and none while it is off (#820)', async () => {
   const on = (modules: typeof ALL_ON) =>
     moduleStates({...parseLassoSettings(null).settings, modules})
       .filter(state => state.on)
@@ -147,11 +148,12 @@ test('Headings registers its four lasso buttons while it is on, and none while i
   ][];
   const heading = calls.filter(([, , config]) => ids.includes(config.id));
   expect(heading.map(([type, , config]) => [type, config.name])).toEqual([
-    [BUTTON_TYPE_LASSO, 'Heading 1'],
-    [BUTTON_TYPE_LASSO, 'Heading 2'],
-    [BUTTON_TYPE_LASSO, 'Heading 3'],
-    [BUTTON_TYPE_LASSO, 'Heading 4'],
+    [BUTTON_TYPE_LASSO, 'Make Heading…'],
   ]);
+  // The four level buttons' ids 2000 to 2003 are retired, unregistered at start-up, never reused.
+  expect(ids).toEqual([2009]);
+  expect(RETIRED_BUTTON_IDS).toEqual(expect.arrayContaining([2000, 2001, 2002, 2003]));
+  expect(RETIRED_BUTTON_IDS).not.toContain(ids[0]);
   await syncModules(
     {...settings, modules: {...settings.modules, headings: false}},
     deps,
@@ -180,23 +182,33 @@ test('a settings file from a build with Collection reads with no problem and kee
 
 test('Heading Size is saved, own size by default, and a wrong value falls back to it (owner D90)', () => {
   const defaults = parseLassoSettings(null).settings;
-  expect(defaults.headings).toEqual({size: 'own'});
-  const full = parseLassoSettings(serializeLassoSettings({...defaults, headings: {size: 'full'}}));
+  expect(defaults.headings).toEqual({size: 'own', form: 'typed'});
+  const full = parseLassoSettings(serializeLassoSettings({...defaults, headings: {size: 'full', form: 'typed'}}));
   expect(full.problems).toEqual([]);
-  expect(full.settings.headings).toEqual({size: 'full'});
+  expect(full.settings.headings).toEqual({size: 'full', form: 'typed'});
   const wrong = parseLassoSettings(JSON.stringify({modules: {}, headings: {size: 'wide'}}));
-  expect(wrong.settings.headings).toEqual({size: 'own'});
+  expect(wrong.settings.headings).toEqual({size: 'own', form: 'typed'});
   expect(wrong.problems).toEqual(['settings: headings.size is not own or full; own size is used']);
 });
 
 test('the move-first flag is read from the file, kept on a write, and a wrong value is named (#252)', () => {
   const flagged = parseLassoSettings(JSON.stringify({modules: {}, headings: {size: 'own', moveFirstWaitMs: 250}}));
   expect(flagged.problems).toEqual([]);
-  expect(flagged.settings.headings).toEqual({size: 'own', moveFirstWaitMs: 250});
+  expect(flagged.settings.headings).toEqual({size: 'own', form: 'typed', moveFirstWaitMs: 250});
   expect(parseLassoSettings(serializeLassoSettings(flagged.settings)).settings.headings.moveFirstWaitMs).toBe(250);
   const wrong = parseLassoSettings(JSON.stringify({modules: {}, headings: {size: 'own', moveFirstWaitMs: 99999}}));
-  expect(wrong.settings.headings).toEqual({size: 'own'});
+  expect(wrong.settings.headings).toEqual({size: 'own', form: 'typed'});
   expect(wrong.problems).toHaveLength(1);
+});
+
+test('the Headings form is saved, typed text by default, and a wrong value falls back to it (#820)', () => {
+  const ink = parseLassoSettings(JSON.stringify({modules: {}, headings: {size: 'own', form: 'ink'}}));
+  expect(ink.problems).toEqual([]);
+  expect(ink.settings.headings.form).toBe('ink');
+  expect(parseLassoSettings(serializeLassoSettings(ink.settings)).settings.headings.form).toBe('ink');
+  const wrong = parseLassoSettings(JSON.stringify({modules: {}, headings: {size: 'own', form: 'bold'}}));
+  expect(wrong.settings.headings.form).toBe('typed');
+  expect(wrong.problems).toEqual(['settings: headings.form is not typed or ink; typed text is used']);
 });
 
 test('each button of every module has the name of its kind, as the device checks it (#666)', async () => {
@@ -223,8 +235,8 @@ test('every lasso row of every module declares what it works on and registers it
   expect(rows.map(button => [button.name, types.get(button.id)])).toEqual(
     rows.map(button => [button.name, lassoTypes(button.lasso!)]),
   );
-  // A picture is grey for the Heading rows and live for Merge (#756).
+  // A picture is grey for the Headings row and live for Merge (#756).
   const byName = new Map(rows.map(button => [button.name, types.get(button.id)]));
-  expect(byName.get('Heading 1')).not.toContain(EDIT_DATA_PICTURE);
+  expect(byName.get('Make Heading…')).not.toContain(EDIT_DATA_PICTURE);
   expect(byName.get('Merge Into Picture')).toContain(EDIT_DATA_PICTURE);
 });

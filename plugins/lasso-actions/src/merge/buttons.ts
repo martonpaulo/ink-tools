@@ -4,15 +4,14 @@
  */
 import {FILE_READ, FILE_WRITE, type PluginButton} from '../buttons';
 import {copy} from '../copy';
-import {FIRST_HEADING_ID} from '../headings/buttons';
-import {HEADING_LEVELS} from '../headings/levels';
+import {FIRST_HEADING_ID, RETIRED_HEADING_IDS} from '../modes';
 
 /**
  * Four ids after Headings' skip the retired buttons: Collection's Add, Cut and Paste (#741), then
  * «Convert to Text» (#609). A tablet keeps a button registered by its id, so no retired id comes
  * back and Merge keeps its own.
  */
-export const MERGE_ID = FIRST_HEADING_ID + HEADING_LEVELS.length + 4;
+export const MERGE_ID = FIRST_HEADING_ID + RETIRED_HEADING_IDS.length + 4;
 
 export const MERGE_BUTTONS: readonly PluginButton[] = [
   {

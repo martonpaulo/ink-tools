@@ -35,7 +35,7 @@
       "link": "https://github.com/martonpaulo/ink-tools/releases?q=lasso-actions&expanded=true",
       "features": [
         {"name": "Lookup", "text": "lasso a handwritten word, then add a sticker, a photo, a definition or a short Wikipedia summary, or translate it."},
-        {"name": "Headings", "text": "turn a lassoed handwritten line into a typed heading, from level 1 to 4."},
+        {"name": "Headings", "text": "turn a lassoed handwritten line into a heading from level 1 to 4, as typed text or as your handwriting."},
         {"name": "Enhance", "text": "make a lassoed image clear on e-ink with one tap. Lighter and Darker adjust it.", "status": "Coming soon", "issue": 717},
         {"name": "Crop", "text": "draw a rectangle around the part to keep.", "status": "Coming soon", "issue": 717},
         {"name": "Erase", "text": "draw over the part to erase.", "status": "Coming soon", "issue": 717},

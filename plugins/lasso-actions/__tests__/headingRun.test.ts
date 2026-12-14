@@ -2,7 +2,7 @@
 import {fail, ok, STROKE_TYPE, TEXT_TYPE, TITLE_STYLE} from '@ink-tools/sn-adapter/official';
 import {lineHeight} from '@ink-tools/ink-core';
 import {HEADING_FONT_SIZES, HEADING_LEVELS, HEADING_MARGIN, headingBox} from '../src/headings/levels';
-import {applyHeading, DEVICE_HOST, TYPED_LASSO_SPACE, HEADING_STRIP_AFTER_MS, headingLasso, HeadingHost} from '../src/headings/run';
+import {applyHeading, DEVICE_HOST, hasStrokes, TYPED_LASSO_SPACE, HeadingHost} from '../src/headings/run';
 import {working} from '../src/working';
 import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from '../src/copy';
@@ -265,17 +265,6 @@ test('the done line gives each step its time, for the device round (#252)', asyn
   expect(lines.at(-1)).toMatch(/^heading 2: done at .* in \d+ ms \(reads \d+, title \d+, lasso again \d+, move \d+\)$/);
 });
 
-test('a press opens the strip only past its 1 s limit, so a fast press opens no plugin view (#252)', async () => {
-  const options: unknown[] = [];
-  const run = (async (_task: () => Promise<unknown>, given?: unknown) => {
-    options.push(given);
-    return {ok: true, rect: WORD};
-  }) as typeof working.run;
-  await headingLasso(2, run);
-  expect(options).toEqual([{showAfterMs: HEADING_STRIP_AFTER_MS}]);
-  expect(HEADING_STRIP_AFTER_MS).toBe(1000);
-});
-
 test("the tablet's move-first wait spends its time on lasso reads, not a timer (#252)", async () => {
   const {PluginCommAPI} = require('sn-plugin-lib');
   const reads = jest.spyOn(PluginCommAPI, 'getLassoRect');
@@ -340,6 +329,48 @@ describe('a lassoed line becomes a typed heading (#755)', () => {
     expect(await applyHeading(2, host)).toMatchObject({ok: true});
     expect(read).toBe(false);
     expect(calls[0]).toBe(`title ${TITLE_STYLE.shadow}`);
+  });
+});
+
+describe('the Ink form keeps the handwriting (#820)', () => {
+  const STROKES = {elements: async () => ok([{type: STROKE_TYPE}, {type: TEXT_TYPE}])};
+
+  test('lassoed strokes are titled, lassoed again and moved, with no recognition and no erase', async () => {
+    let read = false;
+    const lines: string[] = [];
+    const {host, calls, failures} = fakeHost({
+      ...STROKES,
+      recognize: async () => {
+        read = true;
+        return ok('x');
+      },
+      log: line => lines.push(line),
+    });
+    const outcome = await applyHeading(2, host, 'ink');
+    expect(outcome).toEqual({ok: true, rect: {left: HEADING_MARGIN, top: 400, right: HEADING_MARGIN + 200, bottom: 460}});
+    expect(read).toBe(false);
+    expect(calls).toEqual([
+      `title ${TITLE_STYLE.shadow}`,
+      'select 600,400,800,460',
+      `resize ${HEADING_MARGIN},400,${HEADING_MARGIN + 200},460`,
+    ]);
+    expect(failures).toEqual([]);
+    expect(lines.at(-1)).toMatch(/^heading 2 ink: done/);
+  });
+
+  test('a lassoed text box is titled the same way whichever form is asked', async () => {
+    for (const form of ['typed', 'ink'] as const) {
+      const {host, calls} = fakeHost();
+      await applyHeading(3, host, form);
+      expect(calls[0]).toBe(`title ${TITLE_STYLE.darkGrey}`);
+      expect(calls).not.toContain('erase');
+    }
+  });
+
+  test('hasStrokes is true only when a stroke is lassoed', () => {
+    expect(hasStrokes([{type: STROKE_TYPE}])).toBe(true);
+    expect(hasStrokes([{type: TEXT_TYPE}])).toBe(false);
+    expect(hasStrokes([])).toBe(false);
   });
 });
 

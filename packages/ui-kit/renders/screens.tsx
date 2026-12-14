@@ -66,6 +66,7 @@ import {LANGUAGES} from '@ink-tools/ink-core';
 import {fakeHost as fakePackHost} from '../../pack-store/testing/host';
 import {ChooseScreen as LassoChoose} from '../../../plugins/lasso-actions/src/ui/ChooseScreen';
 import type {ChooseList as LassoChooseList} from '../../../plugins/lasso-actions/src/choose';
+import {HeadingScreen as LassoHeadings} from '../../../plugins/lasso-actions/src/ui/HeadingScreen';
 import type {SearchResult} from '@ink-tools/picture-search';
 import PluginDiagnostics from '../../../plugins/ink-tools-probe/App';
 import {copy as diagnosticsCopy} from '../../../plugins/ink-tools-probe/src/copy';
@@ -360,6 +361,9 @@ const CHOOSE_LIST: LassoChooseList = {
 const CHOOSE_EMPTY: LassoChooseList = {tiles: [], text: lassoActionsCopy['choose.empty.photo']('green apple')};
 const lassoChoose = (list: LassoChooseList, word: string) =>
   mount(<LassoChoose choice={{word, place: null}} load={async () => list} />);
+/** «Make Heading…»'s screen (#820): strokes show the form tabs, a text box its one line. */
+const lassoHeadings = (strokes: boolean) =>
+  mount(<LassoHeadings choice={{rect: {left: 600, top: 400, right: 800, bottom: 460}, strokes, form: 'typed'}} make={async () => null} close={() => {}} />);
 
 /** The owner's tablet state of 2026-11-26 (#411): To-Do, Calendar and their accounts on, Digest off, after a sync. */
 const OWNER_AT = new Date(2026, 10, 26, 3, 49).getTime();
@@ -1017,6 +1021,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-my-languages-needs', render: () => lassoActions(MY_LANGUAGES_TEXT, myLanguagesDeps(true))},
   {name: 'lasso-actions-choose', render: () => lassoChoose(CHOOSE_LIST, 'apple')},
   {name: 'lasso-actions-choose-empty', render: () => lassoChoose(CHOOSE_EMPTY, 'green apple')},
+  {name: 'lasso-actions-heading-menu', render: () => lassoHeadings(true)},
+  {name: 'lasso-actions-heading-menu-text', render: () => lassoHeadings(false)},
   {name: 'ink-tools-probe', render: () => mount(<PluginDiagnostics close={noop} run={async () => ({lines: [], status: 'done'})} />)},
   {name: 'ink-tools-probe-done', render: () => diagnostics({lines: PROBE_LINES, status: 'done'}), raw: PROBE_LINES},
   {name: 'ink-tools-probe-needs', render: () => diagnostics({lines: [], status: 'needs', need: diagnosticsCopy['needs.native']}), raw: [diagnosticsCopy['needs.native'].command]},
