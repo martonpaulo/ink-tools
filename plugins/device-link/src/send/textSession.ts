@@ -7,6 +7,7 @@
  */
 import type {Problem} from '@ink-tools/ui-kit';
 import {Device} from '../localsend/protocol';
+import type {Failure, Outcome} from './sendPng';
 
 export type TextState =
   | {phase: 'idle'}
@@ -51,10 +52,12 @@ export type TextDeps = {
   devices(): Promise<{devices: Device[]; saved: boolean}>;
   /** «Other Devices…» (#670): the receivers one search finds that are not saved. */
   others(): Promise<Device[]>;
-  /** Sends the text; answers the toast line. */
-  send(device: Device, text: string): Promise<string>;
+  /** Sends the text; answers its outcome. */
+  send(device: Device, text: string): Promise<Outcome>;
   closeView(): void;
   toast(line: string): void;
+  /** Holds a send that failed on the Error state, which stays open until Close (#840). */
+  fail(failure: Failure): void;
   /** Holds the Needs state on the view, which stays open until Close (#428). */
   needs(problem: Problem): void;
   /** Shows Settings with «No LocalSend device found», whatever the receive state (#636). */
@@ -109,7 +112,10 @@ export async function findOtherText(deps: Pick<TextDeps, 'others'>): Promise<voi
   setState({phase: 'ready', text: searching.text, devices: found, saved: false});
 }
 
-/** A tap on one receiver of the list: sends once to it, then closes the view with the toast. */
+/**
+ * A tap on one receiver of the list: sends once to it, then closes the view with the toast, or
+ * holds the failure on the view (#840).
+ */
 export async function confirmTextSend(deps: TextDeps, device: Device): Promise<void> {
   if (state.phase !== 'ready' || state.searching) {
     return;
@@ -117,9 +123,13 @@ export async function confirmTextSend(deps: TextDeps, device: Device): Promise<v
   const {text, devices, saved} = state;
   setState({phase: 'sending', text, devices, saved, to: device});
   try {
-    const line = await deps.send(device, text);
-    deps.closeView();
-    deps.toast(line);
+    const outcome = await deps.send(device, text);
+    if (outcome.kind === 'failed') {
+      deps.fail(outcome);
+    } else {
+      deps.closeView();
+      deps.toast(outcome.text);
+    }
   } finally {
     setState(IDLE);
   }

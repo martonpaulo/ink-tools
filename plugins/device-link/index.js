@@ -44,6 +44,7 @@ import {
   INSERT_PAGE_ID,
   log,
   textDeps,
+  afterPick,
 } from './src/run';
 import {startTextSend} from './src/send/textSession';
 import {clearNoReceiver} from './src/send/pickSession';
@@ -206,16 +207,7 @@ report(
     if (id === SEND_FILE_ID) {
       // The picker first; cancel there opens no view and searches nothing (#761).
       pickToSend({pick: pickFile, info: path => relay().fileInfo(path), log})
-        .then(picked => {
-          if (picked === null) {
-            return;
-          }
-          if ('line' in picked) {
-            showLine(picked.line);
-            return;
-          }
-          send({file: picked.path});
-        })
+        .then(picked => afterPick(picked, send))
         .catch(error => console.error(`Relay: send file failed: ${error.message}`));
       return true;
     }

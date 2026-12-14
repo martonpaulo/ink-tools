@@ -1133,7 +1133,7 @@ export const SCREENS: ScreenRender[] = [
   // The settings file not read yet: the switch with its default, grey (owner D152 A, #528).
   {name: 'device-link-settings-loading', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={null} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} />)},
   {name: 'device-link-needs-permission', render: () => mount(<Needs problem={deviceLinkRefused('plugin.permission.FILE:READ')} onClose={noop} />)},
-  {name: 'device-link-error', render: () => mount(<ErrorView problem={deviceLinkSendFailed(deviceLinkCopy.noImage)} onClose={noop} />)},
+  {name: 'device-link-error', render: () => mount(<ErrorView problem={deviceLinkSendFailed({kind: 'failed', failure: deviceLinkCopy.noImage})} onClose={noop} />)},
   {name: 'lasso-actions-needs-permission', render: () => mount(<Needs problem={lassoActionsPermission([LASSO_FILE_WRITE], noop)} onClose={noop} />)},
   {name: 'image-editing-error', render: () => mount(<ErrorView problem={{what: imageEditingCopy['press.failedTitle']('Enhance'), reason: imageEditingCopy['press.failedReason']}} onClose={noop} />)},
   {name: 'image-editing-crop', render: () => imageEditor({tab: 'crop', draw: 'crop', marks: [STROKE], message: imageEditingCopy['editor.drawCrop']})},

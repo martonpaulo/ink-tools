@@ -56,7 +56,7 @@ test.each([
   async (text, bytes) => {
     const post = replies({status: 204});
     const {api} = fakeRelay({post});
-    await expect(sendText(api, sender, mac, text)).resolves.toBe('Sent to Mac.');
+    await expect(sendText(api, sender, mac, text)).resolves.toEqual({kind: 'toast', text: 'Sent to Mac.'});
     const file = JSON.parse(post.mock.calls[0][2]).files.text;
     expect(file).toMatchObject({
       fileType: 'text/plain',
@@ -73,7 +73,7 @@ test('a 200 with a token gets the text uploaded, and only its 200 is «sent»', 
   const session = JSON.stringify({sessionId: 's', files: {text: 't'}});
   const post = replies({status: 200, body: session}, {status: 200});
   const {api} = fakeRelay({post});
-  await expect(sendText(api, sender, mac, 'Olá')).resolves.toBe('Sent to Mac.');
+  await expect(sendText(api, sender, mac, 'Olá')).resolves.toEqual({kind: 'toast', text: 'Sent to Mac.'});
   const upload = post.mock.calls[1];
   expect(upload[0]).toContain('/upload?sessionId=s&fileId=text&token=t');
   expect(upload[2]).toBe('Olá');
@@ -88,21 +88,17 @@ test('a 200 with a token gets the text uploaded, and only its 200 is «sent»', 
   const failed = fakeRelay({
     post: replies({status: 200, body: session}, {status: 500}),
   });
-  await expect(sendText(failed.api, sender, mac, 'x')).resolves.toBe(
-    'Mac answered 500.',
-  );
+  await expect(sendText(failed.api, sender, mac, 'x')).resolves.toMatchObject({kind: 'failed', failure: 'Mac answered 500.'});
 });
 
 test('a declined text says so; an empty text and an outside receiver send nothing', async () => {
   const {api} = fakeRelay({post: replies({status: 403})});
-  await expect(sendText(api, sender, mac, 'x')).resolves.toBe('Mac declined.');
+  await expect(sendText(api, sender, mac, 'x')).resolves.toMatchObject({kind: 'failed', failure: 'Mac declined.'});
   const quiet = fakeRelay();
-  await expect(sendText(quiet.api, sender, mac, '  ')).resolves.toBe(
-    copy.noText,
-  );
+  await expect(sendText(quiet.api, sender, mac, '  ')).resolves.toMatchObject({kind: 'failed', failure: copy.noText});
   await expect(
     sendText(quiet.api, sender, {...mac, ip: '8.8.8.8'}, 'x'),
-  ).resolves.toBe('Mac is not on this network.');
+  ).resolves.toMatchObject({kind: 'failed', failure: 'Mac is not on this network.'});
   expect(quiet.native.post).not.toHaveBeenCalled();
 });
 
@@ -113,7 +109,7 @@ test('a receiver that moved gets the text at its new address (#98)', async () =>
   post.mockResolvedValueOnce({status: 204, body: ''});
   const {api} = fakeRelay({post});
   const relocate = jest.fn(async () => moved);
-  await expect(sendText(api, sender, mac, 'Olá', relocate)).resolves.toBe('Sent to Mac.');
+  await expect(sendText(api, sender, mac, 'Olá', relocate)).resolves.toEqual({kind: 'toast', text: 'Sent to Mac.'});
   expect(relocate).toHaveBeenCalledWith(mac);
   expect(new URL(post.mock.calls[1][0]).hostname).toBe(moved.ip);
 });
@@ -135,9 +131,10 @@ function deps(overrides: Partial<TextDeps> = {}): TextDeps {
     read: jest.fn(async () => 'Buy milk'),
     devices: jest.fn(async () => ({devices: [mac, iphone], saved: false})),
     others: jest.fn(async () => []),
-    send: jest.fn(async () => 'Sent to Mac.'),
+    send: jest.fn(async () => ({kind: 'toast' as const, text: 'Sent to Mac.'})),
     closeView: jest.fn(),
     toast: jest.fn(),
+    fail: jest.fn(),
     needs: jest.fn(),
     none: jest.fn(),
     ...overrides,

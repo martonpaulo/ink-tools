@@ -21,6 +21,7 @@ import {
   prepareUploadUrl,
   receiverInfo,
   Sender,
+  SendResult,
   uploadUrl,
 } from '../localsend/protocol';
 import {FileInfo, HttpAnswer, Relay} from '../native';
@@ -54,8 +55,25 @@ export function tempDir(pluginDir: string): string {
   return `${pluginDir}/tmp`;
 }
 
-/** A send's ending: a toast line, or a failure on the tablet that the Error state shows (#256). */
-export type Outcome = {kind: 'toast' | 'failed'; text: string};
+/**
+ * A send that did not deliver (#840): `failure` is the line the Error state shows (#256), and
+ * `receiver` the one that did not answer, so the state can say to open LocalSend there. Its own
+ * field name keeps it out of a toast: `toast(outcome.text)` does not compile for it, and the `toast`
+ * rule of `scripts/boundaries.py` fails a toast of `failure`.
+ */
+export type Failure = {kind: 'failed'; failure: string; receiver?: string};
+
+/** A send's ending: the toast of a delivered item, or a failure held on the tablet (#840). */
+export type Outcome = {kind: 'toast'; text: string} | Failure;
+
+export function failed(failure: string, receiver?: string): Failure {
+  return receiver === undefined ? {kind: 'failed', failure} : {kind: 'failed', failure, receiver};
+}
+
+/** The one line of an outcome, for the log. */
+export function outcomeLine(outcome: Outcome): string {
+  return outcome.kind === 'toast' ? outcome.text : outcome.failure;
+}
 
 /** Called with the receiver at the address that took the item, once it was sent (#307). */
 export type Delivered = (target: Device) => Promise<void>;
@@ -163,10 +181,27 @@ export function savedFirst(
 }
 
 /**
- * One try of a send: its toast line, whether its offer never reached the receiver, and whether the
- * receiver took the item.
+ * One try of a send: its outcome, and whether its offer never reached the receiver.
  */
-export type Attempt = {text: string; unreachable: boolean; sent: boolean};
+export type Attempt = {outcome: Outcome; unreachable: boolean};
+
+/** The attempt the receiver answered: delivered only when it says «sent». */
+export function answered(result: SendResult, alias: string): Attempt {
+  const line = copy.result(result, alias);
+  return {
+    outcome: result.kind === 'sent' ? {kind: 'toast', text: line} : failed(line),
+    unreachable: false,
+  };
+}
+
+/** The attempt whose offer or upload POST failed. */
+export function postFailed(device: Device, moduleCode: string | undefined, step: 'offer' | 'upload' = 'offer'): Attempt {
+  const quiet = moduleCode !== 'IDENTITY';
+  return {
+    outcome: failed(failureText(device, moduleCode, step), quiet ? device.alias : undefined),
+    unreachable: step === 'offer' && unreachable(moduleCode),
+  };
+}
 
 /**
  * Runs `attempt` at the device's saved address; when its offer cannot connect, `relocate` looks
@@ -179,12 +214,12 @@ export async function withRelocation(
   relocate: Relocate | undefined,
   attempt: (target: Device) => Promise<Attempt>,
   delivered?: Delivered,
-): Promise<string> {
+): Promise<Outcome> {
   const tried = await relocated(device, relocate, attempt);
-  if (tried.sent && delivered !== undefined) {
+  if (tried.outcome.kind === 'toast' && delivered !== undefined) {
     await delivered(tried.target);
   }
-  return tried.text;
+  return tried.outcome;
 }
 
 async function relocated(
@@ -215,7 +250,7 @@ export function unreachable(moduleCode: string | undefined): boolean {
 }
 
 /**
- * The toast for a failed POST: a changed identity, an offer not accepted in time, else not
+ * The line for a failed POST:a changed identity, an offer not accepted in time, else not
  * reachable. Only an offer waits for the person, so an upload with no answer is not reachable.
  */
 export function failureText(
@@ -233,8 +268,8 @@ export function failureText(
 
 /**
  * Offers and uploads one file, a PNG unless `fileType` names another (a pulled note, #493), at the
- * device's new address when the saved one does not answer (`relocate`); the answer is the toast
- * line, and a sent file's target goes to `delivered`. A file over `maxBytes` is refused before any
+ * device's new address when the saved one does not answer (`relocate`); the answer is the send's
+ * outcome, and a sent file's target goes to `delivered`. A file over `maxBytes` is refused before any
  * offer (#761).
  */
 export async function sendFile(
@@ -248,17 +283,17 @@ export async function sendFile(
   fileType: string = 'image/png',
   unread: string = fileType === 'image/png' ? copy.noImage : copy.noNoteFile,
   maxBytes: number = Number.POSITIVE_INFINITY,
-): Promise<string> {
+): Promise<Outcome> {
   if (!isPrivateAddress(device.ip)) {
-    return copy.notLocal(device.alias);
+    return failed(copy.notLocal(device.alias));
   }
   const info = await native.fileInfo(path);
   if (!info.ok) {
     // Only a PNG is made for the send; any other file is the person's own (#493, #504, #761).
-    return unread;
+    return failed(unread);
   }
   if (info.value.size > maxBytes) {
-    return copy.sendTooLarge;
+    return failed(copy.sendTooLarge);
   }
   return withRelocation(
     device,
@@ -298,11 +333,7 @@ async function offerFile(
     ),
   );
   if (!prepared.ok) {
-    return {
-      text: failureText(device, prepared.moduleCode),
-      unreachable: unreachable(prepared.moduleCode),
-      sent: false,
-    };
+    return postFailed(device, prepared.moduleCode);
   }
   const session = parsePrepareUpload(
     prepared.value.status,
@@ -310,11 +341,7 @@ async function offerFile(
     fileId,
   );
   if (session.kind !== 'session') {
-    return {
-      text: copy.result(session, device.alias),
-      unreachable: false,
-      sent: session.kind === 'sent',
-    };
+    return answered(session, device.alias);
   }
   const uploaded = await loggedPost('upload', () =>
     native.post(
@@ -328,12 +355,9 @@ async function offerFile(
       TIMEOUTS.uploadMs,
     ),
   );
-  const result = uploaded.ok ? parseUpload(uploaded.value.status) : null;
-  const text =
-    result !== null
-      ? copy.result(result, device.alias)
-      : failureText(device, uploaded.ok ? undefined : uploaded.moduleCode, 'upload');
-  return {text, unreachable: false, sent: result?.kind === 'sent'};
+  return uploaded.ok
+    ? answered(parseUpload(uploaded.value.status), device.alias)
+    : postFailed(device, uploaded.moduleCode, 'upload');
 }
 
 /**
@@ -363,7 +387,7 @@ export async function sendCapture(
     relocate,
     delivered,
   );
-  sendLog(`${name}: ${outcome.text}`);
+  sendLog(`${name}: ${outcomeLine(outcome)}`);
   return outcome;
 }
 
@@ -384,23 +408,18 @@ async function capture(
   try {
     const made = await make(pngPath);
     if (!made.ok) {
-      return made.code === EMPTY_LASSO_CODE
-        ? {kind: 'toast', text: copy.nothingSelected}
-        : {kind: 'failed', text: copy.noImage};
+      return failed(made.code === EMPTY_LASSO_CODE ? copy.nothingSelected : copy.noImage);
     }
     written = made.value;
-    return {
-      kind: 'toast',
-      text: await sendFile(
-        native,
-        sender,
-        device,
-        written,
-        fileName,
-        relocate,
-        delivered,
-      ),
-    };
+    return await sendFile(
+      native,
+      sender,
+      device,
+      written,
+      fileName,
+      relocate,
+      delivered,
+    );
   } finally {
     await native.remove(pngPath);
     if (written !== null && written !== pngPath) {

@@ -43,9 +43,7 @@ describe('the picker', () => {
 
   test('a file over the limit is refused before the device list opens', async () => {
     const pick = jest.fn(async () => ok<string | null>(EXPORTED));
-    await expect(pickToSend({pick, info: sizedInfo(MAX_FILE_BYTES + 1), log: jest.fn()})).resolves.toEqual({
-      line: copy.sendTooLarge,
-    });
+    await expect(pickToSend({pick, info: sizedInfo(MAX_FILE_BYTES + 1), log: jest.fn()})).resolves.toEqual({kind: 'failed', failure: copy.sendTooLarge});
   });
 
   test('a size not read yet goes on to the list, where the send asks for the permission', async () => {
@@ -57,7 +55,7 @@ describe('the picker', () => {
   test('a failed picker says so', async () => {
     const pick = jest.fn(async (): Promise<Result<string | null>> => fail(-1, 'no picker'));
     const log = jest.fn();
-    await expect(pickToSend({pick, info: sizedInfo(2048), log})).resolves.toEqual({line: copy.pickFailed});
+    await expect(pickToSend({pick, info: sizedInfo(2048), log})).resolves.toEqual({kind: 'failed', failure: copy.pickFailed});
     expect(log).toHaveBeenCalledWith(expect.stringContaining('the picker failed'));
   });
 });
@@ -66,7 +64,7 @@ describe('the send', () => {
   test('the file goes whole, under its own name, typed by its suffix in any case', async () => {
     const post = accepted();
     const {api, calls} = fakeRelay({post, fileInfo: sized(2048)});
-    await expect(sendPickedFile(api, sender, {device: mac}, EXPORTED)).resolves.toBe('Sent to Mac.');
+    await expect(sendPickedFile(api, sender, {device: mac}, EXPORTED)).resolves.toEqual({kind: 'toast', text: 'Sent to Mac.'});
     expect(JSON.parse(post.mock.calls[0][2]).files.image).toMatchObject({
       fileName: 'Plan.PDF',
       fileType: 'application/pdf',
@@ -82,12 +80,12 @@ describe('the send', () => {
   test('a file of exactly the limit is sent', async () => {
     const post = accepted();
     const {api} = fakeRelay({post, fileInfo: sized(MAX_FILE_BYTES)});
-    await expect(sendPickedFile(api, sender, {device: mac}, EXPORTED)).resolves.toBe('Sent to Mac.');
+    await expect(sendPickedFile(api, sender, {device: mac}, EXPORTED)).resolves.toEqual({kind: 'toast', text: 'Sent to Mac.'});
   });
 
   test('one byte over the limit is refused before any offer', async () => {
     const {api, native} = fakeRelay({fileInfo: sized(MAX_FILE_BYTES + 1)});
-    await expect(sendPickedFile(api, sender, {device: mac}, EXPORTED)).resolves.toBe(copy.sendTooLarge);
+    await expect(sendPickedFile(api, sender, {device: mac}, EXPORTED)).resolves.toMatchObject({kind: 'failed', failure: copy.sendTooLarge});
     expect(native.post).not.toHaveBeenCalled();
   });
 
@@ -97,7 +95,7 @@ describe('the send', () => {
         throw new Error('IO');
       }),
     });
-    await expect(sendPickedFile(api, sender, {device: mac}, EXPORTED)).resolves.toBe(copy.noFile);
+    await expect(sendPickedFile(api, sender, {device: mac}, EXPORTED)).resolves.toMatchObject({kind: 'failed', failure: copy.noFile});
     expect(native.post).not.toHaveBeenCalled();
   });
 

@@ -359,6 +359,13 @@ class Boundaries(unittest.TestCase):
                 "function added(host, count) {\n  host.toast(copy.added(count));\n  return {ok: true, count};\n}\n"),
         }), [("plugins/a/src/run.ts", "toast")])
 
+    def test_a_toast_of_a_typed_send_failure_is_found(self):
+        # #840: a send's failure line is its `failure` field, which only the Error state takes.
+        self.assertEqual(self.tree({
+            "plugins/a/src/run.ts": "if (outcome.kind === 'failed') {\n  deps.toast(outcome.failure);\n}\n",
+            "plugins/a/src/ok.ts": "deps.toast(outcome.text);\ndeps.fail(outcome);\n",
+        }), [("plugins/a/src/run.ts", "toast")])
+
     def test_pending_toasts_only_shrink(self):
         files = {"plugins/a/src/run.ts": "toast(copy['error.unplaced']);\n"}
         self.assertEqual(self.tree(files, pending_toasts={"plugins/a/src/run.ts": 1}), [])

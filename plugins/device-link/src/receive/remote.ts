@@ -24,7 +24,7 @@ import {isNotePath} from '../editor/operations';
 import {PEN_PAUSE} from '../editor/penGate';
 import {Device, isPrivateAddress, MAX_ANSWER_BYTES, shortText} from '../localsend/protocol';
 import {Relay} from '../native';
-import {sendFile} from '../send/sendPng';
+import {outcomeLine, sendFile} from '../send/sendPng';
 import type {Self} from '../settings/device';
 
 /** How long a pairing code shown on the tablet stays good. */
@@ -253,5 +253,6 @@ export async function handleRemote(
   const device: Device = {alias: from.alias, ip: request.reply.ip, port: request.reply.port, protocol: 'https', fingerprint: paired.fingerprint};
   const name = request.path.slice(request.path.lastIndexOf('/') + 1);
   log(`remote: pull of one note to ${from.alias}`);
-  return answer(STATUS.accepted, {pull: 'sending'}, null, () => sendFile(native, self, device, request.path, name, undefined, undefined, NOTE_FILE_TYPE));
+  return answer(STATUS.accepted, {pull: 'sending'}, null, async () =>
+    outcomeLine(await sendFile(native, self, device, request.path, name, undefined, undefined, NOTE_FILE_TYPE)));
 }

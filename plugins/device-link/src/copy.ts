@@ -244,6 +244,7 @@ export const copy = {
   ],
   /** The Error state's reason under a send that failed on the tablet (#256). */
   sendFailedReason: closeThen('press the button again.'),
+  openReceiverReason: (alias: string) => closeThen(`open LocalSend on ${alias}, then press the button again.`),
   permissionRefused: (name: string) =>
     `${name} permission not allowed: allow it in Settings > Apps > Plugins > Import & Export.`,
   result(result: SendResult, alias: string): string {

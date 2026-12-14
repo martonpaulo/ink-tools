@@ -264,7 +264,7 @@ describe('the pinned send', () => {
       (self, delivered) => sendText(api, self, iphone, 'Buy milk', undefined, delivered),
       pluginDir,
     );
-    expect(line).toBe('Sent to iPhone.');
+    expect(line).toEqual({kind: 'toast', text: 'Sent to iPhone.'});
     expect(file().pins).toEqual({iPhone: 'iphone-fp'});
     expect(file().last).toMatchObject({alias: 'iPhone', fingerprint: 'iphone-fp'});
   });
@@ -279,7 +279,7 @@ describe('the pinned send', () => {
       (self, delivered) => sendText(api, self, changed, 'x', undefined, delivered),
       pluginDir,
     );
-    expect(line).toBe('Mac identity changed, not sent. Pick it in Import & Export Settings to trust it again.');
+    expect(line).toMatchObject({kind: 'failed', failure: 'Mac identity changed, not sent. Pick it in Import & Export Settings to trust it again.'});
     expect(native.post).not.toHaveBeenCalled();
     expect(file().pins).toEqual({Mac: 'mac-fp'});
   });
@@ -295,7 +295,7 @@ describe('the pinned send', () => {
       (self, delivered) => sendText(api, self, mac, 'x', undefined, delivered),
       pluginDir,
     );
-    expect(line).toBe('Mac not reachable.');
+    expect(line).toMatchObject({kind: 'failed', failure: 'Mac not reachable.'});
     expect(file()).toBeNull();
   });
 
@@ -378,7 +378,7 @@ describe('the pick', () => {
   test('a picture that could not be made shows the Error state with its reason and Close (#256)', async () => {
     const working = quietWorking({failed: copy.workingFailed, timeout: copy.workingTimeout});
     const d = pickDeps({
-      send: jest.fn(async () => ({kind: 'failed' as const, text: copy.noImage})),
+      send: jest.fn(async () => ({kind: 'failed' as const, failure: copy.noImage})),
       run: task => working.run(task),
       fail: line => working.hold(sendFailedProblem(line)),
     });
@@ -626,7 +626,7 @@ describe('saved devices (#670)', () => {
       (self, delivered) => sendText(api, self, changed, 'x', undefined, delivered),
       pluginDir,
     );
-    expect(line).toBe(copy.identityChanged('Mac'));
+    expect(line).toMatchObject({kind: 'failed', failure: copy.identityChanged('Mac')});
     expect(native.post).not.toHaveBeenCalled();
   });
 
@@ -639,7 +639,7 @@ describe('saved devices (#670)', () => {
       (self, delivered) => sendText(api, self, mac, 'x', undefined, delivered),
       pluginDir,
     );
-    expect(line).toBe(copy.unreachable('Mac'));
+    expect(line).toMatchObject({kind: 'failed', failure: copy.unreachable('Mac')});
     expect(file()).toEqual(JSON.parse(JSON.stringify(both)));
   });
 });

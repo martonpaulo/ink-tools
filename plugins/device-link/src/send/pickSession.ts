@@ -8,7 +8,7 @@
 import {copy} from '../copy';
 import {baseName} from './sendNote';
 import {Device} from '../localsend/protocol';
-import type {Outcome} from './sendPng';
+import type {Failure, Outcome} from './sendPng';
 import type {SelectionRead, SendKind} from '@ink-tools/ink-core/sendKind';
 
 /**
@@ -91,7 +91,7 @@ export function clearNoReceiver(): void {
 }
 
 export type PickDeps = {
-  /** Sends the capture to the picked receiver; answers its toast line or its failure. */
+  /** Sends the capture to the picked receiver; answers its outcome. */
   send(capture: Capture, device: Device): Promise<Outcome>;
   /** «Other Devices…» (#670): the receivers one search finds that are not saved. */
   others(): Promise<Device[]>;
@@ -103,7 +103,7 @@ export type PickDeps = {
   run(task: () => Promise<Outcome>): Promise<Outcome>;
   toast(line: string): void;
   /** Holds a failure on the tablet on the Error state, with its reason and Close (#256). */
-  fail(line: string): void;
+  fail(failure: Failure): void;
   log(line: string): void;
   closeView(): void;
 };
@@ -200,10 +200,16 @@ export async function confirmChoice(deps: PickDeps): Promise<void> {
 
 async function runSend(deps: PickDeps, send: () => Promise<Outcome>): Promise<void> {
   try {
-    const outcome = await deps.run(send);
-    if (outcome.kind === 'failed') {
-      deps.fail(outcome.text);
-    } else {
+    const outcome = await deps.run(async () => {
+      const ended = await send();
+      // Held under the strip, so the view stays open on it: after a close the host ignored the next
+      // show (#582, #840).
+      if (ended.kind === 'failed') {
+        deps.fail(ended);
+      }
+      return ended;
+    });
+    if (outcome.kind === 'toast') {
       deps.toast(outcome.text);
     }
   } catch (error) {

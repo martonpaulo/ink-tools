@@ -130,7 +130,7 @@ describe('sending a note', () => {
       .mockResolvedValueOnce({status: 200, body: JSON.stringify({sessionId: 's', files: {image: 't'}})})
       .mockResolvedValueOnce({status: 200, body: ''});
     const {api, calls} = fakeRelay({post});
-    await expect(sendNote(api, sender, {device: mac}, PLAN)).resolves.toBe('Sent to Mac.');
+    await expect(sendNote(api, sender, {device: mac}, PLAN)).resolves.toEqual({kind: 'toast', text: 'Sent to Mac.'});
     const offered = JSON.parse(post.mock.calls[0][2]);
     expect(offered.files.image).toMatchObject({
       fileName: 'Plan.note',
@@ -144,7 +144,7 @@ describe('sending a note', () => {
 
   test('with no note open nothing is sent', async () => {
     const {api, native} = fakeRelay();
-    await expect(sendNote(api, sender, {device: mac}, null)).resolves.toBe(copy.noNote);
+    await expect(sendNote(api, sender, {device: mac}, null)).resolves.toMatchObject({kind: 'failed', failure: copy.noNote});
     expect(native.post).not.toHaveBeenCalled();
   });
 
@@ -154,7 +154,7 @@ describe('sending a note', () => {
         throw new Error('IO');
       }),
     });
-    await expect(sendNote(api, sender, {device: mac}, PLAN)).resolves.toBe(copy.noNoteFile);
+    await expect(sendNote(api, sender, {device: mac}, PLAN)).resolves.toMatchObject({kind: 'failed', failure: copy.noNoteFile});
   });
 
   test('its file name is the note name with no folder', () => {

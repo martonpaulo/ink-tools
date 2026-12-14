@@ -45,6 +45,8 @@ const TICKS_MODULE = 'DeviceLinkTicks';
 import {
   Delivered,
   discoverDevices,
+  failed,
+  Failure,
   findAgain,
   Outcome,
   savedFirst,
@@ -54,7 +56,7 @@ import {
 } from './send/sendPng';
 import {sendText} from './send/sendText';
 import {sendNote} from './send/sendNote';
-import {sendPickedFile} from './send/sendPickedFile';
+import {pickToSend, sendPickedFile} from './send/sendPickedFile';
 import {TextDeps} from './send/textSession';
 import {Capture, PickDeps, showNoReceiver, startPick} from './send/pickSession';
 import {working} from './working';
@@ -239,14 +241,14 @@ export async function beginSend(
 export async function pinnedSend(
   native: Relay,
   device: Device,
-  send: (self: Self, delivered: Delivered) => Promise<string>,
+  send: (self: Self, delivered: Delivered) => Promise<Outcome>,
   pluginDir: () => Promise<Result<string>> = getPluginDirPath,
-): Promise<string> {
+): Promise<Outcome> {
   const settings = await loadSettings(native, pluginDir);
   if (checkPin(settings, device) === 'changed') {
     const line = copy.identityChanged(device.alias);
     sendLog(`${device.alias} announced another fingerprint: ${line}`);
-    return line;
+    return failed(line);
   }
   const self = {
     alias: ALIAS,
@@ -258,7 +260,7 @@ export async function pinnedSend(
   });
 }
 
-/** The picked device's send of the page, the selection, the note or a picked file (#307, #761), to the toast line. */
+/** The picked device's send of the page, the selection, the note or a picked file (#307, #761), to its outcome. */
 export async function sendPicked(
   capture: Capture,
   device: Device,
@@ -268,10 +270,9 @@ export async function sendPicked(
   const dir = await pluginDir();
   if (!dir.ok) {
     sendLog(`plugin folder failed: ${dir.code} ${dir.message}`);
-    return {kind: 'failed', text: copy.noImage};
+    return failed(copy.noImage);
   }
-  let failed = false;
-  const text = await pinnedSend(
+  return pinnedSend(
     native,
     device,
     async (self, delivered) => {
@@ -287,7 +288,7 @@ export async function sendPicked(
         const relocate = findAgain(native, self, pluginDir);
         return sendNote(native, self, {device, relocate, delivered}, note.ok ? note.value : null);
       }
-      const sent = await sendCapture(
+      return sendCapture(
         native,
         self,
         device,
@@ -299,12 +300,9 @@ export async function sendPicked(
         findAgain(native, self, pluginDir),
         delivered,
       );
-      failed = sent.kind === 'failed';
-      return sent.text;
     },
     pluginDir,
   );
-  return {kind: failed ? 'failed' : 'toast', text};
 }
 
 async function currentPageSize(): Promise<Result<Size>> {
@@ -439,15 +437,39 @@ export async function readSelection(
   return {text: text ?? '', kind};
 }
 
-function sendTo(device: Device, text: string, native: Relay): Promise<string> {
+function sendTo(device: Device, text: string, native: Relay): Promise<Outcome> {
   return pinnedSend(native, device, (self, delivered) =>
     sendText(native, self, device, text, findAgain(native, self), delivered),
   );
 }
 
 /** The Error state of a send that failed on the tablet (#256): the failure line, then what to do. */
-export function sendFailedProblem(line: string): Problem {
-  return {what: line, reason: copy.sendFailedReason};
+export function sendFailedProblem({failure, receiver}: Failure): Problem {
+  return {what: failure, reason: receiver === undefined ? copy.sendFailedReason : copy.openReceiverReason(receiver)};
+}
+
+/** Holds a failed send on the Error state, which opens the view and stays until Close (#840). */
+function holdFailure(failure: Failure): void {
+  working.hold(sendFailedProblem(failure));
+}
+
+/**
+ * What the picker of «Send File…» answered (#761): a cancel does nothing, a file goes to the list,
+ * and a refused or unreadable pick is held on the Error state (#840).
+ */
+export function afterPick(
+  picked: Awaited<ReturnType<typeof pickToSend>>,
+  send: (capture: Capture) => void,
+  hold: (failure: Failure) => void = holdFailure,
+): void {
+  if (picked === null) {
+    return;
+  }
+  if ('path' in picked) {
+    send({file: picked.path});
+  } else {
+    hold(picked);
+  }
 }
 
 /** The pick of «Send Page» and «Send Selection» on the tablet (#307), under the strip. */
@@ -460,10 +482,10 @@ export function pickDeps(
     send: (capture, device) => sendPicked(capture, device, native),
     read: () => readSelection(),
     others: () => otherReceivers(native),
-    sendText: async (device, text) => ({kind: 'toast', text: await sendTo(device, text, native)}),
+    sendText: (device, text) => sendTo(device, text, native),
     run: task => working.run(task),
     toast,
-    fail: line => working.hold(sendFailedProblem(line)),
+    fail: holdFailure,
     log,
     closeView,
   };
@@ -484,6 +506,7 @@ export function textDeps(
     send: (device, text) => sendTo(device, text, native),
     closeView,
     toast,
+    fail: holdFailure,
     needs: problem => working.hold(problem, 'needs'),
     none: showNoReceiver,
   };

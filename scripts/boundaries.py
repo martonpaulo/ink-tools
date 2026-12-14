@@ -66,9 +66,10 @@ The rules are `docs/architecture.md` › Layer rules:
   helper does, #438). It passes when the rest of its block hands the failure to a held state
   (`hold(`, `fail(`, `needs(`, `ask(`, `throw`, or a `set…Problem(` or `set…Error(` call). The
   toasts that still stood alone when this landed are `PENDING_TOASTS` counts, which only go down.
-  shortcut: a failure is told by its words, its `catch` and an `ok: false` it returns; a toast of a
-  failure line returned from another function passes; upgrade to a typed failure port when one
-  slips through.
+  A send's failure is typed (Device Link's `Failure`, whose `failure` line these words catch).
+  shortcut: elsewhere a failure is told by its words, its `catch` and an `ok: false` it returns; a
+  toast of a failure line returned from another function passes; upgrade to a typed failure port
+  when one slips through.
 - `toast-entry`: no code under `plugins/` or `packages/` names `ToastAndroid` but ui-kit's one toast
   entry, `packages/ui-kit/src/toast.ts`, and its own test (#775): a passing result is ui-kit's
   `showToast`, so every plugin shows the same native toast, and a test spies on that entry.

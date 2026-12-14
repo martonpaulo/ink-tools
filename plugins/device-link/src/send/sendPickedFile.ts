@@ -9,7 +9,7 @@ import {MAX_FILE_BYTES} from '../localsend/protocol';
 import {FileInfo, Relay} from '../native';
 import {NOTE_FILE_TYPE} from '../receive/remote';
 import {baseName, NoteTarget} from './sendNote';
-import {sendFile, sendLog} from './sendPng';
+import {Failure, failed, Outcome, outcomeLine, sendFile, sendLog} from './sendPng';
 import type {Self} from '../settings/device';
 
 /** The offer's type for each suffix the picker shows: files a phone or a Mac opens (#761). */
@@ -41,17 +41,17 @@ export type PickToSendDeps = {
 };
 
 /**
- * The picked file, a toast line when the picker failed or the file is over `MAX_FILE_BYTES`, or null
+ * The picked file, a failure when the picker failed or the file is over `MAX_FILE_BYTES`, or null
  * when the person cancelled. A file too large is refused before the device list opens (#761). A
  * file whose size cannot be read goes on to the list: before the first tap the file permission may
  * not be granted yet, and the send asks for it and holds the Needs state; `sendPickedFile` refuses
  * it there if it still cannot be read.
  */
-export async function pickToSend(deps: PickToSendDeps): Promise<{path: string} | {line: string} | null> {
+export async function pickToSend(deps: PickToSendDeps): Promise<{path: string} | Failure | null> {
   const picked = await deps.pick({suffixes: SEND_SUFFIXES, title: copy.sendFile});
   if (!picked.ok) {
     deps.log(`send file: the picker failed: ${picked.code} ${picked.message}`);
-    return {line: copy.pickFailed};
+    return failed(copy.pickFailed);
   }
   if (picked.value === null) {
     return null;
@@ -59,22 +59,22 @@ export async function pickToSend(deps: PickToSendDeps): Promise<{path: string} |
   const info = await deps.info(picked.value);
   if (info.ok && info.value.size > MAX_FILE_BYTES) {
     deps.log('send file: over the size limit');
-    return {line: copy.sendTooLarge};
+    return failed(copy.sendTooLarge);
   }
   return {path: picked.value};
 }
 
 /**
  * Sends the file at `path` whole, under its own name; one over `MAX_FILE_BYTES`, the limit a
- * receive keeps (#302), or one that cannot be read is refused before any offer. Answers the toast line.
+ * receive keeps (#302), or one that cannot be read is refused before any offer. Answers the outcome.
  */
 export async function sendPickedFile(
   native: Relay,
   sender: Self,
   {device, relocate, delivered}: NoteTarget,
   path: string,
-): Promise<string> {
-  const line = await sendFile(
+): Promise<Outcome> {
+  const outcome = await sendFile(
     native,
     sender,
     device,
@@ -87,6 +87,6 @@ export async function sendPickedFile(
     MAX_FILE_BYTES,
   );
   // The suffix only: a file's name and folder stay out of the log.
-  sendLog(`file .${path.slice(path.lastIndexOf('.') + 1).toLowerCase()}: ${line}`);
-  return line;
+  sendLog(`file .${path.slice(path.lastIndexOf('.') + 1).toLowerCase()}: ${outcomeLine(outcome)}`);
+  return outcome;
 }

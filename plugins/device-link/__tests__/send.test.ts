@@ -106,7 +106,7 @@ test.each([
   async (reply, text) => {
     const {api, calls} = fakeRelay({post: answers(reply)});
     const outcome = await sendCapture(api, sender, mac, TMP, 'page', made, () => 1);
-    expect(outcome).toEqual({kind: 'toast', text});
+    expect(outcome).toMatchObject({kind: 'failed', failure: text});
     expect(calls.removed).toEqual([`${TMP}/page-1.png`]);
   },
 );
@@ -198,7 +198,7 @@ describe('a receiver that moved (#98)', () => {
         ),
       });
       const outcome = await sendFinding(api, before, 'page');
-      expect(outcome).toEqual({kind: 'toast', text: 'Mac refused the file.'});
+      expect(outcome).toMatchObject({kind: 'failed', failure: 'Mac refused the file.'});
       const posts = (native.post as jest.Mock).mock.calls;
       expect(posts.map(call => new URL(call[0]).protocol)).toEqual([`${was}:`, `${now}:`]);
       // Only https is pinned; http has no certificate to check.
@@ -213,7 +213,7 @@ describe('a receiver that moved (#98)', () => {
   test('found nowhere else, it is not reachable, with one offer and nothing saved', async () => {
     const {api, calls} = moving([], dead);
     const outcome = await sendFinding(api, mac, 'page');
-    expect(outcome).toEqual({kind: 'toast', text: 'Mac not reachable.'});
+    expect(outcome).toMatchObject({kind: 'failed', failure: 'Mac not reachable.'});
     expect(calls.written).toEqual([]);
     expect(logged.mock.calls.map(call => call[0])).toContain(
       'Relay: send: Mac found at no other address',
@@ -265,9 +265,9 @@ test('an upload with no answer is not reachable, since only the offer waits for 
   const {api} = fakeRelay({
     post: answers({status: 200, body: session}, coded('NO_ANSWER')),
   });
-  await expect(sendCapture(api, sender, mac, TMP, 'page', made)).resolves.toEqual({
-    kind: 'toast',
-    text: 'Mac not reachable.',
+  await expect(sendCapture(api, sender, mac, TMP, 'page', made)).resolves.toMatchObject({
+    kind: 'failed',
+    failure: 'Mac not reachable.',
   });
 });
 
@@ -275,9 +275,9 @@ test('a failed upload is never «sent»', async () => {
   const {api} = fakeRelay({
     post: answers({status: 200, body: session}, {status: 500}),
   });
-  await expect(sendCapture(api, sender, mac, TMP, 'page', made)).resolves.toEqual({
-    kind: 'toast',
-    text: 'Mac answered 500.',
+  await expect(sendCapture(api, sender, mac, TMP, 'page', made)).resolves.toMatchObject({
+    kind: 'failed',
+    failure: 'Mac answered 500.',
   });
 });
 
@@ -286,7 +286,7 @@ test('an empty lasso says «Nothing selected» and sends nothing', async () => {
   const outcome = await sendCapture(api, sender, mac, TMP, 'selection', () =>
     Promise.resolve(fail(EMPTY_LASSO_CODE, 'empty')),
   );
-  expect(outcome).toEqual({kind: 'toast', text: 'Nothing selected.'});
+  expect(outcome).toMatchObject({kind: 'failed', failure: 'Nothing selected.'});
   expect(native.post).not.toHaveBeenCalled();
   expect(calls.removed).toHaveLength(1);
 });
@@ -319,7 +319,7 @@ test('a receiver outside the LAN is refused before any request', async () => {
     'page',
     made,
   );
-  expect(outcome).toEqual({kind: 'toast', text: 'Mac is not on this network.'});
+  expect(outcome).toMatchObject({kind: 'failed', failure: 'Mac is not on this network.'});
   expect(native.post).not.toHaveBeenCalled();
 });
 
