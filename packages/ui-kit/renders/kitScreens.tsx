@@ -8,8 +8,6 @@ import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
 import {Button, ChoiceList, Chevron, HistoryPill, StatusLine, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, PopupAction, PopupGrid, ToolPopup, useAnchor, useStorageGroup, useStorageSection} from '@ink-tools/ui-kit';
 import {QrCode} from '@ink-tools/ui-kit/QrCode';
-import {DEVELOPER_TEXT} from '@ink-tools/ui-kit/controlsCopy';
-import {memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
 import type {ScreenRender} from './screens';
 import {copy as imageEditingCopy} from '../../../plugins/lasso-actions/src/image-editing/copy';
 import {copy as lassoCopy} from '../../../plugins/lasso-actions/src/copy';
