@@ -36,7 +36,7 @@ import {deleteFile, pluginFolder} from '../profile';
 import {lookupLog, showToast, whyNot} from '../textBox';
 import {working} from '../working';
 import {commonLayer, deleteNums, kindsLost, pictureRect} from './merge';
-import {forgetMerge, setLastMerge, type UndoMergeHost} from './undo';
+import {keepMerge, type UndoMergeHost} from './undo';
 
 export type MergeHost = {
   elements: () => Promise<Result<object[]>>;
@@ -91,8 +91,7 @@ export async function runMerge(host: MergeHost): Promise<MergeDone> {
 }
 
 async function merge(host: MergeHost): Promise<MergeDone> {
-  // One merge is kept for «Undo Merge»: a new press drops the last one and its host copies.
-  await forgetMerge(host);
+  // One merge is kept for «Undo Merge»: a press that merges replaces the last one (keepMerge, #865).
   const from = host.now();
   const elements = await host.elements();
   const read = elements.ok && holdsPicture(elements.value) ? {from, to: host.now()} : null;
@@ -158,7 +157,7 @@ async function mergeRead(
   try {
     const done = await write(host, path, elements.value, nums, lasso.value, page.value, size.value);
     if (done.kind === 'merged') {
-      setLastMerge({
+      keepMerge(host, {
         path: file.value,
         page: page.value,
         layer: commonLayer(elements.value),

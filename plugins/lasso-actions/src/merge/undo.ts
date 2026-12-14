@@ -34,6 +34,8 @@ export type MergeRecord = {
   originals: object[];
   /** The ms span of the merge's lasso read when it held a picture: its host copies (#641). */
   read: {from: number; to: number} | null;
+  /** The first ms of the host copies of the merges this one replaced, removed with this record's (#865). */
+  stale?: number;
 };
 
 let last: MergeRecord | null = null;
@@ -42,6 +44,20 @@ export const lastMerge = (): MergeRecord | null => last;
 
 export function setLastMerge(record: MergeRecord | null): void {
   last = record;
+}
+
+/**
+ * Keeps `record`, a merge that is done, as the last merge: the one before is dropped only now, so a
+ * cancelled or failed press leaves «Undo Merge» working (#865). Its originals are recycled; its
+ * host copies stay until this record goes, as a removal by time would take this merge's own copies.
+ */
+export function keepMerge(host: Pick<UndoMergeHost, 'recycle'>, record: MergeRecord): void {
+  const before = last;
+  before?.originals.forEach(each => host.recycle(each).catch(() => {}));
+  const times = [before?.read?.from, before?.stale, record.stale].filter(
+    (each): each is number => typeof each === 'number',
+  );
+  last = times.length > 0 ? {...record, stale: Math.min(...times)} : record;
 }
 
 /** How far, in page pixels, the host may have moved the picture's rect [inference, as #188's]. */
@@ -125,7 +141,7 @@ export async function forgetMerge(
   const record = last;
   last = null;
   record?.originals.forEach(each => host.recycle(each).catch(() => {}));
-  const times = [record?.read?.from, also].filter((each): each is number => typeof each === 'number');
+  const times = [record?.read?.from, record?.stale, also].filter((each): each is number => typeof each === 'number');
   if (times.length > 0) {
     await host.dropCopies(Math.min(...times));
   }
@@ -161,18 +177,22 @@ async function undo(host: UndoMergeHost): Promise<UndoMergeDone> {
     return {kind: 'nothing', why: copy['merge.undoElsewhere']};
   }
   const readAt = host.now();
-  const lassoed = await host.elements();
+  const done = await undoRead(host, record, readAt);
   // This read of the merged picture leaves a host copy too: a record with no read of its own
-  // has nothing to remove it later, so it goes now whatever the outcome.
-  const dropOwn = record.read ? null : readAt;
+  // has nothing to remove it later, so it goes now on every exit (#865); an undo removes it below.
+  if (done.kind !== 'undone' && !record.read) {
+    await host.dropCopies(readAt);
+  }
+  return done;
+}
+
+async function undoRead(host: UndoMergeHost, record: MergeRecord, readAt: number): Promise<UndoMergeDone> {
+  const lassoed = await host.elements();
   if (!lassoed.ok) {
     return {kind: 'failed', why: `getLassoElements ${whyNot(lassoed)}`};
   }
   const num = mergedNumber(record, lassoed.value);
   if (num === null) {
-    if (dropOwn !== null) {
-      await host.dropCopies(dropOwn);
-    }
     return {kind: 'nothing', why: copy['merge.undoNotLassoed']};
   }
   let copies: string[] = [];
