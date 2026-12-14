@@ -9,7 +9,7 @@ import {
 } from '@ink-tools/sn-adapter/official';
 import {useArmOnRoot, useDeveloperTools, type DeveloperToolsPort} from '@ink-tools/ui-kit';
 import plugin from './PluginConfig.json';
-import {DEVELOPER_TOOLS} from './src/developerTools';
+import {CopyDiagnosticsRow, DEVELOPER_TOOLS} from './src/developerTools';
 import {
   ACCOUNT_PROVIDERS,
   AccountProvider,
@@ -457,7 +457,11 @@ export default function App({
   const developerSections = useDeveloperTools({
     config: plugin,
     tools: developer,
-    rows: <VerifySyncRow sync={sync} save={developer.exportText} plugin={plugin} log={log} />,
+    // An array, not a fragment, so the group draws the line between the two rows.
+    rows: [
+      <VerifySyncRow key="verify" sync={sync} save={developer.exportText} plugin={plugin} log={log} />,
+      <CopyDiagnosticsRow key="diagnostics" needs={needs} runs={synced.runs} />,
+    ],
     pages: [testMode.page],
     onTurnOff: testMode.turnOff,
     log: line => log(`[Bridge] ${line}`),

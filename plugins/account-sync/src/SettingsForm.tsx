@@ -13,7 +13,8 @@
 import React from 'react';
 import {ActionRow, ChoiceList, ConfirmedRow, knownFailureLine, ModuleRow as ModuleStateRow, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type SettingsSubPage, type StorageMeasure} from '@ink-tools/ui-kit';
 import {BRIDGE_PLACE_LABELS, freeBridgeStorage, measureBridgeStorage} from './storage';
-import {helperNote, type ModuleNeeds} from './needs';
+import {HelperGroup, helperRowState} from './HelperRow';
+import type {ModuleNeeds} from './needs';
 import type {Choice} from '@ink-tools/ui-kit';
 import {
   BridgeSettings,
@@ -131,7 +132,7 @@ export function settingsSections({
           : {};
     return {key: module, label: name, icon: module, ...pages, content: (
       <>
-        <RowGroup note={(module === 'todo' && on && helperNote(needs.todo)) || undefined}>
+        <RowGroup>
           {/* The module's state in its own row, a running pass's count too (#774). */}
           <ModuleStateRow
             title={format('module.switch', {module: name})}
@@ -180,6 +181,8 @@ export function settingsSections({
             />
           )}
         </RowGroup>
+        {/* Ink Tools Helper, a need of its own row while To-Do is on (#778). */}
+        {module === 'todo' && on && helperRowState(needs.todo) !== null && <HelperGroup results={needs.todo} />}
       </>
     )};
   });

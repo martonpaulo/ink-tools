@@ -420,39 +420,42 @@ describe('Ink Tools Helper and the app in front (#771)', () => {
   };
   const secrets: SecretStore = {read: async () => null, remove: async () => {}, write: async () => {}};
 
-  test('without Helper, the To-Do group says the faster sync needs it and how to install it, and the log says why', async () => {
+  test('without Helper, the To-Do page has its row with «Install…», and the log says why', async () => {
     todoOn();
     const log = jest.fn();
     const tree = await mountApp(<App folder={folder as never} secrets={secrets} log={log} />);
-    expect(texts(tree)).toContain(`${copy['todo.needsHelper']} ${copy['helper.installStep']}`);
+    expect(texts(tree)).toEqual(expect.arrayContaining([copy['helper.title'], copy['helper.about'], copy['helper.install']]));
     expect(log).toHaveBeenCalledWith(expect.stringContaining('[Bridge] foreground: not available: no foreground file'));
     expect(screenBreaks(tree.root)).toEqual([]);
   });
 
-  test('with Helper on, no line', async () => {
+  test('with Helper on, its row reads «Installed», with no action', async () => {
     todoOn();
     files[FOREGROUND_PATH] = JSON.stringify({v: 1, state: 'on', at: 1});
     const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
-    expect(texts(tree).join(' ')).not.toContain(copy['todo.needsHelper']);
+    expect(texts(tree)).toEqual(expect.arrayContaining([copy['helper.title'], copy['helper.installed']]));
+    expect(texts(tree)).not.toContain(copy['helper.about']);
   });
 
   test('installed but turned off, from the apps module, says to turn it on (#778)', async () => {
     todoOn();
     const apps = {version: async () => '0.1.0', serviceEnabled: async () => false};
     const tree = await mountApp(<App folder={folder as never} secrets={secrets} apps={apps} />);
-    expect(texts(tree)).toContain(`${copy['todo.needsHelper']} ${copy['helper.turnOnStep']}`);
+    expect(texts(tree)).toContain(copy['helper.turnOn']);
+    expect(texts(tree)).not.toContain(copy['helper.install']);
   });
 
-  test('Helper turned off while Settings is open shows its note at the foreground change', async () => {
+  test('Helper turned off while Settings is open reads «Turn On…» at the foreground change', async () => {
     todoOn();
     files[FOREGROUND_PATH] = JSON.stringify({v: 1, state: 'on', at: 1});
     let enabled = true;
     const apps = {version: async () => '0.1.0', serviceEnabled: async () => enabled};
     const tree = await mountApp(<App folder={folder as never} secrets={secrets} apps={apps} />);
-    expect(texts(tree).join(' ')).not.toContain(copy['todo.needsHelper']);
+    expect(texts(tree)).toContain(copy['helper.installed']);
     enabled = false;
     await act(async () => askNeedsCheck());
-    expect(texts(tree)).toContain(`${copy['todo.needsHelper']} ${copy['helper.turnOnStep']}`);
+    expect(texts(tree)).toContain(copy['helper.turnOn']);
+    expect(texts(tree)).not.toContain(copy['helper.installed']);
   });
 });
 

@@ -220,3 +220,54 @@ export function developerTools(
     exportText: (kind, text) => exportText(kind, text),
   };
 }
+
+/** One need as Copy Diagnostics names it: its stable id and its state, never its sentence. */
+export type DiagnosticsNeed = {module: string; id: string; status: 'ready' | 'missing' | 'unknown'};
+
+/** One module's last run as Copy Diagnostics names it: its time and counts, never its error text. */
+export type DiagnosticsRun = {
+  module: string;
+  at: number;
+  added: number;
+  changed: number;
+  removed: number;
+  errors: number;
+  warnings: number;
+  notRun?: boolean;
+};
+
+export type DiagnosticsInput = {
+  plugin: DeveloperToolsPlugin;
+  at: Date;
+  needs: readonly DiagnosticsNeed[];
+  runs: readonly DiagnosticsRun[];
+};
+
+/** An id or a module name as given when it is a plain identifier, else `other`: no free text gets through. */
+const IDENTIFIER = /^[a-z0-9][a-z0-9:._-]{0,39}$/i;
+const identifier = (text: string): string => (IDENTIFIER.test(text) ? text : 'other');
+const count = (value: number): string => (Number.isFinite(value) ? String(Math.max(0, Math.trunc(value))) : '?');
+
+/**
+ * «Copy Diagnostics» (#778): plain text for a bug report, built from an allow-list of fields, each
+ * need's id and state, the plugin's name and version, and each module's last run as its time and
+ * counts. It takes no token, account name, task text or log line, so none can reach it; an id that
+ * is not a plain identifier reads `other`.
+ */
+export function diagnosticsText({plugin, at, needs, runs}: DiagnosticsInput): string {
+  const lines = [`${plugin.name} ${plugin.versionName}, diagnostics ${exportStamp(at)}`, 'Needs:'];
+  lines.push(...(needs.length ? needs.map(need => `- ${identifier(need.module)} ${identifier(need.id)}: ${need.status}`) : ['- none checked']));
+  lines.push('Last runs:');
+  lines.push(
+    ...(runs.length
+      ? runs.map(run => {
+          const when = Number.isFinite(run.at) ? exportStamp(new Date(run.at)) : '?';
+          const what = run.notRun
+            ? 'not run'
+            : `added ${count(run.added)}, changed ${count(run.changed)}, removed ${count(run.removed)}`;
+          return `- ${identifier(run.module)} ${when}: ${what}, errors ${count(run.errors)}, warnings ${count(run.warnings)}`;
+        })
+      : ['- none yet']),
+  );
+  return `${lines.join('\n')}\n`;
+}

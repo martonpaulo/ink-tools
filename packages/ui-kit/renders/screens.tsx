@@ -75,6 +75,7 @@ import {connectProblem as accountSyncConnect, SettingsShell as AccountSyncSettin
 import {ConnectForm as AccountSyncConnectForm, ConnectSteps as AccountSyncConnectSteps} from '../../../plugins/account-sync/src/ConnectForm';
 import {titlesPage as accountSyncTitles} from '../../../plugins/account-sync/src/TitlesPage';
 import {VerifySyncRow as AccountSyncVerifyRow} from '../../../plugins/account-sync/src/VerifySync';
+import {CopyDiagnosticsRow as AccountSyncDiagnosticsRow} from '../../../plugins/account-sync/src/developerTools';
 import {DEFAULT_TITLE_MARKS} from '@ink-tools/sync-core';
 import {SIGN_IN_FORMS as ACCOUNT_SYNC_SIGN_IN_FORMS} from '../../../plugins/account-sync/src/signInForms';
 import {settingsSections as accountSyncSections} from '../../../plugins/account-sync/src/SettingsForm';
@@ -809,8 +810,8 @@ const DEVELOPER_SECTION = [DEVELOPER_TEXT.section];
 const DEVELOPER_LOGS = [DEVELOPER_TEXT.section, DEVELOPER_TEXT.logs];
 /** Account Sync's Settings with these settings, runs, sign-ins and title marks, as App draws it (#411, #705). */
 /** To-Do's Helper need, not ready, with the fix for its state (#778). */
-const helperNeeds = (fix: keyof typeof HELPER_FIXES): Parameters<typeof accountSyncSections>[0]['needs'] => ({
-  todo: [{id: 'helper', kind: 'hidden', state: {status: 'missing', problem: {what: 'Ink Tools Helper', fix: HELPER_FIXES[fix]}}}],
+const helperNeeds = (fix: keyof typeof HELPER_FIXES | 'ready'): Parameters<typeof accountSyncSections>[0]['needs'] => ({
+  todo: [{id: 'helper', kind: 'hidden', state: fix === 'ready' ? {status: 'ready'} : {status: 'missing', problem: {what: 'Ink Tools Helper', fix: HELPER_FIXES[fix]}}}],
 });
 
 function AccountSyncScreen({settings, runs, signIns, sync, marks, needs, developer = DEVELOPER_OFF, lastPass, live = {}}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; needs?: Parameters<typeof accountSyncSections>[0]['needs']; developer?: DeveloperToolsPort; lastPass?: AccountSyncLastPass; live?: Partial<Record<string, AccountSyncLive>>}) {
@@ -818,7 +819,10 @@ function AccountSyncScreen({settings, runs, signIns, sync, marks, needs, develop
   const modules = accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop);
   // Test Mode's rows and banner (#768), with a runner that does nothing.
   const testMode = useAccountSyncTestMode({settings, update: async () => {}, sync: ACCOUNT_SYNC_TEST_RUNNER, lastPass, modules, log: noop});
-  const rows = <AccountSyncVerifyRow sync={ACCOUNT_SYNC_VERIFY_RUNNER} save={ACCOUNT_SYNC_VERIFY_SAVE} plugin={accountSyncPlugin} log={noop} />;
+  const rows = [
+    <AccountSyncVerifyRow key="verify" sync={ACCOUNT_SYNC_VERIFY_RUNNER} save={ACCOUNT_SYNC_VERIFY_SAVE} plugin={accountSyncPlugin} log={noop} />,
+    <AccountSyncDiagnosticsRow key="diagnostics" needs={needs ?? {}} runs={runs as Parameters<typeof AccountSyncDiagnosticsRow>[0]['runs']} copyText={noop} />,
+  ];
   const developerSections = useDeveloperTools({config: accountSyncPlugin, tools: developer, rows, pages: [testMode.page]});
   return (
     <AccountSyncSettings
@@ -1092,10 +1096,13 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-signed-out-not-revoked', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedOut'}}, SYNC, undefined, DEFAULT_TITLE_MARKS, accountSyncLines(SIGNED_IN, {moduleLines: [{module: 'todo', line: accountSyncFormat('signOut.notRevoked', {provider: 'Todoist'})}]}))},
   // The same for Google, whose access ends at its own connections page (#788).
   {name: 'account-sync-signed-out-not-revoked-google', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}}, SYNC, accountSyncCopy['module.calendar'], DEFAULT_TITLE_MARKS, accountSyncLines(accountSyncModule(accountSyncDefaults(), 'calendar', true), {moduleLines: [{module: 'calendar', line: accountSyncCopy['signOut.notRevoked.google']}]}))},
-  /** To-Do on without Ink Tools Helper: the To-Do group says the faster sync needs it (#771). */
+  /** To-Do on without Ink Tools Helper: its row on the To-Do page reads «Install…» (#771, #778). */
   // Ink Tools Helper not ready (#771, #778): missing says install, off says turn on.
   {name: 'account-sync-needs-helper', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} needs={helperNeeds('install')} />)},
   {name: 'account-sync-helper-off', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} needs={helperNeeds('turnOn')} />)},
+  // Its button shows the steps under the row (#778); ready reads «Installed» with no action.
+  {name: 'account-sync-helper-steps', render: async () => { const tree = await settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} needs={helperNeeds('install')} />); await pressIn(tree, `Install ${accountSyncCopy['helper.title']}`); return tree; }},
+  {name: 'account-sync-helper-ready', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} needs={helperNeeds('ready')} />)},
   // A known need that fails, the internet, as the To-Do status line (#778).
   {name: 'account-sync-offline', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} needs={{todo: [{id: 'internet', kind: 'known', state: {status: 'missing', problem: {what: NEEDS_COPY.noInternet}}}]}} />)},
   {name: 'account-sync-signed-in-long', render: () => accountSync(OWNER, {}, {todoist: {state: 'signedIn', account: accountName(`Sample Tester With A Very Long Given Name (${'sample.tester.with.a.long.address'.repeat(2)}@example.com)`)}, google: {state: 'signedIn'}, icloud: {state: 'signedIn', account: 'tester@example.org'}})},

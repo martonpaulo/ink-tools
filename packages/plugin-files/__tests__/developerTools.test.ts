@@ -8,6 +8,7 @@ import {EXPORT_FOLDER, fail, MODULE_CODE, ok, type Result} from '@ink-tools/sn-a
 import {
   DEVELOPER_TOOLS_FILE,
   developerTools,
+  diagnosticsText,
   exportPath,
   type DeveloperToolsFiles,
 } from '../src/developerTools';
@@ -154,5 +155,51 @@ describe('the logs', () => {
     const done = await developerTools(PLUGIN, port, () => AT).exportLogs();
     expect(done).toMatchObject({ok: false, message: 'FILE:WRITE was not allowed'});
     expect(port.disk).toEqual({});
+  });
+});
+
+describe('Copy Diagnostics (#778)', () => {
+  const TOKEN = 'fixture-token-0123456789';
+  const ACCOUNT = 'sync-user@example.invalid';
+  const TITLE = 'Buy milk for the party';
+
+  test('names each need and last run from the allow-list, and no token, account or task title', () => {
+    // The fixture slips each private value in where a careless caller could: an id, a module name,
+    // and fields the type does not have.
+    const text = diagnosticsText({
+      plugin: {name: 'Account Sync', versionName: '0.9.0 beta 3'},
+      at: AT,
+      needs: [
+        {module: 'todo', id: 'helper', status: 'missing'},
+        {module: 'calendar', id: 'internet', status: 'ready'},
+        {module: 'todo', id: TITLE, status: 'unknown'},
+        {module: ACCOUNT, id: 'clock', status: 'ready'},
+      ],
+      runs: [
+        {module: 'todo', at: AT.getTime(), added: 2, changed: 1, removed: 0, errors: 1, warnings: 0, ...{error: TOKEN, title: TITLE}},
+        {module: 'digest', at: AT.getTime(), added: 0, changed: 0, removed: 0, errors: 0, warnings: 0, notRun: true},
+      ],
+      ...{token: TOKEN, account: ACCOUNT},
+    });
+    for (const secret of [TOKEN, ACCOUNT, TITLE, 'fixture-token', 'example.invalid', 'milk']) {
+      expect(text).not.toContain(secret);
+    }
+    expect(text.split('\n')).toEqual([
+      'Account Sync 0.9.0 beta 3, diagnostics 20261209-170503',
+      'Needs:',
+      '- todo helper: missing',
+      '- calendar internet: ready',
+      '- todo other: unknown',
+      '- other clock: ready',
+      'Last runs:',
+      '- todo 20261209-170503: added 2, changed 1, removed 0, errors 1, warnings 0',
+      '- digest 20261209-170503: not run, errors 0, warnings 0',
+      '',
+    ]);
+  });
+
+  test('with nothing checked and no run yet, it still says so', () => {
+    const text = diagnosticsText({plugin: PLUGIN, at: AT, needs: [], runs: []});
+    expect(text).toBe('Smart Pen 0.2.0 beta 1, diagnostics 20261209-170503\nNeeds:\n- none checked\nLast runs:\n- none yet\n');
   });
 });

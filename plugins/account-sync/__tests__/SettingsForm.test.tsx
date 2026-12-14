@@ -211,31 +211,52 @@ describe('SettingsForm (#40)', () => {
   });
 });
 
-describe('the Ink Tools Helper line (#771, #778)', () => {
+describe('the Ink Tools Helper row (#771, #778)', () => {
   const helper = (fix?: Fix): ModuleNeeds => ({
     todo: [{id: 'helper', kind: 'hidden', state: fix ? {status: 'missing', problem: {what: 'Helper', fix}} : {status: 'ready'}}],
   });
-  const MISSING = `${copy['todo.needsHelper']} ${copy['helper.installStep']}`;
-  const OFF = `${copy['todo.needsHelper']} ${copy['helper.turnOnStep']}`;
-  const notes = (props: Partial<SettingsFormProps>, settings: BridgeSettings) => {
+  const mount = (props: Partial<SettingsFormProps>, settings: BridgeSettings) => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = renderer.create(<SettingsForm settings={settings} onChange={() => {}} {...props} />);
     });
-    return tree.root.findAllByType(Text).map(node => node.props.children).filter(text => text === MISSING || text === OFF);
+    return tree;
   };
+  const shown = (tree: ReactTestRenderer) => tree.root.findAllByType(Text).map(node => [node.props.children].flat().join(''));
+  const press = (tree: ReactTestRenderer, label: string) =>
+    act(() => tree.root.find(node => node.props.accessibilityLabel === label && typeof node.props.onPress === 'function').props.onPress());
   const todoOn = setModule(defaultSettings(), 'todo', true);
 
-  it('under an on To-Do, says install when Helper is missing and turn on when it is off', () => {
-    expect(notes({needs: helper(HELPER_FIXES.install)}, todoOn)).toEqual([MISSING]);
-    expect(notes({needs: helper(HELPER_FIXES.turnOn)}, todoOn)).toEqual([OFF]);
+  it('reads «Install…» when Helper is missing, and its button shows the install step', () => {
+    const tree = mount({needs: helper(HELPER_FIXES.install)}, todoOn);
+    expect(shown(tree)).toEqual(expect.arrayContaining([copy['helper.title'], copy['helper.about'], copy['helper.install']]));
+    expect(shown(tree)).not.toContain(`1. ${copy['helper.installStep']}`);
+    press(tree, `Install ${copy['helper.title']}`);
+    expect(shown(tree)).toContain(`1. ${copy['helper.installStep']}`);
   });
 
-  it('stays away with Helper ready, not read yet, with To-Do off, and while the settings load', () => {
-    expect(notes({needs: helper()}, todoOn)).toEqual([]);
-    expect(notes({}, todoOn)).toEqual([]);
-    expect(notes({needs: helper(HELPER_FIXES.install)}, defaultSettings())).toEqual([]);
-    expect(notes({needs: helper(HELPER_FIXES.install), loading: true}, todoOn)).toEqual([]);
+  it('reads «Turn On…» when Helper is off, and its button shows the turn-on step', () => {
+    const tree = mount({needs: helper(HELPER_FIXES.turnOn)}, todoOn);
+    expect(shown(tree)).toContain(copy['helper.turnOn']);
+    expect(shown(tree)).not.toContain(copy['helper.install']);
+    press(tree, `Turn On ${copy['helper.title']}`);
+    expect(shown(tree)).toContain(`1. ${copy['helper.turnOnStep']}`);
+  });
+
+  it('reads «Installed», with no action and no note, when Helper is ready', () => {
+    const tree = mount({needs: helper()}, todoOn);
+    expect(shown(tree)).toEqual(expect.arrayContaining([copy['helper.title'], copy['helper.installed']]));
+    expect(shown(tree)).not.toContain(copy['helper.about']);
+  });
+
+  it('shows no row while not read yet, with To-Do off, and while the settings load', () => {
+    for (const tree of [
+      mount({}, todoOn),
+      mount({needs: helper(HELPER_FIXES.install)}, defaultSettings()),
+      mount({needs: helper(HELPER_FIXES.install), loading: true}, todoOn),
+    ]) {
+      expect(shown(tree)).not.toContain(copy['helper.title']);
+    }
   });
 });
 
