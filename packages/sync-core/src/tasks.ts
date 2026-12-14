@@ -373,6 +373,15 @@ export function maySend(modified: number | undefined, policy: TabletOnlyPolicy):
   return policy.firstLinked !== undefined && modified !== undefined && modified > policy.firstLinked;
 }
 
+/** One list change of a pass, counted apart from the tasks (#857). */
+export interface ListChange {
+  change: 'added' | 'renamed' | 'removed' | 'archived';
+  /** The tablet name the list had before this pass, or the new one of an added list. */
+  name: string;
+  /** For a removed list, the tasks it left on the tablet with no list. */
+  tasks?: number;
+}
+
 export interface SyncResult {
   links: TaskLink[];
   /** Tablet-only tasks the policy kept on the tablet this pass. */
@@ -382,6 +391,8 @@ export interface SyncResult {
   errors: string[];
   /** A task changed on both sides: which version was kept and the losing one's title (#87). */
   warnings: string[];
+  /** The lists this pass added, renamed, removed or archived, on either side (#857). */
+  lists: ListChange[];
   /** The list pairs for the next pass (#680); the given ones when the sides cannot sync lists. */
   listLinks: ListLink[];
   /** The rows deleted on either side that the next pass must not revive (#765). */
@@ -425,6 +436,7 @@ export async function syncTasks(
     counts: {createdLocal: 0, createdRemote: 0, updatedLocal: 0, updatedRemote: 0, removedLocal: 0, removedRemote: 0},
     errors: [],
     warnings: [],
+    lists: [],
     listLinks: givenLists,
     deleted: {remote: [...givenDeleted.remote], local: [...givenDeleted.local]},
   };
@@ -552,12 +564,25 @@ export async function syncTasks(
     }
     sent();
   }
+  countUnfiled(lists, previous, result);
   // An id leaves the record once its side no longer lists it: the delete has taken there.
   result.deleted = {
     remote: [...new Set(result.deleted.remote)].filter(id => remotes.has(id)),
     local: [...new Set(result.deleted.local)].filter(id => devices.has(id)),
   };
   return result;
+}
+
+/**
+ * Of the tasks a removed list held, those still on the tablet with no list: a linked one whose link
+ * the pass dropped is gone, and one the service moved has its new list (#857).
+ */
+function countUnfiled(lists: ListSync | null, previous: TaskLink[], result: SyncResult): void {
+  const linked = new Set(previous.map(l => l.localId));
+  const after = new Map(result.links.map(l => [l.localId, l]));
+  for (const [change, ids] of lists?.held ?? []) {
+    change.tasks = ids.filter(id => !linked.has(id) || (after.has(id) && !after.get(id)!.list)).length;
+  }
 }
 
 /**
@@ -684,6 +709,8 @@ interface ListSync {
   archived: Set<string>;
   /** The tablet names of the lists removed from the tablet this pass, as the service removed them (#676). */
   removed: Set<string>;
+  /** Each removed list's change, with the ids of the tasks it held (#857). */
+  held: Map<ListChange, string[]>;
 }
 
 /**
@@ -713,6 +740,7 @@ async function syncLists(
   const out: ListLink[] = [];
   const archived = new Set<string>();
   const removed = new Set<string>();
+  const held = new Map<ListChange, string[]>();
 
   for (const link of given) {
     const r = remotes.get(link.remoteId);
@@ -726,7 +754,7 @@ async function syncLists(
       if (d.deleted) {
         if (r) {
           await archiveList.call(provider, r.remoteId);
-          result.counts.removedRemote++;
+          result.lists.push({change: 'archived', name: link.name});
         }
         archived.add(link.name);
         continue;
@@ -734,9 +762,13 @@ async function syncLists(
       if (!r) {
         // The store files the list's tasks unfiled; the task pass then moves or removes each one as
         // the service did (#676).
+        // Read before the removal, which leaves the tasks under no list.
+        const ids = (await store.list()).filter(t => !t.deleted && t.list === d.name).map(t => t.localId);
         await store.removeList(d.localId);
         removed.add(link.name);
-        result.counts.removedLocal++;
+        const change: ListChange = {change: 'removed', name: d.name};
+        result.lists.push(change);
+        held.set(change, ids);
         continue;
       }
       let name = r.name;
@@ -744,14 +776,12 @@ async function syncLists(
         const own = restoreLinks(readListPath(d.name, Boolean(r.parent)), r.own ?? '');
         if (own && own !== r.own) {
           await renameList.call(provider, r.remoteId, own);
-          result.counts.updatedRemote++;
           name = tabletListText(listPath(own, r.parent), store.limits);
         }
       }
-      if (d.name !== name) {
-        await store.renameList(d.localId, name);
-        result.counts.updatedLocal++;
-      }
+      if (d.name !== name) await store.renameList(d.localId, name);
+      // One rename, whichever side it is copied to.
+      if (name !== link.name || d.name !== name) result.lists.push({change: 'renamed', name: link.name});
       out.push({...link, name});
     } catch (e) {
       out.push(link);
@@ -767,7 +797,7 @@ async function syncLists(
     try {
       const same = open.find(d => d.name === r.name && !pairedLocal.has(d.localId));
       const d = same ?? (await store.createList(r.name));
-      if (!same) result.counts.createdLocal++;
+      if (!same) result.lists.push({change: 'added', name: r.name});
       pairedLocal.add(d.localId);
       out.push({remoteId: r.remoteId, localId: d.localId, name: r.name});
     } catch (e) {
@@ -779,7 +809,7 @@ async function syncLists(
     if (!maySend(d.modified, policy)) continue;
     try {
       const r = await createList.call(provider, d.name);
-      result.counts.createdRemote++;
+      result.lists.push({change: 'added', name: d.name});
       remote.push(r);
       out.push({remoteId: r.remoteId, localId: d.localId, name: d.name});
     } catch (e) {
@@ -788,7 +818,7 @@ async function syncLists(
   }
   result.listLinks = out;
   const byName = new Map(out.map(l => [l.name, l.remoteId]));
-  return {byName, inbox: remote.find(r => r.inbox)?.remoteId ?? null, archived, removed};
+  return {byName, inbox: remote.find(r => r.inbox)?.remoteId ?? null, archived, removed, held};
 }
 
 /**

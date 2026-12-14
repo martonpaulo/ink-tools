@@ -5,6 +5,7 @@ import {defaultSettings} from '@ink-tools/sync-core/settings';
 import {
   logBlocked,
   logRun,
+  runLogLines,
   lastErrorLine,
   SHOWN_MESSAGES,
   statusLine,
@@ -177,4 +178,19 @@ describe('the step and the last error in plain words (#675)', () => {
       'Last error, at 14:05: could not write to the tablet Calendar. Try Sync Now.',
     );
   });
+});
+
+it('words each list change apart from the task counts (#857)', () => {
+  const synced = (lists: ModuleRun['lists'], added = 0) =>
+    statusLine({state: 'ran', run: {module: 'todo', at: 0, counts: {added, changed: 0, removed: 0}, lists, errors: [], warnings: []}}, 'about', 0).replace(/^Synced at [^.]+\. /, '');
+  expect(synced([{change: 'added', name: 'A'}, {change: 'renamed', name: 'B'}], 2)).toBe('2 tasks added, 1 list added, 1 list renamed.');
+  expect(synced([{change: 'removed', name: 'Travel', tasks: 4}])).toBe('List Travel removed; 4 tasks now have no list.');
+  expect(synced([{change: 'removed', name: 'Travel', tasks: 0}, {change: 'archived', name: 'Work'}])).toBe('List Travel removed, list Work archived.');
+  expect(synced([])).toBe('No changes.');
+});
+
+it('writes the list counts to the log, with no list name (#857)', () => {
+  const [head] = runLogLines({module: 'todo', at: 0, counts: {added: 0, changed: 0, removed: 0}, lists: [{change: 'removed', name: 'Travel'}], errors: [], warnings: []});
+  expect(head).toContain('0 removed, 0 lists added, 0 lists renamed, 1 lists removed, 0 lists archived, 0 errors');
+  expect(head).not.toContain('Travel');
 });

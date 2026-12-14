@@ -6,13 +6,15 @@
  */
 import type {CalendarSyncResult} from './calendar';
 import type {BridgeSettings, ModuleId, ProviderId} from './settings';
-import type {SyncResult} from './tasks';
+import type {ListChange, SyncResult} from './tasks';
 
 export interface ModuleRun {
   module: ModuleId;
   /** Epoch ms when the run ended. */
   at: number;
   counts: {added: number; changed: number; removed: number};
+  /** A to-do run's list changes, never part of `counts` (#857). */
+  lists?: ListChange[];
   /** What failed; the failed items were skipped. */
   errors: string[];
   /** What was read inexactly, such as an unsupported recurrence part or a time zone read as UTC (#61). */
@@ -75,6 +77,7 @@ export function tasksRun(at: number, result: SyncResult): ModuleRun {
       changed: c.updatedLocal + c.updatedRemote,
       removed: c.removedLocal + c.removedRemote,
     },
+    lists: [...result.lists],
     errors: [...result.errors],
     warnings: [...result.warnings],
     keptLocal: result.keptLocal,

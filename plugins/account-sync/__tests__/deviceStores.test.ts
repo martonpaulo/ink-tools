@@ -497,7 +497,8 @@ describe('the To-Do store', () => {
     const store = createDeviceTasks(rows, () => NOW);
     const out = await syncTasks(scopedProvider(service, 'Round'), scopedStore(store, 'Round'), links, {sendTabletOnly: false}, lists);
     expect(out.errors).toEqual([]);
-    expect(out.counts.removedLocal).toBe(5);
+    expect(out.counts.removedLocal).toBe(3);
+    expect(out.lists.map(l => l.change)).toEqual(['removed', 'removed']);
     expect(tables[TASKS].map(r => [r.id, r.deleted, r.taskListId])).toEqual([['1', 1, null], ['2', 1, null], ['3', 1, null]]);
     expect(tables[GROUPS].map(g => [g.taskListId, g.deleted])).toEqual([['g0', 0], ['gA', 1], ['gB', 1]]);
   });

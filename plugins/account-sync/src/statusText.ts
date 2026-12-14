@@ -41,16 +41,39 @@ const ITEM: Record<ModuleRun['module'], 'item.task' | 'item.event' | 'item.entry
 };
 
 /** «No changes», or the counts that are not zero: «2 tasks added, 1 task removed». */
-function changes({module, counts, errors, warnings}: ModuleRun): string {
+function changes({module, counts, lists = [], errors, warnings}: ModuleRun): string {
   const items = (n: number) => plural(ITEM[module], n);
   const parts = [
     counts.added && format('status.added', {items: items(counts.added)}),
     counts.changed && format('status.changed', {items: items(counts.changed)}),
     counts.removed && format('status.removed', {items: items(counts.removed)}),
+    ...listParts(lists),
     errors.length && format('status.failed', {things: copy[`things.${module}`]}),
     warnings.length && format('status.inPart', {things: copy[`things.${module}`]}),
   ].filter((part): part is string => Boolean(part));
   return parts.length ? parts.join(', ') : copy['status.noChanges'];
+}
+
+/**
+ * The list changes, apart from the task counts (#857): added and renamed lists are counted; a
+ * removed or archived one, which changes where tasks are filed, is named.
+ */
+function listParts(lists: NonNullable<ModuleRun['lists']>): string[] {
+  const counted = (['added', 'renamed'] as const).map(change => {
+    const n = lists.filter(l => l.change === change).length;
+    return n ? format(`status.${change}`, {items: plural('item.list', n)}) : '';
+  });
+  const named = lists.map(({change, name, tasks}) => {
+    if (change === 'archived') {
+      return format('status.listArchived', {name});
+    }
+    if (change !== 'removed') {
+      return '';
+    }
+    const gone = format('status.listRemoved', {name});
+    return tasks ? `${gone}; ${plural('status.unfiled', tasks)}` : gone;
+  });
+  return [...counted, ...named].filter(Boolean);
 }
 
 /**
@@ -99,9 +122,13 @@ export function runLogLines(run: ModuleRun): string[] {
     return [notRunLine(run.module, run.errors)];
   }
   const {added, changed, removed} = run.counts;
+  // Counts only: a list's name stays out of the log.
+  const listCounts = run.lists
+    ? (['added', 'renamed', 'removed', 'archived'] as const).map(change => `, ${run.lists!.filter(l => l.change === change).length} lists ${change}`).join('')
+    : '';
   const head = `[Bridge] sync ${run.module}: ${new Date(
     run.at,
-  ).toISOString()}, ${added} added, ${changed} changed, ${removed} removed, ${run.errors.length} errors, ${
+  ).toISOString()}, ${added} added, ${changed} changed, ${removed} removed${listCounts}, ${run.errors.length} errors, ${
     run.warnings.length
   } warnings`;
   return [

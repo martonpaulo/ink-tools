@@ -298,7 +298,8 @@ describe('a list the service removed (#676)', () => {
       ['l3', true, null],
       ['l4', false, 'Round'],
     ]);
-    expect(out.counts).toMatchObject({removedLocal: 5, updatedLocal: 1});
+    expect(out.counts).toMatchObject({removedLocal: 3, updatedLocal: 1});
+    expect(out.lists.map(l => l.change)).toEqual(['removed', 'removed']);
     expect(out.links.map(l => [l.localId, l.list])).toEqual([
       ['l0', 'Round'],
       ['l4', 'Round'],

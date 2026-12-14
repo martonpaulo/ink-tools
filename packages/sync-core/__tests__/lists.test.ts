@@ -106,6 +106,8 @@ test('create: a project reaches the tablet and a tablet list reaches Todoist as 
   expect(out.errors).toEqual([]);
   expect(w.log).toEqual(['create list Casa', 'create project Viagem']);
   expect(out.listLinks.map(l => l.name).sort()).toEqual(['Casa', 'Viagem']);
+  expect(out.lists).toEqual([{change: 'added', name: 'Casa'}, {change: 'added', name: 'Viagem'}]);
+  expect(Object.values(out.counts).every(n => n === 0)).toBe(true);
 });
 
 test('create: an unpaired list of the same name on both sides is paired, not made twice', async () => {
@@ -130,6 +132,8 @@ test('rename on Todoist renames the tablet list', async () => {
   const out = await syncTasks(w.provider, w.store, [], PULL, [pair('p1', 'g1', 'Casa')]);
   expect(w.log).toEqual(['rename list g1 Lar']);
   expect(out.listLinks).toEqual([pair('p1', 'g1', 'Lar')]);
+  expect(out.lists).toEqual([{change: 'renamed', name: 'Casa'}]);
+  expect(Object.values(out.counts).every(n => n === 0)).toBe(true);
 });
 
 test('rename on the tablet renames the project; for a subproject only its last segment', async () => {
@@ -137,6 +141,8 @@ test('rename on the tablet renames the project; for a subproject only its last s
   const out = await syncTasks(w.provider, w.store, [], PULL, [pair('p1', 'g1', 'Casa'), pair('p2', 'g2', 'Casa ❯ Cozinha')]);
   expect(w.log).toEqual(['rename project p1 Lar', 'rename project p2 Copa']);
   expect(out.listLinks.map(l => l.name)).toEqual(['Lar', 'Casa ❯ Copa']);
+  expect(out.lists.map(l => l.change)).toEqual(['renamed', 'renamed']);
+  expect(Object.values(out.counts).every(n => n === 0)).toBe(true);
 });
 
 test('a changed path prefix is ignored and restored', async () => {
@@ -152,6 +158,15 @@ test('delete project: the list leaves the tablet, and its tasks with it', async 
   const out = await syncTasks(w.provider, w.store, links, PULL, [pair('p1', 'g1', 'Casa')]);
   expect(w.log).toEqual(['remove list g1', 'remove local l1']);
   expect(out.listLinks).toEqual([]);
+  // Its one task was deleted with the project, so none is left with no list.
+  expect(out.lists).toEqual([{change: 'removed', name: 'Casa', tasks: 0}]);
+  expect(out.counts.removedLocal).toBe(1);
+});
+
+test('delete project: the tasks it leaves on the tablet with no list are counted (#857)', async () => {
+  const w = world([], [G('g1', 'Casa')], [], [{...c('Lavar'), localId: 'l1', modified: 1, deleted: false, list: 'Casa'}]);
+  const out = await syncTasks(w.provider, w.store, [], PULL, [pair('p1', 'g1', 'Casa')]);
+  expect(out.lists).toEqual([{change: 'removed', name: 'Casa', tasks: 1}]);
 });
 
 test('delete list on the tablet: the project is archived and its tasks are never deleted', async () => {
@@ -165,6 +180,8 @@ test('delete list on the tablet: the project is archived and its tasks are never
   expect(w.log).toEqual(['archive project p1']);
   expect(out.links).toEqual([]);
   expect(out.listLinks).toEqual([]);
+  expect(out.lists).toEqual([{change: 'archived', name: 'Casa'}]);
+  expect(Object.values(out.counts).every(n => n === 0)).toBe(true);
 });
 
 test('move a task on either side moves it on the other; no list is the Inbox', async () => {

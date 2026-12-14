@@ -1023,6 +1023,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'ink-tools-probe-failed', render: () => diagnostics({lines: [], status: 'failed', reason: 'digest query DENIED SecurityException'})},
   {name: 'account-sync-owner', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS)},
   // One render per section of the two panes (#705).
+  // A pass that changed lists names them apart from the task counts (#857).
+  {name: 'account-sync-lists-changed', render: () => accountSync(OWNER, {...OWNER_RUNS, todo: {...OWNER_RUNS.todo, counts: {added: 2, changed: 0, removed: 0}, lists: [{change: 'renamed' as const, name: 'Work'}, {change: 'removed' as const, name: 'Travel', tasks: 4}]}}, OWNER_SIGN_INS)},
   {name: 'account-sync-owner-calendar', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, SYNC, accountSyncCopy['module.calendar'])},
   // The new-event calendar and the ICS feeds open as pages of Calendar (#715).
   {name: 'account-sync-owner-calendar-choice', render: () => accountSync(OWNER, OWNER_CALENDARS, OWNER_SIGN_INS, SYNC, [accountSyncCopy['module.calendar'], accountSyncCopy['defaultCalendar.title']])},
