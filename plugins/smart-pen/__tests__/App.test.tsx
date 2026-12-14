@@ -308,7 +308,7 @@ test('Gestures show as unavailable with the missing piece and its step (#245, #2
   section(tree, 'Two-Finger Tap');
   const shown = shownTexts(tree.root);
   expect(shown).toContain(
-    'Tool gestures are unavailable: the helper service that presses the toolbar is not available yet. Go to Last Page still works.',
+    'Tool actions are unavailable: the helper service that presses the toolbar is not available yet. Go to Last Page still works.',
   );
   // No step names a service no build ships yet (#270).
   expect(shown.join(' ')).not.toMatch(/Accessibility/);

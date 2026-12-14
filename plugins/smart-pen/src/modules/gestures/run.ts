@@ -109,7 +109,7 @@ export function createGestures(host: GesturesHost) {
   return {
     /**
      * Checks the requirements, then listens: a tool action acts only when every one is met, and
-     * «Go to last page» acts either way (#862), so a mapping changed in Settings needs no restart.
+     * «Go to Last Page» acts either way (#862), so a mapping changed in Settings needs no restart.
      */
     async start(): Promise<GestureCheck> {
       last = await checkGestures(host.requirements, host);

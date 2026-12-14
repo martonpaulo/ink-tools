@@ -313,7 +313,7 @@ test('without the service, a tool gesture writes no request (#270, #862)', async
   gestures.stop();
 });
 
-test('Go to last page jumps to the last page, from 0, with no service (#862)', async () => {
+test('Go to Last Page jumps to the last page, from 0, with no service (#862)', async () => {
   setSettings({...DEFAULT_SETTINGS, doubleTap: 'lastPage'});
   const fake = fakeHost(false);
   const gestures = createGestures(fake.host);
@@ -327,7 +327,7 @@ test('Go to last page jumps to the last page, from 0, with no service (#862)', a
   setSettings(DEFAULT_SETTINGS);
 });
 
-test('Go to last page on the last page stays there, with no jump and no error (#862)', async () => {
+test('Go to Last Page on the last page stays there, with no jump and no error (#862)', async () => {
   setSettings({...DEFAULT_SETTINGS, doubleTap: 'lastPage'});
   const fake = fakeHost(true, {count: {ok: true, value: 3}, current: {ok: true, value: 2}});
   const gestures = createGestures(fake.host);
@@ -345,7 +345,7 @@ test.each<[string, Pages, string]>([
   ['a page count of 0', {count: {ok: true, value: 0}, current: {ok: true, value: 0}}, 'page count: 0'],
   ['a failed current page', {count: {ok: true, value: 3}, current: {ok: false, message: 'thrown'}}, 'current page: thrown'],
   ['a jump answered false', {count: {ok: true, value: 3}, current: {ok: true, value: 0}, jump: {ok: true, value: false}}, 'jumpToPage 2: answered false'],
-])('Go to last page with %s is logged and held in the Error state, never done (#862)', async (_name, pages, line) => {
+])('Go to Last Page with %s is logged and held in the Error state, never done (#862)', async (_name, pages, line) => {
   setSettings({...DEFAULT_SETTINGS, doubleTap: 'lastPage'});
   const fake = fakeHost(true, pages);
   const gestures = createGestures(fake.host);

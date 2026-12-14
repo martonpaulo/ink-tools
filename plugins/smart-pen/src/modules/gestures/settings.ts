@@ -1,7 +1,7 @@
 /**
  * The Gestures module's settings (#270): which action each finger gesture runs. Defaults: a double
  * tap picks pen 1 and a triple tap eraser 1; the other gestures do nothing until mapped. A tool
- * action presses NOTE's toolbar through the helper service; «Go to last page» (#862) moves the
+ * action presses NOTE's toolbar through the helper service; «Go to Last Page» (#862) moves the
  * open note from the plugin itself, so it needs no service.
  */
 export const GESTURES = [

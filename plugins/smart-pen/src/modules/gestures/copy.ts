@@ -4,10 +4,10 @@ import {closeThen} from '@ink-tools/ui-kit/problem';
 /** Every user-facing string of Smart Pen's Gestures module (#270). English only; never inline in components (#93). */
 export const copy = {
   'settings.needs':
-    'Tool gestures need a helper service that is not available yet, and Read Files and Modify Files for Smart Pen. Go to Last Page needs neither.',
-  'settings.unavailable': 'Tool gestures are unavailable: {missing}. Go to Last Page still works.',
+    'Tool actions need a helper service that is not available yet, and Read Files and Modify Files for Smart Pen. Go to Last Page needs neither.',
+  'settings.unavailable': 'Tool actions are unavailable: {missing}. Go to Last Page still works.',
   'settings.checkFailed':
-    'Could not check what tool gestures need, so they are off. Go to Last Page still works. Open this view again to check again.',
+    'Could not check what tool actions need, so they are off. Go to Last Page still works. Open this view again to check again.',
   'missing.files': 'Smart Pen cannot read and modify files',
   'missing.service': 'the helper service that presses the toolbar is not available yet',
   'step.files': 'Allow Read Files and Modify Files for Smart Pen.',
