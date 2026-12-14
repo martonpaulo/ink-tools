@@ -1,0 +1,428 @@
+/**
+ * «Break Apart»'s stroke conversion (#711, #848): each lassoed picture and text box becomes pen
+ * strokes in its own place, and is removed, in one `batchUpdatePageElements`. A picture is read
+ * through the lasso preview (a picture element's own file cannot be read, docs/supernote.md), its
+ * pen greys traced to one stroke per drawn line (picture-search's `centrelines`); a text box's text
+ * is drawn with the single-line font (`textStrokes`). Strokes and shapes are ink already and stay.
+ *
+ * #848 owns the lasso row, its «Loading…» strip and how its outcome is shown; this file only
+ * converts, keeps the last conversion for its undo, and names every refusal with a copy string.
+ * It runs over a host interface, as Merge does (src/merge/run.ts), so the tests use a fake page.
+ * The preview file is removed in every outcome (docs/storage.md).
+ *
+ * The undo follows «Undo Merge» (src/merge/undo.ts): the originals stay in memory as the lasso read
+ * gave them, each original picture takes the host copy that read left (#641), and the copies go
+ * once the conversion cannot be undone.
+ */
+import type {Rect, Size} from '@ink-tools/ink-core';
+import {
+  batchUpdatePageElements,
+  buildElement,
+  getCurrentFilePath,
+  getCurrentPageNum,
+  getLassoElements,
+  getLassoRect,
+  HOST_COPY_SLACK_MS,
+  holdsPicture,
+  lassoElements,
+  lassoImage,
+  listHostCopies,
+  PICTURE_TYPE,
+  recycleElement,
+  reloadFile,
+  removeHostCopiesSince,
+  type Result,
+  STROKE_TYPE,
+  TEXT_TYPE,
+} from '@ink-tools/sn-adapter/official';
+import {
+  centrelines,
+  deleteFile,
+  fitLines,
+  levelsFromRows,
+  pluginFolder,
+  readInkLevels,
+  STICKER_PEN,
+  textStrokes,
+  type Polyline,
+} from '../profile';
+import {copy} from '../copy';
+import {lookupLog, whyNot} from '../textBox';
+import {commonLayer, deleteNums, kindsLost, type LostKind} from '../merge/merge';
+import {batchWhy, openPage, redrawAndLasso, withCopies} from '../merge/undo';
+
+/** The text box types: an editable box and the two digest boxes (sn-plugin-lib `LassoElementTypeNum`). */
+const TEXT_TYPES: readonly unknown[] = [TEXT_TYPE, 501, 502];
+
+/**
+ * The most points one conversion inserts: 151 points took 718 ms to add (docs/supernote.md), so
+ * about 1000 fit the 5 s the conversion may take on the Manta (#711).
+ */
+export const MAX_POINTS = 1000;
+
+/**
+ * The widest line, in page pixels, that is drawn as one stroke; a wider dark region keeps its
+ * outline. shortcut: an inference from the pen sizes the tablet offers, unmeasured; the device
+ * round of #711 Task 4 measures it.
+ */
+export const MAX_PEN_WIDTH_PX = 12;
+
+/** The width, in page pixels, of the fineliner stroke #148 drew at thickness 400 [inference]. */
+const FINELINER_WIDTH_PX = 4;
+
+/**
+ * A stroke's `thickness` per page pixel of width. shortcut: from the fineliner stroke #148 drew,
+ * an inference; the device round of #711 Task 4 measures it.
+ */
+export const THICKNESS_PER_PX = STICKER_PEN.thickness / FINELINER_WIDTH_PX;
+
+/** The thickness of a text stroke: the fineliner's, as a sticker stroke takes (#35). */
+export const TEXT_THICKNESS = STICKER_PEN.thickness;
+
+/** `centrelines`' pen level (1 light grey, 2 dark grey, 3 black) as the stroke's `penColor`. */
+export const LEVEL_COLOURS: Readonly<Record<number, number>> = {1: 0xc9, 2: 0x9d, 3: 0x00};
+
+/** A pixel's centre, from its top-left corner. */
+const PIXEL_CENTRE = 0.5;
+
+/** One stroke to insert, in page pixels. */
+export type StrokeSpec = {points: Polyline; penColor: number; thickness: number};
+
+type Read = {
+  type?: unknown;
+  numInPage?: unknown;
+  picture?: {rect?: Rect} | null;
+  textBox?: {textRect?: Rect; textContentFull?: string; fontSize?: number} | null;
+};
+
+/** True for the elements this conversion turns into strokes. */
+export function converts(element: object): boolean {
+  const type = (element as Read).type;
+  return type === PICTURE_TYPE || TEXT_TYPES.includes(type);
+}
+
+/**
+ * Where the lasso preview lies on the page: the host writes it at 1:1, centred on the lasso rect
+ * (docs/supernote.md, #132), as Merge's `pictureRect` places it.
+ */
+export function previewOrigin(lasso: Rect, preview: Size): {x: number; y: number} {
+  return {
+    x: Math.round((lasso.left + lasso.right - preview.width) / 2),
+    y: Math.round((lasso.top + lasso.bottom - preview.height) / 2),
+  };
+}
+
+/**
+ * The pictures' lines as strokes in page pixels: the preview's levels kept only inside the
+ * pictures' rects, so lassoed strokes and text are not traced twice; null when the lines do not fit
+ * `maxPoints` even at the coarsest simplification, which refuses the conversion by name.
+ */
+export function pictureStrokes(
+  levels: {width: number; height: number; rows: string},
+  origin: {x: number; y: number},
+  pictures: readonly Rect[],
+  maxPoints: number = MAX_POINTS,
+): StrokeSpec[] | null {
+  const mask = levelsFromRows(levels.width, levels.height, levels.rows);
+  const level = Array.from(mask.level);
+  for (let i = 0; i < level.length; i += 1) {
+    const x = origin.x + (i % levels.width) + PIXEL_CENTRE;
+    const y = origin.y + Math.floor(i / levels.width) + PIXEL_CENTRE;
+    if (!pictures.some(r => x >= r.left && x < r.right && y >= r.top && y < r.bottom)) {
+      level[i] = 0;
+    }
+  }
+  const fitted = fitLines(centrelines({...mask, level}, MAX_PEN_WIDTH_PX), maxPoints);
+  if (!fitted) {
+    return null;
+  }
+  return fitted.map(line => ({
+    points: line.points.map(p => ({x: origin.x + p.x, y: origin.y + p.y})),
+    penColor: LEVEL_COLOURS[line.level] ?? LEVEL_COLOURS[3],
+    thickness: Math.round(line.width * THICKNESS_PER_PX),
+  }));
+}
+
+/** A text box's text as black strokes in its text rect, or the character the font lacks. */
+export function textBoxStrokes(element: object): {ok: true; strokes: StrokeSpec[]} | {ok: false; why: string} {
+  const box = (element as Read).textBox;
+  if (!box?.textRect || typeof box.fontSize !== 'number') {
+    return {ok: false, why: copy['breakApart.unreadText']};
+  }
+  const drawn = textStrokes(box.textContentFull ?? '', box.textRect, box.fontSize);
+  if (!drawn.ok) {
+    return {ok: false, why: copy['breakApart.missingGlyph'](drawn.missing)};
+  }
+  return {
+    ok: true,
+    strokes: drawn.strokes.map(points => ({points, penColor: LEVEL_COLOURS[3], thickness: TEXT_THICKNESS})),
+  };
+}
+
+export type StrokesHost = {
+  elements: () => Promise<Result<object[]>>;
+  lassoRect: () => Promise<Result<Rect>>;
+  page: () => Promise<Result<number>>;
+  filePath: () => Promise<Result<string>>;
+  /** The private plugin folder, where the preview is written. */
+  folder: () => Promise<Result<string>>;
+  preview: (pngPath: string) => Promise<Result<string>>;
+  /** The preview's pen levels at its own size: one '0' to '3' per pixel (`readInkLevels`). */
+  levels: (pngPath: string) => Promise<Result<{width: number; height: number; rows: string}>>;
+  stroke: (spec: StrokeSpec) => Promise<Result<object>>;
+  replace: (nums: number[], elements: object[], page: number, layer: number | null) => Promise<Result<boolean>>;
+  /** Draws the page again: a batch write shows only after it (#296). */
+  reload: () => Promise<Result<boolean>>;
+  select: (rect: Rect) => Promise<Result<boolean>>;
+  remove: (path: string) => Promise<Result<boolean>>;
+  /** The host copies named in a ms span, oldest first (#641). */
+  copies: (from: number, to: number) => Promise<Result<string[]>>;
+  /** Removes the host copies written since a ms time, up to `until` when given (#641). */
+  dropCopies: (since: number, until?: number) => Promise<void>;
+  recycle: (element: object) => Promise<Result<true>>;
+  now: () => number;
+  log: (line: string) => void;
+};
+
+export type StrokesDone =
+  | {kind: 'converted'; strokes: number; lost: LostKind[]}
+  | {kind: 'refused'; why: string}
+  | {kind: 'failed'; why: string};
+
+/** The last conversion, enough to undo it on the same page. */
+export type StrokesRecord = {
+  path: string;
+  page: number;
+  layer: number | null;
+  lasso: Rect;
+  /** How many strokes the conversion inserted. */
+  made: number;
+  /** The converted pictures and text boxes as the lasso read gave them, kept unrecycled. */
+  originals: object[];
+  /** The ms span of the lasso read when it held a picture: its host copies (#641). */
+  read: {from: number; to: number} | null;
+};
+
+let last: StrokesRecord | null = null;
+
+export const lastStrokes = (): StrokesRecord | null => last;
+
+export function setLastStrokes(record: StrokesRecord | null): void {
+  last = record;
+}
+
+const refused = (why: string): StrokesDone => ({kind: 'refused', why});
+const failed = (why: string): StrokesDone => ({kind: 'failed', why});
+
+/** One conversion of the lasso's pictures and text boxes into strokes. */
+export async function breakIntoStrokes(host: StrokesHost): Promise<StrokesDone> {
+  const from = host.now();
+  const elements = await host.elements();
+  const read = elements.ok && holdsPicture(elements.value) ? {from, to: host.now()} : null;
+  const done = await convertRead(host, elements, read, from);
+  if (done.kind !== 'converted' && read) {
+    await host.dropCopies(read.from);
+  }
+  return done;
+}
+
+async function convertRead(
+  host: StrokesHost,
+  elements: Result<object[]>,
+  read: {from: number; to: number} | null,
+  pressed: number,
+): Promise<StrokesDone> {
+  if (!elements.ok) {
+    return failed(`getLassoElements ${whyNot(elements)}`);
+  }
+  const originals = elements.value.filter(converts);
+  if (originals.length === 0) {
+    return refused(copy['breakApart.nothing']);
+  }
+  const nums = deleteNums(originals);
+  if (!nums) {
+    return refused(copy['merge.unnumbered']);
+  }
+  const [lasso, open] = await Promise.all([host.lassoRect(), openPage(host)]);
+  if (!lasso.ok) {
+    return failed(`getLassoRect ${whyNot(lasso)}`);
+  }
+  if (!open.ok) {
+    return failed(open.why);
+  }
+  const specs: StrokeSpec[] = [];
+  for (const each of originals.filter(e => (e as Read).type !== PICTURE_TYPE)) {
+    const text = textBoxStrokes(each);
+    if (!text.ok) {
+      return refused(text.why);
+    }
+    specs.push(...text.strokes);
+  }
+  const rects = originals.flatMap(e => {
+    const rect = (e as Read).picture?.rect;
+    return (e as Read).type === PICTURE_TYPE && rect ? [rect] : [];
+  });
+  if (rects.length > 0) {
+    const traced = await tracePictures(host, lasso.value, rects, MAX_POINTS - countPoints(specs));
+    if (traced.kind !== 'traced') {
+      return traced;
+    }
+    specs.push(...traced.strokes);
+  }
+  if (specs.length === 0) {
+    return refused(copy['breakApart.noInk']);
+  }
+  const made: object[] = [];
+  for (const spec of specs) {
+    const element = await host.stroke(spec);
+    if (!element.ok) {
+      made.forEach(each => host.recycle(each).catch(() => {}));
+      return failed(`createElement ${whyNot(element)}`);
+    }
+    made.push(element.value);
+  }
+  const layer = commonLayer(originals);
+  const replaced = await host.replace(nums, made, open.page, layer);
+  if (!replaced.ok || !replaced.value) {
+    made.forEach(each => host.recycle(each).catch(() => {}));
+    return failed(batchWhy(replaced));
+  }
+  await redrawAndLasso(host, lasso.value, 'break apart');
+  const previous = last;
+  last = {path: open.path, page: open.page, layer, lasso: lasso.value, made: made.length, originals, read};
+  previous?.originals.forEach(each => host.recycle(each).catch(() => {}));
+  if (previous?.read) {
+    await host.dropCopies(previous.read.from, pressed - 2 * HOST_COPY_SLACK_MS);
+  }
+  return {kind: 'converted', strokes: made.length, lost: kindsLost(originals)};
+}
+
+const countPoints = (specs: readonly StrokeSpec[]) => specs.reduce((n, s) => n + s.points.length, 0);
+
+async function tracePictures(
+  host: StrokesHost,
+  lasso: Rect,
+  rects: Rect[],
+  maxPoints: number,
+): Promise<{kind: 'traced'; strokes: StrokeSpec[]} | StrokesDone> {
+  const folder = await host.folder();
+  if (!folder.ok) {
+    return failed(`plugin folder ${whyNot(folder)}`);
+  }
+  const path = `${folder.value}/break-apart-${host.now()}.png`;
+  try {
+    const written = await host.preview(path);
+    if (!written.ok) {
+      return failed(`generateLassoPreview ${whyNot(written)}`);
+    }
+    const levels = await host.levels(written.value);
+    if (!levels.ok) {
+      return failed(`readInkLevels ${whyNot(levels)}`);
+    }
+    const origin = previewOrigin(lasso, levels.value);
+    const strokes = pictureStrokes(levels.value, origin, rects, maxPoints);
+    return strokes ? {kind: 'traced', strokes} : refused(copy['breakApart.tooDetailed']);
+  } finally {
+    const removed = await host.remove(path);
+    if (!removed.ok) {
+      host.log(`break apart: remove ${path} ${whyNot(removed)}`);
+    }
+  }
+}
+
+export type UndoStrokesDone = {kind: 'undone'} | {kind: 'nothing'; why: string} | {kind: 'failed'; why: string};
+
+/**
+ * The in-page numbers of the converted strokes in a fresh lasso read: the `made` highest-numbered
+ * strokes. shortcut: an insert appends at the page's end, so the new strokes hold its last numbers
+ * [inference]; the device round of #711 Task 4 checks it.
+ */
+export function madeNumbers(record: StrokesRecord, lassoed: readonly object[]): number[] | null {
+  const strokes = (lassoed as Read[])
+    .filter(each => each.type === STROKE_TYPE && typeof each.numInPage === 'number')
+    .map(each => each.numInPage as number)
+    .sort((a, b) => b - a);
+  return strokes.length >= record.made ? strokes.slice(0, record.made) : null;
+}
+
+/** Puts the last conversion's pictures and text boxes back in place of its strokes, which must be lassoed. */
+export async function undoStrokes(host: StrokesHost): Promise<UndoStrokesDone> {
+  const record = last;
+  if (!record) {
+    return {kind: 'nothing', why: copy['breakApart.undoNothing']};
+  }
+  const open = await openPage(host);
+  if (!open.ok) {
+    return {kind: 'failed', why: open.why};
+  }
+  if (open.path !== record.path || open.page !== record.page) {
+    return {kind: 'nothing', why: copy['breakApart.undoElsewhere']};
+  }
+  const readAt = host.now();
+  const done = await undoRead(host, record, readAt);
+  // This lasso read may hold a kept picture and leave its host copy (#865): it goes on every exit.
+  if (done.kind !== 'undone') {
+    await host.dropCopies(readAt);
+  }
+  return done;
+}
+
+async function undoRead(host: StrokesHost, record: StrokesRecord, readAt: number): Promise<UndoStrokesDone> {
+  const lassoed = await host.elements();
+  if (!lassoed.ok) {
+    return {kind: 'failed', why: `getLassoElements ${whyNot(lassoed)}`};
+  }
+  const nums = madeNumbers(record, lassoed.value);
+  if (!nums) {
+    return {kind: 'nothing', why: copy['breakApart.undoNotLassoed']};
+  }
+  let copies: string[] = [];
+  if (record.read) {
+    const listed = await host.copies(record.read.from, record.read.to);
+    if (!listed.ok) {
+      return {kind: 'failed', why: `listFiles ${whyNot(listed)}`};
+    }
+    copies = listed.value;
+  }
+  const originals = withCopies(record.originals, copies);
+  if (!originals) {
+    return {kind: 'failed', why: copy['breakApart.undoNoCopy']};
+  }
+  // A lasso read answers -1 for pageNum, which the write refuses (code 107, docs/supernote.md).
+  originals.forEach(each => Object.assign(each, {pageNum: record.page}));
+  const replaced = await host.replace(nums, originals, record.page, record.layer);
+  if (!replaced.ok || !replaced.value) {
+    return {kind: 'failed', why: batchWhy(replaced)};
+  }
+  await redrawAndLasso(host, record.lasso, 'undo break apart');
+  last = null;
+  record.originals.forEach(each => host.recycle(each).catch(() => {}));
+  await host.dropCopies(Math.min(readAt, record.read?.from ?? readAt));
+  return {kind: 'undone'};
+}
+
+/** The widest preview read, in pixels: wider than any page, so the levels stay at 1:1 (never up). */
+const PREVIEW_READ_WIDTH = 4096;
+
+export const DEVICE_STROKES_HOST: StrokesHost = {
+  elements: getLassoElements,
+  lassoRect: getLassoRect,
+  page: getCurrentPageNum,
+  filePath: getCurrentFilePath,
+  folder: pluginFolder,
+  preview: lassoImage,
+  levels: path => readInkLevels(path, PREVIEW_READ_WIDTH),
+  stroke: spec => buildElement({kind: 'stroke', ...spec}),
+  replace: batchUpdatePageElements,
+  reload: reloadFile,
+  select: lassoElements,
+  remove: deleteFile,
+  copies: (from, to) => listHostCopies(from, to),
+  dropCopies: async (since, until) => {
+    const done = await removeHostCopiesSince(since, undefined, until);
+    lookupLog(`break apart: host copies: removed ${done.removed} of ${done.of}${done.kept ? `; kept: ${done.kept}` : ''}`);
+  },
+  recycle: recycleElement,
+  now: Date.now,
+  log: lookupLog,
+};

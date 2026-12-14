@@ -36,7 +36,7 @@ import {deleteFile, pluginFolder} from '../profile';
 import {lookupLog, showToast, whyNot} from '../textBox';
 import {working} from '../working';
 import {commonLayer, deleteNums, kindsLost, pictureRect} from './merge';
-import {keepMerge, type UndoMergeHost} from './undo';
+import {batchWhy, keepMerge, openPage, redrawAndLasso, type UndoMergeHost} from './undo';
 
 export type MergeHost = {
   elements: () => Promise<Result<object[]>>;
@@ -132,18 +132,17 @@ async function mergeRead(
       return {kind: 'cancelled'};
     }
   }
-  const [lasso, page, size, folder, file] = await Promise.all([
+  const [lasso, open, size, folder] = await Promise.all([
     host.lassoRect(),
-    host.page(),
+    openPage(host),
     host.pageSize(),
     host.folder(),
-    host.filePath(),
   ]);
   if (!lasso.ok) {
     return failed(`getLassoRect ${whyNot(lasso)}`);
   }
-  if (!page.ok) {
-    return failed(`getCurrentPageNum ${whyNot(page)}`);
+  if (!open.ok) {
+    return failed(open.why);
   }
   if (!size.ok) {
     return failed(`getPageSize ${whyNot(size)}`);
@@ -151,16 +150,13 @@ async function mergeRead(
   if (!folder.ok) {
     return failed(`plugin folder ${whyNot(folder)}`);
   }
-  if (!file.ok) {
-    return failed(`getCurrentFilePath ${whyNot(file)}`);
-  }
   const path = `${folder.value}/merge-${host.now()}.png`;
   try {
-    const done = await write(host, path, elements.value, nums, lasso.value, page.value, size.value);
+    const done = await write(host, path, elements.value, nums, lasso.value, open.page, size.value);
     if (done.kind === 'merged') {
       await keepMerge(host, {
-        path: file.value,
-        page: page.value,
+        path: open.path,
+        page: open.page,
         layer: commonLayer(elements.value),
         lasso: lasso.value,
         picture: done.rect,
@@ -204,18 +200,11 @@ async function write(
   }
   const replaced = await host.replace(nums, [picture.value], page, commonLayer(elements));
   if (!replaced.ok || !replaced.value) {
-    return failed(`batchUpdatePageElements ${replaced.ok ? 'answered false' : whyNot(replaced)}`);
+    return failed(batchWhy(replaced));
   }
   // The host keeps its own copy of the inserted PNG (docs/supernote.md, #130), so the preview
   // file goes after this; a failed redraw or lasso leaves the merge done and is only logged.
-  const reloaded = await host.reload();
-  if (!reloaded.ok) {
-    host.log(`merge: reloadFile ${whyNot(reloaded)}`);
-  }
-  const selected = await host.select(place.rect);
-  if (!selected.ok) {
-    host.log(`merge: lassoElements ${whyNot(selected)}`);
-  }
+  await redrawAndLasso(host, place.rect, 'merge');
   return {kind: 'merged', rect: place.rect, shifted: place.shifted};
 }
 

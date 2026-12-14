@@ -19,7 +19,48 @@ import type {Rect} from '@ink-tools/ink-core';
 import {HOST_COPY_SLACK_MS, PICTURE_TYPE, type Result} from '@ink-tools/sn-adapter/official';
 import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from '../copy';
-import {whyNot} from '../textBox';
+import {lassoWhy, whyNot} from '../textBox';
+
+/** Why a batch write failed, named by its call; Merge, its undo and Break Apart share it. */
+export const batchWhy = (replaced: Result<boolean>): string =>
+  `batchUpdatePageElements ${replaced.ok ? 'answered false' : whyNot(replaced)}`;
+
+/** The open note's path and page, or the read that failed, named by its call. */
+export async function openPage(
+  host: {filePath: () => Promise<Result<string>>; page: () => Promise<Result<number>>},
+): Promise<{ok: true; path: string; page: number} | {ok: false; why: string}> {
+  const [path, page] = await Promise.all([host.filePath(), host.page()]);
+  if (!path.ok) {
+    return {ok: false, why: `getCurrentFilePath ${whyNot(path)}`};
+  }
+  if (!page.ok) {
+    return {ok: false, why: `getCurrentPageNum ${whyNot(page)}`};
+  }
+  return {ok: true, path: path.value, page: page.value};
+}
+
+/**
+ * Draws the page again and lassoes `rect` after a batch write: the write shows only after a redraw
+ * (#296). A failure of either is only logged under `tag`, as the write is done.
+ */
+export async function redrawAndLasso(
+  host: {
+    reload: () => Promise<Result<boolean>>;
+    select: (rect: Rect) => Promise<Result<boolean>>;
+    log: (line: string) => void;
+  },
+  rect: Rect,
+  tag: string,
+): Promise<void> {
+  const reloaded = await host.reload();
+  if (!reloaded.ok) {
+    host.log(`${tag}: reloadFile ${whyNot(reloaded)}`);
+  }
+  const selected = await host.select(rect);
+  if (!selected.ok) {
+    host.log(lassoWhy(tag, selected));
+  }
+}
 
 /** The last merge, enough to undo it on the same page. */
 export type MergeRecord = {
@@ -171,14 +212,11 @@ async function undo(host: UndoMergeHost): Promise<UndoMergeDone> {
   if (!record) {
     return {kind: 'nothing', why: copy['merge.undoNothing']};
   }
-  const [path, page] = await Promise.all([host.filePath(), host.page()]);
-  if (!path.ok) {
-    return {kind: 'failed', why: `getCurrentFilePath ${whyNot(path)}`};
+  const open = await openPage(host);
+  if (!open.ok) {
+    return {kind: 'failed', why: open.why};
   }
-  if (!page.ok) {
-    return {kind: 'failed', why: `getCurrentPageNum ${whyNot(page)}`};
-  }
-  if (path.value !== record.path || page.value !== record.page) {
+  if (open.path !== record.path || open.page !== record.page) {
     return {kind: 'nothing', why: copy['merge.undoElsewhere']};
   }
   const readAt = host.now();
@@ -217,19 +255,9 @@ async function undoRead(host: UndoMergeHost, record: MergeRecord, readAt: number
   originals.forEach(each => Object.assign(each, {pageNum: record.page}));
   const replaced = await host.replace([num], originals, record.page, record.layer);
   if (!replaced.ok || !replaced.value) {
-    return {
-      kind: 'failed',
-      why: `batchUpdatePageElements ${replaced.ok ? 'answered false' : whyNot(replaced)}`,
-    };
+    return {kind: 'failed', why: batchWhy(replaced)};
   }
-  const reloaded = await host.reload();
-  if (!reloaded.ok) {
-    host.log(`undo merge: reloadFile ${whyNot(reloaded)}`);
-  }
-  const selected = await host.select(record.lasso);
-  if (!selected.ok) {
-    host.log(`undo merge: lassoElements ${whyNot(selected)}`);
-  }
+  await redrawAndLasso(host, record.lasso, 'undo merge');
   await forgetMerge(host, readAt);
   return {kind: 'undone'};
 }
