@@ -1,5 +1,5 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {CANCEL_TEXT, DONE_TEXT, STORAGE_CAPTION, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, REDO_TEXT, REVERT_LABEL, UNDO_TEXT} from '@ink-tools/ui-kit/controlsCopy';
+import {APPLY_TEXT, CANCEL_TEXT, DONE_TEXT, STORAGE_CAPTION, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, REDO_TEXT, REVERT_LABEL, UNDO_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 
 /** The file-access text: its title is the Needs state's `what`, its step the `reason` (#538). */
 const PERMISSION_TITLE = 'Image Editing needs file access.';
@@ -45,11 +45,12 @@ export const copy = {
   'tab.crop': 'Crop & Rotate',
   'tab.cut': 'Cut Out',
   'tab.style': 'Style',
-  /** A pen mode's one hint (#672): the bar's Done applies it, Cancel drops every mark. */
-  'editor.drawErase': 'Draw over what to erase, then press Done.',
-  'editor.drawCrop': 'Draw the area to keep, then press Done.',
+  /** A pen mode's one hint (#672): the bar's Apply applies it, Cancel drops every mark. */
+  'editor.drawErase': 'Draw over what to erase, then press Apply.',
+  'editor.drawCrop': 'Draw the area to keep, then press Apply.',
   'editor.cancel': CANCEL_TEXT,
   'editor.done': DONE_TEXT,
+  'editor.apply': APPLY_TEXT,
   /**
    * Cancel after edits asks first in the host's dialog (#672, design 6.5 › Confirm dialogs). It
    * counts nothing: after Undo alone the picture changed with no new edit, so «3 edits» was wrong.

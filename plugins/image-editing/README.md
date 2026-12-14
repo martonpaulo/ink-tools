@@ -29,10 +29,10 @@ shows it again. Back or **Close** closes the editor and keeps the edited picture
 - **Trim Margins**: cuts the white or clear margins around the picture, which keeps its place on
   the page.
 - **Crop**: press Crop in the editor, draw the area to keep on the picture with the pen, and press
-  Done. The picture keeps only the area inside it, in its place on the page. Undo brings the whole
+  **Apply**. The picture keeps only the area inside it, in its place on the page. Undo brings the whole
   picture back.
 - **Erase**: press Erase in the editor, write over the part to remove with the pen, or circle it,
-  and press Done. A band along each mark, and the inside of a circle, becomes clear, so the page
+  and press Apply. A band along each mark, and the inside of a circle, becomes clear, so the page
   shows through. In both pen modes Undo and Redo act on the strokes and Cancel drops them all.
 - Crop and Erase also take marks drawn on the page: draw them over the picture, lasso the picture
   and the marks together, press Image Editing, then Crop or Erase; the marks are erased.

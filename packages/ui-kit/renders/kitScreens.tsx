@@ -205,9 +205,9 @@ const CROP_ROTATE = ['Crop', 'Trim Margins', 'Rotate 90°', 'Flip ↔', 'Flip �
 function PenMode(): React.JSX.Element {
   return (
     <View style={shared.screen}>
-      <TitleBar title="Sample Editor" cancel={{label: 'Cancel', onPress: noop}} action={{label: 'Done', onPress: noop}} />
+      <TitleBar title="Sample Editor" cancel={{label: 'Cancel', onPress: noop}} action={{label: 'Apply', onPress: noop}} />
       <MediaFrame uri={picture(1600, 1200)} width={1600} height={1200} accessibilityLabel="A sample image" />
-      <StatusLine text="Draw a rectangle with the pen, then press Done to crop." />
+      <StatusLine text="Draw a rectangle with the pen, then press Apply to crop." />
       <View style={shared.row}>
         <View style={styles.fill}>
           <SegmentedTabs

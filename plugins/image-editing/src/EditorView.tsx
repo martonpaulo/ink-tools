@@ -4,7 +4,7 @@
  * Style beside the history pill (Revert, Undo, Redo), then the open tab's option cards, each a fixed
  * picture of its effect over a short label. Every option switched off in Settings has no card.
  * Erase and Crop turn the picture into a pen canvas and reuse the same controls: the bar's Cancel
- * drops every mark and its Done applies them, the pill's Undo and Redo act on the strokes, Revert,
+ * drops every mark and its Apply applies them, the pill's Undo and Redo act on the strokes, Revert,
  * the other tabs and the other cards are off, and the tool's card is black. A pen move draws
  * nothing, so it costs no refresh (#278); when the pen lifts, Erase shows the picture with that
  * stroke erased and Crop shows the stroke's dots, one refresh per stroke. No slider and no live
@@ -176,7 +176,7 @@ export function Editor({
         title={copy.title}
         // While an edit runs both are off, and look it (#672's audit).
         cancel={{label: copy['editor.cancel'], onPress: onCancel, disabled: busy}}
-        action={{label: copy['editor.done'], onPress: onDone, disabled: busy}}
+        action={{label: copy[pen ? 'editor.apply' : 'editor.done'], onPress: onDone, disabled: busy}}
       />
       <View
         style={styles.stage}

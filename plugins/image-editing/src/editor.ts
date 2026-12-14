@@ -12,7 +12,7 @@
  * the marks, mapped to page pixels, run through the same `eraseMarks` and `cropBox` as the marks
  * drawn on the page. Erase shows each stroke erased when the pen lifts (#278): the Java erase runs
  * on the shown image into a stroke image, one refresh per stroke, and the page gets one erase edit
- * with every stroke at «Done»; «Undo» drops the last stroke and «Cancel» drops them all. sn-plugin-lib 0.2.3 types every motion as finger (1) or EMR pen (2), and a
+ * with every stroke at «Apply»; «Undo» drops the last stroke and «Cancel» drops them all. sn-plugin-lib 0.2.3 types every motion as finger (1) or EMR pen (2), and a
  * plugin view is an ordinary React Native view, so its touch responder gets the pen as a pointer
  * [inference, not measured on the device, #134]. If the view never sees the pen, the lasso-drawn
  * path stays: marks drawn on the page and lassoed with the picture run Erase and Crop at once.
@@ -640,6 +640,11 @@ export async function applyDrawing(
     return;
   }
   const {draw, marks} = at;
+  if (marks.length === 0) {
+    // Nothing drawn: back to the edits, the page untouched, with no «outside» message (#843).
+    setState({...at, draw: null, strokes: [], undoneMarks: [], message: null});
+    return;
+  }
   await runOnPicture(
     // Erase's last stroke image stays on screen while the page edit runs: no flash back (#278).
     {...at, draw: null, marks: []},
@@ -772,7 +777,7 @@ async function renderStroke(deps: EditorDeps): Promise<void> {
   const shown = at.strokes.length;
   const mark = at.marks[shown];
   const src = shown === 0 ? at.preview : at.strokes[shown - 1];
-  // A stroke that is not shown erased drops out, so Done erases only what the person saw.
+  // A stroke that is not shown erased drops out, so «Apply» erases only what the person saw.
   const drop = (message: string) => {
     const now = ready();
     if (now && now.marks.includes(mark)) {
@@ -856,7 +861,7 @@ export async function redoMark(
   await addMark(mark, deps, at.undoneMarks.slice(0, -1));
 }
 
-/** «Done» in Erase (#278): one page erase with every stroke shown, then back to the edits. */
+/** «Apply» in Erase (#278, #843): one page erase with every stroke shown, then back to the edits. */
 export async function finishErase(
   closeView: () => void,
   deps: EditorDeps = EDITOR_DEVICE,
@@ -864,10 +869,6 @@ export async function finishErase(
   await renders;
   const at = ready();
   if (!at || at.draw !== 'erase' || at.busy !== null) {
-    return;
-  }
-  if (at.marks.length === 0) {
-    setState({...at, draw: null, strokes: [], undoneMarks: [], message: null});
     return;
   }
   await applyDrawing(editOf('erase'), closeView, deps);
@@ -930,7 +931,7 @@ export async function cancelEditor(
 
 /**
  * «Close», and Back outside a pen mode: the page keeps every edit; the preview goes. Nothing
- * while an edit runs. Erase strokes shown erased are kept on the page first, as «Done» does (#278).
+ * while an edit runs. Erase strokes shown erased are kept on the page first, as «Apply» does (#278).
  */
 export async function closeEditor(
   closeView: () => void,

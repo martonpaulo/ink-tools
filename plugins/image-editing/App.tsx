@@ -51,7 +51,7 @@ import {working} from './src/working';
  * colour from the shared ui-kit (#93). Back does what the open screen's «Close» does: it closes
  * the styles grid back to the editor or the editor, and does nothing while an edit runs (#204);
  * Settings is ui-kit's `SplitSettings`, which owns its Back (#719). In a pen mode it leaves the
- * mode: Erase keeps its strokes as «Done» does, Crop drops its marks as «Cancel» does (#278). PluginHost never sends React Native's Back event to a plugin view
+ * mode: Erase keeps its strokes as «Apply» does, Crop drops its marks as «Cancel» does (#278). PluginHost never sends React Native's Back event to a plugin view
  * (#204), so sn-adapter's native Back key module turns the key into it (`BackKeyModule.java`,
  * #226, #300); every screen keeps its title bar's × too (#526).
  */
@@ -87,7 +87,7 @@ export default function App({
       // «Making» is refused there too, as the grid's «Close» is disabled.
       closeStyles(closeGrid);
     } else if (editor.phase === 'ready' && editor.draw === 'erase') {
-      // Strokes shown erased are kept, as «Done» and «Close» keep them (#278).
+      // Strokes shown erased are kept, as «Apply» and «Close» keep them (#278).
       finishErase(close);
     } else if (editor.phase === 'ready' && editor.draw !== null) {
       cancelDrawing();

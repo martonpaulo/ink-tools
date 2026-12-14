@@ -508,6 +508,16 @@ test('Crop draws with the pen in the view, then runs with the marks', async () =
   expect(editorState()).toMatchObject({draw: null, marks: [], rect: MOVED});
 });
 
+test('Apply with nothing drawn in Crop leaves the pen mode, with no edit and no message (#843)', async () => {
+  const f = fakeDeps();
+  await openEditor(f.deps);
+  await runEditorEdit(editOf('crop'), close, f.deps);
+  await applyDrawing(editOf('crop'), close, f.deps);
+  expect(editorState()).toMatchObject({draw: null, message: null});
+  expect(f.deps.drawn).not.toHaveBeenCalled();
+  expect(f.presses).toEqual([]);
+});
+
 test('after Crop the preview is cut to the new picture, so it fills its frame (#132)', async () => {
   // The host pads a small picture's lasso preview to 180 x 180 px; the cut keeps the picture alone.
   const cropped: Rect = {left: 150, top: 250, right: 196, bottom: 277};
@@ -617,7 +627,7 @@ test('Undo shows the picture before the last stroke; Cancel the one before Erase
   expect(f.presses).toEqual([]);
 });
 
-test('Done runs one page erase with every stroke shown, then removes the stroke images (#278)', async () => {
+test('Apply runs one page erase with every stroke shown, then removes the stroke images (#278)', async () => {
   const f = await erasing();
   await addMark([{x: 120, y: 220}], f.deps);
   await addMark([{x: 150, y: 300}], f.deps);
@@ -645,7 +655,7 @@ test('Done runs one page erase with every stroke shown, then removes the stroke 
   );
 });
 
-test('Done with no stroke left, or after Undo took them all, runs no page edit (#278)', async () => {
+test('Apply with no stroke left, or after Undo took them all, runs no page edit (#278)', async () => {
   const f = await erasing();
   await addMark([{x: 120, y: 220}], f.deps);
   await undoMark(f.deps);
@@ -672,7 +682,7 @@ test('a stroke off the picture or one that fails to erase drops out and says why
   expect(f.removed).toEqual(['/w/102-stroke.png']);
 });
 
-test('Close keeps the strokes shown erased on the page, as Done does, and leaves no stroke image (#278)', async () => {
+test('Close keeps the strokes shown erased on the page, as Apply does, and leaves no stroke image (#278)', async () => {
   const f = await erasing();
   await addMark([{x: 120, y: 220}], f.deps);
   await addMark([{x: 150, y: 300}], f.deps);

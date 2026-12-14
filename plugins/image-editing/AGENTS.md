@@ -12,7 +12,7 @@ any data type, since a row for pictures alone stays grey when ink lies over the 
 toolbar button the owner can pin, which with nothing lassoed shows ui-kit's Needs state
 ([#248](https://github.com/martonpaulo/ink-tools/issues/248)); its full view,
 the editor (`src/editor.ts`, `src/EditorView.tsx`), shows the picture and every edit switched on in
-Settings as a card of its tab, laid out as design 6.5 of [#672](https://github.com/martonpaulo/ink-tools/issues/672): Cancel and Done in the title bar, the
+Settings as a card of its tab, laid out as design 6.5 of [#672](https://github.com/martonpaulo/ink-tools/issues/672): Cancel and Done (**Apply** while the pen draws, [#843](https://github.com/martonpaulo/ink-tools/issues/843)) in the title bar, the
 status line, the tabs **Adjust**, **Crop & Rotate**, **Cut Out** and **Style** beside ui-kit's
 history pill (**Revert to Original**, **Undo**, **Redo**), and each option a fixed picture from
 `assets/options/` (`src/options.ts`) over its short label: **Enhance**, **Lighter**, **Darker**,
@@ -34,7 +34,7 @@ after such an edit the view shows the state it wrote, not a lasso preview with t
 drawn over the preview, mapped to page pixels, go through `cropBox` and `eraseMarks`. A pen move
 draws nothing; when the pen lifts, Crop shows the stroke's dots, and Erase shows the picture with
 that stroke erased by the same Java erase, run on the shown image into a `<ms>-stroke.png`, one
-refresh per stroke; the bar's **Done** runs one page erase with every stroke, the pill's **Undo**
+refresh per stroke; the bar's **Apply** runs one page erase with every stroke, the pill's **Undo**
 drops the last one and **Redo** draws it again, and the bar's **Cancel** drops them all ([#278](https://github.com/martonpaulo/ink-tools/issues/278)). The tabs and cards take their own height
 first, and the picture keeps at least 30% of the screen ([#279](https://github.com/martonpaulo/ink-tools/issues/279)). When the
 lasso held pen marks with the picture, they run at once through the shared `src/guide.ts`, which
