@@ -8,6 +8,8 @@ export const copy = {
   'settings.unavailable': 'Tool actions are unavailable: {missing}. Go to Last Page still works.',
   'settings.checkFailed':
     'Could not check what tool actions need, so they are off. Go to Last Page still works. Open this view again to check again.',
+  /** A gesture's page while the tool actions are grey: one short line; the section says why (#862). */
+  'settings.toolsOff': 'Tool actions are unavailable. Gestures says why.',
   'missing.files': 'Smart Pen cannot read and modify files',
   'missing.service': 'the helper service that presses the toolbar is not available yet',
   'step.files': 'Allow Read Files and Modify Files for Smart Pen.',
