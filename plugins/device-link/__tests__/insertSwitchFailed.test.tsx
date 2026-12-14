@@ -26,13 +26,9 @@ const saved = {
   addPageToNote: true,
 };
 
-let logged: jest.SpyInstance;
-beforeEach(() => {
-  logged = jest.spyOn(console, 'log').mockImplementation(() => {});
-});
-afterEach(() => {
-  logged.mockRestore();
-});
+// The view's log lines stay out of the test output.
+beforeAll(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+afterAll(() => jest.restoreAllMocks());
 
 function insertRow(view: ReactTestRenderer, title: string) {
   return view.root.findAllByType(SwitchRow).find(row => row.props.title === title)!;
