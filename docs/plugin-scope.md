@@ -70,6 +70,10 @@ Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup
   - Every action is one lasso row, one tap, with its own Settings switch under its module.
   - Cap: at most 6 rows on per module. Settings refuses a seventh switch with the reason; a
     settings file already past the cap keeps its values.
+  - One «More…» row after them opens the plugin's own list of the actions that are off, so an
+    action that is off costs two taps and no visit to Settings (owner, Inbox D204, 2026-12-14).
+  - In the Plugins panel of the sidebar and the toolbar, a plugin shows one button that opens the
+    list of its actions, never one button per action (owner, Inbox D204, 2026-12-14).
   - On in a new install: «Insert Sticker», «Choose Image…», «Insert Summary», «Translate Español →
     Português», «Translate 中文 → Português», «Translate Português → 中文», «Heading 1» to «Heading
     4» and «Merge Into Picture»; Image Editing's «Image Editing…» when it moves in. Every other
