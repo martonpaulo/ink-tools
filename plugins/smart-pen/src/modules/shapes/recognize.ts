@@ -11,7 +11,7 @@
  *  3. cut the overshoot: keep the path up to where it comes back closest to its start;
  *  4. count sharp corners along the closed loop;
  *  5. fit a circle, a minimum-area rectangle and a triangle, and measure their errors;
- *  6. an open stroke can only be an arrow.
+ *  6. an open stroke can only be an arrow, or an elbow arrow: two straight legs at a right angle (#868).
  */
 
 export type P = {x: number; y: number};
@@ -21,7 +21,7 @@ export type Shape =
   | {kind: 'square'; corners: [P, P, P, P]}
   | {kind: 'circle'; cx: number; cy: number; r: number}
   | {kind: 'triangle'; corners: [P, P, P]}
-  | {kind: 'arrow'; tail: P; tip: P};
+  | {kind: 'arrow'; tail: P; tip: P; bend?: P; headless?: true};
 
 export type ShapeKind = Shape['kind'];
 
@@ -381,6 +381,43 @@ function cumulative(path: P[]): number[] {
  * every point from where the path first comes within the head's reach of the tip, so a closed head
  * drawn from its base (base, one corner, tip, other corner, base) has both sides (#822).
  */
+/** The first point of the path that reaches its farthest distance from the start, within a small slack. */
+function farthestIdx(path: P[]): number {
+  const far = Math.max(...path.map(q => dist(q, path[0])));
+  const slack = Math.max(4, 0.015 * far);
+  return path.findIndex(q => dist(q, path[0]) >= far - slack);
+}
+
+/** Degrees between a line and the nearest page axis. */
+function axisOffset(a: P, b: P): number {
+  const deg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  return Math.abs(deg - Math.round(deg / 90) * 90);
+}
+
+/** Whether the path after the tip is long and wide enough to be a head. */
+function hasHead(path: P[], tipIdx: number, span: number): boolean {
+  const len = cumulative(path);
+  return len[len.length - 1] - len[tipIdx] >= 15 && span >= 10;
+}
+
+/**
+ * Why a head, the path from `headIdx` on, is no arrowhead for a shaft of `length` pointing along
+ * `u` into `tip`, or null when it is one: too big, not pointing back, or on one side only.
+ */
+function headFault(head: P[], tip: P, u: P, span: number, length: number): string | null {
+  const along = (q: P) => (q.x - tip.x) * u.x + (q.y - tip.y) * u.y;
+  const side = (q: P) => (q.x - tip.x) * -u.y + (q.y - tip.y) * u.x;
+  if (span > 0.6 * length) {
+    return 'head too big for the shaft';
+  }
+  if (-Math.min(...head.map(along)) < 0.2 * span) {
+    return 'head does not point back';
+  }
+  const left = Math.max(...head.map(side));
+  const right = -Math.min(...head.map(side));
+  return Math.min(left, right) < 0.25 * span ? 'head on one side only' : null;
+}
+
 /** How far from the tip, in head spans, a point still belongs to the head (#822). */
 const HEAD_REACH = 1.15;
 
@@ -393,9 +430,7 @@ export function recognizeArrow(
   const tail = path[0];
   // The head often passes through the tip again: take the FIRST point that reaches the farthest
   // distance, within a small slack.
-  const far = Math.max(...path.map(q => dist(q, tail)));
-  const slack = Math.max(4, 0.015 * far);
-  const tipIdx = path.findIndex(q => dist(q, tail) >= far - slack);
+  const tipIdx = farthestIdx(path);
   const tip = path[tipIdx];
   const chord = dist(tail, tip);
   if (chord < minSize) {
@@ -403,7 +438,6 @@ export function recognizeArrow(
   }
   const u = {x: (tip.x - tail.x) / chord, y: (tip.y - tail.y) / chord};
   const lateral = (q: P, o: P) => (q.x - o.x) * -u.y + (q.y - o.y) * u.x;
-  const along = (q: P, o: P) => (q.x - o.x) * u.x + (q.y - o.y) * u.y;
   const span = Math.max(...path.slice(tipIdx).map(q => dist(q, tip)));
   // The head starts where the path first comes within its reach of the tip: a corner of a closed
   // head drawn before the tip lies about as far from the tip as the last corner does.
@@ -422,23 +456,12 @@ export function recognizeArrow(
     };
   }
 
-  const head = path.slice(headIdx);
-  const len = cumulative(path);
-  const headLen = len[len.length - 1] - len[tipIdx];
-  if (headLen < 15 || span < 10) {
+  if (!hasHead(path, tipIdx, span)) {
     return {shape: null, reason: 'arrow: no head'};
   }
-  if (span > 0.6 * chord) {
-    return {shape: null, reason: 'arrow: head too big for the shaft'};
-  }
-  const back = -Math.min(...head.map(q => along(q, tip)));
-  const left = Math.max(...head.map(q => lateral(q, tip)));
-  const right = -Math.min(...head.map(q => lateral(q, tip)));
-  if (back < 0.2 * span) {
-    return {shape: null, reason: 'arrow: head does not point back'};
-  }
-  if (Math.min(left, right) < 0.25 * span) {
-    return {shape: null, reason: 'arrow: head on one side only'};
+  const fault = headFault(path.slice(headIdx), tip, u, span, chord);
+  if (fault) {
+    return {shape: null, reason: `arrow: ${fault}`};
   }
   return {
     shape: {kind: 'arrow', tail, tip: snapDirection(tail, tip, snapDegrees)},
@@ -446,13 +469,104 @@ export function recognizeArrow(
   };
 }
 
+/** How far, in degrees, an elbow's leg may lie from the page axes (scaled by the tolerance) (#868). */
+const ELBOW_AXIS_DEGREES = 20;
+/** A leg's largest distance to its own line, as a share of its length (scaled by the tolerance). */
+const ELBOW_LEG_BOW = 0.12;
+/** The corner's smallest distance from the start-to-tip line, as a share of that line. */
+const ELBOW_MIN_BEND = 0.2;
+/** An elbow's shorter leg, as a share of its longer one. */
+const ELBOW_LEG_RATIO = 0.25;
+
+/**
+ * Elbow arrow drawn in one stroke (#868): a leg from the start to a corner, a second leg at a right
+ * angle to the corner's far end, and an optional head there, like the arrow's. The legs are turned
+ * to the page axes: the corner takes the x of one end and the y of the other.
+ */
+export function recognizeElbow(
+  path: P[],
+  minSize: number,
+  k: number,
+): {shape: Shape | null; reason: string} {
+  const tail = path[0];
+  const farIdx = farthestIdx(path);
+  // On a diagonal chord a barb can lie farther from the start than the tip does, so the tip is also
+  // tried earlier along the path; the first candidate that makes an elbow wins.
+  const first = elbowAt(path, farIdx, minSize, k);
+  for (let i = farIdx - 1; !first.shape && i > farIdx - ELBOW_TIP_SEARCH && i > 1; i--) {
+    const found = elbowAt(path, i, minSize, k);
+    if (found.shape) {
+      return found;
+    }
+  }
+  return first;
+}
+
+/** How many points back from the farthest one the elbow's tip is looked for. */
+const ELBOW_TIP_SEARCH = 40;
+
+function elbowAt(
+  path: P[],
+  tipIdx: number,
+  minSize: number,
+  k: number,
+): {shape: Shape | null; reason: string} {
+  const tail = path[0];
+  const tip = path[tipIdx];
+  if (dist(tail, tip) < minSize) {
+    return {shape: null, reason: 'elbow: too short'};
+  }
+  const span = Math.max(...path.slice(tipIdx).map(q => dist(q, tip)));
+  const headIdx = Math.max(1, Math.min(tipIdx, path.findIndex(q => dist(q, tip) <= HEAD_REACH * span)));
+  const body = path.slice(0, headIdx + 1);
+  // The corner is the body point farthest from the line from the start to the tip.
+  const chord = dist(tail, tip);
+  const off = (q: P) => Math.abs((q.x - tail.x) * (tip.y - tail.y) - (q.y - tail.y) * (tip.x - tail.x)) / chord;
+  let cornerIdx = 0;
+  body.forEach((q, i) => {
+    if (off(q) > off(body[cornerIdx])) {
+      cornerIdx = i;
+    }
+  });
+  const corner = body[cornerIdx];
+  const first = dist(tail, corner);
+  const second = dist(corner, tip);
+  if (off(corner) < ELBOW_MIN_BEND * chord || Math.min(first, second) < ELBOW_LEG_RATIO * Math.max(first, second)) {
+    return {shape: null, reason: 'elbow: no bend'};
+  }
+  const bow = (leg: P[], a: P, b: P) => {
+    const len = dist(a, b);
+    return Math.max(...leg.map(q => Math.abs((q.x - a.x) * (b.y - a.y) - (q.y - a.y) * (b.x - a.x)) / len)) / len;
+  };
+  if (
+    bow(body.slice(0, cornerIdx + 1), tail, corner) > ELBOW_LEG_BOW * k ||
+    bow(body.slice(cornerIdx), corner, tip) > ELBOW_LEG_BOW * k
+  ) {
+    return {shape: null, reason: 'elbow: legs not straight'};
+  }
+  if (Math.max(axisOffset(tail, corner), axisOffset(corner, tip)) > ELBOW_AXIS_DEGREES * k) {
+    return {shape: null, reason: 'elbow: legs off the page axes'};
+  }
+  // Vertical first when the first leg is the more vertical one.
+  const verticalFirst = Math.abs(corner.y - tail.y) > Math.abs(corner.x - tail.x);
+  const bend = verticalFirst ? {x: tail.x, y: tip.y} : {x: tip.x, y: tail.y};
+  const lastLeg = dist(bend, tip);
+  if (!hasHead(path, tipIdx, span)) {
+    return {shape: {kind: 'arrow', tail, tip, bend, headless: true}, reason: 'elbow line'};
+  }
+  // The head, judged along the last leg as the straight arrow's is along its shaft.
+  const u = {x: (tip.x - bend.x) / lastLeg, y: (tip.y - bend.y) / lastLeg};
+  if (headFault(path.slice(headIdx), tip, u, span, lastLeg)) {
+    return {shape: null, reason: 'elbow: head not recognized'};
+  }
+  return {shape: {kind: 'arrow', tail, tip, bend}, reason: 'elbow arrow'};
+}
+
 /** Keeps the tail; turns the shaft to horizontal or vertical when it is within `maxDegrees` of it. */
 export function snapDirection(tail: P, tip: P, maxDegrees: number): P {
   const dx = tip.x - tail.x;
   const dy = tip.y - tail.y;
-  const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
-  const off = Math.abs(deg - Math.round(deg / 90) * 90);
-  if (off > maxDegrees) {
+  if (axisOffset(tail, tip) > maxDegrees) {
     return tip;
   }
   return Math.abs(dx) >= Math.abs(dy)
@@ -568,7 +682,13 @@ export function recognize(raw: P[], opts: RecognizeOptions): Recognition {
     if (!on('arrow')) {
       return {shape: null, reason: 'shape not closed', metrics};
     }
-    const arrow = recognizeArrow(path, opts.minSize.arrow, k, opts.arrowSnapDegrees);
+    let arrow = recognizeArrow(path, opts.minSize.arrow, k, opts.arrowSnapDegrees);
+    if (!arrow.shape) {
+      const elbow = recognizeElbow(path, opts.minSize.arrow, k);
+      if (elbow.shape || elbow.reason !== 'elbow: no bend') {
+        arrow = elbow;
+      }
+    }
     return {
       ...arrow,
       reason: arrow.shape ? arrow.reason : `shape not closed; ${arrow.reason}`,
