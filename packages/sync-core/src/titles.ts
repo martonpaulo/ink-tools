@@ -160,14 +160,15 @@ export function restoreLinks(edited: string, original: string): string {
   let rest = edited;
   let from = 0;
   const lost: Link[] = [];
-  for (const link of linksIn(original)) {
+  const links = linksIn(original);
+  links.forEach((link, index) => {
     const before = original.slice(from, link.start);
     from = link.end;
     const at = rest.indexOf(link.shown);
     if (at >= 0) {
       out += rest.slice(0, at) + link.raw;
       rest = rest.slice(at + link.shown.length);
-      continue;
+      return;
     }
     // New words before the same domain: they start where the unchanged text before the link ends.
     const mark = `(${link.domain})`;
@@ -176,22 +177,32 @@ export function restoreLinks(edited: string, original: string): string {
     const words = end < 0 ? '' : rest.slice(start, end).trim();
     if (!words) {
       // Its shown form was edited away: wrap its old words where they are still, after the links
-      // already put back, so a link never lands inside an earlier link's words or address (#864).
-      const own = link.text ? rest.indexOf(link.text) : -1;
+      // already put back and before the next link's shown form, so a link never lands inside
+      // another link's words or address (#864).
+      const own = link.text ? rest.slice(0, nextShown(rest, links[index + 1])).indexOf(link.text) : -1;
       if (own < 0) {
         lost.push(link);
-        continue;
+        return;
       }
       out += rest.slice(0, own) + link.raw;
       rest = rest.slice(own + link.text.length);
-      continue;
+      return;
     }
     out += `${rest.slice(0, start)}[${words}](${link.url})`;
     rest = rest.slice(end + mark.length);
-  }
+  });
   out += rest;
   for (const link of lost) out = `${out} ${link.raw}`.trim();
   return out;
+}
+
+/** Where the next link's shown form, else its domain mark, starts in `rest`; its end when neither is there. */
+function nextShown(rest: string, next: Link | undefined): number {
+  if (!next) return rest.length;
+  const shown = rest.indexOf(next.shown);
+  if (shown >= 0) return shown;
+  const mark = rest.indexOf(`(${next.domain})`);
+  return mark >= 0 ? mark : rest.length;
 }
 
 export interface TitleParts {

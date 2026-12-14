@@ -364,6 +364,12 @@ describe('links in a name (#856)', () => {
     expect(restoreLinks('go (a.com) and go', original)).toBe(original);
   });
 
+  test('a lost link never wraps the same words inside a later link (#864)', () => {
+    const original = '[docs](https://a.com) [api docs](https://x.com)';
+    expect(shortenLinks(original)).toBe('docs (a.com) api docs (x.com)');
+    expect(restoreLinks('api docs (x.com)', original)).toBe('[api docs](https://x.com) [docs](https://a.com)');
+  });
+
   test('a bare address stays whole around edited words', () => {
     expect(restoreLinks('Now read example.com', 'Read https://example.com/a/b')).toBe('Now read https://example.com/a/b');
   });
