@@ -10,6 +10,9 @@ import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
+import com.facebook.react.bridge.ReadableMap;
+import com.facebook.react.bridge.ReadableMapKeySetIterator;
+import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.bridge.WritableArray;
 import com.inktools.provider.ResolverTable;
 import java.net.ServerSocket;
@@ -29,6 +32,8 @@ import java.util.concurrent.TimeUnit;
  */
 public final class ProbeProvidersModule extends ReactContextBaseJavaModule {
   static final String TAG = "SNPROBE";
+  /** The refusal of a Digest call given another provider's URI (#42). */
+  private static final String NOT_DIGEST = "not a Digest provider URI";
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private ScheduledExecutorService heartbeat;
 
@@ -62,6 +67,128 @@ public final class ProbeProvidersModule extends ReactContextBaseJavaModule {
             }
           }
         });
+  }
+
+  /**
+   * Issue #42: the {@code digest-entry} action's read, one query of a Digest URI with no selection
+   * (such as {@code knowledge/count/by_unique_identifier/<id>}); resolves with its rows, each column
+   * as text, a number or null. Rejects a URI outside the Digest. Never logs a row value.
+   */
+  @ReactMethod
+  public void digestQuery(final String uri, final Promise promise) {
+    worker.execute(
+        () -> {
+          if (!ProbeTargets.isDigestUri(uri)) {
+            promise.reject("not_digest", NOT_DIGEST);
+            return;
+          }
+          try (Cursor cursor = getReactApplicationContext().getContentResolver().query(Uri.parse(uri), null, null, null, null)) {
+            if (cursor == null) {
+              promise.reject("no_provider", "the Digest provider gave no cursor");
+              return;
+            }
+            WritableArray rows = Arguments.createArray();
+            String[] names = cursor.getColumnNames();
+            while (cursor.moveToNext()) {
+              WritableMap row = Arguments.createMap();
+              for (int i = 0; i < names.length; i++) {
+                switch (cursor.getType(i)) {
+                  case Cursor.FIELD_TYPE_INTEGER:
+                    row.putDouble(names[i], (double) cursor.getLong(i));
+                    break;
+                  case Cursor.FIELD_TYPE_FLOAT:
+                    row.putDouble(names[i], cursor.getDouble(i));
+                    break;
+                  case Cursor.FIELD_TYPE_STRING:
+                    row.putString(names[i], cursor.getString(i));
+                    break;
+                  default:
+                    row.putNull(names[i]);
+                }
+              }
+              rows.pushMap(row);
+            }
+            promise.resolve(rows);
+          } catch (Throwable error) {
+            promise.reject("query_failed", ProbeFormat.oneLine(String.valueOf(error.getMessage())));
+          }
+        });
+  }
+
+  /**
+   * Issue #42: the {@code digest-entry} action's insert of one entry into a Digest URI; resolves with
+   * the new row's id, and rejects a refused row (InsertAnswer) or a URI outside the Digest.
+   */
+  @ReactMethod
+  public void digestInsert(final String uri, final ReadableMap row, final Promise promise) {
+    worker.execute(
+        () -> {
+          if (!ProbeTargets.isDigestUri(uri)) {
+            promise.reject("not_digest", NOT_DIGEST);
+            return;
+          }
+          try {
+            Uri created = getReactApplicationContext().getContentResolver().insert(Uri.parse(uri), values(row));
+            if (!ResolverTable.wroteRow(created)) {
+              promise.reject("insert_refused", "the provider refused the row: " + created);
+            } else {
+              promise.resolve(created.getLastPathSegment());
+            }
+          } catch (Throwable error) {
+            promise.reject("insert_refused", ProbeFormat.oneLine(String.valueOf(error.getMessage())));
+          }
+        });
+  }
+
+  /**
+   * Issue #42: the {@code digest-entry} action's update of a Digest URI with no selection (the
+   * provider reads the entry's identifier from the values); resolves with the rows changed.
+   */
+  @ReactMethod
+  public void digestUpdate(final String uri, final ReadableMap row, final Promise promise) {
+    worker.execute(
+        () -> {
+          if (!ProbeTargets.isDigestUri(uri)) {
+            promise.reject("not_digest", NOT_DIGEST);
+            return;
+          }
+          try {
+            promise.resolve(getReactApplicationContext().getContentResolver().update(Uri.parse(uri), values(row), null, null));
+          } catch (Throwable error) {
+            promise.reject("update_refused", ProbeFormat.oneLine(String.valueOf(error.getMessage())));
+          }
+        });
+  }
+
+  /** A row from JavaScript as provider values: text, a whole number as a long, another number, true or false, or null. */
+  private static ContentValues values(ReadableMap row) {
+    ContentValues values = new ContentValues();
+    ReadableMapKeySetIterator keys = row.keySetIterator();
+    while (keys.hasNextKey()) {
+      String key = keys.nextKey();
+      switch (row.getType(key)) {
+        case Null:
+          values.putNull(key);
+          break;
+        case Number:
+          double n = row.getDouble(key);
+          if (n == (long) n) {
+            values.put(key, (long) n);
+          } else {
+            values.put(key, n);
+          }
+          break;
+        case String:
+          values.put(key, row.getString(key));
+          break;
+        case Boolean:
+          values.put(key, row.getBoolean(key));
+          break;
+        default:
+          throw new IllegalArgumentException("column " + key + " holds a value that is not text, a number, true or false, or null");
+      }
+    }
+    return values;
   }
 
   /**

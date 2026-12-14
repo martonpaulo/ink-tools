@@ -8,7 +8,7 @@ import {name as appName} from './app.json';
 import {registerProbe} from './src/register';
 import {createCommandRunner} from './src/command';
 import {noteApi} from './src/noteApi';
-import {readActionFile, removeLegacyFiles, runProbeAction} from './src/actions';
+import {digestEntryAction, readActionFile, removeLegacyFiles, runProbeAction} from './src/actions';
 import {nativeTimers, startActionChannel} from '@ink-tools/sn-adapter/actions';
 import {PluginManager} from 'sn-plugin-lib';
 
@@ -28,11 +28,12 @@ registerProbe(
 // Files older builds left in MyStyle/Probe, which Supernote Cloud syncs (#148, #22).
 removeLegacyFiles();
 
-// «Run Probe» by command from inkctl, with no screen (#283): `inkctl plugin action ink-tools-probe run-probe`.
+// «Run Probe» by command from inkctl, with no screen (#283): `inkctl plugin action ink-tools-probe run-probe`;
+// `digest-entry` writes the Digest round's one test entry, only on request (#42).
 startActionChannel({
   plugin: 'ink-tools-probe',
   read: () => readActionFile(),
-  actions: {'run-probe': runProbeAction(PluginManager)},
+  actions: {'run-probe': runProbeAction(PluginManager), 'digest-entry': digestEntryAction()},
   // The native ProbeTicks timer (ProbePackage): a JS timer stops while no Probe view shows (#283).
   timers: nativeTimers('ProbeTicks'),
 });

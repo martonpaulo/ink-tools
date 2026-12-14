@@ -2137,6 +2137,8 @@ check "lasso-actions settings takes no --restore and needs --set" "$(exit_and_pu
 action_line 'ink-tools-probe ACTION_ID 1/2 {"ok":true,"action":"run-probe","ms":40,' > "$files/action-answer"
 action_line 'ink-tools-probe ACTION_ID 2/2 "line":"SNPROBE probe done","lines":["probe done"]}' >> "$files/action-answer"
 check "run-probe joins an answer in chunks, in Probe's hidden folder" "$(run plugin action ink-tools-probe run-probe)$(cat "$files/action-path")" "SNPROBE probe done$root/.data/plugin/inktools-probe/action.json"
+action_line 'ink-tools-probe ACTION_ID 1/1 {"ok":true,"action":"digest-entry","line":"SNPROBE digest-entry inserted inktools-saved-test-digest: count 0 then 1"}' > "$files/action-answer"
+check "digest-entry asks Probe for the Digest round's one test entry (#42)" "$(run plugin action ink-tools-probe digest-entry)|$(action_field "d['action']")" "SNPROBE digest-entry inserted inktools-saved-test-digest: count 0 then 1|digest-entry"
 action_line 'account-sync ACTION_ID 1/1 {"ok":true,"action":"sync","line":"another plugin"}' > "$files/action-answer"
 check "an answer of another plugin is not this one's, and no answer times out" "$(exit_and_pushes plugin action ink-tools-probe run-probe --timeout 0)" "61"
 action_line 'account-sync ACTION_ID 1/1 {"ok":false,"code":1,"message":"no module ran: none is on"}' > "$files/action-answer"

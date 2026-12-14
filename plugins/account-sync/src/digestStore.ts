@@ -16,6 +16,7 @@ import {
   digestCollectionFilter,
   digestCollectionKey,
   digestCollectionUri,
+  digestCount,
   digestCountUri,
   digestInsertUri,
   digestUpdateUri,
@@ -28,12 +29,6 @@ import {
   toDigestUpdate,
 } from '@ink-tools/sn-adapter';
 import type {ContentRows} from './deviceStores';
-
-/**
- * The one column `knowledge/count/by_unique_identifier/<id>` answers
- * (docs/research/2026-11-digest-provider.md#3-content-uris).
- */
-const COUNT_COLUMN = 'count';
 
 export interface DigestWriteResult {
   inserted: number;
@@ -62,15 +57,8 @@ export function createDeviceDigest(
 
 /** The level-2 implementation: the Digest provider's rows. */
 export function providerDigest(rows: ContentRows, collection: string, d: Descriptor): DeviceDigest {
-  const countOf = async (entry: DigestEntry): Promise<number> => {
-    const answer = await rows.query(digestCountUri(d, entry.sourceId), {});
-    const count = answer[0]?.[COUNT_COLUMN];
-    // A missing or non-numeric count is a failure, never «not there yet», or every run would duplicate.
-    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) {
-      throw new Error(`the Digest answered no count for ${entry.sourceId}: ${JSON.stringify(answer)}`);
-    }
-    return count;
-  };
+  const countOf = async (entry: DigestEntry): Promise<number> =>
+    digestCount(entry.sourceId, await rows.query(digestCountUri(d, entry.sourceId), {}));
 
   return {
     async write(entries) {

@@ -133,6 +133,14 @@ public final class ProbeTargets {
     return path.isEmpty() ? root : root + "/" + path;
   }
 
+  /**
+   * Whether {@code uri} is under the Digest provider's root, the only provider the {@code
+   * digest-entry} action's calls take (#42), so a request file cannot reach another one.
+   */
+  static boolean isDigestUri(String uri) {
+    return uri != null && uri.startsWith(digestUri("") + "/");
+  }
+
   private static final List<Target> ALL =
       Collections.unmodifiableList(
           Arrays.asList(

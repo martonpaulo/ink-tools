@@ -46,7 +46,7 @@ exports.jvmTests = {
  * Adds the package to another Metro config part, such as ui-kit's: Metro's mergeConfig replaces
  * `watchFolders` and `extraNodeModules` rather than joining them. `/official` resolves to this
  * folder's `official.ts`, `/registry` to `registry.ts` (#294), `/actions` to `actions.ts` (#283), `/buttons` to
- * `buttons.ts` and `/elements` to `elements.ts` (#295).
+ * `buttons.ts`, `/elements` to `elements.ts` (#295) and `/digest` to `digest.ts` (#42).
  */
 exports.metro = part => ({
   ...part,
@@ -60,7 +60,7 @@ exports.metro = part => ({
 /** The Jest mock of `sn-plugin-lib`, which the packages gate maps too (#142). */
 exports.jestSdkMock = path.join(__dirname, 'testing', 'sn-plugin-lib.ts');
 
-/** The Jest moduleNameMapper part: the five entries, to their source. */
+/** The Jest moduleNameMapper part: the seven entries, to their source. */
 exports.jestModuleNameMapper = {
   [`^${NAME}$`]: path.join(__dirname, 'src'),
   [`^${NAME}/official$`]: path.join(__dirname, 'src', 'official'),
@@ -68,4 +68,5 @@ exports.jestModuleNameMapper = {
   [`^${NAME}/actions$`]: path.join(__dirname, 'src', 'official', 'actions'),
   [`^${NAME}/buttons$`]: path.join(__dirname, 'src', 'official', 'buttonValues'),
   [`^${NAME}/elements$`]: path.join(__dirname, 'src', 'official', 'elementValues'),
+  [`^${NAME}/digest$`]: path.join(__dirname, 'digest'),
 };

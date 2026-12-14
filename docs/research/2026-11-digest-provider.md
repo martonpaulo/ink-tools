@@ -233,6 +233,12 @@ entries to Supernote Cloud, as the 2026-11-13 note on [#42](https://github.com/m
 5. The owner deletes the test entry on the tablet (a plugin cannot).
 6. The probe's update of `inktools-saved-probe-none` returns 0 and adds no entry.
 
+Checks 2 and 3 run from the Mac with `inkctl plugin action ink-tools-probe digest-entry`, only on
+request: Ink Tools Probe counts the entry `inktools-saved-test-digest`, inserts it when the count is
+0, else updates it, and answers the count before and after, so a second run never adds a second
+entry and the round leaves one entry for check 5. Its text says it is an Ink Tools test entry
+([#42](https://github.com/martonpaulo/ink-tools/issues/42)).
+
 Seen so far: the shell user cannot open the provider. `adb shell content query` on `knowledge_base`
 and on `knowledge` answers `SecurityException: Permission Denial: opening provider`, so the Mac
 reaches the Digest only through a plugin or an app on the tablet, never through `adb` as inkctl

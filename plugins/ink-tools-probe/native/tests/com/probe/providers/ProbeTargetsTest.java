@@ -26,6 +26,11 @@ public final class ProbeTargetsTest {
     check(digest, "the Digest's knowledge table is queried and never written: its provider refuses a plugin's delete (#42)");
     check(tasks && calendar, "both control providers are present");
     check(ProbeTargets.all().get(0).uri.equals("content://com.ratta.supernote.knowledge.provider"), "the provider root is queried first");
+    check(ProbeTargets.isDigestUri("content://com.ratta.supernote.knowledge.provider/knowledge/insert"), "digest-entry's calls take a Digest URI (#42)");
+    check(!ProbeTargets.isDigestUri("content://com.ratta.supernote.knowledge.provider"), "digest-entry's calls refuse the bare root");
+    check(!ProbeTargets.isDigestUri("content://com.ratta.supernote.knowledge.provider.evil/knowledge"), "digest-entry's calls refuse a longer authority");
+    check(!ProbeTargets.isDigestUri("content://com.ratta.supernote.calendar.provider/data_info"), "digest-entry's calls refuse another provider");
+    check(!ProbeTargets.isDigestUri(null), "digest-entry's calls refuse no URI");
     calendarWritesNoRow();
     calendarRevertCancelsLikeAccountSync();
     taskRowFillsTheDescriptorColumns();

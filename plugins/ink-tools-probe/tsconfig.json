@@ -14,6 +14,8 @@
       "@ink-tools/sn-adapter/actions": ["../../packages/sn-adapter/actions"],
       "@ink-tools/sn-adapter/buttons": ["../../packages/sn-adapter/buttons"],
       "@ink-tools/sn-adapter/elements": ["../../packages/sn-adapter/elements"],
+      // The Digest provider's URIs and rows, for the `digest-entry` action (#42).
+      "@ink-tools/sn-adapter/digest": ["../../packages/sn-adapter/digest"],
       "*": ["./node_modules/@types/*", "./node_modules/*"]
     }
   },

@@ -42,6 +42,19 @@ export function digestCountUri(d: Descriptor, sourceId: string): string {
   return uri(d, `${d.digest.rules.countByIdentifierPath}/${digestIdentifier(sourceId)}`);
 }
 
+/**
+ * The count `digestCountUri` answered, from its one column `count`
+ * (docs/research/2026-11-digest-provider.md#3-content-uris). A missing or non-numeric count throws,
+ * never «not there yet», or every run would add the entry again.
+ */
+export function digestCount(sourceId: string, rows: readonly Row[]): number {
+  const count = rows[0]?.count;
+  if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) {
+    throw new Error(`the Digest answered no count for ${sourceId}: ${JSON.stringify(rows)}`);
+  }
+  return count;
+}
+
 export function digestUpdateUri(d: Descriptor): string {
   return uri(d, d.digest.rules.updateByIdentifierPath);
 }

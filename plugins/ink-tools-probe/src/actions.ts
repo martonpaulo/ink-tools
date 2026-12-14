@@ -1,10 +1,23 @@
 /**
  * Ink Tools Probe's actions inkctl runs by command, with no screen (#283): `run-probe`, the same
- * probe as the view's «Run Probe». The request file sits in Probe's folder of the hidden
+ * probe as the view's «Run Probe», and `digest-entry`, the Digest round's one test entry (#42). The request file sits in Probe's folder of the hidden
  * `.data/plugin/`, the one folder `ProbeProviders.readCommand` reads (#148); sn-adapter's channel owns the request and answer format.
  */
 import {NativeModules} from 'react-native';
 import {ACTION_FILE, type Action} from '@ink-tools/sn-adapter/actions';
+import {
+  BUNDLED_DESCRIPTOR,
+  type Descriptor,
+  type DigestEntry,
+  type Row,
+  digestCount,
+  digestCountUri,
+  digestIdentifier,
+  digestInsertUri,
+  digestUpdateUri,
+  toDigestInsert,
+  toDigestUpdate,
+} from '@ink-tools/sn-adapter/digest';
 import {PROBE_FOLDER} from './helper';
 import {probe, TAG} from './probe';
 
@@ -35,6 +48,60 @@ export function runProbeAction(runtime: Record<string, unknown>): Action {
       throw new Error(last);
     }
     return {line: `${TAG} ${last}`, lines};
+  };
+}
+
+type DigestCalls = {
+  digestQuery(uri: string): Promise<Row[]>;
+  digestInsert(uri: string, row: Row): Promise<string>;
+  digestUpdate(uri: string, row: Row): Promise<number>;
+};
+
+/**
+ * The Digest round's one test entry (docs/research/2026-11-digest-provider.md, «What a device round must confirm»): its
+ * identifier is `inktools-saved-test-digest`, and its text says what it is, so the owner knows to
+ * delete it on the tablet, the one step a plugin cannot do.
+ */
+export const TEST_DIGEST_ENTRY: DigestEntry = {
+  sourceId: 'test-digest',
+  title: 'Ink Tools test entry',
+  text: 'An Ink Tools device check wrote this entry. Delete it after the check.',
+  url: '',
+  savedAt: 0,
+};
+
+/**
+ * `digest-entry`: counts the test entry, inserts it when the count is 0, else updates it, and answers
+ * the count before and after. A second run never adds a second entry. A missing count or an update
+ * that changes nothing is a failed action, never a success. It runs only on request, never at start.
+ */
+export function digestEntryAction(
+  modules: Record<string, unknown> = NativeModules,
+  d: Descriptor = BUNDLED_DESCRIPTOR,
+): Action {
+  return async () => {
+    const native = modules.ProbeProviders as Partial<DigestCalls> | undefined;
+    if (!native?.digestQuery || !native.digestInsert || !native.digestUpdate) {
+      throw new Error('native module ProbeProviders has no Digest calls: build with `npm run build`');
+    }
+    const calls = native as DigestCalls;
+    const identifier = digestIdentifier(TEST_DIGEST_ENTRY.sourceId);
+    const count = async (): Promise<number> =>
+      digestCount(identifier, await calls.digestQuery(digestCountUri(d, TEST_DIGEST_ENTRY.sourceId)));
+    const before = await count();
+    let step: 'inserted' | 'updated';
+    if (before === 0) {
+      await calls.digestInsert(digestInsertUri(d), toDigestInsert(d, TEST_DIGEST_ENTRY, ''));
+      step = 'inserted';
+    } else {
+      const changed = await calls.digestUpdate(digestUpdateUri(d), toDigestUpdate(d, TEST_DIGEST_ENTRY, ''));
+      if (changed === 0) {
+        throw new Error(`the Digest changed no entry for ${identifier}`);
+      }
+      step = 'updated';
+    }
+    const after = await count();
+    return {line: `${TAG} digest-entry ${step} ${identifier}: count ${before} then ${after}`, identifier, step, before, after};
   };
 }
 

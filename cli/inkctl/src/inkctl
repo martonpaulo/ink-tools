@@ -71,6 +71,7 @@ snapshot, and coordinates only as the last resort. Every command takes --json.
   plugin enable|disable NAME     turn a plugin on or off through the bridge app, and prove it
   plugin action PLUGIN ACTION    run a plugin's own action with no screen and print its result:
                                  account-sync sync [--module calendar|todo], ink-tools-probe run-probe,
+                                 ink-tools-probe digest-entry (the Digest round's one test entry),
                                  device-link edit (through note edit)
   plugin allow NAME [PERM...]    set permissions (default: every one it uses) to Always Allow
                                  through the bridge app, and prove it from the plugin's row
@@ -551,7 +552,9 @@ ACTION_SYNC_MODULES = ("calendar", "todo")
 ACTION_PLUGINS = {
     # `settings` sets the settings a device round needs and restores them (#29): plugins/account-sync/src/actions.ts.
     "account-sync": {"folder": SIGN_IN_DROP_FOLDER, "actions": ("sync", "settings"), "restores": True},
-    "ink-tools-probe": {"folder": HELPER_FOLDER, "actions": ("run-probe",)},
+    # `digest-entry` counts, then inserts or updates the Digest round's one test entry (#42):
+    # plugins/ink-tools-probe/src/actions.ts.
+    "ink-tools-probe": {"folder": HELPER_FOLDER, "actions": ("run-probe", "digest-entry")},
     # Device Link's folder in the hidden .data/plugin/, where the editor helper reads its request and
     # the pictures an edit inserts (plugins/device-link/src/editor/operations.ts EDITOR_FOLDER, #312).
     # Its native reader refuses a request file over 64 KB (plugins/device-link/native TextFiles.MAX_BYTES)
