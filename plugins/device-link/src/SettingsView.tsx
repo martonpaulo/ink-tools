@@ -31,6 +31,9 @@ import {
   Settings,
 } from './settings/device';
 
+/** Why each insert switch was put back (#861); a switch with no problem has none. */
+export type InsertProblems = Partial<Record<InsertSwitch, string>>;
+
 /** Searches after the first one that opening Settings runs while it finds no receiver (#568). */
 export const OPENING_RETRIES = 1;
 
@@ -73,6 +76,8 @@ export function SettingsView({
 }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [devices, setDevices] = useState<Device[] | null>(afterEmptySend ? [] : null);
+  // Why an insert switch could not be turned, in its own row until it is turned again (#861).
+  const [insertProblems, setInsertProblems] = useState<InsertProblems>({});
   // One function per native, so the Storage group measures once, not on each render (#645).
   const measureStorage = useCallback(() => measureLinkStorage(native), [native]);
   const freeStorage = useCallback(() => freeLinkStorage(native), [native]);
@@ -158,8 +163,9 @@ export function SettingsView({
   };
 
   // An insert button's switch (#710): the button follows it at once; a failure puts the switch
-  // back to what the tablet holds and says why.
+  // back to what the tablet holds and says why in its own row, never only in a toast that leaves (#861).
   const switchInsert = async (key: InsertSwitch, on: boolean) => {
+    setInsertProblems(current => ({...current, [key]: undefined}));
     setSettings(shown => (shown === null ? shown : {...shown, [key]: on}));
     const shown = await turnInsertSwitch(key, on, {
       load: () => loadSettings(native),
@@ -168,7 +174,8 @@ export function SettingsView({
     });
     if (shown.problem !== null) {
       setSettings(current => (current === null ? current : {...current, [key]: shown.on}));
-      showToast(shown.problem);
+      const problem = shown.problem;
+      setInsertProblems(current => ({...current, [key]: problem}));
     }
   };
 
@@ -186,6 +193,7 @@ export function SettingsView({
       onSearch={() => settings !== null && search(settings)}
       onBackground={switchBackground}
       onInsert={switchInsert}
+      insertProblems={insertProblems}
       onClose={close}
     />
   );
@@ -213,6 +221,7 @@ export function SettingsForm({
   onSearch,
   onBackground,
   onInsert,
+  insertProblems = {},
   onClose,
   developer = DEVELOPER_TOOLS,
 }: {
@@ -236,6 +245,8 @@ export function SettingsForm({
   onBackground: (on: boolean) => void;
   /** An insert button's switch turned (#710). */
   onInsert: (key: InsertSwitch, on: boolean) => void;
+  /** Why an insert switch was put back, shown in its row until it is turned again (#861). */
+  insertProblems?: InsertProblems;
   onClose: () => void;
 }) {
   // Not read yet: every row in its place at once, the switch at its default and grey, so nothing
@@ -330,6 +341,7 @@ export function SettingsForm({
             <SwitchRow
               key={button.key}
               title={button.name}
+              subtitle={insertProblems[button.key]}
               value={settings?.[button.key] ?? INSERT_DEFAULT}
               onChange={on => onInsert(button.key, on)}
               disabled={settings === null}
