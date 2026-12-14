@@ -8,8 +8,8 @@ Display & Input › Gestures › Gesture Guide, 23 pages), the input devices and
 data from the installed system apps, and injected one-finger swipes and taps on a blank test note
 in `Note/Tests/` and on the Settings screen. Nothing was installed. The test note was deleted after
 the round, the tablet was returned to Files › Note, and `settings list system`, `secure` and
-`global` read as before (no line changed). Multi-finger, strip and pen gestures need a hand: they
-are the owner's check (see [What a hand must confirm](#what-a-hand-must-confirm)).
+`global` read as before (no line changed). Multi-finger, strip and pen gestures need a hand: the owner checked most of them
+the same day (see [What a hand must confirm](#what-a-hand-must-confirm)).
 
 Marks, as in [`../supernote.md`](../supernote.md): **[measured]** on the tablet in this round;
 **[official]** the tablet's own Gesture Guide, Settings text or Supernote documentation;
@@ -64,14 +64,14 @@ choices; «neither» means fixed. «Free» means the tablet gives it no action, 
 
 | Gesture | Where | What it does today | Configurable where | Override, and how | Evidence mark |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| One-finger slide down on the right strip | System | Opens the sidebar menu | Settings › Apps › Customize Sidebar picks its items; an Ink Tools app with a launcher activity can be one; Writing Posture moves the strip menu to the other side [inference] | Configured: its items only | [official] guide p. 1; [measured] Customize Sidebar lists Ink Tools Helper |
+| One-finger slide down on the right strip | System | Opens the sidebar menu | Settings › Apps › Customize Sidebar picks its items; an Ink Tools app with a launcher activity can be one; Writing Posture moves the strip menu to the other side [inference] | Configured: its items only | [official] guide p. 1; [measured] Customize Sidebar lists Ink Tools Helper; [measured] by hand (owner check): the side menu opened |
 | One-finger slide up on the right strip | System | Refreshes the screen | None found | Neither | [official] guide p. 2 |
 | One-finger swipe down from the top edge | System | Opens Supernote's top menu bar (not an Android pull-down, which this tablet has none of) | None found | Neither: an injected top swipe opened nothing in NOTE or Settings, so the launcher reads it apart from Android's input path | [official] guide p. 3; [measured] injected |
 | One-finger swipe up from the bottom edge | System | Nothing documented | None | Neither: the launcher owns the edges; free only inside NOTE, for a plugin [inference] | [official] absent from the guide; hand check |
 | One-finger swipe in from the left or right edge | System, NOTE | Turns the page in NOTE (one-finger page turn); nothing documented elsewhere | NOTE › Settings › Page Turn | Configured | [official] guide p. 18, 21; [measured] injected swipe did nothing |
-| One-finger slide up on the left strip | NOTE | Undo | None found | Neither | [official] guide p. 6 |
-| One-finger slide down on the left strip | NOTE | Redo | None found | Neither | [official] guide p. 7 |
-| Two-finger hold on the left strip | NOTE | Region eraser (default) or lasso while held | Settings › Display & Input › Gestures › Eraser & Lasso Preferences: on (default), Region Eraser or Lasso | Configured | [official] guide p. 4; [measured] setting |
+| One-finger slide up on the left strip | NOTE | Undo | None found | Neither | [official] guide p. 6; [measured] by hand (owner check): the note answered «Nothing to Undo» |
+| One-finger slide down on the left strip | NOTE | Redo | None found | Neither | [official] guide p. 7; [measured] by hand (owner check): the note answered «Nothing to Redo» |
+| Two-finger hold on the left strip | NOTE | Region eraser (default) or lasso while held | Settings › Display & Input › Gestures › Eraser & Lasso Preferences: on (default), Region Eraser or Lasso | Configured | [official] guide p. 4; [measured] setting; [measured] by hand (owner check): held while the pen passed over a word, it erased the area |
 | Two-finger hold on the right strip | NOTE | The same, for the right-hand posture | The same screen, shown for the right posture | Configured | [official] Settings text «Press and hold the right sidebar with two fingers to activate» |
 | Two-finger hold on the screen | NOTE | Off by default; region eraser or lasso | Eraser & Lasso Preferences: off (default), Region Eraser or Lasso | Configured; while off, free for a plugin [inference] | [official] guide p. 5; [measured] setting |
 | One-finger hold on the screen | NOTE | Nothing documented for a finger | None | Free for a plugin [inference] | [official] absent from the guide |
@@ -84,7 +84,7 @@ choices; «neither» means fixed. «Free» means the tablet gives it no action, 
 | One-finger double tap on the page | NOTE | Nothing | None | Free: a Gestures action ([#270](https://github.com/martonpaulo/ink-tools/issues/270), default pen 1) | [official] absent from the guide; [community] SnToggle |
 | One-finger triple tap on the page | NOTE | Nothing | None | Free: a Gestures action (default eraser 1) | [official] absent from the guide |
 | Two-finger tap | NOTE | Nothing | None | Free: a Gestures action | [official] absent from the guide |
-| Two-finger double tap | NOTE | Shows or hides the toolbar (full screen) | NOTE › Preferences › Toggle Full Screen › Two-Finger Double-Tap: on (default) | Configured; while off, free for a plugin [inference] | [official] guide p. 8; [measured] setting |
+| Two-finger double tap | NOTE | Shows or hides the toolbar (full screen) | NOTE › Preferences › Toggle Full Screen › Two-Finger Double-Tap: on (default) | Configured; while off, free for a plugin [inference] | [official] guide p. 8; [measured] setting; [measured] by hand (owner check): hid the toolbar, and showed it again |
 | Three-finger tap or double tap | NOTE | Nothing | None | Free: a Gestures action (three-finger tap) | [official] absent from the guide; [community] SnToggle |
 | Two-finger spread or pinch | Documents | Zoom in or out; NOTE has no zoom by fingers | None found | Neither in Documents; free in NOTE [inference] | [official] guide p. 15, 16 |
 | Two-finger move | Documents, zoomed | Moves the zoomed page | None found | Neither | [official] guide p. 17 |
@@ -136,11 +136,17 @@ Verdict: **feasible, as an action of Smart Pen's Gestures module**
 
 ## What a hand must confirm
 
-One Inbox check for the owner, with the pen and fingers on a note in `Note/Tests/`:
+The owner's hand check (Inbox card C88, 2026-12-14, Manta, the same firmware) on a test note in
+`Note/Tests/`:
 
-- The strip slides (undo, redo, sidebar menu, refresh) and the two-finger holds act as the guide says
-  on this firmware.
-- A two-finger double tap and a bottom-edge swipe: the first hides the toolbar, the second does
-  nothing.
-- With Smart Pen's Gestures on, a one-finger double tap still reaches the plugin while NOTE's own
-  gestures stay on.
+- Left strip slides reach undo and redo: the note answered «Nothing to Undo» and «Nothing to Redo»,
+  as its strokes were inserted through Probe and are not in the undo history.
+- A slide down on the right strip opened the side menu.
+- A two-finger double tap hid the toolbar, and a second one showed it again.
+- Two fingers held on the left strip while the pen passed over a word erased the area.
+
+Not checked by hand, so their rows keep their marks: the one-finger swipe up from the bottom edge,
+erasing with the pen's side button held, and the slide up on the right strip (refresh). Whether a
+one-finger double tap reaches Smart Pen while NOTE's own gestures stay on moves to the device round
+of [#270](https://github.com/martonpaulo/ink-tools/issues/270), as Smart Pen's Gestures are not on
+the tablet yet.
