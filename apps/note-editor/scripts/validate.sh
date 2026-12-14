@@ -24,6 +24,17 @@ plutil -lint -s Support/Info.plist Support/PrivacyInfo.xcprivacy || fail "a prop
 
 [[ -L CLAUDE.md && $(readlink CLAUDE.md) == AGENTS.md ]] || fail "CLAUDE.md must be a symlink to AGENTS.md"
 
+# The .note type is claimed at rank Default (#841): Ratta owns the format, so not Owner, and
+# Alternate never made Note Editor the app that opens a .note file.
+python3 -B - <<'PY' || fail "the .note document type in Support/Info.plist must have LSHandlerRank Default"
+import plistlib, sys
+with open("Support/Info.plist", "rb") as handle:
+    types = plistlib.load(handle).get("CFBundleDocumentTypes", [])
+ranks = [entry.get("LSHandlerRank") for entry in types
+         if "com.martonpaulo.inktools.noteeditor.note" in entry.get("LSItemContentTypes", [])]
+sys.exit(0 if ranks == ["Default"] else 1)
+PY
+
 while IFS= read -r module; do
   case $module in
     Foundation | CoreGraphics) ;;
