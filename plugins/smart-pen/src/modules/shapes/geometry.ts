@@ -38,14 +38,18 @@ export function geometryFor(shape: Shape, pen: Pen, select: boolean): object {
     };
   }
   let points: P[];
-  if (shape.kind === 'arrow') {
+  if (shape.kind === 'arrow' && shape.bend && shape.headless) {
+    points = [shape.tail, shape.bend, shape.tip];
+  } else if (shape.kind === 'arrow') {
     const fill = Math.max(2, (0.4 * base.penWidth) / 100);
-    points = arrowPoints(
-      shape.tail,
+    // An elbow arrow is its first leg, then the straight arrow of its last leg (#868).
+    const head = arrowPoints(
+      shape.bend ?? shape.tail,
       shape.tip,
       arrowHeadLength(base.penWidth) * HEAD_SCALE,
       fill,
     );
+    points = shape.bend ? [shape.tail, ...head] : head;
   } else {
     points = [...shape.corners, shape.corners[0]];
   }
