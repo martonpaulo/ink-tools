@@ -363,10 +363,10 @@ const CHOOSE_LIST: LassoChooseList = {
   })),
 };
 /** Sticker strokes for the Illustrations tab (#847): a round fruit with a stem, a star and a house. */
-const ring = (cx: number, cy: number, radius: number) =>
+const circlePoints = (cx: number, cy: number, radius: number) =>
   Array.from({length: 25}, (_, i) => ({x: cx + radius * Math.cos((i * Math.PI) / 12), y: cy + radius * Math.sin((i * Math.PI) / 12)}));
 const CHOOSE_STROKES = [
-  [ring(100, 120, 70), [{x: 100, y: 50}, {x: 110, y: 20}], [{x: 110, y: 35}, {x: 140, y: 25}, {x: 120, y: 45}]],
+  [circlePoints(100, 120, 70), [{x: 100, y: 50}, {x: 110, y: 20}], [{x: 110, y: 35}, {x: 140, y: 25}, {x: 120, y: 45}]],
   [Array.from({length: 11}, (_, i) => ({x: 100 + (i % 2 ? 35 : 90) * Math.sin((i * Math.PI) / 5), y: 100 - (i % 2 ? 35 : 90) * Math.cos((i * Math.PI) / 5)}))],
   [[{x: 20, y: 90}, {x: 100, y: 20}, {x: 180, y: 90}], [{x: 40, y: 75}, {x: 40, y: 180}, {x: 160, y: 180}, {x: 160, y: 75}], [{x: 85, y: 180}, {x: 85, y: 130}, {x: 115, y: 130}, {x: 115, y: 180}]],
 ];
