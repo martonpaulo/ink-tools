@@ -187,6 +187,9 @@ async function undo(host: UndoMergeHost): Promise<UndoMergeDone> {
   if (!originals) {
     return {kind: 'failed', why: copy['merge.undoNoCopy']};
   }
+  // A lasso read answers -1 for an element's pageNum, and the write refuses one below 0, code 107
+  // (docs/supernote.md; the 2026-12-14 round's undo failed on it), so each goes back on the page.
+  originals.forEach(each => Object.assign(each, {pageNum: record.page}));
   const replaced = await host.replace([num], originals, record.page, record.layer);
   if (!replaced.ok || !replaced.value) {
     return {

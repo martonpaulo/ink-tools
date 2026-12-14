@@ -228,6 +228,16 @@ test('Undo Merge puts the originals back in place of the picture in one call, th
   expect(lastMerge()).toBeNull();
 });
 
+test('Undo Merge puts each original back on the page, though the lasso read gave its pageNum as -1', async () => {
+  // The 2026-12-14 round: the write refused «elements[11].pageNum must be >= 0», code 107.
+  const read = [{...stroke(3), pageNum: -1}, {type: PICTURE_TYPE, numInPage: 9, layerNum: 0, pageNum: -1, picture: {rect: LASSO}}];
+  let clock = 40;
+  expect((await runMerge(fakeHost({elements: async () => ok(read), now: () => (clock += 1)}).host)).kind).toBe('merged');
+  const {host, inserted} = fakeUndo();
+  expect(await runUndoMerge(host)).toEqual({kind: 'undone'});
+  expect(inserted[0].map(each => (each as {pageNum?: number}).pageNum)).toEqual([2, 2]);
+});
+
 test('Undo Merge with no merge, on another page or with another lasso changes nothing', async () => {
   const none = fakeUndo();
   expect(await runUndoMerge(none.host)).toEqual({kind: 'nothing', why: 'There is no merge to undo.'});
