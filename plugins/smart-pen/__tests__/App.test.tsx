@@ -294,7 +294,9 @@ test('a gesture maps to a tool and is saved (#270)', async () => {
   section(tree, 'Two-Finger Tap');
   act(() => control(tree, 'Two-Finger Tap: Lasso').props.onPress());
   expect(save.mock.calls[0][0].gestures.twoFingerTap).toBe('lasso');
-  expect(shownTexts(tree.root)).toContain(gestureCopy['settings.needs']);
+  // The section says what Gestures need; a gesture's page holds only its choices, so it fits one
+  // screen on the Nomad and turned (#862).
+  expect(shownTexts(tree.root)).not.toContain(gestureCopy['settings.needs']);
 });
 
 test('Gestures show as unavailable with the missing piece and its step (#245, #270)', async () => {
@@ -305,13 +307,15 @@ test('Gestures show as unavailable with the missing piece and its step (#245, #2
     }),
   });
   section(tree, 'Gestures');
-  section(tree, 'Two-Finger Tap');
+  const unavailable =
+    'Tool actions are unavailable: the helper service that presses the toolbar is not available yet. Go to Last Page still works.';
   const shown = shownTexts(tree.root);
-  expect(shown).toContain(
-    'Tool actions are unavailable: the helper service that presses the toolbar is not available yet. Go to Last Page still works.',
-  );
+  expect(shown).toContain(unavailable);
   // No step names a service no build ships yet (#270).
   expect(shown.join(' ')).not.toMatch(/Accessibility/);
+  section(tree, 'Two-Finger Tap');
+  // The reason stands on the section the page opens from, not again on the page (#862).
+  expect(shownTexts(tree.root)).not.toContain(unavailable);
   // Unmet, the tool values are grey and choose nothing (#270), with no reason line of their own.
   const pen = control(tree, 'Two-Finger Tap: Lasso');
   expect(pen.props.accessibilityState.disabled).toBe(true);

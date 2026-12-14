@@ -363,8 +363,9 @@ function Settings({
   }
   if (settings && on('gestures')) {
     // One «Gestures» section whose rows open a page per gesture, so each page fits one screen and the
-    // list of sections fits the Nomad (#715, #738); what Gestures need stands on the section and on
-    // each page, before first use and as the reason the lists are off (#245, #270).
+    // list of sections fits the Nomad (#715, #738); what Gestures need stands on the section, before
+    // first use and as the reason the tool actions are off (#245, #270). A gesture's page holds only
+    // its ten choices, so it fits one screen on the Nomad and turned (#862).
     sections.push({
       key: 'gestures',
       label: gestureCopy['settings.title'],
@@ -375,19 +376,16 @@ function Settings({
         label: gestureCopy[`gesture.${gesture}`],
         value: gestureCopy[`action.${settings.gestures[gesture]}`],
         content: (
-          <>
-            <RowGroup note={[gestureNeeds.what, ...gestureNeeds.steps]} />
-            <ChoiceList
-              title={gestureCopy[`gesture.${gesture}`]}
-              // The page's bar names the gesture (#715).
-              captioned={false}
-              // Only a met check lets a tool action be chosen: while it is checked, unmet or
-              // failed, those values are grey and do not act (#270).
-              choices={gestureChoices(gestureCheck?.kind === 'met')}
-              value={settings.gestures[gesture]}
-              onChange={action => change({...settings, gestures: {...settings.gestures, [gesture]: action}})}
-            />
-          </>
+          <ChoiceList
+            title={gestureCopy[`gesture.${gesture}`]}
+            // The page's bar names the gesture (#715).
+            captioned={false}
+            // Only a met check lets a tool action be chosen: while it is checked, unmet or
+            // failed, those values are grey and do not act (#270).
+            choices={gestureChoices(gestureCheck?.kind === 'met')}
+            value={settings.gestures[gesture]}
+            onChange={action => change({...settings, gestures: {...settings.gestures, [gesture]: action}})}
+          />
         ),
       })),
     });
