@@ -29,7 +29,9 @@ export type ModuleNeeds = Partial<Record<ModuleId, NeedResult[]>>;
 
 /** The Helper row's fixes: the steps only the person can do on the tablet. */
 export const HELPER_FIXES = {
-  install: {steps: [copy['helper.installStep']]},
+  // shortcut: inkctl has no command that installs Helper itself, so the step is adb's own
+  // (`apps/ink-tools-helper/README.md` › Install); upgrade when inkctl gains one.
+  install: {steps: [copy['helper.downloadStep'], copy['helper.installStep']], command: 'adb install -r ink-tools-helper-*.apk'},
   turnOn: {steps: [copy['helper.turnOnStep']]},
 };
 

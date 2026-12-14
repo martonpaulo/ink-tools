@@ -227,20 +227,31 @@ describe('the Ink Tools Helper row (#771, #778)', () => {
     act(() => tree.root.find(node => node.props.accessibilityLabel === label && typeof node.props.onPress === 'function').props.onPress());
   const todoOn = setModule(defaultSettings(), 'todo', true);
 
-  it('reads «Install…» when Helper is missing, and its button shows the install step', () => {
+  const STEPS = [`1. ${copy['helper.downloadStep']}`, `2. ${copy['helper.installStep']}`];
+  const COMMAND = 'adb install -r ink-tools-helper-*.apk';
+
+  it('reads «Install…» when Helper is missing; its button shows the steps and the command, and a second press hides them', () => {
     const tree = mount({needs: helper(HELPER_FIXES.install)}, todoOn);
     expect(shown(tree)).toEqual(expect.arrayContaining([copy['helper.title'], copy['helper.about'], copy['helper.install']]));
-    expect(shown(tree)).not.toContain(`1. ${copy['helper.installStep']}`);
+    expect(shown(tree)).not.toContain(STEPS[0]);
+    expect(shown(tree)).not.toContain(COMMAND);
     press(tree, `Install ${copy['helper.title']}`);
-    expect(shown(tree)).toContain(`1. ${copy['helper.installStep']}`);
+    expect(shown(tree)).toEqual(expect.arrayContaining([...STEPS, COMMAND]));
+    press(tree, `Install ${copy['helper.title']}`);
+    expect(shown(tree)).not.toContain(STEPS[0]);
+    expect(shown(tree)).not.toContain(COMMAND);
   });
 
-  it('reads «Turn On…» when Helper is off, and its button shows the turn-on step', () => {
+  it('reads «Turn On…» when Helper is off, with no note; its button shows and hides the turn-on step', () => {
     const tree = mount({needs: helper(HELPER_FIXES.turnOn)}, todoOn);
     expect(shown(tree)).toContain(copy['helper.turnOn']);
     expect(shown(tree)).not.toContain(copy['helper.install']);
+    expect(shown(tree)).not.toContain(copy['helper.about']);
     press(tree, `Turn On ${copy['helper.title']}`);
     expect(shown(tree)).toContain(`1. ${copy['helper.turnOnStep']}`);
+    expect(shown(tree)).not.toContain(COMMAND);
+    press(tree, `Turn On ${copy['helper.title']}`);
+    expect(shown(tree)).not.toContain(`1. ${copy['helper.turnOnStep']}`);
   });
 
   it('reads «Installed», with no action and no note, when Helper is ready', () => {

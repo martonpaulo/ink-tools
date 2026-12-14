@@ -22,7 +22,9 @@ export const copy = {
   'helper.install': 'Install…',
   'helper.turnOn': 'Turn On…',
   'helper.installed': 'Installed',
-  'helper.installStep': 'Install the Ink Tools Helper app on the tablet.',
+  'helper.downloadStep': 'On a Mac connected to the tablet over ADB, download the newest ink-tools-helper APK from the Ink Tools releases.',
+  'helper.installStep': 'In the folder that holds it, run this command:',
+  'helper.command': 'Command to install Ink Tools Helper',
   'helper.turnOnStep': 'In the tablet Settings, turn on Ink Tools Helper under Accessibility, and allow it to manage all files.',
   /** The automatic sync's two intervals, pages of the To-Do section (#764). */
   'interval.background': 'Background Interval',
