@@ -26,7 +26,8 @@ that is off is never registered: no button, no pen listener.
   (`packages/ink-core/src/conversion/`); its pure tests run in the packages gate, and the tests that
   drive it over the fake tablet, which checks page writes with the real SDK's schema, run here.
 - **Smart Shapes** (`src/modules/shapes/`, [#253](https://github.com/martonpaulo/ink-tools/issues/253)): a stroke held still at its end becomes a clean
-  triangle, circle, square, rectangle or arrow; a figure under the minimum size stays ink.
+  triangle, circle, square, rectangle or arrow; a figure under that shape's own smallest size stays
+  ink ([#850](https://github.com/martonpaulo/ink-tools/issues/850)).
   `hold.ts`, `guard.ts` and `recognize.ts` come from Snap v0.9.0 (MIT), as [`NOTICE.md`](NOTICE.md)
   records; keep the notice with any copied code. Replace order: wait for the pen to lift, save the
   stroke, delete it (through the lasso when it holds that stroke alone, else by its number; by its
@@ -59,7 +60,8 @@ neither module listening the device listener is removed.
 (`src/profile.ts`), through the plugin's own native file module, `SmartPenFiles`
 (`native/com/smartpen/files/SmartPenFilesPackage.java`, built by `scripts/native-build.cjs`). A
 switch of a module a newer build added is kept and written back. The old plugins kept their
-settings in memory only, so nothing migrates. `src/runtime.ts` applies a change: each module's
+settings in memory only, so nothing migrates from them; a file with one
+`shapes.minSizeMm` for every shape gives it to each shape ([#850](https://github.com/martonpaulo/ink-tools/issues/850)). `src/runtime.ts` applies a change: each module's
 settings in memory, and each switch that changed starts or stops its module.
 
 ## Rules
