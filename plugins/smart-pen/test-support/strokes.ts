@@ -93,3 +93,15 @@ export function arrow(
   const shaft = bow ? [a, mid] : [a];
   return polyline([...shaft, ...heads[style]], 30);
 }
+
+/** Hand-drawn elbow (#868): a leg from `a` to the corner `c`, then an arrow (or, with no style, a bare leg) to `b`. */
+export function elbow(
+  a: P,
+  c: P,
+  b: P,
+  h: number,
+  style?: Parameters<typeof arrow>[3],
+): P[] {
+  const second = style ? arrow(c, b, h, style) : polyline([c, b]);
+  return [...polyline([a, c]).slice(0, -1), ...second];
+}
