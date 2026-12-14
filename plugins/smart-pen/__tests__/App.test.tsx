@@ -308,15 +308,32 @@ test('Gestures show as unavailable with the missing piece and its step (#245, #2
   section(tree, 'Two-Finger Tap');
   const shown = shownTexts(tree.root);
   expect(shown).toContain(
-    'Gestures are unavailable: the helper service that presses the toolbar is not available yet.',
+    'Tool gestures are unavailable: the helper service that presses the toolbar is not available yet. Go to Last Page still works.',
   );
   // No step names a service no build ships yet (#270).
   expect(shown.join(' ')).not.toMatch(/Accessibility/);
-  // Unmet, the lists are grey and choose nothing (#270).
+  // Unmet, the tool values are grey and choose nothing (#270), with no reason line of their own.
   const pen = control(tree, 'Two-Finger Tap: Lasso');
   expect(pen.props.accessibilityState.disabled).toBe(true);
   expect(pen.props.disabled).toBe(true);
+  expect(pen.props.accessibilityHint).toBeUndefined();
   expect(screenBreaks(tree.root)).toEqual([]);
+});
+
+test('Go to Last Page is chosen and saved while the tool actions are unavailable (#862)', async () => {
+  const {tree, save} = await mount(DEFAULT_PEN_SETTINGS, () => {}, {
+    checkGestures: async () => ({
+      kind: 'unmet',
+      missing: [{kind: 'service', readyFile: '/shared/ready'}],
+    }),
+  });
+  section(tree, 'Gestures');
+  section(tree, 'Three-Finger Tap');
+  const lastPage = control(tree, 'Three-Finger Tap: Go to Last Page');
+  expect(lastPage.props.accessibilityState.disabled).toBeFalsy();
+  act(() => lastPage.props.onPress());
+  expect(save.mock.calls[0][0].gestures.threeFingerTap).toBe('lastPage');
+  expect(control(tree, 'Three-Finger Tap: Nothing').props.accessibilityState.disabled).toBeFalsy();
 });
 
 test('the view logs once when its settings and the Gestures check are ready, with the time from its mount (#686)', async () => {

@@ -1,5 +1,6 @@
 import {
   PluginCommAPI,
+  PluginDocAPI,
   PluginFileAPI,
   PluginManager,
   PluginNoteAPI,
@@ -120,6 +121,13 @@ const responseCalls: [string, jest.Mock, () => Promise<unknown>, unknown, unknow
     mocked(PluginCommAPI.getCurrentPageNum),
     () => page.getCurrentPageNum(),
     0,
+    [],
+  ],
+  [
+    'getCurrentTotalPages (#862)',
+    mocked(PluginDocAPI.getCurrentTotalPages),
+    () => page.getCurrentTotalPages(),
+    5,
     [],
   ],
   [

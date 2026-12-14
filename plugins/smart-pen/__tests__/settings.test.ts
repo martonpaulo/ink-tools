@@ -41,7 +41,7 @@ test('a written file reads back the same', () => {
       ...DEFAULT_PEN_SETTINGS.shapes,
       minSizeMm: {...DEFAULT_PEN_SETTINGS.shapes.minSizeMm, circle: 8, arrow: 32},
     },
-    gestures: {...DEFAULT_PEN_SETTINGS.gestures, twoFingerTap: 'lasso' as const},
+    gestures: {...DEFAULT_PEN_SETTINGS.gestures, twoFingerTap: 'lasso' as const, threeFingerTap: 'lastPage' as const},
   };
   expect(parsePenSettings(serializePenSettings(settings))).toEqual({
     settings,

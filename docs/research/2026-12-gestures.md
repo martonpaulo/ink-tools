@@ -115,7 +115,7 @@ Read on the screens, defaults as found [measured]:
 Verdict: **feasible, as an action of Smart Pen's Gestures module**
 ([#270](https://github.com/martonpaulo/ink-tools/issues/270)), on any of its four gestures.
 
-- The page jump: the plugin reads the page count (`PluginCommAPI.getCurrentTotalPages()`) and calls
+- The page jump: the plugin reads the page count (`PluginDocAPI.getCurrentTotalPages()`, not `PluginCommAPI`, as [#862](https://github.com/martonpaulo/ink-tools/issues/862) found in sn-plugin-lib 0.2.3) and calls
   `PluginCommAPI.jumpToPage(count - 1)`, which counts from 0 and moves the open note
   ([`../supernote.md`](../supernote.md#plugins), measured in
   [#220](https://github.com/martonpaulo/ink-tools/issues/220)). The plugin calls it itself: no toolbar

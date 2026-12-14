@@ -1,4 +1,4 @@
-import {PluginCommAPI, PluginFileAPI} from 'sn-plugin-lib';
+import {PluginCommAPI, PluginDocAPI, PluginFileAPI} from 'sn-plugin-lib';
 import {onSavedPage} from './openPage';
 import {attempt, Result} from './result';
 
@@ -13,6 +13,11 @@ export function getCurrentFilePath(): Promise<Result<string>> {
 
 export function getCurrentPageNum(): Promise<Result<number>> {
   return attempt(() => PluginCommAPI.getCurrentPageNum());
+}
+
+/** The open note's page count, from the live document, so a page not saved yet counts (#862). */
+export function getCurrentTotalPages(): Promise<Result<number>> {
+  return attempt(() => PluginDocAPI.getCurrentTotalPages());
 }
 
 /**

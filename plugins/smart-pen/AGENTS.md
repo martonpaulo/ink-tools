@@ -36,13 +36,16 @@ that is off is never registered: no button, no pen listener.
   the shape with `insertGeometry`; a failed insert writes the stroke back.
 - **Gestures** (`src/modules/gestures/`, [#270](https://github.com/martonpaulo/ink-tools/issues/270)): a finger double, triple,
   two-finger or three-finger tap picks a tool; Settings maps each to pen 1 to 3, eraser 1 or 2,
-  lasso, undo, redo or nothing (defaults: double tap pen 1, triple tap eraser 1). `detect.ts` reads
+  lasso, undo, redo, Go to Last Page or nothing (defaults: double tap pen 1, triple tap eraser 1).
+  Go to Last Page ([#862](https://github.com/martonpaulo/ink-tools/issues/862)) reads the page
+  count with `getCurrentTotalPages` and calls `jumpToPage` from the plugin, so it needs no
+  requirement below; a failed read or jump is logged and held in ui-kit's Error state. `detect.ts` reads
   the motion listener and ignores a finger touch within the palm guard after the pen's last motion;
   its timings are [inference] until a device round measures them. A gesture writes
   `tool-request.json` in the Ink Tools shared folder, naming the toolbar button's content
   description, and the accessibility service of [#270](https://github.com/martonpaulo/ink-tools/issues/270)'s [mac] Task presses it (Handwriting Language's watcher, which it was to extend, was removed in [#740](https://github.com/martonpaulo/ink-tools/issues/740)). `requirement.ts` declares
-  what Gestures need in data (the shared folder's file permissions and that service, known by its
-  `handwriting-language-ready.json` in the same folder); with one missing they never listen, and
+  what the tool actions need in data (the shared folder's file permissions and that service, known by its
+  `handwriting-language-ready.json` in the same folder); with one missing no tool action acts, and
   Settings shows them as unavailable with the step that fixes it
   ([#245](https://github.com/martonpaulo/ink-tools/issues/245)).
 

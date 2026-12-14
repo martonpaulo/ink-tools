@@ -40,9 +40,10 @@ import {applySettings} from './src/runtime';
 import {DEFAULT_PEN_SETTINGS, type PenSettings} from './src/settings';
 import {copy as gestureCopy} from './src/modules/gestures/copy';
 import {
+  ACTIONS,
   GESTURES,
-  TOOL_ACTIONS,
-  type ToolAction,
+  isToolAction,
+  type Action,
 } from './src/modules/gestures/settings';
 import {describeCheck, type GestureCheck} from './src/modules/gestures/requirement';
 import {checkForSettings} from './src/modules/gestures/live';
@@ -115,10 +116,16 @@ function ShapeRow({
   );
 }
 
-const TOOL_CHOICES: Choice<ToolAction>[] = TOOL_ACTIONS.map(action => ({
-  value: action,
-  label: gestureCopy[`action.${action}`],
-}));
+/**
+ * A gesture's values. Until the check is met a tool action is greyed, with no reason of its own,
+ * as the note over the list says it; «Go to Last Page» and «Nothing» stay choosable (#862).
+ */
+const gestureChoices = (toolsOn: boolean): Choice<Action>[] =>
+  ACTIONS.map(action => ({
+    value: action,
+    label: gestureCopy[`action.${action}`],
+    ...(toolsOn || !isToolAction(action) ? {} : {unavailable: ''}),
+  }));
 
 /** A button's failure holds the view on ui-kit's Error state until Close (#257); else Settings. */
 /** sn-adapter's Back key module, as `SmartPenFilesPackage.java` registers it (#300). */
@@ -374,11 +381,10 @@ function Settings({
               title={gestureCopy[`gesture.${gesture}`]}
               // The page's bar names the gesture (#715).
               captioned={false}
-              choices={TOOL_CHOICES}
+              // Only a met check lets a tool action be chosen: while it is checked, unmet or
+              // failed, those values are grey and do not act (#270).
+              choices={gestureChoices(gestureCheck?.kind === 'met')}
               value={settings.gestures[gesture]}
-              // Only a met check lets a gesture be chosen: while it is checked, unmet or failed,
-              // the lists are grey and do not act (#270).
-              disabled={gestureCheck?.kind !== 'met'}
               onChange={action => change({...settings, gestures: {...settings.gestures, [gesture]: action}})}
             />
           </>

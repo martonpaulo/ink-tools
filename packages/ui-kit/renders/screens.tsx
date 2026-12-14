@@ -1027,11 +1027,11 @@ export const SCREENS: ScreenRender[] = [
   {name: 'smart-pen-gestures-triple', render: () => smartPen(gestureSection('tripleTap'))},
   {name: 'smart-pen-gestures-two-finger', render: () => smartPen(gestureSection('twoFingerTap'))},
   {name: 'smart-pen-storage', render: () => smartPen(smartPenCopy['settings.storage'])},
-  // Gestures unmet: the reason, its step and the grey lists (#270).
+  // Gestures unmet: the reason, its step and the grey tool values; Go to Last Page stays choosable and chosen (#270, #862).
   // Only Gestures on, so its group is on the first page.
   // Before its settings file is read: the module switches with their defaults, grey (owner D101 A, #528).
   {name: 'smart-pen-loading', render: () => settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={() => new Promise(() => {})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
-  {name: 'smart-pen-gestures-unmet', render: () => settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />, gestureSection('threeFingerTap'))},
+  {name: 'smart-pen-gestures-unmet', render: () => settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true}, gestures: {...DEFAULT_PEN_SETTINGS.gestures, threeFingerTap: 'lastPage'}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />, gestureSection('threeFingerTap'))},
   {name: 'smart-pen-error', render: () => mount(<ErrorView problem={{what: smartPenTextCopy['toast.undoFailed'], reason: smartPenTextCopy['error.again']}} onClose={noop} />)},
   {name: 'lasso-actions-settings', render: () => lassoActions()},
   // One render per section of the two panes (#705).

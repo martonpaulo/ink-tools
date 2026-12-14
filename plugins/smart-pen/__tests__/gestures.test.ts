@@ -225,9 +225,15 @@ test('a check the host cannot answer is failed, never met', async () => {
   expect(check.kind).toBe('failed');
 });
 
-function fakeHost(ready: boolean) {
+type Pages = {count: Answer<number>; current: Answer<number>; jump?: Answer<boolean>};
+type Answer<T> = {ok: true; value: T} | {ok: false; message: string};
+
+function fakeHost(ready: boolean, pages: Pages = {count: {ok: true, value: 5}, current: {ok: true, value: 0}}) {
   const clock = fakeTimers();
   const writes: {path: string; text: string}[] = [];
+  const jumps: number[] = [];
+  const failures: string[] = [];
+  const logs: string[] = [];
   let listener: ((touch: Touch) => void) | null = null;
   const host: GesturesHost = {
     has: async () => ({ok: true, value: true}),
@@ -240,15 +246,33 @@ function fakeHost(ready: boolean) {
       listener = next;
       return {ok: true, value: () => (listener = null)};
     },
+    pageCount: async () => pages.count,
+    currentPage: async () => pages.current,
+    jumpToPage: async page => {
+      jumps.push(page);
+      return pages.jump ?? {ok: true, value: true};
+    },
+    fail: problem => failures.push(problem.what),
     requirements,
     requestPath: '/shared/tool-request.json',
     timers: clock.timers,
     now: () => 1234,
-    log: () => {},
+    log: line => logs.push(line),
   };
   const touch = (action: number, eventTime: number) =>
     listener?.({action, x: 10, y: 10, toolType: FINGER, eventTime});
-  return {host, writes, clock, touch, get listening() {
+  /** One finger double tap, then the gap that ends it, and the promises it started. */
+  const doubleTap = async () => {
+    touch(DOWN, 1000);
+    touch(UP, 1050);
+    touch(DOWN, 1100);
+    touch(UP, 1150);
+    clock.advance(TIMING.gapMs);
+    for (let i = 0; i < 5; i++) {
+      await Promise.resolve();
+    }
+  };
+  return {host, writes, jumps, failures, logs, clock, touch, doubleTap, get listening() {
     return listener !== null;
   }};
 }
@@ -278,11 +302,59 @@ test('with the service there, a double tap writes the request for pen 1', async 
   expect(fake.listening).toBe(false);
 });
 
-test('without the service, Gestures never listen', async () => {
+test('without the service, a tool gesture writes no request (#270, #862)', async () => {
+  setSettings(DEFAULT_SETTINGS);
   const fake = fakeHost(false);
   const gestures = createGestures(fake.host);
   expect((await gestures.start()).kind).toBe('unmet');
-  expect(fake.listening).toBe(false);
+  await fake.doubleTap();
+  expect(fake.writes).toEqual([]);
+  expect(fake.jumps).toEqual([]);
+  gestures.stop();
+});
+
+test('Go to last page jumps to the last page, from 0, with no service (#862)', async () => {
+  setSettings({...DEFAULT_SETTINGS, doubleTap: 'lastPage'});
+  const fake = fakeHost(false);
+  const gestures = createGestures(fake.host);
+  expect((await gestures.start()).kind).toBe('unmet');
+  await fake.doubleTap();
+  expect(fake.jumps).toEqual([4]);
+  expect(fake.writes).toEqual([]);
+  expect(fake.failures).toEqual([]);
+  expect(fake.logs).toContain('doubleTap: lastPage: page 5 of 5');
+  gestures.stop();
+  setSettings(DEFAULT_SETTINGS);
+});
+
+test('Go to last page on the last page stays there, with no jump and no error (#862)', async () => {
+  setSettings({...DEFAULT_SETTINGS, doubleTap: 'lastPage'});
+  const fake = fakeHost(true, {count: {ok: true, value: 3}, current: {ok: true, value: 2}});
+  const gestures = createGestures(fake.host);
+  await gestures.start();
+  await fake.doubleTap();
+  expect(fake.jumps).toEqual([]);
+  expect(fake.failures).toEqual([]);
+  expect(fake.logs).toContain('doubleTap: lastPage: already on the last page (3)');
+  gestures.stop();
+  setSettings(DEFAULT_SETTINGS);
+});
+
+test.each<[string, Pages, string]>([
+  ['a failed page read', {count: {ok: false, message: '904 no note'}, current: {ok: true, value: 0}}, 'page count: 904 no note'],
+  ['a page count of 0', {count: {ok: true, value: 0}, current: {ok: true, value: 0}}, 'page count: 0'],
+  ['a failed current page', {count: {ok: true, value: 3}, current: {ok: false, message: 'thrown'}}, 'current page: thrown'],
+  ['a jump answered false', {count: {ok: true, value: 3}, current: {ok: true, value: 0}, jump: {ok: true, value: false}}, 'jumpToPage 2: answered false'],
+])('Go to last page with %s is logged and held in the Error state, never done (#862)', async (_name, pages, line) => {
+  setSettings({...DEFAULT_SETTINGS, doubleTap: 'lastPage'});
+  const fake = fakeHost(true, pages);
+  const gestures = createGestures(fake.host);
+  await gestures.start();
+  await fake.doubleTap();
+  expect(fake.logs).toContain(`doubleTap: lastPage failed: ${line}`);
+  expect(fake.failures).toEqual(['Could not go to the last page']);
+  gestures.stop();
+  setSettings(DEFAULT_SETTINGS);
 });
 
 test('a gesture mapped to nothing writes nothing', async () => {

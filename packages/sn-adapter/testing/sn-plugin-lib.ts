@@ -84,6 +84,6 @@ export const FileUtils = mocks(
   'getExternalDirPath',
 );
 
-export const PluginDocAPI = mocks('generateCurrentDocImage');
+export const PluginDocAPI = mocks('generateCurrentDocImage', 'getCurrentTotalPages');
 
 export const RattaFileSelector = mocks('selectFile', 'selectImage');

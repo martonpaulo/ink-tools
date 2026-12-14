@@ -260,6 +260,7 @@ export function ConfirmedRow({
 /**
  * One value of a `ChoiceList`. With `unavailable`, the reason it cannot be picked, such as «No word
  * list is installed»: its row shows greyed out with the reason under it and does not act (#398).
+ * An empty reason greys the row with no line under it, for a list whose note already says why (#862).
  */
 export type Choice<V> = {value: V; label: string; unavailable?: string};
 
@@ -323,7 +324,7 @@ export function choiceRows<V>({title, choices, value, onChange, disabled}: Choic
       <ListRow
         key={choice.label}
         title={choice.label}
-        subtitle={choice.unavailable}
+        subtitle={choice.unavailable || undefined}
         // The whole row chooses, its label too, not only the radio at its end (#554).
         onPress={() => onChange(choice.value)}
         control={{role: 'radio', label: `${title}: ${choice.label}`, checked: choice.value === value, ...(off ? {disabled: true} : {})}}

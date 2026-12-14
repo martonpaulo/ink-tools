@@ -2,8 +2,8 @@
  * What Gestures need, declared in data (the declared-dependency rule of #245): the shared folder's
  * file permissions, from the registry's `storage.shared-folder`, and the accessibility service of
  * [#270](https://github.com/martonpaulo/ink-tools/issues/270), not built yet, which presses NOTE's toolbar for Smart Pen. The rest of Smart Pen works
- * without either. A missing one shows Gestures as unavailable, with what is missing and the step
- * that fixes it; a check the host cannot answer is a failed check, never a met one.
+ * without either, and so does «Go to last page» (#862). A missing one shows the tool actions as
+ * unavailable, with what is missing and the step that fixes it; a check the host cannot answer is a failed check, never a met one.
  *
  * The service is known by its ready file in the shared folder, which it writes while
  * it runs (the [mac] Task of #270). shortcut: a ready file left by a service that was

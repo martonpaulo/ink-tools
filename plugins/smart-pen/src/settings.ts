@@ -28,7 +28,7 @@ import {
   DEFAULT_SETTINGS as GESTURE_DEFAULTS,
   GESTURES,
   type Settings as GestureSettings,
-  TOOL_ACTIONS,
+  ACTIONS,
 } from './modules/gestures/settings';
 
 export type PenSettings = {
@@ -168,7 +168,7 @@ function parseGestures(raw: unknown, problems: string[]): GestureSettings {
       pick(
         raw,
         gesture,
-        oneOf(TOOL_ACTIONS),
+        oneOf(ACTIONS),
         GESTURE_DEFAULTS[gesture],
         'gestures',
         problems,

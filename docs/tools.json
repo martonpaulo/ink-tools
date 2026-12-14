@@ -18,7 +18,7 @@
         {"name": "Real-Time Text", "text": "while it is on, each word you write becomes typed text in its place. Drawings stay handwriting."},
         {"name": "Undo Conversion", "text": "brings the last converted word back as handwriting."},
         {"name": "One Box per Line", "text": "Real-Time Text joins the words of one written line into one text box.", "status": "Coming soon", "issue": 611},
-        {"name": "Gestures", "text": "double or triple tap with a finger to pick a pen, the eraser or the lasso.", "status": "Coming soon", "issue": 270}
+        {"name": "Gestures", "text": "double or triple tap with a finger to pick a pen, the eraser or the lasso, or to go to the last page.", "status": "Coming soon", "issue": 270}
       ],
       "map": {
         "sources": [],
