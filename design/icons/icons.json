@@ -582,7 +582,8 @@
     "text-recognition"
    ],
    "except": {
-    "icon": "the plugin's own icon, the pen, stands for every module; the motif marks Real-Time Text's buttons"
+    "icon": "the plugin's own icon, the pen, stands for every module; the motif marks Real-Time Text's buttons",
+    "table": "the Table module's button inserts lines, not text, so it carries no Real-Time Text motif (#876)"
    }
   },
   "lasso-actions": {
