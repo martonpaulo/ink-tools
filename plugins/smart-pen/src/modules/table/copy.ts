@@ -4,8 +4,10 @@ export const copy = {
   'button.insert': 'Insert Table…',
   title: 'Insert Table',
   insert: 'Insert',
+  /** The bar's state while the insert runs, as Account Sync's «Syncing…» (#876). */
+  inserting: 'Inserting…',
   'settings.size': 'Size',
-  'settings.sizeNote': 'The table is inserted in the middle of the page and selected, so you can move or resize it at once.',
+  'settings.sizeNote': 'The table is inserted in the middle of the page and selected, so you can move or resize it next.',
   rows: 'Rows',
   columns: 'Columns',
   less: '−',
@@ -14,6 +16,7 @@ export const copy = {
   'more.label': 'More {what}',
   'toast.permission': 'Allow Read Files and Modify Files so Smart Pen can insert the table',
   'error.what': 'Could not insert the table',
+  'error.page': 'Could not read the open page. Close the view, open the note and try again.',
   'error.refused': 'The tablet refused the table. Try again.',
   'error.permission': 'Smart Pen needs Read Files and Modify Files to insert a table.',
 } as const;

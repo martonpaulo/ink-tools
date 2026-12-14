@@ -8,6 +8,8 @@ import App from '../App';
 import {insertTable, type TableHost} from '../src/modules/table/insert';
 import {TABLE_BUTTON_ID, tableButton} from '../src/modules/table/button';
 import {copy} from '../src/modules/table/copy';
+import {copy as shapesCopy} from '../src/modules/shapes/copy';
+import {fileAccess} from '../src/modules/shapes/device';
 import {openView} from '../src/view';
 
 const PAGE = {width: 1920, height: 2560};
@@ -47,19 +49,29 @@ test('a pen that cannot be read draws with the default pen', async () => {
   expect(host.insertGeometry).toHaveBeenCalledWith(expect.objectContaining({penColor: 0, penWidth: 100}));
 });
 
-test('a refused permission, page read or insert is a reason, never a success', async () => {
+test('a table insert asks for the file permissions with Table\'s own reason', async () => {
+  const host = fakeHost();
+  await insertTable(host, 3, 4);
+  expect(host.ensureAccess).toHaveBeenCalledWith(copy['toast.permission']);
+  const requestPermission = jest.fn(async () => ok(2));
+  await fileAccess(copy['toast.permission'], {hasPermission: jest.fn(async () => ok(false)), requestPermission});
+  expect(requestPermission).toHaveBeenCalledWith(expect.anything(), copy['toast.permission']);
+  expect(copy['toast.permission']).not.toBe(shapesCopy['toast.permission']);
+});
+
+test('a refused permission, page read or insert is a fixed reason, never a success, and the host message is logged', async () => {
   await expect(insertTable(fakeHost({ensureAccess: jest.fn(async () => false)}), 3, 4)).resolves.toBe(
     copy['error.permission'],
   );
-  await expect(insertTable(fakeHost({getPageSize: jest.fn(async () => fail(2, 'no page'))}), 3, 4)).resolves.toBe(
-    'no page',
-  );
+  const noPage = fakeHost({getPageSize: jest.fn(async () => fail(2, 'raw host message'))});
+  await expect(insertTable(noPage, 3, 4)).resolves.toBe(copy['error.page']);
+  expect(noPage.log).toHaveBeenCalledWith(expect.stringContaining('raw host message'));
   await expect(insertTable(fakeHost({insertGeometry: jest.fn(async () => ok(false))}), 3, 4)).resolves.toBe(
     copy['error.refused'],
   );
-  await expect(insertTable(fakeHost({insertGeometry: jest.fn(async () => fail(1501, 'refused'))}), 3, 4)).resolves.toBe(
-    'refused',
-  );
+  const refused = fakeHost({insertGeometry: jest.fn(async () => fail(1501, 'raw refusal'))});
+  await expect(insertTable(refused, 3, 4)).resolves.toBe(copy['error.refused']);
+  expect(refused.log).toHaveBeenCalledWith(expect.stringContaining('raw refusal'));
 });
 
 test('the button opens a full view, its name ends with «…», and only its own press opens the view', async () => {
@@ -113,9 +125,22 @@ describe('the Table view', () => {
   });
 
   test('a failed insert shows the Error state with its reason', async () => {
-    const {tree, close} = await mount(async () => 'the tablet refused the table');
+    const {tree, close} = await mount(async () => copy['error.refused']);
     await press(tree, copy.insert);
-    expect(shownTexts(tree.root)).toEqual(expect.arrayContaining([copy['error.what'], 'the tablet refused the table']));
+    expect(shownTexts(tree.root)).toEqual(expect.arrayContaining([copy['error.what'], copy['error.refused']]));
     expect(close).not.toHaveBeenCalled();
+  });
+
+  test('while the insert runs the bar says «Inserting…» and − and + take no tap', async () => {
+    let finish!: (reason: string | null) => void;
+    const {tree} = await mount(() => new Promise(resolve => (finish = resolve)));
+    await press(tree, copy.insert);
+    expect(shownTexts(tree.root)).toContain(copy.inserting);
+    const counts = tree.root.findAll(
+      node => typeof node.props.accessibilityLabel === 'string' && /^(Fewer|More) /.test(node.props.accessibilityLabel) && typeof node.props.onPress === 'function',
+    );
+    expect(counts.length).toBeGreaterThan(0);
+    counts.forEach(node => expect(node.props.disabled).toBe(true));
+    await act(async () => finish(null));
   });
 });

@@ -1,6 +1,7 @@
 /**
  * The Table view (#876), opened by the sidebar button «Insert Table…»: the rows and columns, each
- * with − and +, and «Insert» in the title bar, the screen's one action. A failed insert shows
+ * with − and +, and «Insert» in the title bar, the screen's one action, «Inserting…» while it
+ * runs, when − and + take no tap either. A failed insert shows
  * ui-kit's Error state with its reason and Retry; a done insert closes the view, so the selected
  * table is on screen.
  */
@@ -20,7 +21,7 @@ export type TableViewProps = {
   onClose(): void;
 };
 
-function CountRow({title, value, onChange}: {title: string; value: number; onChange(next: number): void}) {
+function CountRow({title, value, busy, onChange}: {title: string; value: number; busy: boolean; onChange(next: number): void}) {
   const what = title.toLowerCase();
   return (
     <ActionRow
@@ -29,13 +30,13 @@ function CountRow({title, value, onChange}: {title: string; value: number; onCha
       secondAction={{
         label: copy.less,
         accessibilityLabel: copy['less.label'].replace('{what}', what),
-        disabled: value <= TABLE_MIN,
+        disabled: busy || value <= TABLE_MIN,
         onPress: () => onChange(Math.max(TABLE_MIN, value - 1)),
       }}
       action={{
         label: copy.more,
         accessibilityLabel: copy['more.label'].replace('{what}', what),
-        disabled: value >= TABLE_MAX,
+        disabled: busy || value >= TABLE_MAX,
         onPress: () => onChange(Math.min(TABLE_MAX, value + 1)),
       }}
     />
@@ -77,11 +78,12 @@ export function TableView({insert, onClose}: TableViewProps): React.JSX.Element 
       <TitleBar
         title={copy.title}
         onClose={onClose}
-        action={{label: copy.insert, disabled: busy, onPress: () => run().catch(error => setFailure(String(error)))}}
+        // While the insert runs the bar shows «Inserting…» and takes no tap, as «Syncing…» does.
+        action={busy ? {label: copy.inserting} : {label: copy.insert, onPress: () => run().catch(error => setFailure(String(error)))}}
       />
       <RowGroup caption={copy['settings.size']} note={copy['settings.sizeNote']}>
-        <CountRow title={copy.rows} value={rows} onChange={setRows} />
-        <CountRow title={copy.columns} value={columns} onChange={setColumns} />
+        <CountRow title={copy.rows} value={rows} busy={busy} onChange={setRows} />
+        <CountRow title={copy.columns} value={columns} busy={busy} onChange={setColumns} />
       </RowGroup>
     </View>
   );

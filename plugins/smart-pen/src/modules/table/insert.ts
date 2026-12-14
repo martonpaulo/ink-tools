@@ -14,30 +14,37 @@ export type TableHost = {
   getPageSize(notePath: string, page: number): Promise<Result<Size>>;
   getPenInfo(): Promise<Result<PenInfo>>;
   insertGeometry(geometry: object): Promise<Result<boolean>>;
-  /** Asks for file read and write once; false when the person refused. */
-  ensureAccess(): Promise<boolean>;
+  /** Asks for file read and write once, with `ask` as the reason; false when the person refused. */
+  ensureAccess(ask: string): Promise<boolean>;
   log(line: string): void;
 };
 
 /** The pen when the current one cannot be read: black at the thinnest width, as Smart Shapes falls back. */
 const FALLBACK_PEN = {type: 0, color: 0, width: 0};
 
-/** Why the insert failed, in words for the Error state; null once the table is on the page. */
+/**
+ * Why the insert failed, in words for the Error state; null once the table is on the page. A
+ * failed host call shows a fixed reason, and its own message goes to the log.
+ */
 export async function insertTable(host: TableHost, rows: number, columns: number): Promise<string | null> {
-  if (!(await host.ensureAccess())) {
+  if (!(await host.ensureAccess(copy['toast.permission']))) {
     return copy['error.permission'];
   }
+  const failed = (what: string, message: string) => {
+    host.log(`table: ${what} failed: ${message}`);
+    return copy['error.page'];
+  };
   const path = await host.getCurrentFilePath();
   if (!path.ok) {
-    return path.message;
+    return failed('file path', path.message);
   }
   const page = await host.getCurrentPageNum();
   if (!page.ok) {
-    return page.message;
+    return failed('page number', page.message);
   }
   const size = await host.getPageSize(path.value, page.value);
   if (!size.ok) {
-    return size.message;
+    return failed('page size', size.message);
   }
   const pen = await host.getPenInfo();
   if (!pen.ok) {
@@ -45,10 +52,8 @@ export async function insertTable(host: TableHost, rows: number, columns: number
   }
   const points = tableOutline(rows, columns, tableBox(rows, size.value));
   const inserted = await host.insertGeometry(polylineGeometry(points, pen.ok ? pen.value : FALLBACK_PEN, true));
-  if (!inserted.ok) {
-    return inserted.message;
-  }
-  if (!inserted.value) {
+  if (!inserted.ok || !inserted.value) {
+    host.log(`table: insert failed: ${inserted.ok ? 'the tablet answered false' : inserted.message}`);
     return copy['error.refused'];
   }
   host.log(`table: ${rows} x ${columns} inserted`);
