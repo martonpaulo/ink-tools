@@ -123,6 +123,22 @@ public final class Ink2PicImageModule extends ReactContextBaseJavaModule {
     });
   }
 
+  /**
+   * The pen-grey levels of a picture at `targetWidth` (never up), for «Break Apart» (#711):
+   * resolves {width, height, rows}, `rows` as {@link EinkPixels#inkLevels} writes it.
+   */
+  @ReactMethod
+  public void readInkLevels(String path, double targetWidth, Promise promise) {
+    ModuleWork.submit(insert, promise, () -> {
+      Pixels pixels = decode(roots.check(path), wholeWidth(targetWidth));
+      WritableMap result = Arguments.createMap();
+      result.putInt("width", pixels.width);
+      result.putInt("height", pixels.height);
+      result.putString("rows", EinkPixels.inkLevels(pixels.argb, pixels.width, pixels.height));
+      return result;
+    });
+  }
+
   private static int wholeWidth(double targetWidth) throws SafePaths.Refused {
     int width = (int) targetWidth;
     if (width < 1 || width != targetWidth) {

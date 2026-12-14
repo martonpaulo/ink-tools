@@ -85,6 +85,32 @@ public final class EinkPixels {
     return rows.toString();
   }
 
+  /**
+   * The pen greys of `docs/supernote.md` › Pen colours, lightest first: #FEFEFE (paper), #C9C9C9,
+   * #9D9D9D and #000000. {@link #inkLevels} maps each pixel to the nearest (#711).
+   */
+  static final int[] PEN_GRAYS = {0xFE, 0xC9, 0x9D, 0x00};
+
+  /**
+   * The picture's ink as one level per pixel, row after row (#711): '0' paper, '1' #C9C9C9,
+   * '2' #9D9D9D, '3' black, the nearest pen grey to the pixel flattened on white, so a picture's
+   * greys become strokes of the matching pen colour.
+   */
+  public static String inkLevels(int[] argb, int width, int height) {
+    StringBuilder rows = new StringBuilder(width * height);
+    for (int i = 0; i < width * height; i++) {
+      int gray = luminance(argb[i]);
+      int best = 0;
+      for (int level = 1; level < PEN_GRAYS.length; level++) {
+        if (Math.abs(gray - PEN_GRAYS[level]) < Math.abs(gray - PEN_GRAYS[best])) {
+          best = level;
+        }
+      }
+      rows.append((char) ('0' + best));
+    }
+    return rows.toString();
+  }
+
   /** A linear stretch around the middle gray, clamped, so white stays white. */
   public static int contrast(int gray) {
     long stretched = Math.round(MID_GRAY + (gray - MID_GRAY) * CONTRAST);

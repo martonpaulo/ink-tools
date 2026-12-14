@@ -32,6 +32,14 @@ public final class EinkPixelsTest {
         EinkPixels.inkRows(new int[] {0xFF000000, 0xFFFFFFFF, 0x00000000, 0xFF404040}, 2, 2)
             .equals("1001"),
         "ink rows mark dark pixels only");
+    // The pen-grey levels «Break Apart» traces (#711): paper, the two greys and black, transparent as paper.
+    check(
+        EinkPixels.inkLevels(
+                new int[] {0xFFFFFFFF, 0xFFC9C9C9, 0xFF9D9D9D, 0xFF000000, 0x00000000, 0xFFF0F0F0, 0xFF303030, 0xFFB0B0B0},
+                4,
+                2)
+            .equals("01230032"),
+        "ink levels take the nearest pen grey");
     // Flattening on white.
     check(eink(false, 0x00000000)[0] == 0xFFFFFFFF, "transparent black becomes white");
     check(eink(false, 0x00FF0000)[0] == 0xFFFFFFFF, "transparent red becomes white");

@@ -35,6 +35,7 @@ type NativeImage = {
     contour: boolean
   ) => Promise<PreparedImage>;
   readInkMask: (path: string, targetWidth: number) => Promise<NativeInkMask>;
+  readInkLevels: (path: string, targetWidth: number) => Promise<NativeInkMask>;
 };
 
 /** The ink mask the module resolves: one '1' or '0' per pixel, row after row (#35). */
@@ -66,5 +67,19 @@ export function readInkMask(
   return callModule<NativeImage, NativeInkMask>(
     pictureProfile().imageModule,
     (image) => image.readInkMask(path, width)
+  );
+}
+
+/**
+ * A picture's pen-grey levels at `width` (never up), for «Break Apart» (#711): `rows` holds one
+ * '0' (paper) to '3' (black) per pixel, row after row.
+ */
+export function readInkLevels(
+  path: string,
+  width: number
+): Promise<Result<NativeInkMask>> {
+  return callModule<NativeImage, NativeInkMask>(
+    pictureProfile().imageModule,
+    (image) => image.readInkLevels(path, width)
   );
 }
