@@ -66,7 +66,7 @@ Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup
   Digest's Telegram sync ([#42](https://github.com/martonpaulo/ink-tools/issues/42)'s lasso button); the shared «My languages» and language packs
   ([#502](https://github.com/martonpaulo/ink-tools/issues/502), [#503](https://github.com/martonpaulo/ink-tools/issues/503)).
 - Limit: the lasso menu could reach about 23 Lasso Actions rows; the capacity rule is decided in
-  [#716](https://github.com/martonpaulo/ink-tools/issues/716) before more rows move in, and it waits on [#667](https://github.com/martonpaulo/ink-tools/issues/667) (button sub-menus).
+  [#716](https://github.com/martonpaulo/ink-tools/issues/716) before more rows move in; a plugin cannot group its buttons under one menu ([#667](https://github.com/martonpaulo/ink-tools/issues/667), [research note](research/2026-12-plugin-button-grouping.md)).
 
 ### Plugin: Smart Pen
 

@@ -935,6 +935,15 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   of a lasso row saves a sticker, so a round makes its Collection pieces with the lasso row «Add to
   Collection» [measured, Ink Tools Probe from `main` `f807989`, Manta, 2026-11-26,
   [#249](https://github.com/martonpaulo/ink-tools/issues/249)].
+- A plugin cannot group its buttons under one menu. A lasso button registered with `parentId`
+  shows as its own top-level row; a sub-button stored by the host's own sub-button call (no
+  `sn-plugin-lib` call reaches it) shows no row, and a press of its parent, in the «⋯» list or the
+  toolbar Plugins panel, opens no menu and sends the parent's own press. A sidebar button with
+  `expandMenuItem: 1` shows as a normal button in the Plugins panel [measured, Ink Tools Probe
+  0.0.2 beta 15, Manta, firmware 3.31.45, PluginHost 1.00.2610150, 2026-12-14,
+  [#667](https://github.com/martonpaulo/ink-tools/issues/667),
+  [research note](research/2026-12-plugin-button-grouping.md)]. In the Note app's device data, no
+  menu reads `expandMenuItem` or a button's sub-menu items [inference].
 - `getLassoRect` pads the lassoed ink by about 70 px each side, so a word in the page's lowest
   100 px answers a rect past the page's bottom edge: ink at y 2472-2512 gave
   `{"top":2403,"bottom":2583}` on the 2560 px page [measured, Lasso Actions from `main` `bc1be921`,

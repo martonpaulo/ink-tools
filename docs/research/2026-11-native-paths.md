@@ -39,7 +39,8 @@ Android resources 10, outside sources 20.
 `selectImage`, `NativeUIUtils.showRattaDialog` and `showErrorTipDialog`, and the
 `PluginDocAPI` calls (`getLastSelectedText`, `getCurrentDocText`). Nine options are shipped but
 undocumented (level 1u): `NativePluginManager.modifyButtonRes`, `getOrientation`,
-`registerButtonRes` sub-menus and `expandMenuItem`, `fillRegionByPoint`, `getFileMD5`, among
+`registerButtonRes` sub-menus and `expandMenuItem` (no sub-menu shows on the screen:
+[#667](https://github.com/martonpaulo/ink-tools/issues/667)), `fillRegionByPoint`, `getFileMD5`, among
 others. Five host methods exist but no SDK call reaches them: `convertImage2Sticker`,
 `saveSticker(path, rect)`, `getPageRotationType`, `clearFileCache`, `notifyPluginState`; they are
 reachable only by reflection on `HostCommImpl` (level 5). `NativePluginManager.setFullAuto` is an
