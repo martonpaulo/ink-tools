@@ -11,6 +11,7 @@ import {
   currentChoice,
   insertChosen,
   onChoice,
+  tileStrokes,
   openChoose,
   resetChooseForTests,
 } from '../src/choose';
@@ -21,6 +22,8 @@ import {MODES} from '../src/modes';
 import type {QuickInsertDeps} from '../src/profile';
 
 const [illustration, photo] = MODES;
+/** The strokes a fake trace gives (#847). */
+const LINES = [[{x: 0, y: 0}, {x: 10, y: 10}]];
 const place = {
   rect: {left: 100, top: 200, right: 300, bottom: 260},
   page: 1,
@@ -78,6 +81,7 @@ function deps(over: Partial<ChooseDeps> = {}): ChooseDeps {
     close: jest.fn(async () => ok(true)),
     flow: () => flow(['a', 'b']),
     thumb: async r => `file:///thumbs/${r.id}.png`,
+    strokes: jest.fn(async () => ok({strokes: LINES, source: 'trace' as const})),
     fail: jest.fn(),
     ...over,
   };
@@ -322,4 +326,20 @@ test('a pasted rect or a text with no letter holds the Error state, never Choose
     [{what: copy['error.unreadable'], reason: copy['error.unreadableReason']}],
   ]);
   expect(currentChoice()).toBeNull();
+});
+
+test('a sticker tile shows the strokes its insert will paste, traced from its own file at the mode width (#847)', async () => {
+  const d = deps({flow: () => flow(['a'], {options: jest.fn(async () => ({width: 200}) as never)})});
+  const tile = {result: result('a'), uri: 'file:///thumbs/a.png', contour: true};
+  expect(await tileStrokes(illustration, tile, d)).toEqual(LINES);
+  expect(d.strokes).toHaveBeenCalledWith(tile.result, '/thumbs/a.png', 200);
+});
+
+test('a photo tile, a web thumbnail and a failed trace show the picture (#847)', async () => {
+  const d = deps({strokes: jest.fn(async () => fail(1, 'no ink'))});
+  const local = {result: result('a'), uri: 'file:///thumbs/a.png', contour: false};
+  expect(await tileStrokes(photo, local, d)).toBeNull();
+  expect(await tileStrokes(illustration, {...local, uri: 'https://example.org/a.png'}, d)).toBeNull();
+  expect(d.strokes).not.toHaveBeenCalled();
+  expect(await tileStrokes(illustration, local, d)).toBeNull();
 });

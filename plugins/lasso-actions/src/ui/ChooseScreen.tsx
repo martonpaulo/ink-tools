@@ -27,10 +27,12 @@ import {
   closeChoose,
   insertChosen,
   Tile,
+  tileStrokes,
 } from '../choose';
 import {copy, pictureCopy} from '../copy';
 import {CHOOSE_MODES, type Mode} from '../modes';
-import {LOOKUP_PROFILE} from '../profile';
+import {LOOKUP_PROFILE, type Polyline} from '../profile';
+import {StrokeTile} from './StrokeTile';
 
 /** Two tiles per row; the rows follow from PAGE_SIZE: three for six. */
 const COLUMNS = 2;
@@ -45,13 +47,24 @@ export type ChooseScreenProps = {
   choice: Choice;
   /** The mode's list for the search words; the renders pass a fixed one. */
   load?: (mode: Mode, query: string) => Promise<ChooseList | null>;
+  /** A sticker tile's strokes, the ones its insert pastes (#847); the renders pass fixed ones. */
+  strokesOf?: (mode: Mode, tile: Tile) => Promise<Polyline[] | null>;
+  /** The tab open first, Photos unless given; the renders open Illustrations (#847). */
+  firstTab?: Mode['kind'];
 };
 
 export function ChooseScreen({
   choice,
   load = chooseResults,
+  strokesOf = tileStrokes,
+  firstTab = CHOOSE_MODES[0].kind,
 }: ChooseScreenProps): React.JSX.Element {
-  const [modeIndex, setModeIndex] = useState(0);
+  const [modeIndex, setModeIndex] = useState(() =>
+    Math.max(
+      0,
+      CHOOSE_MODES.findIndex(each => each.kind === firstTab),
+    ),
+  );
   const [list, setList] = useState<ChooseList | null>(null);
   // The words searched, and the field's text, which runs only once submitted (#673).
   const [query, setQuery] = useState(choice.word);
@@ -59,6 +72,10 @@ export function ChooseScreen({
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Each sticker tile's strokes by result id, traced as its page is shown (#847).
+  const [drawn, setDrawn] = useState<ReadonlyMap<string, Polyline[]>>(
+    new Map(),
+  );
   const mode = CHOOSE_MODES[modeIndex];
   const close = () => {
     if (!busy) {
@@ -91,6 +108,29 @@ export function ChooseScreen({
   const tiles = list?.tiles ?? [];
   const pages = Math.max(1, Math.ceil(tiles.length / PAGE_SIZE));
   const shown = tiles.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const shownKey = shown.map(tile => tile.result.id).join('\n');
+
+  useEffect(() => {
+    let open = true;
+    // One tile after another, so the first ones draw while the rest are traced.
+    (async () => {
+      for (const tile of shown) {
+        if (!open) {
+          return;
+        }
+        const strokes = await strokesOf(mode, tile);
+        if (open && strokes) {
+          setDrawn(before => new Map(before).set(tile.result.id, strokes));
+        }
+      }
+    })();
+    return () => {
+      open = false;
+    };
+    // `shown` is derived from these each render; its ids name it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, shownKey, strokesOf]);
+
   const line =
     status ??
     (list === null ? pictureCopy[mode.kind]['search.running'] : list.text);
@@ -116,7 +156,10 @@ export function ChooseScreen({
 
   return (
     <View style={shared.screen}>
-      <TitleBar title={copy['choose.title'](query)} onClose={busy ? undefined : close} />
+      <TitleBar
+        title={copy['choose.title'](query)}
+        onClose={busy ? undefined : close}
+      />
       <SearchField
         value={draft}
         onChangeText={setDraft}
@@ -132,7 +175,9 @@ export function ChooseScreen({
             label: copy[`choose.${each.kind}`],
           }))}
           openKey={mode.kind}
-          onOpen={key => setModeIndex(CHOOSE_MODES.findIndex(each => each.kind === key))}
+          onOpen={key =>
+            setModeIndex(CHOOSE_MODES.findIndex(each => each.kind === key))
+          }
           disabled={busy}
         />
       </View>
@@ -164,17 +209,23 @@ export function ChooseScreen({
                     // The Button's disabled look while a pick runs (interface rule 16, #233).
                     busy && shared.disabledOutline,
                   ]}>
-                  <Image
-                    source={
-                      tile.uri.startsWith('http')
-                        ? {uri: tile.uri, headers: WEB_HEADERS}
-                        : {uri: tile.uri}
-                    }
-                    resizeMode="contain"
-                    // No fade-in: each fade step is a refresh on e-ink (brief 8.4).
-                    fadeDuration={0}
-                    style={styles.image}
-                  />
+                  {mode.sticker && drawn.has(tile.result.id) ? (
+                    <StrokeTile
+                      strokes={drawn.get(tile.result.id) as Polyline[]}
+                    />
+                  ) : (
+                    <Image
+                      source={
+                        tile.uri.startsWith('http')
+                          ? {uri: tile.uri, headers: WEB_HEADERS}
+                          : {uri: tile.uri}
+                      }
+                      resizeMode="contain"
+                      // No fade-in: each fade step is a refresh on e-ink (brief 8.4).
+                      fadeDuration={0}
+                      style={styles.image}
+                    />
+                  )}
                 </Pressable>
               ) : (
                 // An empty cell keeps every tile the same size on a short page.

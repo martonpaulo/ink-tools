@@ -12,6 +12,7 @@ import {
   type EarlyDownload,
   type InsertOptions,
   type LassoPlace,
+  resetStickerPreviews,
   startEarlyDownload as sharedEarly,
   type Stop,
 } from '../src/insert';
@@ -58,6 +59,8 @@ const native = {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  // Each test traces its own sticker: none reuses another test's strokes (#847).
+  resetStickerPreviews();
   // The insert saves the open note first (#524).
   (PluginNoteAPI.saveCurrentNote as jest.Mock).mockResolvedValue({success: true, result: true});
   jest.spyOn(console, 'log').mockImplementation(() => {});

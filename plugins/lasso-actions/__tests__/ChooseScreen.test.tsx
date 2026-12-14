@@ -19,11 +19,13 @@ jest.mock('../src/choose', () => ({
   chooseResults: jest.fn(),
   insertChosen: jest.fn(),
   closeChoose: jest.fn(),
+  tileStrokes: jest.fn(async () => null),
 }));
 
 const chooseResults = choose.chooseResults as jest.Mock;
 const insertChosen = choose.insertChosen as jest.Mock;
 const closeChoose = choose.closeChoose as jest.Mock;
+const tileStrokes = choose.tileStrokes as jest.Mock;
 const choice = {word: 'apple', place: null};
 
 function tile(id: string) {
@@ -354,4 +356,15 @@ test('the modes are tabs, Photos first and open first (#673, #754)', async () =>
   );
   expect(tabs.map(node => node.props.accessibilityLabel)).toEqual(['Photos', 'Illustrations']);
   expect(tabs.map(node => node.props.accessibilityState.selected)).toEqual([true, false]);
+});
+
+test('an Illustrations tile is drawn from its sticker strokes, a Photos tile stays the picture (#847)', async () => {
+  chooseResults.mockResolvedValue({tiles: [tile('a')], text: null});
+  tileStrokes.mockImplementation(async (mode: {sticker: boolean}) => (mode.sticker ? [[{x: 0, y: 0}, {x: 4, y: 3}]] : null));
+  const tree = await open();
+  expect(tree.root.findAllByProps({testID: 'stroke-tile'})).toHaveLength(0);
+  await act(async () => {
+    tree.root.find(node => node.props.label === 'Illustrations' && node.props.onPress).props.onPress();
+  });
+  expect(tree.root.findAllByProps({testID: 'stroke-tile'}).filter(n => typeof n.type === 'string')).toHaveLength(1);
 });

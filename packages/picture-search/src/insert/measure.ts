@@ -71,6 +71,11 @@ export function unmeasured(results: SearchResult[]): MeasuredPages {
 }
 
 /** Whether the thumbnail at `uri` is a contour drawing: the picture is then inserted as one. */
+/** The local file a `file://` URI names, or null for a web URI (#847). */
+export function localFile(uri: string): string | null {
+  return uri.startsWith(FILE_PREFIX) ? uri.slice(FILE_PREFIX.length) : null;
+}
+
 export function isContourUri(uri: string): boolean {
   return uri.startsWith(FILE_PREFIX) && uri.endsWith(CONTOUR_SUFFIX);
 }

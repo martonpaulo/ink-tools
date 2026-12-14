@@ -29,6 +29,7 @@ import {
   failureText,
   isContourUri,
   LassoQuery,
+  localFile,
   log,
   logged,
   pluginFolder,
@@ -36,7 +37,10 @@ import {
   QuickInsertDeps,
   readLassoQuery,
   stateText,
+  stickerFor,
   thumbUri,
+  type MakeStrokes,
+  type Polyline,
 } from './profile';
 import type {Problem} from '@ink-tools/ui-kit';
 import {refusalProblem} from './textBox';
@@ -61,6 +65,8 @@ export type ChooseDeps = {
   /** The mode's search, measure and insert. */
   flow: (mode: Mode) => QuickInsertDeps;
   thumb: (result: SearchResult, dir: string) => Promise<string>;
+  /** A sticker's strokes, kept for its insert (picture-search's `stickerFor`, #847). */
+  strokes: MakeStrokes;
   /** Holds a failure on ui-kit's Error state, which opens the view (#256, #428). */
   fail: (problem: Problem) => void;
 };
@@ -80,6 +86,7 @@ const DEVICE: ChooseDeps = {
   close: closePluginView,
   flow: mode => modeDeps(mode),
   thumb: thumbUri,
+  strokes: (result, path, width) => stickerFor(result, path, width),
   fail: problem => working.hold(problem),
 };
 
@@ -228,6 +235,29 @@ export async function chooseResults(
     log(`choose: ${mode.kind} tiles not kept, a thumbnail was not measured`);
   }
   return list;
+}
+
+/**
+ * The strokes a sticker tile shows, the very ones its insert pastes (#847): traced from the tile's
+ * own file at the mode's width. Null for a picture mode, a web thumbnail or a failed trace, whose
+ * tile shows the picture, as its insert then does.
+ */
+export async function tileStrokes(
+  mode: Mode,
+  tile: Tile,
+  deps: ChooseDeps = DEVICE,
+): Promise<Polyline[] | null> {
+  const file = localFile(tile.uri);
+  if (!mode.sticker || !file) {
+    return null;
+  }
+  const options = await deps.flow(mode).options();
+  const made = await deps.strokes(tile.result, file, options.width);
+  if (!made.ok) {
+    log(`choose: no strokes for ${tile.result.id}: ${made.message}`);
+    return null;
+  }
+  return made.value.strokes;
 }
 
 let inserting = false;

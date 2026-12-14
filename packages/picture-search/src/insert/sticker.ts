@@ -159,6 +159,55 @@ export async function stickerStrokes(
   return traced.ok ? ok({strokes: traced.value, source: 'trace'}) : traced;
 }
 
+/** The strokes made for a result, and the width they were fitted to (#847). */
+type Kept = {width: number; made: {strokes: Polyline[]; source: StrokeSource}};
+
+/**
+ * The strokes each result was drawn with, by id, so the sticker on the page is the one its tile
+ * showed (#847). shortcut: in memory for the plugin's runtime, never pruned; a list holds a few
+ * dozen results of at most 600 points each.
+ */
+const kept = new Map<string, Kept>();
+
+/** Drops every kept stroke set; for tests. */
+export function resetStickerPreviews(): void {
+  kept.clear();
+}
+
+/** Makes the strokes of a result; `stickerStrokes` on the device, a fake in tests. */
+export type MakeStrokes = (
+  result: SearchResult,
+  picturePath: string,
+  width: number,
+) => Promise<Result<{strokes: Polyline[]; source: StrokeSource}>>;
+
+/**
+ * The strokes a result's sticker is drawn with: the kept ones, scaled to `width` when they were
+ * fitted to another, else made from `picturePath` and kept. The tile's preview and the insert both
+ * call it, so they draw the same strokes (#847).
+ */
+export async function stickerFor(
+  result: SearchResult,
+  picturePath: string,
+  width: number,
+  make: MakeStrokes = stickerStrokes,
+): Promise<Result<{strokes: Polyline[]; source: StrokeSource}>> {
+  const found = kept.get(result.id);
+  if (found) {
+    const scale = width / found.width;
+    if (scale === 1) {
+      return ok(found.made);
+    }
+    const strokes = found.made.strokes.map(line => line.map(p => ({x: p.x * scale, y: p.y * scale})));
+    return ok({strokes, source: found.made.source});
+  }
+  const made = await make(result, picturePath, width);
+  if (made.ok) {
+    kept.set(result.id, {width, made: made.value});
+  }
+  return made;
+}
+
 /** Pastes a `.sticker` file; true once it is on the page. */
 export type PasteSticker = (path: string) => Promise<Result<boolean>>;
 
@@ -216,7 +265,7 @@ export async function insertAsSticker(
   width: number,
   paste?: PasteSticker,
 ): Promise<Result<null>> {
-  const made = await stickerStrokes(result, picturePath, width);
+  const made = await stickerFor(result, picturePath, width);
   if (!made.ok) {
     return made;
   }

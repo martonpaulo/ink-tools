@@ -362,6 +362,23 @@ const CHOOSE_LIST: LassoChooseList = {
     contour: false,
   })),
 };
+/** Sticker strokes for the Illustrations tab (#847): a round fruit with a stem, a star and a house. */
+const ring = (cx: number, cy: number, radius: number) =>
+  Array.from({length: 25}, (_, i) => ({x: cx + radius * Math.cos((i * Math.PI) / 12), y: cy + radius * Math.sin((i * Math.PI) / 12)}));
+const CHOOSE_STROKES = [
+  [ring(100, 120, 70), [{x: 100, y: 50}, {x: 110, y: 20}], [{x: 110, y: 35}, {x: 140, y: 25}, {x: 120, y: 45}]],
+  [Array.from({length: 11}, (_, i) => ({x: 100 + (i % 2 ? 35 : 90) * Math.sin((i * Math.PI) / 5), y: 100 - (i % 2 ? 35 : 90) * Math.cos((i * Math.PI) / 5)}))],
+  [[{x: 20, y: 90}, {x: 100, y: 20}, {x: 180, y: 90}], [{x: 40, y: 75}, {x: 40, y: 180}, {x: 160, y: 180}, {x: 160, y: 75}], [{x: 85, y: 180}, {x: 85, y: 130}, {x: 115, y: 130}, {x: 115, y: 180}]],
+];
+const lassoChooseStickers = () =>
+  mount(
+    <LassoChoose
+      choice={{word: 'apple', place: null}}
+      load={async () => CHOOSE_LIST}
+      firstTab="illustration"
+      strokesOf={async (_mode, tile) => CHOOSE_STROKES[Number(tile.result.id.slice('tile-'.length)) % CHOOSE_STROKES.length]}
+    />,
+  );
 const CHOOSE_EMPTY: LassoChooseList = {tiles: [], text: lassoActionsCopy['choose.empty.photo']('green apple')};
 const lassoChoose = (list: LassoChooseList, word: string) =>
   mount(<LassoChoose choice={{word, place: null}} load={async () => list} />);
@@ -1041,6 +1058,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-add-language', render: () => lassoActions([MY_LANGUAGES_TEXT, ADD_LANGUAGE_TEXT])},
   {name: 'lasso-actions-my-languages-needs', render: () => lassoActions(MY_LANGUAGES_TEXT, myLanguagesDeps(true))},
   {name: 'lasso-actions-choose', render: () => lassoChoose(CHOOSE_LIST, 'apple')},
+  {name: 'lasso-actions-choose-stickers', render: lassoChooseStickers},
   {name: 'lasso-actions-choose-empty', render: () => lassoChoose(CHOOSE_EMPTY, 'green apple')},
   {name: 'lasso-actions-heading-menu', render: () => lassoHeadings(true)},
   {name: 'lasso-actions-heading-menu-text', render: () => lassoHeadings(false)},
