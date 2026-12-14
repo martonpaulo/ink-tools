@@ -2,7 +2,7 @@
 import {conflictLine, mergeFields, MergeField, mergeValue, Side} from './merge';
 import {ProgressSink, startStep} from './progress';
 import {DeletedRows, noDeletedRows, SyncLink} from './state';
-import {codePoints, cutText, listPath, readListPath} from './titles';
+import {codePoints, cutText, listPath, readListPath, restoreLinks} from './titles';
 
 /** What the sync compares and copies. Anything else (priority, labels) is left to each side. */
 export interface TaskContent {
@@ -741,7 +741,7 @@ async function syncLists(
       }
       let name = r.name;
       if (d.name !== link.name && r.name === link.name) {
-        const own = readListPath(d.name, Boolean(r.parent));
+        const own = restoreLinks(readListPath(d.name, Boolean(r.parent)), r.own ?? '');
         if (own && own !== r.own) {
           await renameList.call(provider, r.remoteId, own);
           result.counts.updatedRemote++;

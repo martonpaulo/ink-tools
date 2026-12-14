@@ -9,6 +9,9 @@
  * - the parent task's name and ` ❯ ` before the name; never editable;
  * - ` 🔁` repeats, ` 🗨N` comments, ` 📎N` attachments at the end; never editable.
  *
+ * A link in a task's or a list's name shows as its text and domain, `Buy the ticket (example.com)`,
+ * a bare address as the domain alone (#856).
+ *
  * None of `❯ 🔁 🗨 📎` is on a Supernote keyboard layout, so a person cannot type a mark by mistake.
  * Each mark, the separator, the parent's length and cut, and the display-only time of day and
  * labels are set by `TitleMarks` (#681); `DEFAULT_TITLE_MARKS` is the set above.
@@ -98,6 +101,92 @@ export const PARENT_LENGTH_CHOICES: readonly {min: number; max: number}[] = [
   {min: DEFAULT_TITLE_MARKS.parent.min, max: DEFAULT_TITLE_MARKS.parent.max},
   {min: 12, max: 24},
 ];
+
+/** A link in a service name: `[text](url)`, or a bare http address. */
+interface Link {
+  start: number;
+  end: number;
+  raw: string;
+  url: string;
+  /** The Markdown link's words; empty for a bare address or words that are the address itself. */
+  text: string;
+  domain: string;
+  /** What the tablet title shows for it. */
+  shown: string;
+}
+
+const LINK = /\[((?:[^[\]]|\[[^[\]]*\])*)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)(?:\s+"[^"]*")?\)|https?:\/\/(?:[^\s<>()]|\([^\s<>()]*\))+/giu;
+
+/** The host as written, without `www.`, a user or a port; a non-Latin name stays as it is. */
+function domainOf(url: string): string {
+  const host = url.replace(/^https?:\/\//i, '').split(/[/?#]/)[0];
+  return host.replace(/^.*@/, '').replace(/:\d*$/, '').replace(/^www\./i, '');
+}
+
+function linksIn(value: string): Link[] {
+  const links: Link[] = [];
+  for (const match of value.matchAll(LINK)) {
+    // A sentence's own punctuation ends no bare address.
+    const raw = match[2] ? match[0] : match[0].replace(/[.,;:!?'"»\]}]+$/u, '');
+    const url = match[2] ?? raw;
+    const domain = domainOf(url);
+    if (!domain) continue;
+    const words = (match[1] ?? '').trim();
+    const text = /^https?:\/\//i.test(words) ? '' : words;
+    const start = match.index!;
+    links.push({start, end: start + raw.length, raw, url, text, domain, shown: text ? `${text} (${domain})` : domain});
+  }
+  return links;
+}
+
+/** A service name as the tablet shows it: each link as its text and domain (#856). */
+export function shortenLinks(value: string): string {
+  let out = '';
+  let from = 0;
+  for (const link of linksIn(value)) {
+    out += value.slice(from, link.start) + link.shown;
+    from = link.end;
+  }
+  return out + value.slice(from);
+}
+
+/**
+ * The way back of `shortenLinks`: the name as edited on the tablet, with the links `original` holds
+ * put around their words again. No link is lost: one whose shown form was edited away wraps its old
+ * words when they are still there, else it goes at the end.
+ */
+export function restoreLinks(edited: string, original: string): string {
+  let out = '';
+  let rest = edited;
+  let from = 0;
+  const lost: Link[] = [];
+  for (const link of linksIn(original)) {
+    const before = original.slice(from, link.start);
+    from = link.end;
+    const at = rest.indexOf(link.shown);
+    if (at >= 0) {
+      out += rest.slice(0, at) + link.raw;
+      rest = rest.slice(at + link.shown.length);
+      continue;
+    }
+    // New words before the same domain: they start where the unchanged text before the link ends.
+    const mark = `(${link.domain})`;
+    const end = link.text ? rest.indexOf(mark) : -1;
+    const start = rest.startsWith(before) ? before.length : 0;
+    const words = end < 0 ? '' : rest.slice(start, end).trim();
+    if (!words) {
+      lost.push(link);
+      continue;
+    }
+    out += `${rest.slice(0, start)}[${words}](${link.url})`;
+    rest = rest.slice(end + mark.length);
+  }
+  out += rest;
+  for (const link of lost) {
+    out = link.text && out.includes(link.text) ? out.replace(link.text, () => link.raw) : `${out} ${link.raw}`.trim();
+  }
+  return out;
+}
 
 export interface TitleParts {
   name: string;
@@ -225,10 +314,10 @@ function tailOf(parts: TitleParts, marks: TitleMarks): string {
 /** The title the tablet shows, within `TABLET_TITLE_MAX`: the name is cut, the marks kept. */
 export function tabletTitle(parts: TitleParts, marks: TitleMarks = DEFAULT_TITLE_MARKS): string {
   const mark = priorityMark(marks, parts.priority);
-  const parent = marks.parent.show && parts.parent?.trim() ? parentLabel(parts.parent, marks.parent) : '';
+  const parent = marks.parent.show && parts.parent?.trim() ? parentLabel(shortenLinks(parts.parent), marks.parent) : '';
   const head = (mark ? `${mark} ` : '') + (parent ? parent + separatorOf(marks) : '');
   const tail = tailOf(parts, marks);
-  return head + cutText(parts.name, TABLET_TITLE_MAX - head.length - tail.length, marks.parent.cut) + tail;
+  return head + cutText(shortenLinks(parts.name), TABLET_TITLE_MAX - head.length - tail.length, marks.parent.cut) + tail;
 }
 
 /** What the tablet title says that the service may take: the priority and the name. */
@@ -395,8 +484,8 @@ export function serviceName(name: string, max: number): {name: string; overflow:
  * `Casa ❯ Cozinha`, the parent cut by the same rule; only the parent, never the levels above (#680).
  */
 export function listPath(name: string, parent?: string): string {
-  const head = parent?.trim() ? parentLabel(parent) + PARENT_SEPARATOR : '';
-  return head + name.trim();
+  const head = parent?.trim() ? parentLabel(shortenLinks(parent)) + PARENT_SEPARATOR : '';
+  return head + shortenLinks(name.trim());
 }
 
 /**

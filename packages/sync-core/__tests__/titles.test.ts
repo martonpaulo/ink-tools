@@ -1,4 +1,6 @@
 import {
+  listPath,
+  restoreLinks,
   noteLine,
   withNoteLine,
   withoutNoteLine,
@@ -312,5 +314,45 @@ describe('the note link line (#680)', () => {
     expect(withoutNoteLine('Linked to Supernote › A › Page 1\nmore')).toBe('more');
     expect(withNoteLine('own\nLinked to Supernote › A › Page 1\nmore', {note: 'A', page: 1})).toBe('own\nmore\nLinked to Supernote › A › Page 1');
     expect(withoutNoteLine('Ask first')).toBe('Ask first');
+  });
+});
+
+describe('links in a name (#856)', () => {
+  const shown = (name: string) => tabletTitle({name, priority: 1});
+
+  test.each([
+    ['[Buy the ticket](https://www.example.com/offers/long/path)', 'Buy the ticket (example.com)'],
+    ['https://www.example.com/offers/long/path', 'example.com'],
+    ['Read [a](https://one.example/x) then https://two.example/y.', 'Read a (one.example) then two.example.'],
+    ['[](https://example.com/x)', 'example.com'],
+    ['[https://example.com/x](https://example.com/x)', 'example.com'],
+    ['http://user@example.com:8080/a?b#c', 'example.com'],
+    ['(see https://example.com/a_(b))', '(see example.com)'],
+    ['[Página](https://bücher.example/ä)', 'Página (bücher.example)'],
+  ])('%s shows as %s', (name, title) => {
+    expect(shown(name)).toBe(title);
+  });
+
+  test('the 199 cut comes after the links are shortened', () => {
+    const name = `${'a'.repeat(150)} [b](https://example.com/${'c'.repeat(200)})`;
+    expect(shown(name)).toBe(`${'a'.repeat(150)} b (example.com)`);
+  });
+
+  test('a parent and a list name show their links the same way', () => {
+    expect(tabletTitle({name: 'Pay', priority: 1, parent: '[Trip](https://example.com)'})).toBe('Trip (example.c… ❯ Pay');
+    expect(listPath('[Home](https://example.com/h)', 'https://work.example')).toBe('work.example ❯ Home (example.com)');
+  });
+
+  test.each([
+    ['Buy two tickets (example.com)', '[Buy two tickets](https://example.com/a)'],
+    ['Buy the ticket (example.com) today', '[Buy the ticket](https://example.com/a) today'],
+    ['Buy the ticket now', '[Buy the ticket](https://example.com/a) now'],
+    ['Other words', 'Other words [Buy the ticket](https://example.com/a)'],
+  ])('an edit to «%s» keeps the link', (edited, content) => {
+    expect(restoreLinks(edited, '[Buy the ticket](https://example.com/a)')).toBe(content);
+  });
+
+  test('a bare address stays whole around edited words', () => {
+    expect(restoreLinks('Now read example.com', 'Read https://example.com/a/b')).toBe('Now read https://example.com/a/b');
   });
 });

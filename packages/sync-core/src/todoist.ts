@@ -3,7 +3,7 @@ import {AccessSource} from './oauth';
 import {createOutbox, newUuid, Outbox, OutboxCommand, OutboxEntry, OutboxVerdict} from './outbox';
 import services from './services.json';
 import {fingerprint, ListFull, RemoteList, RemoteTask, Replayed, TaskContent, TaskList, TaskOrigin, TaskProvider} from './tasks';
-import {cutsOf, DEFAULT_TITLE_MARKS, listPath, readTabletTitle, sameName, serviceName, tabletTitle, type TitleMarks} from './titles';
+import {cutsOf, DEFAULT_TITLE_MARKS, listPath, readTabletTitle, restoreLinks, sameName, serviceName, shortenLinks, tabletTitle, type TitleMarks} from './titles';
 
 /**
  * Todoist as a TaskProvider, over API v1 (https://developer.todoist.com/api/v1/): reads through the
@@ -335,7 +335,8 @@ function withOverflow(overflow: string, detail: string): string {
 
 /**
  * The `item_update` args: only what the tablet changed (#679). The title's marks and parent are views and
- * never sent; its name goes unless it is the Todoist name or its start (the tablet's 199 cut), and
+ * never sent; its name goes unless it is the Todoist name as shown, or its start (the tablet's 199
+ * cut), with the Todoist links put back around its words (#856), and
  * its priority group when it differs (#680). The due goes only when its local day changed and never
  * for a recurring task, whose `due.string` a new date would replace and end; a Todoist time of day
  * is kept on the new day. A task with a deadline only shows the deadline's day: a new day there
@@ -347,7 +348,8 @@ export function updateBody(before: TodoistTask, c: TaskContent, titles: TitleSet
   const shown = {time: localTime(before.due) !== undefined, labels: Boolean(before.labels?.length)};
   const title = readTabletTitle(c.title, Boolean(before.parent_id), titles.marks, titles.earlier, shown);
   const cuts = cutsOf([titles.marks, ...(titles.earlier ?? [])]);
-  const {name, overflow} = sameName(title.name, before.content, cuts) ? {name: before.content, overflow: ''} : serviceName(title.name, services.todoistNameMax);
+  const unchanged = [before.content, shortenLinks(before.content)].some(known => sameName(title.name, known, cuts));
+  const {name, overflow} = unchanged ? {name: before.content, overflow: ''} : serviceName(restoreLinks(title.name, before.content), services.todoistNameMax);
   if (name !== before.content) body.content = name;
   const detail = withOverflow(overflow, c.detail);
   if (detail !== (before.description ?? '')) body.description = detail;

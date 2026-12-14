@@ -270,3 +270,10 @@ test('the Todoist calls: projects listed, made, renamed, archived, and a task mo
   ]);
 });
 
+
+test('a project renamed on the tablet keeps the link in its Todoist name (#856)', async () => {
+  const project: RemoteList = {remoteId: 'p1', own: '[Trip](https://example.com/t)', name: 'Trip (example.com)', inbox: false};
+  const w = world([project], [G('g1', 'Holiday (example.com)')]);
+  await syncTasks(w.provider, w.store, [], SEND, [pair('p1', 'g1', 'Trip (example.com)')]);
+  expect(w.log).toContain('rename project p1 [Holiday](https://example.com/t)');
+});

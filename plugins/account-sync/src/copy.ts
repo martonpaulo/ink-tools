@@ -1,5 +1,8 @@
 import {CANCEL_TEXT, CLEAR_LABEL, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 
+/** The preview's sample task: a Todoist link, shown on the tablet as its text and domain (#856). */
+const SAMPLE_LINKED_TASK = '[Pack](https://www.example.com/list)';
+
 /** Every user-facing string of Bridge. English only; never inline in components (#93). */
 export const copy = {
   title: 'Account Sync',
@@ -355,7 +358,7 @@ export const copy = {
   'titles.sample.attachments': 'Sign the lease',
   'titles.sample.subtask': 'Pay with miles',
   'titles.sample.longParent': 'Internationalization workshop plan',
-  'titles.sample.all': 'Pack the bags',
+  'titles.sample.all': SAMPLE_LINKED_TASK,
   'titles.sample.label': 'travel',
 } as const;
 

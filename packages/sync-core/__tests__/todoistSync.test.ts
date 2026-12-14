@@ -184,3 +184,28 @@ describe('a task made from the tablet (#676)', () => {
   });
 });
 
+
+describe('a link in a task or project name (#856)', () => {
+  const link = '[Buy the ticket](https://www.example.com/offers/long/path)';
+
+  async function pulled() {
+    const todoist = fakeTodoist({projects: [{id: 'p1', name: 'Inbox', inbox_project: true}], items: [{id: 't1', content: link, project_id: 'p1'}]});
+    const provider = createTodoistProvider({token: 't', fetch: todoist.fetch});
+    const [task] = await provider.list();
+    return {todoist, provider, task};
+  }
+
+  test('an edit of the title on the tablet keeps the link in Todoist', async () => {
+    const {todoist, provider, task} = await pulled();
+    expect(task.title).toBe('Buy the ticket (example.com)');
+    await provider.update('t1', {...task, title: 'Buy two tickets (example.com)'});
+    expect(todoist.items.get('t1')?.content).toBe('[Buy two tickets](https://www.example.com/offers/long/path)');
+  });
+
+  test('an untouched title sends no change to Todoist', async () => {
+    const {todoist, provider, task} = await pulled();
+    await provider.update('t1', task);
+    expect(todoist.log.commands).toEqual([]);
+    expect(todoist.items.get('t1')?.content).toBe(link);
+  });
+});
