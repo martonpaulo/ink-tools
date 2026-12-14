@@ -65,8 +65,20 @@ Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup
   review ([#616](https://github.com/martonpaulo/ink-tools/issues/616)); ask AI about a lassoed passage ([#620](https://github.com/martonpaulo/ink-tools/issues/620)); save a lassoed selection to the
   Digest's Telegram sync ([#42](https://github.com/martonpaulo/ink-tools/issues/42)'s lasso button); the shared «My languages» and language packs
   ([#502](https://github.com/martonpaulo/ink-tools/issues/502), [#503](https://github.com/martonpaulo/ink-tools/issues/503)).
-- Limit: the lasso menu could reach about 23 Lasso Actions rows; the capacity rule is decided in
-  [#716](https://github.com/martonpaulo/ink-tools/issues/716) before more rows move in; a plugin cannot group its buttons under one menu ([#667](https://github.com/martonpaulo/ink-tools/issues/667), [research note](research/2026-12-plugin-button-grouping.md)).
+- Lasso menu capacity, option B ([#716](https://github.com/martonpaulo/ink-tools/issues/716); a plugin cannot group its buttons under one menu,
+  [#667](https://github.com/martonpaulo/ink-tools/issues/667), [research note](research/2026-12-plugin-button-grouping.md)); the build is [#860](https://github.com/martonpaulo/ink-tools/issues/860):
+  - Every action is one lasso row, one tap, with its own Settings switch under its module.
+  - Cap: at most 6 rows on per module. Settings refuses a seventh switch with the reason; a
+    settings file already past the cap keeps its values.
+  - On in a new install: «Insert Sticker», «Choose Image…», «Insert Summary», «Translate Español →
+    Português», «Translate 中文 → Português», «Translate Português → 中文», «Heading 1» to «Heading
+    4» and «Merge Into Picture»; Image Editing's «Image Editing…» when it moves in. Every other
+    action, and each new one, starts off unless its own issue records the owner turning it on.
+  - Rows (2026-12-14, from the code): 13 today, 11 on: Lookup 8 («Insert Sticker», «Choose
+    Image…», «Insert Definition», «Insert Summary», four «Translate X → Y»), Headings 4, Merge 1.
+    With every planned action, 21: «Image Editing…» ([#717](https://github.com/martonpaulo/ink-tools/issues/717)), [#711](https://github.com/martonpaulo/ink-tools/issues/711), «To Hanzi» and «To
+    Pinyin» ([#678](https://github.com/martonpaulo/ink-tools/issues/678)), [#618](https://github.com/martonpaulo/ink-tools/issues/618), [#616](https://github.com/martonpaulo/ink-tools/issues/616), [#620](https://github.com/martonpaulo/ink-tools/issues/620) and [#42](https://github.com/martonpaulo/ink-tools/issues/42)'s lasso button, 12 on; 18 rows and
+    9 on once Headings is one row ([#820](https://github.com/martonpaulo/ink-tools/issues/820)).
 
 ### Plugin: Smart Pen
 
@@ -123,8 +135,8 @@ Paper puzzles and pen games on a new page; unchanged. Detail: [Puzzles](#puzzles
 
 Recorded with the decision of 2026-12-03 ([#713](https://github.com/martonpaulo/ink-tools/issues/713)):
 
-1. Lasso Actions could reach about 23 lasso-menu rows; [#667](https://github.com/martonpaulo/ink-tools/issues/667) (button sub-menus) is unanswered,
-   and its fallback, one view listing the actions, removes the one-tap rule ([#716](https://github.com/martonpaulo/ink-tools/issues/716)).
+1. Lasso Actions could reach 21 lasso-menu rows; no sub-menu exists ([#667](https://github.com/martonpaulo/ink-tools/issues/667)), so a cap of 6 rows per
+   module and a switch per action bound it ([#716](https://github.com/martonpaulo/ink-tools/issues/716), [Plugin: Lasso Actions](#plugin-lasso-actions)).
 2. [#42](https://github.com/martonpaulo/ink-tools/issues/42) and [#620](https://github.com/martonpaulo/ink-tools/issues/620) span two plugins; [#616](https://github.com/martonpaulo/ink-tools/issues/616)'s daily review page has no home (Puzzles is the
    alternative to a sixth plugin); [#710](https://github.com/martonpaulo/ink-tools/issues/710)'s EPUB route may need a Document-toolbar button.
 3. Migration ([#717](https://github.com/martonpaulo/ink-tools/issues/717), [#718](https://github.com/martonpaulo/ink-tools/issues/718)): update Lasso Actions; grant it file delete at the first Image
