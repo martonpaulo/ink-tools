@@ -53,7 +53,7 @@ export function HelperGroup({results}: {results?: readonly NeedResult[]}): React
           action={{label, accessibilityLabel: `${label.replace('…', '')} ${title}`, onPress: () => setShown(open ? null : state)}}
         />
       </RowGroup>
-      {command !== undefined && <CodeBlock lines={[command]} label={copy['helper.command']} fit />}
+      {command !== undefined && <CodeBlock lines={[command]} label={copy['helper.command']} fit copyBeside />}
     </>
   );
 }

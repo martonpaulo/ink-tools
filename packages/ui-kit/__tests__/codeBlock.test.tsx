@@ -25,16 +25,23 @@ const lineTexts = (tree: ReactTestRenderer) =>
   block(tree).findAll(node => (node.type as unknown) === 'Text' && typeof node.props.children === 'string');
 
 describe('CodeBlock (#405)', () => {
-  it('fits one command to its line, with Copy beside the box, not on a line above it (#778)', () => {
-    let tree!: ReactTestRenderer;
-    act(() => {
-      tree = renderer.create(<CodeBlock lines={['adb install -r sample.apk']} label="Command" fit />);
-    });
-    const style = StyleSheet.flatten(block(tree).props.style);
-    expect(style.height).toBeUndefined();
-    // The block lays the box and Copy out in one row, so the command costs one line of a Settings page.
-    const outer = StyleSheet.flatten(tree.root.findAll(node => typeof node.type === 'string')[0].props.style);
-    expect(outer.flexDirection).toBe('row-reverse');
+  it('puts Copy beside a one-line command, after the box and as tall, only when asked (#778)', () => {
+    const outer = (props: {copyBeside?: boolean}) => {
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = renderer.create(<CodeBlock lines={['adb install -r sample.apk']} label="Command" fit {...props} />);
+      });
+      const root = tree.root.findAll(node => typeof node.type === 'string')[0];
+      return {tree, style: StyleSheet.flatten(root.props.style)};
+    };
+    const {tree, style} = outer({copyBeside: true});
+    expect(StyleSheet.flatten(block(tree).props.style).height).toBeUndefined();
+    // One row, the box read first as it is drawn first, the two stretched to one height.
+    expect(style).toMatchObject({flexDirection: 'row', alignItems: 'stretch'});
+    const order = tree.root.findAll(node => node.props.testID === CODE_BLOCK_ID || node.props.accessibilityLabel === 'Copy: Command');
+    expect(order[0].props.testID).toBe(CODE_BLOCK_ID);
+    // Without it, a fit block keeps Copy above, where a longer command never wraps beside it.
+    expect(outer({}).style.flexDirection).toBeUndefined();
   });
 
   it('is an ink box about half the window high, named for a screen reader', () => {

@@ -6,9 +6,10 @@
  * monospaced face (`monospace`, Android's alias), in ink on paper, at the minimum size.
  * «Copy», a secondary button at the box's top right, puts the whole text on the clipboard and says
  * so in a short toast (owner, 2026-11-26).
- * `fit` sizes the box to its lines instead, for one short command in a screen's steps, with Copy
- * beside the box's top right rather than above it, so the command costs one line of the screen,
- * not two: a Settings page must fit one screen, turned too (#715, #778).
+ * `fit` sizes the box to its lines instead, for one short command in a screen's steps.
+ * `copyBeside` puts Copy to the box's right, the two the same height, so a command short enough to
+ * stay on one line beside it costs one line of a Settings page, not two (#715, #778). The caller
+ * sets it only for such a command: a longer one would wrap mid-word in the narrower box.
  * No screen shows raw text outside it: the renders fail one that does (`rawBreaks`).
  */
 import React from 'react';
@@ -40,42 +41,55 @@ export type CodeBlockProps = {
   label: string;
   /** Size the box to its lines, not half the window: for a command of a line or two. */
   fit?: boolean;
+  /** With `fit`, Copy beside the box instead of above it: only for a command that stays on one line there. */
+  copyBeside?: boolean;
 };
 
-export function CodeBlock({lines, label, fit = false}: CodeBlockProps): React.JSX.Element {
+export function CodeBlock({lines, label, fit = false, copyBeside = false}: CodeBlockProps): React.JSX.Element {
   const {height} = useWindowDimensions();
-  return (
-    <View style={fit ? styles.beside : styles.block}>
-      {/* Nothing to copy, no Copy: a button that cannot act would need a line saying why. */}
-      {lines.length > 0 && (
-        <View style={shared.actions}>
-          <Button
-            label={COPY_LABEL}
-            accessibilityLabel={`${COPY_LABEL}: ${label}`}
-            onPress={() => copyToClipboard(lines.join('\n'))}
-          />
-        </View>
-      )}
-      <View
-        testID={CODE_BLOCK_ID}
-        accessibilityLabel={label}
-        style={[styles.box, fit ? styles.fill : {height: Math.round(height * metrics.codeBlockHeight)}]}>
-        <ScrollView persistentScrollbar style={fit ? null : styles.fill} contentContainerStyle={styles.lines}>
-          {lines.map((line, index) => (
-            <Text key={index} style={styles.line}>
-              {line}
-            </Text>
-          ))}
-        </ScrollView>
-      </View>
+  const beside = fit && copyBeside;
+  // Nothing to copy, no Copy: a button that cannot act would need a line saying why.
+  const copy = lines.length > 0 && (
+    <View style={beside ? null : shared.actions}>
+      <Button
+        label={COPY_LABEL}
+        accessibilityLabel={`${COPY_LABEL}: ${label}`}
+        onPress={() => copyToClipboard(lines.join('\n'))}
+      />
+    </View>
+  );
+  const box = (
+    <View
+      testID={CODE_BLOCK_ID}
+      accessibilityLabel={label}
+      style={[styles.box, beside ? styles.fill : fit ? null : {height: Math.round(height * metrics.codeBlockHeight)}]}>
+      <ScrollView persistentScrollbar style={fit ? null : styles.fill} contentContainerStyle={styles.lines}>
+        {lines.map((line, index) => (
+          <Text key={index} style={styles.line}>
+            {line}
+          </Text>
+        ))}
+      </ScrollView>
+    </View>
+  );
+  // Beside, the box comes first, so a screen reader reads the command, then its Copy, as drawn.
+  return beside ? (
+    <View style={styles.beside}>
+      {box}
+      {copy}
+    </View>
+  ) : (
+    <View style={styles.block}>
+      {copy}
+      {box}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   block: {gap: metrics.controlGap},
-  // Copy first in the tree, as a screen reader meets it in the tall box; drawn after the box.
-  beside: {flexDirection: 'row-reverse', alignItems: 'flex-start', gap: metrics.controlGap},
+  // The box and Copy stretch to one height, so their bottoms line up (#778 audit).
+  beside: {flexDirection: 'row', alignItems: 'stretch', gap: metrics.controlGap},
   box: {
     borderWidth: metrics.border,
     borderColor: metrics.ink,
