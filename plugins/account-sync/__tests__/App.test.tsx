@@ -81,6 +81,22 @@ async function press(tree: ReactTestRenderer, label: string) {
   const node = toggle(tree, label);
   await act(async () => node.props.onPress());
 }
+/** The node that acts, named by its spoken name or its label, in whichever section has it. */
+const actor = (tree: ReactTestRenderer, label: string) =>
+  findInSections(
+    tree,
+    n => (n.props.accessibilityLabel === label || n.props.label === label) && typeof n.props.onPress === 'function',
+  );
+/** Presses that node, found before the act. */
+async function tapActor(tree: ReactTestRenderer, label: string) {
+  const node = actor(tree, label)!;
+  await act(async () => node.props.onPress());
+}
+/** Logs out of that provider and confirms it. */
+async function logOut(tree: ReactTestRenderer, provider: string) {
+  await tapActor(tree, `Log out of ${provider}`);
+  await tapActor(tree, copy['signOut.yes']);
+}
 /** The texts of every Settings section, or of the view when it has none. */
 const texts = (tree: ReactTestRenderer) => {
   const all = textsOfAllSections(tree);
@@ -285,19 +301,9 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
   for (let i = 0; i + 4 <= value.length; i++) {
     expect(shown).not.toContain(value.slice(i, i + 4));
   }
-  const find = (label: string) =>
-    findInSections(
-      tree,
-      n =>
-        (n.props.accessibilityLabel === label || n.props.label === label) &&
-        typeof n.props.onPress === 'function',
-    );
-  const tap = async (label: string) => {
-    const node = find(label)!;
-    await act(async () => node.props.onPress());
-  };
-  await tap('Log out of Todoist');
-  await tap(copy['signOut.yes']);
+  const find = (label: string) => actor(tree, label);
+  const tap = (label: string) => tapActor(tree, label);
+  await logOut(tree, 'Todoist');
   expect(secrets.remove).toHaveBeenCalledWith('todoist');
   expect(find('Connect Todoist')).toBeDefined();
   // The sign-out forgets the account it named (#433).
@@ -360,12 +366,7 @@ test('a Todoist sign-in Sign Out cannot revoke still signs out, and says to remo
     throw new TypeError('Network request failed');
   };
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} fetch={offline} log={line => lines.push(line)} />);
-  const tap = async (label: string) => {
-    const node = findInSections(tree, n => (n.props.accessibilityLabel === label || n.props.label === label) && typeof n.props.onPress === 'function')!;
-    await act(async () => node.props.onPress());
-  };
-  await tap('Log out of Todoist');
-  await tap(copy['signOut.yes']);
+  await logOut(tree, 'Todoist');
   expect(secrets.remove).toHaveBeenCalledWith('todoist');
   expect(texts(tree).join(' ')).toContain(copy['signOut.notRevoked'].replace(/\{provider\}/g, 'Todoist'));
   expect(findInSections(tree, n => n.props.accessibilityLabel === 'Connect Todoist')).toBeDefined();
@@ -528,19 +529,7 @@ test('a sign-out that fails says so in one sentence and logs why (#116)', async 
   });
   const log = jest.fn();
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} log={log} />);
-  const find = (label: string) =>
-    findInSections(
-      tree,
-      n =>
-        (n.props.accessibilityLabel === label || n.props.label === label) &&
-        typeof n.props.onPress === 'function',
-    );
-  const tap = async (label: string) => {
-    const node = find(label)!;
-    await act(async () => node.props.onPress());
-  };
-  await tap('Log out of Todoist');
-  await tap(copy['signOut.yes']);
+  await logOut(tree, 'Todoist');
   expect(texts(tree)).toContain('The Todoist log-out did not finish. Try again.');
   expect(log).toHaveBeenCalledWith(
     '[Bridge] sign-out: todoist: the file module cannot delete a file',
@@ -830,12 +819,7 @@ test("a Google sign-in Sign Out cannot revoke still signs out, and names Google'
     throw new TypeError('Network request failed');
   };
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} fetch={offline} log={() => {}} />);
-  const tap = async (label: string) => {
-    const node = findInSections(tree, n => (n.props.accessibilityLabel === label || n.props.label === label) && typeof n.props.onPress === 'function')!;
-    await act(async () => node.props.onPress());
-  };
-  await tap('Log out of Google');
-  await tap(copy['signOut.yes']);
+  await logOut(tree, 'Google');
   expect(secrets.remove).toHaveBeenCalledWith('google');
   expect(texts(tree).join(' ')).toContain(copy['signOut.notRevoked.google']);
 });
