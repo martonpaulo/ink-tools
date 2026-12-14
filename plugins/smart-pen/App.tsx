@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {View} from 'react-native';
+import {Text, View} from 'react-native';
 import {
   Chevron,
   Choice,
@@ -10,6 +10,7 @@ import {
   ModuleRow,
   PopupGrid,
   RowGroup,
+  shared,
   SwitchRow,
   SplitSettings,
   ToolPopup,
@@ -104,7 +105,7 @@ function ShapeRow({
       {open && (
         <ToolPopup title={title} anchor={anchor} onClose={onClose}>
           <SwitchRow title={shapesCopy['settings.recognize']} value={on} onChange={onTurn} />
-          {on && <ListRow title={shapesCopy['settings.minSize']} value={sizeText(sizeMm)} />}
+          {on && <Text style={shared.heading}>{shapesCopy['settings.minSize']}</Text>}
           {on && (
             <PopupGrid choices={SIZES} value={String(sizeMm)} onChoose={key => onSize(Number(key))} />
           )}
@@ -326,8 +327,11 @@ function Settings({
       key: 'shapes',
       label: copy['module.shapes'],
       icon: 'shapes',
+      // The note stands above the rows: a row's popup opens below it and would cover it.
       content: (
-        <RowGroup caption={shapesCopy['settings.shapes']} note={shapesCopy['settings.minSizeNote']}>
+        <>
+          <RowGroup note={shapesCopy['settings.minSizeNote']} />
+          <RowGroup caption={shapesCopy['settings.shapes']}>
           {SHAPES.map(kind => (
             <ShapeRow
               key={kind}
@@ -345,7 +349,8 @@ function Settings({
               }
             />
           ))}
-        </RowGroup>
+          </RowGroup>
+        </>
       ),
     });
   }

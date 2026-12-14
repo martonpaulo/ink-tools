@@ -4,8 +4,8 @@ export const copy = {
     'Allow Read Files and Modify Files so Smart Shapes can replace the stroke',
   'settings.minSize': 'Smallest Size',
   'settings.minSizeNote':
-    'A figure smaller than its shape\'s size stays handwriting, so a held letter never changes.',
-  'settings.shapes': 'Recognized Shapes',
+    'A figure smaller than its shape\'s Smallest Size stays handwriting, so a held letter never changes.',
+  'settings.shapes': 'Shapes',
   'settings.recognize': 'Recognize',
   'value.off': 'Off',
   'value.mm': '{mm} mm',

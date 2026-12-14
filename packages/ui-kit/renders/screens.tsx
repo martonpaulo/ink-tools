@@ -30,7 +30,7 @@ import accountSyncPlugin from '../../../plugins/account-sync/PluginConfig.json';
 import {languageTag, myLanguagesStore} from '@ink-tools/ink-core/languages';
 import type {TitleMarks} from '@ink-tools/sync-core';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
-import {DEFAULT_PEN_SETTINGS} from '../../../plugins/smart-pen/src/settings';
+import {DEFAULT_PEN_SETTINGS, type PenSettings} from '../../../plugins/smart-pen/src/settings';
 import {copy as smartPenCopy} from '../../../plugins/smart-pen/src/copy';
 import {copy as lassoActionsCopy} from '../../../plugins/lasso-actions/src/copy';
 import {copy as accountSyncCopy, format as accountSyncFormat} from '../../../plugins/account-sync/src/copy';
@@ -841,8 +841,8 @@ const titleMark = (...labels: string[]) => [...TITLES, ...labels];
 /** Smart Pen's Settings, read and every module on, with `section` open (#705). */
 /** A gesture's Settings page: the «Gestures» section, then the gesture's row (#715, #738). */
 const gestureSection = (gesture: Gesture) => [smartPenGestureCopy['settings.title'], smartPenGestureCopy[`gesture.${gesture}`]];
-const smartPen = (section?: string | string[], developer: DeveloperToolsPort = DEVELOPER_OFF) =>
-  settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={noop} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} developer={developer} />, section);
+const smartPen = (section?: string | string[], developer: DeveloperToolsPort = DEVELOPER_OFF, settings: PenSettings = DEFAULT_PEN_SETTINGS) =>
+  settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={noop} load={async () => settings} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} developer={developer} />, section);
 /** Lasso Actions' Language Packs (#728): the first registry language installed, the others offered, synthetic sizes. */
 const LASSO_PACK = (language: string, version: string, megabytes: number, hash: string): RemotePack => ({
   language, version, size: Math.round(megabytes * 1024 * 1024), sha256: hash.repeat(64), licence: 'CC BY-SA 4.0', url: `https://example.test/${language}.pack`,
@@ -1002,6 +1002,8 @@ export const SCREENS: ScreenRender[] = [
   // Each shape's row opens its popup with its switch and size (#850): the first row and the last.
   {name: 'smart-pen-shapes-triangle', render: () => smartPen([smartPenCopy['module.shapes'], `${smartPenShapesCopy['shape.triangle']}, 16 mm`])},
   {name: 'smart-pen-shapes-arrow', render: () => smartPen([smartPenCopy['module.shapes'], `${smartPenShapesCopy['shape.arrow']}, 16 mm`])},
+  // A shape turned off: its row reads Off and its popup holds only the switch (#850).
+  {name: 'smart-pen-shapes-off', render: () => smartPen([smartPenCopy['module.shapes'], `${smartPenShapesCopy['shape.circle']}, ${smartPenShapesCopy['value.off']}`], DEVELOPER_OFF, {...DEFAULT_PEN_SETTINGS, shapes: {...DEFAULT_PEN_SETTINGS.shapes, shapes: {...DEFAULT_PEN_SETTINGS.shapes.shapes, circle: false}}})},
   // One page per gesture, opened from the Gestures section's rows (#715, #738).
   {name: 'smart-pen-gestures-section', render: () => smartPen(smartPenGestureCopy['settings.title'])},
   {name: 'smart-pen-gestures', render: () => smartPen(gestureSection('doubleTap'))},
