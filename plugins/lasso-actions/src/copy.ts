@@ -21,6 +21,9 @@ export const copy = {
   'module.merge': 'Merge',
   'module.mergeNote':
     'Lasso handwriting, shapes, text boxes and pictures and make them one picture in the same place.',
+  'module.imageEditing': 'Image Editing',
+  'module.imageEditingNote':
+    'Lasso a picture, press Image Editing… and crop it, erase part of it or give it a style that prints well on the screen.',
   /** Merge's lasso button and its messages (#712). */
   'button.merge': 'Merge Into Picture',
   'permission.merge':

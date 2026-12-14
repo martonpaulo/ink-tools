@@ -257,7 +257,7 @@ PENDING_HOST = {}
 
 
 # The plugins that insert pictures, the only ones that import picture-search (#623).
-PICTURE_PLUGINS = ("lasso-actions", "image-editing")
+PICTURE_PLUGINS = ("lasso-actions",)
 PICTURE_SEARCH = re.compile(r"^@ink-tools/picture-search(?:/|$)|(?:^|/)packages/picture-search(?:/|$)")
 PLUGIN_NAME = re.compile(r"^plugins/([^/]+)/")
 PACK_CONFIG = "packages/pack-store/src/values.json"

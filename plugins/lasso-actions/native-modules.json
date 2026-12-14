@@ -1,5 +1,6 @@
 {
   "files": "LookupFiles",
   "image": "LookupImage",
-  "languages": "LassoActionsLanguages"
+  "languages": "LassoActionsLanguages",
+  "retouch": "LassoActionsRetouch"
 }

@@ -80,9 +80,9 @@
       "title": "Image Editing's facts about picture elements: their fields after an edit, and how far a reported rect may lie from the drawn picture",
       "level": 5,
       "impact": "user",
-      "owner": "image-editing",
+      "owner": "lasso-actions",
       "readers": [
-        "image-editing"
+        "lasso-actions"
       ],
       "reason": "the SDK does not describe a picture element's fields after an edit, nor whether its rect is the drawn frame; device rounds and the saved file showed them",
       "evidence": {
@@ -95,7 +95,7 @@
       "probe": {
         "unprobed": "needs a picture on a note page; the effect test is the Image Editing device round"
       },
-      "active": "image-editing src/edit.ts",
+      "active": "lasso-actions src/image-editing/edit.ts",
       "issues": [
         136,
         522
@@ -109,9 +109,9 @@
       "title": "An inserted PNG is copied into .data/plugin/ at the write",
       "level": 5,
       "impact": "user",
-      "owner": "image-editing",
+      "owner": "lasso-actions",
       "readers": [
-        "image-editing"
+        "lasso-actions"
       ],
       "reason": "the SDK does not say where an inserted picture's file lives; a device round showed the copy",
       "evidence": {
@@ -124,7 +124,7 @@
       "probe": {
         "unprobed": "needs a picture insert on a note page"
       },
-      "active": "image-editing src/edit.ts",
+      "active": "lasso-actions src/image-editing/edit.ts",
       "issues": [
         130
       ],

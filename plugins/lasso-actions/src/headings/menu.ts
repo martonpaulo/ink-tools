@@ -6,7 +6,7 @@
  * level; a tap makes the heading under the «Loading…» strip, whose end closes the view.
  *
  * The lasso is read again at the tap: Image Editing lassoes its picture again by rect for each tap
- * with its view open (plugins/image-editing/AGENTS.md); here the tap lassoes the kept rect again
+ * with its view open (the Image Editing module, docs/image-editing.md); here the tap lassoes the kept rect again
  * only when the lasso cannot be read, since a rect lasso can take more ink than a drawn one.
  */
 import {rectProblem, type Rect, type Size} from '@ink-tools/ink-core';

@@ -18,7 +18,6 @@ current value.
 
 - [Smart Pen](#smart-pen)
 - [Lasso Actions](#lasso-actions)
-- [Image Editing](#image-editing)
 - [Import & Export](#import--export)
 - [Account Sync](#account-sync)
 - [Puzzles](#puzzles)
@@ -59,7 +58,7 @@ show only while that module is on.
 
 ## Lasso Actions
 
-Settings live in the private folder's `settings.json`, version 2.
+Settings live in the private folder's `settings.json`, version 2. The Image Editing module's edit and style switches live in memory only and return to their defaults when the plugin restarts ([#40](https://github.com/martonpaulo/ink-tools/issues/40), [#717](https://github.com/martonpaulo/ink-tools/issues/717)); its styles' own choices stay in `styles.json`.
 
 | Feature | Default | Change | Key |
 | :--- | :--- | :--- | :--- |
@@ -81,27 +80,17 @@ Settings live in the private folder's `settings.json`, version 2.
 | Headings › Heading Size | Own Size | Lasso Actions › Heading Size | `headings.size` |
 | Headings › Typed Text or Ink | Typed Text | Make Heading… › Typed Text or Ink, kept from the last heading | `headings.form` |
 | Merge ([#712](https://github.com/martonpaulo/ink-tools/issues/712)) | on, as every module starts on ([#252](https://github.com/martonpaulo/ink-tools/issues/252)) | Lasso Actions › Modules › Merge | `modules.merge` |
-
-## Image Editing
-
-The switches live in memory only and return to their defaults when the plugin restarts, until the
-plugin keeps a settings file ([#40](https://github.com/martonpaulo/ink-tools/issues/40)).
-
-| Feature | Default | Change | Key |
-| :--- | :--- | :--- | :--- |
-| Enhance | on; Lighter and Darker on | Image Editing › Editor Buttons › Enhance, Lighter, Darker | - |
-| Enhance › Lighter and Darker step | one fixed gamma step | fixed: no setting yet; the owner decides whether one is needed | - |
-| Crop | on | Image Editing › Editor Buttons › Crop | - |
-| Erase | on | Image Editing › Editor Buttons › Erase | - |
-| Remove Background | on | Image Editing › Editor Buttons › Remove Background | - |
-| Make Sticker | on | Image Editing › Editor Buttons › Make Sticker | - |
-| Document | on | Image Editing › Editor Buttons › Document | - |
-| Other editor buttons | Undo, Redo, Revert to Original, Rotate 90°, Flip Horizontal, Flip Vertical, Invert Colors, Trim Margins and Compare Styles all on | Image Editing › Editor Buttons › *edit* | - |
-| Styles | Photo, Line Art, Black and White, Dither and Clean Dither all on | Image Editing › Styles › *style*; with every style off, the Styles button goes | - |
-| Styles › White to Transparent | off | Styles › White to Transparent, kept in `styles.json` | `transparent` |
-| Styles › Thicker Lines | off | Styles › Thicker Lines, kept in `styles.json` | `thick` |
-| Styles › Order | the last style chosen comes first | fixed: it follows the person's last choice, kept in `styles.json` | `last` |
-| Save Edit Input | off | Image Editing › Debug › Save Edit Input | - |
+| Image Editing | on, as every module starts on ([#252](https://github.com/martonpaulo/ink-tools/issues/252)); a settings file with no switch for it reads it on | Lasso Actions › Modules › Image Editing | `modules.imageEditing` |
+| Image Editing › Adjust | Enhance, Lighter, Darker and Invert Colors all on | Lasso Actions › Adjust › *edit* | - |
+| Image Editing › Enhance › Lighter and Darker step | one fixed gamma step | fixed: no setting yet; the owner decides whether one is needed | - |
+| Image Editing › Crop & Rotate | Crop, Trim Margins, Rotate 90°, Flip Horizontal, Flip Vertical and Document all on | Lasso Actions › Crop & Rotate › *edit* | - |
+| Image Editing › Cut Out | Remove Background, Erase and Make Sticker all on | Lasso Actions › Cut Out › *edit* | - |
+| Image Editing › Styles | Compare Styles, Photo, Line Art, Black and White, Dither and Clean Dither all on | Lasso Actions › Style › *style*; with every style off, the Styles button goes | - |
+| Image Editing › Styles › White to Transparent | off | Styles › White to Transparent, kept in `styles.json` | `transparent` |
+| Image Editing › Styles › Thicker Lines | off | Styles › Thicker Lines, kept in `styles.json` | `thick` |
+| Image Editing › Styles › Order | the last style chosen comes first | fixed: it follows the person's last choice, kept in `styles.json` | `last` |
+| Image Editing › History | Revert to Original, Undo and Redo all on | Lasso Actions › History › *edit* | - |
+| Image Editing › Save Edit Input | off | Lasso Actions › Developer Tools › Save Edit Input | - |
 
 ## Import & Export
 

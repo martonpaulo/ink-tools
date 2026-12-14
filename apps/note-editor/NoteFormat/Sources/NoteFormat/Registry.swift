@@ -21,7 +21,7 @@ public enum Registry {
     }
 
     public static let items: [Item] = [
-        Item(id: "image-editing.styles", level: 1, impact: "user", owner: "image-editing", probe: nil, unprobed: "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them", active: "image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift", off: nil),
+        Item(id: "image-editing.styles", level: 1, impact: "user", owner: "lasso-actions", probe: nil, unprobed: "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them", active: "lasso-actions src/image-editing/edits.ts and src/image-editing/native.ts; note-editor NoteEditorKit ImageStyles.swift", off: nil),
         Item(id: "notefile.format-versions", level: 2, impact: "user", owner: "note-editor", probe: "note-editor FirmwareFixtureTests", unprobed: nil, active: "note-editor NoteFile.swift", off: nil),
         Item(id: "notefile.writer-byte-edit", level: 5, impact: "user", owner: "note-editor", probe: nil, unprobed: "a written note is checked by opening it on the tablet", active: "note-editor NoteWriter.swift", off: nil),
         Item(id: "notefile.greyscale-codes", level: 2, impact: "user", owner: "note-editor", probe: nil, unprobed: "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again", active: "note-editor RattaRLE.swift", off: nil),

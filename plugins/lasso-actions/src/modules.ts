@@ -1,6 +1,6 @@
 /**
  * Lasso Actions' modules (#306), one row each: its id, its title in Settings and its lasso buttons.
- * A module that is off registers no button. Lookup, Headings (#252) and Merge (#712) are built, and
+ * A module that is off registers no button. Lookup, Headings (#252), Merge (#712) and Image Editing (#717, moved from its own plugin) are built, and
  * each other module adds a row here when it is built; the lasso «Convert to Text» was removed for
  * the tablet's own «Recognize as Text» (#609), and Collection was removed unshipped (#741). A switch a newer build wrote for a module this build does not know is
  * kept in the settings file (src/settings.ts), never dropped.
@@ -17,6 +17,7 @@ import {
 } from './buttons';
 import {copy} from './copy';
 import {HEADING_BUTTONS} from './headings/buttons';
+import {IMAGE_EDITING_BUTTONS} from './image-editing/buttons';
 import {MERGE_BUTTONS} from './merge/buttons';
 import {SWITCH_KEYS, type LassoSettings, type LookupSettings} from './settings';
 
@@ -49,6 +50,12 @@ export const MODULES: readonly ModuleRow[] = [
     title: copy['module.merge'],
     note: copy['module.mergeNote'],
     buttons: MERGE_BUTTONS,
+  },
+  {
+    id: 'imageEditing',
+    title: copy['module.imageEditing'],
+    note: copy['module.imageEditingNote'],
+    buttons: IMAGE_EDITING_BUTTONS,
   },
 ];
 

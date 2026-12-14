@@ -1,9 +1,9 @@
 // Image Editing's styles and picture edits on the Mac (#356): the Swift twin of the tablet's
-// `Retouch.style` and `Retouch.apply` (`plugins/image-editing/native/src/com/retouch/image/Retouch.java`)
+// `Retouch.style` and `Retouch.apply` (`plugins/lasso-actions/native/com/retouch/image/Retouch.java`)
 // with the shared `Decolor`, `EinkPixels` and `Contour` of `packages/picture-search/native/`, so the
 // Mac shows the pixels the tablet writes. The ids are the registry item `image-editing.styles`
 // (`Registry.ImageEditingStyles` in NoteFormat), which `ImageStylesTests` holds this file to; the
-// pixels are held equal to the Java by `plugins/image-editing/native/tests/fixtures/twin-styles.txt`,
+// pixels are held equal to the Java by `plugins/lasso-actions/native-tests/fixtures/twin-styles.txt`,
 // which both test suites read. Every step keeps the Java's integer and float arithmetic, its
 // rounding (`Math.round` is half up) and its seeded random pairs, so a change here is a change there.
 // The Java owns every value this file repeats, so the DRY checks leave it out (`dry-check.json` ›

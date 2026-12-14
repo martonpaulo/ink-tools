@@ -11,6 +11,8 @@ test('the Java registers every module under its golden name', () => {
     files: 'native/com/lookup/files/LookupFilesPackage.java',
     image: 'native/com/lookup/files/LookupFilesPackage.java',
     languages: 'native/com/lookup/files/LookupFilesPackage.java',
+    // Image Editing's edits, under Lasso Actions' own name (#717).
+    retouch: 'native/com/lookup/files/LookupFilesPackage.java',
   };
   expect(unregisteredNames(path.join(__dirname, '..'), nativeModules, java)).toEqual([]);
 });

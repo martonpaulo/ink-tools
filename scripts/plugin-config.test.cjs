@@ -20,7 +20,6 @@ const PERMISSIONS = {
   // text copy saved beside the note, which the host refuses without it (#593).
   'device-link': ['INTERNET', 'FILE:READ', 'FILE:WRITE', 'FILE:DELETE'],
   // The picture states live in shared storage and dropped ones are deleted (#182); no network (#136).
-  'image-editing': ['FILE:READ', 'FILE:WRITE', 'FILE:DELETE'],
   // DELETE removes the files older builds left in MyStyle/Probe at start (#148).
   'ink-tools-probe': ['INTERNET', 'FILE:READ', 'FILE:WRITE', 'FILE:DELETE'],
   // INTERNET for Wiktionary and the picture sources, READ for the lasso calls (#115, #128), WRITE

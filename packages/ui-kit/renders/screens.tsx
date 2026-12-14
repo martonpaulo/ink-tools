@@ -85,10 +85,10 @@ import {moduleRows as accountSyncRows} from '../../../plugins/account-sync/App';
 import type {BridgeSettings as AccountSyncSettingsValue} from '@ink-tools/sync-core/settings';
 import {accountName, addIcsFeed, defaultSettings as accountSyncDefaults, setIcsNames, setModule as accountSyncModule, setProvider as accountSyncProvider, setTestMode as accountSyncTestMode} from '@ink-tools/sync-core/settings';
 import {useTestMode as useAccountSyncTestMode} from '../../../plugins/account-sync/src/TestMode';
-import {Editor as ImageEditor} from '../../../plugins/image-editing/src/EditorView';
-import type {EditorState as ImageEditorState} from '../../../plugins/image-editing/src/editor';
-import {defaultSettings as imageEditingSettings} from '../../../plugins/image-editing/src/edits';
-import {StylesGrid as ImageStylesGrid} from '../../../plugins/image-editing/src/StylesGrid';
+import {Editor as ImageEditor} from '../../../plugins/lasso-actions/src/image-editing/EditorView';
+import type {EditorState as ImageEditorState} from '../../../plugins/lasso-actions/src/image-editing/editor';
+import {defaultSettings as imageEditingSettings} from '../../../plugins/lasso-actions/src/image-editing/edits';
+import {StylesGrid as ImageStylesGrid} from '../../../plugins/lasso-actions/src/image-editing/StylesGrid';
 import {PickView as DeviceLinkPick, SelectionView as DeviceLinkSelection} from '../../../plugins/device-link/src/PickDevice';
 import {ReceiveView as DeviceLinkReceive, SettingsForm as DeviceLinkSettings, TextView as DeviceLinkText} from '../../../plugins/device-link/App';
 import type {Device as TransferDevice} from '../../../plugins/device-link/src/localsend/protocol';
@@ -102,7 +102,7 @@ jest.mock('../../../plugins/device-link/src/handover/googleWebClient', () => ({
   GOOGLE_WEB_CLIENT: {clientId: 'render-client.apps.example', clientSecret: 'render-only'},
 }));
 import {permissionProblem as lassoActionsPermission, FILE_WRITE as LASSO_FILE_WRITE} from '../../../plugins/lasso-actions/src/buttons';
-import {copy as imageEditingCopy} from '../../../plugins/image-editing/src/copy';
+import {copy as imageEditingCopy} from '../../../plugins/lasso-actions/src/image-editing/copy';
 import {copy as smartPenTextCopy} from '../../../plugins/smart-pen/src/modules/text/copy';
 import {copy as smartPenGestureCopy} from '../../../plugins/smart-pen/src/modules/gestures/copy';
 import {copy as smartPenShapesCopy} from '../../../plugins/smart-pen/src/modules/shapes/copy';
@@ -1023,6 +1023,12 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-translate-none', render: () => lassoActions(lassoActionsCopy['settings.translate'], myLanguagesDeps(false, [languageTag(LANGUAGES[0])]))},
   {name: 'lasso-actions-images', render: () => lassoActions(lassoActionsCopy['settings.sources'])},
   {name: 'lasso-actions-headings', render: () => lassoActions(lassoActionsCopy['module.headings'])},
+  // The Image Editing module's sections, one per editor tab, then the history pill's (#672, #717).
+  {name: 'lasso-actions-image-adjust', render: () => lassoActions(imageEditingCopy['tab.adjust'])},
+  {name: 'lasso-actions-image-crop', render: () => lassoActions(imageEditingCopy['tab.crop'])},
+  {name: 'lasso-actions-image-cut', render: () => lassoActions(imageEditingCopy['tab.cut'])},
+  {name: 'lasso-actions-image-style', render: () => lassoActions(imageEditingCopy['tab.style'])},
+  {name: 'lasso-actions-image-history', render: () => lassoActions(imageEditingCopy['settings.history'])},
   {name: 'lasso-actions-storage', render: () => lassoActions(lassoActionsCopy['settings.storage'])},
   // The places open as pages of their own (#715, #738).
   {name: 'lasso-actions-storage-freed', render: () => lassoActions([lassoActionsCopy['settings.storage'], STORAGE_FREED_PLACES])},

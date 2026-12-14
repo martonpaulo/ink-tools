@@ -4,6 +4,7 @@
  */
 import {HEADINGS_ID} from '../src/headings/buttons';
 import {MERGE_ID, UNDO_MERGE_ID} from '../src/merge/buttons';
+import {isEditorButton} from '../src/image-editing/buttons';
 import React from 'react';
 import {Dimensions, NativeModules, Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
@@ -178,7 +179,7 @@ test('the image switches off: no image button, and Settings still opens; a saved
   const ids = jest
     .mocked(PluginManager.registerButton)
     .mock.calls.map(call => (call[2] as {id: number}).id)
-    .filter(id => id !== HEADINGS_ID && id !== MERGE_ID && id !== UNDO_MERGE_ID);
+    .filter(id => id !== HEADINGS_ID && id !== MERGE_ID && id !== UNDO_MERGE_ID && !isEditorButton(id));
   expect(ids).toEqual([DEFINE_BUTTON_ID]);
 });
 
@@ -234,6 +235,7 @@ test('the Lookup module switch removes every Lookup button and its rows, and is 
     lookup: false,
     headings: true,
     merge: true,
+    imageEditing: true,
   });
 });
 

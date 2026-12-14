@@ -8,6 +8,7 @@ import com.inktools.files.Registry;
 import com.inktools.files.SafePaths;
 import com.inktools.languages.LanguagesModule;
 import com.inktools.timer.TickModule;
+import com.retouch.image.RetouchModule;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,6 +29,14 @@ public class LookupFilesPackage extends Ink2PicFilesPackage {
   static final String BACK_MODULE = "LassoActionsBack";
   /** The platform language facts module's name; native-modules.json `languages` names the same (#500). */
   static final String LANGUAGES_MODULE = "LassoActionsLanguages";
+  /** Image Editing's edits module (#717); native-modules.json `retouch` names the same. */
+  static final String RETOUCH_MODULE = "LassoActionsRetouch";
+  /**
+   * `MyStyle/Retouch`, where Image Editing builds before #198 left their preview and state PNGs:
+   * the module's session sweep removes them (src/image-editing/orphans.ts, #182).
+   */
+  static final String RETOUCH_FOLDER =
+      Registry.PluginhostFileSandbox.SHARED_ROOT + "/" + Registry.PluginhostFileSandbox.SHARED_FOLDER + "/Retouch";
 
   /**
    * The retired picture plugin's folders Lookup replaces (#91), which Settings counts so the person can delete them
@@ -39,8 +48,9 @@ public class LookupFilesPackage extends Ink2PicFilesPackage {
   public LookupFilesPackage() {
     // Its private folder, EXPORT and MyStyle/Lookup, the profile's folder (src/profile.ts, #302),
     // the retired picture plugin's folders it replaces, and its folder in the hidden .data/plugin/,
-    // where inkctl writes the action request (#252), and the shared folder its Settings lists (#645).
-    super("LookupFiles", "LookupImage", SafePaths.Roots.plugin(PLUGIN_ID, "Lookup", RETIRED + "library", RETIRED + "symbols", ACTION_HOME, Registry.StorageSharedFolder.FOLDER));
+    // where inkctl writes the action request (#252) and Image Editing its debug PNGs (#367), the
+    // shared folder its Settings lists (#645), and Image Editing's old MyStyle/Retouch (#717).
+    super("LookupFiles", "LookupImage", SafePaths.Roots.plugin(PLUGIN_ID, "Lookup", RETIRED + "library", RETIRED + "symbols", ACTION_HOME, Registry.StorageSharedFolder.FOLDER, RETOUCH_FOLDER));
   }
 
   @Override
@@ -52,6 +62,8 @@ public class LookupFilesPackage extends Ink2PicFilesPackage {
     modules.add(new BackKeyModule(context, BACK_MODULE));
     // sn-adapter's language facts: My Languages shows each language by the tablet's own name (#500).
     modules.add(new LanguagesModule(context, LANGUAGES_MODULE));
+    // Image Editing's edits (#136, #717), inside the same folders as the file module.
+    modules.add(new RetouchModule(context, RETOUCH_MODULE, roots()));
     return modules;
   }
 }

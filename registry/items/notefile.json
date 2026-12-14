@@ -76,9 +76,9 @@
       "title": "A picture's own PNG in a saved .note file, read by Image Editing when ink lies over the picture",
       "level": 2,
       "impact": "user",
-      "owner": "image-editing",
+      "owner": "lasso-actions",
       "readers": [
-        "image-editing",
+        "lasso-actions",
         "picture-search"
       ],
       "reason": "the lasso preview, the only pixel read the plugin API gives, draws the ink over a picture into its pixels; the note keeps the picture's own PNG",

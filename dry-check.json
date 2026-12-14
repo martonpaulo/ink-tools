@@ -82,9 +82,6 @@
    "plugins/device-link/test-support/fakeRelay.ts": {
     "number": 2
    },
-   "plugins/image-editing/.eslintrc.js": {
-    "repeated": 1
-   },
    "plugins/ink-tools-probe/.eslintrc.js": {
     "repeated": 1
    },
@@ -130,7 +127,7 @@
   ],
   "counts": {
    "plugins/device-link": 2,
-   "plugins/image-editing": 1,
+   "plugins/lasso-actions": 1,
    "plugins/smart-pen": 1
   },
   "identical": {}
@@ -275,17 +272,17 @@
    {
     "rule": "Not one value, two that only match: puzzle-core's ink spill depth (0.15 of a cell, #384) and Image Editing's smallest document share of the page (0.15)",
     "owner": "packages/puzzle-core/src/check/cells.ts",
-    "other": "plugins/image-editing/native/src/com/retouch/image/Retouch.java",
+    "other": "plugins/lasso-actions/native/com/retouch/image/Retouch.java",
     "pattern": "(?:SPILL_DEPTH = 0\\.15;|DOCUMENT_MIN_PAGE = 0\\.15;)",
     "golden": "",
     "open": 384
    },
    {
     "rule": "Image Editing's styles and picture edits (Retouch.style with picture-search's Decolor, EinkPixels and Contour), ported to Swift for Note Editor (#356); the Java owns every value the port repeats",
-    "owner": "plugins/image-editing/native/src/com/retouch/image/Retouch.java",
+    "owner": "plugins/lasso-actions/native/com/retouch/image/Retouch.java",
     "other": "apps/note-editor/Sources/NoteEditorKit/ImageStyles.swift",
     "pattern": "ENHANCE_GAMMA|enhanceGamma",
-    "golden": "plugins/image-editing/native/tests/fixtures/twin-styles.txt"
+    "golden": "plugins/lasso-actions/native-tests/fixtures/twin-styles.txt"
    },
    {
     "rule": "A keyword's longest text, 100 UTF-16 units: Device Link's helper checks it, and Note Editor checks it again before a send (#346)",
@@ -313,7 +310,6 @@
   ],
   "repeated": {
    "plugins/device-link/AGENTS.md": 1,
-   "plugins/image-editing/AGENTS.md": 3,
    "plugins/lasso-actions/AGENTS.md": 3,
    "plugins/smart-pen/AGENTS.md": 2
   }
@@ -439,27 +435,6 @@
    "plugins/account-sync/native/com/bridge/files/BridgeFilesPackage.java": {
     "Ink2Pic": 1
    },
-   "plugins/image-editing/index.js": {
-    "Ink2Pic": 1
-   },
-   "plugins/image-editing/native/src/com/retouch/image/Retouch.java": {
-    "Ink2Pic": 2
-   },
-   "plugins/image-editing/native/src/com/retouch/image/RetouchModule.java": {
-    "Ink2Pic": 3
-   },
-   "plugins/image-editing/native/src/com/retouch/image/RetouchPackage.java": {
-    "Ink2Pic": 1
-   },
-   "plugins/image-editing/scripts/native-build.cjs": {
-    "Ink2Pic": 1
-   },
-   "plugins/image-editing/src/StylesGrid.tsx": {
-    "Ink2Pic": 1
-   },
-   "plugins/image-editing/src/native.ts": {
-    "Ink2Pic": 1
-   },
    "plugins/lasso-actions/__tests__/App.test.tsx": {
     "Ink2Pic": 2
    },
@@ -478,7 +453,16 @@
    "plugins/lasso-actions/native/com/lookup/files/LookupFilesPackage.java": {
     "Ink2Pic": 1
    },
+   "plugins/lasso-actions/native/com/retouch/image/Retouch.java": {
+    "Ink2Pic": 2
+   },
+   "plugins/lasso-actions/native/com/retouch/image/RetouchModule.java": {
+    "Ink2Pic": 3
+   },
    "plugins/lasso-actions/src/definition.ts": {
+    "Ink2Pic": 1
+   },
+   "plugins/lasso-actions/src/image-editing/StylesGrid.tsx": {
     "Ink2Pic": 1
    },
    "plugins/lasso-actions/src/library.ts": {
@@ -585,12 +569,6 @@
     "plugins/device-link/native/src/com/relay/localsend/Receiver.java": {
      "number": 28
     },
-    "plugins/image-editing/native/src/com/retouch/image/Retouch.java": {
-     "number": 21
-    },
-    "plugins/image-editing/native/src/com/retouch/image/RetouchModule.java": {
-     "repeated": 1
-    },
     "plugins/ink-tools-probe/native/src/com/probe/providers/ProbeFormat.java": {
      "number": 2
     },
@@ -599,6 +577,12 @@
     },
     "plugins/ink-tools-probe/native/src/com/probe/providers/ProbeProvidersModule.java": {
      "number": 5
+    },
+    "plugins/lasso-actions/native/com/retouch/image/Retouch.java": {
+     "number": 21
+    },
+    "plugins/lasso-actions/native/com/retouch/image/RetouchModule.java": {
+     "repeated": 1
     }
    },
    "duplicates": {
@@ -614,7 +598,7 @@
      "pattern": "(?:LOG_MAX_LINES|BRIEF_DETAILED_MAX|STRIP_AFTER_MS|DEFAULT_PRESSURE|LATER_MEASURE_LIMIT_MS) = 2000;",
      "paths": [
       "packages/plugin-files/src/log.ts",
-      "plugins/image-editing/src/working.ts",
+      "plugins/lasso-actions/src/image-editing/working.ts",
       "packages/sn-adapter/src/official/elementValues.ts",
       "packages/picture-search/src/insert/measure.ts"
      ]
@@ -683,9 +667,9 @@
     "plugins/device-link/native/src/com/relay/localsend/Timeouts.java": 1,
     "plugins/device-link/src/receive/receive.ts": 2,
     "plugins/device-link/src/run.ts": 2,
-    "plugins/image-editing/native/src/com/retouch/image/Retouch.java": 3,
-    "plugins/image-editing/src/edits.ts": 2,
     "plugins/ink-tools-probe/src/helper.ts": 4,
+    "plugins/lasso-actions/native/com/retouch/image/Retouch.java": 3,
+    "plugins/lasso-actions/src/image-editing/edits.ts": 1,
     "plugins/lasso-actions/src/pictures.ts": 1,
     "plugins/lasso-actions/src/textBox.ts": 1,
     "plugins/smart-pen/src/modules/shapes/geometry.ts": 1,

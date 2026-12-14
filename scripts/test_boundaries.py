@@ -52,7 +52,7 @@ class Boundaries(unittest.TestCase):
         self.assertEqual(self.tree({
             "plugins/smart-pen/src/profile.ts": "import {setPluginProfile} from '@ink-tools/plugin-files';\n",
             "plugins/lasso-actions/src/profile.ts": "import {setPictureProfile} from '@ink-tools/picture-search/storage';\n",
-            "plugins/image-editing/scripts/native-build.cjs": "const p = require('../../../packages/picture-search/plugin-config');\n",
+            "plugins/lasso-actions/scripts/native-build.cjs": "const p = require('../../../packages/picture-search/plugin-config');\n",
             "plugins/smart-pen/src/notes.ts": "// picture-search is Lookup's, not ours\n",
         }), [])
         self.assertEqual(self.tree({

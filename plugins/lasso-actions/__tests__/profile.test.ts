@@ -47,7 +47,7 @@ test('LookupFilesPackage registers the module names and the folder the profile u
     }", SafePaths.Roots.plugin(PLUGIN_ID, "${LOOKUP_PROFILE.folder.replace(
       /^MyStyle\//,
       '',
-    )}", RETIRED + "library", RETIRED + "symbols", ACTION_HOME, Registry.StorageSharedFolder.FOLDER))`,
+    )}", RETIRED + "library", RETIRED + "symbols", ACTION_HOME, Registry.StorageSharedFolder.FOLDER, RETOUCH_FOLDER))`,
   );
   // Every old folder Settings counts is one the allowlist lets Lasso Actions read: the round
   // logged OUTSIDE_ROOTS for both of the retired picture plugin's folders and named them unreadable (#302).

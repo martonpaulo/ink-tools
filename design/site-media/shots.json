@@ -68,7 +68,7 @@
         {"inkctl": ["wait", "element", "text:Stop", "--timeout", "60"]}
       ],
       "record": [
-        {"inkctl": ["localsend", "send", "plugins/image-editing/native/tests/fixtures/apple-on-leaves.png", "--ip", "{tablet_ip}"]}
+        {"inkctl": ["localsend", "send", "plugins/lasso-actions/native-tests/fixtures/apple-on-leaves.png", "--ip", "{tablet_ip}"]}
       ]
     },
     {

@@ -229,9 +229,8 @@ ink-tools/
     ui-kit/         # the Settings look: tokens, shared styles, Button (imported by every plugin)
   plugins/
     account-sync/   # to-do + calendar + digest, each module and provider opt in/out
-    lasso-actions/    # write a word -> insert an image, a definition or a translation (each mode and pair opt in/out)
+    lasso-actions/    # write a word -> insert an image, a definition or a translation (each mode and pair opt in/out); edit a lassoed picture (Image Editing module, #717)
     device-link/ # send a page or a lasso selection to an iPhone or a Mac over LocalSend
-    image-editing/  # lasso a picture on the page -> Enhance, Lighter, Darker, Undo, Restore original
     ink-tools-probe/ # permanent on-device investigation plugin
     smart-pen/      # Real-Time Text, Smart Shapes and Gestures on the pen
     puzzles/        # puzzle pages drawn as the note's background, checked from the ink
@@ -275,7 +274,6 @@ Older code names stay in npm packages, `pluginKey`, log prefixes, data folders a
 | Account Sync | `plugins/account-sync/` | `bridge` (npm package, `BridgeFilesPackage`) |
 | Lasso Actions | `plugins/lasso-actions/` | `lookup` (`pluginKey` `Lookup`, kept from Word Lookup so the tablet updates it in place, [#306](https://github.com/martonpaulo/ink-tools/issues/306)) |
 | Import & Export | `plugins/device-link/` | `relay` |
-| Image Editing | `plugins/image-editing/` | `retouch` |
 | Ink Tools Probe | `plugins/ink-tools-probe/` | `probe` |
 | Smart Pen | `plugins/smart-pen/` | `RealTimeConversion` (`pluginKey`, kept from Real-Time Conversion so the tablet updates it in place, [#305](https://github.com/martonpaulo/ink-tools/issues/305)) |
 | Puzzles | `plugins/puzzles/` | `Puzzles` (`pluginKey`, [#453](https://github.com/martonpaulo/ink-tools/issues/453)) |

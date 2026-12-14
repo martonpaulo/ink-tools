@@ -58,7 +58,7 @@
         "logic": ["ink-core: write, recognise, insert", "picture-search: rank and pixel measures"],
         "supernote": "ts",
         "tablet": ["the page", "lasso", "image", "sticker", "text"],
-        "registry": ["lasso-actions", "picture-search", "image-editing"]
+        "registry": ["lasso-actions", "picture-search"]
       }
     },
     {

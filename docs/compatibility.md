@@ -23,12 +23,12 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `digest.provider` | 2 | sn-adapter | ok |
 | `handwriting.language-file` | 2 | handwriting-language | unprobed |
 | `handwriting.changed-broadcast` | 3 | handwriting-language | unprobed |
-| `image-editing.styles` | 1 | image-editing | not checked |
+| `image-editing.styles` | 1 | lasso-actions | not checked |
 | `note.activity` | 3 | inkctl | ok |
 | `note.screen-ids` | 4 | inkctl | unprobed |
 | `note.fonts-folder` | 5 | inkctl | unprobed |
 | `notefile.format-versions` | 2 | note-editor | unprobed |
-| `notefile.picture-png` | 2 | image-editing | not checked |
+| `notefile.picture-png` | 2 | lasso-actions | not checked |
 | `notefile.writer-byte-edit` | 5 | note-editor | unprobed |
 | `notefile.greyscale-codes` | 2 | note-editor | not checked |
 | `notefile.text-box-font-sizes` | 5 | note-editor | not checked |
@@ -40,13 +40,13 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `plugin-api.element-reads` | 5 | sn-adapter | unprobed |
 | `plugin-api.unregister-unknown-button` | 5 | sn-adapter | unprobed |
 | `plugin-api.pen-up-uuid` | 5 | smart-pen | unprobed |
-| `plugin-api.crop-erase-elements` | 5 | image-editing | unprobed |
-| `plugin-api.inserted-picture-copy` | 5 | image-editing | unprobed |
+| `plugin-api.crop-erase-elements` | 5 | lasso-actions | unprobed |
+| `plugin-api.inserted-picture-copy` | 5 | lasso-actions | unprobed |
 | `plugin-api.floating-insert` | 5 | device-link | unprobed |
 | `plugin-api.batch-no-redraw` | 5 | sn-adapter | unprobed |
 | `plugin-api.text-styles` | 1 | sn-adapter | not checked |
 | `pluginhost.no-back-press` | 5 | ui-kit | unprobed |
-| `pluginhost.overlay-back-key` | 5 | image-editing | unprobed |
+| `pluginhost.overlay-back-key` | 5 | lasso-actions | unprobed |
 | `pluginhost.file-sandbox` | 5 | picture-search | unprobed |
 | `pluginhost.plugin-list` | 2 | inkctl | ok |
 | `pluginhost.setting-service` | 3 | ink-tools-helper | ok |

@@ -42,7 +42,11 @@ import {getSettings, readText, saveSettings, writeText} from './src/profile';
 import {OldFolder, oldFolders} from './src/library';
 import {MODULES, moduleStates, modulesChanged} from './src/modules';
 import {HEADING_SIZES} from './src/headings/levels';
-import {freeLassoStorage, lassoPlaceLabels, measureLassoStorage} from './src/storage';
+import {allPlaceLabels, freeAllStorage, measureAllStorage} from './src/storage';
+import {BackKey, ImageEditingView, useImageEditingOpen} from './src/image-editing/ImageEditingView';
+import {editSections, saveEditInput} from './src/image-editing/EditsForm';
+import {currentSettings, rememberSettings, type RetouchSettings} from './src/image-editing/edits';
+import {DEVICE as IMAGE_DEVICE} from './src/image-editing/edit';
 import {lookupLog} from './src/textBox';
 import {PacksGroup, type PackDeps} from './src/ui/PacksGroup';
 import {devicePackHost, devicePackNeeds, fetchPackCatalog} from './src/packHost';
@@ -78,8 +82,8 @@ const sourceLabel = (name: string): string =>
 /** sn-adapter's Back key module, as `LookupFilesPackage.java` registers it (#300). */
 export const BACK_MODULE = 'LassoActionsBack';
 
-/** The Storage group's places, held while it measures (#645). */
-const PLACES = lassoPlaceLabels();
+/** The Storage group's places, held while it measures (#645), the Image Editing module's last (#717). */
+const PLACES = allPlaceLabels();
 
 /** The Storage group's measure, free and confirm dialog (#645); tests pass fakes. */
 type StorageProps = {
@@ -92,6 +96,8 @@ type StorageProps = {
   myLanguages?: MyLanguagesDeps;
   /** The Developer Tools' store, log and export (#766); tests and renders pass ui-kit's in-memory one. */
   developer?: DeveloperToolsPort;
+  /** The native side of Image Editing's «Save Edit Input» (#134); tests pass a fake. */
+  imageDebug?: Pick<typeof IMAGE_DEVICE, 'native' | 'log'>;
 };
 
 /**
@@ -138,8 +144,20 @@ export default function App({
   useEffect(() => onChoice(setChoice), []);
   const [heading, setHeading] = useState<HeadingChoice | null>(currentHeadingChoice());
   useEffect(() => onHeadingChoice(setHeading), []);
+  const editing = useImageEditingOpen();
   if (useWorking(working)) {
-    return <WorkingStrip working={working} />;
+    return (
+      <>
+        {/* The press ends by itself, with its toast (#204). */}
+        <BackKey onBack={() => {}} />
+        <WorkingStrip working={working} />
+      </>
+    );
+  }
+  // The Image Editing module's editor or Styles grid (#717), open even when the module was just
+  // turned off, so it still closes as its «Close» does.
+  if (editing) {
+    return <ImageEditingView close={close} />;
   }
   if (choice) {
     return <ChooseScreen choice={choice} />;
@@ -152,15 +170,22 @@ export default function App({
 
 function SettingsScreen({
   close,
-  measureStorage = measureLassoStorage,
-  freeStorage = freeLassoStorage,
+  measureStorage = measureAllStorage,
+  freeStorage = freeAllStorage,
   ask = confirm,
   packs,
   myLanguages,
   developer = DEVELOPER_TOOLS,
+  imageDebug = IMAGE_DEVICE,
 }: {close: () => void} & StorageProps) {
-  // About and the Developer Tools behind its switch, last (#766).
-  const developerSections = useDeveloperTools({config: plugin, tools: developer, log: lookupLog, detailedLogs: true});
+  // Image Editing's switches live in memory until #40's storage, as they did in its own plugin.
+  const [images, setImages] = useState<RetouchSettings>(currentSettings());
+  const changeImages = (next: RetouchSettings) => {
+    setImages(next);
+    rememberSettings(next);
+  };
+  // «Save Edit Input», Image Editing's test option, lives in the Developer Tools and turns off with them (#134, #766).
+  const debugSave = saveEditInput(images, changeImages, imageDebug);
   const [packDeps] = useState<PackDeps>(() => packs ?? devicePacks(ask));
   // The list the My Languages section read or wrote last, which the directions follow (#726).
   const [listed, setListed] = useState<Listed>(null);
@@ -202,6 +227,15 @@ function SettingsScreen({
   }, []);
   const all = settings ?? defaultLassoSettings();
   const shown = all.lookup;
+  // About and the Developer Tools behind its switch, last (#766).
+  const developerSections = useDeveloperTools({
+    config: plugin,
+    tools: developer,
+    log: lookupLog,
+    detailedLogs: true,
+    rows: all.modules.imageEditing ? debugSave.row : undefined,
+    onTurnOff: debugSave.onTurnOff,
+  });
   // A change to My Languages adds or removes the directions' buttons at once (#726).
   useEffect(() => {
     if (settings !== null) {
@@ -343,6 +377,8 @@ function SettingsScreen({
           },
         ]
       : []),
+    // The editor's tabs and history pill, a switch per edit (#136, #672, #717).
+    ...(read && all.modules.imageEditing ? editSections(images, changeImages) : []),
     // The person's languages, which every tool follows (#726), beside the packs that serve them.
     languages,
     {key: 'packs', label: copy['settings.packs'], icon: 'packs', content: <PacksGroup deps={packDeps} />},

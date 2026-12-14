@@ -7,9 +7,10 @@
     "lint": "eslint . --max-warnings 0 && npm run lint:sn-adapter",
     "lint:sn-adapter": "eslint --max-warnings 0 -c .eslintrc.js --resolve-plugins-relative-to . ../../packages/sn-adapter/src/official ../../packages/sn-adapter/official.ts",
     "typecheck": "tsc --noEmit",
+    "test:native": "node scripts/native-build.cjs --test",
     "test": "jest --passWithNoTests",
     "test:lab": "LAB_TESTS=1 jest __tests__/lab",
-    "validate": "npm run lint && npm run typecheck && npm test",
+    "validate": "npm run lint && npm run typecheck && npm test && npm run test:native",
     "start": "react-native start",
     "build": "bash buildPlugin.sh && node scripts/native-build.cjs --package",
     "postinstall": "node ../../scripts/npm_patches.cjs"

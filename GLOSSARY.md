@@ -13,7 +13,7 @@ this table only names them. A new name for a product part is recorded here first
 | Device Link | the plugin in `plugins/device-link` that moves images and text between the tablet and a phone or Mac over LocalSend | Device Transfer |
 | display name | the feature name a tool shows, in Supernote's own wording, in `PluginConfig.json` `name`, the visible copy and the docs | - |
 | Handwriting Language | the sideloaded tablet app in `apps/handwriting-language` that switches the handwriting recognition language; the Lingo app in code | - |
-| Image Editing | the plugin in `plugins/image-editing` that makes an image on the page readable on e-ink | Image Editor |
+| Image Editing | the Lasso Actions module in `plugins/lasso-actions/src/image-editing` that makes an image on the page readable on e-ink; a plugin of its own until [#717](https://github.com/martonpaulo/ink-tools/issues/717) | Image Editor |
 | note | one `.note` file, the tablet's own word for it ([#473](https://github.com/martonpaulo/ink-tools/issues/473), D125); code names such as `NotebookView` keep theirs | notebook |
 | Note Editor | the Mac app in `apps/note-editor` that reads and edits `.note` files | Ink Notebook Editor |
 | Ink Tools | the product: every plugin, app and tool in this repository | Supernote Tools |

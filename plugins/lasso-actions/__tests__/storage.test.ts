@@ -9,7 +9,16 @@ import {fail, ok} from '@ink-tools/sn-adapter/official';
 import {fakeStorageFolder as fakeFolder, type FakeFolders} from '../../../packages/plugin-files/testing/storage';
 import {ACTION_HOME} from '../src/actions';
 import {stickersDir} from '../src/profile';
-import {freeLassoStorage, lassoPlaceLabels, measureLassoStorage} from '../src/storage';
+import {
+  allPlaceLabels,
+  freeAllStorage,
+  freeLassoStorage,
+  lassoPlaceLabels,
+  measureAllStorage,
+  measureLassoStorage,
+} from '../src/storage';
+import {IMAGE_PLACE_LABELS} from '../src/image-editing/storage';
+import {DEBUG_FOLDER} from '../src/image-editing/debug';
 
 const PRIVATE = '/private/lookup';
 const STICKERS = stickersDir() ?? '';
@@ -94,4 +103,42 @@ test('Free empties what is made again and keeps the settings, the stickers and a
   });
   expect(port.files[STICKERS]).toEqual({'cat.sticker': 3000});
   expect({[SHARED]: port.files[SHARED], [PACK_STORE_FOLDER]: port.files[PACK_STORE_FOLDER]}).toEqual(sharedDisk());
+});
+
+describe('with the Image Editing module (#717)', () => {
+  const report = (label: string, bytes: number, unread = 0) => ({
+    items: [{label, folder: '/fake', rebuildable: true, bytes, files: 1}],
+    total: bytes,
+    unread,
+  });
+
+  test("the module's saved edit input, a folder beside the requests, is not counted as a request", async () => {
+    const folders = disk();
+    folders[ACTION_HOME] = {'action.json': 90, [DEBUG_FOLDER]: 4096};
+    const measured = await measureLassoStorage(async () => ok(PRIVATE), fakeFolder(folders));
+    expect(measured.items.find(item => item.label === 'Developer Tool Requests')).toMatchObject({bytes: 90});
+  });
+
+  test("the module's places follow Lasso Actions' own, in the rows and in the report", async () => {
+    expect(allPlaceLabels()).toEqual([...lassoPlaceLabels(), ...IMAGE_PLACE_LABELS]);
+    const both = await measureAllStorage(
+      async () => report('Settings', 500, 1),
+      async () => report('History', 70, 2),
+    );
+    expect(both.items.map(item => item.label)).toEqual(['Settings', 'History']);
+    expect(both.total).toBe(570);
+    expect(both.unread).toBe(3);
+  });
+
+  test('Free sums both; a failed module free names what Lasso Actions freed before it; a failed own free stops there', async () => {
+    const own = async () => ok({freedBytes: 1000, removed: 2});
+    const image = jest.fn(async () => ok({freedBytes: 300, removed: 1}));
+    expect(await freeAllStorage(own, image)).toEqual(ok({freedBytes: 1300, removed: 3}));
+    expect(await freeAllStorage(own, async () => fail(5, 'no work folder'))).toEqual(
+      fail(5, 'no work folder (freed 1000 bytes before it)'),
+    );
+    image.mockClear();
+    expect(await freeAllStorage(async () => fail(-1, 'no plugin folder'), image)).toEqual(fail(-1, 'no plugin folder'));
+    expect(image).not.toHaveBeenCalled();
+  });
 });

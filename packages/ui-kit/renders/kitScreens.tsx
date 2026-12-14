@@ -11,9 +11,7 @@ import {QrCode} from '@ink-tools/ui-kit/QrCode';
 import {DEVELOPER_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 import {memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
 import type {ScreenRender} from './screens';
-import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
-import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
-import {copy as imageEditingCopy} from '../../../plugins/image-editing/src/copy';
+import {copy as imageEditingCopy} from '../../../plugins/lasso-actions/src/image-editing/copy';
 import {copy as lassoCopy} from '../../../plugins/lasso-actions/src/copy';
 import {copy as deviceLinkCopy} from '../../../plugins/device-link/src/copy';
 import type {SettingsSection, StorageShownItem} from '@ink-tools/ui-kit';
@@ -76,22 +74,6 @@ function Picture({width, height}: {width: number; height: number}): React.JSX.El
       <MediaFrame uri={picture(width, height)} width={width} height={height} accessibilityLabel="A sample image" />
     </View>
   );
-}
-
-/**
- * Image Editing's Settings (#719): ui-kit's two panes, with `section` open, the first by default;
- * the Developer Tools shown or hidden (#766).
- */
-async function imageEditingSettings(section?: string, developerShown = false): Promise<ReactTestRenderer> {
-  forgetOpenSections();
-  const developer = memoryDeveloperTools({show: developerShown, detailed: false});
-  const tree = await mount(<ImageEditsForm settings={imageEditingDefaults} onChange={noop} onClose={noop} measureStorage={IMAGE_STORAGE} freeStorage={FREED} ask={NO} developer={developer} />);
-  if (section !== undefined) {
-    await act(async () => {
-      tree.root.find(node => node.props.accessibilityLabel === section && node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function').props.onPress();
-    });
-  }
-  return tree;
 }
 
 /** An editor's title bar (#719): Cancel at the leading edge, Done at the trailing one. */
@@ -376,17 +358,6 @@ const FREED = async () => ({ok: true as const, value: {freedBytes: 0}});
 const NO = async () => ({ok: true as const, value: false});
 const KB = 1024;
 
-/** Image Editing's places with synthetic sizes (#645). */
-const IMAGE_ITEMS: StorageShownItem[] = [
-  {label: imageEditingCopy['storage.history'], rebuildable: false, bytes: 1.6 * KB * KB},
-  {label: imageEditingCopy['storage.styles'], rebuildable: false, bytes: 1 * KB},
-  {label: imageEditingCopy['storage.previews'], rebuildable: true, bytes: 640 * KB},
-  {label: imageEditingCopy['storage.debug'], rebuildable: true, bytes: 149 * KB},
-  {label: imageEditingCopy['storage.packs'], rebuildable: false, bytes: 0},
-  {label: imageEditingCopy['storage.shared'], rebuildable: false, bytes: 1 * KB},
-];
-const IMAGE_STORAGE = async () => ({items: IMAGE_ITEMS});
-
 /** Lasso Actions' places with synthetic sizes (#645). */
 const LASSO_ITEMS: StorageShownItem[] = [
   {label: lassoCopy['storage.settings'], rebuildable: false, bytes: 3 * KB},
@@ -398,6 +369,11 @@ const LASSO_ITEMS: StorageShownItem[] = [
   {label: lassoCopy['storage.requests'], rebuildable: true, bytes: 1 * KB},
   {label: lassoCopy['storage.packs'], rebuildable: false, bytes: 42 * KB * KB},
   {label: lassoCopy['storage.shared'], rebuildable: false, bytes: 1 * KB},
+  // The Image Editing module's places follow Lasso Actions' own (#717).
+  {label: imageEditingCopy['storage.history'], rebuildable: false, bytes: 1.6 * KB * KB},
+  {label: imageEditingCopy['storage.styles'], rebuildable: false, bytes: 1 * KB},
+  {label: imageEditingCopy['storage.previews'], rebuildable: true, bytes: 640 * KB},
+  {label: imageEditingCopy['storage.debug'], rebuildable: true, bytes: 149 * KB},
 ];
 export const LASSO_STORAGE = async () => ({items: LASSO_ITEMS});
 
@@ -472,16 +448,8 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-storage', render: () => mount(<Storage />)},
   {name: 'lasso-actions-storage-sizes', render: () => mount(<SectionStorage tool={lassoCopy.title} items={LASSO_ITEMS} removed={lassoCopy['storage.removed']} />)},
   {name: 'lasso-actions-storage-measuring', render: () => mount(<SectionStorage tool={lassoCopy.title} items={LASSO_ITEMS} measuring />)},
-  {name: 'image-editing-storage', render: () => mount(<PluginStorage tool={imageEditingCopy.title} items={IMAGE_ITEMS} />)},
   {name: 'device-link-storage', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} />)},
   {name: 'device-link-storage-measuring', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} measuring />)},
-  {name: 'image-editing-settings', render: () => imageEditingSettings()},
-  {name: 'image-editing-settings-crop', render: () => imageEditingSettings(imageEditingCopy['tab.crop'])},
-  {name: 'image-editing-settings-cut', render: () => imageEditingSettings(imageEditingCopy['tab.cut'])},
-  {name: 'image-editing-settings-style', render: () => imageEditingSettings(imageEditingCopy['tab.style'])},
-  {name: 'image-editing-settings-history', render: () => imageEditingSettings(imageEditingCopy['settings.history'])},
-  {name: 'image-editing-developer-tools', render: () => imageEditingSettings(DEVELOPER_TEXT.section, true)},
-  {name: 'image-editing-settings-storage', render: () => imageEditingSettings(imageEditingCopy['settings.storage'])},
   {name: 'ui-kit-title-bar-cancel-done', render: () => mount(<CancelDone />)},
   {name: 'ui-kit-segmented-tabs', render: () => mount(<Segmented />)},
   {name: 'ui-kit-segmented-tabs-long', render: () => mount(<Segmented long />)},

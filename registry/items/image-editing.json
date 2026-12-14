@@ -6,9 +6,9 @@
       "title": "Image Editing's styles, style options and edits, in their order, which Note Editor reads too",
       "level": 1,
       "impact": "user",
-      "owner": "image-editing",
+      "owner": "lasso-actions",
       "readers": [
-        "image-editing",
+        "lasso-actions",
         "note-editor"
       ],
       "evidence": {
@@ -21,7 +21,7 @@
       "probe": {
         "unprobed": "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them"
       },
-      "active": "image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift",
+      "active": "lasso-actions src/image-editing/edits.ts and src/image-editing/native.ts; note-editor NoteEditorKit ImageStyles.swift",
       "issues": [
         133,
         356,

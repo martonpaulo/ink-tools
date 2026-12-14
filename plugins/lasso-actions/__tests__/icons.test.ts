@@ -36,13 +36,18 @@ describe('lasso button icons (#107)', () => {
     },
   );
 
-  it('gives every button its own icon, by name and by content', () => {
-    const icons = ALL.map(button => button.icon);
-    expect(new Set(icons).size).toBe(ALL.length);
+  it('gives every lasso button its own icon, by name and by content', () => {
+    // A toolbar button opens the same action as its module's lasso row, so it shares that row's icon (#717).
+    const lasso = ALL.filter(button => button.kind !== 'sidebar');
+    const icons = lasso.map(button => button.icon);
+    expect(new Set(icons).size).toBe(lasso.length);
     const contents = icons.map(file =>
       readFileSync(join(assets, file)).toString('base64'),
     );
-    expect(new Set(contents).size).toBe(ALL.length);
+    expect(new Set(contents).size).toBe(lasso.length);
+    for (const toolbar of ALL.filter(button => button.kind === 'sidebar')) {
+      expect(icons).toContain(toolbar.icon);
+    }
   });
 
   it('registers each switched-on button with its own icon URI', async () => {

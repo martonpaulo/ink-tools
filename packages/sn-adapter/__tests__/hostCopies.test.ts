@@ -27,7 +27,7 @@ test('only a ms-named PNG straight in the folder is a host copy, and its name is
   expect(isHostCopy(at(1795941339642))).toBe(true);
   expect(hostCopyTime(at(1795941339642))).toBe(1795941339642);
   expect(hostCopyTime(`${HOST_COPY_FOLDER}/1795941339642.png`)).toBe(1795941339642);
-  expect(isHostCopy(`${HOST_COPY_FOLDER}inktools-image-editing/1795941339642.png`)).toBe(false);
+  expect(isHostCopy(`${HOST_COPY_FOLDER}inktools-lasso-actions/1795941339642.png`)).toBe(false);
   expect(isHostCopy(`${HOST_COPY_FOLDER}1795941339642-invert.png`)).toBe(false);
   expect(isHostCopy(`${HOST_COPY_FOLDER}history.json`)).toBe(false);
   expect(isHostCopy('/storage/emulated/0/MyStyle/1795941339642.png')).toBe(false);

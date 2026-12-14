@@ -32,6 +32,8 @@ import {ACTION_PATH, settingsAction, TICKS_MODULE} from './src/actions';
 import {translateLasso} from './src/translation';
 import {DEVELOPER_TOOLS} from './src/developerTools';
 import {working} from './src/working';
+import {isEditorButton} from './src/image-editing/buttons';
+import {leaveImageEditing, openEditor} from './src/image-editing/editor';
 
 // Every console line also goes to the run log the Developer Tools show, and the saved Detailed Logs
 // level holds from the start, not only once Settings opened (#766).
@@ -40,10 +42,14 @@ DEVELOPER_TOOLS.read();
 
 AppRegistry.registerComponent(appName, () => App);
 
-// The Settings entry always opens Settings, never a Choose or Headings screen left from an earlier press.
+// The Settings entry always opens Settings, never a Choose, Headings or Image Editing screen left
+// from an earlier press (#717).
 registerSettingsEntry(() => {
   clearChoice();
   clearHeadingChoice();
+  leaveImageEditing().catch(error => {
+    console.error(`Lookup: image editing: ${error.message}`);
+  });
   showPluginView();
 }).catch(error => {
   console.error(`Lookup: ${error.message}`);
@@ -75,6 +81,16 @@ getSettings()
 // view (#111, #115, #174), under the «Loading…» strip (#103); each button itself follows its
 // Settings switch (src/buttons.ts).
 const listening = startButtonQueue(id => {
+  if (isEditorButton(id)) {
+    // Image Editing (#226, #717): the host shows the view (`showType` 1), and the editor reads the
+    // lassoed picture (src/image-editing/editor.ts).
+    console.log('Lookup: Image Editing pressed');
+    showPluginView();
+    openEditor().catch(error => {
+      console.error(`Lookup: image editing: ${error.message}`);
+    });
+    return true;
+  }
   if (id === CHOOSE_BUTTON_ID) {
     // Reads the lasso, then opens the view on the Choose screen (#156).
     openChoose();

@@ -22,6 +22,10 @@ module.exports = {
   },
   // The shared package's own tests run in Bridge's suite (#93).
   roots: ['<rootDir>'],
+  // The Image Editing module's edit tests check page writes with sn-plugin-lib's own TypeScript schema (#170, #717).
+  transformIgnorePatterns: [
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|sn-plugin-lib)/)',
+  ],
   // The search lab (lab/, #63) runs on its own against the live sources, never in the gate. The
   // tests of its own logic (#288) run only with LAB_TESTS=1, `npm run test:lab`, the on-request
   // lab-tests gate a lab change selects, as they double this suite's time (#302).

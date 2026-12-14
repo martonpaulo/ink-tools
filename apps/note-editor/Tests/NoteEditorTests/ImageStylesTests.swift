@@ -7,10 +7,10 @@ import Testing
 /// Image Editing's styles on the Mac (#356): the same ids as the registry and the same pixels as
 /// the tablet's `Retouch`, over the twin fixtures both suites read.
 @Suite struct ImageStylesTests {
-    /// `plugins/image-editing/native/tests/fixtures/twin-styles.txt`, which `TwinStyles.java` checks too.
+    /// `plugins/lasso-actions/native-tests/fixtures/twin-styles.txt`, which `TwinStyles.java` checks too.
     static let twinFile = URL(filePath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        .appending(path: "../../plugins/image-editing/native/tests/fixtures/twin-styles.txt")
+        .appending(path: "../../plugins/lasso-actions/native-tests/fixtures/twin-styles.txt")
         .standardizedFileURL
 
     /// The two pictures, by the formulas of `TwinStyles.fixture`.

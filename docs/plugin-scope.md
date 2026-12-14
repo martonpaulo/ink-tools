@@ -260,7 +260,7 @@ refresh, so retouch shows finished options at once and the user taps one, like I
 grid; it has no sliders and no live preview
 ([#47](https://github.com/martonpaulo/ink-tools/issues/47)).
 
-Status: `plugins/image-editing/` holds Enhance, Lighter, Darker, Undo and Restore Original
+Status: a Lasso Actions module since [#717](https://github.com/martonpaulo/ink-tools/issues/717), in `plugins/lasso-actions/src/image-editing/`, it holds Enhance, Lighter, Darker, Undo and Restore Original
 ([#136](https://github.com/martonpaulo/ink-tools/issues/136)), and Rotate 90°, Mirror, Flip and Invert
 ([#131](https://github.com/martonpaulo/ink-tools/issues/131)), and Trim and Crop with the pen ([#132](https://github.com/martonpaulo/ink-tools/issues/132)), and Remove Background, Make Sticker and Erase with the pen ([#134](https://github.com/martonpaulo/ink-tools/issues/134)); their device round is still to come.
 

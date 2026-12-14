@@ -30,9 +30,9 @@
       "title": "The Back key reaches a plugin only through PluginHost's overlay window",
       "level": 5,
       "impact": "user",
-      "owner": "image-editing",
+      "owner": "lasso-actions",
       "readers": [
-        "image-editing"
+        "lasso-actions"
       ],
       "reason": "a plugin view lives in a focusable overlay window, not an Activity; only that window sees the key",
       "evidence": {

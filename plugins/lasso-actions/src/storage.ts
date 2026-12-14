@@ -5,12 +5,20 @@
  * shared storage and the developer tool's requests in `.data/plugin/`, and the shared folder's pack
  * store and files, item by item. Free empties what comes back by itself or by a download (the saved
  * images, downloads, thumbnails, search cache and requests); the settings, the
- * stickers the person made and the shared folder, which other tools read, stay.
+ * stickers the person made and the shared folder, which other tools read, stay. The Image Editing
+ * module's places follow (src/image-editing/storage.ts, #717); its saved edit input is a folder
+ * inside the requests', so the requests place leaves it out.
  */
 import {sharedFolderPlaces} from '@ink-tools/pack-store';
-import type {Result} from '@ink-tools/sn-adapter/official';
+import {fail, type Result} from '@ink-tools/sn-adapter/official';
 import type {StoragePlaceLabel} from '@ink-tools/ui-kit';
 import {ACTION_HOME} from './actions';
+import {DEBUG_FOLDER} from './image-editing/debug';
+import {
+  freeImageStorage,
+  IMAGE_PLACE_LABELS,
+  measureImageStorage,
+} from './image-editing/storage';
 import {copy} from './copy';
 import {PICTURES_FOLDER} from './library';
 import {
@@ -45,7 +53,7 @@ function otherPlaces(): StoragePlace[] {
   const stickers = stickersDir();
   return [
     ...(stickers ? [{label: copy['storage.stickers'], folder: stickers, rebuildable: false}] : []),
-    {label: copy['storage.requests'], folder: ACTION_HOME, rebuildable: true},
+    {label: copy['storage.requests'], folder: ACTION_HOME, rebuildable: true, names: name => name !== DEBUG_FOLDER},
     ...sharedFolderPlaces({packs: copy['storage.packs'], files: copy['storage.shared']}),
   ];
 }
@@ -72,4 +80,33 @@ export async function freeLassoStorage(
   // The thumbnails it remembers are gone: the next grid lists the folder again.
   forgetStoredThumbs();
   return freed;
+}
+
+/** Every place of the Storage group: Lasso Actions' own, then the Image Editing module's (#717). */
+export const allPlaceLabels = (): StoragePlaceLabel[] => [...lassoPlaceLabels(), ...IMAGE_PLACE_LABELS];
+
+/** Both reports in one, in `allPlaceLabels`' order. */
+export async function measureAllStorage(
+  lasso: () => Promise<StorageReport> = () => measureLassoStorage(),
+  image: () => Promise<StorageReport> = () => measureImageStorage(),
+): Promise<StorageReport> {
+  const own = await lasso();
+  const images = await image();
+  return {items: [...own.items, ...images.items], total: own.total + images.total, unread: own.unread + images.unread};
+}
+
+/** Frees Lasso Actions' places, then the module's; a failure names the bytes freed before it. */
+export async function freeAllStorage(
+  lasso: () => ReturnType<typeof freeLassoStorage> = () => freeLassoStorage(),
+  image: () => ReturnType<typeof freeImageStorage> = () => freeImageStorage(),
+): ReturnType<typeof freeLassoStorage> {
+  const own = await lasso();
+  if (!own.ok) {
+    return own;
+  }
+  const images = await image();
+  if (!images.ok) {
+    return fail(images.code, `${images.message} (freed ${own.value.freedBytes} bytes before it)`);
+  }
+  return {ok: true, value: {freedBytes: own.value.freedBytes + images.value.freedBytes, removed: own.value.removed + images.value.removed}};
 }

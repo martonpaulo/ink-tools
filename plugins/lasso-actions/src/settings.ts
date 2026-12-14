@@ -254,6 +254,7 @@ export const DEFAULT_MODULES: Record<ModuleId, boolean> = {
   lookup: true,
   headings: true,
   merge: true,
+  imageEditing: true,
 };
 
 /**

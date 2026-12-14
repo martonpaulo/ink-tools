@@ -103,18 +103,7 @@
    ]
   },
   {
-   "out": "plugins/image-editing/assets/icon",
-   "kind": "plugin",
-   "tabler": [
-    "photo",
-    {
-     "name": "pencil",
-     "badge": true
-    }
-   ]
-  },
-  {
-   "out": "plugins/image-editing/assets/editor",
+   "out": "plugins/lasso-actions/assets/editor",
    "kind": "plugin",
    "tabler": [
     "photo",
@@ -581,11 +570,6 @@
     "device-tablet-down"
    ]
   },
-  "image-editing": {
-   "motif": [
-    "photo"
-   ]
-  },
   "smart-pen": {
    "motif": [
     "text-recognition"
@@ -605,7 +589,8 @@
     "translate-es-pt": "two language codes and their arrow fill the box",
     "translate-pt-es": "as translate-es-pt",
     "translate-pt-zh": "as translate-es-pt",
-    "translate-zh-pt": "as translate-es-pt"
+    "translate-zh-pt": "as translate-es-pt",
+    "editor": "Image Editing's one button (#717), lasso row and toolbar: a picture with its own tool's crop mark, as before the merge"
    }
   },
   "collection": {

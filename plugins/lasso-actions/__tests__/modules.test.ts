@@ -30,7 +30,7 @@ import {
   syncStates,
 } from '../src/buttons';
 
-const ALL_ON = {lookup: true, headings: true, merge: true};
+const ALL_ON = {lookup: true, headings: true, merge: true, imageEditing: true};
 
 /** A host that takes every button and grants every permission. */
 const fakeDeps = () =>
@@ -79,7 +79,7 @@ test("Word Lookup's file is read whole as Lookup's settings, every module on, to
 test('a file already in the new shape is read as it is, not marked for a rewrite', () => {
   const settings = {
     ...parseLassoSettings(null).settings,
-    modules: {lookup: false, headings: true, merge: true},
+    modules: {lookup: false, headings: true, merge: true, imageEditing: true},
     otherModules: {gestures: true},
   };
   const again = parseLassoSettings(serializeLassoSettings(settings));
@@ -90,6 +90,7 @@ test('a file already in the new shape is read as it is, not marked for a rewrite
     lookup: false,
     headings: true,
     merge: true,
+    imageEditing: true,
   });
 });
 
@@ -135,7 +136,7 @@ test('Headings registers its one «Make Heading…» button while it is on, and 
     expect.arrayContaining([ids[0]]),
   );
   // Turning Lookup off leaves the Headings buttons on.
-  expect(on({lookup: false, headings: true, merge: false})).toEqual(ids);
+  expect(on({lookup: false, headings: true, merge: false, imageEditing: false})).toEqual(ids);
 
   resetButtonsForTests();
   const deps = fakeDeps();
@@ -172,7 +173,7 @@ test('a settings file from a build with Collection reads with no problem and kee
     }),
   );
   expect(problems).toEqual([]);
-  expect(settings.modules).toEqual({lookup: true, headings: true, merge: false});
+  expect(settings.modules).toEqual({lookup: true, headings: true, merge: false, imageEditing: true});
   expect(settings.otherModules).toEqual({collection: true});
   expect(MODULES.map(row => row.id)).not.toContain('collection');
   const written = JSON.parse(serializeLassoSettings(settings));
