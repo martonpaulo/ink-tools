@@ -15,6 +15,23 @@
       "data:read_write"
     ]
   },
+  "googleSignIn": {
+    "authorize": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token": "https://oauth2.googleapis.com/token",
+    "revoke": "https://oauth2.googleapis.com/revoke",
+    "redirectUri": "https://inktools.martonpaulo.com/callback/google/",
+    "scopes": [
+      "https://www.googleapis.com/auth/calendar.events",
+      "https://www.googleapis.com/auth/calendar.readonly"
+    ],
+    "required": [
+      "https://www.googleapis.com/auth/calendar.events"
+    ],
+    "authorizeParams": {
+      "access_type": "offline",
+      "prompt": "consent"
+    }
+  },
   "googleCalendarApi": "https://www.googleapis.com/calendar/v3",
   "googleTokenEndpoint": "https://oauth2.googleapis.com/token",
   "icloudCalDav": "https://caldav.icloud.com/",

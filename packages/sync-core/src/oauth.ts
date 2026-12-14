@@ -1,6 +1,8 @@
 /**
  * The sign-in seam of a service that is an OAuth public client (#770): authorization code with PKCE
- * (S256, RFC 7636) and no client secret, rotating refresh tokens and revoke (RFC 7009). Each service
+ * (S256, RFC 7636) and no client secret, rotating refresh tokens and revoke (RFC 7009). A client
+ * may carry a secret that ships in the build (Google's «Web application» client, D196 A, #788): it
+ * is then sent in the token form (client_secret_post). Each service
  * describes itself in a `PublicClient`, built in its own adapter from `services.json`; nothing here
  * names a service. `fetch` is injected, so tests need no network. A token, a code or a verifier is
  * never put in an error message or a log line: only HTTP statuses and OAuth error codes are.
@@ -28,6 +30,10 @@ export interface PublicClient {
   required: readonly string[];
   /** How the authorize URL joins the scopes: Todoist documents commas (RFC 6749 says spaces). */
   scopeSeparator: string;
+  /** The client's secret, when its service requires one at the token endpoint (#788). */
+  clientSecret?: string;
+  /** More authorize parameters the service needs, such as Google's offline access (#788). */
+  authorizeParams?: Readonly<Record<string, string>>;
 }
 
 /** A sign-in kept on the tablet. Every field but `account` is from the service's last answer. */
@@ -44,6 +50,11 @@ export interface OAuthCredential {
    * one access token still belongs to the same account after a refresh (#765). Not a secret.
    */
   account: string;
+  /**
+   * The secret of the client that made the sign-in, kept with it so the plugin that refreshes it
+   * needs no copy of its own (#788). Absent for a public client.
+   */
+  clientSecret?: string;
 }
 
 /** The service refused the refresh token: it was revoked, reused or has expired. Connect again. */
@@ -84,6 +95,7 @@ export function authorizeUrl(client: PublicClient, request: {state: string; chal
     redirect_uri: client.redirectUri,
     code_challenge: request.challenge,
     code_challenge_method: 'S256',
+    ...client.authorizeParams,
   });
   return `${requireHttps(client.authorizeUrl, `${client.service} authorize URL`)}?${query}`;
 }
@@ -108,10 +120,14 @@ export function requireScopes(client: PublicClient, granted: readonly string[]):
   if (missing.length) throw new ScopeMissingError(client.service, missing);
 }
 
+/** The token form's secret field: none for a public client. */
+const secretField = (client: PublicClient): Record<string, string> => (client.clientSecret ? {client_secret: client.clientSecret} : {});
+
 async function postToken(fetch: HttpFetch, client: PublicClient, body: Record<string, string>, what: string): Promise<TokenAnswer> {
   let res;
   try {
-    res = await fetch(requireHttps(client.tokenUrl, `${client.service} token URL`), {method: 'POST', headers: FORM, body: form(body)});
+    const sent = form({...body, ...secretField(client)});
+    res = await fetch(requireHttps(client.tokenUrl, `${client.service} token URL`), {method: 'POST', headers: FORM, body: sent});
   } catch (e) {
     throw new UnreachableError(client.service, e);
   }
@@ -143,6 +159,7 @@ function credentialOf(client: PublicClient, answer: TokenAnswer, now: number, be
     expiresAt: now + seconds * MS_PER_SECOND,
     scope,
     account: before?.account ?? '',
+    ...(client.clientSecret ? {clientSecret: client.clientSecret} : {}),
   };
 }
 
@@ -228,6 +245,7 @@ async function revokeByQuery(fetch: HttpFetch, client: PublicClient, credential:
  */
 export async function revokeCredential(fetch: HttpFetch, client: PublicClient, credential: OAuthCredential): Promise<void> {
   const url = requireHttps(client.revokeUrl, `${client.service} revoke URL`);
+  if (client.clientSecret) return revokeGrant(fetch, client, url, credential);
   const headers = {...FORM, Authorization: `Basic ${basicCredentials(basicClientId(client.clientId), '')}`};
   const send = async (token: string, hint: string) => {
     try {
@@ -249,6 +267,21 @@ export async function revokeCredential(fetch: HttpFetch, client: PublicClient, c
   await send(credential.refreshToken, 'refresh_token').catch(() => undefined);
 }
 
+/**
+ * The revoke of a client with a secret (#788): the refresh token alone, in the form with no client
+ * credentials, as Google's revoke takes it; ending a refresh token ends every access token of its
+ * grant (RFC 7009 section 2.1), so an expired access token needs no revoke of its own.
+ */
+async function revokeGrant(fetch: HttpFetch, client: PublicClient, url: string, credential: OAuthCredential): Promise<void> {
+  let res;
+  try {
+    res = await fetch(url, {method: 'POST', headers: FORM, body: form({token: credential.refreshToken})});
+  } catch (e) {
+    throw new UnreachableError(client.service, e);
+  }
+  if (!res.ok) throw Object.assign(new Error(`${client.service} revoke failed with HTTP ${res.status}`), {status: res.status});
+}
+
 /** The version of the stored credential's document; the durable store's form (#765). */
 export const CREDENTIAL_VERSION = 1;
 
@@ -262,6 +295,7 @@ export function decodeCredential(data: unknown): OAuthCredential {
   }
   if (typeof d.expiresAt !== 'number' || !Number.isFinite(d.expiresAt)) throw new Error('the stored sign-in has no expiresAt');
   if (!Array.isArray(d.scope) || !d.scope.every(isText)) throw new Error('the stored sign-in has no scope');
+  if (d.clientSecret !== undefined && !isText(d.clientSecret)) throw new Error('the stored sign-in has an empty clientSecret');
   return {
     clientId: d.clientId as string,
     accessToken: d.accessToken as string,
@@ -269,6 +303,7 @@ export function decodeCredential(data: unknown): OAuthCredential {
     expiresAt: d.expiresAt,
     scope: d.scope as string[],
     account: d.account as string,
+    ...(d.clientSecret ? {clientSecret: d.clientSecret as string} : {}),
   };
 }
 

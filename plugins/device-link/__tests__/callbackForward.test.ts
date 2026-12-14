@@ -104,3 +104,21 @@ test('a page still loading goes only once it has loaded, so the logo is not cut 
   page.load();
   expect(page.went).toHaveLength(1);
 });
+
+test("Google Calendar's answer goes to the tablet at its own service path (#788)", () => {
+  const page = open(query({code: 'synthetic-code-2', state: STATE}), 'navigate', '/callback/google/');
+  expect(page.went).toEqual([`http://192.168.1.5:40000/callback/google?code=synthetic-code-2&state=${encodeURIComponent(STATE)}`]);
+});
+
+test("Google Calendar's page names its service and keeps the shared words (#788)", () => {
+  const page = readFileSync(join(__dirname, '../../../site/callback/google/index.html'), 'utf8');
+  const parts = [
+    `data-unknown="${resultLine('linkOld', 'Google Calendar')}"`,
+    '<title>Connect Google Calendar | Ink Tools</title>',
+    '<meta name="robots" content="noindex">',
+    'href="/privacy/',
+    '<script src="/callback/forward.js"',
+  ];
+  expect(parts.filter(part => !page.includes(part))).toEqual([]);
+  expect(page).not.toContain('Todoist');
+});
