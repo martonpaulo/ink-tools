@@ -122,6 +122,19 @@ test('a press switches the mode and its icon under one fixed name, and says so (
   expect(buttons.press(999)).toBe(false);
 });
 
+test('a switch never unregisters the mode button, so a toolbar pin stays (#870)', async () => {
+  const {host, buttons} = setup();
+  await buttons.registerAll();
+  host.unregister.mockClear();
+  for (let i = 0; i < 3; i++) {
+    await buttons.turn(true);
+    await buttons.turn(false);
+  }
+  expect(host.unregister).not.toHaveBeenCalled();
+  const ids = host.register.mock.calls.map(call => (call as unknown as [number, string[], {id: number}])[2].id);
+  expect(new Set(ids)).toEqual(new Set([MODE_BUTTON_ID, UNDO_BUTTON_ID]));
+});
+
 test('a pen-up listener the host refuses shows the host error tip, nothing to retry (#296)', async () => {
   const {buttons, tablet, toasts, tips} = setup();
   tablet.host.onPenUp = () => ({ok: false, code: -1, message: 'refused'});

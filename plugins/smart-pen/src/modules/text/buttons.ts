@@ -2,8 +2,8 @@
  * The two sidebar buttons (#184, #188), NOTE only, with no view: «Real-Time Text» switches the
  * mode, «Undo Conversion» undoes the last conversion. A lassoed paragraph becomes text with the
  * tablet's own «Recognize as Text» (#609). sn-plugin-lib 0.2.3's `setButtonState` only
- * enables or disables a button, so the switch shows on or off by its icon, registered again on
- * each change, and a toast says the new state in words (no colour cue alone).
+ * enables or disables a button, so the switch shows on or off by its icon, registered again under
+ * the same id on each change (never unregistered, which drops a toolbar pin, #870), and a toast says the new state in words (no colour cue alone).
  */
 import {
   BUTTON_TYPE_SIDEBAR,
@@ -198,10 +198,8 @@ export class Buttons {
       this.converter?.turnOff();
       this.converter = null;
     }
-    // The icon follows the state; a failed swap keeps the mode and is logged.
-    host.log(
-      describe('unregister mode', await host.unregister(MODE_BUTTON_ID)),
-    );
+    // The icon follows the state by registering the same id again, never unregistering first: the
+    // tablet drops a toolbar pin of a button that was unregistered (#870). A failed swap keeps the mode and is logged.
     host.log(
       describe(
         'register mode',
