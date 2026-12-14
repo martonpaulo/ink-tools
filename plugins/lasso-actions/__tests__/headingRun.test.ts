@@ -1,6 +1,6 @@
 /** One Headings press over a fake page (#252): the order of the calls and each failure. */
 import {fail, ok, STROKE_TYPE, TEXT_TYPE, TITLE_STYLE} from '@ink-tools/sn-adapter/official';
-import {lineHeight} from '@ink-tools/ink-core';
+import {lineHeight, typedWidth} from '@ink-tools/ink-core';
 import {HEADING_FONT_SIZES, HEADING_LEVELS, HEADING_MARGIN, headingBox} from '../src/headings/levels';
 import {applyHeading, DEVICE_HOST, hasStrokes, TYPED_LASSO_SPACE, HeadingHost} from '../src/headings/run';
 import {working} from '../src/working';
@@ -391,6 +391,12 @@ describe('the typed heading box (#755)', () => {
     expect(own.left).toBe(HEADING_MARGIN);
     expect(own.right - own.left).toBeLessThan(full.right - full.left);
     expect(own.bottom - own.top).toBe(lineHeight(64));
+  });
+
+  test('Own Size holds the word on one line: «notes» at level 4 is wider than its Roboto measure (#820)', () => {
+    const box = headingBox('notes', 4, WORD, PAGE, 'own')!;
+    expect(box.right - box.left).toBeGreaterThanOrEqual(typedWidth('notes', 40) + 2 * 40);
+    expect(box.bottom - box.top).toBe(lineHeight(40));
   });
 
   test('a long line wraps inside the writing area, and no text gives no box', () => {

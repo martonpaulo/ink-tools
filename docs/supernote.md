@@ -301,6 +301,13 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   name and no icon; the list ends after the last plugin row [measured, 2026-11-16, Lingo,
   [#128](https://github.com/martonpaulo/ink-tools/issues/128)].
 - After a no-view lasso button inserts its text, the lasso is gone [measured, 2026-11-16, Lingo].
+- The lasso stays through a plugin view that a lasso button opens: closed with ×, the view leaves
+  the lasso box and its toolbar on the page [measured, Manta, 2026-12-14, Lasso Actions «Make
+  Heading…», [#820](https://github.com/martonpaulo/ink-tools/issues/820)].
+- A bold typed text box sized from the average character share (0.55 of the font size) wraps a
+  short word: «notes» at 40 px in a 110 px box drew «not» and «es» on two lines; ink-core's
+  `typedWidth` plus a font size each side holds it [measured, Manta, 2026-12-14,
+  [#820](https://github.com/martonpaulo/ink-tools/issues/820)].
 - Two plugins with native modules installed side by side: whether PluginHost gives each its own
   React host and class loader is not known [to test, [#142](https://github.com/martonpaulo/ink-tools/issues/142)]. Each plugin that ships
   the Java of `com.ink2pic.files` registers its modules under its own names (Lookup's

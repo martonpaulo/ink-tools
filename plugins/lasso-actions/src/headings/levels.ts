@@ -6,7 +6,7 @@
  * own size, the default, or the full writing width, which stretches the strokes to it, since the
  * tablet cannot widen a title past its strokes otherwise (device round 7).
  */
-import {CHAR_SHARE, lineHeight, SIDE_MARGIN_PX, type Rect, type Size} from '@ink-tools/ink-core';
+import {lineHeight, SIDE_MARGIN_PX, typedWidth, type Rect, type Size} from '@ink-tools/ink-core';
 import {headingStyle, type HeadingLevel, type TitleStyle} from '@ink-tools/sn-adapter/official';
 
 /** The level map is sn-adapter's, which Note Editor's Format › Heading shares (#345). */
@@ -92,8 +92,9 @@ export const HEADING_FONT_SIZES: Record<HeadingLevel, number> = {1: 64, 2: 56, 3
  * `full` as wide as the writing area, `own` as wide as the text, never past the writing area, and
  * as tall as its wrapped lines; moved back onto the page when it reaches past the foot. Null when
  * the page is narrower than its margins or the text is empty.
- * shortcut: the width of a character is ink-core's average share, not the host font's measure;
- * upgrade when a device round measures a typed heading's width.
+ * The width is ink-core's Roboto measure of the text plus a font size each side, as Smart Pen's
+ * converted word (#590): the average share made «notes» at level 4 110 px wide, and the tablet
+ * wrapped it «not/es» (Manta, 2026-12-14, #820).
  */
 export function headingBox(
   text: string,
@@ -108,10 +109,10 @@ export function headingBox(
     return null;
   }
   const fontSize = HEADING_FONT_SIZES[level];
-  const charWidth = fontSize * CHAR_SHARE;
-  const textWidth = Math.ceil(text.length * charWidth);
-  const width = size === 'full' ? writing : Math.min(writing, Math.max(textWidth, Math.ceil(charWidth)));
-  const perLine = Math.max(1, Math.floor(width / charWidth));
-  const height = Math.ceil(text.length / perLine) * lineHeight(fontSize);
+  const pad = 2 * fontSize;
+  const textWidth = typedWidth(text, fontSize);
+  const width = size === 'full' ? writing : Math.min(writing, textWidth + pad);
+  const lines = Math.max(1, Math.ceil(textWidth / Math.max(1, width - pad)));
+  const height = lines * lineHeight(fontSize);
   return {left: margin, right: margin + width, ...rows(rect, page, height)};
 }

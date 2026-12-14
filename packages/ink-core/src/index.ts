@@ -8,6 +8,9 @@ export * from './lookupCheck';
 export * from './outcome';
 export * from './pageArea';
 export * from './pageText';
+// The typed-text width alone, for a box another plugin writes (Lasso Actions' typed heading, #820),
+// without the rest of the conversion engine's entry (#305).
+export {typedWidth} from './conversion/typed';
 export * from './pairs';
 export * from './pinyin';
 export * from './place';
