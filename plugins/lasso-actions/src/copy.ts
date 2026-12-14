@@ -51,6 +51,16 @@ export const copy = {
   'merge.undoNotLassoed': 'Lasso the merged picture, then press Undo Merge.',
   'merge.undoFailed': 'The merge was not undone.',
   'merge.undoNoCopy': 'the tablet kept no copy of a merged picture',
+  /** «Break Apart»'s refusals and undo when it turns pictures and text boxes into strokes (#711, #848). */
+  'breakApart.nothing': 'the selection holds no picture or text box',
+  'breakApart.noInk': 'the selection has no lines to draw as strokes',
+  'breakApart.tooDetailed': 'the picture has too many lines to draw as strokes',
+  'breakApart.unreadText': 'the tablet did not give the text box\'s text, size or place',
+  'breakApart.missingGlyph': (char: string) => `the handwriting font cannot draw «${char}»`,
+  'breakApart.undoNothing': 'There is nothing broken apart to undo.',
+  'breakApart.undoElsewhere': 'The last Break Apart is on another page.',
+  'breakApart.undoNotLassoed': 'Lasso the strokes Break Apart made, then undo.',
+  'breakApart.undoNoCopy': 'the tablet kept no copy of a converted picture',
   /** «Heading 1» to «Heading 4», the Headings screen's levels (#304, #820). */
   'button.heading': (level: number) => `Heading ${level}`,
   /** Headings' one lasso row (#820): a verb and a noun, «…» as it opens the Headings screen (#666). */

@@ -46,6 +46,10 @@ export const BOX_WIDTH = 640;
 /** Why a host call did not answer true; sn-adapter owns it, the runs import it from here. */
 export {whyNot};
 
+/** The log line of a lasso call that did not answer true, under `tag`. */
+export const lassoWhy = (tag: string, selected: Parameters<typeof whyNot>[0]): string =>
+  `${tag}: lassoElements ${whyNot(selected)}`;
+
 /** One line of Lookup's log. */
 export const lookupLog = (line: string) => console.log(`Lookup: ${line}`);
 

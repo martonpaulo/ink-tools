@@ -27,7 +27,7 @@ import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from '../copy';
 import {working} from '../working';
 import {currentPageSize} from '../pageSize';
-import {lookupLog, UNPLACED, whyNot} from '../textBox';
+import {lassoWhy, lookupLog, UNPLACED, whyNot} from '../textBox';
 import {getSettings} from '../profile';
 import {moveFirstWait} from '../settings';
 import {
@@ -174,7 +174,7 @@ export async function applyHeading(
   const selected = await host.select(rect.value);
   const relasso = lap();
   if (!selected.ok || !selected.value) {
-    host.log(`${tag}: lassoElements ${whyNot(selected)}`);
+    host.log(lassoWhy(tag, selected));
     host.fail(NOT_MOVED);
     return {ok: false, why: 'relasso'};
   }
@@ -245,7 +245,7 @@ async function typedHeading(
   // Writing the box clears the lasso (docs/supernote.md): lasso the box again by its rect.
   const selected = await host.select(around(box, at.page));
   if (!selected.ok || !selected.value) {
-    host.log(`${tag}: lassoElements ${whyNot(selected)}`);
+    host.log(lassoWhy(tag, selected));
     host.fail(NOT_TITLED);
     return {ok: false, why: 'relasso'};
   }
