@@ -117,7 +117,7 @@ Note Editor's adapter is still to come.
 
 Send the current page, or a lasso selection, as a PNG to an iPhone or a Mac running LocalSend on
 the same network, receive a text or a picture from them into the open note, and turn a received
-PDF into a new note with its pages as backgrounds. Settings › Connect an Account connects Todoist for Account Sync from the phone by OAuth, or a pasted token, through one listener (`src/handover/`, `Handover.java`; [#770](https://github.com/martonpaulo/ink-tools/issues/770); rules in `../../docs/security.md` › Tokens sent from the phone). Layers: `../../docs/architecture.md`.
+PDF into a new note with its pages as backgrounds. Settings › Connect an Account connects Todoist for Account Sync from the phone by OAuth, or a pasted token, through one listener (`src/handover/`, `Handover.java`; [#770](https://github.com/martonpaulo/ink-tools/issues/770); rules in `../../docs/security.md` › Tokens sent from the phone), and Google Calendar by OAuth only, in a build whose `src/handover/googleWebClient.ts` the prerelease workflow wrote from `GOOGLE_WEB_CLIENT`; the committed file stays `null` and that build says Google is unavailable ([#788](https://github.com/martonpaulo/ink-tools/issues/788)). Layers: `../../docs/architecture.md`.
 
 ## Rules
 

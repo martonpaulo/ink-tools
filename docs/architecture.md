@@ -325,11 +325,14 @@ Older code names stay in npm packages, `pluginKey`, log prefixes, data folders a
     [#64](https://github.com/martonpaulo/ink-tools/issues/64)). `packages/sync-core`
     therefore has no device-code sign-in ([#124](https://github.com/martonpaulo/ink-tools/issues/124)). **Account Sync connects
     its accounts on the tablet** ([#487](https://github.com/martonpaulo/ink-tools/issues/487)): «Connect» in its Settings takes
-    the Todoist token, and the Apple ID with its app-specific password, typed on the tablet, from the
+    the Apple ID with its app-specific password, typed on the tablet, from the
     form `src/signInForms.ts` declares, and saves each in Account Sync's private plugin folder, one
-    file per provider. Google signs in through the published app's own sign-in on the tablet, read
-    and write ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); until that route exists, «Connect Google»
-    says it is not ready on the tablet. The developer route stays: an `inkctl` command runs Google's
+    file per provider. Todoist and Google sign in from the phone: Import & Export shows the QR code
+    of the service's own sign-in page and writes the result as Account Sync's sign-in drop
+    ([#770](https://github.com/martonpaulo/ink-tools/issues/770), [#788](https://github.com/martonpaulo/ink-tools/issues/788)); Google's
+    «Web application» client reaches only Device Link's release build, and `sync-core`'s
+    `googleSignIn.ts` owns its client and calls (`docs/security.md` › Tokens sent from the phone).
+    The developer route stays: an `inkctl` command runs Google's
     installed-app flow with a loopback redirect, which allows the Calendar scopes, in the Mac's
     browser, and `inkctl secret set <provider>` writes the same files over ADB
     ([#116](https://github.com/martonpaulo/ink-tools/issues/116), owner D39 A, [#64](https://github.com/martonpaulo/ink-tools/issues/64)). The plugin only

@@ -123,6 +123,7 @@ how to rotate it ([#277](https://github.com/martonpaulo/ink-tools/issues/277)). 
 | `ACCOUNT_SYNC_ICLOUD_PASSWORD` | The iCloud CalDAV sign-in (an app-specific password), through `inkctl secret set icloud`, which takes `<Apple ID>:<password>` from the two items on one line ([#30](https://github.com/martonpaulo/ink-tools/issues/30)) | Revoke it at account.apple.com, create a new one, store it here, send it again. |
 | `ACCOUNT_SYNC_GOOGLE_OAUTH_CLIENT` | `inkctl google login` and `inkctl secret set google-client` | Create a new «Desktop app» client in the Google Cloud console, store its JSON here, delete the old client the same day. |
 | `ACCOUNT_SYNC_GOOGLE_REFRESH_TOKEN` | Written by `inkctl google login`, sent by `inkctl secret set google`; with `calendar.app.created`, `inkctl sandbox google` makes and deletes only the calendars it made ([#297](https://github.com/martonpaulo/ink-tools/issues/297)) | Revoke it at myaccount.google.com/permissions, then run `inkctl google login`. The Google app is published, so the token does not expire after 7 days ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); the consent screen shows «Google hasn't verified this app», and the app is capped at 100 users. |
+| `ACCOUNT_SYNC_GOOGLE_WEB_CLIENT_ID`, `ACCOUNT_SYNC_GOOGLE_WEB_CLIENT_SECRET` | The «Web application» client of Google's sign-in from the phone; their one-line JSON is the Actions secret `GOOGLE_WEB_CLIENT`, which `prerelease-device-link.yml` writes into the build ([#788](https://github.com/martonpaulo/ink-tools/issues/788)) | Add a new secret to the client in the Google Cloud console, store it here and in `GOOGLE_WEB_CLIENT`, build Device Link, then delete the old secret: each sign-in keeps the secret it was made with, so its person connects Google again. |
 
 Account Sync's sync state files, `sync-state.<mode>.json` and `sync-cache.<mode>.json` in the
 private plugin folder, hold task titles, ids and the Todoist sync token, never a sign-in secret: the
@@ -181,6 +182,28 @@ person pastes a personal token ([#714](https://github.com/martonpaulo/ink-tools/
   (owner, 2026-12-09). A personal token has no revoke call, so Log Out
   deletes it from the tablet only, and its question says to reset it in Todoist › Settings ›
   Integrations › Developer to stop it working.
+
+Google Calendar connects the same way, from Import & Export › Settings › Connect an Account ›
+Google Calendar for Account Sync ([#788](https://github.com/martonpaulo/ink-tools/issues/788), owner D196 A), with these differences:
+
+- **A confidential client in a public build.** Google's «Web application» client needs its secret
+  in the code exchange and each refresh, beside PKCE (S256), as `client_secret` in the form. The
+  secret never enters the repository: the committed `plugins/device-link/src/handover/googleWebClient.ts`
+  exports `null` (a test fails on anything else), and `prerelease-device-link.yml` writes the
+  Actions secret `GOOGLE_WEB_CLIENT` into its own checkout before the build. A build without it does
+  not offer Google, and its page says so. The secret ships inside the built plugin, so anyone with
+  the `.snplg` can read it: accepted (D196), as it lets no one act for a person without that
+  person's own consent and its redirect goes only to our callback page. The sign-in keeps the
+  client's id and secret in its credential document, so Account Sync refreshes with no copy of its
+  own; Log Out deletes both.
+- **Scopes.** `calendar.events` and `calendar.readonly`, with `access_type=offline` and
+  `prompt=consent` so each sign-in answers a refresh token; a grant without `calendar.events` is
+  revoked at once and refused. The redirect is `https://inktools.martonpaulo.com/callback/google/`,
+  the same `forward.js`.
+- **Log Out.** Account Sync posts the refresh token to `https://oauth2.googleapis.com/revoke`,
+  with no Basic header, then deletes the sign-in; a revoke that fails still deletes it and shows
+  one line: remove Ink Tools at myaccount.google.com/connections. The developer route's raw refresh
+  token is deleted from the tablet only.
 
 ## The app in front
 
