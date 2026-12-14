@@ -4,6 +4,9 @@
  * thin View turned to its angle, fitted inside the tile with its shape kept, ink on paper.
  * shortcut: about 600 Views a tile at the 600-point budget; if a page of tiles draws slowly on the
  * Manta, draw the strokes into a PNG natively instead (#847's device Task).
+ * The line weight is ui-kit's mark stroke, not the pasted pen's: a sticker's strokes are one
+ * fineliner of thickness 400 (`STICKER_PEN`), whose width in page pixels is not measured yet, so the
+ * preview shows the shape, not the weight (#847 audit).
  */
 import React, {useState} from 'react';
 import {type LayoutChangeEvent, StyleSheet, View} from 'react-native';

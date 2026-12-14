@@ -368,3 +368,29 @@ test('an Illustrations tile is drawn from its sticker strokes, a Photos tile sta
   });
   expect(tree.root.findAllByProps({testID: 'stroke-tile'}).filter(n => typeof n.type === 'string')).toHaveLength(1);
 });
+
+test('sticker tiles stay paper until the whole page is traced, then show their strokes at once (#847 audit)', async () => {
+  chooseResults.mockResolvedValue({tiles: [tile('a'), tile('b')], text: null});
+  let finish!: () => void;
+  const gate = new Promise<void>(resolve => {
+    finish = resolve;
+  });
+  tileStrokes.mockImplementation(async (mode: {sticker: boolean}, t: {result: {id: string}}) => {
+    if (t.result.id === 'b') {
+      await gate;
+    }
+    return mode.sticker ? [[{x: 0, y: 0}, {x: 4, y: 3}]] : null;
+  });
+  const tree = await open();
+  await act(async () => {
+    tree.root.find(node => node.props.label === 'Illustrations' && node.props.onPress).props.onPress();
+  });
+  const hosts = (id: string) => tree.root.findAllByProps({testID: id}).filter(n => typeof n.type === 'string');
+  expect(hosts('tracing-tile')).toHaveLength(2);
+  expect(hosts('stroke-tile')).toHaveLength(0);
+  await act(async () => {
+    finish();
+  });
+  expect(hosts('tracing-tile')).toHaveLength(0);
+  expect(hosts('stroke-tile')).toHaveLength(2);
+});

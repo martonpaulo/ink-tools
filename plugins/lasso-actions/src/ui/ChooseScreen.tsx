@@ -72,10 +72,12 @@ export function ChooseScreen({
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Each sticker tile's strokes by result id, traced as its page is shown (#847).
-  const [drawn, setDrawn] = useState<ReadonlyMap<string, Polyline[]>>(
-    new Map(),
-  );
+  // A sticker page's strokes by result id, set once the whole page is traced, so e-ink refreshes
+  // the grid once (#847); `page` names the shown ids it was traced for.
+  const [drawn, setDrawn] = useState<{
+    page: string;
+    strokes: ReadonlyMap<string, Polyline[]>;
+  }>({page: '', strokes: new Map()});
   const mode = CHOOSE_MODES[modeIndex];
   const close = () => {
     if (!busy) {
@@ -112,17 +114,21 @@ export function ChooseScreen({
 
   useEffect(() => {
     let open = true;
-    // One tile after another, so the first ones draw while the rest are traced.
+    if (!mode.sticker) {
+      return;
+    }
     (async () => {
+      const strokes = new Map<string, Polyline[]>();
       for (const tile of shown) {
+        const made = await strokesOf(mode, tile);
         if (!open) {
           return;
         }
-        const strokes = await strokesOf(mode, tile);
-        if (open && strokes) {
-          setDrawn(before => new Map(before).set(tile.result.id, strokes));
+        if (made) {
+          strokes.set(tile.result.id, made);
         }
       }
+      setDrawn({page: shownKey, strokes});
     })();
     return () => {
       open = false;
@@ -209,9 +215,12 @@ export function ChooseScreen({
                     // The Button's disabled look while a pick runs (interface rule 16, #233).
                     busy && shared.disabledOutline,
                   ]}>
-                  {mode.sticker && drawn.has(tile.result.id) ? (
+                  {mode.sticker && drawn.page !== shownKey ? (
+                    // Paper until the page is traced: no picture first, then strokes (#847).
+                    <View testID="tracing-tile" style={styles.image} />
+                  ) : mode.sticker && drawn.strokes.has(tile.result.id) ? (
                     <StrokeTile
-                      strokes={drawn.get(tile.result.id) as Polyline[]}
+                      strokes={drawn.strokes.get(tile.result.id) as Polyline[]}
                     />
                   ) : (
                     <Image
