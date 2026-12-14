@@ -21,6 +21,7 @@ import {
 import {
   arc,
   arrow,
+  elbow,
   hand,
   polyline,
   rect,
@@ -103,6 +104,48 @@ describe('the five shapes', () => {
         hand(arrow({x: 100, y: 300}, {x: 800, y: 330}, 60, 'barb-tip-barb'), 3),
       ),
     ).toBe('arrow'));
+});
+
+describe('an elbow arrow (#868)', () => {
+  // The four turns of the owner's note and their mirrors: the corner sits at the start's x or y.
+  const o = {x: 400, y: 400};
+  const turns: [string, P, P, P][] = [
+    ['down then right', o, {x: 400, y: 700}, {x: 800, y: 700}],
+    ['up then right', {x: 400, y: 700}, {x: 400, y: 400}, {x: 800, y: 400}],
+    ['down then left', {x: 800, y: 400}, {x: 800, y: 700}, {x: 400, y: 700}],
+    ['up then left', {x: 800, y: 700}, {x: 800, y: 400}, {x: 400, y: 400}],
+    ['right then down', o, {x: 800, y: 400}, {x: 800, y: 700}],
+    ['right then up', {x: 400, y: 700}, {x: 800, y: 700}, {x: 800, y: 400}],
+    ['left then down', {x: 800, y: 400}, o, {x: 400, y: 700}],
+    ['left then up', {x: 800, y: 700}, {x: 400, y: 700}, {x: 400, y: 400}],
+  ];
+  test.each(turns)('%s, with a head', (_name, a, c, b) => {
+    for (const style of ['barb-tip-barb', 'open-v', 'closed-from-base'] as const) {
+      const {shape, reason} = recognize(hand(elbow(a, c, b, 50, style), 3), opts);
+      if (shape?.kind !== 'arrow' || !shape.bend) {
+        throw new Error(`expected an elbow arrow for ${style}, got ${reason}`);
+      }
+      expect(shape.headless).toBeUndefined();
+      // The corner takes the x of one end and the y of the other: a right angle on the axes.
+      const [x, y] = [shape.bend.x, shape.bend.y];
+      expect([shape.tail.x, shape.tip.x]).toContain(x);
+      expect([shape.tail.y, shape.tip.y]).toContain(y);
+    }
+  });
+  test.each(turns)('%s, with no head, is an elbow line', (_name, a, c, b) => {
+    const {shape} = recognize(hand(elbow(a, c, b, 50), 3), opts);
+    expect(shape).toMatchObject({kind: 'arrow', headless: true});
+    expect((shape as {bend?: P}).bend).toBeDefined();
+  });
+  test('the clean elbow arrow is two legs and a closed head', () => {
+    const {shape} = recognize(hand(elbow(o, {x: 400, y: 700}, {x: 800, y: 700}, 50, 'open-v'), 3), opts);
+    const {points} = geometryFor(shape!, {type: 0, color: 0, width: 300}, false) as {points: P[]};
+    expect(points[0].x).toBe(points[1].x);
+    expect(points[1].y).toBe(points[2].y);
+    expect(points[5]).toEqual(points[2]);
+  });
+  test('a diagonal line with a bow stays ink', () =>
+    expect(kind(hand(arrow({x: 100, y: 100}, {x: 700, y: 500}, 50, 'open-v', 30, 0.3), 3))).toBeNull());
 });
 
 describe('what stays ink', () => {
