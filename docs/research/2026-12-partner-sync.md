@@ -248,11 +248,11 @@ None: Partner 2.6.2 has no Calendar sync.
 
 ### Digest
 
-1. **A deleted entry still counts.** Account Sync counts an entry by its identifier and updates it
+1. **A deleted entry does not count.** Account Sync counts an entry by its identifier and updates it
    when the count is above 0 (`plugins/account-sync/src/digestStore.ts`, `write`). Partner looks up
-   identifiers «include deleted» [observed]. If the tablet's count also includes `state = 1` rows, an
-   entry the owner deleted is updated in place and stays hidden [inference; the tablet's count query
-   was not read for `state`].
+   identifiers «include deleted» [observed], but the count and update URIs a plugin calls skip
+   `state = 1` rows [source, [#763](https://github.com/martonpaulo/ink-tools/issues/763)]. So an entry the owner deleted is never updated in place; a
+   later change to its source inserts it again as a new entry. No change needed.
 2. **`metadata` is content.** Partner hashes `metadata` with the entry [observed]. Account Sync
    writes only `unique_identifier` in it (`packages/sn-adapter/src/internals/digest.ts`,
    `toDigestInsert`). Keep it stable: a changed `metadata` is an upload. No change needed today.

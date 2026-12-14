@@ -606,6 +606,13 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   up to 2,000, a collection, `metadata` JSON and an optional `.mark` file; there is no image column
   [source, device data, 2026-11-17, [#42](https://github.com/martonpaulo/ink-tools/issues/42)]. An insert from a plugin is
   [unverified: not yet run on the tablet].
+- A deleted Digest entry stays as a `knowledge` row with `state = 1`, and the plugin-facing calls
+  by identifier skip it: `knowledge/count/by_unique_identifier/<id>` counts and
+  `knowledge/update/by_unique_identifier` updates only rows with `state != 1`, while
+  `knowledge/insert` checks no identifier. So a count of 0 for an entry the person deleted makes
+  Account Sync insert a new, visible entry, never update the hidden one. Only the
+  `…_include_deleted` URIs see deleted rows [source, SupernoteKnowledge 1.00.153, Manta firmware
+  3.31.45, 2026-12-14, [#763](https://github.com/martonpaulo/ink-tools/issues/763)].
 - The To-Do app lists only `tasks_table` rows with `deleted = 0`: 278 rows inserted with `deleted`,
   `sort`, `taskId` and their siblings NULL were in its lists' counts as 0, and the one row the native
   sync rewrote (`taskId` set, `deleted = 0`, `sort = 0`, `hasSync = 1`) was the only one shown
