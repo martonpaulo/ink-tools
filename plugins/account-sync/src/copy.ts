@@ -261,7 +261,6 @@ export const copy = {
   'verify.saved': 'Saved to EXPORT/{file}.',
   'verify.unsaved': 'The file was not saved: {reason}.',
   'diagnostics.title': 'Copy Diagnostics',
-  'diagnostics.button': 'Copy',
   'diagnostics.about': 'Copies what each module needs and its last run, for a bug report. No account, token or task text.',
   'verify.kind.title': 'title',
   'verify.kind.completed': 'done state',

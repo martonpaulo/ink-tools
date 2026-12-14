@@ -7,6 +7,7 @@ import React from 'react';
 import {diagnosticsText, developerTools, type DiagnosticsInput} from '@ink-tools/plugin-files';
 import {getPluginDirPath} from '@ink-tools/sn-adapter/official';
 import {ActionRow, copyToClipboard} from '@ink-tools/ui-kit';
+import {COPY_LABEL} from '@ink-tools/ui-kit/controlsCopy';
 import type {ModuleId} from '@ink-tools/sync-core/settings';
 import type {ModuleRun} from '@ink-tools/sync-core';
 import plugin from '../PluginConfig.json';
@@ -60,7 +61,7 @@ export function CopyDiagnosticsRow({needs, runs, copyText = copyToClipboard, now
       title={copy['diagnostics.title']}
       subtitle={copy['diagnostics.about']}
       action={{
-        label: copy['diagnostics.button'],
+        label: COPY_LABEL,
         accessibilityLabel: copy['diagnostics.title'],
         onPress: () => copyText(diagnosticsText(diagnosticsInput(needs, runs, now()))),
       }}
