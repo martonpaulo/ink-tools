@@ -5,7 +5,7 @@ import {Dimensions} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
-import {WorkingStrip} from '@ink-tools/ui-kit';
+import {GROWS_ID, WorkingStrip} from '@ink-tools/ui-kit';
 import {pressables, quietWorking, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {expectDeveloperToolsSwitch, memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
 import App from '../App';
@@ -296,6 +296,9 @@ test('a gesture maps to a tool and is saved (#270)', async () => {
   expect(save.mock.calls[0][0].gestures.twoFingerTap).toBe('lasso');
   // The section says what Gestures need; a gesture's page repeats none of it (#862).
   expect(shownTexts(tree.root)).not.toContain(gestureCopy['settings.needs']);
+  // Ten choices take more than one screen on the Nomad, so a gesture's page may go on to a second
+  // page, as a list that grows does (owner decision D205 A on #862).
+  expect(tree.root.findAll(node => node.props.nativeID === GROWS_ID).length).toBeGreaterThan(0);
 });
 
 test('Gestures show as unavailable with the missing piece and its step (#245, #270)', async () => {
