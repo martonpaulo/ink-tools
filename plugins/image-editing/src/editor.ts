@@ -12,7 +12,7 @@
  * the marks, mapped to page pixels, run through the same `eraseMarks` and `cropBox` as the marks
  * drawn on the page. Erase shows each stroke erased when the pen lifts (#278): the Java erase runs
  * on the shown image into a stroke image, one refresh per stroke, and the page gets one erase edit
- * with every stroke at «Done»; «Undo» drops the last stroke and «Cancel» drops them all. sn-plugin-lib 0.2.3 types every motion as finger (1) or EMR pen (2), and a
+ * with every stroke at «Apply»; «Undo» drops the last stroke and «Cancel» drops them all. sn-plugin-lib 0.2.3 types every motion as finger (1) or EMR pen (2), and a
  * plugin view is an ordinary React Native view, so its touch responder gets the pen as a pointer
  * [inference, not measured on the device, #134]. If the view never sees the pen, the lasso-drawn
  * path stays: marks drawn on the page and lassoed with the picture run Erase and Crop at once.
@@ -856,7 +856,7 @@ export async function redoMark(
   await addMark(mark, deps, at.undoneMarks.slice(0, -1));
 }
 
-/** «Done» in Erase (#278): one page erase with every stroke shown, then back to the edits. */
+/** «Apply» in Erase (#278, #843): one page erase with every stroke shown, then back to the edits. */
 export async function finishErase(
   closeView: () => void,
   deps: EditorDeps = EDITOR_DEVICE,
@@ -930,7 +930,7 @@ export async function cancelEditor(
 
 /**
  * «Close», and Back outside a pen mode: the page keeps every edit; the preview goes. Nothing
- * while an edit runs. Erase strokes shown erased are kept on the page first, as «Done» does (#278).
+ * while an edit runs. Erase strokes shown erased are kept on the page first, as «Apply» does (#278).
  */
 export async function closeEditor(
   closeView: () => void,

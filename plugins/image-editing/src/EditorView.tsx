@@ -176,7 +176,7 @@ export function Editor({
         title={copy.title}
         // While an edit runs both are off, and look it (#672's audit).
         cancel={{label: copy['editor.cancel'], onPress: onCancel, disabled: busy}}
-        action={{label: copy['editor.done'], onPress: onDone, disabled: busy}}
+        action={{label: copy[pen ? 'editor.apply' : 'editor.done'], onPress: onDone, disabled: busy}}
       />
       <View
         style={styles.stage}

@@ -347,7 +347,7 @@ describe("Back does what the open screen's «Close» does (#204)", () => {
     back.press();
     expect(closeEditor).toHaveBeenCalledWith(close);
     expect(close).not.toHaveBeenCalled();
-    // In Erase, Back keeps the strokes shown erased, as Done does (#278).
+    // In Erase, Back keeps the strokes shown erased, as Apply does (#278).
     const finish = jest
       .spyOn(editor, 'finishErase')
       .mockResolvedValue(undefined);
@@ -503,6 +503,36 @@ describe('the editor view (#226, #672)', () => {
     expect(
       tree.root.findAllByProps({accessibilityLabel: 'The lassoed image'}).length,
     ).toBeGreaterThan(0);
+  });
+
+  // «Done» closes the editor; a step inside it is «Apply» (#843).
+  test.each(['erase', 'crop'] as const)('in %s the bar applies the step with «Apply» (#843)', async draw => {
+    const {tree, h} = await show({...READY, tab: draw === 'erase' ? 'cut' : 'crop', draw});
+    const [bar] = tree.root.findAllByType(TitleBar);
+    expect(bar.props.action.label).toBe('Apply');
+    await act(async () => {
+      bar.props.action.onPress();
+    });
+    expect(h.onDone).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(['erase', 'crop'] as const)('«Apply» in %s runs the step and keeps the editor open (#843)', async draw => {
+    jest.spyOn(editor, 'editorState').mockReturnValue({...READY, draw});
+    const erase = jest.spyOn(editor, 'finishErase').mockResolvedValue(undefined);
+    const apply = jest.spyOn(editor, 'applyDrawing').mockResolvedValue(undefined);
+    const shut = jest.spyOn(editor, 'closeEditor').mockResolvedValue(undefined);
+    const close = jest.fn();
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<App close={close} />);
+    });
+    await act(async () => {
+      tree.root.findAllByType(TitleBar)[0].props.action.onPress();
+    });
+    expect(draw === 'erase' ? erase : apply).toHaveBeenCalledTimes(1);
+    expect(shut).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+    jest.restoreAllMocks();
   });
 
   test('each tab shows its cards, with short labels and full spoken names (#672)', async () => {
