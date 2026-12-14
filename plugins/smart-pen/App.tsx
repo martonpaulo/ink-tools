@@ -1,13 +1,19 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {View} from 'react-native';
 import {
+  Chevron,
   Choice,
   useDeveloperTools,
   type DeveloperToolsPort,
   ChoiceList,
+  ListRow,
   ModuleRow,
+  PopupGrid,
   RowGroup,
   SwitchRow,
   SplitSettings,
+  ToolPopup,
+  useAnchor,
   useArmOnRoot,
   useStorageGroup,
   useWorking,
@@ -54,10 +60,59 @@ const WAITS: Choice<Wait>[] = [
 ];
 /** The five shapes in the order #253 names them. */
 const SHAPES: ShapeKind[] = ['triangle', 'circle', 'square', 'rect', 'arrow'];
+const sizeText = (mm: number) => shapesCopy['value.mm'].replace('{mm}', String(mm));
+/** The size choices of a shape's popup: the number in its cell, the size spoken (#850). */
 const SIZES = MIN_SIZE_CHOICES_MM.map(mm => ({
-  value: mm,
-  label: shapesCopy['value.mm'].replace('{mm}', String(mm)),
+  key: String(mm),
+  label: String(mm),
+  accessibilityLabel: `${shapesCopy['settings.minSize']}: ${sizeText(mm)}`,
 }));
+
+/**
+ * One shape's row (#850): its smallest size, or Off, and a popup anchored to it with the shape's
+ * switch and, while it is on, its size, so both are set in one place (#772).
+ */
+function ShapeRow({
+  kind,
+  on,
+  sizeMm,
+  open,
+  onOpen,
+  onClose,
+  onTurn,
+  onSize,
+}: {
+  kind: ShapeKind;
+  on: boolean;
+  sizeMm: number;
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+  onTurn: (on: boolean) => void;
+  onSize: (mm: number) => void;
+}): React.JSX.Element {
+  const anchor = useAnchor();
+  const title = shapesCopy[`shape.${kind}`];
+  return (
+    <View ref={anchor.ref} onLayout={anchor.onLayout} collapsable={false}>
+      <ListRow
+        title={title}
+        value={on ? sizeText(sizeMm) : shapesCopy['value.off']}
+        trailing={<Chevron />}
+        onPress={onOpen}
+      />
+      {open && (
+        <ToolPopup title={title} anchor={anchor} onClose={onClose}>
+          <SwitchRow title={shapesCopy['settings.recognize']} value={on} onChange={onTurn} />
+          {on && <ListRow title={shapesCopy['settings.minSize']} value={sizeText(sizeMm)} />}
+          {on && (
+            <PopupGrid choices={SIZES} value={String(sizeMm)} onChoose={key => onSize(Number(key))} />
+          )}
+        </ToolPopup>
+      )}
+    </View>
+  );
+}
 
 const TOOL_CHOICES: Choice<ToolAction>[] = TOOL_ACTIONS.map(action => ({
   value: action,
@@ -121,6 +176,8 @@ function Settings({
   // A failure in the row of the module it came from (#774); `module` absent: every module's.
   const [problem, setProblem] = useState<{module?: ModuleId; line: string} | undefined>(undefined);
   const [gestureCheck, setGestureCheck] = useState<GestureCheck | null>(null);
+  // The shape whose popup is open, if any (#850).
+  const [openShape, setOpenShape] = useState<ShapeKind | null>(null);
   // One log line per open once the settings read and the Gestures check have both settled, timed
   // from the view's mount, with each step's own time, so a device round names the slow one (#686).
   const mounted = useRef(Date.now());
@@ -263,55 +320,33 @@ function Settings({
     });
   }
   if (settings && on('shapes')) {
-    // Two rows that open a page each, the smallest size and the shapes, so each page fits one
-    // screen on the Manta turned and the Nomad (#738).
+    // One row per shape with its size; its popup holds the shape's switch and size (#850, #772).
+    const shapes = settings.shapes;
     sections.push({
       key: 'shapes',
       label: copy['module.shapes'],
       icon: 'shapes',
-      content: null,
-      pages: [
-        {
-          key: 'minSize',
-          label: shapesCopy['settings.minSize'],
-          value: shapesCopy['value.mm'].replace('{mm}', String(settings.shapes.minSizeMm)),
-          content: (
-            <ChoiceList
-              title={shapesCopy['settings.minSize']}
-              // The page's bar names the choice (#715).
-              captioned={false}
-              choices={SIZES}
-              value={settings.shapes.minSizeMm}
-              onChange={minSizeMm => change({...settings, shapes: {...settings.shapes, minSizeMm}})}
-              note={shapesCopy['settings.minSizeNote']}
+      content: (
+        <RowGroup caption={shapesCopy['settings.shapes']} note={shapesCopy['settings.minSizeNote']}>
+          {SHAPES.map(kind => (
+            <ShapeRow
+              key={kind}
+              kind={kind}
+              on={shapes.shapes[kind]}
+              sizeMm={shapes.minSizeMm[kind]}
+              open={openShape === kind}
+              onOpen={() => setOpenShape(kind)}
+              onClose={() => setOpenShape(null)}
+              onTurn={next =>
+                change({...settings, shapes: {...shapes, shapes: {...shapes.shapes, [kind]: next}}})
+              }
+              onSize={mm =>
+                change({...settings, shapes: {...shapes, minSizeMm: {...shapes.minSizeMm, [kind]: mm}}})
+              }
             />
-          ),
-        },
-        {
-          key: 'shapes',
-          label: shapesCopy['settings.shapes'],
-          value: shapesCopy['value.shapesOn']
-            .replace('{on}', String(SHAPES.filter(kind => settings.shapes.shapes[kind]).length))
-            .replace('{all}', String(SHAPES.length)),
-          content: (
-            <RowGroup>
-              {SHAPES.map(kind => (
-                <SwitchRow
-                  key={kind}
-                  title={shapesCopy[`shape.${kind}`]}
-                  value={settings.shapes.shapes[kind]}
-                  onChange={next =>
-                    change({
-                      ...settings,
-                      shapes: {...settings.shapes, shapes: {...settings.shapes.shapes, [kind]: next}},
-                    })
-                  }
-                />
-              ))}
-            </RowGroup>
-          ),
-        },
-      ],
+          ))}
+        </RowGroup>
+      ),
     });
   }
   if (settings && on('gestures')) {

@@ -999,9 +999,9 @@ export const SCREENS: ScreenRender[] = [
   // One render per section of the two panes (#705).
   {name: 'smart-pen-text', render: () => smartPen(smartPenCopy['module.text'])},
   {name: 'smart-pen-shapes', render: () => smartPen(smartPenCopy['module.shapes'])},
-  // Smart Shapes' rows open a page each (#738).
-  {name: 'smart-pen-shapes-size', render: () => smartPen([smartPenCopy['module.shapes'], smartPenShapesCopy['settings.minSize']])},
-  {name: 'smart-pen-shapes-kinds', render: () => smartPen([smartPenCopy['module.shapes'], smartPenShapesCopy['settings.shapes']])},
+  // Each shape's row opens its popup with its switch and size (#850): the first row and the last.
+  {name: 'smart-pen-shapes-triangle', render: () => smartPen([smartPenCopy['module.shapes'], `${smartPenShapesCopy['shape.triangle']}, 16 mm`])},
+  {name: 'smart-pen-shapes-arrow', render: () => smartPen([smartPenCopy['module.shapes'], `${smartPenShapesCopy['shape.arrow']}, 16 mm`])},
   // One page per gesture, opened from the Gestures section's rows (#715, #738).
   {name: 'smart-pen-gestures-section', render: () => smartPen(smartPenGestureCopy['settings.title'])},
   {name: 'smart-pen-gestures', render: () => smartPen(gestureSection('doubleTap'))},

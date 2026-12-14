@@ -7,8 +7,11 @@ import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import type {ShapeKind} from './recognize';
 
 export type Settings = {
-  /** A figure whose larger side is under this many millimetres stays handwriting. */
-  minSizeMm: number;
+  /**
+   * Per shape, a figure whose larger side is under this many millimetres stays handwriting (#850),
+   * so a small circle can snap while a small arrow, which a letter can look like, stays ink.
+   */
+  minSizeMm: Record<ShapeKind, number>;
   shapes: Record<ShapeKind, boolean>;
 };
 
@@ -17,7 +20,13 @@ export const DEFAULT_MIN_SIZE_MM = 16;
 export const MIN_SIZE_CHOICES_MM = [8, 12, 16, 24, 32] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
-  minSizeMm: DEFAULT_MIN_SIZE_MM,
+  minSizeMm: {
+    triangle: DEFAULT_MIN_SIZE_MM,
+    circle: DEFAULT_MIN_SIZE_MM,
+    square: DEFAULT_MIN_SIZE_MM,
+    rect: DEFAULT_MIN_SIZE_MM,
+    arrow: DEFAULT_MIN_SIZE_MM,
+  },
   shapes: {triangle: true, circle: true, square: true, rect: true, arrow: true},
 };
 
@@ -43,6 +52,9 @@ export function setSettings(next: Settings): void {
   current = next;
 }
 
-export function minSizePx(settings: Settings): number {
-  return settings.minSizeMm * PX_PER_MM;
+/** Each shape's smallest size in screen pixels. */
+export function minSizePx(settings: Settings): Record<ShapeKind, number> {
+  return Object.fromEntries(
+    Object.entries(settings.minSizeMm).map(([kind, mm]) => [kind, mm * PX_PER_MM]),
+  ) as Record<ShapeKind, number>;
 }

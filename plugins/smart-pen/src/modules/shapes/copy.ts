@@ -2,11 +2,12 @@
 export const copy = {
   'toast.permission':
     'Allow Read Files and Modify Files so Smart Shapes can replace the stroke',
-  'settings.minSize': 'Smallest Shape',
+  'settings.minSize': 'Smallest Size',
   'settings.minSizeNote':
-    'A smaller figure stays handwriting, so a held letter never changes.',
+    'A figure smaller than its shape\'s size stays handwriting, so a held letter never changes.',
   'settings.shapes': 'Recognized Shapes',
-  'value.shapesOn': '{on} of {all} on',
+  'settings.recognize': 'Recognize',
+  'value.off': 'Off',
   'value.mm': '{mm} mm',
   'shape.triangle': 'Triangle',
   'shape.circle': 'Circle',

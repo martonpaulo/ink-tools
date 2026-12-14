@@ -14,6 +14,7 @@ import {geometryFor} from '../src/modules/shapes/geometry';
 import {
   DEFAULT_SETTINGS,
   minSizePx,
+  PX_PER_MM,
   SNAP_DEGREES,
   TOLERANCE,
 } from '../src/modules/shapes/settings';
@@ -35,6 +36,31 @@ const opts: RecognizeOptions = {
 const kind = (pts: P[], o = opts) => recognize(pts, o).shape?.kind ?? null;
 const triangle = (a: P, b: P, c: P) =>
   polyline([a, b, c, {x: a.x + 4, y: a.y - 4}]);
+
+describe("each shape's own smallest size (#850)", () => {
+  const sized = (circle: number, arrowMm: number): RecognizeOptions => ({
+    ...opts,
+    minSize: minSizePx({
+      ...DEFAULT_SETTINGS,
+      minSizeMm: {...DEFAULT_SETTINGS.minSizeMm, circle, arrow: arrowMm},
+    }),
+  });
+  // shortcut: generated strokes stand in for the pen tape of the 2026-12-13 round, which lives on
+  // the Mac; a test over the tape replaces these when it is committed as a fixture.
+  const circle10mm = hand(arc(400, 400, 5 * PX_PER_MM, 5 * PX_PER_MM, 1.05), 2);
+  const arrow20mm = hand(
+    arrow({x: 100, y: 300}, {x: 100 + 20 * PX_PER_MM, y: 300}, 40, 'open-v'),
+    2,
+  );
+  test('with circle at 8 mm and arrow at 32 mm, a 10 mm circle snaps and a 20 mm arrow stays ink', () => {
+    expect(kind(circle10mm, sized(8, 32))).toBe('circle');
+    expect(kind(arrow20mm, sized(8, 32))).toBeNull();
+  });
+  test('the same strokes follow the sizes the other way', () => {
+    expect(kind(circle10mm, sized(16, 16))).toBeNull();
+    expect(kind(arrow20mm, sized(16, 16))).toBe('arrow');
+  });
+});
 
 describe('the five shapes', () => {
   test('a wobbly rectangle', () =>

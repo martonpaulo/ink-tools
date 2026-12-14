@@ -28,8 +28,8 @@ export type ShapeKind = Shape['kind'];
 export type RecognizeOptions = {
   /** 1 (strict) to 5 (lenient). */
   tolerance: number;
-  /** Minimum figure size (px): a figure whose larger side is smaller is handwriting. */
-  minSize: number;
+  /** Each shape's minimum size (px): a figure whose larger side is smaller is not that shape (#850). */
+  minSize: Record<ShapeKind, number>;
   /** The shapes that are on. */
   shapes: Record<ShapeKind, boolean>;
   /** Arrows within this angle of horizontal or vertical are snapped to it (0 = never). */
@@ -514,7 +514,12 @@ export function recognize(raw: P[], opts: RecognizeOptions): Recognition {
   const width = Math.max(...xs) - Math.min(...xs);
   const height = Math.max(...ys) - Math.min(...ys);
   const big = Math.max(width, height);
-  if (!(big >= opts.minSize)) {
+  // A shape is a candidate only when it is on and the figure reaches its own smallest size (#850).
+  const kinds = (Object.keys(opts.shapes) as ShapeKind[]).filter(
+    shape => opts.shapes[shape] && big >= opts.minSize[shape],
+  );
+  const on = (shape: ShapeKind) => kinds.includes(shape);
+  if (kinds.length === 0) {
     return {
       shape: null,
       reason: `too small (${Math.round(width)}x${Math.round(height)} px)`,
@@ -560,10 +565,10 @@ export function recognize(raw: P[], opts: RecognizeOptions): Recognition {
   };
 
   if (gap > 0.25 * k) {
-    if (!opts.shapes.arrow) {
+    if (!on('arrow')) {
       return {shape: null, reason: 'shape not closed', metrics};
     }
-    const arrow = recognizeArrow(path, opts.minSize, k, opts.arrowSnapDegrees);
+    const arrow = recognizeArrow(path, opts.minSize.arrow, k, opts.arrowSnapDegrees);
     return {
       ...arrow,
       reason: arrow.shape ? arrow.reason : `shape not closed; ${arrow.reason}`,
@@ -571,20 +576,21 @@ export function recognize(raw: P[], opts: RecognizeOptions): Recognition {
     };
   }
   const boxy =
-    Math.min(rect.w, rect.h) >= opts.minSize / 2 &&
+    Math.min(rect.w, rect.h) >=
+      Math.min(opts.minSize.square, opts.minSize.rect) / 2 &&
     ((corners >= 3 && corners <= 6 && rect.err <= 0.07 * k) ||
       (rect.err <= 0.03 * k && circle.err > 0.05));
   if (boxy && rect.err <= circle.err && rect.err <= tri.err) {
     const squareish =
       Math.abs(rect.w - rect.h) <= SQUARE_SHARE * Math.max(rect.w, rect.h);
-    if (squareish && opts.shapes.square) {
+    if (squareish && on('square')) {
       return {
         shape: {kind: 'square', corners: squareOf(rect.corners)},
         reason: 'square',
         metrics,
       };
     }
-    if (opts.shapes.rect) {
+    if (on('rect')) {
       return {
         shape: {kind: 'rect', corners: rect.corners},
         reason: 'rectangle',
@@ -593,7 +599,7 @@ export function recognize(raw: P[], opts: RecognizeOptions): Recognition {
     }
   }
   const triangleOk =
-    opts.shapes.triangle && corners >= 2 && corners <= 4 && tri.err <= 0.06 * k;
+    on('triangle') && corners >= 2 && corners <= 4 && tri.err <= 0.06 * k;
   if (triangleOk && tri.err < rect.err) {
     return {
       shape: {kind: 'triangle', corners: levelTriangle(tri.corners)},
@@ -604,7 +610,7 @@ export function recognize(raw: P[], opts: RecognizeOptions): Recognition {
   const aspect =
     Math.max(rect.w, rect.h) / Math.max(1, Math.min(rect.w, rect.h));
   const circleOk =
-    opts.shapes.circle &&
+    on('circle') &&
     corners <= 3 &&
     circle.err <= 0.09 * k &&
     aspect <= 1 + 0.5 * k;

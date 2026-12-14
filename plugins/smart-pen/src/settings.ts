@@ -111,6 +111,29 @@ function parseText(raw: unknown, problems: string[]): TextSettings {
   };
 }
 
+/**
+ * Each shape's smallest size (#850). A file from a build with one size for every shape holds a number:
+ * that number becomes every shape's size, so the person's choice is kept.
+ */
+function parseSizes(raw: Raw, kinds: ShapeKind[], problems: string[]): Record<ShapeKind, number> {
+  const size = oneOf<number>(MIN_SIZE_CHOICES_MM);
+  const old = raw.minSizeMm;
+  if (typeof old === 'number' && size(old)) {
+    return Object.fromEntries(kinds.map(kind => [kind, old])) as Record<ShapeKind, number>;
+  }
+  if ('minSizeMm' in raw && !isObject(old)) {
+    problems.push('settings: shapes.minSizeMm is not valid; the default is used');
+    return SHAPES_DEFAULTS.minSizeMm;
+  }
+  const sizes = isObject(old) ? old : {};
+  return Object.fromEntries(
+    kinds.map(kind => [
+      kind,
+      pick(sizes, kind, size, SHAPES_DEFAULTS.minSizeMm[kind], 'shapes.minSizeMm', problems),
+    ]),
+  ) as Record<ShapeKind, number>;
+}
+
 function parseShapes(raw: unknown, problems: string[]): ShapesSettings {
   if (!isObject(raw)) {
     return SHAPES_DEFAULTS;
@@ -118,14 +141,7 @@ function parseShapes(raw: unknown, problems: string[]): ShapesSettings {
   const kinds = Object.keys(SHAPES_DEFAULTS.shapes) as ShapeKind[];
   const shapes = isObject(raw.shapes) ? raw.shapes : {};
   return {
-    minSizeMm: pick(
-      raw,
-      'minSizeMm',
-      oneOf<number>(MIN_SIZE_CHOICES_MM),
-      SHAPES_DEFAULTS.minSizeMm,
-      'shapes',
-      problems,
-    ),
+    minSizeMm: parseSizes(raw, kinds, problems),
     shapes: Object.fromEntries(
       kinds.map(kind => [
         kind,

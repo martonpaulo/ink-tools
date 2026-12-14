@@ -143,19 +143,25 @@ test("each module's settings change and are saved", async () => {
   section(tree, 'Real-Time Text');
   act(() => control(tree, 'Word Spacing: Wide').props.onPress());
   expect(save.mock.calls[0][0].text.spacing).toBe('wide');
-  // Smart Shapes' rows open a page each, so each fits one screen on the Nomad (#738).
+  // Each shape's row shows its size and opens a popup with its switch and size (#850, #772).
   section(tree, 'Smart Shapes');
-  expect(() => control(tree, 'Arrow')).toThrow('no control named');
-  // Each row shows its page's current value (#738).
-  expect(labels(tree)).toEqual(expect.arrayContaining(['Smallest Shape, 16 mm', 'Recognized Shapes, 5 of 5 on']));
-  section(tree, 'Smallest Shape');
-  act(() => control(tree, 'Smallest Shape: 24 mm').props.onPress());
-  expect(save.mock.calls[1][0].shapes.minSizeMm).toBe(24);
-  section(tree, BACK_LABEL);
-  expect(labels(tree)).toContain('Smallest Shape, 24 mm');
-  section(tree, 'Recognized Shapes');
-  act(() => control(tree, 'Arrow').props.onPress());
+  expect(labels(tree)).toEqual(expect.arrayContaining(['Circle, 16 mm', 'Arrow, 16 mm']));
+  act(() => control(tree, 'Arrow, 16 mm').props.onPress());
+  // The test renderer measures nothing: give the rows a box, so the popup is drawn.
+  act(() =>
+    tree.root
+      .findAll(node => node.props.collapsable === false && typeof node.props.onLayout === 'function')
+      .forEach(node => node.props.onLayout({nativeEvent: {layout: {x: 0, y: 200, width: 600, height: 80}}})),
+  );
+  act(() => control(tree, 'Smallest Size: 32 mm').props.onPress());
+  expect(save.mock.calls[1][0].shapes.minSizeMm.arrow).toBe(32);
+  expect(save.mock.calls[1][0].shapes.minSizeMm.circle).toBe(16);
+  expect(labels(tree)).toContain('Arrow, 32 mm');
+  act(() => control(tree, 'Recognize').props.onPress());
   expect(save.mock.calls[2][0].shapes.shapes.arrow).toBe(false);
+  // A shape that is off shows no size.
+  expect(labels(tree)).toContain('Arrow, Off');
+  expect(() => control(tree, 'Smallest Size: 32 mm')).toThrow('no control named');
   // Each change starts from the last one, so none is lost.
   expect(save.mock.calls[2][0].text.spacing).toBe('wide');
 });

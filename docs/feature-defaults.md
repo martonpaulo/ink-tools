@@ -41,12 +41,16 @@ show only while that module is on.
 | Real-Time Text › Font | the tablet's default font | fixed: choosing a font comes after the device check | - |
 | Undo Conversion | in the sidebar while Real-Time Text is on | Smart Pen › Modules › Real-Time Text | - |
 | Smart Shapes | on | Smart Pen › Modules › Smart Shapes | `modules.shapes` |
-| Smart Shapes › Smallest Shape | 16 mm | Smart Pen › Smallest Shape | `shapes.minSizeMm` |
-| Smart Shapes › Triangle | on | Smart Pen › Shapes › Triangle | `shapes.shapes.triangle` |
-| Smart Shapes › Circle | on | Smart Pen › Shapes › Circle | `shapes.shapes.circle` |
-| Smart Shapes › Square | on | Smart Pen › Shapes › Square | `shapes.shapes.square` |
-| Smart Shapes › Rectangle | on | Smart Pen › Shapes › Rectangle | `shapes.shapes.rect` |
-| Smart Shapes › Arrow | on | Smart Pen › Shapes › Arrow | `shapes.shapes.arrow` |
+| Smart Shapes › Triangle | on | Smart Pen › Smart Shapes › Triangle › Recognize | `shapes.shapes.triangle` |
+| Smart Shapes › Triangle › Smallest Size | 16 mm | Smart Pen › Smart Shapes › Triangle › Smallest Size | `shapes.minSizeMm.triangle` |
+| Smart Shapes › Circle | on | Smart Pen › Smart Shapes › Circle › Recognize | `shapes.shapes.circle` |
+| Smart Shapes › Circle › Smallest Size | 16 mm | Smart Pen › Smart Shapes › Circle › Smallest Size | `shapes.minSizeMm.circle` |
+| Smart Shapes › Square | on | Smart Pen › Smart Shapes › Square › Recognize | `shapes.shapes.square` |
+| Smart Shapes › Square › Smallest Size | 16 mm | Smart Pen › Smart Shapes › Square › Smallest Size | `shapes.minSizeMm.square` |
+| Smart Shapes › Rectangle | on | Smart Pen › Smart Shapes › Rectangle › Recognize | `shapes.shapes.rect` |
+| Smart Shapes › Rectangle › Smallest Size | 16 mm | Smart Pen › Smart Shapes › Rectangle › Smallest Size | `shapes.minSizeMm.rect` |
+| Smart Shapes › Arrow | on | Smart Pen › Smart Shapes › Arrow › Recognize | `shapes.shapes.arrow` |
+| Smart Shapes › Arrow › Smallest Size | 16 mm | Smart Pen › Smart Shapes › Arrow › Smallest Size | `shapes.minSizeMm.arrow` |
 | Smart Shapes › Hold still at the end | 350 ms | fixed: Snap's default | - |
 | Smart Shapes › Tolerance | 3 of 5 | fixed: Snap's middle tolerance | - |
 | Smart Shapes › Straighten to the page axes | within 8° | fixed: no setting yet; the owner decides whether one is needed | - |

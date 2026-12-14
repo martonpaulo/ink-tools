@@ -37,7 +37,10 @@ test('a written file reads back the same', () => {
     ...DEFAULT_PEN_SETTINGS,
     modules: {text: false, shapes: true, gestures: false},
     text: {startOn: true, spacing: 'wide' as const, wait: 'long' as const},
-    shapes: {...DEFAULT_PEN_SETTINGS.shapes, minSizeMm: 24},
+    shapes: {
+      ...DEFAULT_PEN_SETTINGS.shapes,
+      minSizeMm: {...DEFAULT_PEN_SETTINGS.shapes.minSizeMm, circle: 8, arrow: 32},
+    },
     gestures: {...DEFAULT_PEN_SETTINGS.gestures, twoFingerTap: 'lasso' as const},
   };
   expect(parsePenSettings(serializePenSettings(settings))).toEqual({
@@ -68,9 +71,24 @@ test('a wrong value is a problem and keeps its default, never the whole file', (
   const {settings, problems} = parsePenSettings(text);
   expect(settings.modules).toEqual({text: true, shapes: false, gestures: true});
   expect(settings.text.spacing).toBe('normal');
-  expect(settings.shapes.minSizeMm).toBe(DEFAULT_PEN_SETTINGS.shapes.minSizeMm);
+  expect(settings.shapes.minSizeMm).toEqual(DEFAULT_PEN_SETTINGS.shapes.minSizeMm);
   expect(settings.shapes.shapes.arrow).toBe(false);
   expect(problems).toHaveLength(3);
+});
+
+test('a file with one size for every shape gives that size to each shape (#850)', () => {
+  const {settings, problems} = parsePenSettings(JSON.stringify({shapes: {minSizeMm: 24}}));
+  expect(problems).toEqual([]);
+  expect(Object.values(settings.shapes.minSizeMm)).toEqual([24, 24, 24, 24, 24]);
+});
+
+test("a wrong size of one shape keeps that shape's default only (#850)", () => {
+  const {settings, problems} = parsePenSettings(
+    JSON.stringify({shapes: {minSizeMm: {circle: 8, arrow: 7}}}),
+  );
+  expect(settings.shapes.minSizeMm.circle).toBe(8);
+  expect(settings.shapes.minSizeMm.arrow).toBe(DEFAULT_PEN_SETTINGS.shapes.minSizeMm.arrow);
+  expect(problems).toHaveLength(1);
 });
 
 test('a broken file gives the defaults and says so', () => {

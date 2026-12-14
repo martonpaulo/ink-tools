@@ -7,9 +7,12 @@ import {
   PX_PER_MM,
 } from '../src/modules/shapes/settings';
 
-test('the default minimum size is one of the choices, about two handwriting lines', () => {
-  expect(MIN_SIZE_CHOICES_MM).toContain(DEFAULT_SETTINGS.minSizeMm);
-  expect(minSizePx(DEFAULT_SETTINGS)).toBeCloseTo(16 * PX_PER_MM);
+test("every shape's default minimum size is one of the choices, about two handwriting lines", () => {
+  for (const mm of Object.values(DEFAULT_SETTINGS.minSizeMm)) {
+    expect(MIN_SIZE_CHOICES_MM).toContain(mm);
+  }
+  expect(Object.keys(DEFAULT_SETTINGS.minSizeMm).sort()).toEqual(Object.keys(DEFAULT_SETTINGS.shapes).sort());
+  expect(minSizePx(DEFAULT_SETTINGS).circle).toBeCloseTo(16 * PX_PER_MM);
 });
 
 test("the millimetre size reads the screen's pixels per inch from the registry (#295)", () => {
