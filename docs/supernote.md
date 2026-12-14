@@ -739,6 +739,22 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   `hasPermission` answers `FILE:DELETE` held (sn-adapter `official/hostCopies.ts`); every older
   file there stays. In the editor the last read of a tap is the one that shows the edited picture
   again, 0.4 s after the edit's own end in that round, so the drop runs after it and at close.
+- Lasso Actions' «Merge Into Picture» on an 8 mm ruled page [measured, Lasso Actions 0.2.0 beta 34
+  from `main` `938afdf3`, Manta, firmware `Chauvet.E103.2610191001.2559`, 2026-12-14,
+  [#712](https://github.com/martonpaulo/ink-tools/issues/712)]:
+  - The lasso preview holds only the lassoed elements: the picture of a lasso over a word, a picture
+    and a text box shows no ruled line, and the picture of 4 lassoed strokes of a 9-stroke word
+    shows only those 4, though the other strokes lie inside its 180 x 180 px rect.
+  - Only the lassoed elements go: after three merges of part of a page, a lasso over the whole page
+    counted every element left outside the lassos (strokes, a text box) and one picture per merge.
+  - Whether the preview's padding stays transparent is not measured: the host's copy of the inserted
+    picture is a 1-channel gray PNG, and the page draws the ruled lines across a picture and kept a
+    stroke under the picture's rect visible, so the screen shows them either way.
+  - The tablet's own Undo does not bring the originals back: pressed after a merge on page 2, it
+    changed nothing on page 2 and opened page 1, and the picture stayed. It did not take back the
+    strokes and text boxes the plugin had inserted on that page either.
+  - A merge whose lasso holds a picture leaves one host copy (see the bullet above), as its
+    `getLassoElements` reads the picture; Merge does not remove it yet.
 - A plugin can put ink and pictures on the open page and lasso them with no pen [measured,
   2026-11-16, a throwaway probe on sn-plugin-lib 0.2.3, [#148](https://github.com/martonpaulo/ink-tools/issues/148)]:
   - A stroke: `createElement(0)`, then for each point `stroke.points.add(i, {x, y})`,
