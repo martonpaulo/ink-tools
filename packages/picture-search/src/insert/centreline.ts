@@ -6,7 +6,15 @@
  * at its junctions. A region wider than the widest pen is not a line: it keeps its outline.
  * Pure: no SDK, no file, no network.
  */
-import {simplify, traceMask, type InkMask, type Point, type Polyline} from './strokes';
+import {
+  FIRST_TOLERANCE,
+  MAX_TOLERANCE,
+  simplify,
+  traceMask,
+  type InkMask,
+  type Point,
+  type Polyline,
+} from './strokes';
 
 /** One pen level per pixel: 0 paper, 1 #C9C9C9, 2 #9D9D9D, 3 black (`EinkPixels.inkLevels`). */
 export type LevelMask = {width: number; height: number; level: ArrayLike<number>};
@@ -25,10 +33,6 @@ const STRAIGHT = 3;
 const DIAGONAL = 4;
 /** A pixel's centre, from its top-left corner. */
 const CENTRE = 0.5;
-/** The first simplification tolerance in mask pixels; doubled until the budget holds. */
-const FIRST_TOLERANCE = 0.75;
-/** No simplification coarser than this: past it the picture is refused, never cut. */
-const MAX_TOLERANCE = 12;
 
 /** The levels the native module sends: one '0' to '3' per pixel, row after row. */
 export function levelsFromRows(width: number, height: number, rows: string): LevelMask {
@@ -264,7 +268,7 @@ export function centrelines(mask: LevelMask, maxPenWidth: number): InkLine[] {
 }
 
 /**
- * The lines simplified, coarser and coarser, until they hold at most `maxPoints` points; null
+ * The lines simplified, coarser and coarser, from strokes.ts's tolerances, until they hold at most `maxPoints` points; null
  * when even the coarsest tolerance does not fit, so the caller refuses the picture by name
  * instead of dropping lines (#711).
  */

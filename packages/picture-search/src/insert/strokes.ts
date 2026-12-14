@@ -19,9 +19,9 @@ const CURVE_STEPS = 8;
 /** Segments per full circle or ellipse. */
 const ELLIPSE_STEPS = 24;
 /** The first simplification tolerance in sticker pixels; doubled until the budget holds. */
-const FIRST_TOLERANCE = 0.75;
+export const FIRST_TOLERANCE = 0.75;
 /** No simplification coarser than this: a drawing that still does not fit drops strokes. */
-const MAX_TOLERANCE = 12;
+export const MAX_TOLERANCE = 12;
 /** A traced outline shorter than this, in mask pixels, is noise. */
 const MIN_TRACE_LENGTH = 8;
 
