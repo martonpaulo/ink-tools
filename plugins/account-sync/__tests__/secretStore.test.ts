@@ -354,11 +354,21 @@ describe('an OAuth sign-in (#770)', () => {
 
   test('a revoke Todoist refuses still deletes the file, and answers its status only (#770, #789)', async () => {
     const {server, files, store} = await signedIn();
-    // A sign-in Todoist no longer holds: both revoke routes answer 403, as a URL client id gets today.
+    // A sign-in Todoist no longer holds: its one revoke route answers 403.
     const gone = credentialText({...JSON.parse(files[`${DIR}todoist.secret`]).data, accessToken: 'synthetic-access-9'});
     files[`${DIR}todoist.secret`] = gone;
     const result = await signOutOf(store, 'todoist', server.fetch);
     expect(result).toEqual({notRevoked: 'HTTP 403'});
+    expect(files[`${DIR}todoist.secret`]).toBeUndefined();
+  });
+
+  test('a sign-in of the earlier URL client sends no revoke, still deletes the file, and says so (#789)', async () => {
+    const {server, files, store} = await signedIn();
+    const old = JSON.parse(files[`${DIR}todoist.secret`]).data;
+    files[`${DIR}todoist.secret`] = credentialText({...old, clientId: 'https://inktools.martonpaulo.com/oauth/todoist.json'});
+    const fetch = jest.fn(server.fetch);
+    expect(await signOutOf(store, 'todoist', fetch)).toEqual({notRevoked: 'failed'});
+    expect(fetch).not.toHaveBeenCalled();
     expect(files[`${DIR}todoist.secret`]).toBeUndefined();
   });
 

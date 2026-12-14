@@ -19,6 +19,8 @@ import type {SecretDrop} from '../src/secretStore';
 import {defaultSettings} from '@ink-tools/sync-core/settings';
 import {credentialText} from '@ink-tools/sync-core/oauth';
 import {TODOIST_CLIENT} from '@ink-tools/sync-core/todoistSignIn';
+import {exchangeCode} from '@ink-tools/sync-core/oauth';
+import {fakeTodoistOAuth} from '../../../packages/sync-core/testing/todoistOAuth';
 
 const DIR = '/data/plugins/bridge';
 /** Verify Sync's counts (#790): one duplicate, one item missing on each side, two fields that differ. */
@@ -93,6 +95,18 @@ async function tapActor(tree: ReactTestRenderer, label: string) {
   await act(async () => node.props.onPress());
 }
 /** Logs out of that provider and confirms it. */
+/** A store holding one sign-in, which Log Out's `remove` deletes. */
+function keptSignIn(provider: SecretProvider, value: string): SecretStore {
+  let kept: string | null = value;
+  return {
+    read: async p => (p === provider ? kept : null),
+    remove: jest.fn(async () => {
+      kept = null;
+    }),
+    write: async () => {},
+  };
+}
+
 async function logOut(tree: ReactTestRenderer, provider: string) {
   await tapActor(tree, `Log out of ${provider}`);
   await tapActor(tree, copy['signOut.yes']);
@@ -342,6 +356,23 @@ test('Todoist\'s Sign Out says the token still works at Todoist until it is rese
   expect(texts(tree).join(' ')).toContain(copy['signOut.confirm.todoist']);
 });
 
+test('Todoist\'s Sign Out revokes the sign-in at Todoist: no line to remove it by hand, and the old token gets 401 (#789)', async () => {
+  const server = fakeTodoistOAuth({now: () => 0});
+  const verifier = 'synthetic-verifier-0123456789-0123456789-0123456789';
+  const credential = await exchangeCode(server.fetch, TODOIST_CLIENT, {code: server.consent(verifier), verifier, account: 'grant-1'}, 0);
+  const secrets = keptSignIn('todoist', credentialText(credential));
+  const base = defaultSettings();
+  files[`${DIR}/settings.json`] = JSON.stringify({...base, modules: {...base.modules, todo: true}, providers: {...base.providers, todoist: true}});
+  const lines: string[] = [];
+  const tree = await mountApp(<App folder={folder as never} secrets={secrets} fetch={server.fetch as never} log={line => lines.push(line)} />);
+  await logOut(tree, 'Todoist');
+  expect(secrets.remove).toHaveBeenCalledWith('todoist');
+  expect(server.log.revokeAuth[0]).toBe(TODOIST_CLIENT.clientId);
+  expect(server.live(credential.accessToken)).toBe(false);
+  expect(texts(tree).join(' ')).not.toContain('Settings > Integrations.');
+  expect(lines.join('\n')).not.toContain('not revoked at the service');
+});
+
 test('a Todoist sign-in Sign Out cannot revoke still signs out, and says to remove the access at Todoist (#770)', async () => {
   const signedIn = credentialText({
     clientId: TODOIST_CLIENT.clientId,
@@ -351,14 +382,7 @@ test('a Todoist sign-in Sign Out cannot revoke still signs out, and says to remo
     scope: ['data:read_write'],
     account: 'synthetic-account',
   });
-  let kept: string | null = signedIn;
-  const secrets: SecretStore = {
-    read: async () => kept,
-    remove: jest.fn(async () => {
-      kept = null;
-    }),
-    write: async () => {},
-  };
+  const secrets = keptSignIn('todoist', signedIn);
   const base = defaultSettings();
   files[`${DIR}/settings.json`] = JSON.stringify({...base, modules: {...base.modules, todo: true}, providers: {...base.providers, todoist: true}});
   const lines: string[] = [];
@@ -800,7 +824,7 @@ describe('a reopened view reads the settings again (#737)', () => {
 });
 
 test("a Google sign-in Sign Out cannot revoke still signs out, and names Google's own place to remove the access (#788)", async () => {
-  let kept: string | null = credentialText({
+  const secrets = keptSignIn('google', credentialText({
     clientId: 'synthetic-web.apps.example',
     clientSecret: 'synthetic-web-secret',
     accessToken: 'synthetic-access-1',
@@ -808,14 +832,7 @@ test("a Google sign-in Sign Out cannot revoke still signs out, and names Google'
     expiresAt: 1,
     scope: [],
     account: 'synthetic-account',
-  });
-  const secrets: SecretStore = {
-    read: async provider => (provider === 'google' ? kept : null),
-    remove: jest.fn(async () => {
-      kept = null;
-    }),
-    write: async () => {},
-  };
+  }));
   const base = defaultSettings();
   files[`${DIR}/settings.json`] = JSON.stringify({...base, modules: {...base.modules, calendar: true}, providers: {...base.providers, google: true}});
   const offline = async () => {

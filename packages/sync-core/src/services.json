@@ -4,8 +4,7 @@
     "authorize": "https://app.todoist.com/oauth/authorize",
     "token": "https://api.todoist.com/oauth/access_token",
     "revoke": "https://api.todoist.com/api/v1/revoke",
-    "revokeByQuery": "https://api.todoist.com/api/v1/access_tokens",
-    "clientId": "https://inktools.martonpaulo.com/oauth/todoist.json",
+    "clientId": "tdd_1b949f6f57eb4aeebe0d0a7dba83194f",
     "redirectUri": "https://inktools.martonpaulo.com/callback/todoist/",
     "scopes": [
       "data:read_write",

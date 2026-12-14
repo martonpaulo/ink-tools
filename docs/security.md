@@ -143,7 +143,9 @@ its Settings open or a sync starts. «Use an API Token Instead» shows the same 
 person pastes a personal token ([#714](https://github.com/martonpaulo/ink-tools/issues/714)'s route, kept as the fallback).
 
 - **OAuth as a public client.** Todoist's authorization code flow with PKCE (S256) and no client
-  secret: the client id is the Client ID Metadata Document `site/oauth/todoist.json`, the scopes are
+  secret: the client id is the `tdd_` id Todoist's Dynamic Client Registration gave (RFC 7591,
+  `services.json`, [#789](https://github.com/martonpaulo/ink-tools/issues/789)); it is public, has no
+  secret and does not expire. The scopes are
   `data:read_write,data:delete`, and the grant must hold `data:read_write`: a «Read-only» grant is
   revoked at once and refused. The verifier comes from `SecureRandom` in `Handover.java` and stays in
   memory; Todoist's facts are in `docs/research/2026-12-todoist-oauth.md`.
@@ -174,12 +176,12 @@ person pastes a personal token ([#714](https://github.com/martonpaulo/ink-tools/
   The code crosses the Wi-Fi in clear too, but it is worthless without the verifier, which never
   leaves the tablet.
 - **Log Out.** Account Sync's Log Out asks Todoist to revoke an OAuth sign-in (`POST /api/v1/revoke`
-  with Basic `client_id:`, then `DELETE /api/v1/access_tokens` when that is refused), then deletes it
-  from the tablet; a revoke that fails still deletes it, logs only the revoke's status and shows one
-  line: remove Ink Tools in Todoist › Settings › Integrations. Limit: Todoist refuses both routes for
-  the URL client id today, so Log Out ends the sign-in on the tablet only until
-  [#789](https://github.com/martonpaulo/ink-tools/issues/789) lands, before Account Sync is Stable
-  (owner, 2026-12-09). A personal token has no revoke call, so Log Out
+  with Basic `client_id:` and an empty secret, one route only), then deletes it from the tablet; a
+  revoke that fails still deletes it, logs only the revoke's status and shows one line: remove Ink
+  Tools in Todoist › Settings › Integrations. A client id with a colon is refused before anything is
+  sent, as Basic cannot carry it; a sign-in of the earlier URL client
+  (`site/oauth/todoist.json`, kept for released betas) has ended, and sync asks to connect again
+  ([#789](https://github.com/martonpaulo/ink-tools/issues/789)). A personal token has no revoke call, so Log Out
   deletes it from the tablet only, and its question says to reset it in Todoist › Settings ›
   Integrations › Developer to stop it working.
 

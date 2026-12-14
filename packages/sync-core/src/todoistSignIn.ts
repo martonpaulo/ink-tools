@@ -1,8 +1,8 @@
 /**
  * Todoist's sign-in as a public OAuth client (#770): PKCE, no client secret, through a QR code and
- * the static page `https://inktools.martonpaulo.com/callback/todoist/`. The client is a Client ID
- * Metadata Document, `site/oauth/todoist.json`, whose URL is the client id. Every address and scope
- * comes from `services.json`; the flow itself is the `oauth` seam. Todoist's rules, measured in
+ * the static page `https://inktools.martonpaulo.com/callback/todoist/`. The client was made by
+ * Dynamic Client Registration (RFC 7591, #789): its `tdd_` id has no colon, so Todoist's Basic revoke
+ * takes it. Every address and scope comes from `services.json`; the flow itself is the `oauth` seam. Todoist's rules, measured in
  * `docs/research/2026-12-todoist-oauth.md`: tokens live 3600 s, each refresh rotates the refresh
  * token, a used one sent again after 60 s revokes every token of the person for the app, and the
  * consent page can grant «Read-only» (`data:read`), which Account Sync cannot sync with.
@@ -14,6 +14,7 @@ import {
   parseCredentialText,
   PublicClient,
   revokeCredential,
+  SignedOutError,
 } from './oauth';
 import {HttpFetch} from './http';
 import services from './services.json';
@@ -26,7 +27,6 @@ export const TODOIST_CLIENT: PublicClient = {
   authorizeUrl: signIn.authorize,
   tokenUrl: signIn.token,
   revokeUrl: signIn.revoke,
-  revokeByQueryUrl: signIn.revokeByQuery,
   redirectUri: signIn.redirectUri,
   scopes: signIn.scopes,
   required: signIn.required,
@@ -39,12 +39,14 @@ export type TodoistSignIn = {kind: 'token'; token: string} | {kind: 'oauth'; cre
 
 /**
  * Reads the stored text: a credential document for OAuth, else the personal token as it is. A
- * credential of another client is refused, so a sign-in never goes to the wrong token endpoint.
+ * credential of another client is refused, so a sign-in never goes to the wrong token endpoint: a
+ * sign-in of the earlier URL client (`site/oauth/todoist.json`, before #789) has ended, and the person
+ * connects again.
  */
 export function parseTodoistSignIn(text: string): TodoistSignIn {
   const credential = parseCredentialText(text);
   if (!credential) return {kind: 'token', token: text};
-  if (credential.clientId !== TODOIST_CLIENT.clientId) throw new Error('the stored Todoist sign-in is for another client');
+  if (credential.clientId !== TODOIST_CLIENT.clientId) throw new SignedOutError(TODOIST_CLIENT.service);
   return {kind: 'oauth', credential};
 }
 

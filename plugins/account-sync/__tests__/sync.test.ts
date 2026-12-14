@@ -303,6 +303,23 @@ test('an unreadable Todoist sign-in fails the to-do run with its reason', async 
   expect(snap.runs.calendar?.errors).toEqual([]);
 });
 
+test('a Todoist sign-in of the earlier URL client asks to connect again, in one line (#789)', async () => {
+  const old = credentialText({
+    clientId: 'https://inktools.martonpaulo.com/oauth/todoist.json',
+    accessToken: 'synthetic-access-1',
+    refreshToken: 'synthetic-refresh-1',
+    expiresAt: NOW + 3_600_000,
+    scope: ['data:read_write'],
+    account: 'grant-1',
+  });
+  const d = device({
+    loadSettings: async () => ({ok: true, value: settings('todoist')}),
+    secrets: {read: async p => (p === 'todoist' ? old : null), remove: async () => {}, write: async () => {}},
+  });
+  const snap = await createSyncRunner(d).syncNow();
+  expect(snap.runs.todo?.errors).toEqual(["Todoist sign-in has ended: connect Todoist again in Account Sync's Settings"]);
+});
+
 test('unreadable Settings start no pass and say why', async () => {
   const snap = await createSyncRunner(
     device({loadSettings: async () => ({ok: false, message: 'disk'})}),

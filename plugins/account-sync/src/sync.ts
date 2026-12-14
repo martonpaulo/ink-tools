@@ -75,6 +75,7 @@ import {
   SecretStore,
   setAccount,
   setIcsNames,
+  SignedOutError,
   forgetEarlierTitleMarks,
   titleMarksOf,
   TimeWindow,
@@ -422,8 +423,9 @@ export async function buildModules(
         accounts.readers.todoist = () => fetchTodoistAccount(options);
       }
     } catch (e) {
-      // A sign-in that does not read fails the to-do run with its reason, never «not signed in».
-      const reason = `the sign-in did not read: ${(e as Error).message}`;
+      // A sign-in that does not read fails the to-do run with its reason, never «not signed in»; one that
+      // has ended (an earlier client's, #789) says only to connect again.
+      const reason = e instanceof SignedOutError ? e.message : `the sign-in did not read: ${(e as Error).message}`;
       const no = () => Promise.reject(new Error(reason));
       provider = {list: no, get: no, create: no, update: no, remove: no};
     }

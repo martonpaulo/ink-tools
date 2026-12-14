@@ -95,9 +95,17 @@ Nothing was published for this study.
   Basic. [measured] Todoist answers HTTP 403 to any token its client does not hold, to an unknown
   client, and on `DELETE /api/v1/access_tokens` alike, and HTTP 401 to `client_id` in the body with
   no Basic header, so a made-up token cannot tell which client form it accepts. [measured with a
-  made-up token, 2026-12-09] When Basic is refused, Account Sync now revokes through
-  `DELETE /api/v1/access_tokens`, whose query carries the client id whole, with an empty
-  `client_secret`. [documented route; the empty secret not yet checked with a live token]
+  made-up token, 2026-12-09]
+- **Revoke with a registered client id** ([#789](https://github.com/martonpaulo/ink-tools/issues/789)).
+  The server metadata lists `registration_endpoint` and auth method `none` (fetched 2026-12-14).
+  `POST https://api.todoist.com/oauth/register` answered HTTP 201 with a `tdd_` client id, no
+  secret, the one redirect `https://inktools.martonpaulo.com/callback/todoist/`; authorize with that
+  redirect answers 302 to the sign-in page, with another one 400. [measured, 2026-12-14] The id has
+  no `:`, so Basic `client_id:` with an empty secret carries it whole, the route the prototype
+  proved (200, then 401 for the token). Account Sync uses this one route; the
+  `DELETE /api/v1/access_tokens` fallback is removed. [documented and measured; a live revoke from
+  the tablet is the device check of
+  [#789](https://github.com/martonpaulo/ink-tools/issues/789)]
 - **`resource` parameter.** The authorize page adds `resource=https://todoist.com` to the sign-in
   redirect by itself. [measured] The plan does not need to send it. [inference]
 - **Authorize address.** The guide names `https://app.todoist.com/oauth/authorize`; the server

@@ -163,12 +163,9 @@ export const copy = {
   /** Log Out revokes the Google sign-in at Google first (#788). */
   'connect.google.reset':
     "Log Out asks Google to end Ink Tools' access, then deletes the sign-in from this tablet.",
-  /**
-   * Log Out asks Todoist to revoke the sign-in, which Todoist refuses for now (#789); a pasted
-   * personal token has no revoke call (#714, #770).
-   */
+  /** Log Out revokes the Todoist sign-in at Todoist first (#789); a pasted personal token has no revoke call (#714, #770). */
   'connect.todoist.reset':
-    "Log Out deletes the sign-in from this tablet only. To end Ink Tools' access, remove it in Todoist > Settings > Integrations. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
+    "Log Out asks Todoist to end Ink Tools' access, then deletes the sign-in from this tablet. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
   'connect.dropProblem': 'The {provider} sign-in sent from the phone did not read, so it was deleted. Send it again from Import & Export.',
   'connect.icloud.appleId': 'Apple ID',
   'connect.icloud.appSpecific': 'App-Specific Password',
@@ -183,12 +180,13 @@ export const copy = {
   'signOut.label': 'Log out of {provider}',
   'signOut.confirm': 'Log out of {provider}? Account Sync deletes its sign-in from the tablet.',
   'signOut.confirm.todoist':
-    "Log out of Todoist? Account Sync deletes the sign-in from this tablet. To end Ink Tools' access, also remove it in Todoist > Settings > Integrations. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
+    "Log out of Todoist? Account Sync asks Todoist to end Ink Tools' access, then deletes the sign-in from this tablet. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
   'signOut.yes': 'Log Out',
   'signOut.problem': 'The {provider} log-out did not finish. Try again.',
   /**
    * A revoke that failed (#770): the tablet is logged out, the service still lists the access. One
-   * line, shown after Log Out while Todoist refuses the revoke for a URL client id (#789). Its menu
+   * line, shown after Log Out only when the revoke did not go through: no network, or a sign-in of
+   * the earlier client (#789). Its menu
    * path is Todoist's; Google's is `signOut.notRevoked.google` (`REVOKE` in secretStore.ts). The line goes
    * with the next settings write, so the Connect page and the Log Out question say it too.
    */

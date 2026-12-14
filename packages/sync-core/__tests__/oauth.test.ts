@@ -49,7 +49,7 @@ test('the authorize URL asks S256, both scopes with commas, the HTTPS page and t
   const url = new URL(authorizeUrl(TODOIST_CLIENT, {state: '192.168.1.5.40000.abc', challenge: s256(VERIFIER)}));
   expect(`${url.origin}${url.pathname}`).toBe(services.todoistSignIn.authorize);
   expect(Object.fromEntries(url.searchParams)).toEqual({
-    client_id: 'https://inktools.martonpaulo.com/oauth/todoist.json',
+    client_id: services.todoistSignIn.clientId,
     response_type: 'code',
     scope: 'data:read_write,data:delete',
     state: '192.168.1.5.40000.abc',
@@ -233,23 +233,37 @@ test('revoke sends Basic client_id: with no secret, and the token stops working'
   await expect(revokeCredential(server.fetch, TODOIST_CLIENT, credential)).rejects.toBeInstanceOf(UnreachableError);
 });
 
-test('a Basic revoke Todoist refuses for the URL client id goes by the query route, and the token stops working (#770)', async () => {
+test('the revoke Todoist accepts: Basic with the registered client id whole, one route only, the token then gets 401 (#789)', async () => {
   const {server, now} = setUp();
   const credential = await connect(server, now());
+  // A client made by Dynamic Client Registration: a `tdd_` id with no colon, so Basic carries it.
+  expect(TODOIST_CLIENT.clientId).toMatch(/^tdd_[0-9a-f]+$/);
   await revokeCredential(server.fetch, TODOIST_CLIENT, credential);
-  expect(server.log.revokeAuth[0]).toBe(encodeURIComponent(TODOIST_CLIENT.clientId));
-  expect(server.log.revoked).toEqual(['access_token', 'query', 'refresh_token']);
-  expect(server.live(credential.accessToken)).toBe(false);
+  expect(server.log.revokeAuth).toEqual([TODOIST_CLIENT.clientId, TODOIST_CLIENT.clientId]);
+  // No `DELETE /api/v1/access_tokens` route is tried any more: the 403-then-400 path is gone.
+  expect(server.log.revoked).toEqual(['access_token', 'refresh_token']);
+  const todoist = fakeTodoist();
+  const res = await server.api(todoist.fetch)(`${services.todoistApi}/user`, {method: 'GET', headers: {Authorization: `Bearer ${credential.accessToken}`}});
+  expect(res.status).toBe(401);
+});
+
+test('a client id with a colon is refused before anything is sent, as Basic cannot carry it (#789)', async () => {
+  const {server, now} = setUp();
+  const credential = await connect(server, now());
+  const fetch = jest.fn(server.fetch);
+  const url = {...TODOIST_CLIENT, clientId: 'https://example.invalid/oauth/other.json'};
+  await expect(revokeCredential(fetch, url, credential)).rejects.toThrow('Todoist revoke needs a client id with no colon');
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 test('a revoke Todoist refuses with 403 throws with the status and no token', async () => {
   const {server, now} = setUp();
   const credential = await connect(server, now());
-  const other = {...TODOIST_CLIENT, clientId: 'https://example.invalid/oauth/other.json'};
+  const other = {...TODOIST_CLIENT, clientId: 'tdd_0000000000000000'};
   const failure = await revokeCredential(server.fetch, other, credential).catch((e: Error & {status?: number}) => e);
   expect(failure).toBeInstanceOf(Error);
   expect((failure as {status?: number}).status).toBe(403);
-  expect((failure as Error).message).toBe('Todoist revoke failed with HTTP 403, then HTTP 403');
+  expect((failure as Error).message).toBe('Todoist revoke failed with HTTP 403');
   noSecret((failure as Error).message);
   expect(server.live(credential.accessToken)).toBe(true);
 });
@@ -261,7 +275,10 @@ test('the stored text reads back as OAuth; a personal token stays a token; anoth
   expect(text).not.toContain('\n');
   expect(parseTodoistSignIn(text)).toEqual({kind: 'oauth', credential});
   expect(parseTodoistSignIn('0123456789abcdef')).toEqual({kind: 'token', token: '0123456789abcdef'});
-  expect(() => parseTodoistSignIn(credentialText({...credential, clientId: 'tdd_other'}))).toThrow('another client');
+  // A sign-in of the earlier URL client (before #789) has ended: one clear line to connect again.
+  const old = credentialText({...credential, clientId: 'https://inktools.martonpaulo.com/oauth/todoist.json'});
+  expect(() => parseTodoistSignIn(old)).toThrow(SignedOutError);
+  expect(() => parseTodoistSignIn(old)).toThrow("Todoist sign-in has ended: connect Todoist again in Account Sync's Settings");
   expect(() => parseTodoistSignIn('{"version":1,"data":{}}')).toThrow('has no clientId');
   expect(() => parseTodoistSignIn('{broken')).toThrow('not JSON');
   expect(todoistAccess({kind: 'token', token: 't'}, {fetch: server.fetch, save: async () => {}, now})).toBe('t');
