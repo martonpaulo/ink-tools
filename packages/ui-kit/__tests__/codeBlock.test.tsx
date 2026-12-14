@@ -25,6 +25,18 @@ const lineTexts = (tree: ReactTestRenderer) =>
   block(tree).findAll(node => (node.type as unknown) === 'Text' && typeof node.props.children === 'string');
 
 describe('CodeBlock (#405)', () => {
+  it('fits one command to its line, with Copy beside the box, not on a line above it (#778)', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<CodeBlock lines={['adb install -r sample.apk']} label="Command" fit />);
+    });
+    const style = StyleSheet.flatten(block(tree).props.style);
+    expect(style.height).toBeUndefined();
+    // The block lays the box and Copy out in one row, so the command costs one line of a Settings page.
+    const outer = StyleSheet.flatten(tree.root.findAll(node => typeof node.type === 'string')[0].props.style);
+    expect(outer.flexDirection).toBe('row-reverse');
+  });
+
   it('is an ink box about half the window high, named for a screen reader', () => {
     const tree = mount(['probe done']);
     const style = StyleSheet.flatten(block(tree).props.style);
