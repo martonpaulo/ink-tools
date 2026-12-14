@@ -87,7 +87,8 @@ Edit a picture already on the page, readable on the 16-grey screen with one tap.
 - Remove Background and Make Sticker: `Retouch.backgroundMask` floods a plain ground from the
   frame's edge by tone; a textured ground (the edge hull covers 80 % of the frame, dark leaves on
   the beta 16 round) goes to `GraphCut.java`, a GrabCut-style minimum cut by texture and place,
-  tested on the device's own input (`native/tests/fixtures/apple-on-leaves.png`, [#134](https://github.com/martonpaulo/ink-tools/issues/134)).
+  run at the 200 x 133 scale its constants were tuned on whatever the picture's size (a larger
+  cut kept a leaf patch on a 1200 x 798 photo), tested on the device's own input and its 6 times upscale (`native/tests/fixtures/apple-on-leaves.png`, [#134](https://github.com/martonpaulo/ink-tools/issues/134)).
 - Debug switch ([#134](https://github.com/martonpaulo/ink-tools/issues/134)): «Save Edit Input» in Settings › Developer Tools ([#766](https://github.com/martonpaulo/ink-tools/issues/766)), turned off with them, off by default and reset
   on restart, makes `RetouchModule` save each edit's lasso preview, the picture it edits and, for
   Remove Background and Make Sticker, the mask (black kept, white cleared) as

@@ -17,8 +17,13 @@ import java.util.Arrays;
  * trial of #134) when that shows on the device.
  */
 final class GraphCut {
-  /** The picture is cut at most this many pixels; a larger one is cut scaled down, then upscaled. */
-  static final int MAX_PIXELS = 40000;
+  /**
+   * The picture is cut at most this many pixels, the 200 x 133 of the fixture the constants below
+   * were tuned on; a larger one is cut scaled down, then upscaled. So the cut sees one scale
+   * whatever the picture's size: at 40000 a 1200 x 798 photo kept a leaf patch the 200 x 133 one
+   * cleared, and its cut took 1.8 s on the Manta (2026-12-14 round).
+   */
+  static final int MAX_PIXELS = 200 * 133;
   /**
    * A smaller picture is never cut: its every pixel is near an edge, so its hull fills the frame
    * whether or not its ground is textured.
@@ -53,10 +58,21 @@ final class GraphCut {
     double shrink = Math.min(1, Math.sqrt((double) MAX_PIXELS / ((long) w * h)));
     int sw = Math.max(1, (int) Math.round(w * shrink));
     int sh = Math.max(1, (int) Math.round(h * shrink));
+    // Each small pixel is the mean gray of the block it covers, so photo noise averages out.
     int[] gray = new int[sw * sh];
     for (int y = 0; y < sh; y++) {
+      int y0 = y * h / sh;
+      int y1 = Math.max(y0 + 1, (y + 1) * h / sh);
       for (int x = 0; x < sw; x++) {
-        gray[y * sw + x] = EinkPixels.luminance(seen.argb[(y * h / sh) * w + x * w / sw]);
+        int x0 = x * w / sw;
+        int x1 = Math.max(x0 + 1, (x + 1) * w / sw);
+        long sum = 0;
+        for (int yy = y0; yy < y1; yy++) {
+          for (int xx = x0; xx < x1; xx++) {
+            sum += EinkPixels.luminance(seen.argb[yy * w + xx]);
+          }
+        }
+        gray[y * sw + x] = (int) (sum / ((long) (y1 - y0) * (x1 - x0)));
       }
     }
     boolean[] small = cut(gray, sw, sh);

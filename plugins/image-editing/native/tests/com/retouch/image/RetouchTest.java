@@ -738,10 +738,37 @@ public final class RetouchTest {
   /**
    * #134 on the Manta (beta 16): the picture the edit read, saved by «Save Edit Input», a dark
    * apple on dark leaves, partly clear on 83 % of its pixels. The tone flood kept the apple and
-   * most of the leaves; now the apple stays and every leaf away from it goes.
+   * most of the leaves; now the apple stays and every leaf away from it goes. The same holds at 6
+   * times the size, the 1200 x 798 picture of the 2026-12-14 Manta round, which kept a leaf patch
+   * while the cut's scale followed the picture's size.
    */
   private static void backgroundClearsTheDarkLeavesAroundTheDevicesApple() {
     Retouch.Picture photo = readPng("native/tests/fixtures/apple-on-leaves.png");
+    checkAppleOnLeaves(photo, 1);
+    checkAppleOnLeaves(upscale(photo, 6), 6);
+  }
+
+  /** `picture` at `k` times its size, smoothed by bilinear interpolation, as a photo app scales. */
+  private static Retouch.Picture upscale(Retouch.Picture picture, int k) {
+    java.awt.image.BufferedImage small = new java.awt.image.BufferedImage(
+        picture.width, picture.height, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+    small.setRGB(0, 0, picture.width, picture.height, picture.argb, 0, picture.width);
+    int w = picture.width * k;
+    int h = picture.height * k;
+    java.awt.image.BufferedImage large =
+        new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+    java.awt.Graphics2D g = large.createGraphics();
+    g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,
+        java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+    g.drawImage(small, 0, 0, w, h, null);
+    g.dispose();
+    int[] argb = new int[w * h];
+    large.getRGB(0, 0, w, h, argb, 0, w);
+    return new Retouch.Picture(argb, w, h);
+  }
+
+  /** The apple-on-leaves checks on that fixture at `k` times its size. */
+  private static void checkAppleOnLeaves(Retouch.Picture photo, int k) {
     int w = photo.width;
     long start = System.nanoTime();
     boolean[] bg = Retouch.backgroundMask(photo);
@@ -752,8 +779,8 @@ public final class RetouchTest {
     long leaves = 0;
     long leavesCleared = 0;
     for (int i = 0; i < bg.length; i++) {
-      double x = i % w - 92;
-      double y = i / w - 66;
+      double x = (i % w) / (double) k - 92;
+      double y = (i / w) / (double) k - 66;
       if (square(x / 30) + square(y / 22) <= 1) {
         core++;
         coreKept += bg[i] ? 0 : 1;
@@ -771,7 +798,7 @@ public final class RetouchTest {
     long outside = 0;
     long outsideKept = 0;
     for (int i = 0; i < bg.length; i++) {
-      if (square((i % w - 90) / 44.0) + square((i / w - 72) / 38.0) > 1) {
+      if (square(((i % w) / (double) k - 90) / 44.0) + square(((i / w) / (double) k - 72) / 38.0) > 1) {
         outside++;
         outsideKept += bg[i] ? 0 : 1;
       }
