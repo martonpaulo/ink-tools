@@ -19,7 +19,14 @@ import {currentSettings, defaultSettings, EDITS, rememberSettings, STYLES} from 
 import * as editor from '../../src/image-editing/editor';
 import {Editor} from '../../src/image-editing/EditorView';
 
-const EDIT_SECTIONS = ['Adjust', 'Crop & Rotate', 'Cut Out', 'Style', 'History'];
+// Each section names its module, as Lookup's do, so «Style» never reads as a plugin-wide section (#717).
+const EDIT_SECTIONS = [
+  'Image Editing: Adjust',
+  'Image Editing: Crop & Rotate',
+  'Image Editing: Cut Out',
+  'Image Editing: Style',
+  'Image Editing: History',
+];
 
 const files = {
   readText: jest.fn(),
@@ -66,8 +73,8 @@ test('a settings file of beta 34, with no Image Editing switch, shows its sectio
   const names = sectionNames(tree);
   expect(names).toEqual(expect.arrayContaining(EDIT_SECTIONS));
   // After the other modules' sections, before the languages, packs and storage.
-  expect(names.indexOf('Adjust')).toBeGreaterThan(names.indexOf('Headings'));
-  expect(names.indexOf('History')).toBeLessThan(names.indexOf('Storage'));
+  expect(names.indexOf('Image Editing: Adjust')).toBeGreaterThan(names.indexOf('Headings'));
+  expect(names.indexOf('Image Editing: History')).toBeLessThan(names.indexOf('Storage'));
   for (const edit of EDITS) {
     expect(findSwitch(tree, edit.name)).toBeTruthy();
   }
@@ -92,7 +99,7 @@ test("a switch turns off that tab's card and is kept for the editor (#672)", asy
 test('the module switched off hides its sections and «Save Edit Input» (#717)', async () => {
   files.readText.mockResolvedValue(savedWith(false));
   const tree = await open({developer: memoryDeveloperTools({show: true, detailed: false})});
-  expect(sectionNames(tree)).not.toEqual(expect.arrayContaining(['Adjust']));
+  expect(sectionNames(tree)).not.toEqual(expect.arrayContaining(['Image Editing: Adjust']));
   for (const name of EDIT_SECTIONS) {
     expect(sectionNames(tree)).not.toContain(name);
   }

@@ -23,7 +23,7 @@ export const copy = {
     'Lasso handwriting, shapes, text boxes and pictures and make them one picture in the same place.',
   'module.imageEditing': 'Image Editing',
   'module.imageEditingNote':
-    'Lasso a picture, press Image Editing… and crop it, erase part of it or give it a style that prints well on the screen.',
+    'Lasso an image, press Image Editing… and crop it, erase part of it or give it a style that shows well on the screen.',
   /** Merge's lasso button and its messages (#712). */
   'button.merge': 'Merge Into Picture',
   'permission.merge':
@@ -125,7 +125,8 @@ export const copy = {
   'storage.packs': SHARED_PACKS_LABEL,
   'storage.shared': SHARED_FILES_LABEL,
   /** What Free removes and how it comes back (#645): the saved images come back only by a download. */
-  'storage.removed': 'Saved images and thumbnails are downloaded again when you insert them.',
+  'storage.removed':
+    'Saved images and thumbnails are downloaded again when you insert them. Image previews are made again when needed. Saved edit input is deleted.',
   /** Files earlier versions left in synced folders, with the way out (#23). */
   'settings.oldFiles': (
     folders: readonly {folder: string; files: number | null}[],

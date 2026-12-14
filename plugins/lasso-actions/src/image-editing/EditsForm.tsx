@@ -42,7 +42,7 @@ export function editSections(
   return [
     ...EDITOR_TABS.map(tab => ({
       key: tab.key,
-      label: copy[`tab.${tab.key}`],
+      label: copy[`settings.${tab.key}`],
       icon: tab.key,
       content: (
         <RowGroup>

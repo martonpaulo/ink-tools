@@ -1024,10 +1024,10 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-images', render: () => lassoActions(lassoActionsCopy['settings.sources'])},
   {name: 'lasso-actions-headings', render: () => lassoActions(lassoActionsCopy['module.headings'])},
   // The Image Editing module's sections, one per editor tab, then the history pill's (#672, #717).
-  {name: 'lasso-actions-image-adjust', render: () => lassoActions(imageEditingCopy['tab.adjust'])},
-  {name: 'lasso-actions-image-crop', render: () => lassoActions(imageEditingCopy['tab.crop'])},
-  {name: 'lasso-actions-image-cut', render: () => lassoActions(imageEditingCopy['tab.cut'])},
-  {name: 'lasso-actions-image-style', render: () => lassoActions(imageEditingCopy['tab.style'])},
+  {name: 'lasso-actions-image-adjust', render: () => lassoActions(imageEditingCopy['settings.adjust'])},
+  {name: 'lasso-actions-image-crop', render: () => lassoActions(imageEditingCopy['settings.crop'])},
+  {name: 'lasso-actions-image-cut', render: () => lassoActions(imageEditingCopy['settings.cut'])},
+  {name: 'lasso-actions-image-style', render: () => lassoActions(imageEditingCopy['settings.style'])},
   {name: 'lasso-actions-image-history', render: () => lassoActions(imageEditingCopy['settings.history'])},
   {name: 'lasso-actions-storage', render: () => lassoActions(lassoActionsCopy['settings.storage'])},
   // The places open as pages of their own (#715, #738).

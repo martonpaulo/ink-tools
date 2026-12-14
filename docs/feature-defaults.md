@@ -81,15 +81,15 @@ Settings live in the private folder's `settings.json`, version 2. The Image Edit
 | Headings › Typed Text or Ink | Typed Text | Make Heading… › Typed Text or Ink, kept from the last heading | `headings.form` |
 | Merge ([#712](https://github.com/martonpaulo/ink-tools/issues/712)) | on, as every module starts on ([#252](https://github.com/martonpaulo/ink-tools/issues/252)) | Lasso Actions › Modules › Merge | `modules.merge` |
 | Image Editing | on, as every module starts on ([#252](https://github.com/martonpaulo/ink-tools/issues/252)); a settings file with no switch for it reads it on | Lasso Actions › Modules › Image Editing | `modules.imageEditing` |
-| Image Editing › Adjust | Enhance, Lighter, Darker and Invert Colors all on | Lasso Actions › Adjust › *edit* | - |
+| Image Editing › Adjust | Enhance, Lighter, Darker and Invert Colors all on | Lasso Actions › Image Editing: Adjust › *edit* | - |
 | Image Editing › Enhance › Lighter and Darker step | one fixed gamma step | fixed: no setting yet; the owner decides whether one is needed | - |
-| Image Editing › Crop & Rotate | Crop, Trim Margins, Rotate 90°, Flip Horizontal, Flip Vertical and Document all on | Lasso Actions › Crop & Rotate › *edit* | - |
-| Image Editing › Cut Out | Remove Background, Erase and Make Sticker all on | Lasso Actions › Cut Out › *edit* | - |
-| Image Editing › Styles | Compare Styles, Photo, Line Art, Black and White, Dither and Clean Dither all on | Lasso Actions › Style › *style*; with every style off, the Styles button goes | - |
+| Image Editing › Crop & Rotate | Crop, Trim Margins, Rotate 90°, Flip Horizontal, Flip Vertical and Straighten Document all on | Lasso Actions › Image Editing: Crop & Rotate › *edit* | - |
+| Image Editing › Cut Out | Remove Background, Erase and Make Sticker all on | Lasso Actions › Image Editing: Cut Out › *edit* | - |
+| Image Editing › Styles | Compare Styles, Photo, Line Art, Black and White, Dither, Clean Dither and Poster all on | Lasso Actions › Image Editing: Style › *style*; with every style off, the Styles button goes | - |
 | Image Editing › Styles › White to Transparent | off | Styles › White to Transparent, kept in `styles.json` | `transparent` |
 | Image Editing › Styles › Thicker Lines | off | Styles › Thicker Lines, kept in `styles.json` | `thick` |
 | Image Editing › Styles › Order | the last style chosen comes first | fixed: it follows the person's last choice, kept in `styles.json` | `last` |
-| Image Editing › History | Revert to Original, Undo and Redo all on | Lasso Actions › History › *edit* | - |
+| Image Editing › History | Revert to Original, Undo and Redo all on | Lasso Actions › Image Editing: History › *edit* | - |
 | Image Editing › Save Edit Input | off | Lasso Actions › Developer Tools › Save Edit Input | - |
 
 ## Import & Export
