@@ -66,4 +66,6 @@ export const SIGN_IN_FORMS: Partial<Record<SecretProvider, SignInForm>> = {
   },
   // Google signs in through the published app's own sign-in on the tablet, once it exists (#372).
   google: {kind: 'unavailable', reason: 'connect.google.unavailable'},
+  // Telegram signs in through TDLib on the tablet (phone, code, password), once its client lands (#42, D182 A).
+  telegram: {kind: 'unavailable', reason: 'connect.telegram.unavailable'},
 };

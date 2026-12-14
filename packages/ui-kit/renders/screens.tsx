@@ -1029,6 +1029,8 @@ export const SCREENS: ScreenRender[] = [
   // The new-event calendar and the ICS feeds open as pages of Calendar (#715).
   {name: 'account-sync-owner-calendar-choice', render: () => accountSync(OWNER, OWNER_CALENDARS, OWNER_SIGN_INS, SYNC, [accountSyncCopy['module.calendar'], accountSyncCopy['defaultCalendar.title']])},
   {name: 'account-sync-owner-digest', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, SYNC, accountSyncCopy['module.digest'])},
+  // Digest on with Telegram not connected: its one row offers «Connect…» (#42).
+  {name: 'account-sync-digest-not-connected', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'digest', true), {}, {telegram: {state: 'signedOut'}}, SYNC, accountSyncCopy['module.digest'])},
   {name: 'account-sync-owner-storage', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, SYNC, accountSyncCopy['settings.storage'])},
   {name: 'account-sync-settings', render: () => accountSync(accountSyncDefaults())},
   /** A pass sending tablet edits, with its step, count and bar, and the error the pass before left (#675). */
@@ -1057,6 +1059,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-loading', render: () => settingsAt(<AccountSyncSettings state={{kind: 'loading'}} sections={() => accountSyncSections({settings: accountSyncDefaults(), onChange: noop, loading: true})} onClose={noop} />)},
   {name: 'account-sync-error', render: () => mount(<AccountSyncSettings state={{kind: 'error', reason: 'The plugin folder did not answer.', onRetry: noop}} onClose={noop} />)},
   {name: 'account-sync-needs-connect', render: () => mount(<Needs problem={accountSyncConnect({id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},
+  {name: 'account-sync-needs-connect-telegram', render: () => mount(<Needs problem={accountSyncConnect({id: 'telegram', name: 'Telegram', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},
   {name: 'account-sync-titles', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES)},
   // Each mark opens its own page (#779, owner D190 A); Priority shows its three levels.
   {name: 'account-sync-titles-priority', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.priority']))},

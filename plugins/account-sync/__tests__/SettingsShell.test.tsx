@@ -12,7 +12,7 @@ import {BridgeSettings, defaultSettings, setModule, setProvider} from '@ink-tool
 import {fail, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {Ask, ModuleRow, SettingsShell, ShellState} from '../src/SettingsShell';
 import {settingsSections} from '../src/SettingsForm';
-import {copy} from '../src/copy';
+import {copy, format} from '../src/copy';
 
 const AT = new Date(2026, 10, 14, 14, 5).getTime();
 /** The host dialog cannot be shown in a test: by default every question is drawn in the view. */
@@ -126,7 +126,7 @@ describe('SettingsShell (#93)', () => {
       expect.arrayContaining([
         'Synced at 14:05. 3 events added, 1 event changed, some events not synced.',
         'On, but not running: the To-Do provider did not answer.',
-        copy['about.digest'],
+        format('about.digest', {providers: 'Telegram'}),
       ]),
     );
     expect(shown.join('\n')).not.toMatch(/HTTP 500|Off\.|0 removed/);
@@ -331,6 +331,19 @@ describe('SettingsShell (#93)', () => {
       expect(screenBreaks(tree.root)).toEqual([]);
       await press(tree, CLOSE_TEXT);
       expect(texts(tree)).toContain('iCloud Account');
+    });
+
+    it('shows Telegram under an on Digest as not connectable on the tablet yet, with the reason (#42)', async () => {
+      const rows: ModuleRow[] = [{
+        id: 'digest',
+        name: 'Digest',
+        status: {state: 'waiting'},
+        signIns: [{id: 'telegram', name: 'Telegram', signIn: {state: 'signedOut'}, onSignOut: () => {}, onConnect: async () => {}}],
+      }];
+      const tree = render(READY, () => {}, rows, setModule(settings, 'digest', true));
+      await press(tree, 'Connect Telegram');
+      expect(texts(tree)).toEqual(['Telegram is not connected', copy['connect.telegram.unavailable']]);
+      expect(screenBreaks(tree.root)).toEqual([]);
     });
 
     it('signs out only after the confirmation, and Cancel keeps the sign-in', async () => {

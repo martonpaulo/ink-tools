@@ -14,7 +14,8 @@ export const copy = {
   /** What each module does, under its switch while it is off (#411). */
   'about.todo': 'Syncs To-Do with {providers}, both ways.',
   'about.calendar': 'Syncs Calendar with {providers}.',
-  'about.digest': 'Saves messages from a connected account to Digest. No account connects yet.',
+  // Back to «both ways» once the tablet's send has a caller; drop the second sentence once Connect works (#42).
+  'about.digest': 'Saves your {providers} Saved Messages to Digest. {providers} cannot connect on the tablet yet.',
   /** Under the To-Do group when Ink Tools Helper's service is not on (#771). */
   'todo.needsHelper': 'Syncing more often while To-Do is open needs the Ink Tools Helper app.',
   'helper.installStep': 'Install the Ink Tools Helper app on the tablet.',
@@ -50,6 +51,7 @@ export const copy = {
   'reason.calendar-signed-out': 'no calendar source is signed in',
   'reason.calendar-none-on': 'no calendar source is turned on',
   'reason.todoist-signed-out': 'Todoist is not connected in Settings',
+  'reason.telegram-signed-out': 'Telegram is not connected in Settings',
   /**
    * Why the device check blocks a module, one sentence per kind of probe problem (#417); each
    * follows «On, but not running: », and the provider, table and columns go only to the log.
@@ -59,7 +61,6 @@ export const copy = {
   'probe.refused': "the tablet's {app} app refused the safe test write, so nothing is written",
   'probe.unsafe': "the tablet's {app} app did not keep to the safe test write, so nothing is written",
   'probe.unknown': "the tablet's {app} app did not pass the device check",
-  'probe.noTestWrite': "the tablet's {app} app has no safe test write yet, so nothing is written",
   'app.todo': 'To-Do',
   'app.calendar': 'Calendar',
   'app.digest': 'Digest',
@@ -137,6 +138,8 @@ export const copy = {
   'connect.what': '{provider} is not connected',
   'connect.google.unavailable':
     'Connecting Google on the tablet is not ready yet. Todoist and iCloud connect here.',
+  'connect.telegram.unavailable':
+    'Connecting Telegram on the tablet is not ready yet. Until then, Digest does not sync.',
   /** The form «Connect» opens (#487): typed on the tablet, saved only on the tablet. */
   'connect.title': 'Connect {provider}',
   'connect.save': 'Connect',
@@ -275,6 +278,7 @@ export const copy = {
   'provider.google': 'Google',
   'provider.icloud': 'iCloud',
   'provider.ics': 'ICS',
+  'provider.telegram': 'Telegram',
   /** The calendar for events made on the tablet (#29). */
   'defaultCalendar.title': 'Calendar for New Tablet Events',
   'defaultCalendar.none': 'None: keep them on the tablet',

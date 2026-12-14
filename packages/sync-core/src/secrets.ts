@@ -9,9 +9,16 @@
  * Providers that need a secret. ICS needs none: its URL is a setting. `google-client` is Google's
  * «Desktop app» OAuth client, which the token refresh sends with the refresh token (#200).
  */
-export type SecretProvider = 'todoist' | 'icloud' | 'google' | 'google-client';
+export type SecretProvider = 'todoist' | 'icloud' | 'google' | 'google-client' | 'telegram';
 
+/** The secrets that may also arrive as a drop file from `inkctl secret set` or the phone (#116, #714). */
 export const SECRET_PROVIDERS: SecretProvider[] = ['todoist', 'icloud', 'google', 'google-client'];
+
+/**
+ * The secrets made only on the tablet, never dropped (#42): `telegram` is the key TDLib encrypts its
+ * session database with, written once the login on the tablet is done; connected is that file being there.
+ */
+export const TABLET_SECRETS: SecretProvider[] = ['telegram'];
 
 /** The seam to the stored secrets; the plugin implements it over its private folder. */
 export interface SecretStore {
@@ -31,7 +38,7 @@ export interface SecretStore {
 
 /** The one owner of the file names; `inkctl` writes the same ones. */
 export function secretFileName(provider: SecretProvider): string {
-  if (!SECRET_PROVIDERS.includes(provider)) throw new Error(`secrets: unknown provider ${String(provider)}`);
+  if (!SECRET_PROVIDERS.includes(provider) && !TABLET_SECRETS.includes(provider)) throw new Error(`secrets: unknown provider ${String(provider)}`);
   return `${provider}.secret`;
 }
 

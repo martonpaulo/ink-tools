@@ -1,5 +1,6 @@
 import {Capability, Descriptor, column, contentUri} from './descriptorModel';
 import {Row} from './rules';
+import {digestUpdateUri, toDigestUpdate} from './digest';
 
 /** What the plugin runtime provides: one cheap, unfiltered query per table. No device logic here. */
 export interface DeviceReader {
@@ -13,43 +14,43 @@ export interface DeviceReader {
   testWrite(uri: string, where: Row, values: Row): Promise<number>;
 }
 
-/**
- * The table each capability test-writes; reads passing says nothing about writes (#67). The Digest
- * has none: its provider refuses every delete to a plugin, and no update of it is known to be safe
- * (#42, docs/research/2026-11-digest-provider.md).
- */
-const WRITE_TABLE: Partial<Record<Capability, string>> = {calendar: 'events', todo: 'tasks'};
-
 /** A row id no provider gives: the Supernote providers answer a refused insert with -1 (#63). */
 export const NO_ROW_ID = -1;
 
+/** The Digest identifier no entry carries: the Digest's test write selects it, so it changes no entry (#42). */
+export const NO_DIGEST_SOURCE = 'probe-none';
+
 /**
- * Each capability's test write: an update selected by the row id -1, which matches no row, so the
- * provider runs its write path and its permission check and changes nothing. Never an insert: the
- * Calendar provider cannot delete a row again (its delete is `return 0;`), so every insert-based
- * probe left a «dry insert» row in the owner's Calendar (#43, #213). `values` is a column the
- * store's own writes set, so the test takes the path a real write takes.
+ * Each capability's test write, an update that matches no row, so the provider runs its write path
+ * and its permission check and changes nothing; reads passing says nothing about writes (#67). Never
+ * an insert: the Calendar provider cannot delete a row again (its delete is `return 0;`), so every
+ * insert-based probe left a «dry insert» row in the owner's Calendar (#43, #213), and the Digest
+ * provider refuses every delete to a plugin. `values` is a column the store's own writes set, so the
+ * test takes the path a real write takes. The Calendar and To-Do select the row id -1; the Digest
+ * updates by an identifier no entry carries, through the path its writer updates by
+ * (docs/research/2026-11-digest-provider.md#5-the-insert-rules).
  */
-const TEST_WRITE: Partial<Record<Capability, (d: Descriptor) => {where: Row; values: Row}>> = {
+const TEST_WRITE: Record<Capability, (d: Descriptor) => {uri: string; where: Row; values: Row}> = {
   calendar: d => {
     const col = (field: string) => column(d.calendar, 'events', field);
-    return {where: {[col('rowId')]: NO_ROW_ID}, values: {[col('status')]: d.calendar.rules.cancelledStatus}};
+    return {uri: contentUri(d.calendar, 'events'), where: {[col('rowId')]: NO_ROW_ID}, values: {[col('status')]: d.calendar.rules.cancelledStatus}};
   },
   todo: d => {
     const col = (field: string) => column(d.todo, 'tasks', field);
-    return {where: {[col('rowId')]: NO_ROW_ID}, values: {[col('hasSync')]: d.todo.rules.writeHasSync}};
+    return {uri: contentUri(d.todo, 'tasks'), where: {[col('rowId')]: NO_ROW_ID}, values: {[col('hasSync')]: d.todo.rules.writeHasSync}};
   },
+  digest: d => ({
+    uri: digestUpdateUri(d),
+    where: {},
+    values: toDigestUpdate(d, {sourceId: NO_DIGEST_SOURCE, title: '', text: 'Ink Tools check', url: '', savedAt: 0}, ''),
+  }),
 };
-
-/** Why a capability with no test write stays unable to write. */
-export const NO_TEST_WRITE = 'no test write: the provider refuses deletes, so a test row would stay (#42)';
 
 /**
  * What kind of problem the probe found, in our words (#417): the provider was `silent`, its schema
- * `changed`, it `refused` the test write, the test write was `unsafe` (it changed a row), or there is
- * `noTestWrite` for it. A tool shows a sentence per kind; the detail goes only to the log.
+ * `changed`, it `refused` the test write, or the test write was `unsafe` (it changed a row). A tool shows a sentence per kind; the detail goes only to the log.
  */
-export type ProbeProblemKind = 'silent' | 'changed' | 'refused' | 'unsafe' | 'noTestWrite';
+export type ProbeProblemKind = 'silent' | 'changed' | 'refused' | 'unsafe';
 
 export interface CapabilityStatus {
   capability: Capability;
@@ -94,13 +95,8 @@ export async function probeCapability(
   const available = problems.length === 0;
   // No write is tried against a schema that already failed to match.
   let canWrite = false;
-  const table = WRITE_TABLE[capability];
-  const write = TEST_WRITE[capability];
-  if (available && (!table || !write)) {
-    add('noTestWrite', NO_TEST_WRITE);
-  } else if (available && table && write) {
-    const uri = contentUri(module, table);
-    const {where, values} = write(descriptor);
+  if (available) {
+    const {uri, where, values} = TEST_WRITE[capability](descriptor);
     try {
       const changed = await reader.testWrite(uri, where, values);
       // The selection matches no row: a provider that changed one ignored it, so no write is safe.

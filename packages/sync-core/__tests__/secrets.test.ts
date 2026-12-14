@@ -7,6 +7,8 @@ test('each provider has its own file, and an unknown one is refused', () => {
   expect(secretFileName('todoist')).toBe('todoist.secret');
   expect(secretFileName('icloud')).toBe('icloud.secret');
   expect(secretFileName('google-client')).toBe('google-client.secret');
+  // The TDLib session key, written on the tablet once Telegram login is done (#42).
+  expect(secretFileName('telegram')).toBe('telegram.secret');
   expect(() => secretFileName('../x' as never)).toThrow('unknown provider');
 });
 

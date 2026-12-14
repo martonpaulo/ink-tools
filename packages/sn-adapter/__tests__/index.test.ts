@@ -6,7 +6,9 @@ import {
   parseDescriptor,
   probeAll,
   probeCapability,
-  NO_TEST_WRITE,
+  NO_DIGEST_SOURCE,
+  digestUpdateUri,
+  toDigestUpdate,
   NO_ROW_ID,
   toCalendarInsert,
   todoShapeGaps,
@@ -54,26 +56,22 @@ test('parseDescriptor refuses an update that lacks a rule the adapter reads (#84
 test('probe: matching device is available', async () => {
   const all = await probeAll(D, reader(full));
   expect(all.every(s => s.available)).toBe(true);
-  expect(all.filter(s => s.canWrite).map(s => s.capability).sort()).toEqual(['calendar', 'todo']);
+  expect(all.filter(s => s.canWrite).map(s => s.capability).sort()).toEqual(['calendar', 'digest', 'todo']);
 });
 
-test('probe: the Digest is never test-written, as a plugin cannot delete the row again (#42)', async () => {
-  const tried: string[] = [];
+test('probe: the Digest test write updates an identifier no entry carries, never an insert (#42)', async () => {
+  const tried: unknown[] = [];
   const digest = await probeCapability(D, 'digest', {
     columnsOf: async uri => full[uri],
-    testWrite: async uri => {
-      tried.push(uri);
+    testWrite: async (uri, where, values) => {
+      tried.push({uri, where, values});
       return 0;
     },
   });
-  expect(tried).toEqual([]);
-  expect(digest).toEqual({
-    capability: 'digest',
-    available: true,
-    canWrite: false,
-    problems: [NO_TEST_WRITE],
-    kinds: ['noTestWrite'],
-  });
+  const values = toDigestUpdate(D, {sourceId: NO_DIGEST_SOURCE, title: '', text: 'Ink Tools check', url: '', savedAt: 0}, '');
+  expect(tried).toEqual([{uri: digestUpdateUri(D), where: {}, values}]);
+  expect(Object.values(values)).toContain('inktools-saved-probe-none');
+  expect(digest).toEqual({capability: 'digest', available: true, canWrite: true, problems: [], kinds: []});
 });
 
 test('the Digest reads the knowledge table, not the old digest path the provider refuses (#42)', () => {
@@ -83,7 +81,7 @@ test('the Digest reads the knowledge table, not the old digest path the provider
   expect(() => parseDescriptor(noRule)).toThrow(/digest: rule insertPath must be a string/);
 });
 
-test('probe: each test write is a no-op update selected by row id -1, never an insert (#43)', async () => {
+test('probe: each Calendar and To-Do test write is a no-op update selected by row id -1, never an insert (#43)', async () => {
   const writes: unknown[] = [];
   const recording: DeviceReader = {
     columnsOf: async uri => full[uri],
@@ -96,10 +94,13 @@ test('probe: each test write is a no-op update selected by row id -1, never an i
   expect(Object.keys(recording).sort()).toEqual(['columnsOf', 'testWrite']);
   await probeAll(D, recording);
   expect(NO_ROW_ID).toBe(-1);
-  expect(writes).toEqual([
+  // The probes run side by side, so the writes come in the order their reads answered.
+  expect(writes).toHaveLength(3);
+  expect(writes).toEqual(expect.arrayContaining([
     {uri: contentUri(D.calendar, 'events'), where: {id: -1}, values: {status: 'cancelled'}},
     {uri: contentUri(D.todo, 'tasks'), where: {id: -1}, values: {hasSync: 0}},
-  ]);
+    {uri: digestUpdateUri(D), where: {}, values: expect.any(Object)},
+  ]));
 });
 
 test('probe: a test write that changed a row is not proof of a safe write (#43)', async () => {

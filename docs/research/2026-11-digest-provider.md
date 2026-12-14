@@ -215,10 +215,13 @@ entries to Supernote Cloud, as the 2026-11-13 note on [#42](https://github.com/m
 
 - The `digest` module now names the `knowledge` table (path `knowledge`, read) and the insert path
   `knowledge/insert`.
-- The probe never test-writes the Digest. Its dry insert writes a marked row and deletes it again;
+- The probe never inserts into the Digest. A dry insert writes a marked row and deletes it again;
   the provider refuses that delete to a plugin, so every probe would leave a marker entry in the
-  owner's Digest and in Supernote Cloud. The Digest's write check is the device round below until
-  a check exists that writes nothing.
+  owner's Digest and in Supernote Cloud. Its test write is an update on
+  `knowledge/update/by_unique_identifier` of the identifier `inktools-saved-probe-none`, which no
+  entry carries, so it changes nothing and queues no sync task; a refused update is «cannot write»,
+  as for the Calendar and To-Do ([#42](https://github.com/martonpaulo/ink-tools/issues/42)) [inference from section 5, to be measured in
+  the device round below].
 
 ## What a device round must confirm
 
@@ -228,6 +231,7 @@ entries to Supernote Cloud, as the 2026-11-13 note on [#42](https://github.com/m
 3. `knowledge/count/by_unique_identifier/<id>` then returns 1.
 4. After auto sync, the entry is in Supernote Cloud.
 5. The owner deletes the test entry on the tablet (a plugin cannot).
+6. The probe's update of `inktools-saved-probe-none` returns 0 and adds no entry.
 
 Seen so far: the shell user cannot open the provider. `adb shell content query` on `knowledge_base`
 and on `knowledge` answers `SecurityException: Permission Denial: opening provider`, so the Mac

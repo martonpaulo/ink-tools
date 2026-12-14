@@ -283,3 +283,17 @@ test('a pass lists the calendars a tablet-made event can go to: only those of a 
   const {run} = await runCalendarModule({sources, store: t.store, window: W}, {baseline: []}, () => 1000);
   expect(run.calendars).toEqual([{calendarId: 'g2', name: 'Home', provider: 'google'}]);
 });
+
+test('the Digest runs Telegram\'s receive and counts what it wrote; without it, it is not run (#42)', async () => {
+  const s = setModule(defaultSettings(), 'digest', true);
+  const plan = activePlan(s, {digest: {available: true, canWrite: true}});
+  expect(plan.providers).toEqual(['telegram']);
+  const receive = async () => ({inserted: 2, updated: 1, failed: [{sourceId: 'telegram-7', reason: 'refused'}]});
+  const {runs} = await runBridgeSync(plan, {digest: {receive}}, initialBridgeState(), () => 4);
+  expect(runs.digest).toEqual({
+    module: 'digest', at: 4, counts: {added: 2, changed: 1, removed: 0},
+    errors: ['telegram-7: refused'], warnings: [],
+  });
+  const none = await runBridgeSync(plan, {}, initialBridgeState(), () => 4);
+  expect(none.runs.digest).toMatchObject({notRun: true, errors: ['telegram-signed-out']});
+});

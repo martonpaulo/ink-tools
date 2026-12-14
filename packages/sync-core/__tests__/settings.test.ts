@@ -1,5 +1,6 @@
 import {
   activePlan,
+  MODULE_PROVIDERS,
   addIcsFeed,
   icsFeedName,
   MAX_ICS_FEEDS,
@@ -260,4 +261,16 @@ describe('To-Do intervals (#764)', () => {
     expect('todoIntervals' in restored).toBe(false);
     expect(restored).toEqual(defaultSettings());
   });
+});
+
+test('Digest\'s one provider is Telegram, and a file from before it existed keeps Digest as it was (#42)', () => {
+  expect(MODULE_PROVIDERS.digest).toEqual(['telegram']);
+  expect(setModule(defaultSettings(), 'digest', true).providers.telegram).toBe(true);
+  const old = (digest: boolean) => parseSettings(JSON.stringify({schema: 1, modules: {digest}, providers: {todoist: false}}));
+  expect(old(true).modules.digest).toBe(true);
+  expect(old(true).providers.telegram).toBe(true);
+  expect(old(false).providers.telegram).toBe(false);
+  // Once the key is there, the two are read as for To-Do: both on, or off.
+  const file = parseSettings(JSON.stringify({schema: 1, modules: {digest: true}, providers: {telegram: false}}));
+  expect(file.modules.digest).toBe(false);
 });

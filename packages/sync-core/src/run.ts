@@ -229,9 +229,19 @@ export async function runTodoModule(
   return {run: tasksRun(now(), result), links: result.links, listLinks: result.listLinks, deleted: result.deleted};
 }
 
+/**
+ * The Digest's two-way sync with Telegram «Saved Messages» (#42), bound by the plugin: sync-core
+ * holds no Telegram code, only the run's counts. `receive` writes every message new or edited since
+ * the last pass into the Digest and answers what it wrote; each refused entry is in `failed`.
+ */
+export interface DigestModule {
+  receive(): Promise<{inserted: number; updated: number; failed: Array<{sourceId: string; reason: string}>}>;
+}
+
 export interface BridgeModules {
   calendar?: CalendarModule;
   todo?: TodoModule;
+  digest?: DigestModule;
 }
 
 export interface BridgeState {
@@ -290,8 +300,18 @@ export async function runBridgeSync(
         next.listLinks = done.listLinks;
         next.deleted = done.deleted;
         next.firstLinked.todo ??= done.run.at;
+      } else if (id === 'digest') {
+        const digest = modules.digest;
+        if (!digest) { runs.digest = notRun('digest', 'telegram-signed-out'); continue; }
+        const done = await digest.receive();
+        runs.digest = {
+          module: 'digest',
+          at: now(),
+          counts: {added: done.inserted, changed: done.updated, removed: 0},
+          errors: done.failed.map(f => `${f.sourceId}: ${f.reason}`),
+          warnings: [],
+        };
       }
-      // digest has no sync yet (#39): it is never in a run.
     } catch (e) {
       runs[id] = failed(id, message(e));
     }

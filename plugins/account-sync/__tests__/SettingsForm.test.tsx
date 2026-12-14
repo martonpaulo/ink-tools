@@ -189,6 +189,12 @@ describe('SettingsForm (#40)', () => {
     expect(switches.map(n => n.props.accessibilityLabel).filter(label => captions.has(label))).toEqual([]);
   });
 
+  it('says what Digest saves from Telegram, and that Telegram cannot connect yet (#42)', () => {
+    const {tree} = render(defaultSettings());
+    const shown = tree.root.findAllByType(Text).map(n => n.props.children);
+    expect(shown).toContain('Saves your Telegram Saved Messages to Digest. Telegram cannot connect on the tablet yet.');
+  });
+
   it('a disabled provider switch never changes the settings', () => {
     const {tree, onChange} = render(defaultSettings());
     expect(toggle(tree, 'Google').props.disabled).toBe(true);

@@ -12,6 +12,15 @@ import type {CapabilityStatus} from '@ink-tools/sn-adapter';
 import type {Row} from '@ink-tools/sn-adapter';
 import {ContentRows, createDeviceStores} from '../src/deviceStores';
 import {format} from '../src/copy';
+import type {DeviceDigest} from '../src/digestStore';
+import {
+  createSavedMessagesSync,
+  savedMessagesCodec,
+  type SavedMessage,
+  type SavedMessagesClient,
+  type SavedMessagesState,
+} from '../src/savedMessages';
+import type {StoredState} from '../src/syncState';
 import {
   calendarWindow,
   buildModules,
@@ -985,5 +994,86 @@ describe('Verify Sync (#790)', () => {
     const dev = device({secrets: {read: async () => null, remove: async () => {}, write: async () => {}}});
     await expect(createSyncRunner(dev).verify()).rejects.toThrow();
     expect(dev.lines.some(line => line.startsWith('[Bridge] verify: not run'))).toBe(true);
+  });
+});
+
+describe('the Digest and Telegram «Saved Messages» (#42)', () => {
+  /** «Saved Messages» from the phone; the cursor is the count of changes read. */
+  function savedMessages() {
+    const changes: SavedMessage[] = [];
+    const client: SavedMessagesClient = {
+      send: async () => {
+        throw new Error('no send in these tests');
+      },
+      changes: async cursor => ({
+        messages: changes.slice(cursor === null ? 0 : Number(cursor)),
+        cursor: String(changes.length),
+      }),
+    };
+    const kept = new Map<string, string>();
+    const digest: DeviceDigest = {
+      write: async entries => {
+        const result = {inserted: 0, updated: 0, failed: [] as Array<{sourceId: string; reason: string}>};
+        for (const e of entries) {
+          result[kept.has(e.sourceId) ? 'updated' : 'inserted'] += 1;
+          kept.set(e.sourceId, e.text);
+        }
+        return result;
+      },
+    };
+    let text: string | null = null;
+    const state: StoredState<SavedMessagesState> = {
+      load: async () => ({
+        ok: true,
+        value: text === null ? savedMessagesCodec.empty() : savedMessagesCodec.decode(JSON.parse(text), 1),
+        from: text === null ? 'none' : 'file',
+      }),
+      save: async value => {
+        text = JSON.stringify(savedMessagesCodec.encode(value));
+      },
+      clear: async () => {
+        text = null;
+      },
+    };
+    const sync = createSavedMessagesSync(client, digest, state);
+    return {changes, kept, open: async () => sync};
+  }
+
+  const digestOn = () => setModule(defaultSettings(), 'digest', true);
+
+  test('each pass writes the new and edited messages into the Digest, never one twice', async () => {
+    const tg = savedMessages();
+    const runner = createSyncRunner(
+      device({loadSettings: async () => ({ok: true, value: digestOn()}), savedMessages: tg.open}),
+    );
+    tg.changes.push({id: '1', text: 'Frist', url: '', sentAt: 1});
+    expect((await runner.syncNow()).runs.digest).toMatchObject({counts: {added: 1, changed: 0}, errors: []});
+    expect((await runner.syncNow()).runs.digest).toMatchObject({counts: {added: 0, changed: 0}, errors: []});
+    tg.changes.push({id: '1', text: 'First', url: '', sentAt: 1});
+    expect((await runner.syncNow()).runs.digest).toMatchObject({counts: {added: 0, changed: 1}, errors: []});
+    expect([...tg.kept.values()]).toEqual(['First']);
+  });
+
+  test('a Digest with Telegram not connected is not run, and the other modules still run', async () => {
+    const both = setModule(settings('todoist'), 'digest', true);
+    const snap = await createSyncRunner(
+      device({loadSettings: async () => ({ok: true, value: both}), savedMessages: async () => null}),
+    ).syncNow();
+    expect(snap.runs.digest).toMatchObject({notRun: true, errors: ['telegram-signed-out']});
+    expect(snap.runs.todo).toMatchObject({errors: []});
+  });
+
+  test('a Telegram connection that does not read fails the Digest run with its reason', async () => {
+    const snap = await createSyncRunner(
+      device({
+        loadSettings: async () => ({ok: true, value: digestOn()}),
+        savedMessages: async () => {
+          throw new Error('the session key is unreadable');
+        },
+      }),
+    ).syncNow();
+    expect(snap.runs.digest?.errors).toEqual([
+      'the Telegram connection did not read: the session key is unreadable',
+    ]);
   });
 });

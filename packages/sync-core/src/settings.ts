@@ -6,13 +6,14 @@ import {DEFAULT_TITLE_MARKS, titleMarksProblems, type TitleMarks} from './titles
 import {parseUrl} from './url';
 
 export type ModuleId = 'todo' | 'calendar' | 'digest';
-export type ProviderId = 'todoist' | 'google' | 'icloud' | 'ics';
+export type ProviderId = 'todoist' | 'google' | 'icloud' | 'ics' | 'telegram';
 
 /** Which providers belong to which module. The one owner of this map. */
 export const MODULE_PROVIDERS: Record<ModuleId, ProviderId[]> = {
   todo: ['todoist'],
   calendar: ['google', 'icloud', 'ics'],
-  digest: [],
+  // Telegram «Saved Messages», both ways (#42, D182 A).
+  digest: ['telegram'],
 };
 
 /** Providers a sync only reads: an ICS feed is never written, so no tablet item is sent there (#411). */
@@ -149,7 +150,7 @@ export function defaultSettings(): BridgeSettings {
   return {
     schema: 1,
     modules: {todo: false, calendar: false, digest: false},
-    providers: {todoist: false, google: false, icloud: false, ics: false},
+    providers: {todoist: false, google: false, icloud: false, ics: false, telegram: false},
     sendTabletOnly: {todo: false, calendar: false},
     firstLinked: {},
     icsFeeds: [],
@@ -192,7 +193,10 @@ export function parseSettings(raw: string): BridgeSettings {
   // both were. The provider stays in the file, equal to its module, so an older build reads the same.
   for (const module of MODULES) {
     const only = singleProvider(module);
-    if (only) {
+    // A file from before the provider existed (Telegram, #42) has no key for it: it follows its module.
+    if (only && (v.providers as Record<string, unknown>)[only] === undefined) {
+      out.providers[only] = out.modules[module];
+    } else if (only) {
       out.modules[module] = out.modules[module] && out.providers[only];
       out.providers[only] = out.modules[module];
     }

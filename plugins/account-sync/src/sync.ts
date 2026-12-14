@@ -82,6 +82,7 @@ import type {CleanupResult, RemovalProgress, SyncStep} from '@ink-tools/sync-cor
 import type {Capability, CapabilityStatus} from '@ink-tools/sn-adapter';
 import type {DeviceStores} from './deviceStores';
 import type {SecretDrop} from './secretStore';
+import type {SavedMessagesSync} from './savedMessages';
 import {capabilitiesOf, probeDetails, probeProblems} from './probe';
 import {createPassTracker, LastError, lastErrorOf, PassTracker, watched} from './progress';
 import {logBlocked, logRun} from './statusText';
@@ -138,7 +139,15 @@ export interface SyncDevice {
   newUid?: () => string;
   /** The state and cache files of each mode (#765); absent, the state lives in memory until the host stops. */
   syncState?: SyncStateFiles;
+  /**
+   * `SavedMessages`, the Digest's two-way sync with Telegram «Saved Messages» (#42): answers the sync
+   * while Telegram is connected, null while it is not; a throw is a connection that did not read.
+   * Absent until the TDLib client is in the build (D182 A), so a Digest that is on waits for Telegram.
+   */
+  savedMessages?: SavedMessages;
 }
+
+export type SavedMessages = () => Promise<Pick<SavedMessagesSync, 'receive'> | null>;
 
 /** A UID for an iCloud event made on the tablet: the time and a random part, never a person's data. */
 const randomUid = (now: number) =>
@@ -317,7 +326,19 @@ export async function buildModules(
   outbox?: Outbox,
 ): Promise<BridgeModules> {
   const modules: BridgeModules = {};
-  // Without the content providers the probe cannot have passed, so no module is in the plan.
+  if (providers.includes('telegram') && device.savedMessages) {
+    try {
+      const saved = await device.savedMessages();
+      if (saved) {
+        modules.digest = {receive: () => saved.receive()};
+      }
+    } catch (e) {
+      // A connection that does not read fails the Digest run with its reason, never «not connected».
+      const reason = `the Telegram connection did not read: ${(e as Error).message}`;
+      modules.digest = {receive: () => Promise.reject(new Error(reason))};
+    }
+  }
+  // Without the content providers the probe cannot have passed, so no Calendar or To-Do is in the plan.
   const stores = device.stores;
   if (!stores) {
     return modules;

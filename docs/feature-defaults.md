@@ -145,6 +145,7 @@ until the person turns it on; an account's row shows «Connect…» while its mo
 | Calendar › Send tablet-only items | always on outside Test Mode; off in Test Mode | Account Sync › Developer Tools › Send Tablet-Only Events, shown in Test Mode | `sendTabletOnly.calendar` |
 | Calendar › Calendar for new tablet events | None: keep them on the tablet | Account Sync › Calendar › Calendar for New Tablet Events | `defaultCalendarId` |
 | Digest | off | Account Sync › Digest › Sync Digest | `modules.digest` |
+| Digest › Telegram | follows Digest: its one provider | fixed: Digest's one switch carries it ([#42](https://github.com/martonpaulo/ink-tools/issues/42)) | `providers.telegram` |
 | Accounts | not connected; the row shows «Connect…» | Account Sync › *provider* account › Connect…, Log Out | `accounts` |
 | Connect by QR Code | Todoist connects from the phone, through a QR code on the tablet | Import & Export › Settings › Connect an Account › Todoist ([#770](https://github.com/martonpaulo/ink-tools/issues/770)); a pasted token still works | - |
 | Automatic sync › Background Interval | at plugin start, then every 5 minutes (2, 5, 10, 15, 30 or 60) | Account Sync › To-Do › Background Interval; Restore Default Intervals | `todoIntervals.backgroundMinutes` |

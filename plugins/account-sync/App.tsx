@@ -30,6 +30,7 @@ import {TWO_WAY_MODULES} from '@ink-tools/sync-core/settings';
 import type {ModuleId, ProviderId, TwoWayModule} from '@ink-tools/sync-core/settings';
 import {
   SECRET_PROVIDERS,
+  TABLET_SECRETS,
   SecretProvider,
   SecretStore,
   SignIn,
@@ -57,7 +58,7 @@ import type {SyncRunner} from './src/sync';
 
 /** The providers of a module that sign in with a secret (#90): ICS takes only a URL. */
 const signInProviders = (id: ModuleId): SecretProvider[] =>
-  SECRET_PROVIDERS.filter(p => (MODULE_PROVIDERS[id] as string[]).includes(p));
+  [...SECRET_PROVIDERS, ...TABLET_SECRETS].filter(p => (MODULE_PROVIDERS[id] as string[]).includes(p));
 
 export type SignIns = Partial<Record<SecretProvider, SignIn>>;
 
@@ -69,7 +70,7 @@ export type SignIns = Partial<Record<SecretProvider, SignIn>>;
  * connected, with a sign-out, or offers «Connect» (#116; owner, 2026-11-26: every connection is off
  * until the person connects it); one whose sign-in was not read yet shows nothing. A module that
  * writes rows, Calendar and To-Do, offers «Remove What Account Sync Wrote» with `onRemoveWritten`
- * behind it; Digest writes nothing yet, so it offers none (#423).
+ * behind it; Digest's provider refuses every delete, so it offers none (#423, #42).
  */
 export function moduleRows(
   settings: BridgeSettings,
@@ -93,7 +94,7 @@ export function moduleRows(
         ? [
             {
               id: p,
-              name: copy[`provider.${p as 'todoist' | 'google' | 'icloud'}`],
+              name: copy[`provider.${p as 'todoist' | 'google' | 'icloud' | 'telegram'}`],
               signIn,
               onSignOut: () => onSignOut(p),
               ...(onConnect ? {onConnect: (secret: string) => onConnect(p, secret)} : {}),
