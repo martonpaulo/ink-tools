@@ -19,7 +19,7 @@ its Settings; an off module has no button and never listens to the pen.
   - For a whole lasso, use the tablet's own «Recognize as Text» in the lasso menu
     ([#609](https://github.com/martonpaulo/ink-tools/issues/609)).
   - Settings: start with Real-Time Text on, word spacing, and how long to wait before converting.
-- **Smart Shapes**: draw a triangle, circle, square, rectangle or arrow and hold the pen still at
+- **Smart Shapes**: draw a triangle, circle, square, rectangle, arrow or elbow arrow (a right-angle bend) and hold the pen still at
   the end; it becomes a clean shape. A figure under the smallest size stays handwriting, so a held
   letter never changes. A stroke that becomes a shape is never also converted to text.
   - Settings: the smallest shape, and each of the five shapes on or off.
