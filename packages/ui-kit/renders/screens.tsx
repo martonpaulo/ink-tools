@@ -97,6 +97,10 @@ import {sendFailedProblem as deviceLinkSendFailed} from '../../../plugins/device
 import {copy as deviceLinkCopy} from '../../../plugins/device-link/src/copy';
 import {PageNumberView as DeviceLinkPageNumber} from '../../../plugins/device-link/src/PageNumberView';
 import type {HandoverPorts} from '../../../plugins/device-link/src/handover/handover';
+/** The renders show a release build of Device Link, whose Google page has a client (#788); synthetic values. */
+jest.mock('../../../plugins/device-link/src/handover/googleWebClient', () => ({
+  GOOGLE_WEB_CLIENT: {clientId: 'render-client.apps.example', clientSecret: 'render-only'},
+}));
 import {permissionProblem as lassoActionsPermission, FILE_WRITE as LASSO_FILE_WRITE} from '../../../plugins/lasso-actions/src/buttons';
 import {copy as imageEditingCopy} from '../../../plugins/image-editing/src/copy';
 import {copy as smartPenTextCopy} from '../../../plugins/smart-pen/src/modules/text/copy';
@@ -765,6 +769,14 @@ const ACCOUNT_SYNC_TODOIST_FORM = (() => {
   }
   return form;
 })();
+/** Google Calendar's Connect page: the same phone steps through Import & Export (#788). */
+const ACCOUNT_SYNC_GOOGLE_FORM = (() => {
+  const form = ACCOUNT_SYNC_SIGN_IN_FORMS.google;
+  if (form?.kind !== 'phone') {
+    throw new Error('the Google sign-in form is not sent from the phone');
+  }
+  return form;
+})();
 const SYNC = {running: false, onSyncNow: noop};
 /** A run log of a few synthetic lines, newest first, as the Developer Tools' Logs page shows it (#766). */
 const developerTools = (show: boolean) => {
@@ -1051,6 +1063,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-todo-not-connected', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedOut'}})},
   // Log Out whose revoke Todoist refused: the To-Do row says where to end the access (#770, #789, #774).
   {name: 'account-sync-signed-out-not-revoked', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedOut'}}, SYNC, undefined, DEFAULT_TITLE_MARKS, accountSyncLines(SIGNED_IN, {moduleLines: [{module: 'todo', line: accountSyncFormat('signOut.notRevoked', {provider: 'Todoist'})}]}))},
+  // The same for Google, whose access ends at its own connections page (#788).
+  {name: 'account-sync-signed-out-not-revoked-google', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}}, SYNC, accountSyncCopy['module.calendar'], DEFAULT_TITLE_MARKS, accountSyncLines(accountSyncModule(accountSyncDefaults(), 'calendar', true), {moduleLines: [{module: 'calendar', line: accountSyncCopy['signOut.notRevoked.google']}]}))},
   /** To-Do on without Ink Tools Helper: the To-Do group says the faster sync needs it (#771). */
   // Ink Tools Helper not ready (#771, #778): missing says install, off says turn on.
   {name: 'account-sync-needs-helper', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} needs={helperNeeds('install')} />)},
@@ -1086,6 +1100,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-interval-background', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [accountSyncCopy['module.todo'], accountSyncCopy['interval.background']])},
   {name: 'account-sync-interval-open', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [accountSyncCopy['module.todo'], accountSyncCopy['interval.open']])},
   {name: 'account-sync-connect-phone', render: () => mount(<AccountSyncConnectSteps provider={{id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: noop}} form={ACCOUNT_SYNC_TODOIST_FORM} onClose={noop} />)},
+  {name: 'account-sync-connect-phone-google', render: () => mount(<AccountSyncConnectSteps provider={{id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop}} form={ACCOUNT_SYNC_GOOGLE_FORM} onClose={noop} />)},
   {name: 'account-sync-connect-form', render: () => mount(<AccountSyncConnectForm provider={{id: 'icloud', name: 'iCloud', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_ICLOUD_FORM} onClose={noop} />)},
   {name: 'ui-kit-loading', render: () => mount(<LoadingView title="Account Sync" onClose={() => {}} />)},
   {name: 'ui-kit-working', render: () => mount(<WorkingStrip working={WORKING} />), notFullView: 'the «Loading…» box sits over the note, as the native loading box does'},
@@ -1124,6 +1139,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'device-link-settings-connect', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, deviceLinkCopy.connectSection)},
   {name: 'device-link-handover-open', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
   {name: 'device-link-handover-token', render: async () => { const tree = await settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist]); await pressIn(tree, deviceLinkCopy.useToken); return tree; }},
+  // Google Calendar's page (#788): its own sign-in code, with no token route.
+  {name: 'device-link-handover-google', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectGoogle])},
   {name: 'device-link-handover-no-wifi', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(false)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
   {name: 'device-link-settings-about', render: () => deviceLink(ABOUT_TEXT)},
   // The Developer Tools in each plugin's Settings, behind About's switch (#766).

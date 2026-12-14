@@ -86,6 +86,14 @@ jobs:
         if: steps.tag.outputs.publish == 'true'
         run: npm run validate
 
+      # Google Calendar's «Web application» client, into this checkout only, after the gate and before
+      # the build; the committed file holds null, so the secret never enters the repository (#788).
+      - name: Write the Google client for this build
+        if: steps.tag.outputs.publish == 'true'
+        env:
+          GOOGLE_WEB_CLIENT: ${{ secrets.GOOGLE_WEB_CLIENT }}
+        run: node scripts/google-web-client.cjs
+
       - name: Build the native-capable package
         if: steps.tag.outputs.publish == 'true'
         run: npm run build

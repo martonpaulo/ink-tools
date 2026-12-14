@@ -113,8 +113,8 @@ test("Google Calendar's answer goes to the tablet at its own service path (#788)
 test("Google Calendar's page names its service and keeps the shared words (#788)", () => {
   const page = readFileSync(join(__dirname, '../../../site/callback/google/index.html'), 'utf8');
   const parts = [
-    `data-unknown="${resultLine('linkOld', 'Google Calendar')}"`,
-    '<title>Connect Google Calendar | Ink Tools</title>',
+    `data-unknown="${resultLine('linkOld', 'Google')}"`,
+    '<title>Connect Google | Ink Tools</title>',
     '<meta name="robots" content="noindex">',
     'href="/privacy/',
     '<script src="/callback/forward.js"',

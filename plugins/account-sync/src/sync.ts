@@ -39,6 +39,9 @@ import {
   TodoistCache,
   discoverCalDavCalendars,
   fetchGoogleAccount,
+  googleAccess,
+  GoogleSignIn,
+  parseGoogleSignIn,
   fetchTodoistAccount,
   HttpFetch,
   httpsUrl,
@@ -195,27 +198,53 @@ function todoistSignInOf(device: SyncDevice, stored: string): string | AccessSou
   });
 }
 
+/**
+ * Google Calendar (#200, #788): the stored `google` text is the tablet's sign-in from Import & Export,
+ * sync-core's credential document refreshed with the client it carries and written back with
+ * `replace` before use, as Todoist's; else the developer route's raw refresh token, refreshed with
+ * the `google-client` file. A missing or broken client fails this source with the reason, never an
+ * empty calendar.
+ */
 async function googleSource(device: SyncDevice, accounts: AccountReads): Promise<CalendarSource> {
-  const refresh = await device.secrets.read('google');
-  if (refresh === null) {
+  const stored = await device.secrets.read('google');
+  if (stored === null) {
     return failing('google', SIGNED_OUT);
   }
-  // The OAuth client is its own file, `inkctl secret set google-client` (#200); a missing or
-  // broken one fails this source with the reason, never an empty calendar.
-  let client: OAuthClient | null;
+  let signedIn: GoogleSignIn;
   try {
-    client = (await device.googleClient?.()) ?? null;
+    signedIn = parseGoogleSignIn(stored);
   } catch (e) {
-    return failing('google', `the Google sign-in client did not read: ${(e as Error).message}`);
+    return failing('google', (e as Error).message);
   }
-  if (!client) {
-    // The client comes only from the developer route, `inkctl secret set google-client` (#200).
-    return failing('google', 'the Google sign-in client is not on the tablet');
+  let access: () => Promise<string>;
+  if (signedIn.kind === 'oauth') {
+    const source = googleAccess(signedIn.credential, {
+      fetch: device.fetch,
+      now: device.now,
+      save: credential => {
+        if (!device.secrets.replace) {
+          return Promise.reject(new Error('the sign-in store cannot replace a sign-in'));
+        }
+        return device.secrets.replace('google', credentialText(credential));
+      },
+    });
+    access = () => source.accessToken();
+  } else {
+    let client: OAuthClient | null;
+    try {
+      client = (await device.googleClient?.()) ?? null;
+    } catch (e) {
+      return failing('google', `the Google sign-in client did not read: ${(e as Error).message}`);
+    }
+    if (!client) {
+      // The client comes only from the developer route, `inkctl secret set google-client` (#200).
+      return failing('google', 'the Google sign-in client is not on the tablet');
+    }
+    // One access token per pass: each request asks for it, and it lasts an hour.
+    let pending: Promise<string> | undefined;
+    const refreshToken = signedIn.refreshToken;
+    access = () => (pending ??= refreshAccessToken(device.fetch, client, refreshToken));
   }
-  // One access token per pass: each request asks for it, and it lasts an hour.
-  let pending: Promise<string> | undefined;
-  const access = () =>
-    (pending ??= refreshAccessToken(device.fetch, client, refresh));
   accounts.readers.google = () => fetchGoogleAccount(device.fetch, access);
   return {
     id: 'google',

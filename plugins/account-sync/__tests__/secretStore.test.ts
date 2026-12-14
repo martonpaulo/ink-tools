@@ -369,4 +369,30 @@ describe('an OAuth sign-in (#770)', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(files[`${DIR}todoist.secret`]).toBeUndefined();
   });
+
+  test("Sign Out revokes the tablet's Google sign-in at Google, then deletes the file; the Mac's token only goes (#788)", async () => {
+    const google = credentialText({
+      clientId: 'synthetic-web.apps.example',
+      clientSecret: 'synthetic-web-secret',
+      accessToken: 'synthetic-google-access-1',
+      refreshToken: 'synthetic-google-refresh-1',
+      expiresAt: 0,
+      scope: [],
+      account: 'grant-g',
+    });
+    const {files, native} = disk({[`${DIR}google.secret`]: google});
+    const sent: string[] = [];
+    const fetch = jest.fn(async (url: string, init: {body?: string}) => {
+      sent.push(`${url} ${init.body}`);
+      return {ok: true, status: 200, json: async () => ({}), text: async () => ''};
+    });
+    expect(await signOutOf(createSecretStore(folder, native), 'google', fetch as never)).toEqual({});
+    expect(sent).toEqual(['https://oauth2.googleapis.com/revoke token=synthetic-google-refresh-1']);
+    expect(files[`${DIR}google.secret`]).toBeUndefined();
+    const mac = disk({[`${DIR}google.secret`]: 'synthetic-mac-refresh'});
+    fetch.mockClear();
+    expect(await signOutOf(createSecretStore(folder, mac.native), 'google', fetch as never)).toEqual({});
+    expect(fetch).not.toHaveBeenCalled();
+    expect(mac.files[`${DIR}google.secret`]).toBeUndefined();
+  });
 });

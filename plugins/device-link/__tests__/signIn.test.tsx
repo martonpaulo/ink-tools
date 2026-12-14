@@ -143,7 +143,7 @@ test('the view shows Todoist sign-in code first, and the token route is one tap 
   const {ports} = fakePorts();
   let tree!: ReactTestRenderer;
   await act(async () => {
-    tree = renderer.create(<HandoverView ports={ports} />);
+    tree = renderer.create(<HandoverView ports={ports} provider="todoist" />);
   });
   const code = () => tree.root.find(node => node.props.nativeID === QR_CODE_ID);
   expect(code().props.accessibilityLabel).toBe(`QR code for ${copy.signInCaption('Todoist')}`);

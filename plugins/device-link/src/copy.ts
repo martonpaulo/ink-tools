@@ -24,9 +24,12 @@ export const copy = {
   connectSection: 'Connect an Account',
   connectNote: 'Connect an account from your phone, so nothing is typed on the tablet. The phone must be on the same Wi-Fi.',
   connectTodoist: 'Todoist for Account Sync',
+  connectGoogle: 'Google Calendar for Account Sync',
+  /** Google's page in a build with no Google client (#788): a local or test build. */
+  googleUnavailable: 'This build of Import & Export cannot connect Google. Install a release build to connect it.',
   /** The sign-in route (#770): the code holds the service's own sign-in page. */
   /** The steps #770's Specify sets (owner, Settings standard #772): the same Wi-Fi first. */
-  signInSteps: ['Join the same Wi-Fi as the tablet.', 'Scan the code.', 'Sign in and allow access.'],
+  signInSteps: ['Join the same Wi-Fi as the tablet.', 'Scan the code.', 'Sign in and allow all it asks for.'],
   signInOpen: 'The code works once, for 5 minutes.',
   /** What the sign-in code opens, under it in place of its long address. */
   signInCaption: (service: string) => `${service} sign-in page`,
@@ -40,19 +43,20 @@ export const copy = {
   ],
   handoverStarting: 'Opening the page…',
   handoverOpen: 'The page stays open for 5 minutes and takes one token.',
-  handoverFinishing: 'Finishing the connection with Todoist…',
+  handoverFinishing: (service: string) => `Finishing the connection with ${service}…`,
   handoverNoWifi: 'The tablet is not on Wi-Fi. Join the same Wi-Fi as your phone, then press Start Again.',
-  handoverSent: 'Todoist is connected for Account Sync. Open Account Sync to finish.',
+  handoverSent: (service: string) => `${service} is connected for Account Sync. Open Account Sync to finish.`,
   /** The sign-in's end lines are its result states, from `handover/signInStates.json` (#770). */
-  handoverEnded: resultLine('timeRanOut', 'Todoist'),
+  handoverEnded: (service: string) => resultLine('timeRanOut', service),
   handoverRefused: 'The token was not valid, so nothing was sent. Start again and paste the whole token.',
   handoverFailed: 'The page could not open, so nothing was sent. Start again.',
-  handoverWriteFailed: 'Todoist answered, but the tablet did not save the connection, so Account Sync did not get it. Start again.',
-  handoverCancelled: resultLine('canceled', 'Todoist'),
-  handoverReadOnly: resultLine('permissionMissing', 'Todoist'),
-  handoverOffline: resultLine('didNotFinish', 'Todoist'),
-  handoverSignInFailed: resultLine('didNotFinish', 'Todoist'),
-  handoverStaleLink: resultLine('linkOld', 'Todoist'),
+  handoverWriteFailed: (service: string) =>
+    `${service} answered, but the tablet did not save the connection, so Account Sync did not get it. Start again.`,
+  handoverCancelled: (service: string) => resultLine('canceled', service),
+  handoverReadOnly: (service: string) => resultLine('permissionMissing', service),
+  handoverOffline: (service: string) => resultLine('didNotFinish', service),
+  handoverSignInFailed: (service: string) => resultLine('didNotFinish', service),
+  handoverStaleLink: (service: string) => resultLine('linkOld', service),
   handoverAgain: 'Start Again',
   /** The page the phone opens: one field, Send, and what happens to the token. */
   handoverPage: (service: string) =>

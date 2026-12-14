@@ -310,7 +310,7 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
     expect.arrayContaining([
       'Connect Todoist',
       copy['connect.todoist.where'],
-      `1. ${copy['connect.todoist.step.wifi']}`,
+      `1. ${copy['connect.phone.step.wifi']}`,
       copy['connect.todoist.reset'],
     ]),
   );
@@ -805,4 +805,37 @@ describe('a reopened view reads the settings again (#737)', () => {
     await act(async () => finish([]));
     expect(texts(tree).join(' ')).not.toContain(notice);
   });
+});
+
+test("a Google sign-in Sign Out cannot revoke still signs out, and names Google's own place to remove the access (#788)", async () => {
+  let kept: string | null = credentialText({
+    clientId: 'synthetic-web.apps.example',
+    clientSecret: 'synthetic-web-secret',
+    accessToken: 'synthetic-access-1',
+    refreshToken: 'synthetic-refresh-1',
+    expiresAt: 1,
+    scope: [],
+    account: 'synthetic-account',
+  });
+  const secrets: SecretStore = {
+    read: async provider => (provider === 'google' ? kept : null),
+    remove: jest.fn(async () => {
+      kept = null;
+    }),
+    write: async () => {},
+  };
+  const base = defaultSettings();
+  files[`${DIR}/settings.json`] = JSON.stringify({...base, modules: {...base.modules, calendar: true}, providers: {...base.providers, google: true}});
+  const offline = async () => {
+    throw new TypeError('Network request failed');
+  };
+  const tree = await mountApp(<App folder={folder as never} secrets={secrets} fetch={offline} log={() => {}} />);
+  const tap = async (label: string) => {
+    const node = findInSections(tree, n => (n.props.accessibilityLabel === label || n.props.label === label) && typeof n.props.onPress === 'function')!;
+    await act(async () => node.props.onPress());
+  };
+  await tap('Log out of Google');
+  await tap(copy['signOut.yes']);
+  expect(secrets.remove).toHaveBeenCalledWith('google');
+  expect(texts(tree).join(' ')).toContain(copy['signOut.notRevoked.google']);
 });

@@ -37,12 +37,15 @@ export type SignInForm =
 
 const filled = (values: Record<string, string>, key: string) => (values[key] ?? '').trim();
 
+/** What the phone does for an OAuth sign-in through Import & Export's code (#770, #779). */
+const PHONE_STEPS: CopyKey[] = ['connect.phone.step.wifi', 'connect.phone.step.scan', 'connect.phone.step.allow'];
+
 export const SIGN_IN_FORMS: Partial<Record<SecretProvider, SignInForm>> = {
   todoist: {
     kind: 'phone',
     where: 'connect.todoist.where',
-    steps: ['connect.todoist.step.wifi', 'connect.todoist.step.scan', 'connect.todoist.step.allow'],
-    after: 'connect.todoist.after',
+    steps: PHONE_STEPS,
+    after: 'connect.phone.after',
     about: 'connect.todoist.reset',
   },
   icloud: {
@@ -64,8 +67,14 @@ export const SIGN_IN_FORMS: Partial<Record<SecretProvider, SignInForm>> = {
       return {ok: true, secret: composeICloudSignIn(appleId, password)};
     },
   },
-  // Google signs in through the published app's own sign-in on the tablet, once it exists (#372).
-  google: {kind: 'unavailable', reason: 'connect.google.unavailable'},
+  // Google signs in through the published app's own sign-in, approved on the phone (#372, #788).
+  google: {
+    kind: 'phone',
+    where: 'connect.google.where',
+    steps: PHONE_STEPS,
+    after: 'connect.phone.after',
+    about: 'connect.google.reset',
+  },
   // Telegram signs in through TDLib on the tablet (phone, code, password), once its client lands (#42, D182 A).
   telegram: {kind: 'unavailable', reason: 'connect.telegram.unavailable'},
 };

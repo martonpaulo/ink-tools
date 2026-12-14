@@ -14,7 +14,7 @@ import {requestSettings} from './receive/session';
 import {discoverDevices} from './send/sendPng';
 import {INSERT_BUTTONS, syncInsertButtons, turnInsertSwitch} from './insert/buttons';
 import {freeLinkStorage, LINK_PLACE_LABELS, measureLinkStorage} from './storage';
-import {HandoverPorts, relayPorts} from './handover/handover';
+import {canSignIn, HandoverPorts, relayPorts} from './handover/handover';
 import {HandoverView} from './handover/HandoverView';
 import plugin from '../PluginConfig.json';
 import {
@@ -346,7 +346,19 @@ export function SettingsForm({
             label: copy.connectSection,
             icon: 'connect' as const,
             content: <RowGroup note={copy.connectNote}>{null}</RowGroup>,
-            pages: [{key: 'todoist', label: copy.connectTodoist, content: <HandoverView ports={handover} />}],
+            pages: [
+              {key: 'todoist', label: copy.connectTodoist, content: <HandoverView ports={handover} provider="todoist" />},
+              {
+                key: 'google',
+                label: copy.connectGoogle,
+                // A build without the Google client says so, with no code to scan (#788).
+                content: canSignIn('google') ? (
+                  <HandoverView ports={handover} provider="google" />
+                ) : (
+                  <RowGroup note={copy.googleUnavailable}>{null}</RowGroup>
+                ),
+              },
+            ],
           },
         ]
       : []),

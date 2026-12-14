@@ -20,8 +20,10 @@ import {
   UnreachableError,
 } from '@ink-tools/sync-core/oauth';
 import type {SecretProvider} from '@ink-tools/sync-core/secrets';
+import {googleClient} from '@ink-tools/sync-core/googleSignIn';
 import {TODOIST_CLIENT} from '@ink-tools/sync-core/todoistSignIn';
 import {copy} from '../copy';
+import {GOOGLE_WEB_CLIENT} from './googleWebClient';
 import {MODULE_NAME, Relay} from '../native';
 import {signInDrop} from './signInDrop';
 import {resultPage, resultStatus, SignInResult} from './signInResult';
@@ -95,11 +97,29 @@ export function relayPorts(native: Relay, modules: Record<string, unknown> = Nat
   };
 }
 
-/** The services a person can connect from the phone by OAuth; each client is its adapter's (#770). */
-const SIGN_IN: Partial<Record<SecretProvider, PublicClient>> = {todoist: TODOIST_CLIENT};
+/** The services Settings › Connect an Account offers (#770, #788). */
+export type SignInProvider = Extract<SecretProvider, 'todoist' | 'google'>;
+
+/**
+ * The services a person can connect from the phone by OAuth; each client is its adapter's (#770).
+ * Google's needs the «Web application» client a release build writes into `googleWebClient.ts`
+ * (#788); a build without it does not offer Google.
+ */
+const SIGN_IN: Partial<Record<SecretProvider, PublicClient>> = {
+  todoist: TODOIST_CLIENT,
+  ...(GOOGLE_WEB_CLIENT ? {google: googleClient(GOOGLE_WEB_CLIENT)} : {}),
+};
+
+/** Whether this build can sign `provider` in from the phone. */
+export const canSignIn = (provider: SignInProvider): boolean => SIGN_IN[provider] !== undefined;
+
+/** Whether a provider also takes a token pasted on the page (#714): Todoist's API token; Google has none. */
+export const tokenRoute = (provider: SignInProvider): boolean => provider === 'todoist';
 
 /** The service a provider's page names. */
-const serviceName = (provider: SecretProvider) => SIGN_IN[provider]?.service ?? provider;
+const NAMES: Record<SignInProvider, string> = {todoist: 'Todoist', google: 'Google'};
+export const serviceName = (provider: SecretProvider): string =>
+  SIGN_IN[provider]?.service ?? NAMES[provider as SignInProvider] ?? provider;
 
 /** `http://<IPv4>:<port>/<path>`, the one-time page's address `Handover.url` writes. */
 const PAGE_URL = /^http:\/\/(\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})\/([0-9a-f]{32})$/;

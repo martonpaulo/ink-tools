@@ -314,20 +314,28 @@ describe('SettingsShell (#93)', () => {
       expect(shown.slice(where + 1, where + 4)).toEqual([
         '1. Join the same Wi-Fi as the tablet.',
         '2. Scan the code.',
-        '3. Sign in and allow access.',
+        '3. Sign in and allow all it asks for.',
       ]);
       expect(tree.root.findAll(n => typeof n.props.onChangeText === 'function')).toHaveLength(0);
       expect(control(tree, copy['sync.button'])).toBeUndefined();
       expect(screenBreaks(tree.root)).toEqual([]);
     });
 
-    it('shows Google as not connectable on the tablet yet, with the reason and no step (#245, #487)', async () => {
+    it('Connect… for Google opens the phone steps, where its code is in Import & Export, and what Log Out does (#788)', async () => {
       const rows = withSignIns(() => {});
       rows[0].signIns![1] = {id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: () => {}, onConnect: async () => {}};
       const tree = render(READY, () => {}, rows, settings);
       await press(tree, 'Connect Google');
-      expect(tree.root.findByProps({testID: 'needs'})).toBeTruthy();
-      expect(texts(tree)).toEqual(['Google is not connected', copy['connect.google.unavailable']]);
+      const shown = texts(tree);
+      const where = shown.indexOf(copy['connect.google.where']);
+      expect(where).toBeGreaterThanOrEqual(0);
+      expect(shown.slice(where + 1, where + 4)).toEqual([
+        '1. Join the same Wi-Fi as the tablet.',
+        '2. Scan the code.',
+        '3. Sign in and allow all it asks for.',
+      ]);
+      expect(shown).toContain(copy['connect.google.reset']);
+      expect(tree.root.findAll(n => typeof n.props.onChangeText === 'function')).toHaveLength(0);
       expect(screenBreaks(tree.root)).toEqual([]);
       await press(tree, CLOSE_TEXT);
       expect(texts(tree)).toContain('iCloud Account');

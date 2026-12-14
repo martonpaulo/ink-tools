@@ -26,7 +26,7 @@ export interface GoogleWebClient {
 /** Google's sign-in client for one «Web application» client. */
 export function googleClient(web: GoogleWebClient): PublicClient {
   return {
-    service: 'Google Calendar',
+    service: 'Google',
     clientId: web.clientId,
     clientSecret: web.clientSecret,
     authorizeUrl: signIn.authorize,

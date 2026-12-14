@@ -113,7 +113,7 @@ test('the view shows the steps, the code and its address, and leaving it stops t
   const {ports, send} = fakePorts();
   let tree!: ReactTestRenderer;
   await act(async () => {
-    tree = renderer.create(<HandoverView ports={ports} />);
+    tree = renderer.create(<HandoverView ports={ports} provider="todoist" />);
   });
   expect(tree.root.findAll(node => node.props.nativeID === QR_CODE_ID).length).toBeGreaterThan(0);
   expect(texts(tree)).toEqual(expect.arrayContaining([URL, copy.handoverOpen]));
@@ -121,7 +121,7 @@ test('the view shows the steps, the code and its address, and leaving it stops t
   await act(async () => {
     await send(SYNTHETIC);
   });
-  expect(texts(tree)).toContain(copy.handoverSent);
+  expect(texts(tree)).toContain(copy.handoverSent('Todoist'));
   await act(async () => {
     tree.unmount();
   });
@@ -132,10 +132,10 @@ test('after the window ends, Start Again opens a new page', async () => {
   const {ports, end} = fakePorts();
   let tree!: ReactTestRenderer;
   await act(async () => {
-    tree = renderer.create(<HandoverView ports={ports} />);
+    tree = renderer.create(<HandoverView ports={ports} provider="todoist" />);
   });
   await act(async () => end());
-  expect(texts(tree)).toContain(copy.handoverEnded);
+  expect(texts(tree)).toContain(copy.handoverEnded('Todoist'));
   // An end shows no code, so the steps that say to scan one are gone (#714).
   expect(texts(tree).some(text => text.includes(copy.handoverSteps[1]))).toBe(false);
   const again = tree.root.find(node => node.props.accessibilityLabel === copy.handoverAgain && typeof node.props.onPress === 'function');

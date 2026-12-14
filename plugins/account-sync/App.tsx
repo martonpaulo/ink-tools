@@ -228,7 +228,8 @@ export default function App({
     // After the settings write, which clears the notice line, so the line stays (#770).
     if (notRevoked !== undefined) {
       log(`[Bridge] sign-out: ${provider}: not revoked at the service, revoke status ${notRevoked}`);
-      setSaveProblem({modules, line: format('signOut.notRevoked', {provider: name})});
+      const line = provider === 'google' ? copy['signOut.notRevoked.google'] : format('signOut.notRevoked', {provider: name});
+      setSaveProblem({modules, line});
     }
   };
 

@@ -16,6 +16,7 @@ import {
   SecretStore,
 } from '@ink-tools/sync-core/secrets';
 import {UnreachableError, type HttpFetch} from '@ink-tools/sync-core';
+import {revokeGoogleSignIn} from '@ink-tools/sync-core/googleSignIn';
 import {revokeTodoistSignIn} from '@ink-tools/sync-core/todoistSignIn';
 import {callFiles, TextFiles} from './files';
 import {Folder} from './settingsStore';
@@ -221,9 +222,10 @@ function revokeStatus(e: unknown): string {
   return e instanceof UnreachableError ? 'unreachable' : 'failed';
 }
 
-/** The services whose sign-in Sign Out ends at the service first (#770), each its adapter's call. */
+/** The services whose sign-in Sign Out ends at the service first (#770, #788), each its adapter's call. */
 const REVOKE: Partial<Record<SecretProvider, (fetch: HttpFetch, stored: string) => Promise<boolean>>> = {
   todoist: revokeTodoistSignIn,
+  google: revokeGoogleSignIn,
 };
 
 /**

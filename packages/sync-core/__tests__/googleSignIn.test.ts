@@ -102,7 +102,7 @@ test('Log Out revokes the refresh token in the form, with no Basic header and no
     {url: 'https://oauth2.googleapis.com/revoke', method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: {token: 'synthetic-refresh'}},
   ]);
   const refused = fakeGoogle(() => ({status: 400}));
-  await expect(revokeGoogleSignIn(refused.fetch, credentialText(credential))).rejects.toThrow('Google Calendar revoke failed with HTTP 400');
+  await expect(revokeGoogleSignIn(refused.fetch, credentialText(credential))).rejects.toThrow('Google revoke failed with HTTP 400');
 });
 
 test('the stored text: a credential is the tablet sign-in, anything else the developer route token', async () => {

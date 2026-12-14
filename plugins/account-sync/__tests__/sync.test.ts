@@ -1077,3 +1077,69 @@ describe('the Digest and Telegram «Saved Messages» (#42)', () => {
     ]);
   });
 });
+
+test("the tablet's Google sign-in syncs with the client it carries, refreshed and saved before use, with no secret in the log (#788)", async () => {
+  const credential = {
+    clientId: 'synthetic-web.apps.example',
+    clientSecret: 'synthetic-web-secret',
+    accessToken: 'synthetic-google-access-1',
+    refreshToken: 'synthetic-google-refresh-1',
+    expiresAt: NOW - 1,
+    scope: ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.readonly'],
+    account: 'grant-g',
+  };
+  const kept = {google: credentialText(credential)};
+  const order: string[] = [];
+  const net = network();
+  const fetch: SyncDevice['fetch'] = async (url, init) => {
+    if (url === 'https://oauth2.googleapis.com/token') {
+      order.push(`token ${init.body}`);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({access_token: 'synthetic-google-access-2', expires_in: 3599}),
+        text: async () => '',
+        headers: NO_HEADERS,
+      };
+    }
+    order.push(`api ${init.headers.Authorization}`);
+    return net.fetch(url, init);
+  };
+  const d = device({
+    fetch,
+    googleClient: undefined,
+    loadSettings: async () => ({ok: true, value: settings('google')}),
+    secrets: {
+      read: async p => (p === 'google' ? kept.google : null),
+      remove: async () => {},
+      write: async () => {},
+      replace: async (_p, value) => {
+        order.push(`replace ${JSON.parse(value).data.accessToken}`);
+        kept.google = value;
+      },
+    },
+  });
+  const run = await createSyncRunner(d).syncNow();
+  expect(run.runs.calendar).toMatchObject({errors: []});
+  expect(order[0]).toContain('client_secret=synthetic-web-secret');
+  expect(order[0]).toContain('refresh_token=synthetic-google-refresh-1');
+  expect(order[1]).toBe('replace synthetic-google-access-2');
+  expect(order.slice(2).every(line => line === 'api Bearer synthetic-google-access-2')).toBe(true);
+  const saved = JSON.parse(kept.google).data;
+  expect([saved.refreshToken, saved.clientSecret]).toEqual(['synthetic-google-refresh-1', 'synthetic-web-secret']);
+  const log = d.lines.join('\n');
+  for (const secret of ['synthetic-google-access', 'synthetic-google-refresh', 'synthetic-web-secret']) {
+    expect(log).not.toContain(secret);
+  }
+});
+
+test('a stored Google sign-in with no client secret fails the calendar run with the reason (#788)', async () => {
+  const text = credentialText({clientId: 'c', accessToken: 'a', refreshToken: 'r', expiresAt: NOW + 3_600_000, scope: [], account: 'g'});
+  const run = await createSyncRunner(
+    device({
+      loadSettings: async () => ({ok: true, value: settings('google')}),
+      secrets: {read: async p => (p === 'google' ? text : null), remove: async () => {}, write: async () => {}},
+    }),
+  ).syncNow();
+  expect(run.runs.calendar?.errors).toEqual(['google: the stored Google sign-in has no client secret']);
+});

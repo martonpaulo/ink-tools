@@ -136,8 +136,6 @@ export const copy = {
   'connect.label': 'Connect {provider}',
   /** The Needs state of a provider that cannot connect on the tablet yet (#256, #487). */
   'connect.what': '{provider} is not connected',
-  'connect.google.unavailable':
-    'Connecting Google on the tablet is not ready yet. Todoist and iCloud connect here.',
   'connect.telegram.unavailable':
     'Connecting Telegram on the tablet is not ready yet. Until then, Digest does not sync.',
   /** The form «Connect» opens (#487): typed on the tablet, saved only on the tablet. */
@@ -145,15 +143,20 @@ export const copy = {
   'connect.save': 'Connect',
   'connect.saving': 'Connecting…',
   /**
-   * Todoist connects from the phone through the code Import & Export shows (#714, #770): where the
-   * code is, then #770's three steps, the same Wi-Fi first (#779).
+   * Todoist and Google connect from the phone through the code Import & Export shows (#714, #770,
+   * #788): where the code is, then #770's three steps, the same Wi-Fi first (#779).
    */
   'connect.todoist.where':
     'The code is in Import & Export > Settings > Connect an Account > Todoist for Account Sync. Open it, then on your phone:',
-  'connect.todoist.step.wifi': 'Join the same Wi-Fi as the tablet.',
-  'connect.todoist.step.scan': 'Scan the code.',
-  'connect.todoist.step.allow': 'Sign in and allow access.',
-  'connect.todoist.after': 'Account Sync takes the connection when these Settings open again.',
+  'connect.google.where':
+    'The code is in Import & Export > Settings > Connect an Account > Google Calendar for Account Sync. Open it, then on your phone:',
+  'connect.phone.step.wifi': 'Join the same Wi-Fi as the tablet.',
+  'connect.phone.step.scan': 'Scan the code.',
+  'connect.phone.step.allow': 'Sign in and allow all it asks for.',
+  'connect.phone.after': 'Account Sync takes the connection when these Settings open again.',
+  /** Log Out revokes the Google sign-in at Google first (#788). */
+  'connect.google.reset':
+    "Log Out asks Google to end Ink Tools' access, then deletes the sign-in from this tablet.",
   /**
    * Log Out asks Todoist to revoke the sign-in, which Todoist refuses for now (#789); a pasted
    * personal token has no revoke call (#714, #770).
@@ -180,10 +183,13 @@ export const copy = {
   /**
    * A revoke that failed (#770): the tablet is logged out, the service still lists the access. One
    * line, shown after Log Out while Todoist refuses the revoke for a URL client id (#789). Its menu
-   * path is Todoist's, the one service Log Out revokes (`REVOKE` in secretStore.ts). The line goes
+   * path is Todoist's; Google's is `signOut.notRevoked.google` (`REVOKE` in secretStore.ts). The line goes
    * with the next settings write, so the Connect page and the Log Out question say it too.
    */
   'signOut.notRevoked': "Logged out on this tablet. To end Ink Tools' access to {provider}, remove it in {provider} > Settings > Integrations.",
+  /** Google's place for it, when its revoke failed (#788). */
+  'signOut.notRevoked.google':
+    "Logged out on this tablet. To end Ink Tools' access to Google, remove it at myaccount.google.com/connections.",
   'sendTabletOnly.button': 'Send Tablet-Only Items',
   /** The tablet-only notice, said once, at its own setting (#411). */
   'sendTabletOnly.kept.one': '{items} exists only on the tablet. Turn this on to send it to {providers}.',
