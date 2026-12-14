@@ -57,8 +57,10 @@ test('at start-up Smart Shapes listens with the Real-Time Text mode off (#449)',
     },
     startGestures: async () => {},
     stopGestures: () => {},
+    startTable: async () => {},
+    stopTable: async () => {},
   };
-  await applyModules(host, null, {text: true, shapes: true, gestures: false});
+  await applyModules(host, null, {text: true, shapes: true, gestures: false, table: false});
   expect(device.onPenUp).toHaveBeenCalledTimes(1);
   expect(router.listening).toBe(true);
   await fire([{uuid: 'a'}]);

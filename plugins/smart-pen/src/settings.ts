@@ -43,10 +43,10 @@ export type PenSettings = {
 
 /**
  * Every module starts on: the two plugins it replaces each worked once installed, and Gestures
- * listen only once what they need is there (#270).
+ * listen only once what they need is there (#270); Table only adds its sidebar button (#876).
  */
 export const DEFAULT_PEN_SETTINGS: PenSettings = {
-  modules: {text: true, shapes: true, gestures: true},
+  modules: {text: true, shapes: true, gestures: true, table: true},
   text: TEXT_DEFAULTS,
   shapes: SHAPES_DEFAULTS,
   gestures: GESTURE_DEFAULTS,

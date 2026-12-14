@@ -49,6 +49,10 @@ import {describeCheck, type GestureCheck} from './src/modules/gestures/requireme
 import {checkForSettings} from './src/modules/gestures/live';
 import {penLog, working as deviceWorking} from './src/working';
 import {freePenStorage, measurePenStorage, PEN_PLACE_LABELS} from './src/storage';
+import {openView, useOpenedView} from './src/view';
+import {TableView} from './src/modules/table/TableView';
+import {insertTable} from './src/modules/table/insert';
+import {DEVICE as TABLE_DEVICE} from './src/modules/table/device';
 
 const SPACINGS: Choice<Spacing>[] = [
   {value: 'tight', label: textCopy['value.tight']},
@@ -131,12 +135,29 @@ const gestureChoices = (toolsOn: boolean): Choice<Action>[] =>
 /** sn-adapter's Back key module, as `SmartPenFilesPackage.java` registers it (#300). */
 export const BACK_MODULE = 'SmartPenBack';
 
-export default function App(props: SettingsProps & {working?: Working}) {
-  const {working = deviceWorking, ...settings} = props;
+/** The Table view's insert on the tablet (#876). */
+const deviceInsertTable = (rows: number, columns: number) => insertTable(TABLE_DEVICE, rows, columns);
+
+export default function App(props: SettingsProps & {working?: Working; insertTable?: typeof deviceInsertTable}) {
+  const {working = deviceWorking, insertTable: insert = deviceInsertTable, ...settings} = props;
   // Back stays in the view and never reaches the note behind it (#300).
   useArmOnRoot(rootTag => armBackKey(BACK_MODULE, rootTag));
+  const view = useOpenedView();
   if (useWorking(working)) {
     return <WorkingStrip working={working} />;
+  }
+  if (view === 'table') {
+    const close = settings.close ?? (() => closePluginView());
+    return (
+      <TableView
+        insert={insert}
+        onClose={() => {
+          // The next open from Supernote's Settings shows Settings again.
+          openView('settings');
+          close();
+        }}
+      />
+    );
   }
   return <Settings {...settings} />;
 }

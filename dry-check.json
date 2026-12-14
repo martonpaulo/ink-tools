@@ -628,6 +628,22 @@
       "plugins/ink-tools-probe/src/noteApi.ts",
       "scripts/license_check.py"
      ]
+    },
+    {
+     "rule": "Two values that only match: Smart Pen's Table button id (#876) and Note Editor's Find bar width of 110 points",
+     "pattern": "(?:TABLE_BUTTON_ID = 110;|toolbarMinWidth: CGFloat = 110)",
+     "paths": [
+      "plugins/smart-pen/src/modules/table/button.ts",
+      "apps/note-editor/Sources/NoteEditor/FindBar.swift"
+     ]
+    },
+    {
+     "rule": "Two values that only match: ink-core's table row height of 120 page pixels (#876) and Picture Search's faintest e-ink grey of 120",
+     "pattern": "(?:ROW_HEIGHT|FAINT_DARKEST) = 120;",
+     "paths": [
+      "packages/ink-core/src/table.ts",
+      "packages/picture-search/native/com/inktools/files/EinkPixels.java"
+     ]
     }
    ],
    "counts": {
@@ -644,7 +660,7 @@
     "packages/native-build/native-build.cjs": 1,
     "packages/picture-search/native/com/inktools/files/Contour.java": 3,
     "packages/picture-search/native/com/inktools/files/Decolor.java": 1,
-    "packages/picture-search/native/com/inktools/files/EinkPixels.java": 5,
+    "packages/picture-search/native/com/inktools/files/EinkPixels.java": 4,
     "packages/picture-search/native/com/inktools/files/Ink2PicImageModule.java": 2,
     "packages/picture-search/native/com/inktools/files/ThumbMeasures.java": 2,
     "packages/picture-search/src/adapters/commons.ts": 1,

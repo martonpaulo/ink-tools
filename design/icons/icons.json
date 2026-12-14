@@ -161,6 +161,13 @@
    ]
   },
   {
+   "out": "plugins/smart-pen/assets/table",
+   "kind": "plugin",
+   "tabler": [
+    "table"
+   ]
+  },
+  {
    "out": "plugins/smart-pen/assets/undo",
    "kind": "plugin",
    "tabler": [

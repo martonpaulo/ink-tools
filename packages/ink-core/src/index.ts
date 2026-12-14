@@ -14,5 +14,6 @@ export {typedWidth} from './conversion/typed';
 export * from './pairs';
 export * from './pinyin';
 export * from './place';
+export * from './table';
 export * from './translation';
 export * from './wiktionary';

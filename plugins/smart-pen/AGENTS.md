@@ -48,6 +48,11 @@ that is off is never registered: no button, no pen listener.
   `handwriting-language-ready.json` in the same folder); with one missing no tool action acts, and
   Settings shows them as unavailable with the step that fixes it
   ([#245](https://github.com/martonpaulo/ink-tools/issues/245)).
+- **Table** (`src/modules/table/`, [#876](https://github.com/martonpaulo/ink-tools/issues/876)): the sidebar button «Insert Table…» opens the Table view
+  (`src/view.ts` says which screen the one plugin view shows), where the rows and columns are
+  chosen; `insert.ts` inserts ink-core's `tableOutline` as one open `GEO_polygon`, selected after
+  the insert so the lasso moves or resizes it at once. The host's point limit for one polygon is
+  [inference] until a device round inserts a 10 x 10 table.
 
 ## How the modules share the pen
 

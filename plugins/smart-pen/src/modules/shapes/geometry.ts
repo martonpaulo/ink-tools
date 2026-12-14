@@ -19,13 +19,18 @@ export function arrowHeadLength(penWidth: number): number {
 
 const round = (p: P): P => ({x: Math.round(p.x), y: Math.round(p.y)});
 
-export function geometryFor(shape: Shape, pen: Pen, select: boolean): object {
-  const base = {
+/** The pen fields every inserted geometry carries. */
+function penBase(pen: Pen, select: boolean) {
+  return {
     penColor: pen.color,
     penType: pen.type,
     penWidth: Math.max(MIN_PEN_WIDTH, Math.round(pen.width)),
     showLassoAfterInsert: select,
   };
+}
+
+export function geometryFor(shape: Shape, pen: Pen, select: boolean): object {
+  const base = penBase(pen, select);
   if (shape.kind === 'circle') {
     return {
       ...base,
@@ -53,8 +58,16 @@ export function geometryFor(shape: Shape, pen: Pen, select: boolean): object {
   } else {
     points = [...shape.corners, shape.corners[0]];
   }
+  return polylineGeometry(points, pen, select);
+}
+
+/**
+ * One `GEO_polygon` through `points`, open unless its last point repeats its first, drawn with
+ * `pen`: a shape's outline, an arrow, or a table of lines (#876).
+ */
+export function polylineGeometry(points: P[], pen: Pen, select: boolean): object {
   return {
-    ...base,
+    ...penBase(pen, select),
     type: 'GEO_polygon',
     points: points.map(round),
     ellipseCenterPoint: null,

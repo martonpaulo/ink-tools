@@ -88,7 +88,9 @@ Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup
 
 The pen while writing; unchanged. Detail: [smart-pen](#smart-pen).
 
-- Built: **Real-Time Text** with «Undo Conversion», **Smart Shapes** ([#305](https://github.com/martonpaulo/ink-tools/issues/305)).
+- Built: **Real-Time Text** with «Undo Conversion», **Smart Shapes** ([#305](https://github.com/martonpaulo/ink-tools/issues/305)), **Table**: the sidebar button
+  «Insert Table…» puts a table of lines of the chosen rows and columns on the page, as one shape
+  ([#876](https://github.com/martonpaulo/ink-tools/issues/876)).
 - Planned: **Gestures**, a finger tap mapped to a pen, the eraser or the lasso ([#270](https://github.com/martonpaulo/ink-tools/issues/270)), which
   depends on Handwriting Language's accessibility service; one text box per written line in
   Real-Time Text ([#611](https://github.com/martonpaulo/ink-tools/issues/611)).

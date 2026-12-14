@@ -115,7 +115,7 @@ test('the Settings view keeps the size rules, names the plugin and heads the ope
 test('each module has a switch, and a tap applies and saves it', async () => {
   const {tree, save, apply} = await mount();
   act(() => control(tree, 'Smart Shapes').props.onPress());
-  const next = {...DEFAULT_PEN_SETTINGS, modules: {text: true, shapes: false, gestures: true}};
+  const next = {...DEFAULT_PEN_SETTINGS, modules: {text: true, shapes: false, gestures: true, table: true}};
   expect(apply).toHaveBeenLastCalledWith(next);
   expect(save).toHaveBeenLastCalledWith(next);
   expect(control(tree, 'Smart Shapes').props.accessibilityState.checked).toBe(
@@ -126,13 +126,13 @@ test('each module has a switch, and a tap applies and saves it', async () => {
 test("an off module's settings leave the view", async () => {
   const {tree} = await mount({
     ...DEFAULT_PEN_SETTINGS,
-    modules: {text: false, shapes: true, gestures: true},
+    modules: {text: false, shapes: true, gestures: true, table: false},
   });
   expect(sectionNames(tree)).toEqual(expect.arrayContaining(['General', 'Smart Shapes', 'Gestures', 'Storage', 'About']));
   expect(sectionNames(tree)).not.toContain('Real-Time Text');
   const none = await mount({
     ...DEFAULT_PEN_SETTINGS,
-    modules: {text: false, shapes: false, gestures: false},
+    modules: {text: false, shapes: false, gestures: false, table: false},
   });
   expect(sectionNames(none.tree)).not.toContain('Smart Shapes');
   expect(labels(none.tree)).toContain('Real-Time Text');

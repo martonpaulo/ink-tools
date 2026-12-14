@@ -29,13 +29,14 @@ test('no file gives the defaults: every module on, whatever the old plugins were
     text: true,
     shapes: true,
     gestures: true,
+    table: true,
   });
 });
 
 test('a written file reads back the same', () => {
   const settings = {
     ...DEFAULT_PEN_SETTINGS,
-    modules: {text: false, shapes: true, gestures: false},
+    modules: {text: false, shapes: true, gestures: false, table: false},
     text: {startOn: true, spacing: 'wide' as const, wait: 'long' as const},
     shapes: {
       ...DEFAULT_PEN_SETTINGS.shapes,
@@ -53,12 +54,13 @@ test("a newer build's module is kept and written back, and ignored here", () => 
   const text = JSON.stringify({modules: {text: false, margins: true}});
   const {settings, problems} = parsePenSettings(text);
   expect(problems).toEqual([]);
-  expect(settings.modules).toEqual({text: false, shapes: true, gestures: true});
+  expect(settings.modules).toEqual({text: false, shapes: true, gestures: true, table: true});
   expect(JSON.parse(serializePenSettings(settings)).modules).toEqual({
     margins: true,
     text: false,
     shapes: true,
     gestures: true,
+    table: true,
   });
 });
 
@@ -69,7 +71,7 @@ test('a wrong value is a problem and keeps its default, never the whole file', (
     shapes: {minSizeMm: 7, shapes: {arrow: false}},
   });
   const {settings, problems} = parsePenSettings(text);
-  expect(settings.modules).toEqual({text: true, shapes: false, gestures: true});
+  expect(settings.modules).toEqual({text: true, shapes: false, gestures: true, table: true});
   expect(settings.text.spacing).toBe('normal');
   expect(settings.shapes.minSizeMm).toEqual(DEFAULT_PEN_SETTINGS.shapes.minSizeMm);
   expect(settings.shapes.shapes.arrow).toBe(false);
@@ -113,13 +115,13 @@ test('a module switch survives a restart', async () => {
   const first = await before.getSettings();
   await before.saveSettings({
     ...first,
-    modules: {text: true, shapes: false, gestures: false},
+    modules: {text: true, shapes: false, gestures: false, table: false},
     gestures: {...first.gestures, threeFingerTap: 'undo'},
   });
   // A new runtime: a new store over the same files.
   const after = createSettingsStore(PEN_SETTINGS, place);
   const read = await after.getSettings();
-  expect(read.modules).toEqual({text: true, shapes: false, gestures: false});
+  expect(read.modules).toEqual({text: true, shapes: false, gestures: false, table: false});
   // The gesture map survives a restart too (#270).
   expect(read.gestures.threeFingerTap).toBe('undo');
 });

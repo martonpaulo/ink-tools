@@ -107,6 +107,8 @@ import {copy as imageEditingCopy} from '../../../plugins/lasso-actions/src/image
 import {copy as smartPenTextCopy} from '../../../plugins/smart-pen/src/modules/text/copy';
 import {copy as smartPenGestureCopy} from '../../../plugins/smart-pen/src/modules/gestures/copy';
 import {copy as smartPenShapesCopy} from '../../../plugins/smart-pen/src/modules/shapes/copy';
+import {copy as smartPenTableCopy} from '../../../plugins/smart-pen/src/modules/table/copy';
+import {TableView} from '../../../plugins/smart-pen/src/modules/table/TableView';
 import type {Gesture} from '../../../plugins/smart-pen/src/modules/gestures/settings';
 import {starBattleCopy} from '../../../plugins/puzzles/src/games/starBattle';
 import {playCopy} from '../../../plugins/puzzles/src/play/copy';
@@ -862,6 +864,10 @@ const titleMark = (...labels: string[]) => [...TITLES, ...labels];
 /** Smart Pen's Settings, read and every module on, with `section` open (#705). */
 /** A gesture's Settings page: the «Gestures» section, then the gesture's row (#715, #738). */
 const gestureSection = (gesture: Gesture) => [smartPenGestureCopy['settings.title'], smartPenGestureCopy[`gesture.${gesture}`]];
+/** Smart Pen's Table view (#876), after `presses`; `failing` makes «Insert» fail with a synthetic reason. */
+const smartPenTable = (presses: string[] = [], failing = false) =>
+  settingsAt(<TableView insert={async () => (failing ? smartPenTableCopy['error.refused'] : null)} onClose={noop} />, presses);
+const MORE_ROWS = smartPenTableCopy['more.label'].replace('{what}', 'rows');
 const smartPen = (section?: string | string[], developer: DeveloperToolsPort = DEVELOPER_OFF, settings: PenSettings = DEFAULT_PEN_SETTINGS) =>
   settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={noop} load={async () => settings} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} developer={developer} />, section);
 /** Lasso Actions' Language Packs (#728): the first registry language installed, the others offered, synthetic sizes. */
@@ -1017,6 +1023,10 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-arrowword-solution', render: () => puzzlesArrowword(ARROWWORD_CODE, ['Show Solution'])},
   {name: 'puzzles-board', render: () => puzzlesGame(BOARDS[1], () => [], null)},
   {name: 'smart-pen-settings', render: () => smartPen()},
+  // The Table view (#876): its first size, the most rows (+ disabled), and a refused insert.
+  {name: 'smart-pen-table', render: () => smartPenTable()},
+  {name: 'smart-pen-table-most', render: () => smartPenTable(Array(7).fill(MORE_ROWS))},
+  {name: 'smart-pen-table-error', render: () => smartPenTable([smartPenTableCopy.insert], true)},
   // One render per section of the two panes (#705).
   {name: 'smart-pen-text', render: () => smartPen(smartPenCopy['module.text'])},
   {name: 'smart-pen-shapes', render: () => smartPen(smartPenCopy['module.shapes'])},

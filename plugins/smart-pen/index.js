@@ -40,6 +40,8 @@ import {nativeTimers, startActionChannel} from '@ink-tools/sn-adapter/actions';
 import {penLog, working} from './src/working';
 import {nativeSleep} from './src/ticks';
 import {DEVELOPER_TOOLS} from './src/developerTools';
+import {tableButton} from './src/modules/table/button';
+import {openView} from './src/view';
 
 // Every console line also goes to the run log the Developer Tools show, and the saved Detailed Logs
 // level holds from the start, not only once Settings opened (#766).
@@ -50,7 +52,10 @@ AppRegistry.registerComponent(appName, () => App);
 
 const log = penLog;
 
-registerSettingsEntry(() => showPluginView()).catch(error => {
+registerSettingsEntry(() => {
+  openView('settings');
+  return showPluginView();
+}).catch(error => {
   console.error(`SmartPen: ${error.message}`);
 });
 
@@ -76,6 +81,18 @@ const buttons = new Buttons({
     off: Image.resolveAssetSource(require('./assets/mode-off.png')).uri,
     undo: Image.resolveAssetSource(require('./assets/undo.png')).uri,
   },
+});
+
+// «Insert Table…» opens the Table view (#876).
+const table = tableButton({
+  register: registerButton,
+  unregister: unregisterButton,
+  open: () => {
+    openView('table');
+    showPluginView();
+  },
+  icon: Image.resolveAssetSource(require('./assets/table.png')).uri,
+  log,
 });
 
 const runner = createRunner(
@@ -116,10 +133,12 @@ setModuleHost({
     await gestures.start();
   },
   stopGestures: () => gestures.stop(),
+  startTable: () => table.start(),
+  stopTable: () => table.stop(),
 });
 
 // At start-up, before any view exists (Ink2Pic gotcha 11): every button runs with no view.
-const listening = startButtonQueue(id => buttons.press(id));
+const listening = startButtonQueue(id => table.press(id) || buttons.press(id));
 if (!listening.ok) {
   console.error(`SmartPen: button listener failed: ${listening.message}`);
 }

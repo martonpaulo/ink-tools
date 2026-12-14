@@ -5,7 +5,7 @@
  */
 import {copy} from './copy';
 
-export const MODULE_IDS = ['text', 'shapes', 'gestures'] as const;
+export const MODULE_IDS = ['text', 'shapes', 'gestures', 'table'] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 
 /** What a module starts and stops through: the plugin's host (index.js), a fake in the tests. */
@@ -16,6 +16,8 @@ export type ModuleHost = {
   stopShapes(): void;
   startGestures(): Promise<void>;
   stopGestures(): void;
+  startTable(): Promise<void>;
+  stopTable(): Promise<void>;
 };
 
 export type ModuleRow = {
@@ -48,10 +50,18 @@ export const MODULES: readonly ModuleRow[] = [
     register: host => host.startGestures(),
     unregister: async host => host.stopGestures(),
   },
+  {
+    id: 'table',
+    title: copy['module.table'],
+    note: copy['module.tableNote'],
+    register: host => host.startTable(),
+    unregister: host => host.stopTable(),
+  },
 ];
 
 /** A settings value with each module's switch and its own settings under the module's id. */
-type ModuleSettings = {modules: Record<ModuleId, boolean>} & {[id in ModuleId]: unknown};
+// A module with no settings of its own, as Table (#876), has no key beside its switch.
+type ModuleSettings = {modules: Record<ModuleId, boolean>} & {[id in ModuleId]?: unknown};
 
 /**
  * The module a settings change came from (#774): the first whose switch or own settings differ, so

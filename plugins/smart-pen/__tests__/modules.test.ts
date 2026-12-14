@@ -23,6 +23,12 @@ const fakeHost = () => {
       calls.push('start gestures');
     },
     stopGestures: () => calls.push('stop gestures'),
+    startTable: async () => {
+      calls.push('start table');
+    },
+    stopTable: async () => {
+      calls.push('stop table');
+    },
   };
   return {host, calls};
 };
@@ -33,13 +39,13 @@ test('every module id has one row', () => {
 
 test('with both modules off nothing starts', async () => {
   const {host, calls} = fakeHost();
-  await applyModules(host, null, {text: false, shapes: false, gestures: false});
+  await applyModules(host, null, {text: false, shapes: false, gestures: false, table: false});
   expect(calls).toEqual([]);
 });
 
 test('at start-up each module on starts once', async () => {
   const {host, calls} = fakeHost();
-  await applyModules(host, null, {text: true, shapes: true, gestures: false});
+  await applyModules(host, null, {text: true, shapes: true, gestures: false, table: false});
   expect(calls).toEqual(['start text', 'start shapes']);
 });
 
@@ -47,18 +53,18 @@ test('a switch starts or stops its own module only', async () => {
   const {host, calls} = fakeHost();
   await applyModules(
     host,
-    {text: true, shapes: true, gestures: false},
-    {text: true, shapes: false, gestures: false},
+    {text: true, shapes: true, gestures: false, table: false},
+    {text: true, shapes: false, gestures: false, table: false},
   );
   await applyModules(
     host,
-    {text: true, shapes: false, gestures: false},
-    {text: false, shapes: false, gestures: false},
+    {text: true, shapes: false, gestures: false, table: false},
+    {text: false, shapes: false, gestures: false, table: false},
   );
   await applyModules(
     host,
-    {text: false, shapes: false, gestures: false},
-    {text: false, shapes: true, gestures: false},
+    {text: false, shapes: false, gestures: false, table: false},
+    {text: false, shapes: true, gestures: false, table: false},
   );
   expect(calls).toEqual(['stop shapes', 'stop text', 'start shapes']);
 });
@@ -67,13 +73,13 @@ test('the Gestures switch starts and stops Gestures alone (#270)', async () => {
   const {host, calls} = fakeHost();
   await applyModules(
     host,
-    {text: true, shapes: true, gestures: false},
-    {text: true, shapes: true, gestures: true},
+    {text: true, shapes: true, gestures: false, table: false},
+    {text: true, shapes: true, gestures: true, table: false},
   );
   await applyModules(
     host,
-    {text: true, shapes: true, gestures: true},
-    {text: true, shapes: true, gestures: false},
+    {text: true, shapes: true, gestures: true, table: false},
+    {text: true, shapes: true, gestures: false, table: false},
   );
   expect(calls).toEqual(['start gestures', 'stop gestures']);
 });
@@ -85,4 +91,12 @@ test('a change names the module it came from, so its failure is said in that row
   expect(changedModule(base, {...base, gestures: {...base.gestures}})).toBe('gestures');
   // Nothing of a module changed: no row names it, so every row says the failure.
   expect(changedModule(base, {...base, otherModules: {later: true}})).toBeUndefined();
+});
+
+test('the Table switch registers and removes its button alone (#876)', async () => {
+  const {host, calls} = fakeHost();
+  const off = {text: true, shapes: true, gestures: true, table: false};
+  await applyModules(host, off, {...off, table: true});
+  await applyModules(host, {...off, table: true}, off);
+  expect(calls).toEqual(['start table', 'stop table']);
 });

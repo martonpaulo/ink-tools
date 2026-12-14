@@ -15,6 +15,9 @@ export const copy = {
   'module.gestures': 'Gestures',
   'module.gesturesNote':
     'Tap the page with one or more fingers to pick a pen, an eraser or the lasso, such as a double tap for Pen 1.',
+  'module.table': 'Table',
+  'module.tableNote':
+    'The sidebar button «Insert Table…» puts a table of lines on the page, with the rows and columns you choose.',
   'settings.loadFailed':
     'Could not read the settings file, so these are the defaults. A change is kept until the tablet restarts.',
   'settings.changeFailed': 'Could not apply or save that change. Try again.',

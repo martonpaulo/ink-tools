@@ -59,6 +59,8 @@ show only while that module is on.
 | Gestures › Triple Tap | Eraser 1 | Smart Pen › Triple Tap | `gestures.tripleTap` |
 | Gestures › Two-Finger Tap | Nothing | Smart Pen › Two-Finger Tap | `gestures.twoFingerTap` |
 | Gestures › Three-Finger Tap | Nothing | Smart Pen › Three-Finger Tap | `gestures.threeFingerTap` |
+| Table | on: the sidebar button «Insert Table…» ([#876](https://github.com/martonpaulo/ink-tools/issues/876)) | Smart Pen › Modules › Table | `modules.table` |
+| Table › Size | 3 rows, 4 columns, each 1 to 10 | fixed: chosen in the Table view for each table, not kept | - |
 
 ## Lasso Actions
 
