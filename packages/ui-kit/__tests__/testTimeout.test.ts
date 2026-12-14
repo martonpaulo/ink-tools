@@ -15,6 +15,21 @@ test('inside a landing gate each test gets the cap, whatever the load when Jest 
   expect(testTimeout({load: 0, cpus: 4, jobs: 1})).toBe(60000);
 });
 
+test("a landing's BENCH_JOBS gives the cap with no argument, on a quiet start (#839)", () => {
+  // land.py sets BENCH_JOBS for every gate; the old SKD_JOBS left Puzzles at 5 s as other gates started.
+  const kept = process.env.BENCH_JOBS;
+  process.env.BENCH_JOBS = '2';
+  try {
+    expect(testTimeout({load: 0, cpus: 8})).toBe(60000);
+  } finally {
+    if (kept === undefined) {
+      delete process.env.BENCH_JOBS;
+    } else {
+      process.env.BENCH_JOBS = kept;
+    }
+  }
+});
+
 test('the time limit never passes the 60-second cap', () => {
   expect(testTimeout({load: 350, cpus: 8, jobs: 0})).toBe(60000);
 });

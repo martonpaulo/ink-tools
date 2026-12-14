@@ -29,7 +29,7 @@ const MS_PER_SECOND = 1000;
 /**
  * One test's time limit, scaled by how busy the machine is (#422): Jest's 5-second default times
  * the one-minute load average per CPU, never below the default or above the cap. Inside a landing
- * gate (`land.py` sets `SKD_JOBS`) it is the cap: the load read when Jest starts does not hold for
+ * gate (`land.py` sets `BENCH_JOBS`) it is the cap: the load read when Jest starts does not hold for
  * the run, as other gates start beside it. A gate read load 17 on 8 CPUs, so 10.5 s, then the load
  * rose to 38 and two tests that pass alone in under a second timed out (#451). A test that passes
  * alone then does not time out inside a gate; a hang still fails at the cap.
@@ -37,7 +37,9 @@ const MS_PER_SECOND = 1000;
 exports.testTimeout = ({
   load = os.loadavg()[0],
   cpus = os.cpus().length,
-  jobs = Number(process.env.SKD_JOBS) || 0,
+  // Workbench's name since its rename: the old `SKD_JOBS` is set by no landing, so reading it left
+  // every gate on the load read at start, 5 s on a quiet start, and Puzzles and Probe timed out (#839).
+  jobs = Number(process.env.BENCH_JOBS) || 0,
 } = {}) => {
   if (jobs > 0) {
     return MAX_TEST_TIMEOUT_S * MS_PER_SECOND;
