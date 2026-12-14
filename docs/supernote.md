@@ -1252,7 +1252,8 @@ Firmware `Chauvet.E103.2610191001.2559`; detail and file-and-line evidence in
   the language [measured, 2026-11-16]. A plain tap on the globe only toggles handwriting and typed
   keys, and the long-press list's other rows are typed layouts.
 - **There is no Android pull-down.** The `StatusBar` window is `GONE` and `NotificationShade`
-  stays `INVISIBLE` even after `cmd statusbar expand-settings`; a top swipe does nothing. A Quick
+  stays `INVISIBLE` even after `cmd statusbar expand-settings`; a top swipe opens no Android shade
+  (with a finger it opens Supernote's own top menu bar instead, [gestures](research/2026-12-gestures.md)). A Quick
   Settings tile added with `cmd statusbar add-tile` lands in `sysui_qs_tiles` but its
   `TileService` is never bound, and `cmd statusbar click-tile` does nothing [measured, test app,
   2026-11-16]. A Quick Settings tile is no surface on this device.
@@ -1265,7 +1266,8 @@ Firmware `Chauvet.E103.2610191001.2559`; detail and file-and-line evidence in
     removed ([#740](https://github.com/martonpaulo/ink-tools/issues/740)).
   - The app's **launcher icon** is added to the Supernote sidebar by itself (Settings › Apps ›
     Customize Sidebar listed it, and removed it on uninstall) [measured]; a tap runs the switch.
-    The sidebar opens from the side touch strip (`fts_slide_ts`), which ADB cannot drive, so the
+    The sidebar opens from the side touch strip (`fts_slide_ts`), which ADB cannot drive (raw events
+    to it are refused, [gestures](research/2026-12-gestures.md#1-where-each-gesture-is-decided)), so the
     tap from the sidebar itself is a pen-round step.
   - The Lingo app ([`apps/handwriting-language/`](../apps/handwriting-language/AGENTS.md), [#157](https://github.com/martonpaulo/ink-tools/issues/157), named Dialect until [#160](https://github.com/martonpaulo/ink-tools/issues/160)) ships the launcher surface only.
     Customize Sidebar lists a newly installed app only when that screen is opened again; it showed
@@ -1747,6 +1749,13 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   `input stylus motionevent` selects nothing, and `sendevent` to the `Wacom-pen` node
   (`/dev/input/event7`) is refused (`Permission denied`, SELinux) [measured, 2026-11-16, Manta,
   [#148](https://github.com/martonpaulo/ink-tools/issues/148)]. Once a lasso exists, `inkctl click` presses its toolbar and every «⋯» row.
+- NOTE reads the touch devices itself, not through Android's input path, so `input swipe` and
+  `input tap` on the page (and so an accessibility service's `dispatchGesture` [inference]) never
+  turn a page or open a menu, while a tap on a toolbar button works; `sendevent` to the touch
+  (`fts_ts`), strip (`fts_slide_ts`) and strip-key (`ratta-slide`) devices is refused too. The strip
+  sends keys F13 to F30, which `input keyevent` does not act on. Every gesture, what it does and
+  where it is configured: [`research/2026-12-gestures.md`](research/2026-12-gestures.md) [measured,
+  2026-12-14, Manta, [#674](https://github.com/martonpaulo/ink-tools/issues/674)].
   A plugin's `lassoElements(rect)` does lasso with no pen (see Plugins), so a helper plugin button
   is the route an agent has.
 - The helper route, timed through Probe's «Run Command» [measured, 2026-11-26, Manta, Ink Tools
