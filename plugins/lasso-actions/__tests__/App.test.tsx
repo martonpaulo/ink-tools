@@ -78,10 +78,13 @@ async function tapIn(tree: ReactTestRenderer, name: string, label: string) {
 const isChecked = (node: {props: {accessibilityState?: {checked?: boolean}}}) =>
   node.props.accessibilityState?.checked;
 
-test("Lookup's buttons, translations and images are three sections named after Lookup, none captioned by its own name (#715)", async () => {
+test("Lookup's buttons are its section, its translations and images pages of it, none captioned by its own name (#715, #738)", async () => {
   const tree = await open();
-  for (const name of ['Lookup', 'Lookup: Translation', 'Lookup: Images']) {
-    await section(tree, name);
+  for (const path of [['Lookup'], ['Lookup', 'Translation'], ['Lookup', 'Image Search']]) {
+    for (const label of path) {
+      await section(tree, label);
+    }
+    const name = path[path.length - 1];
     const headers = tree.root.findAllByProps({accessibilityRole: 'header'}).map(node => node.props.children);
     expect(headers).toContain(name);
     expect(tree.root.findAll(node => node.props.children === 'Lasso Buttons')).toEqual([]);
@@ -102,7 +105,8 @@ test('the Settings view keeps the size rules, names the plugin and heads the ope
 
 test('Settings keeps only Image Sources and Data Saver for images, and saves each tap (#105)', async () => {
   const tree = await open();
-  await section(tree, 'Lookup: Images');
+  await section(tree, 'Lookup');
+  await section(tree, 'Image Search');
   const labels = ['Openclipart', 'Wikimedia Commons', 'Wikidata', 'OpenMoji'];
   expect(labels.map(label => isChecked(toggle(tree, label)))).toEqual([
     true,
@@ -185,7 +189,8 @@ test('the image switches off: no image button, and Settings still opens; a saved
 
 test("one switch per translation direction, the owner's three on, and a tap saves the direction (#174)", async () => {
   const tree = await open();
-  await section(tree, 'Lookup: Translation');
+  await section(tree, 'Lookup');
+  await section(tree, 'Translation');
   const shown = (name: string) => isChecked(toggle(tree, name));
   expect(
     [
@@ -322,6 +327,7 @@ const listed = (stored: string[] | null): MyLanguagesDeps => ({
 /** The texts of the Translation section with My Languages holding `stored`. */
 async function translation(stored: string[] | null): Promise<string[]> {
   const tree = await open(undefined, listed(stored));
+  await section(tree, copy['module.lookup']);
   await section(tree, copy['settings.translate']);
   return tree.root.findAllByType(Text).map(node => [node.props.children].flat().join(''));
 }
@@ -339,6 +345,21 @@ test('the Translation section shows only the directions between two languages of
   const none = await translation(null);
   expect(directionsIn(none)).toEqual(DIRECTION_NAMES);
   expect(none).not.toContain(copy['settings.listedDirections']);
+});
+
+test('the row that opens Translation says «None» when no direction shows (#717)', async () => {
+  const rowLabels = async (stored: string[]) => {
+    const tree = await open(undefined, listed(stored));
+    await section(tree, copy['module.lookup']);
+    return tree.root
+      .findAll(node => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function')
+      .map(node => String(node.props.accessibilityLabel));
+  };
+  const translate = copy['settings.translate'];
+  expect(await rowLabels(['pt-BR'])).toContain(`${translate}, ${copy['settings.noDirectionsValue']}`);
+  const both = await rowLabels(['pt-BR', 'es-ES']);
+  expect(both).toContain(translate);
+  expect(both).not.toContain(`${translate}, ${copy['settings.noDirectionsValue']}`);
 });
 
 test('About holds the Developer Tools switch, and the section shows only while it is on (#766)', async () => {

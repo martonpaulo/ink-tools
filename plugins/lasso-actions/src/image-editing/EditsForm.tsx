@@ -1,12 +1,12 @@
 /**
  * Image Editing's parts of Lasso Actions' Settings (#136, #717), by the editor's tabs (#672, design
- * 6.4): one section per tab with a toggle per edit it shows, the Style tab's with one per style of
+ * 6.4): one page per tab with a toggle per edit it shows, the Style tab's with one per style of
  * the Styles grid too (#133), then the history pill's edits, each a ui-kit `SwitchRow` (#274); and
  * the Developer Tools' debug switch that saves each edit's input (#134, #766), off by default.
  * Lasso Actions' App lists them; its Storage group holds the module's places (src/storage.ts).
  */
 import React from 'react';
-import {RowGroup, SwitchRow} from '@ink-tools/ui-kit';
+import {RowGroup, SwitchRow, type SettingsSubPage} from '@ink-tools/ui-kit';
 import {
   EDITS,
   EditId,
@@ -21,14 +21,14 @@ import {setDebug} from './debug';
 import {DEVICE} from './edit';
 
 /**
- * The editor's sections of Settings (#136, #672): one per tab, with a switch per edit it shows (the
- * Style tab's with one per style too, #133), then the history pill's edits. A host's Settings lists
- * them as its own (#717).
+ * The editor's pages of Settings (#136, #672): one per tab, with a switch per edit it shows (the
+ * Style tab's with one per style too, #133), then the history pill's edits. A host's Settings opens
+ * them from its one Image Editing section, so its list of sections still fits the Nomad (#717, #738).
  */
-export function editSections(
+export function editPages(
   settings: RetouchSettings,
   onChange: (next: RetouchSettings) => void,
-) {
+): SettingsSubPage[] {
   /** One switch per edit of `ids`, in the order the editor shows them. */
   const editRows = (ids: readonly EditId[]) =>
     ids.map(id => (
@@ -43,7 +43,6 @@ export function editSections(
     ...EDITOR_TABS.map(tab => ({
       key: tab.key,
       label: copy[`settings.${tab.key}`],
-      icon: tab.key,
       content: (
         <RowGroup>
           {editRows(tab.edits)}
@@ -62,7 +61,6 @@ export function editSections(
     {
       key: 'history',
       label: copy['settings.history'],
-      icon: 'history' as const,
       content: <RowGroup>{editRows(HISTORY_EDITS)}</RowGroup>,
     },
   ];

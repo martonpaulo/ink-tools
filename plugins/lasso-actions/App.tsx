@@ -44,7 +44,7 @@ import {MODULES, moduleStates, modulesChanged} from './src/modules';
 import {HEADING_SIZES} from './src/headings/levels';
 import {allPlaceLabels, freeAllStorage, measureAllStorage} from './src/storage';
 import {BackKey, ImageEditingView, useImageEditingOpen} from './src/image-editing/ImageEditingView';
-import {editSections, saveEditInput} from './src/image-editing/EditsForm';
+import {editPages, saveEditInput} from './src/image-editing/EditsForm';
 import {currentSettings, rememberSettings, type RetouchSettings} from './src/image-editing/edits';
 import {DEVICE as IMAGE_DEVICE} from './src/image-editing/edit';
 import {lookupLog} from './src/textBox';
@@ -303,56 +303,59 @@ function SettingsScreen({
     },
     ...(read && all.modules.lookup
       ? [
-          // Lookup's buttons, translations and images, each a section named after Lookup, so each page fits one screen (#715).
+          // Lookup's buttons, then its translations and images on pages of their own, so each page and
+          // the list of sections fit one screen of the Nomad (#715, #738).
           {
             key: 'lookup',
             label: copy['module.lookup'],
             icon: 'lookup' as const,
             content: group(BUTTONS.filter(button => 'key' in button.switch)),
-          },
-          {
-            key: 'translate',
-            label: copy['settings.translate'],
-            icon: 'translate' as const,
-            // Only the directions between two languages of My Languages, and a note saying so (#726).
-            content: (() => {
-              const directions = BUTTONS.filter(button => 'direction' in button.switch);
-              const offered = directions.filter(button => isListed(button, listed));
-              return group(
-                offered,
-                offered.length === directions.length
-                  ? undefined
-                  : offered.length === 0
-                    ? copy['settings.noDirections']
-                    : copy['settings.listedDirections'],
-              );
-            })(),
-          },
-          {
-            key: 'sources',
-            label: copy['settings.sources'],
-            icon: 'sources' as const,
-            content: (
-              <>
-                <RowGroup>
-                  {SOURCE_NAMES.map(name => (
-                    <SwitchRow
-                      key={name}
-                      title={sourceLabel(name)}
-                      value={sourceOn(shown, name)}
-                      onChange={on => change(withSource(shown, name, on))}
+            pages: [
+              // Only the directions between two languages of My Languages, and a note saying so (#726);
+              // with none, its row says so before it is opened (#717).
+              (() => {
+                const directions = BUTTONS.filter(button => 'direction' in button.switch);
+                const offered = directions.filter(button => isListed(button, listed));
+                return {
+                  key: 'translate',
+                  label: copy['settings.translate'],
+                  value: offered.length === 0 ? copy['settings.noDirectionsValue'] : undefined,
+                  content: group(
+                    offered,
+                    offered.length === directions.length
+                      ? undefined
+                      : offered.length === 0
+                        ? copy['settings.noDirections']
+                        : copy['settings.listedDirections'],
+                  ),
+                };
+              })(),
+              {
+                key: 'sources',
+                label: copy['settings.sources'],
+                content: (
+                  <>
+                    <RowGroup>
+                      {SOURCE_NAMES.map(name => (
+                        <SwitchRow
+                          key={name}
+                          title={sourceLabel(name)}
+                          value={sourceOn(shown, name)}
+                          onChange={on => change(withSource(shown, name, on))}
+                        />
+                      ))}
+                    </RowGroup>
+                    {/* A row of its own, so it never reads as one more source (#275). */}
+                    <SwitchGroup
+                      title={copy['settings.dataSaver']}
+                      subtitle={copy['settings.dataSaverHint']}
+                      value={shown.dataSaver}
+                      onChange={dataSaver => change({...shown, dataSaver})}
                     />
-                  ))}
-                </RowGroup>
-                {/* A row of its own, so it never reads as one more source (#275). */}
-                <SwitchGroup
-                  title={copy['settings.dataSaver']}
-                  subtitle={copy['settings.dataSaverHint']}
-                  value={shown.dataSaver}
-                  onChange={dataSaver => change({...shown, dataSaver})}
-                />
-              </>
-            ),
+                  </>
+                ),
+              },
+            ],
           },
         ]
       : []),
@@ -377,8 +380,10 @@ function SettingsScreen({
           },
         ]
       : []),
-    // The editor's tabs and history pill, a switch per edit (#136, #672, #717).
-    ...(read && all.modules.imageEditing ? editSections(images, changeImages) : []),
+    // One section whose pages are the editor's tabs and history pill, a switch per edit (#136, #672, #717).
+    ...(read && all.modules.imageEditing
+      ? [{key: 'imageEditing', label: copy['module.imageEditing'], icon: 'sources' as const, content: null, pages: editPages(images, changeImages)}]
+      : []),
     // The person's languages, which every tool follows (#726), beside the packs that serve them.
     languages,
     {key: 'packs', label: copy['settings.packs'], icon: 'packs', content: <PacksGroup deps={packDeps} />},

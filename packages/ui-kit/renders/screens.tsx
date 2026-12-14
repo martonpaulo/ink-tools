@@ -1019,18 +1019,19 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-settings', render: () => lassoActions()},
   // One render per section of the two panes (#705).
   {name: 'lasso-actions-lookup', render: () => lassoActions(lassoActionsCopy['module.lookup'])},
-  {name: 'lasso-actions-translate', render: () => lassoActions(lassoActionsCopy['settings.translate'])},
+  {name: 'lasso-actions-translate', render: () => lassoActions([lassoActionsCopy['module.lookup'], lassoActionsCopy['settings.translate']])},
   // My Languages lists two languages of one pair, then one language: only that pair's directions, then none, each with its note (#726).
-  {name: 'lasso-actions-translate-listed', render: () => lassoActions(lassoActionsCopy['settings.translate'], myLanguagesDeps(false, [languageTag(LANGUAGES[0]), languageTag(LANGUAGES[1])]))},
-  {name: 'lasso-actions-translate-none', render: () => lassoActions(lassoActionsCopy['settings.translate'], myLanguagesDeps(false, [languageTag(LANGUAGES[0])]))},
-  {name: 'lasso-actions-images', render: () => lassoActions(lassoActionsCopy['settings.sources'])},
+  {name: 'lasso-actions-translate-listed', render: () => lassoActions([lassoActionsCopy['module.lookup'], lassoActionsCopy['settings.translate']], myLanguagesDeps(false, [languageTag(LANGUAGES[0]), languageTag(LANGUAGES[1])]))},
+  {name: 'lasso-actions-translate-none', render: () => lassoActions([lassoActionsCopy['module.lookup'], lassoActionsCopy['settings.translate']], myLanguagesDeps(false, [languageTag(LANGUAGES[0])]))},
+  {name: 'lasso-actions-images', render: () => lassoActions([lassoActionsCopy['module.lookup'], lassoActionsCopy['settings.sources']])},
   {name: 'lasso-actions-headings', render: () => lassoActions(lassoActionsCopy['module.headings'])},
   // The Image Editing module's sections, one per editor tab, then the history pill's (#672, #717).
-  {name: 'lasso-actions-image-adjust', render: () => lassoActions(imageEditingCopy['settings.adjust'])},
-  {name: 'lasso-actions-image-crop', render: () => lassoActions(imageEditingCopy['settings.crop'])},
-  {name: 'lasso-actions-image-cut', render: () => lassoActions(imageEditingCopy['settings.cut'])},
-  {name: 'lasso-actions-image-style', render: () => lassoActions(imageEditingCopy['settings.style'])},
-  {name: 'lasso-actions-image-history', render: () => lassoActions(imageEditingCopy['settings.history'])},
+  {name: 'lasso-actions-image-editing', render: () => lassoActions(lassoActionsCopy['module.imageEditing'])},
+  {name: 'lasso-actions-image-adjust', render: () => lassoActions([lassoActionsCopy['module.imageEditing'], imageEditingCopy['settings.adjust']])},
+  {name: 'lasso-actions-image-crop', render: () => lassoActions([lassoActionsCopy['module.imageEditing'], imageEditingCopy['settings.crop']])},
+  {name: 'lasso-actions-image-cut', render: () => lassoActions([lassoActionsCopy['module.imageEditing'], imageEditingCopy['settings.cut']])},
+  {name: 'lasso-actions-image-style', render: () => lassoActions([lassoActionsCopy['module.imageEditing'], imageEditingCopy['settings.style']])},
+  {name: 'lasso-actions-image-history', render: () => lassoActions([lassoActionsCopy['module.imageEditing'], imageEditingCopy['settings.history']])},
   {name: 'lasso-actions-storage', render: () => lassoActions(lassoActionsCopy['settings.storage'])},
   // The places open as pages of their own (#715, #738).
   {name: 'lasso-actions-storage-freed', render: () => lassoActions([lassoActionsCopy['settings.storage'], STORAGE_FREED_PLACES])},

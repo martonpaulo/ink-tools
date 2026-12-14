@@ -79,7 +79,7 @@ export type Measured = {
    * Each visible paged list's page: the room it has for its parts, what they use, the height from
    * its first part's top to the end of its first row, and whether a pager follows (#594).
    */
-  pagedPages?: {name: string; room: number; used: number; start: number; paged: boolean; settings?: boolean}[];
+  pagedPages?: {name: string; room: number; used: number; start: number; paged: boolean; settings?: boolean; sections?: boolean}[];
   /** Each Settings view's title bar texts and the section captions under the bar (#715). */
   settingsTitles?: {bar: string[]; captions: string[]}[];
   /** Each radio's ring, with the box of its list of radio rows (#546). */
@@ -134,12 +134,17 @@ export function emptyPageBreaks(pages: NonNullable<Measured['pagedPages']>[numbe
 /**
  * The break of a Settings page that pages (#715): every page of ui-kit's SplitSettings, the
  * sections list included, fits one screen; a group that does not fit is split into more sidebar
- * sections, named by what they hold, never into pages.
+ * sections, named by what they hold, never into pages. The list of sections itself (`sections`)
+ * that pages needs the opposite: fewer sections, related ones moved onto pages of one (#738).
  */
 export function settingsPagerBreaks(pages: NonNullable<Measured['pagedPages']>): string[] {
   return pages
     .filter(page => page.settings && page.paged)
-    .map(page => `the Settings page ${page.name} pages: split its rows into more sidebar sections, named by what they hold (#715)`);
+    .map(page =>
+      page.sections
+        ? 'the list of Settings sections pages: show fewer sections, moving related ones onto pages of one section (#715, #738)'
+        : `the Settings page ${page.name} pages: split its rows into more sidebar sections, named by what they hold (#715)`,
+    );
 }
 
 /**

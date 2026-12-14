@@ -1,11 +1,11 @@
 /**
- * The Image Editing module in Lasso Actions' Settings (#717): one section per editor tab and the
- * history pill while the module is on (#136, #672), «Save Edit Input» in the Developer Tools
+ * The Image Editing module in Lasso Actions' Settings (#717): one section, whose pages are the editor's
+ * tabs and the history pill, while the module is on (#136, #672), «Save Edit Input» in the Developer Tools
  * (#134, #766), and the editor shown before Settings while it is open.
  */
 import React from 'react';
 import {NativeModules} from 'react-native';
-import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
+import renderer, {act, ReactTestInstance, ReactTestRenderer} from 'react-test-renderer';
 import {forgetOpenSections, SETTINGS_ID} from '@ink-tools/ui-kit';
 import {findInSections, mockMantaWindow, openSection, sectionNames} from '@ink-tools/ui-kit/splitSettingsTest';
 import {memoryDeveloperTools, pressNamed} from '@ink-tools/ui-kit/developerToolsTest';
@@ -19,14 +19,9 @@ import {currentSettings, defaultSettings, EDITS, rememberSettings, STYLES} from 
 import * as editor from '../../src/image-editing/editor';
 import {Editor} from '../../src/image-editing/EditorView';
 
-// Each section names its module, as Lookup's do, so «Style» never reads as a plugin-wide section (#717).
-const EDIT_SECTIONS = [
-  'Image Editing: Adjust',
-  'Image Editing: Crop & Rotate',
-  'Image Editing: Cut Out',
-  'Image Editing: Style',
-  'Image Editing: History',
-];
+// One section with a page per tab, so the list of sections fits the Nomad (#717, #738).
+const SECTION = 'Image Editing';
+const EDIT_PAGES = ['Adjust', 'Crop & Rotate', 'Cut Out', 'Style', 'History'];
 
 const files = {
   readText: jest.fn(),
@@ -58,23 +53,45 @@ async function open(props: React.ComponentProps<typeof App> = {}): Promise<React
   return tree;
 }
 
-/** The switch with that spoken name, in any section. */
-const findSwitch = (tree: ReactTestRenderer, name: string) =>
-  findInSections(
-    tree,
-    node =>
-      node.props.accessibilityRole === 'switch' &&
-      node.props.accessibilityLabel === name &&
-      typeof node.props.onPress === 'function',
-  );
+const isSwitch = (name: string) => (node: ReactTestInstance) =>
+  node.props.accessibilityRole === 'switch' && node.props.accessibilityLabel === name && typeof node.props.onPress === 'function';
 
-test('a settings file of beta 34, with no Image Editing switch, shows its sections with every edit and style (#717)', async () => {
+/** Opens the Image Editing section, then its page `label`, as a finger would (#738). */
+function openPage(tree: ReactTestRenderer, label: string): void {
+  openSection(tree, SECTION);
+  const row = tree.root.find(
+    node => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function' && String(node.props.accessibilityLabel).split(', ')[0] === label,
+  );
+  act(() => row.props.onPress());
+}
+
+/** The switch with that spoken name, in any section or any page of Image Editing. */
+function findSwitch(tree: ReactTestRenderer, name: string): ReactTestInstance | undefined {
+  const found = findInSections(tree, isSwitch(name));
+  if (found || !sectionNames(tree).includes(SECTION)) {
+    return found;
+  }
+  for (const page of EDIT_PAGES) {
+    openPage(tree, page);
+    const match = tree.root.findAll(isSwitch(name))[0];
+    if (match) {
+      return match;
+    }
+  }
+  return undefined;
+}
+
+test('a settings file of beta 34, with no Image Editing switch, shows its section with every edit and style (#717)', async () => {
   const tree = await open();
   const names = sectionNames(tree);
-  expect(names).toEqual(expect.arrayContaining(EDIT_SECTIONS));
   // After the other modules' sections, before the languages, packs and storage.
-  expect(names.indexOf('Image Editing: Adjust')).toBeGreaterThan(names.indexOf('Headings'));
-  expect(names.indexOf('Image Editing: History')).toBeLessThan(names.indexOf('Storage'));
+  expect(names.indexOf(SECTION)).toBeGreaterThan(names.indexOf('Headings'));
+  expect(names.indexOf(SECTION)).toBeLessThan(names.indexOf('Storage'));
+  openSection(tree, SECTION);
+  const rows = tree.root
+    .findAll(node => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function')
+    .map(node => String(node.props.accessibilityLabel));
+  expect(rows).toEqual(expect.arrayContaining(EDIT_PAGES));
   for (const edit of EDITS) {
     expect(findSwitch(tree, edit.name)).toBeTruthy();
   }
@@ -96,13 +113,10 @@ test("a switch turns off that tab's card and is kept for the editor (#672)", asy
   expect(currentSettings().edits.invert).toBe(false);
 });
 
-test('the module switched off hides its sections and «Save Edit Input» (#717)', async () => {
+test('the module switched off hides its section and «Save Edit Input» (#717)', async () => {
   files.readText.mockResolvedValue(savedWith(false));
   const tree = await open({developer: memoryDeveloperTools({show: true, detailed: false})});
-  expect(sectionNames(tree)).not.toEqual(expect.arrayContaining(['Image Editing: Adjust']));
-  for (const name of EDIT_SECTIONS) {
-    expect(sectionNames(tree)).not.toContain(name);
-  }
+  expect(sectionNames(tree)).not.toContain(SECTION);
   openSection(tree, DEVELOPER_TEXT.section);
   expect(findSwitch(tree, copy['settings.debugSave'])).toBeUndefined();
 });

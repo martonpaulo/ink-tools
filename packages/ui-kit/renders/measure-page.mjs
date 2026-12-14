@@ -158,6 +158,8 @@ export function measurePage() {
         // A Settings page, which must fit one screen (#715).
         // A section that grows, such as a feed list, may page, so it is left out (#715).
         settings: Boolean(el.closest('[data-kind="split-settings"]')) && !el.closest('[data-kind="settings-grows"]'),
+        // The list of sections itself, on the Nomad: it needs fewer sections, not more (#717, #738).
+        sections: Boolean(el.closest('[data-kind="settings-sections"]')),
       };
     });
 

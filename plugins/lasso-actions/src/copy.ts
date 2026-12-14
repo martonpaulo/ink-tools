@@ -94,15 +94,17 @@ export const copy = {
   /** One button per direction (#174), by its languages' names (D102 A, #529): «Translate Español → Português». */
   'button.translate': (direction: Direction) =>
     `Translate ${directionLabel(direction)}`,
-  /** Lookup's sections carry its name, so each reads as part of Lookup (#715). */
-  'settings.translate': 'Lookup: Translation',
+  /** Pages of Settings › Lookup, so the list of sections fits the Nomad (#715, #738). */
+  'settings.translate': 'Translation',
   /** The directions follow My Languages (#726): why some, or all, are not shown. */
   'settings.listedDirections':
     'Only directions between two languages in My Languages show here.',
   'settings.noDirections':
     'No direction shows: add both languages of a pair, such as Español and Português, to My Languages.',
+  /** The value of the row that opens Translation when no direction shows (#717). */
+  'settings.noDirectionsValue': 'None',
   /** The picture options left in Settings (owner's presets, #105): the sources and Data Saver (#275, #715). */
-  'settings.sources': 'Lookup: Images',
+  'settings.sources': 'Image Search',
   /** Headings' size choice (owner D90). */
   'settings.headingSize': 'Heading Size',
   'settings.headingOwn': 'Own Size',

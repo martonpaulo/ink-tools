@@ -160,10 +160,10 @@ export const copy = {
   /** The debug switch of Settings › Developer Tools (#134, #766). */
   'settings.debugSave': 'Save Edit Input',
   'note.debugSave': "Saves each edit's input pictures in Image Editing's hidden debug folder, for bug reports.",
-  /** The two-pane Settings' sections, one per editor tab, then the history pill's edits (#719); each names its module, as Lookup's do (#717). */
-  'settings.adjust': 'Image Editing: Adjust',
-  'settings.crop': 'Image Editing: Crop & Rotate',
-  'settings.cut': 'Image Editing: Cut Out',
-  'settings.style': 'Image Editing: Style',
-  'settings.history': 'Image Editing: History',
+  /** The pages of Settings › Image Editing, one per editor tab, then the history pill's edits (#719, #717). */
+  'settings.adjust': 'Adjust',
+  'settings.crop': 'Crop & Rotate',
+  'settings.cut': 'Cut Out',
+  'settings.style': 'Style',
+  'settings.history': 'History',
 } as const;

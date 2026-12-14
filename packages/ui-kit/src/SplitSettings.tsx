@@ -125,6 +125,11 @@ export const SECTION_PANE_ID = 'section-pane';
 export const SETTINGS_ID = 'split-settings';
 /** The `nativeID` around a section that grows (`SettingsSection.grows`), which may page (#715). */
 export const GROWS_ID = 'settings-grows';
+/**
+ * The `nativeID` around the list of sections on a narrow window (the Nomad): when it pages, the
+ * renders ask for fewer sections, not more (#717, #738).
+ */
+export const SECTIONS_LIST_ID = 'settings-sections';
 
 /** Marks a page that grows (#715), which the renders let page. */
 const Grows = ({grows, children}: {grows?: boolean; children: React.ReactNode}): React.JSX.Element =>
@@ -308,19 +313,21 @@ export function SplitSettings({title, sections, onClose, action, banner, initial
     <>
       <TitleBar title={title} onClose={onClose} onBack={onBack} action={action} />
       <Banner text={banner} />
-      <PagedColumn>
-        <RowGroup>
-          {sections.map(section => (
-            <ListRow
-              key={section.key}
-              title={section.label}
-              leading={<NavIcon name={section.icon} size={metrics.rowIcon} />}
-              trailing={<Chevron />}
-              onPress={() => open(section.key)}
-            />
-          ))}
-        </RowGroup>
-      </PagedColumn>
+      <View nativeID={SECTIONS_LIST_ID} style={styles.grows}>
+        <PagedColumn>
+          <RowGroup>
+            {sections.map(section => (
+              <ListRow
+                key={section.key}
+                title={section.label}
+                leading={<NavIcon name={section.icon} size={metrics.rowIcon} />}
+                trailing={<Chevron />}
+                onPress={() => open(section.key)}
+              />
+            ))}
+          </RowGroup>
+        </PagedColumn>
+      </View>
     </>
   );
 }

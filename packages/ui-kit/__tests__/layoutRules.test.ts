@@ -156,6 +156,10 @@ describe('settingsPagerBreaks (#715)', () => {
     expect(settingsPagerBreaks([list(true, true)])).toEqual([expect.stringMatching(/^the Settings page Sync pages: .*\(#715\)$/)]);
   });
 
+  it('asks for fewer sections when the list of sections pages, not more (#717, #738)', () => {
+    expect(settingsPagerBreaks([{...list(true, true), sections: true}])).toEqual([expect.stringMatching(/^the list of Settings sections pages: show fewer sections/)]);
+  });
+
   it('passes a Settings page that fits, and a paged list outside Settings', () => {
     expect(settingsPagerBreaks([list(false, true)])).toEqual([]);
     expect(settingsPagerBreaks([list(true, false), list(true)])).toEqual([]);
