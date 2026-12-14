@@ -1358,6 +1358,15 @@ test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/2
   `MyStyle/Lookup/stickers`, which syncs to Supernote Cloud, and writes each one again as a
   collection, `EXPORT/<name>.snstk`, a ZIP whose one entry is the `<name>.sticker` file
   (`StickerCollection.java` of picture-search).
+- **A plugin cannot start the tablet's Export to make a PDF**, for a note or a document: both apps
+  build the PDF only inside their Export screen, and none of their services, receivers, providers or
+  intents leads there. The Note app's exported recognition services write only recognised text (TXT,
+  DOCX) or save recognition inside the note [device data, Note 1.00.261015, Document 1.02.515,
+  2026-12-14]. The tablet's «Original» note PDF is Android's `PdfDocument` over page images from the
+  same drawing call `generateNotePng` uses. `generateCurrentDocImage` draws a document page with
+  highlights but without its handwriting, which only `generateMarkThumbnails` draws [device data].
+  Each case: [`research/2026-12-native-export.md`](research/2026-12-native-export.md)
+  ([#762](https://github.com/martonpaulo/ink-tools/issues/762)).
 - `MyStyle/` syncs with Supernote Cloud file by file, about 0.14 s per file per sync, so many
   small files cost minutes; a hidden folder outside the synced folders is skipped [measured,
   [#23](https://github.com/martonpaulo/ink-tools/issues/23)]. A plugin cannot read that hidden folder (see Plugins), so it is no home for
