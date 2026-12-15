@@ -242,17 +242,17 @@ export const copy = {
   permissionNeeded: (name: string) =>
     `Import & Export needs the ${name} permission`,
   permissionSteps: (name: string) => [
-    'Open Settings > Apps > Plugins > Import & Export.',
+    'Open Settings\u00A0> Apps\u00A0> Plugins\u00A0> Import & Export.',
     `Allow ${name}.`,
     'Press the button again.',
   ],
   /** The Error state's reason under a send that failed on the tablet (#256). */
   sendFailedReason: closeThen('press the button again.'),
   openReceiverReason: (alias: string) => closeThen(`open LocalSend on ${alias}, then press the button again.`),
-  /** Where the tablet sets the plugin's permissions, in a status line (#866). */
-  'needs.place': 'Settings > Apps > Plugins > Import & Export',
+  /** Where the tablet sets the plugin's permissions, in a status line (#866); a no-break space before each «>» keeps it off a line's start. */
+  'needs.place': 'Settings\u00A0> Apps\u00A0> Plugins\u00A0> Import & Export',
   permissionRefused: (name: string) =>
-    `${name} permission not allowed: allow it in Settings > Apps > Plugins > Import & Export.`,
+    `${name} permission not allowed: allow it in Settings\u00A0> Apps\u00A0> Plugins\u00A0> Import & Export.`,
   result(result: SendResult, alias: string): string {
     switch (result.kind) {
       case 'sent':

@@ -174,6 +174,9 @@ export function SettingsView({
       if (!saved) {
         // Not saved: the switch shows what is saved.
         setSettings(current => (current === null ? current : {...current, background: !on}));
+      } else if (on) {
+        // Turning it on asks the permissions: a refusal is its status line now, not at the next opening (#866).
+        checkNeeds().then(setReceiveNeeds, error => console.log(`Relay: settings: needs: ${String(error)}`));
       }
     });
   };
