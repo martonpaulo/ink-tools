@@ -319,6 +319,9 @@ class PageChecks(unittest.TestCase):
         page = (ROOT / "site/ink-pages/index.html").read_text(encoding="utf-8")
         target = re.search(r'http-equiv="refresh" content="0; url=/#([a-z-]+)"', page).group(1)
         self.assertIn(f'<li class="card tool" id="{target}">', (ROOT / "site/index.html").read_text(encoding="utf-8"))
+        # The header is sticky: without the margin it covers the name of the card the address opens.
+        styles = (ROOT / "site/styles/main.css").read_text(encoding="utf-8")
+        self.assertRegex(styles, r"\n\.tool \{[^}]*scroll-margin-top: var\(--space-3xl\);")
 
     def test_every_tool_has_its_page_icon(self):
         data = json.loads((ROOT / "docs/tools.json").read_text(encoding="utf-8"))

@@ -297,6 +297,8 @@ main {
   flex-direction: column;
   gap: var(--space-xs);
   padding: var(--space-s);
+  /* A link to one card, such as /ink-pages, stops below the sticky header, two lines on a phone (#931). */
+  scroll-margin-top: var(--space-3xl);
 }
 
 /* A store-listing row (an app store's): the icon, the name over one meta line, and the action at the

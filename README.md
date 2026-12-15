@@ -46,7 +46,7 @@ For people who use the tablet.
 
 ## Developer tools
 
-For people who build or test Ink Tools. With [Homebrew](https://brew.sh), `brew install --cask martonpaulo/tap/note-editor` installs the same signed Ink Pages, and `brew upgrade` updates it.
+For people who build or test Ink Tools. With [Homebrew](https://brew.sh), `brew install --cask martonpaulo/tap/note-editor` installs the same signed Ink Pages, and `brew upgrade` updates it. The command has the app's earlier name until the next version.
 
 <table>
   <tr><th>Name</th><th>What it does</th></tr>

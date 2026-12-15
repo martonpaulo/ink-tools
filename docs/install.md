@@ -62,8 +62,8 @@ Open **Settings** › **Apps** › **Plugins**, tap the plugin, then tap **Unins
 Ink Pages is in beta. It needs a Mac with Apple silicon and macOS 27 or later. Until the next version, the downloaded app still has its earlier name.
 
 1. Download the ZIP from the Ink Pages card at inktools.martonpaulo.com.
-2. Open the ZIP and move **Ink Pages** to the Applications folder.
-3. Open Ink Pages from the Applications folder.
+2. Open the ZIP and move the app to the Applications folder.
+3. Open the app from the Applications folder.
 
 ## For developers
 
