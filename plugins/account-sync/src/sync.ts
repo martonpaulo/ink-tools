@@ -34,6 +34,7 @@ import {
   AccessSource,
   credentialText,
   parseTodoistSignIn,
+  refusalOf,
   todoistAccess,
   todoistCache,
   TodoistCache,
@@ -158,13 +159,18 @@ const randomUid = (now: number) =>
   `${now.toString(36)}-${Math.random().toString(36).slice(2, 12)}@ink-tools`;
 
 /** A source that is on but cannot read: its pass fails with the reason, never an empty calendar. */
-const failing = (id: ProviderId, reason: string): CalendarSource => ({
-  id,
-  provider: {
-    listCalendars: () => Promise.reject(new Error(reason)),
-    listEvents: () => Promise.reject(new Error(reason)),
-  },
-});
+const failing = (id: ProviderId, reason: string, cause?: unknown): CalendarSource => {
+  // A sign-in the service no longer accepts keeps its refusal, so Settings says «Sign-in ended» (#933).
+  const refusal = refusalOf(cause);
+  const error = () => Object.assign(new Error(reason), refusal ? {reason: refusal} : {});
+  return {
+    id,
+    provider: {
+      listCalendars: () => Promise.reject(error()),
+      listEvents: () => Promise.reject(error()),
+    },
+  };
+};
 
 /** A provider with no sign-in names the tablet screen that connects it, never a command (#487). */
 const SIGNED_OUT = "not connected: connect it in Account Sync's Settings";
@@ -281,7 +287,7 @@ async function icloudSource(device: SyncDevice): Promise<CalendarSource> {
       root: ICLOUD_CALDAV_ROOT,
     });
   } catch (e) {
-    return failing('icloud', `the iCloud calendars did not read: ${(e as Error).message}`);
+    return failing('icloud', `the iCloud calendars did not read: ${(e as Error).message}`, e);
   }
   return {
     id: 'icloud',
@@ -425,8 +431,8 @@ export async function buildModules(
     } catch (e) {
       // A sign-in that does not read fails the to-do run with its reason, never «not signed in»; one that
       // has ended (an earlier client's, #789) says only to connect again.
-      const reason = e instanceof SignedOutError ? e.message : `the sign-in did not read: ${(e as Error).message}`;
-      const no = () => Promise.reject(new Error(reason));
+      // The ended one is thrown as it is, so its refusal reaches Settings' row (#933).
+      const no = () => Promise.reject(e instanceof SignedOutError ? e : new Error(`the sign-in did not read: ${(e as Error).message}`));
       provider = {list: no, get: no, create: no, update: no, remove: no};
     }
     if (provider) {

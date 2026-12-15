@@ -55,12 +55,30 @@ import {deviceOnline} from './src/autoSync';
 import {checkModules, onNeedsCheckAsked, type ModuleNeeds} from './src/needs';
 import type {HttpFetch} from '@ink-tools/sync-core';
 import type {SyncRunner} from './src/sync';
+import type {LastError} from './src/progress';
 
 /** The providers of a module that sign in with a secret (#90): ICS takes only a URL. */
 const signInProviders = (id: ModuleId): SecretProvider[] =>
   [...SECRET_PROVIDERS, ...TABLET_SECRETS].filter(p => (MODULE_PROVIDERS[id] as string[]).includes(p));
 
 export type SignIns = Partial<Record<SecretProvider, SignIn>>;
+
+/**
+ * The sign-ins as the rows show them (#933): one the last pass found refused by its service reads
+ * «ended», unless a new sign-in arrived after that pass (`renewed`, each provider's time), which the
+ * next pass checks. The stored file alone cannot tell, so the row once looked connected.
+ */
+export function withEnded(
+  signIns: SignIns,
+  lastError?: LastError,
+  renewed: Partial<Record<SecretProvider, number>> = {},
+): SignIns {
+  const provider = lastError?.reason === 'signedOut' ? (lastError.place?.provider as SecretProvider | undefined) : undefined;
+  if (!lastError || !provider || signIns[provider]?.state !== 'signedIn' || (renewed[provider] ?? -Infinity) >= lastError.at) {
+    return signIns;
+  }
+  return {...signIns, [provider]: {state: 'ended'}};
+}
 
 /**
  * Each module's status from the settings and the device probe (#88, #43): a module the probe has not
@@ -185,6 +203,10 @@ export default function App({
   const [signIns, setSignIns] = useState<SignIns>({});
   /** Counts the sign-ins Settings moved in from the phone as it opened (#714), so the rows read them. */
   const [dropsIn, setDropsIn] = useState(0);
+  /** When each sign-in was last replaced in this opening, so an ended one reads connected again (#933). */
+  const [renewed, setRenewed] = useState<Partial<Record<SecretProvider, number>>>({});
+  const renew = (providers: SecretProvider[]) =>
+    setRenewed(times => ({...times, ...Object.fromEntries(providers.map(p => [p, Date.now()]))}));
 
   const accounts = settings?.accounts;
   const readSignIns = useCallback(async () => {
@@ -237,6 +259,7 @@ export default function App({
   const connect = async (provider: SecretProvider, secret: string) => {
     try {
       await store.write(provider, secret);
+      renew([provider]);
     } finally {
       await readSignIns();
     }
@@ -274,6 +297,7 @@ export default function App({
           setDropNotice({provider: failed.provider as ProviderId, line: format('connect.dropProblem', {provider: copy[`provider.${failed.provider as 'todoist'}`]})});
         }
         if (drops.some(drop => drop.moved)) {
+          renew(drops.filter(drop => drop.moved).map(drop => drop.provider));
           setDropsIn(count => count + 1);
         }
       })
@@ -440,7 +464,7 @@ export default function App({
     saveProblem?.line,
   );
   const modules = settings
-    ? moduleRows(settings, synced.probe, synced.runs, signIns, signOut, removeWritten, connect).map(row => ({...row, live: live[row.id as ModuleId]}))
+    ? moduleRows(settings, synced.probe, synced.runs, withEnded(signIns, synced.lastError, renewed), signOut, removeWritten, connect).map(row => ({...row, live: live[row.id as ModuleId]}))
     : [];
   // A test-only change is made to the settings as they are on disk, so the switch never writes over
   // what an inkctl round set meanwhile, nor a round's restore over it (#768).

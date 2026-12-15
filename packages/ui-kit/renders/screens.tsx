@@ -819,7 +819,7 @@ const helperNeeds = (fix: keyof typeof HELPER_FIXES | 'ready'): Parameters<typeo
   todo: [{id: 'helper', kind: 'hidden', state: fix === 'ready' ? {status: 'ready'} : {status: 'missing', problem: {what: 'Ink Tools Helper', fix: HELPER_FIXES[fix]}}}],
 });
 
-function AccountSyncScreen({settings, runs, signIns, sync, marks, needs, developer = DEVELOPER_OFF, lastPass, live = {}}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; needs?: Parameters<typeof accountSyncSections>[0]['needs']; developer?: DeveloperToolsPort; lastPass?: AccountSyncLastPass; live?: Partial<Record<string, AccountSyncLive>>}) {
+function AccountSyncScreen({settings, runs, signIns, sync, marks, needs, developer = DEVELOPER_OFF, lastPass, live = {}, ask}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; needs?: Parameters<typeof accountSyncSections>[0]['needs']; developer?: DeveloperToolsPort; lastPass?: AccountSyncLastPass; live?: Partial<Record<string, AccountSyncLive>>; ask?: Parameters<typeof accountSyncSections>[0]['ask']}) {
   const titles = accountSyncTitles(marks, noop);
   const modules = accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop);
   // Test Mode's rows and banner (#768), with a runner that does nothing.
@@ -833,7 +833,7 @@ function AccountSyncScreen({settings, runs, signIns, sync, marks, needs, develop
     <AccountSyncSettings
       state={{kind: 'ready', sync}}
       banner={testMode.banner}
-      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: modules.map(row => ({...row, live: live[row.id]})), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, needs, developer: developerSections})}
+      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: modules.map(row => ({...row, live: live[row.id]})), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, needs, developer: developerSections, ask})}
       onClose={noop}
     />
   );
@@ -1107,6 +1107,11 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-not-started', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, SYNC, undefined, DEFAULT_TITLE_MARKS, accountSyncLines(OWNER, {blocking: [accountSyncFormat('sync.problem', {reason: 'no internet connection'})]}))},
   {name: 'account-sync-last-error', render: () => accountSync(OWNER, {...OWNER_RUNS, todo: {...OWNER_RUNS.todo, errors: ['Todoist did not take 2 tasks']}}, OWNER_SIGN_INS, SYNC, undefined, DEFAULT_TITLE_MARKS, accountSyncLines(OWNER, {lastError: {module: 'todo', line: accountSyncLastError({at: OWNER_AT, module: 'todo', place: {module: 'todo', action: 'send', provider: 'todoist'}}, OWNER_AT)}}))},
   {name: 'account-sync-signed-in', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedIn', account: 'tester@example.com'}})},
+  // An ended sign-in (#933): «Sign-in ended» and one Connect Again, and the line names the cause, with no Sync Now.
+  {name: 'account-sync-sign-in-ended', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'ended'}}, SYNC, undefined, DEFAULT_TITLE_MARKS, accountSyncLines(SIGNED_IN, {lastError: {module: 'todo', line: accountSyncLastError({at: OWNER_AT, module: 'todo', place: {module: 'todo', action: 'read', provider: 'todoist'}, reason: 'signedOut'}, OWNER_AT)}}))},
+  {name: 'account-sync-sign-in-ended-calendar', render: () => accountSync(accountSyncProvider(accountSyncProvider(accountSyncModule(accountSyncDefaults(), 'calendar', true), 'google', true), 'icloud', true), {}, {google: {state: 'ended'}, icloud: {state: 'ended'}}, SYNC, accountSyncCopy['module.calendar'])},
+  // Log Out's question, asked in the row when the host dialog fails, under a pasted token's note (#933).
+  {name: 'account-sync-sign-out-question', render: async () => { const tree = await settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com', pasted: true}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} ask={async () => ({ok: false as const, code: 0, message: 'no dialog'})} />); await pressIn(tree, 'Log out of Todoist'); return tree; }},
   // To-Do on with Todoist not connected: its one row offers «Connect…», with no «Not connected» value (#779).
   {name: 'account-sync-todo-not-connected', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedOut'}})},
   // Log Out whose revoke Todoist refused: the To-Do row says where to end the access (#770, #789, #774).

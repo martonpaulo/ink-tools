@@ -113,6 +113,8 @@ export const copy = {
   /** The next step: try again; a failure that repeats at a service points at its sign-in (#675). */
   'lastError.tryAgain': 'Try Sync Now.',
   'lastError.signIn': 'Try Sync Now; if it fails again, sign in to {provider} again.',
+  /** The service no longer accepts the sign-in (#933): Sync Now cannot help, so it is not offered. */
+  'lastError.ended': 'The {provider} sign-in has ended: press Connect Again.',
   'lastError.listFull': 'The {provider} project is full: complete or remove some of its tasks, then Sync Now.',
   'lastError.repair': 'could not check the tablet {app}',
   'lastError.read': 'could not read {provider}',
@@ -164,8 +166,13 @@ export const copy = {
   'connect.google.reset':
     "Log Out asks Google to end Ink Tools' access, then deletes the sign-in from this tablet.",
   /** Log Out revokes the Todoist sign-in at Todoist first (#789); a pasted personal token has no revoke call (#714, #770). */
-  'connect.todoist.reset':
-    "Log Out asks Todoist to end Ink Tools' access, then deletes the sign-in from this tablet. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
+  'connect.todoist.reset': "Log Out asks Todoist to end Ink Tools' access, then deletes the sign-in from this tablet.",
+  /** Under a Todoist sign-in that is a pasted personal token, which has no revoke call (#714, #933). */
+  'signIn.pasted': 'A pasted token keeps working after Log Out until you reset it in Todoist > Settings > Integrations > Developer.',
+  /** A sign-in the service no longer accepts (#933): the row's value, and its one button. */
+  'signIn.ended': 'Sign-in ended',
+  'connect.again': 'Connect Again',
+  'connect.again.label': 'Connect {provider} again',
   'connect.dropProblem': 'The {provider} sign-in sent from the phone did not read, so it was deleted. Send it again from Import & Export.',
   'connect.icloud.appleId': 'Apple ID',
   'connect.icloud.appSpecific': 'App-Specific Password',
@@ -178,9 +185,10 @@ export const copy = {
   'signIn.unreadable': 'The sign-in did not read: {reason}',
   'signOut.button': 'Log Out',
   'signOut.label': 'Log out of {provider}',
-  'signOut.confirm': 'Log out of {provider}? Account Sync deletes its sign-in from the tablet.',
-  'signOut.confirm.todoist':
-    "Log out of Todoist? Account Sync asks Todoist to end Ink Tools' access, then deletes the sign-in from this tablet. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
+  /** Log Out's question, two short sentences at most (#933): what stops, by what the service syncs. */
+  'signOut.confirm': 'Log out of {provider}? It stops syncing on this tablet.',
+  'signOut.confirm.tasks': 'Log out of {provider}? Your tasks stop syncing on this tablet.',
+  'signOut.confirm.events': 'Log out of {provider}? Your events stop syncing on this tablet.',
   'signOut.yes': 'Log Out',
   'signOut.problem': 'The {provider} log-out did not finish. Try again.',
   /**

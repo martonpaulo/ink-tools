@@ -1160,3 +1160,21 @@ test('a stored Google sign-in with no client secret fails the calendar run with 
   ).syncNow();
   expect(run.runs.calendar?.errors).toEqual(['google: the stored Google sign-in has no client secret']);
 });
+
+test('an ended sign-in leaves a last error that says so, for Todoist and Google (#933)', async () => {
+  const old = credentialText({
+    clientId: 'https://inktools.martonpaulo.com/oauth/todoist.json',
+    accessToken: 'synthetic-access-1',
+    refreshToken: 'synthetic-refresh-1',
+    expiresAt: NOW + 3_600_000,
+    scope: ['data:read_write'],
+    account: 'grant-1',
+  });
+  const d = device({
+    loadSettings: async () => ({ok: true, value: settings('todoist')}),
+    secrets: {read: async p => (p === 'todoist' ? old : null), remove: async () => {}, write: async () => {}},
+  });
+  const snap = await createSyncRunner(d).syncNow();
+  expect(snap.lastError?.reason).toBe('signedOut');
+  expect(snap.lastError?.place?.provider).toBe('todoist');
+});

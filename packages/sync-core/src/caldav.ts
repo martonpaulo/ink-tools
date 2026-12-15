@@ -1,6 +1,7 @@
 import {CalendarEvent} from './calendar';
 import {HttpFetch, requireHttps} from './http';
 import {CALDAV_ANSWER, CALDAV_XML, CalDavOptions, IcsFeed, basicHeader, calendarData, parseTime, rfc5545, unfold, withinLimit, xmlText} from './ics';
+import {SignedOutError} from './oauth';
 import {CalendarWriter} from './push';
 import services from './services.json';
 
@@ -340,7 +341,8 @@ export async function discoverCalDavCalendars(o: CalDavDiscoveryOptions): Promis
       headers: {Authorization: auth, Depth: depth, 'Content-Type': CALDAV_XML},
       body,
     });
-    if (res.status === HTTP_UNAUTHORIZED) throw new Error('CalDAV refused the sign-in (HTTP 401): check the Apple ID and the app-specific password');
+    // A refused sign-in has ended, as a revoked app-specific password does: only connecting again helps (#933).
+    if (res.status === HTTP_UNAUTHORIZED) throw new SignedOutError('iCloud', 'CalDAV refused the sign-in (HTTP 401): check the Apple ID and the app-specific password');
     if (!res.ok) throw new Error(`CalDAV PROPFIND failed with HTTP ${res.status}`);
     return davResponses(withinLimit(await res.text(), CALDAV_ANSWER));
   };

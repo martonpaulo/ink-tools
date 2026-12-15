@@ -206,8 +206,11 @@ export interface TaskLink extends SyncLink {
   seen?: boolean;
 }
 
-/** Why a service refused a write, when the person can act on it (#676). */
-export type RefusalReason = 'listFull';
+/**
+ * Why a service refused a call, when the person can act on it (#676): a full list, or a sign-in the
+ * service no longer accepts, which only connecting again fixes (#933).
+ */
+export type RefusalReason = 'listFull' | 'signedOut';
 
 /** A service list holds the most tasks the service allows: nothing was written (#676). */
 export class ListFull extends Error {
@@ -215,8 +218,10 @@ export class ListFull extends Error {
 }
 
 /** The reason of a refusal the person can act on, read from a thrown error; undefined for any other. */
-export const refusalOf = (error: unknown): RefusalReason | undefined =>
-  (error as {reason?: unknown} | null)?.reason === 'listFull' ? 'listFull' : undefined;
+export const refusalOf = (error: unknown): RefusalReason | undefined => {
+  const reason = (error as {reason?: unknown} | null)?.reason;
+  return reason === 'listFull' || reason === 'signedOut' ? reason : undefined;
+};
 
 /** The note page a tablet task was made from, by its lasso (#680). */
 export interface NoteLink {

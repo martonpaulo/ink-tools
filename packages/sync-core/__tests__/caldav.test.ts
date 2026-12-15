@@ -1,6 +1,7 @@
 import {CalendarEvent} from '../src/calendar';
 import {createCalDavWriter, discoverCalDavCalendars, foldLine} from '../src/caldav';
 import {basicCredentials} from '../src/http';
+import {refusalOf} from '../src/tasks';
 import {HttpInit} from '../src/http';
 import {expandEvents, parseIcs, unfold} from '../src/ics';
 
@@ -205,6 +206,8 @@ describe('CalDAV discovery (#30)', () => {
 
   test('a refused sign-in names the Apple ID and password; a missing principal fails, never an empty list', async () => {
     await expect(davServer(ANSWERS, {[ROOT]: 401}).found()).rejects.toThrow('HTTP 401');
+    // A refused sign-in has ended: Settings says «Sign-in ended» with Connect Again (#933).
+    expect(refusalOf(await davServer(ANSWERS, {[ROOT]: 401}).found().catch(e => e))).toBe('signedOut');
     await expect(davServer({...ANSWERS, [ROOT]: ms(resp('/', '<d:current-user-principal/>', 'HTTP/1.1 404 Not Found'))}).found())
       .rejects.toThrow('no current-user-principal');
   });

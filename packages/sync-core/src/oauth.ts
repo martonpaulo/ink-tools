@@ -53,8 +53,10 @@ export interface OAuthCredential {
 
 /** The service refused the refresh token: it was revoked, reused or has expired. Connect again. */
 export class SignedOutError extends Error {
-  constructor(service: string) {
-    super(`${service} sign-in has ended: connect ${service} again in Account Sync's Settings`);
+  /** `refusalOf` reads it, so Settings says «Sign-in ended» in the account's row (#933). */
+  readonly reason = 'signedOut' as const;
+  constructor(service: string, message = `${service} sign-in has ended: connect ${service} again in Account Sync's Settings`) {
+    super(message);
     this.name = 'SignedOutError';
   }
 }

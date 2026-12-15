@@ -11,7 +11,7 @@ import {findInSections, mockMantaWindow, textsOfAllSections} from '@ink-tools/ui
 import {BridgeSettings, defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/settings';
 import {fail, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {Ask, ModuleRow, SettingsShell, ShellState} from '../src/SettingsShell';
-import {settingsSections} from '../src/SettingsForm';
+import {settingsSections, signOutQuestion} from '../src/SettingsForm';
 import {copy, format} from '../src/copy';
 
 const AT = new Date(2026, 10, 14, 14, 5).getTime();
@@ -354,6 +354,42 @@ describe('SettingsShell (#93)', () => {
       expect(screenBreaks(tree.root)).toEqual([]);
     });
 
+    it.each([
+      ['calendar', 'google', 'Google'],
+      ['calendar', 'icloud', 'iCloud'],
+      ['todo', 'todoist', 'Todoist'],
+    ] as const)('says an ended %s sign-in of %s with one Connect Again, never Log Out (#933)', async (module, id, name) => {
+      const rows: ModuleRow[] = [{
+        id: module,
+        name: module === 'todo' ? 'To-Do' : 'Calendar',
+        status: {state: 'waiting'},
+        signIns: [{id, name, signIn: {state: 'ended'}, onSignOut: () => {}, onConnect: async () => {}}],
+      }];
+      const tree = render(READY, () => {}, rows, setModule(settings, module, true));
+      const shown = allTexts(tree);
+      expect(shown).toEqual(expect.arrayContaining([copy['signIn.ended'], copy['connect.again']]));
+      expect(shown).not.toContain(copy['signOut.button']);
+      // Connect Again opens the connect page at once, which replaces the old sign-in.
+      await press(tree, `Connect ${name} again`);
+      expect(texts(tree)).toContain(`Connect ${name}`);
+      expect(screenBreaks(tree.root)).toEqual([]);
+    });
+
+    it('says a pasted Todoist token stays valid after Log Out only under that sign-in (#933)', () => {
+      const rows = withSignIns(() => {});
+      rows[1].signIns![0] = {...rows[1].signIns![0], signIn: {state: 'signedIn', account: 'tester@example.com', pasted: true}};
+      expect(allTexts(render(READY, () => {}, rows, settings))).toContain(copy['signIn.pasted']);
+      expect(allTexts(render(READY, () => {}, withSignIns(() => {}), settings))).not.toContain(copy['signIn.pasted']);
+    });
+
+    it('asks each Log Out question in at most two short sentences (#933)', () => {
+      for (const [id, name] of [['todoist', 'Todoist'], ['google', 'Google'], ['icloud', 'iCloud'], ['telegram', 'Telegram']] as const) {
+        const question = signOutQuestion({id, name, signIn: {state: 'signedIn'}, onSignOut: () => {}});
+        expect(question.split(/[.?] /).length).toBeLessThanOrEqual(2);
+        expect(question.length).toBeLessThanOrEqual(70);
+      }
+    });
+
     it('signs out only after the confirmation, and Cancel keeps the sign-in', async () => {
       const onSignOut = jest.fn();
       const tree = render(READY, () => {}, withSignIns(onSignOut), settings);
@@ -361,7 +397,7 @@ describe('SettingsShell (#93)', () => {
       await press(tree, copy.cancel);
       expect(onSignOut).not.toHaveBeenCalled();
       await press(tree, 'Log out of Todoist');
-      expect(texts(tree)).toContain(copy['signOut.confirm.todoist']);
+      expect(texts(tree)).toContain('Log out of Todoist? Your tasks stop syncing on this tablet.');
       // The in-row action keeps the row button's accessibility label (#670).
       await press(tree, 'Log out of Todoist');
       expect(onSignOut).toHaveBeenCalledTimes(1);
@@ -374,7 +410,7 @@ describe('SettingsShell (#93)', () => {
       rows[0].signIns![1] = {...rows[0].signIns![1], onSignOut};
       const tree = render(READY, () => {}, rows, settings, ask);
       await press(tree, 'Log out of Google');
-      expect(ask).toHaveBeenCalledWith('Log out of Google? Account Sync deletes its sign-in from the tablet.', copy['signOut.yes'], copy.cancel);
+      expect(ask).toHaveBeenCalledWith('Log out of Google? Your events stop syncing on this tablet.', copy['signOut.yes'], copy.cancel);
       expect(onSignOut).not.toHaveBeenCalled();
     });
 
@@ -384,7 +420,7 @@ describe('SettingsShell (#93)', () => {
       const tree = render(READY, () => {}, withSignIns(onSignOut), settings, ask);
       await press(tree, 'Log out of Todoist');
       expect(ask).toHaveBeenCalledWith(
-        copy['signOut.confirm.todoist'],
+        'Log out of Todoist? Your tasks stop syncing on this tablet.',
         copy['signOut.yes'],
         copy.cancel,
       );

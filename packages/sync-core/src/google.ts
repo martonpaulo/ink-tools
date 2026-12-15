@@ -1,6 +1,7 @@
 import {CalendarEvent, CalendarInfo, CalendarProvider, TimeWindow} from './calendar';
 import {bearer, HttpFetch} from './http';
 import services from './services.json';
+import {SignedOutError} from './oauth';
 
 /**
  * Google Calendar as a CalendarProvider (Calendar API v3) and the access-token refresh. The sign-in
@@ -25,9 +26,9 @@ const FORM = {'Content-Type': 'application/x-www-form-urlencoded'};
  * issued while the app was in Testing, #64; none now it is published, #372). Settings shows
  * Google as signed out, never an empty calendar.
  */
-export class GoogleSignedOutError extends Error {
+export class GoogleSignedOutError extends SignedOutError {
   constructor() {
-    super("Google sign-in was revoked or has expired: connect Google again in Account Sync's Settings");
+    super('Google', "Google sign-in was revoked or has expired: connect Google again in Account Sync's Settings");
     this.name = 'GoogleSignedOutError';
   }
 }

@@ -1,5 +1,5 @@
 /** Sign-in secrets: file names, the account a row names and the parse of a stored value (#90, #433). */
-import {SecretStore, composeICloudSignIn, parseGoogleClient, parseICloudSignIn, parseSecret, secretFileName, secretPath, signInState} from '../src';
+import {GoogleSignedOutError, SecretStore, SignedOutError, composeICloudSignIn, credentialText, refusalOf, parseGoogleClient, parseICloudSignIn, parseSecret, secretFileName, secretPath, signInState} from '../src';
 
 const SYNTHETIC = 'synthetic-token-0000-wxyz';
 
@@ -31,8 +31,8 @@ function store(read: SecretStore['read']): SecretStore {
 
 test('the sign-in state: signed out, signed in with its account, and an unreadable file kept apart (#433)', async () => {
   expect(await signInState(store(async () => null), 'todoist')).toEqual({state: 'signedOut'});
-  expect(await signInState(store(async () => SYNTHETIC), 'todoist')).toEqual({state: 'signedIn'});
-  expect(await signInState(store(async () => SYNTHETIC), 'todoist', 'tester@example.com')).toEqual({
+  expect(await signInState(store(async () => SYNTHETIC), 'google')).toEqual({state: 'signedIn'});
+  expect(await signInState(store(async () => SYNTHETIC), 'google', 'tester@example.com')).toEqual({
     state: 'signedIn',
     account: 'tester@example.com',
   });
@@ -79,4 +79,14 @@ test('an iCloud sign-in typed in two parts is stored in the form the sync reads 
   expect(() => composeICloudSignIn('a:b@example.com', 'pw')).toThrow('no colon');
   expect(() => composeICloudSignIn('', 'pw')).toThrow('no Apple ID');
   expect(() => composeICloudSignIn('tester@example.com', '')).toThrow('no app-specific password');
+});
+
+test('a pasted Todoist token is said, and a sign-in of the earlier client has ended (#933)', async () => {
+  // A personal token pasted by the developer route: no Log Out revokes it, so its row says so.
+  expect(await signInState(store(async () => SYNTHETIC), 'todoist')).toEqual({state: 'signedIn', pasted: true});
+  const credential = (clientId: string) =>
+    credentialText({clientId, accessToken: 'synthetic-access-1', refreshToken: 'synthetic-refresh-1', expiresAt: 1, scope: ['data:read_write'], account: 'grant-1'});
+  expect(await signInState(store(async () => credential('https://inktools.martonpaulo.com/oauth/todoist.json')), 'todoist')).toEqual({state: 'ended'});
+  expect(refusalOf(new SignedOutError('Todoist'))).toBe('signedOut');
+  expect(refusalOf(new GoogleSignedOutError())).toBe('signedOut');
 });

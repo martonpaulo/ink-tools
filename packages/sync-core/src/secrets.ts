@@ -5,6 +5,9 @@
  * Bridge deletes a file to sign out.
  */
 
+import {refusalOf} from './tasks';
+import {parseTodoistSignIn} from './todoistSignIn';
+
 /**
  * Providers that need a secret. ICS needs none: its URL is a setting. `google-client` is Google's
  * «Desktop app» OAuth client, which the token refresh sends with the refresh token (#200).
@@ -117,7 +120,10 @@ export function composeICloudSignIn(appleId: string, appCode: string): string {
  */
 export type SignIn =
   | {state: 'signedOut'}
-  | {state: 'signedIn'; account?: string}
+  /** `pasted`: a personal Todoist token pasted by the developer route, which no Log Out revokes (#714, #933). */
+  | {state: 'signedIn'; account?: string; pasted?: true}
+  /** The service no longer accepts the stored sign-in: only connecting again helps (#789, #933). */
+  | {state: 'ended'}
   /** The file is there but did not read: never shown as signed out. */
   | {state: 'unreadable'; reason: string};
 
@@ -130,9 +136,12 @@ export async function signInState(store: SecretStore, provider: SecretProvider, 
   try {
     const value = await store.read(provider);
     if (value === null) return {state: 'signedOut'};
+    // A Todoist sign-in of the earlier client has ended before any call (#789); a pasted token is said (#933).
+    const pasted = provider === 'todoist' && parseTodoistSignIn(value).kind === 'token';
     const known = provider === 'icloud' ? icloudAccount(value) : account;
-    return known ? {state: 'signedIn', account: known} : {state: 'signedIn'};
+    return {state: 'signedIn', ...(known ? {account: known} : {}), ...(pasted ? {pasted: true} : {})};
   } catch (e) {
+    if (refusalOf(e) === 'signedOut') return {state: 'ended'};
     return {state: 'unreadable', reason: (e as Error).message};
   }
 }

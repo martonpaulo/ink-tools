@@ -10,7 +10,7 @@ import {expectDeveloperToolsSwitch, memoryDeveloperTools, pressNamed} from '@ink
 import * as toastEntry from '@ink-tools/ui-kit/toast';
 import {fail, FOREGROUND_PATH, ok, registerSettingsEntry, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {PluginManager} from 'sn-plugin-lib';
-import App from '../App';
+import App, {withEnded} from '../App';
 import {copy} from '../src/copy';
 import {askNeedsCheck} from '../src/needs';
 import type {SyncRunner, SyncSnapshot} from '../src/sync';
@@ -290,7 +290,7 @@ async function mountApp(app: React.ReactElement) {
 }
 
 test('Settings shows whether Todoist is signed in and signs it out (#116)', async () => {
-  const stored: Partial<Record<SecretProvider, string>> = {todoist: 'synthetic-token-wxyz'};
+  const stored: Partial<Record<SecretProvider, string>> = {todoist: 'qx7-zv9k-wxyz-3j8q'};
   const secrets: SecretStore = {
     read: async provider => stored[provider] ?? null,
     remove: jest.fn(async provider => {
@@ -342,7 +342,7 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
   expect(secrets.write).not.toHaveBeenCalled();
 });
 
-test('Todoist\'s Sign Out says the token still works at Todoist until it is reset there (#714)', async () => {
+test('a pasted Todoist token says under its row that it works until reset at Todoist, and Log Out asks briefly (#714, #933)', async () => {
   const secrets: SecretStore = {read: async () => 'synthetic-token-wxyz', remove: async () => {}, write: async () => {}};
   const base = defaultSettings();
   files[`${DIR}/settings.json`] = JSON.stringify({
@@ -353,7 +353,8 @@ test('Todoist\'s Sign Out says the token still works at Todoist until it is rese
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
   const row = findInSections(tree, n => n.props.accessibilityLabel === 'Log out of Todoist' && typeof n.props.onPress === 'function')!;
   await act(async () => row.props.onPress());
-  expect(texts(tree).join(' ')).toContain(copy['signOut.confirm.todoist']);
+  expect(texts(tree).join(' ')).toContain('Log out of Todoist? Your tasks stop syncing on this tablet.');
+  expect(textsOfAllSections(tree)).toContain(copy['signIn.pasted']);
 });
 
 test('Todoist\'s Sign Out revokes the sign-in at Todoist: no line to remove it by hand, and the old token gets 401 (#789)', async () => {
@@ -842,4 +843,18 @@ test("a Google sign-in Sign Out cannot revoke still signs out, and names Google'
   await logOut(tree, 'Google');
   expect(secrets.remove).toHaveBeenCalledWith('google');
   expect(texts(tree).join(' ')).toContain(copy['signOut.notRevoked.google']);
+});
+
+test('a sign-in the last pass found ended reads ended, a network failure keeps the account, and a new sign-in clears it (#933)', () => {
+  const signIns = {todoist: {state: 'signedIn', account: 'tester@example.com'}, google: {state: 'signedIn'}} as const;
+  const place = {module: 'todo', action: 'read', provider: 'todoist'} as const;
+  expect(withEnded(signIns, {at: 5, module: 'todo', place, reason: 'signedOut'})).toEqual({...signIns, todoist: {state: 'ended'}});
+  // A network failure is no refusal: the account's name stays, and the line offers Sync Now.
+  expect(withEnded(signIns, {at: 5, module: 'todo', place})).toBe(signIns);
+  // A sign-in sent after that pass is the next pass's to judge.
+  expect(withEnded(signIns, {at: 5, module: 'todo', place, reason: 'signedOut'}, {todoist: 6})).toBe(signIns);
+  expect(withEnded(signIns, {at: 5, module: 'calendar', place: {module: 'calendar', action: 'read', provider: 'google'}, reason: 'signedOut'})).toEqual({
+    ...signIns,
+    google: {state: 'ended'},
+  });
 });

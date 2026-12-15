@@ -35,7 +35,7 @@ import {
   TwoWayModule,
 } from '@ink-tools/sync-core/settings';
 import {TEST_OBJECT_NAME} from '@ink-tools/sync-core';
-import {copy, format, joinNames, plural} from './copy';
+import {copy, CopyKey, format, joinNames, plural} from './copy';
 import {icsFeeds} from './IcsFeeds';
 import {confirm} from '@ink-tools/sn-adapter/official';
 import type {Ask, Connect, ModuleRow, ProviderSignIn} from './SettingsShell';
@@ -422,11 +422,31 @@ function ServiceRow({
       />
     );
   }
+  // An ended sign-in says so, with one button that connects again over it, never Log Out first (#933).
+  if (signIn.state === 'ended') {
+    return (
+      <ActionRow
+        title={title}
+        value={copy['signIn.ended']}
+        action={{
+          label: copy['connect.again'],
+          accessibilityLabel: format('connect.again.label', {provider: provider.name}),
+          onPress: () => onConnect(provider),
+        }}
+      />
+    );
+  }
   // Log Out deletes the sign-in file, an unreadable one too, so it asks first (#296).
   return (
     <ConfirmedRow
       title={title}
-      subtitle={signIn.state === 'unreadable' ? format('signIn.unreadable', {reason: signIn.reason}) : undefined}
+      subtitle={
+        signIn.state === 'unreadable'
+          ? format('signIn.unreadable', {reason: signIn.reason})
+          : signIn.pasted
+          ? copy['signIn.pasted']
+          : undefined
+      }
       value={signIn.state === 'signedIn' ? signIn.account ?? copy['signIn.in'] : undefined}
       label={copy['signOut.button']}
       accessibilityLabel={format('signOut.label', {provider: provider.name})}
@@ -439,14 +459,19 @@ function ServiceRow({
   );
 }
 
+/** What stops syncing when a provider logs out, as Log Out's question names it (#933). */
+const SIGN_OUT_QUESTION: Partial<Record<ProviderSignIn['id'], CopyKey>> = {
+  todoist: 'signOut.confirm.tasks',
+  google: 'signOut.confirm.events',
+  icloud: 'signOut.confirm.events',
+};
+
 /**
- * Log Out's question. Todoist's says the token still works at Todoist until it is reset there, as a
- * personal token has no revoke call (#714).
+ * Log Out's question, two short sentences (#933): what stops syncing. A pasted Todoist token's
+ * note is under its row, shown only to the person who pasted one.
  */
 export function signOutQuestion(provider: ProviderSignIn): string {
-  return provider.id === 'todoist'
-    ? copy['signOut.confirm.todoist']
-    : format('signOut.confirm', {provider: provider.name});
+  return format(SIGN_OUT_QUESTION[provider.id] ?? 'signOut.confirm', {provider: provider.name});
 }
 
 /** A confirm dialog that could not be shown, in the log; the row then asks itself (#296). */
