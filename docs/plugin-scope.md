@@ -339,9 +339,10 @@ an image ([#130](https://github.com/martonpaulo/ink-tools/issues/130)).
 
 Named by the owner on 2026-11-16, a brand-free name; the working name was `desk` ([#175](https://github.com/martonpaulo/ink-tools/issues/175)).
 
-A macOS app that **reads and edits** the owner's `.note` files **without breaking the format**: a
-computer editor for `.note` files, several at once ([#519](https://github.com/martonpaulo/ink-tools/issues/519)), with mouse and keyboard. **The Mac shows, the tablet
-writes**: by default each edit is one request to a helper on the tablet, whose own file API applies it; the
+The editor any Supernote owner wants to use on a computer, with no programmer's step (owner, 2026-12-15, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
+A macOS app that **reads and edits** `.note` files **without breaking the format**: a
+computer editor for `.note` files, several at once ([#519](https://github.com/martonpaulo/ink-tools/issues/519)), with mouse and keyboard. **The Mac shows, and
+the chosen connection writes**. Through the tablet, the first one built, each edit is one request to a helper on the tablet, whose own file API applies it; the
 Mac pulls the saved file back and redraws it (owner, 2026-11-26, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
 
 First release (30 features, each in a sub-issue of [#48](https://github.com/martonpaulo/ink-tools/issues/48)):
@@ -417,12 +418,22 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
 - **Order of the first release:** the write-path tablet round ([#263](https://github.com/martonpaulo/ink-tools/issues/263)) first; then what only reads
   (view, find, copy), which does not wait on it; then the helper and the live session; then the edits.
 
-**Out of scope:** handwriting or drawing input on the Mac; colour in a note, or a colour preview the tablet cannot show; Word Lookup, translation,
+- **Five connections** (owner, 2026-12-15): Supernote Cloud with sign-in inside the app ([#363](https://github.com/martonpaulo/ink-tools/issues/363)), a synced
+  folder on the Mac ([#904](https://github.com/martonpaulo/ink-tools/issues/904)), plain USB ([#918](https://github.com/martonpaulo/ink-tools/issues/918)), Browse & Access, which only reads ([#497](https://github.com/martonpaulo/ink-tools/issues/497)), and the
+  Import & Export plugin ([#493](https://github.com/martonpaulo/ink-tools/issues/493)). Sideloading is optional. The first open beta has the folder and the plugin.
+  The own mirror of `~/Supernote` is paused ([#432](https://github.com/martonpaulo/ink-tools/issues/432)).
+- **Pen and eraser** (owner, 2026-12-15) with the tablet's pens and tones, once writing is safe ([#514](https://github.com/martonpaulo/ink-tools/issues/514), [#513](https://github.com/martonpaulo/ink-tools/issues/513)).
+- **Open beta** (owner, 2026-12-15): reading works at once; editing turns on once, after a notice ([#927](https://github.com/martonpaulo/ink-tools/issues/927)). Tests run
+  on the Manta only. On a Nomad an edit goes to a copy, with a notice, until an owner confirms it ([#923](https://github.com/martonpaulo/ink-tools/issues/923)).
+- **Wait until someone asks** (owner, 2026-12-15): layers ([#334](https://github.com/martonpaulo/ink-tools/issues/334)) and saved pieces ([#353](https://github.com/martonpaulo/ink-tools/issues/353)).
+- Screens, words and rules: [`design/note-editor.md`](design/note-editor.md).
+
+**Out of scope:** colour in a note, or a colour preview the tablet cannot show; Word Lookup, translation,
 definitions, summaries and AI writing; Real-Time Text, Smart Shapes and pen gestures; managing
 To-Do, Calendar or Digest (Quick capture only sends to them); sharing, collaboration, comments,
 publishing; the Partner app, its database, or any own sync server; writing to Supernote Cloud
 beyond the editor's own note files; PDFs, EPUBs and `.mark` files; math conversion,
-audio, typed documents; Windows, Linux, iPad or web; template generation (parked, [#141](https://github.com/martonpaulo/ink-tools/issues/141)).
+audio, typed documents; Windows, Linux, iPad or web for now, though the core builds without the Mac's own frameworks; template generation (parked, [#141](https://github.com/martonpaulo/ink-tools/issues/141)).
 
 The full editor is the goal from the start, not a viewer and exporter first on `supernotelib`
 (product audit, owner, [#141](https://github.com/martonpaulo/ink-tools/issues/141)). Reading and editing are separate, because the tablet

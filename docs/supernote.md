@@ -1515,6 +1515,12 @@ test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/2
     firmware 2559, tablet lane, 2026-12-03]. So a note sent this way is always a new file with a
     new name: it gets a cache folder of its own, as a pushed note under a new name does
     [inference].
+- **The cable offers two services at once**: the tablet's file service (MTP, USB interface class 255, named «MTP»)
+  and, with Sideloading on, ADB. Over MTP a note in `Note/Tests/` was read, a new one written beside it and read
+  back, the old one deleted and the new one renamed; the Note app opened it. One of two renames answered with an
+  error although it had worked [measured, Manta, firmware 3.32.46, 2026-12-15, [#918](https://github.com/martonpaulo/ink-tools/issues/918)]. With Sideloading off: not measured.
+- **Firmware 3.32.46 keeps the note format of 3.31.45**: a new blank note has format version `20260016` and the same
+  footer, header and page keys [measured, Manta, 2026-12-15, [#318](https://github.com/martonpaulo/ink-tools/issues/318)].
 - **Custom fonts for text boxes** live in `MyStyle/fonts` ([#247](https://github.com/martonpaulo/ink-tools/issues/247)). The Note app's text-box font
   menu lists «System Font», the built-in fonts of `/sdcard/.data/fonts` (Dolce, 851tegakizatsu,
   Satisfy), then every `.ttf` or `.otf` file under `MyStyle/fonts`, subfolders included, each file

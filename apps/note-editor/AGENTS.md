@@ -20,7 +20,7 @@ A computer editor for `.note` files (owner, 2026-11-26; several notes at once si
 - Find and take content out: Mac OCR and the tablet's recognition, Find in Note, copy as text or
   image, and export (searchable PDF, Markdown) as getting the owner's own content out.
 - Edit it without loss: select, move, resize, rotate, delete, copy and paste, pages, pictures,
-  typed text boxes, Headings.
+  typed text boxes, Headings; later a pen and an eraser ([#514](https://github.com/martonpaulo/ink-tools/issues/514), [#513](https://github.com/martonpaulo/ink-tools/issues/513)). Screens and words: [`docs/design/note-editor.md`](../../docs/design/note-editor.md).
 - The Mac shows, the tablet writes by default (the user may choose the Mac or Supernote Cloud, see The write path): every edit is a request that the tablet helper, a module of an
   existing plugin ([#304](https://github.com/martonpaulo/ink-tools/issues/304)), applies with the
   tablet's file API; the Mac pulls the note back and checks the untouched pages.
@@ -46,7 +46,6 @@ A computer editor for `.note` files (owner, 2026-11-26; several notes at once si
 
 ## Out of scope
 
-- Handwriting or drawing input on the Mac.
 - Sharing with other people, collaboration, comments, publishing.
 - Managing To-Do, Calendar or Digest; a later Quick capture only sends to them (Todoist, Apple
   Calendar, and Telegram «Saved Messages» for Digest) and never writes the tablet's database.
@@ -72,7 +71,7 @@ Editing and write-back follow only once the reader is faithful.
 ## Name
 
 The name is brand-free: «Note Editor», renamed from Ink Notebook Editor before the first release
-([#461](https://github.com/martonpaulo/ink-tools/issues/461)) and kept until the `~/Supernote` mirror lands ([#842](https://github.com/martonpaulo/ink-tools/issues/842)). «for Supernote notebooks» may appear
+([#461](https://github.com/martonpaulo/ink-tools/issues/461)) and kept until a new one is chosen before the open beta ([#926](https://github.com/martonpaulo/ink-tools/issues/926)). «for Supernote notebooks» may appear
 only in a description, never in the name, the bundle identifier or the icon
 ([`docs/decisions.md`](../../docs/decisions.md)). The code name is `NoteEditor`, the slug
 `note-editor` (folder, gate, cask), the bundle identifier `com.martonpaulo.inktools.noteeditor`.
@@ -102,7 +101,7 @@ with this folder as its root: `Package.swift`, `Makefile`, `Support/`, `scripts/
 
 Every edit is one `TabletOperation` (`Sources/NoteEditorKit/`): the note, the hash of the
 Mac's copy it was made on, the page and the change. `WritePath.send` refuses it on another base,
-keeps a backup of the copy (`NoteBackups`, the 10 newest per note in Application Support), sends it,
+keeps a backup of the copy (`NoteBackups`, the 10 newest per note in Application Support; 500 MB in total once [#890](https://github.com/martonpaulo/ink-tools/issues/890) lands), sends it,
 pulls the note back and stops when a page the edit did not touch changed (`NoteDiff.untouchedChanged`,
 by page id). A failure leaves the Mac's copy and keeps the backup.
 
@@ -137,7 +136,7 @@ by page id). A failure leaves the Mac's copy and keeps the backup.
 Differences from the standard, each for a reason:
 
 - Not sandboxed: it starts `inkctl`, a program outside the bundle.
-- No changelog, Sparkle or disk image: each version is a notarized ZIP on its GitHub prerelease and the cask `martonpaulo/tap/note-editor`, both written by `release-note-editor.yml` ([#445](https://github.com/martonpaulo/ink-tools/issues/445)); Homebrew is the developer route, so user pages show only the download.
+- No changelog, Sparkle or disk image yet; the app takes the standard's disk image and updates in [#925](https://github.com/martonpaulo/ink-tools/issues/925). Until then each version is a notarized ZIP on its GitHub prerelease and the cask `martonpaulo/tap/note-editor`, both written by `release-note-editor.yml` ([#445](https://github.com/martonpaulo/ink-tools/issues/445)); Homebrew is the developer route, so user pages show only the download.
 
 ## Validation
 
