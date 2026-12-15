@@ -1116,7 +1116,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-signed-in-pasted', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedIn', account: 'tester@example.com', pasted: true}})},
   // Log Out's question, asked in the row when the host dialog fails; the question takes the row's
   // subtitle there, so the pasted token's note shows only above the host dialog (#933).
-  {name: 'account-sync-sign-out-question', render: async () => { const tree = await settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com', pasted: true}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} ask={async () => ({ok: false as const, code: 0, message: 'no dialog'})} />); await pressIn(tree, 'Log out of Todoist'); return tree; }},
+  {name: 'account-sync-sign-out-question', render: async () => { const tree = await settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com', pasted: true}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} ask={async () => ({ok: false as const, code: 0, message: 'no dialog'})} />, accountSyncCopy['module.todo']); await pressIn(tree, 'Log out of Todoist'); return tree; }},
   // To-Do on with Todoist not connected: its one row offers «Connect…», with no «Not connected» value (#779).
   {name: 'account-sync-todo-not-connected', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedOut'}})},
   // Log Out whose revoke Todoist refused: the To-Do row says where to end the access (#770, #789, #774).
