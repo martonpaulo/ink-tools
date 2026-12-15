@@ -91,7 +91,8 @@ with this folder as its root: `Package.swift`, `Makefile`, `Support/`, `scripts/
   the tablet ([#315](https://github.com/martonpaulo/ink-tools/issues/315)) and `SyncRecord`, the syncs sent and received that the sync status derives from ([#448](https://github.com/martonpaulo/ink-tools/issues/448)).
 - `Sources/NoteEditor/`: the SwiftUI app, `MainActor` by default. A read-only
   `DocumentGroup(viewing:)` of the imported type `com.martonpaulo.inktools.noteeditor.note`,
-  declared in `Support/Info.plist` with the role Viewer, so Ratta's own app keeps the `.note` files.
+  declared in `Support/Info.plist` with the role Viewer and the rank Default: Note Editor is to be the Mac's default app for `.note` files, and for no other type
+  (owner, 2026-12-12, [#841](https://github.com/martonpaulo/ink-tools/issues/841)). Supernote Partner claims the rank Owner, so beside it the person makes that choice.
   Every visible word is in `Copy/`, one `Copy+<Area>.swift` extension of `Copy` per area, a new area in a new file ([#693](https://github.com/martonpaulo/ink-tools/issues/693)); `make strings` refreshes `Support/Localizable.xcstrings`.
 - Connection routes ([#496](https://github.com/martonpaulo/ink-tools/issues/496)): the tablet only through the `TabletRoute` adapters `TabletConnection` registers, listed in Settings › Tablet;
   Advanced mode uses `inkctl`, never ADB (owner, 2026-11-16), every read with `--read-only`, `files pull` with
