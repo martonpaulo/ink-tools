@@ -13,7 +13,7 @@ import {resetSettingsForTests} from '../src/profile';
 import {resetButtonsForTests} from '../src/buttons';
 
 // A no-break space before each «>», so a wrapped line never starts with one.
-const LINE = 'On, but not running: allow Read Files and Modify Files in Settings > Apps > Plugins > Lasso Actions.';
+const LINE = 'On, but not running: allow Read Files and Modify Files in Settings\u00A0> Apps\u00A0> Plugins\u00A0> Lasso Actions\u00A0> Permissions.';
 
 beforeEach(() => {
   jest.spyOn(console, 'log').mockImplementation(() => {});

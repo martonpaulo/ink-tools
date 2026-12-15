@@ -3,7 +3,7 @@ import {knownFailureLine} from '@ink-tools/ui-kit';
 import {PERMISSION_FILE_READ, PERMISSION_FILE_WRITE} from '@ink-tools/sn-adapter/official';
 import {checkModules, forgetRequests, grantedOrUnasked, noteRequest} from '../src/needs';
 
-const LINE = 'On, but not running: allow Read Files and Modify Files in Settings\u00A0> Apps\u00A0> Plugins\u00A0> Smart Pen.';
+const LINE = 'On, but not running: allow Read Files and Modify Files in Settings\u00A0> Apps\u00A0> Plugins\u00A0> Smart Pen\u00A0> Permissions.';
 
 afterEach(forgetRequests);
 

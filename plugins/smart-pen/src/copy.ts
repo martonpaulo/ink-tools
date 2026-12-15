@@ -3,7 +3,7 @@ import {GENERAL_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORA
 export const copy = {
   title: 'Smart Pen',
   /** Where the tablet sets Smart Pen's permissions (`docs/supernote.md` › Plugins), as Puzzles' steps write it (#866). */
-  'needs.place': 'Settings\u00A0> Apps\u00A0> Plugins\u00A0> Smart Pen',
+  'needs.place': 'Settings\u00A0> Apps\u00A0> Plugins\u00A0> Smart Pen\u00A0> Permissions',
   'settings.modules': 'Modules',
   /** The two-pane Settings' sections around the modules' own (#705). */
   'settings.general': GENERAL_TEXT,

@@ -16,7 +16,7 @@ jest.mock('@ink-tools/ui-kit/toast', () => ({showToast: jest.fn()}));
 jest.mock('../src/receive/background', () => ({setBackground: jest.fn(async () => true), onBackgroundSwitch: jest.fn(() => () => {})}));
 
 // A no-break space before each «>», so a wrapped line never starts with one.
-const LINE = 'On, but not running: allow File write in Settings\u00A0> Apps\u00A0> Plugins\u00A0> Import & Export.';
+const LINE = 'On, but not running: allow File write in Settings\u00A0> Apps\u00A0> Plugins\u00A0> Import & Export\u00A0> Permissions.';
 const noop = () => {};
 
 // The view's log lines stay out of the test output.

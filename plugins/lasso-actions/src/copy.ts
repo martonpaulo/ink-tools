@@ -2,10 +2,13 @@ import {closeThen} from '@ink-tools/ui-kit/problem';
 import {Direction, directionLabel} from '@ink-tools/ink-core';
 import {CANCEL_TEXT, DOWNLOAD_LABEL, GENERAL_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 
+/** Where the tablet sets the plugin's permissions (`docs/supernote.md` › Plugins); a no-break space before each «>» keeps it off a line's start. */
+const PERMISSIONS_PLACE = 'Settings\u00A0> Apps\u00A0> Plugins\u00A0> Lasso Actions\u00A0> Permissions';
+
 /** Every user-facing string of Lookup. English only; never inline in components (#93). */
 export const copy = {
-  /** Where the tablet sets the plugin's permissions, in a status line (#866); a no-break space before each «>» keeps it off a line's start. */
-  'needs.place': 'Settings\u00A0> Apps\u00A0> Plugins\u00A0> Lasso Actions',
+  /** Where the tablet sets the plugin's permissions, in a status line (#866). */
+  'needs.place': PERMISSIONS_PLACE,
   title: 'Lasso Actions',
   /** The module switches (#306). */
   'settings.modules': 'Modules',
@@ -235,7 +238,7 @@ const pictureFailures = {
   'error.permission.files':
     'Lasso Actions needs Read Files and Modify Files to save images.',
   'error.permission.settings':
-    'To allow it, open Settings > Apps > Plugins > Lasso Actions > Permissions.',
+    `To allow it, open ${PERMISSIONS_PLACE}.`,
   'error.save':
     'the image could not be saved. Free some space and try again.',
   'error.downloadOffline':
