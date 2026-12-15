@@ -6,6 +6,7 @@ import {
   useDeveloperTools,
   type DeveloperToolsPort,
   ChoiceList,
+  knownFailureLine,
   ListRow,
   ModuleRow,
   PopupGrid,
@@ -47,6 +48,7 @@ import {
 } from './src/modules/gestures/settings';
 import {describeCheck, type GestureCheck} from './src/modules/gestures/requirement';
 import {checkForSettings} from './src/modules/gestures/live';
+import {checkPenNeeds, type ModuleNeeds} from './src/needs';
 import {penLog, working as deviceWorking} from './src/working';
 import {freePenStorage, measurePenStorage, PEN_PLACE_LABELS} from './src/storage';
 import {openView, useOpenedView} from './src/view';
@@ -171,6 +173,8 @@ type SettingsProps = {
   apply?: (next: PenSettings) => Promise<void>;
   /** What Gestures need, checked as the view opens; tests pass a fake. */
   checkGestures?: () => Promise<GestureCheck>;
+  /** Each module's needs (#866), checked as the view opens; tests and renders pass a fake. */
+  checkNeeds?: () => Promise<ModuleNeeds>;
   /** The Storage group's measure, free and confirm dialog (#645); tests pass fakes. */
   measureStorage?: StorageMeasure;
   freeStorage?: StorageFree;
@@ -194,6 +198,7 @@ function Settings({
   save = saveSettings,
   apply = applySettings,
   checkGestures: check = checkForSettings,
+  checkNeeds = checkPenNeeds,
   measureStorage = measurePenStorage,
   freeStorage = freePenStorage,
   ask = confirm,
@@ -233,6 +238,18 @@ function Settings({
     };
   }, [check]);
   const gestureNeeds = describeCheck(gestureCheck);
+  // Each module's needs as the view opened (#866): a failing one is the status line of a module that is on.
+  const [needs, setNeeds] = useState<ModuleNeeds>({});
+  useEffect(() => {
+    let live = true;
+    checkNeeds().then(
+      answer => live && setNeeds(answer),
+      error => console.log(`SmartPen: needs: ${String(error)}`),
+    );
+    return () => {
+      live = false;
+    };
+  }, [checkNeeds]);
   useEffect(() => {
     if (settings !== null && gestureCheck !== null && !readyLogged.current) {
       readyLogged.current = true;
@@ -301,7 +318,11 @@ function Settings({
             <ModuleRow
               key={row.id}
               title={row.title}
-              status={problem && (problem.module ?? row.id) === row.id ? problem.line : row.note}
+              status={
+                (problem && (problem.module ?? row.id) === row.id ? problem.line : null) ??
+                (on(row.id) ? knownFailureLine(needs[row.id] ?? []) : null) ??
+                row.note
+              }
               value={(settings ?? DEFAULT_PEN_SETTINGS).modules[row.id]}
               disabled={settings === null}
               onChange={next =>

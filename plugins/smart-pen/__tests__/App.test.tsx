@@ -14,6 +14,7 @@ import {copy as textCopy} from '../src/modules/text/copy';
 import {DEFAULT_PEN_SETTINGS, type PenSettings} from '../src/settings';
 import {copy as gestureCopy} from '../src/modules/gestures/copy';
 import type {GestureCheck} from '../src/modules/gestures/requirement';
+import {checkModules, type ModuleNeeds} from '../src/needs';
 
 const mount = async (
   settings: PenSettings = DEFAULT_PEN_SETTINGS,
@@ -22,10 +23,12 @@ const mount = async (
     load = async () => settings,
     save = jest.fn(async (_next: PenSettings) => {}),
     checkGestures = async (): Promise<GestureCheck> => ({kind: 'met'}),
+    checkNeeds = async (): Promise<ModuleNeeds> => ({}),
   }: {
     load?: () => Promise<PenSettings>;
     save?: (next: PenSettings) => Promise<void>;
     checkGestures?: () => Promise<GestureCheck>;
+    checkNeeds?: () => Promise<ModuleNeeds>;
   } = {},
 ) => {
   const apply = jest.fn(async (_next: PenSettings) => {});
@@ -38,6 +41,7 @@ const mount = async (
         save={save}
         apply={apply}
         checkGestures={checkGestures}
+        checkNeeds={checkNeeds}
       />,
     );
   });
@@ -377,4 +381,24 @@ test('About holds the Developer Tools switch, and the section shows only while i
     tree = renderer.create(<App load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} developer={developer} />);
   });
   await expectDeveloperToolsSwitch(tree, developer);
+});
+
+test('a module that is on and lacks a file permission says so as its status line; a ready one keeps its note (#866)', async () => {
+  const needs = () => checkModules({granted: async permission => permission !== 'plugin.permission.FILE:WRITE'});
+  const {tree} = await mount(DEFAULT_PEN_SETTINGS, () => {}, {checkNeeds: needs});
+  const shown = texts(tree);
+  expect(shown.filter(line => line === 'On, but not running: Modify Files is not allowed.')).toHaveLength(3);
+  expect(shown).toContain(copy['module.gesturesNote']);
+  const ready = await mount(DEFAULT_PEN_SETTINGS, () => {}, {checkNeeds: () => checkModules({granted: async () => true})});
+  expect(texts(ready.tree).some(line => line.startsWith('On, but not running'))).toBe(false);
+  expect(texts(ready.tree)).toContain(copy['module.shapesNote']);
+});
+
+test('a module that is off shows its note, not a missing need (#866)', async () => {
+  const off = {...DEFAULT_PEN_SETTINGS, modules: {...DEFAULT_PEN_SETTINGS.modules, shapes: false, text: false}};
+  const {tree} = await mount(off, () => {}, {checkNeeds: () => checkModules({granted: async () => false})});
+  const shown = texts(tree);
+  expect(shown.filter(line => line === 'On, but not running: Read Files is not allowed.')).toHaveLength(1);
+  expect(shown).toContain(copy['module.shapesNote']);
+  expect(shown).toContain(copy['module.textNote']);
 });
