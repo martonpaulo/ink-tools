@@ -406,7 +406,7 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
   which the Mac writes a note file: a new note, created on the tablet or on the Mac as the user picks
   ([#339](https://github.com/martonpaulo/ink-tools/issues/339)); a whole note sent either way, Mac to tablet or tablet to Mac ([#504](https://github.com/martonpaulo/ink-tools/issues/504)); and an
   edit through Supernote Cloud.
-- **Where edits are saved is the user's choice** (owner, 2026-11-27): tablet, Mac or Supernote Cloud, as [Note Editor's write path](../apps/note-editor/AGENTS.md#the-write-path) defines ([#496](https://github.com/martonpaulo/ink-tools/issues/496)).
+- **Where edits are saved** is the place the note came from (owner, 2026-12-15, [#903](https://github.com/martonpaulo/ink-tools/issues/903)); until that lands, [Note Editor's write path](../apps/note-editor/AGENTS.md#the-write-path) describes today's setting.
 - **Page history** (later): the Mac keeps a version of each changed page when it receives the note from
   the tablet. The person sets the age and the disk limit, by default 30 days and 1 GB, the oldest leaving
   first. A restored version is a new page right after the current one ([#619](https://github.com/martonpaulo/ink-tools/issues/619)).
@@ -418,13 +418,14 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
 - **Order of the first release:** the write-path tablet round ([#263](https://github.com/martonpaulo/ink-tools/issues/263)) first; then what only reads
   (view, find, copy), which does not wait on it; then the helper and the live session; then the edits.
 
-- **Five connections** (owner, 2026-12-15): Supernote Cloud with sign-in inside the app ([#363](https://github.com/martonpaulo/ink-tools/issues/363)), a synced
-  folder on the Mac ([#904](https://github.com/martonpaulo/ink-tools/issues/904)), plain USB ([#918](https://github.com/martonpaulo/ink-tools/issues/918)), Browse & Access, which only reads ([#497](https://github.com/martonpaulo/ink-tools/issues/497)), and the
-  Import & Export plugin ([#493](https://github.com/martonpaulo/ink-tools/issues/493)). Sideloading is optional. The first open beta has the folder and the plugin.
+- **Four connections** (owner, 2026-12-15): Supernote Cloud with sign-in inside the app ([#363](https://github.com/martonpaulo/ink-tools/issues/363)), a synced
+  folder on the Mac ([#904](https://github.com/martonpaulo/ink-tools/issues/904)), the Import & Export plugin over Wi-Fi ([#493](https://github.com/martonpaulo/ink-tools/issues/493)) and plain USB ([#918](https://github.com/martonpaulo/ink-tools/issues/918)).
+  Sideloading stays only in `inkctl`. A note is saved back to where it was opened from ([#903](https://github.com/martonpaulo/ink-tools/issues/903)).
   The own mirror of `~/Supernote` is paused ([#432](https://github.com/martonpaulo/ink-tools/issues/432)).
 - **Pen and eraser** (owner, 2026-12-15) with the tablet's pens and tones, once writing is safe ([#514](https://github.com/martonpaulo/ink-tools/issues/514), [#513](https://github.com/martonpaulo/ink-tools/issues/513)).
 - **Open beta** (owner, 2026-12-15): reading works at once; editing turns on once, after a notice ([#927](https://github.com/martonpaulo/ink-tools/issues/927)). Tests run
   on the Manta only. On a Nomad an edit goes to a copy, with a notice, until an owner confirms it ([#923](https://github.com/martonpaulo/ink-tools/issues/923)).
+- **No data is collected** (owner, 2026-12-15): the app speaks to the tablet, to the cloud the person signed in to, and to the site for updates.
 - **Wait until someone asks** (owner, 2026-12-15): layers ([#334](https://github.com/martonpaulo/ink-tools/issues/334)) and saved pieces ([#353](https://github.com/martonpaulo/ink-tools/issues/353)).
 - Screens, words and rules: [`design/note-editor.md`](design/note-editor.md).
 

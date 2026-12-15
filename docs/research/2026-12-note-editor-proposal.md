@@ -8,7 +8,7 @@ Marks: **[measured]** on the Manta or the owner's Mac, **[source]** read in the 
 
 | Connection | Install on the tablet | Note open on the tablet | Away from the tablet | Replaces the note |
 | :--- | :--- | :--- | :--- | :--- |
-| Supernote Cloud, sign-in in the app | no | close it first | yes | not known yet |
+| Supernote Cloud, sign-in in the app | no | close it first | yes | yes **[measured]** |
 | Synced folder on the Mac | no | close it first | yes, at the next sync | yes |
 | Import & Export plugin over Wi-Fi | once | edits it | no | yes |
 | Plain USB (MTP) | no | close it first | no | yes **[measured]** |
@@ -22,11 +22,19 @@ Firmware 3.32.46, Sideloading still on, `mtp-rs` 0.43.1 (MIT or Apache-2.0), syn
 - Connect 16 ms, read a 3 kB note 4 ms, write a new file beside it 71 ms. Then read back, delete the old file and rename.
 - In one of two runs the rename answered with an unknown error and had worked. Check the result before a retry.
 - The tablet opened both replaced notes. One was written by the Mac: four strokes, a text box, a picture and a Heading, each read back as a real element.
-- Not measured: the same with Sideloading off, and what happens when macOS's own camera service holds the device.
+- With Sideloading off, four of four replacements worked (connect 13 to 18 ms, write beside 49 to 63 ms). Every rename answered with the error and had worked.
+- Not measured: what happens when macOS's own camera service holds the device.
 
 ### Supernote Cloud
 
-`altessa-s/sncloud-swift` (MIT, Swift) covers sign-in, files, uploads, change notices, to-do lists and digests **[source]**. It keeps a session token, not the password; the official service ends the session after about 30 days. Its author has not confirmed the emailed-code step. It was not run here. The service is not official.
+`altessa-s/sncloud-swift` (MIT, Swift) covers sign-in, files, uploads, change notices, to-do lists and digests **[source]**. It keeps a session token, not the password; the official service ends the session after about 30 days. The service is not official.
+
+Run on the owner's account with a synthetic note in `Note/Tests/`, at commit `2012f7d7` **[measured]**:
+
+- Sign-in works. A second upload to the same path replaces the note: the same identifier, no copy, and the download has the same bytes.
+- The change reached the tablet in about 2 s with the note closed, and in 4 to 10 s with it open. The Note app then said «This note has been updated. Please reopen it.»
+- A note saved on the tablet reached the cloud in 8 s.
+- Not measured: ink not yet saved on the tablet when a cloud change arrives.
 
 ## Other editors
 

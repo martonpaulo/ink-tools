@@ -1518,7 +1518,11 @@ test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/2
 - **The cable offers two services at once**: the tablet's file service (MTP, USB interface class 255, named «MTP»)
   and, with Sideloading on, ADB. Over MTP a note in `Note/Tests/` was read, a new one written beside it and read
   back, the old one deleted and the new one renamed; the Note app opened it. One of two renames answered with an
-  error although it had worked [measured, Manta, firmware 3.32.46, 2026-12-15, [#918](https://github.com/martonpaulo/ink-tools/issues/918)]. With Sideloading off: not measured.
+  error although it had worked [measured, Manta, firmware 3.32.46, 2026-12-15, [#918](https://github.com/martonpaulo/ink-tools/issues/918)]. With Sideloading off it works the same: four of four replacements, each rename answering with the error.
+- **Supernote Cloud replaces a note in place**: an upload to an existing path keeps the file's identifier and makes no
+  copy. The tablet had it about 2 s later with the note closed, 4 to 10 s with it open, when the Note app says
+  «This note has been updated. Please reopen it.» A note saved on the tablet reached the cloud in 8 s [measured,
+  Manta, firmware 3.32.46, 2026-12-15, [#363](https://github.com/martonpaulo/ink-tools/issues/363)].
 - **Firmware 3.32.46 keeps the note format of 3.31.45**: a new blank note has format version `20260016` and the same
   footer, header and page keys [measured, Manta, 2026-12-15, [#318](https://github.com/martonpaulo/ink-tools/issues/318)].
 - **Custom fonts for text boxes** live in `MyStyle/fonts` ([#247](https://github.com/martonpaulo/ink-tools/issues/247)). The Note app's text-box font

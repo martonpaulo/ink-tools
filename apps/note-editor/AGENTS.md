@@ -71,7 +71,7 @@ Editing and write-back follow only once the reader is faithful.
 ## Name
 
 The name is brand-free: «Note Editor», renamed from Ink Notebook Editor before the first release
-([#461](https://github.com/martonpaulo/ink-tools/issues/461)) and kept until a new one is chosen before the open beta ([#926](https://github.com/martonpaulo/ink-tools/issues/926)). «for Supernote notebooks» may appear
+([#461](https://github.com/martonpaulo/ink-tools/issues/461)) and becomes **Ink Pages** in every layer with [#931](https://github.com/martonpaulo/ink-tools/issues/931) (owner, 2026-12-15). «for Supernote notebooks» may appear
 only in a description, never in the name, the bundle identifier or the icon
 ([`docs/decisions.md`](../../docs/decisions.md)). The code name is `NoteEditor`, the slug
 `note-editor` (folder, gate, cask), the bundle identifier `com.martonpaulo.inktools.noteeditor`.
@@ -106,7 +106,7 @@ keeps a backup of the copy (`NoteBackups`, the 10 newest per note in Application
 pulls the note back and stops when a page the edit did not touch changed (`NoteDiff.untouchedChanged`,
 by page id). A failure leaves the Mac's copy and keeps the backup.
 
-- Where edits are saved (owner, 2026-11-27): Settings › Tablet, «Where edits are saved»: the tablet, the Mac or Supernote Cloud.
+- Where edits are saved, until [#903](https://github.com/martonpaulo/ink-tools/issues/903) saves a note back to where it was opened from (owner, 2026-12-15): Settings › Tablet, «Where edits are saved»: the tablet, the Mac or Supernote Cloud.
   The default is the tablet when it is connected, the Mac when none is. A backup is always made before writing; a note
   changed on both sides keeps both copies and says so ([#317](https://github.com/martonpaulo/ink-tools/issues/317)). Saving on the Mac needs
   the Mac `.note` writer ([#362](https://github.com/martonpaulo/ink-tools/issues/362)); until it exists the choice shows as unavailable
