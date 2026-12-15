@@ -6,6 +6,10 @@
 /** A module's status line when a need people already know fails (#778). */
 export const notRunningLine = (what: string) => `On, but not running: ${what}.`;
 
+/** «A», «A and B», «A, B and C». */
+const listed = (names: readonly string[]) =>
+  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join('');
+
 export const NEEDS_COPY = {
   noInternet: 'no internet connection',
   internetReason: 'It needs the internet to reach your account.',
@@ -14,6 +18,8 @@ export const NEEDS_COPY = {
   appMissing: (app: string) => `${app} is not installed`,
   appOld: (app: string, needed: string) => `${app} is older than version ${needed}`,
   permissionMissing: (permission: string) => `${permission} is not allowed`,
+  /** Permissions a module needs together, with where the tablet sets them (#866). */
+  permissionsMissing: (names: readonly string[], where: string) => `allow ${listed(names)} in ${where}`,
   lowSpace: 'the tablet is almost full',
   lowSpaceReason: (needed: string) => `Free at least ${needed} on the tablet.`,
   clockWrong: 'the date and time are wrong',

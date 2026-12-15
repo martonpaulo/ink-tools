@@ -27,6 +27,7 @@ import {
   setLassoBoxState,
   strokePoints,
 } from '@ink-tools/sn-adapter/official';
+import {noteRequest} from '../../needs';
 import {copy} from './copy';
 import type {SnapHost} from './snap';
 
@@ -53,6 +54,7 @@ export async function fileAccess(
       continue;
     }
     const asked = await ports.requestPermission(permission, ask);
+    noteRequest(permission, asked);
     if (!asked.ok || (asked.value !== 1 && asked.value !== 2)) {
       return false;
     }

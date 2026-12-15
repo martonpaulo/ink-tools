@@ -104,6 +104,7 @@ export {
   internetNeed,
   knownFailureLine,
   permissionNeed,
+  permissionsNeed,
 } from './requirements';
 export type {HelperState, Need, NeedKind, NeedResult, NeedState} from './requirements';
 export {NEEDS_COPY, notRunningLine} from './requirementsCopy';

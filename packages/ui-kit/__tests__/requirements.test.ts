@@ -11,6 +11,7 @@ import {
   internetNeed,
   knownFailureLine,
   permissionNeed,
+  permissionsNeed,
   type HelperState,
   type NeedState,
 } from '../src';
@@ -44,6 +45,8 @@ describe('each checker', () => {
   it('permission, free space, clock and device check', async () => {
     expect(what(await permissionNeed('Files', no).check())).toBe('Files is not allowed');
     await expect(permissionNeed('Files', yes).check()).resolves.toEqual({status: 'ready'});
+    expect(what(await permissionsNeed(['Read', 'Write'], no, 'Settings').check())).toBe('allow Read and Write in Settings');
+    await expect(permissionsNeed(['Read', 'Write'], yes, 'Settings').check()).resolves.toEqual({status: 'ready'});
     const low = await freeSpaceNeed(async () => 1024, 50 * 1024 * 1024).check();
     expect(low.status === 'missing' && low.problem.reason).toBe('Free at least 50 MB on the tablet.');
     await expect(freeSpaceNeed(async () => 60 * 1024 * 1024, 50 * 1024 * 1024).check()).resolves.toEqual({status: 'ready'});

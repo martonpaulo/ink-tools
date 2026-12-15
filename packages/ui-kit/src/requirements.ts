@@ -98,6 +98,18 @@ export function permissionNeed(permission: string, granted: () => Promise<boolea
   };
 }
 
+/**
+ * Permissions a module needs together (#866), one line naming them all and `where` the tablet sets
+ * them: «allow Read Files and Modify Files in Settings › Apps › Plugins › Smart Pen».
+ */
+export function permissionsNeed(names: readonly string[], granted: () => Promise<boolean>, where: string, fix?: Fix): Need {
+  return {
+    id: `permissions:${names.join('+')}`,
+    kind: 'known',
+    check: async () => ((await granted()) ? READY : missing(NEEDS_COPY.permissionsMissing(names, where), undefined, fix)),
+  };
+}
+
 const MEGABYTE = 1024 * 1024;
 
 /** Free space on the tablet, at least `minBytes`. */

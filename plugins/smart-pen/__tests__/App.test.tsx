@@ -383,11 +383,11 @@ test('About holds the Developer Tools switch, and the section shows only while i
   await expectDeveloperToolsSwitch(tree, developer);
 });
 
-test('a module that is on and lacks a file permission says so as its status line; a ready one keeps its note (#866)', async () => {
+test('a module that is on and was refused a file permission says so as its status line; a ready one keeps its note (#866)', async () => {
   const needs = () => checkModules({granted: async permission => permission !== 'plugin.permission.FILE:WRITE'});
   const {tree} = await mount(DEFAULT_PEN_SETTINGS, () => {}, {checkNeeds: needs});
   const shown = texts(tree);
-  expect(shown.filter(line => line === 'On, but not running: Modify Files is not allowed.')).toHaveLength(3);
+  expect(shown.filter(line => line === 'On, but not running: allow Read Files and Modify Files in Settings › Apps › Plugins › Smart Pen.')).toHaveLength(3);
   expect(shown).toContain(copy['module.gesturesNote']);
   const ready = await mount(DEFAULT_PEN_SETTINGS, () => {}, {checkNeeds: () => checkModules({granted: async () => true})});
   expect(texts(ready.tree).some(line => line.startsWith('On, but not running'))).toBe(false);
@@ -398,7 +398,7 @@ test('a module that is off shows its note, not a missing need (#866)', async () 
   const off = {...DEFAULT_PEN_SETTINGS, modules: {...DEFAULT_PEN_SETTINGS.modules, shapes: false, text: false}};
   const {tree} = await mount(off, () => {}, {checkNeeds: () => checkModules({granted: async () => false})});
   const shown = texts(tree);
-  expect(shown.filter(line => line === 'On, but not running: Read Files is not allowed.')).toHaveLength(1);
+  expect(shown.filter(line => line === 'On, but not running: allow Read Files and Modify Files in Settings › Apps › Plugins › Smart Pen.')).toHaveLength(1);
   expect(shown).toContain(copy['module.shapesNote']);
   expect(shown).toContain(copy['module.textNote']);
 });

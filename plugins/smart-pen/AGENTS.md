@@ -64,9 +64,11 @@ neither module listening the device listener is removed.
 ## Settings
 
 `src/needs.ts` declares what each module needs through ui-kit's shared checkers ([#866](https://github.com/martonpaulo/ink-tools/issues/866)):
-Real-Time Text, Smart Shapes and Table need Read Files and Modify Files, read with `hasPermission` as Settings opens;
-a missing one is the status line of a module that is on. Gestures declares none there, as Go to Last Page runs without them and its
-own check (`requirement.ts`) already says what its tool actions need.
+Real-Time Text, Smart Shapes and Table need Read Files and Modify Files. A permission the host refused when a module
+asked for it (`noteRequest`, kept in memory) is the status line of a module that is on; one not asked yet reads as
+«Ask Every Time», which each module asks at its first use, so it stops nothing. The check runs only as Settings opens:
+a refusal while Settings stays open shows at its next opening. Gestures declares none there, as Go to Last Page runs
+without them and its own check (`requirement.ts`) already says what its tool actions need.
 
 `src/settings.ts` owns the file's shape: `modules` (one switch each, all on by default), `text` and
 `shapes`. plugin-files' settings store keeps it in the private plugin folder's `settings.json`

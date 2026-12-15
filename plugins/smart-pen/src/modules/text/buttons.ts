@@ -17,6 +17,7 @@ import {
   SHOW_NO_VIEW,
   unregisterButton,
 } from '@ink-tools/sn-adapter/official';
+import {noteRequest} from '../../needs';
 import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from './copy';
 import {
@@ -167,7 +168,9 @@ export class Buttons {
 
   private async ask(missing: readonly string[]): Promise<void> {
     for (const permission of missing) {
-      this.host.log(describe(`request ${permission}`, await this.host.requestPermission(permission)));
+      const answer = await this.host.requestPermission(permission);
+      noteRequest(permission, answer);
+      this.host.log(describe(`request ${permission}`, answer));
     }
   }
 

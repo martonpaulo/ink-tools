@@ -1,12 +1,16 @@
 /** Smart Pen's needs through ui-kit's shared checkers (#866). */
 import {knownFailureLine} from '@ink-tools/ui-kit';
 import {PERMISSION_FILE_READ, PERMISSION_FILE_WRITE} from '@ink-tools/sn-adapter/official';
-import {checkModules} from '../src/needs';
+import {checkModules, forgetRequests, grantedOrUnasked, noteRequest} from '../src/needs';
 
-test('a missing file permission is the status line of each module that writes to the note; Gestures declares none', async () => {
+const LINE = 'On, but not running: allow Read Files and Modify Files in Settings › Apps › Plugins › Smart Pen.';
+
+afterEach(forgetRequests);
+
+test('a refused file permission is the status line of each module that writes to the note; Gestures declares none', async () => {
   const needs = await checkModules({granted: async permission => permission === PERMISSION_FILE_WRITE});
   for (const id of ['text', 'shapes', 'table'] as const) {
-    expect(knownFailureLine(needs[id] ?? [])).toBe('On, but not running: Read Files is not allowed.');
+    expect(knownFailureLine(needs[id] ?? [])).toBe(LINE);
   }
   expect(needs.gestures).toEqual([]);
 });
@@ -24,4 +28,13 @@ test('a host that cannot answer leaves the need unknown, never a failure line', 
   }});
   expect(needs.text?.[0]?.state.status).toBe('unknown');
   expect(knownFailureLine(needs.text ?? [])).toBeNull();
+});
+
+test('a permission not yet asked («Ask Every Time») stops nothing; only a refused request does, until granted', async () => {
+  const notHeld = async () => ({ok: true as const, value: false});
+  await expect(grantedOrUnasked(PERMISSION_FILE_WRITE, notHeld)).resolves.toBe(true);
+  noteRequest(PERMISSION_FILE_WRITE, {ok: true, value: 0});
+  await expect(grantedOrUnasked(PERMISSION_FILE_WRITE, notHeld)).resolves.toBe(false);
+  noteRequest(PERMISSION_FILE_WRITE, {ok: true, value: 1});
+  await expect(grantedOrUnasked(PERMISSION_FILE_WRITE, notHeld)).resolves.toBe(true);
 });
