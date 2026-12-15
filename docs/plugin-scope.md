@@ -406,6 +406,11 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
   ([#339](https://github.com/martonpaulo/ink-tools/issues/339)); a whole note sent either way, Mac to tablet or tablet to Mac ([#504](https://github.com/martonpaulo/ink-tools/issues/504)); and an
   edit through Supernote Cloud.
 - **Where edits are saved is the user's choice** (owner, 2026-11-27): tablet, Mac or Supernote Cloud, as [Note Editor's write path](../apps/note-editor/AGENTS.md#the-write-path) defines ([#496](https://github.com/martonpaulo/ink-tools/issues/496)).
+- **Page history** (later): the Mac keeps a version of each changed page when it receives the note from
+  the tablet. The person sets the age and the disk limit, by default 30 days and 1 GB, the oldest leaving
+  first. A restored version is a new page right after the current one ([#619](https://github.com/martonpaulo/ink-tools/issues/619)).
+- **LocalSend receiver** (later): the app receives what the tablet sends, with no LocalSend app and no
+  `inkctl` ([#842](https://github.com/martonpaulo/ink-tools/issues/842)).
 - **Every later feature is approved work** (38 from the page plus Edit through Supernote Cloud),
   captured as delivery issues: «should» items P2 before «could» items P3, each blocked by the
   first-release issue it builds on, all tracked in [#332](https://github.com/martonpaulo/ink-tools/issues/332).

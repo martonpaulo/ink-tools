@@ -72,7 +72,7 @@ Editing and write-back follow only once the reader is faithful.
 ## Name
 
 The name is brand-free: «Note Editor», renamed from Ink Notebook Editor before the first release
-([#461](https://github.com/martonpaulo/ink-tools/issues/461)). «for Supernote notebooks» may appear
+([#461](https://github.com/martonpaulo/ink-tools/issues/461)) and kept until the `~/Supernote` mirror lands ([#842](https://github.com/martonpaulo/ink-tools/issues/842)). «for Supernote notebooks» may appear
 only in a description, never in the name, the bundle identifier or the icon
 ([`docs/decisions.md`](../../docs/decisions.md)). The code name is `NoteEditor`, the slug
 `note-editor` (folder, gate, cask), the bundle identifier `com.martonpaulo.inktools.noteeditor`.
