@@ -2,6 +2,8 @@
 import {GENERAL_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 export const copy = {
   title: 'Smart Pen',
+  /** Where the tablet sets Smart Pen's permissions (`docs/supernote.md` › Plugins), as Puzzles' steps write it (#866). */
+  'needs.place': 'Settings > Apps > Plugins > Smart Pen',
   'settings.modules': 'Modules',
   /** The two-pane Settings' sections around the modules' own (#705). */
   'settings.general': GENERAL_TEXT,

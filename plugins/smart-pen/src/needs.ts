@@ -20,11 +20,10 @@ import {checkNeeds, permissionsNeed, type Need, type NeedResult} from '@ink-tool
 import {hasPermission, isGranted, PERMISSION_FILE_READ, PERMISSION_FILE_WRITE, type Result} from '@ink-tools/sn-adapter/official';
 import type {ModuleId} from './modules';
 import {MODULE_IDS} from './modules';
+import {copy} from './copy';
 
 /** The file permissions by the names Smart Pen's other lines give them: «Allow Read Files and Modify Files». */
 export const FILE_NAMES = ['Read Files', 'Modify Files'] as const;
-/** Where the tablet sets a plugin's permissions (`docs/supernote.md` › Plugins). */
-export const PERMISSIONS_PLACE = 'Settings › Apps › Plugins › Smart Pen';
 
 const FILES = [PERMISSION_FILE_READ, PERMISSION_FILE_WRITE] as const;
 
@@ -44,7 +43,7 @@ export function moduleNeeds(module: ModuleId, {granted}: NeedsDeps): Need[] {
     return [];
   }
   return [
-    permissionsNeed(FILE_NAMES, async () => (await Promise.all(FILES.map(granted))).every(Boolean), PERMISSIONS_PLACE),
+    permissionsNeed(FILE_NAMES, async () => (await Promise.all(FILES.map(granted))).every(Boolean), copy['needs.place']),
   ];
 }
 
