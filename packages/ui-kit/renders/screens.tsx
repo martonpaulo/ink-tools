@@ -334,6 +334,8 @@ const STROKE = [
 ];
 
 /** Account Sync with To-Do and Todoist on, before the first sync, signed in to Todoist (#116, #368). */
+/** Calendar with Google and iCloud on, for Google's ended sign-in (#933). */
+const ENDED_CALENDAR = accountSyncProvider(accountSyncProvider(accountSyncModule(accountSyncDefaults(), 'calendar', true), 'google', true), 'icloud', true);
 const SIGNED_IN = accountSyncProvider(accountSyncModule(accountSyncDefaults(), 'todo', true), 'todoist', true);
 /** Device Link's receivers (#307): synthetic, two with one alias to show them apart. */
 const TRANSFER_DEVICES: TransferDevice[] = [
@@ -1109,8 +1111,11 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-signed-in', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedIn', account: 'tester@example.com'}})},
   // An ended sign-in (#933): «Sign-in ended» and one Connect Again, and the line names the cause, with no Sync Now.
   {name: 'account-sync-sign-in-ended', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'ended'}}, SYNC, undefined, DEFAULT_TITLE_MARKS, accountSyncLines(SIGNED_IN, {lastError: {module: 'todo', line: accountSyncLastError({at: OWNER_AT, module: 'todo', place: {module: 'todo', action: 'read', provider: 'todoist'}, reason: 'signedOut'}, OWNER_AT)}}))},
-  {name: 'account-sync-sign-in-ended-calendar', render: () => accountSync(accountSyncProvider(accountSyncProvider(accountSyncModule(accountSyncDefaults(), 'calendar', true), 'google', true), 'icloud', true), {}, {google: {state: 'ended'}, icloud: {state: 'ended'}}, SYNC, accountSyncCopy['module.calendar'])},
-  // Log Out's question, asked in the row when the host dialog fails, under a pasted token's note (#933).
+  {name: 'account-sync-sign-in-ended-calendar', render: () => accountSync(ENDED_CALENDAR, {}, {google: {state: 'ended'}, icloud: {state: 'signedIn', account: 'tester@example.org'}}, SYNC, accountSyncCopy['module.calendar'], DEFAULT_TITLE_MARKS, accountSyncLines(ENDED_CALENDAR, {lastError: {module: 'calendar', line: accountSyncLastError({at: OWNER_AT, module: 'calendar', place: {module: 'calendar', action: 'read', provider: 'google'}, reason: 'signedOut'}, OWNER_AT)}}))},
+  // A pasted Todoist token's note under its row, shown only to the person who pasted one (#933).
+  {name: 'account-sync-signed-in-pasted', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedIn', account: 'tester@example.com', pasted: true}})},
+  // Log Out's question, asked in the row when the host dialog fails; the question takes the row's
+  // subtitle there, so the pasted token's note shows only above the host dialog (#933).
   {name: 'account-sync-sign-out-question', render: async () => { const tree = await settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com', pasted: true}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} ask={async () => ({ok: false as const, code: 0, message: 'no dialog'})} />); await pressIn(tree, 'Log out of Todoist'); return tree; }},
   // To-Do on with Todoist not connected: its one row offers «Connect…», with no «Not connected» value (#779).
   {name: 'account-sync-todo-not-connected', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedOut'}})},

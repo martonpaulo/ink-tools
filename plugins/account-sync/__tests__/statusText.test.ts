@@ -176,7 +176,7 @@ describe('the step and the last error in plain words (#675)', () => {
     );
     // A sign-in the service no longer accepts names that cause, never Sync Now, which cannot help (#933).
     expect(lastErrorLine({at, module: 'todo', place: {module: 'todo', action: 'read', provider: 'todoist'}, reason: 'signedOut'}, at)).toBe(
-      'Last error, at 14:05: could not read Todoist. The Todoist sign-in has ended: press Connect Again.',
+      'Last error, at 14:05: could not read Todoist. Its sign-in has ended: press Connect Again.',
     );
     expect(lastErrorLine({at, module: 'calendar', place: {module: 'calendar', action: 'write', provider: 'ics'}}, at)).toBe(
       'Last error, at 14:05: could not write to the tablet Calendar. Try Sync Now.',

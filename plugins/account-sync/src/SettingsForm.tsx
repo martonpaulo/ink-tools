@@ -460,10 +460,11 @@ function ServiceRow({
 }
 
 /** What stops syncing when a provider logs out, as Log Out's question names it (#933). */
-const SIGN_OUT_QUESTION: Partial<Record<ProviderSignIn['id'], CopyKey>> = {
+const SIGN_OUT_QUESTION: Record<'todoist' | 'google' | 'icloud' | 'telegram', CopyKey> = {
   todoist: 'signOut.confirm.tasks',
   google: 'signOut.confirm.events',
   icloud: 'signOut.confirm.events',
+  telegram: 'signOut.confirm.digest',
 };
 
 /**
@@ -471,7 +472,7 @@ const SIGN_OUT_QUESTION: Partial<Record<ProviderSignIn['id'], CopyKey>> = {
  * note is under its row, shown only to the person who pasted one.
  */
 export function signOutQuestion(provider: ProviderSignIn): string {
-  return format(SIGN_OUT_QUESTION[provider.id] ?? 'signOut.confirm', {provider: provider.name});
+  return format(SIGN_OUT_QUESTION[provider.id as keyof typeof SIGN_OUT_QUESTION], {provider: provider.name});
 }
 
 /** A confirm dialog that could not be shown, in the log; the row then asks itself (#296). */

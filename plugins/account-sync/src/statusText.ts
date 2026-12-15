@@ -212,7 +212,7 @@ export function lastErrorLine(error: LastError, now: number = Date.now()): strin
   const provider = error.place?.provider;
   const next =
     error.reason === 'signedOut' && provider
-      ? format('lastError.ended', {provider: copy[`provider.${provider}`]})
+      ? copy['lastError.ended']
       : error.reason === 'listFull' && provider
       ? format('lastError.listFull', {provider: copy[`provider.${provider}`]})
       : provider && provider !== 'ics'

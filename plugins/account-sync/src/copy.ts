@@ -114,7 +114,7 @@ export const copy = {
   'lastError.tryAgain': 'Try Sync Now.',
   'lastError.signIn': 'Try Sync Now; if it fails again, sign in to {provider} again.',
   /** The service no longer accepts the sign-in (#933): Sync Now cannot help, so it is not offered. */
-  'lastError.ended': 'The {provider} sign-in has ended: press Connect Again.',
+  'lastError.ended': 'Its sign-in has ended: press Connect Again.',
   'lastError.listFull': 'The {provider} project is full: complete or remove some of its tasks, then Sync Now.',
   'lastError.repair': 'could not check the tablet {app}',
   'lastError.read': 'could not read {provider}',
@@ -186,7 +186,7 @@ export const copy = {
   'signOut.button': 'Log Out',
   'signOut.label': 'Log out of {provider}',
   /** Log Out's question, two short sentences at most (#933): what stops, by what the service syncs. */
-  'signOut.confirm': 'Log out of {provider}? It stops syncing on this tablet.',
+  'signOut.confirm.digest': 'Log out of {provider}? Digest stops saving your messages on this tablet.',
   'signOut.confirm.tasks': 'Log out of {provider}? Your tasks stop syncing on this tablet.',
   'signOut.confirm.events': 'Log out of {provider}? Your events stop syncing on this tablet.',
   'signOut.yes': 'Log Out',
