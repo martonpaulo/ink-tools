@@ -900,7 +900,7 @@ struct PageView: View {
     @Environment(\.displayScale) private var displayScale
     @State private var fitted: Fitted?
 
-    /// The page resampled for one size on screen.
+    /// The page resampled from one draw of it, for one size on screen.
     struct Fitted {
         let key: Key
         let image: CGImage
@@ -908,6 +908,9 @@ struct PageView: View {
 
     struct Key: Equatable {
         let index: Int
+        /// The draw of the page it was resampled from: a newer copy at the same size is resampled
+        /// again, and the older copy never stays on screen (#508).
+        let draw: Int?
         let width: Int
         let height: Int
     }
@@ -935,7 +938,7 @@ struct PageView: View {
     private func page(_ full: CGImage) -> some View {
         let drawn = PageFit.pixels(for: size, scale: displayScale)
         let resample = drawn.width < full.width
-        let key = Key(index: page.index, width: drawn.width, height: drawn.height)
+        let key = Key(index: page.index, draw: pages.pageDraws[page.index], width: drawn.width, height: drawn.height)
         let shown = resample ? fitted.flatMap { $0.key == key ? $0.image : nil } : nil
         return PaperImage(image: shown ?? full, label: Copy.pageOf(page.index + 1, count))
             .frame(width: size.width, height: size.height)

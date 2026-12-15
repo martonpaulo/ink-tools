@@ -47,6 +47,10 @@ final class PageImages {
     @ObservationIgnored private var thumbnailGenerations: [ThumbnailSize: [Int: Int]] = [:]
     @ObservationIgnored private var layoutGeneration = 0
     private(set) var pages: [Int: State] = [:]
+    /// Which draw each page's state came from, a number never used twice, so a view that keeps a
+    /// resampled copy of a page knows when the page was drawn again at the same size (#508).
+    private(set) var pageDraws: [Int: Int] = [:]
+    @ObservationIgnored private var lastPageDraw = 0
     private(set) var thumbnails: [ThumbnailSize: [Int: State]] = [:]
     /// The style of each drawn page whose template could not be drawn (#308).
     private(set) var missingTemplates: [Int: String] = [:]
@@ -183,6 +187,8 @@ final class PageImages {
             let (state, missing) = await Self.draw(drawn, index, thumbnailPixels: nil, logger: logger)
             // A page scrolled away while it drew is not kept, nor one whose place a newer copy changed.
             if pages[index] != nil, started >= layoutGeneration {
+                lastPageDraw += 1
+                pageDraws[index] = lastPageDraw
                 pages[index] = state
                 missingTemplates[index] = missing
             }
