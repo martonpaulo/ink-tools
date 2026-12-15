@@ -21,15 +21,26 @@ import Testing
         defer { shown.close() }
         let before = try await Self.window(PageImages(note: older))
         defer { before.close() }
-        #expect(try await shown.until { Self.pixels(shown) == Self.pixels(before) })
+        #expect(
+            try await shown.until(within: Self.resampleBound) { Self.pixels(shown) == Self.pixels(before) },
+            "\(shown.lastWait)")
 
         pages.update(newer)
         await pages.loadPage(Self.page)
         let after = try await Self.window(PageImages(note: newer))
         defer { after.close() }
-        #expect(Self.pixels(after) != Self.pixels(before))
-        #expect(try await shown.until { Self.pixels(shown) == Self.pixels(after) }, "\(shown.lastWait)")
+        #expect(
+            try await after.until(within: Self.resampleBound) { Self.pixels(after) != Self.pixels(before) },
+            "\(after.lastWait)")
+        #expect(
+            try await shown.until(within: Self.resampleBound) { Self.pixels(shown) == Self.pixels(after) },
+            "\(shown.lastWait)")
     }
+
+    /// How long a resample may take to reach the screen. Under CI's parallel suites a page's resample took
+    /// more than the default five seconds, so two windows of one note were compared before both had
+    /// resampled (#508); the wait ends as soon as the pixels match.
+    static let resampleBound = Duration.seconds(120)
 
     /// A window that shows the page of `pages`, drawn.
     private static func window(_ pages: PageImages) async throws -> KeyedOffscreenWindow {
