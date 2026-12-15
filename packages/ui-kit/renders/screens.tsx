@@ -33,6 +33,7 @@ import SmartPenSettings from '../../../plugins/smart-pen/App';
 import {DEFAULT_PEN_SETTINGS, type PenSettings} from '../../../plugins/smart-pen/src/settings';
 import {copy as smartPenCopy} from '../../../plugins/smart-pen/src/copy';
 import {checkModules as checkPenModules} from '../../../plugins/smart-pen/src/needs';
+import {checkModules as checkLassoModules} from '../../../plugins/lasso-actions/src/needs';
 import {copy as lassoActionsCopy} from '../../../plugins/lasso-actions/src/copy';
 import {copy as accountSyncCopy, format as accountSyncFormat} from '../../../plugins/account-sync/src/copy';
 
@@ -908,8 +909,8 @@ const handoverPorts = (wifi: boolean): HandoverPorts => ({
   log: () => {},
 });
 /** Lasso Actions' Settings with `section` open (#705). */
-const lassoActions = (section?: string | string[], languages = myLanguagesDeps(), developer: DeveloperToolsPort = DEVELOPER_OFF) =>
-  settingsAt(<LassoActionsSettings close={noop} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} packs={LASSO_PACK_DEPS} myLanguages={languages} developer={developer} />, section);
+const lassoActions = (section?: string | string[], languages = myLanguagesDeps(), developer: DeveloperToolsPort = DEVELOPER_OFF, granted: (permission: string) => boolean = () => true) =>
+  settingsAt(<LassoActionsSettings checkNeeds={() => checkLassoModules({granted: async permission => granted(permission)})} close={noop} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} packs={LASSO_PACK_DEPS} myLanguages={languages} developer={developer} />, section);
 /** Device Link's Settings with its saved devices and `section` open. */
 const deviceLink = (section: string | string[], developer: DeveloperToolsPort = DEVELOPER_OFF) =>
   settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} developer={developer} />, section);
@@ -1052,6 +1053,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'smart-pen-gestures-unmet', render: () => settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true, table: false}, gestures: {...DEFAULT_PEN_SETTINGS.gestures, threeFingerTap: 'lastPage'}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />, gestureSection('threeFingerTap'))},
   {name: 'smart-pen-error', render: () => mount(<ErrorView problem={{what: smartPenTextCopy['toast.undoFailed'], reason: smartPenTextCopy['error.again']}} onClose={noop} />)},
   {name: 'lasso-actions-settings', render: () => lassoActions()},
+  // Modify Files refused: Image Editing, which is on, says so as its status line (#866).
+  {name: 'lasso-actions-settings-needs', render: () => lassoActions(undefined, myLanguagesDeps(), DEVELOPER_OFF, permission => !permission.endsWith('FILE:WRITE'))},
   // One render per section of the two panes (#705).
   {name: 'lasso-actions-lookup', render: () => lassoActions(lassoActionsCopy['module.lookup'])},
   {name: 'lasso-actions-translate', render: () => lassoActions([lassoActionsCopy['module.lookup'], lassoActionsCopy['settings.translate']])},

@@ -4,6 +4,8 @@ import {CANCEL_TEXT, DOWNLOAD_LABEL, GENERAL_TEXT, stoppedText, SHARED_FILES_LAB
 
 /** Every user-facing string of Lookup. English only; never inline in components (#93). */
 export const copy = {
+  /** Where the tablet sets the plugin's permissions, in a status line (#866); a no-break space before each «>» keeps it off a line's start. */
+  'needs.place': 'Settings\u00A0> Apps\u00A0> Plugins\u00A0> Lasso Actions',
   title: 'Lasso Actions',
   /** The module switches (#306). */
   'settings.modules': 'Modules',

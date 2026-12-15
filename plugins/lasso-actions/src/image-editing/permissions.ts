@@ -12,6 +12,7 @@ import {
   requestPermission,
 } from '@ink-tools/sn-adapter/official';
 import {copy} from './copy';
+import {noteRequest} from '../needs';
 
 export const NEEDED = [
   PERMISSION_FILE_READ,
@@ -41,6 +42,8 @@ export async function askFilePermissions(
       continue;
     }
     const asked = await deps.request(permission, copy['permission.files']);
+    // Settings' status line of Image Editing reads this refusal (#866).
+    noteRequest(permission, asked);
     deps.log(
       asked.ok
         ? `request ${permission}: ${asked.value}`

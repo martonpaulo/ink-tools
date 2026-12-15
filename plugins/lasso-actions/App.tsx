@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {
   ChoiceList,
+  knownFailureLine,
   myLanguagesCheck,
   useArmOnRoot,
   useDeveloperTools,
@@ -20,6 +21,7 @@ import {
   type StorageMeasure,
 } from '@ink-tools/ui-kit';
 import plugin from './PluginConfig.json';
+import {checkLassoNeeds, type ModuleNeeds} from './src/needs';
 import nativeModules from './native-modules.json';
 import {
   armBackKey,
@@ -98,6 +100,8 @@ type StorageProps = {
   developer?: DeveloperToolsPort;
   /** The native side of Image Editing's «Save Edit Input» (#134); tests pass a fake. */
   imageDebug?: Pick<typeof IMAGE_DEVICE, 'native' | 'log'>;
+  /** Each module's needs (#866), checked as the view opens; tests and renders pass a fake. */
+  checkNeeds?: () => Promise<ModuleNeeds>;
 };
 
 /**
@@ -177,7 +181,20 @@ function SettingsScreen({
   myLanguages,
   developer = DEVELOPER_TOOLS,
   imageDebug = IMAGE_DEVICE,
+  checkNeeds = checkLassoNeeds,
 }: {close: () => void} & StorageProps) {
+  // Each module's needs as the view opened (#866): a failing one is the status line of a module that is on.
+  const [needs, setNeeds] = useState<ModuleNeeds>({});
+  useEffect(() => {
+    let live = true;
+    checkNeeds().then(
+      answer => live && setNeeds(answer),
+      error => lookupLog(`settings: needs: ${String(error)}`),
+    );
+    return () => {
+      live = false;
+    };
+  }, [checkNeeds]);
   // Image Editing's switches live in memory until #40's storage, as they did in its own plugin.
   const [images, setImages] = useState<RetouchSettings>(currentSettings());
   const changeImages = (next: RetouchSettings) => {
@@ -290,7 +307,7 @@ function SettingsScreen({
             <SwitchRow
               key={row.id}
               title={row.title}
-              subtitle={row.note}
+              subtitle={(all.modules[row.id] ? knownFailureLine(needs[row.id] ?? []) : null) ?? row.note}
               value={all.modules[row.id]}
               disabled={!read}
               onChange={on =>
