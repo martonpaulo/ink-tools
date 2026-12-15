@@ -300,7 +300,7 @@ registerSettingsEntry(() => {
   console.error(`Relay: ${error.message}`);
 });
 
-// The Note Editor's tablet helper (#312): inkctl's request file, read on the native timer,
+// Ink Pages' tablet helper (#312): inkctl's request file, read on the native timer,
 // which ticks with no view open; an edit waits while the pen is on the page. `save-note` saves the
 // open note before inkctl opens another (#426); `templates` lists the tablet's page templates (#451).
 const pen = new PenGate();
@@ -318,7 +318,7 @@ report(
   }),
 );
 const editHost = deviceEditHost(pen);
-// Note Editor's edits over Device Link (#493): the same action, with a pen wait the receiver's
+// Ink Pages' edits over Device Link (#493): the same action, with a pen wait the receiver's
 // answer window holds.
 serveEdits(editAction({...editHost, penIdle: () => pen.idle(EDIT_PEN_MS)}));
 startActionChannel({

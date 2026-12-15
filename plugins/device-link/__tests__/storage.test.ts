@@ -1,5 +1,5 @@
 /**
- * Device Link's Storage group (#645): its private folder, its received items and Note Editor's
+ * Device Link's Storage group (#645): its private folder, its received items and Ink Pages'
  * requests over a fake folder, item by item, and Free, which empties the requests and keeps the
  * settings, the pairing, the identity, the received items and the shared folder's pack store and files.
  */
@@ -40,12 +40,12 @@ function folder(files: Folders) {
   }).api;
 }
 
-test('measures the settings, the received items and the Note Editor requests, item by item', async () => {
+test('measures the settings, the received items and Ink Pages requests, item by item', async () => {
   const report = await measureLinkStorage(folder(disk()), async () => ({ok: true, value: PRIVATE}));
   expect(report.items.map(item => [item.label, 'bytes' in item ? item.bytes : item.failure])).toEqual([
     ['Settings', 3300],
     ['Received Files', 90100],
-    ['Note Editor Requests', 40300],
+    ['Ink Pages Requests', 40300],
     ['Language Packs', 9500],
     ['Shared Files', 200],
   ]);
@@ -57,7 +57,7 @@ test('a private folder the host does not name leaves each private place not meas
   expect(report.items.map(item => [item.label, 'failure' in item ? item.failure : item.bytes])).toEqual([
     ['Settings', 'no plugin folder'],
     ['Received Files', 'no plugin folder'],
-    ['Note Editor Requests', 40300],
+    ['Ink Pages Requests', 40300],
     ['Language Packs', 9500],
     ['Shared Files', 200],
   ]);
@@ -65,7 +65,7 @@ test('a private folder the host does not name leaves each private place not meas
   expect(LINK_PLACE_LABELS.map(place => place.label)).toEqual(report.items.map(item => item.label));
 });
 
-test('Free empties the Note Editor requests; the settings, the identity, the received items and the shared folder stay', async () => {
+test('Free empties Ink Pages requests; the settings, the identity, the received items and the shared folder stay', async () => {
   const files = disk();
   const freed = await freeLinkStorage(folder(files));
   expect(freed).toEqual({ok: true, value: {freedBytes: 40300, removed: 2}});

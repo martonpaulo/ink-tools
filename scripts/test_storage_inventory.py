@@ -44,7 +44,7 @@ class StorageInventory(unittest.TestCase):
     def test_a_preferences_store_fails_until_listed(self):
         """Android and Mac preferences are stores too (#486): Handwriting Language's were in no row."""
         self.assertEqual(self.tree({
-            "docs/storage.md": "| Note Editor | `apps/b/Sources/B/Route.swift` |\n",
+            "docs/storage.md": "| Ink Pages | `apps/b/Sources/B/Route.swift` |\n",
             "apps/a/src/Prefs.java": "store = context.getSharedPreferences(FILE, Context.MODE_PRIVATE);\n",
             "apps/b/Sources/B/Route.swift": "init(store: RoutePinStore = UserDefaults.standard) {}\n",
             "apps/b/Sources/B/Other.swift": "let pins = UserDefaults.standard\n",

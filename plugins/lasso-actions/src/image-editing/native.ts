@@ -36,7 +36,7 @@ export type PixelEdit =
 
 /**
  * The grid's styles (#133), each ending on the screen's greys. The registry item
- * `image-editing.styles` owns the list, which Note Editor reads too (#356).
+ * `image-editing.styles` owns the list, which Ink Pages reads too (#356).
  */
 export type StyleId = (typeof REGISTRY.imageEditingStyles.styles)[number];
 

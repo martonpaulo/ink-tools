@@ -36,7 +36,7 @@ network service it sends data to.
 | Image Editing | not yet | | in progress |
 | Puzzles | not yet | | in progress: no game yet ([#376](https://github.com/martonpaulo/ink-tools/issues/376)) |
 | Handwriting Language | not yet | `lingo-app-<version>.apk` | test builds ship as prereleases signed with its release key ([#494](https://github.com/martonpaulo/ink-tools/issues/494)); it is a sideloaded app, not a plugin |
-| Note Editor | not yet | `Note-Editor-<version>.zip` | an open P1 issue: [#466](https://github.com/martonpaulo/ink-tools/issues/466) |
+| Ink Pages | not yet | `Ink-Pages-<version>.zip` | an open P1 issue: [#466](https://github.com/martonpaulo/ink-tools/issues/466) |
 | Ink Tools Helper, Ink Tools Probe | no release | | developer tools for this project, never offered to others |
 
 Every other build on the [releases page](https://github.com/martonpaulo/ink-tools/releases) is a
@@ -59,18 +59,21 @@ Open **Settings** › **Apps** › **Plugins**, tap the plugin, then tap **Unins
 
 ## Install the Mac app
 
-Note Editor is in beta. It needs a Mac with Apple silicon and macOS 27 or later.
+Ink Pages is in beta. It needs a Mac with Apple silicon and macOS 27 or later. Until the next version, the downloaded app still has its earlier name.
 
-1. Download the ZIP from the Note Editor card at inktools.martonpaulo.com.
-2. Open the ZIP and move **Note Editor** to the Applications folder.
-3. Open Note Editor from the Applications folder.
+1. Download the ZIP from the Ink Pages card at inktools.martonpaulo.com.
+2. Open the ZIP and move **Ink Pages** to the Applications folder.
+3. Open Ink Pages from the Applications folder.
 
 ## For developers
 
-A developer with [Homebrew](https://brew.sh) can install the same signed beta of Note Editor
+A developer with [Homebrew](https://brew.sh) can install the same signed beta of Ink Pages
 with one command, and `brew upgrade` installs each new version
 ([#445](https://github.com/martonpaulo/ink-tools/issues/445)):
 
 ```bash
 brew install --cask martonpaulo/tap/note-editor
 ```
+
+The command has the app's earlier name until the next version; from then on it installs
+`martonpaulo/tap/ink-pages` ([#931](https://github.com/martonpaulo/ink-tools/issues/931)).

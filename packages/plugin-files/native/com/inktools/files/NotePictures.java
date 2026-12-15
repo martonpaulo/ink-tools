@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 /**
  * A picture's own PNG, as a saved `.note` file stores it (#522): the lasso preview draws the ink
  * over a picture into its pixels, while the note keeps each picture as a whole PNG file of its own
- * (docs/supernote.md › Plugins). It reads the one page's element records the way Note Editor's
+ * (docs/supernote.md › Plugins). It reads the one page's element records the way Ink Pages'
  * NoteFormat does (`PageElements.swift`, after walnut356's public notes on the format), takes the
  * picture record whose frame (its points, not its record box, which differs for a picture the Mac
  * inserted) lies within `tolerance` page pixels of the rect on every edge, the nearest one, and

@@ -9,7 +9,7 @@
 import {lineHeight, SIDE_MARGIN_PX, typedWidth, type Rect, type Size} from '@ink-tools/ink-core';
 import {headingStyle, type HeadingLevel, type TitleStyle} from '@ink-tools/sn-adapter/official';
 
-/** The level map is sn-adapter's, which Note Editor's Format › Heading shares (#345). */
+/** The level map is sn-adapter's, which Ink Pages' Format › Heading shares (#345). */
 export {HEADING_LEVELS, type HeadingLevel} from '@ink-tools/sn-adapter/official';
 
 /** Settings › «Heading Size» (owner D90): `own`, the handwriting's own size, or `full`, the writing width. */

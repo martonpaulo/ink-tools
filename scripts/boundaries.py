@@ -274,11 +274,11 @@ LANGUAGE_OWNERS = frozenset({
     "packages/ink-core/src/languages.generated.ts",
     "packages/sn-adapter/native/com/inktools/languages/Languages.java",
     "packages/sn-adapter/native/com/inktools/languages/LanguageData.java",
-    "apps/note-editor/NoteFormat/Sources/NoteFormat/Languages.swift",
-    "apps/note-editor/NoteFormat/Sources/NoteFormat/LanguageData.swift",
+    "apps/ink-pages/NoteFormat/Sources/NoteFormat/Languages.swift",
+    "apps/ink-pages/NoteFormat/Sources/NoteFormat/LanguageData.swift",
 })
 PLATFORM_OWNERS = ("packages/sn-adapter/", "packages/ink-core/src/languages.ts",
-                   "apps/note-editor/NoteFormat/Sources/NoteFormat/Languages.swift")
+                   "apps/ink-pages/NoteFormat/Sources/NoteFormat/Languages.swift")
 LANGUAGE_LITERAL = re.compile(r"""(['"`])([a-z]{2,3})(?:[-_](?:[A-Z]{2}|[A-Z][a-z]{3}))?\1""")
 # Codes that are also short English words, units or HTML tags a tool writes for that meaning.
 NOT_LANGUAGE = frozenset({"am", "an", "as", "at", "be", "he", "hi", "id", "in", "is", "it", "la", "ms", "my",

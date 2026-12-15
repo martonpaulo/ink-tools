@@ -92,12 +92,12 @@
     },
     {
       "id": "pen.pen-tones-and-sizes",
-      "title": "The pen tones and pen widths a stroke or shape takes in Note Editor, and the width a new stroke starts at",
+      "title": "The pen tones and pen widths a stroke or shape takes in Ink Pages, and the width a new stroke starts at",
       "level": 1,
       "impact": "user",
-      "owner": "note-editor",
+      "owner": "ink-pages",
       "readers": [
-        "note-editor"
+        "ink-pages"
       ],
       "reason": "level 1 is the highest: until a device round reads the tablet's own pen menu, the tones are Device Link's PEN_TONES and the widths steps inside its THICKNESS limits (plugins/device-link/src/editor/operations.ts), in hundredths of a page pixel as a stroke record stores them",
       "evidence": {
@@ -110,7 +110,7 @@
       "probe": {
         "unprobed": "the tablet's own pen widths are read in #514's device round"
       },
-      "active": "note-editor NoteEditorKit StyleSummary.swift",
+      "active": "ink-pages InkPagesKit StyleSummary.swift",
       "issues": [
         510,
         514

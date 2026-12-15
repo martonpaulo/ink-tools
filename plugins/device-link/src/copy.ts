@@ -71,7 +71,7 @@ export const copy = {
   /** The places of the Storage group (#645). */
   storageSettings: 'Settings',
   storageReceived: 'Received Files',
-  storageEditor: 'Note Editor Requests',
+  storageEditor: 'Ink Pages Requests',
   /** The shared folder, item by item, which every Ink Tools plugin reads (#645). */
   storagePacks: SHARED_PACKS_LABEL,
   storageShared: SHARED_FILES_LABEL,
@@ -146,10 +146,10 @@ export const copy = {
   textSavedAs: (name: string, pages: number) =>
     `Text over ${pages} pages, not all added: saved whole as ${name}, beside the note.`,
   textKeptWaiting: (pages: number) => `Text over ${pages} pages, not all added: kept for the next note.`,
-  /** Note Editor's pairing (#493): the code the person types on the Mac, and how it went. */
-  pairCode: (alias: string, code: string) => `Pair with ${alias}: type ${code} in Note Editor.`,
+  /** Ink Pages' pairing (#493): the code the person types on the Mac, and how it went. */
+  pairCode: (alias: string, code: string) => `Pair with ${alias}: type ${code} in Ink Pages.`,
   paired: (alias: string) => `${alias} is paired with this tablet.`,
-  pairRefused: 'Pairing refused: the code did not match. Ask Note Editor for a new code.',
+  pairRefused: 'Pairing refused: the code did not match. Ask Ink Pages for a new code.',
   receivedImage: 'Image added to the note.',
   /** «Insert Picture…» (#710): the picker's title, and why a pick did not land. */
   insertPictureButton: 'Insert Picture…',

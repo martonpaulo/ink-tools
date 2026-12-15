@@ -87,7 +87,7 @@ root `Note/` folder, not the open note's folder (measured, 2026-11-17, [#214](ht
 as its template, its page index base, and whether the note keeps its backgrounds once the PNGs
 are gone.
 
-**Editor helper built, not yet on the device** ([#312](https://github.com/martonpaulo/ink-tools/issues/312)): the Note Editor's tablet
+**Editor helper built, not yet on the device** ([#312](https://github.com/martonpaulo/ink-tools/issues/312)): Ink Pages' tablet
 helper, the action `edit` of sn-adapter's action channel ([#283](https://github.com/martonpaulo/ink-tools/issues/283)), which ticks on
 `DeviceLinkTicks` (`RelayPackage.java`) with no view open. inkctl's `note edit` writes `action.json`
 and the pictures in `.data/plugin/inktools-device-link/` (`EDITOR_FOLDER`), read with
@@ -103,15 +103,15 @@ untouched, whether a picture element takes a path in that folder, and a stroke's
 A text element and a text modify take an optional style, `bold`, `italic`, `align` and `font` (a .ttf or .otf in `EDITOR_FOLDER`),
 on the element itself, passed to sn-adapter's `TextBox` fields; a nested `style` object is refused, since it was dropped unread; the tablet shows bold, italic and alignment (`docs/supernote.md` › Note file format). A text element's `heading`, 1 to 4, makes the box a Heading in the same `insertElements`: refused before any write unless the note is open at that page on screen, then the box's rect is lassoed and titled as `setHeading` does, and the answer says `numsMoved` ([#404](https://github.com/martonpaulo/ink-tools/issues/404)).
 
-**Note Editor over Device Link built, not yet on the device** ([#493](https://github.com/martonpaulo/ink-tools/issues/493)): the receiver also takes
-one offer of `EDITOR_FILE_TYPE` whose `preview` is Note Editor's request (`src/receive/remote.ts`), and
+**Ink Pages over Device Link built, not yet on the device** ([#493](https://github.com/martonpaulo/ink-tools/issues/493)): the receiver also takes
+one offer of `EDITOR_FILE_TYPE` whose `preview` is Ink Pages' request (`src/receive/remote.ts`), and
 the answer's body is the reply, so the user path needs no adb and opens only the LocalSend port. A Mac
 pairs once: `pair` shows a six-digit code on the tablet for 2 minutes, from the receiver's random offer
 token; `pair` with that code, from the same LocalSend fingerprint, answers a random grant, kept in
 `pairing.json`; one try per code. `edit` runs the helper's action `edit` with a 5 s pen wait
 (`EDIT_PEN_MS`, below `RelayModule.DECIDE_MS`), and `pull` sends the whole note back to the paired Mac's
 own LocalSend receiver, pinned to its fingerprint. Every other request from an unpaired device is a 403.
-Note Editor's adapter is still to come.
+Ink Pages' adapter is still to come.
 
 ## What it is
 

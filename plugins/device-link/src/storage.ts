@@ -2,8 +2,8 @@
  * The space Device Link keeps on the tablet, for its Settings' Storage group (#645): in its private
  * folder, the settings, the pairing and its own identity, kept; in `tmp`, the items received and
  * not placed yet, the last picture placed and a send's PNG while it runs, kept, as a pending item is
- * the person's own; and Note Editor's requests in `.data/plugin/` (`EDITOR_FOLDER`), which Free
- * empties, as Note Editor writes each request again; and the shared folder's pack store and files,
+ * the person's own; and Ink Pages' requests in `.data/plugin/` (`EDITOR_FOLDER`), which Free
+ * empties, as Ink Pages writes each request again; and the shared folder's pack store and files,
  * item by item, kept, as other tools read them. Each folder is listed by `RelayLocalSend`'s
  * `listSizes`, files only, so `tmp` is never counted in the private folder.
  */
@@ -18,7 +18,7 @@ import {tempDir} from './send/sendPng';
 
 const EDITOR: StoragePlace = {label: copy.storageEditor, folder: EDITOR_FOLDER.replace(/\/+$/, ''), rebuildable: true};
 
-/** The places outside the private folder: Note Editor's requests and the shared folder. */
+/** The places outside the private folder: Ink Pages' requests and the shared folder. */
 const OTHER: StoragePlace[] = [EDITOR, ...sharedFolderPlaces({packs: copy.storagePacks, files: copy.storageShared})];
 
 /** The places in the private folder. */
@@ -42,7 +42,7 @@ export async function measureLinkStorage(
   return measureWithPrivate(await privateDir(), privatePlaces, OTHER, portOf(native));
 }
 
-/** Empties Note Editor's requests; the settings, the pairing, the received items and the shared folder stay. */
+/** Empties Ink Pages' requests; the settings, the pairing, the received items and the shared folder stay. */
 export function freeLinkStorage(native: Relay) {
   return freeRebuildable(OTHER, portOf(native));
 }

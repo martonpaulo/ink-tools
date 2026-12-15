@@ -23,7 +23,7 @@ Marks, as in [`../supernote.md`](../supernote.md): **[measured]** on the tablet 
 - Route B, Mac-written bytes then `inkctl files push`, is kept only for a page move (0.5 s, every
   page block byte-equal) and for Revert to Backup. A Mac-written picture or text box is pixels only:
   the tablet's next ink write on that page redraws from the elements and drops it [measured].
-- The rule lives in [`apps/note-editor/AGENTS.md`](../../apps/note-editor/AGENTS.md#the-write-path);
+- The rule lives in [`apps/ink-pages/AGENTS.md`](../../apps/ink-pages/AGENTS.md#the-write-path);
   its decision row is in [`../decisions.md`](../decisions.md#decision-index).
 
 ## The six cells

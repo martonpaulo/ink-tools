@@ -405,6 +405,20 @@ class Pieces(unittest.TestCase):
         self.assertIn("Pen: status Beta trails its releases (pen-v...); set Stable", problems[0])
         self.assertIn("Edit: status Coming soon trails", problems[1])
 
+    def test_a_renamed_tool_keeps_its_earlier_releases_until_its_first_new_one(self):
+        # Ink Pages was released as note-editor-v... before its rename (#931).
+        tool = {"name": "Pages", "kind": "Mac app", "status": "Beta", "features": [], "releasedAs": "note-editor",
+                "link": "https://x/releases?q=ink-pages&expanded=true"}
+        row = lambda tag: {"ink-pages": {"tag": tag, "version": "0.1.0-beta.2", "file": "a.zip", "stable": False}}
+        url = lambda releases: readme_figures.tool_view(tool, releases).kind_url
+        self.assertEqual(url(row("note-editor-v0.1.0-beta.2")), "https://x/releases?q=note-editor&expanded=true")
+        self.assertEqual(url(row("ink-pages-v0.1.0-beta.3")), tool["link"])
+        self.assertEqual(url({}), tool["link"])
+        behind = [{**tool, "status": "Coming soon"}]
+        old, new = {"note-editor": ["note-editor-v0.1.0-beta.2"]}, {"ink-pages": ["ink-pages-v0.1.0"]}
+        self.assertIn("set Beta", readme_figures.status_problems(behind, lambda p: old.get(p, []))[0])
+        self.assertIn("set Stable", readme_figures.status_problems(behind, lambda p: {**old, **new}.get(p, []))[0])
+
     def test_the_credits_sit_after_before_you_install_and_before_the_license(self):
         start = readme_figures.CREDITS_START
         self.assertEqual(readme_figures.credits_place_problems(f"## Before you install\n{start}\n## License\n"), [])

@@ -3,25 +3,25 @@
   "items": [
     {
       "id": "image-editing.styles",
-      "title": "Image Editing's styles, style options and edits, in their order, which Note Editor reads too",
+      "title": "Image Editing's styles, style options and edits, in their order, which Ink Pages reads too",
       "level": 1,
       "impact": "user",
       "owner": "lasso-actions",
       "readers": [
         "lasso-actions",
-        "note-editor"
+        "ink-pages"
       ],
       "evidence": {
-        "source": "this project's own names: Image Editing's Styles grid (#133) and its edits (#131, #132, #134, #137, #140); Note Editor's Image › Adjust reads the same list (#356)",
+        "source": "this project's own names: Image Editing's Styles grid (#133) and its edits (#131, #132, #134, #137, #140); Ink Pages' Image › Adjust reads the same list (#356)",
         "date": "2026-11-29"
       },
       "upgradePath": "none: the names are this project's own code, level 1",
       "lastVerified": "2026-11-29",
       "publicApiRequest": "not asked",
       "probe": {
-        "unprobed": "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them"
+        "unprobed": "our own names, no device fact; Image Editing's tests and Ink Pages' ImageStylesTests read them"
       },
-      "active": "lasso-actions src/image-editing/edits.ts and src/image-editing/native.ts; note-editor NoteEditorKit ImageStyles.swift",
+      "active": "lasso-actions src/image-editing/edits.ts and src/image-editing/native.ts; ink-pages InkPagesKit ImageStyles.swift",
       "issues": [
         133,
         356,

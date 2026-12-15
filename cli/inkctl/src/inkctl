@@ -38,7 +38,7 @@ snapshot, and coordinates only as the last resort. Every command takes --json.
                                  API calls, while another note is open
   note digest PATH               whether a plugin can read a saved test note: Probe's MD5 of
                                  the file through the plugin file API beside the tablet's own
-  note edit PATH OPS.json        apply the Note Editor's operations to a test note, open or
+  note edit PATH OPS.json        apply Ink Pages' operations to a test note, open or
                                  not, through Device Link's helper, with no screen tap (#312)
   note templates                 the tablet's page templates, through Device Link: system ones by
                                  name, the PNGs in MyStyle by full path; read-only (#451)
@@ -161,20 +161,20 @@ REGISTRY_ITEMS = (
     {"id": "digest.provider", "level": 2, "impact": "user", "owner": "sn-adapter", "probe": "sn-adapter probeCapability(digest)", "unprobed": None, "active": "sn-adapter internals/digest.ts", "off": None},
     {"id": "handwriting.language-file", "level": 2, "impact": "user", "owner": "handwriting-language", "probe": "inkctl firmware check", "unprobed": None, "active": "handwriting-language AndroidFiles.java", "off": None},
     {"id": "handwriting.changed-broadcast", "level": 3, "impact": "user", "owner": "handwriting-language", "probe": None, "unprobed": "sending it is the change itself", "active": "handwriting-language Switcher.java", "off": None},
-    {"id": "image-editing.styles", "level": 1, "impact": "user", "owner": "lasso-actions", "probe": None, "unprobed": "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them", "active": "lasso-actions src/image-editing/edits.ts and src/image-editing/native.ts; note-editor NoteEditorKit ImageStyles.swift", "off": None},
+    {"id": "image-editing.styles", "level": 1, "impact": "user", "owner": "lasso-actions", "probe": None, "unprobed": "our own names, no device fact; Image Editing's tests and Ink Pages' ImageStylesTests read them", "active": "lasso-actions src/image-editing/edits.ts and src/image-editing/native.ts; ink-pages InkPagesKit ImageStyles.swift", "off": None},
     {"id": "note.activity", "level": 3, "impact": "tests", "owner": "inkctl", "probe": "inkctl routes", "unprobed": None, "active": "inkctl note open and note new", "off": None},
     {"id": "note.screen-ids", "level": 4, "impact": "tests", "owner": "inkctl", "probe": None, "unprobed": "finding the controls is the test itself", "active": "inkctl", "off": None},
     {"id": "note.fonts-folder", "level": 5, "impact": "user", "owner": "inkctl", "probe": None, "unprobed": "the font menu shows only on the screen", "active": "inkctl font install", "off": None},
-    {"id": "notefile.format-versions", "level": 2, "impact": "user", "owner": "note-editor", "probe": "note-editor FirmwareFixtureTests", "unprobed": None, "active": "note-editor NoteFile.swift", "off": None},
+    {"id": "notefile.format-versions", "level": 2, "impact": "user", "owner": "ink-pages", "probe": "ink-pages FirmwareFixtureTests", "unprobed": None, "active": "ink-pages NoteFile.swift", "off": None},
     {"id": "notefile.picture-png", "level": 2, "impact": "user", "owner": "lasso-actions", "probe": None, "unprobed": "NotePictures' JVM tests read the fixture notes the tablet made; an Image Editing edit on a picture with ink over it reads it on the device, and a changed layout refuses the edit with why", "active": "plugin-files NotePictures.java", "off": None},
-    {"id": "notefile.writer-byte-edit", "level": 5, "impact": "user", "owner": "note-editor", "probe": None, "unprobed": "a written note is checked by opening it on the tablet", "active": "note-editor NoteWriter.swift", "off": None},
-    {"id": "notefile.greyscale-codes", "level": 2, "impact": "user", "owner": "note-editor", "probe": None, "unprobed": "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again", "active": "note-editor RattaRLE.swift", "off": None},
-    {"id": "notefile.text-box-font-sizes", "level": 5, "impact": "user", "owner": "note-editor", "probe": None, "unprobed": "the list is only on the Note app's screen; a firmware that changes it leaves the Mac offering the old sizes, which Device Link still accepts", "active": "note-editor NoteEditorKit TextDraft.swift", "off": None},
-    {"id": "notefile.stroke-styles", "level": 1, "impact": "user", "owner": "note-editor", "probe": None, "unprobed": "the strokes are checked on the tablet in #510's device round", "active": "note-editor NoteEditorKit StrokeStyle.swift", "off": None},
+    {"id": "notefile.writer-byte-edit", "level": 5, "impact": "user", "owner": "ink-pages", "probe": None, "unprobed": "a written note is checked by opening it on the tablet", "active": "ink-pages NoteWriter.swift", "off": None},
+    {"id": "notefile.greyscale-codes", "level": 2, "impact": "user", "owner": "ink-pages", "probe": None, "unprobed": "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again", "active": "ink-pages RattaRLE.swift", "off": None},
+    {"id": "notefile.text-box-font-sizes", "level": 5, "impact": "user", "owner": "ink-pages", "probe": None, "unprobed": "the list is only on the Note app's screen; a firmware that changes it leaves the Mac offering the old sizes, which Device Link still accepts", "active": "ink-pages InkPagesKit TextDraft.swift", "off": None},
+    {"id": "notefile.stroke-styles", "level": 1, "impact": "user", "owner": "ink-pages", "probe": None, "unprobed": "the strokes are checked on the tablet in #510's device round", "active": "ink-pages InkPagesKit StrokeStyle.swift", "off": None},
     {"id": "pen.digitizer-units", "level": 5, "impact": "user", "owner": "sn-adapter", "probe": None, "unprobed": "needs a pen stroke; the effect test is the Smart Pen device round", "active": "sn-adapter official/elements.ts", "off": None},
     {"id": "pen.pen-types", "level": 5, "impact": "user", "owner": "smart-pen", "probe": None, "unprobed": "needs a pen stroke and a lasso; the effect test is the Smart Pen device round", "active": "smart-pen src/modules/shapes/guard.ts", "off": None},
     {"id": "pen.replay-route", "level": 1, "impact": "tests", "owner": "sn-adapter", "probe": None, "unprobed": "needs one real-pen recording; the effect test is Smart Pen's replay in the device round (#298)", "active": "sn-adapter official/penTape.ts", "off": None},
-    {"id": "pen.pen-tones-and-sizes", "level": 1, "impact": "user", "owner": "note-editor", "probe": None, "unprobed": "the tablet's own pen widths are read in #514's device round", "active": "note-editor NoteEditorKit StyleSummary.swift", "off": None},
+    {"id": "pen.pen-tones-and-sizes", "level": 1, "impact": "user", "owner": "ink-pages", "probe": None, "unprobed": "the tablet's own pen widths are read in #514's device round", "active": "ink-pages InkPagesKit StyleSummary.swift", "off": None},
     {"id": "plugin-api.element-reads", "level": 5, "impact": "user", "owner": "sn-adapter", "probe": None, "unprobed": "a probe would have to hang the host to see the limit", "active": "sn-adapter official/elements.ts", "off": None},
     {"id": "plugin-api.unregister-unknown-button", "level": 5, "impact": "user", "owner": "sn-adapter", "probe": None, "unprobed": "a probe would hang the plugin", "active": "sn-adapter official/buttons.ts", "off": None},
     {"id": "plugin-api.pen-up-uuid", "level": 5, "impact": "user", "owner": "smart-pen", "probe": None, "unprobed": "needs a pen stroke; the effect test is the Smart Pen device round", "active": "smart-pen src/modules/text/device.ts", "off": None},
@@ -599,8 +599,8 @@ PAGE_READS = 6  # reads of the counter after a jump, WAIT_INTERVAL apart
 # The test fixtures note (#220): one fixture per page, built by hand on the tablet; this table mirrors
 # its page map and is the one source the docs and `fixture --list` read. Rects are page pixels,
 # [left, top, right, bottom]; "serves" names the issues and checks that use the page. "ink" is each
-# handwriting rect's strokes' box, ink included, read from the Mac's copy of the note with Note
-# Editor's reader; its rect is that box grown by FIXTURE_LASSO_MARGIN on every side, as a rect
+# handwriting rect's strokes' box, ink included, read from the Mac's copy of the note with Ink
+# Pages' reader; its rect is that box grown by FIXTURE_LASSO_MARGIN on every side, as a rect
 # drawn on the strokes' points lassoed 4 of the 5 strokes of «apple», its «l» touching the top
 # edge (tablet shift 35, #252); the inkctl tests check every rect covers its ink.
 FIXTURES_NOTE = f"{TEST_NOTES_FOLDER}/Fixtures.note"
@@ -3191,7 +3191,7 @@ def edit_operations(path: str) -> list:
 
 
 def command_note_edit(device: Device, args: argparse.Namespace):
-    """Apply the Note Editor's operations to one note through Device Link's helper, with no
+    """Apply Ink Pages' operations to one note through Device Link's helper, with no
     screen tap (#312). Each picture an element or a picture move names by a local `file` is copied to
     the helper's folder first; the plugin checks every operation, and its refusal is named in the answer."""
     need_note_suffix(args.path)
@@ -3264,7 +3264,7 @@ def command_note_templates(device: Device, args: argparse.Namespace):
 
 def command_note_current(device: Device, args: argparse.Namespace):
     """The note open on the tablet and the page on screen, counted from 1 as the device shows it,
-    from Device Link's action `current` (#320), for Note Editor's Follow Tablet. With no note open
+    from Device Link's action `current` (#320), for Ink Pages' Follow Tablet. With no note open
     both are null. An answer with a note but no page index from 0 is a failure, never a page.
     With no note on screen Device Link reads no action file: the Files list on screen left the call
     waiting its whole 60 s for no answer (tablet row 155, 2026-11-28), so the screen's activity
@@ -5657,7 +5657,7 @@ def build_parser() -> argparse.ArgumentParser:
     read_element.add_argument("--timeout", type=float, default=ACTION_TIMEOUT, help=ACTION_TIMEOUT_HELP)
     edited = add(notes, "edit", command_note_edit, changes=True)
     edited.add_argument("path", help="the note, open or not")
-    edited.add_argument("operations", help="a JSON file: a list of the Note Editor's operations")
+    edited.add_argument("operations", help="a JSON file: a list of Ink Pages' operations")
     edited.add_argument("--timeout", type=float, default=ACTION_TIMEOUT, help=ACTION_TIMEOUT_HELP)
     for on_note in (rendered, pictured, texted, paged, moved_page, edited, digested):
         on_note.add_argument("--allow-notes", action="store_true", help="use a note outside Note/Tests/")

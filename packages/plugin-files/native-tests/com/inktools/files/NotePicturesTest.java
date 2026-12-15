@@ -6,10 +6,10 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Arrays;
 
-/** JVM tests for NotePictures (#522), run by the packages gate over Note Editor's fixture notes. */
+/** JVM tests for NotePictures (#522), run by the packages gate over Ink Pages' fixture notes. */
 public final class NotePicturesTest {
   private static int failures = 0;
-  private static final String FIXTURES = "../../apps/note-editor/NoteFormat/Tests/NoteFormatTests/Fixtures/";
+  private static final String FIXTURES = "../../apps/ink-pages/NoteFormat/Tests/NoteFormatTests/Fixtures/";
   /** The Manta's page width, as getPageSize answers it for a portrait page. */
   private static final int PAGE_WIDTH = 1920;
   private static final double TOLERANCE = 12;

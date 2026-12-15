@@ -1547,7 +1547,7 @@ test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/2
 ## Note file format
 
 Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
-`Chauvet.E103.2610191001.2559_release`), read with the Note Editor's `NoteFormat`
+`Chauvet.E103.2610191001.2559_release`), read with Ink Pages' `NoteFormat`
 ([#261](https://github.com/martonpaulo/ink-tools/issues/261)):
 
 - A new note starts `noteSN_FILE_VER_20260016`; the header says `APPLY_EQUIPMENT` `N5`, so pages are
@@ -1567,13 +1567,13 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   `STYLE_<style><md5>`; `PDFSTYLELIST` lists the styles in base64 [measured, 2026-11-25,
   [#308](https://github.com/martonpaulo/ink-tools/issues/308)].
 - A template's dots and ruled lines are 1 to 3 pixels wide: drawn at a third of the page's size or
-  less, plain resampling leaves a 5 mm dot grid at grey 190 and a thumbnail blank, so the Note
-  Editor darkens before it resamples [measured, 2026-11-25,
+  less, plain resampling leaves a 5 mm dot grid at grey 190 and a thumbnail blank, so the Ink
+  Pages darkens before it resamples [measured, 2026-11-25,
   [#308](https://github.com/martonpaulo/ink-tools/issues/308)].
 - Each note made by `inkctl note new` has its own file ID. A page the tablet moves
   (`PluginFileAPI` through `inkctl note move-page`) gets a new `PAGEID`, while it draws equal to the
   page before the move (0.000 % of pixels) [measured, Manta, device round 5, 2026-11-26,
-  [#263](https://github.com/martonpaulo/ink-tools/issues/263)]. So the Note Editor tells
+  [#263](https://github.com/martonpaulo/ink-tools/issues/263)]. So Ink Pages tells
   pages apart by `PAGEID` only within one copy of a note.
 - A page's template is its page block's `PAGESTYLE`, `PAGESTYLEMD5` and `BGLAYER`; the background
   itself is a block the footer names `STYLE_<style>`. A page pointed at the background of another
@@ -1620,7 +1620,7 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   in millimetres at the page's 300 dpi: on five Manta notes every box ended within 162 x 216 mm,
   the 1920 x 2560 page, and a word's box times 300 / 25.4 enclosed its ink. `RECOGNSTATUS` is 1
   when the recognition is done and 2 while it runs; a page at 2 still held the words of an earlier
-  run, so the Note Editor reads only pages at 1 [measured on the Mac, 2026-11-26,
+  run, so Ink Pages reads only pages at 1 [measured on the Mac, 2026-11-26,
   [#321](https://github.com/martonpaulo/ink-tools/issues/321)].
 - A Heading is a block the footer names `TITLE_` with its page from 1 in four digits and its place
   on the page: `TITLELEVEL`, `TITLERECT` and `TITLERECTORI` (`x,y,width,height` in page pixels),
@@ -1634,7 +1634,7 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   block holding the keyword's UTF-8 text. The last four digits of the key are the top of
   `KEYWORDRECTORI`. A keyword whose text was typed in the lasso's keyword dialog has
   `KEYWORDRECT` and `KEYWORDRECTORI` `0,0,0,0`, so two typed keywords on a page share one key, and
-  the Note Editor reads the footer as a list of pairs [measured, Manta, 2026-11-27,
+  Ink Pages reads the footer as a list of pairs [measured, Manta, 2026-11-27,
   `keywords-tablet.note`, [#346](https://github.com/martonpaulo/ink-tools/issues/346)].
 - The footer key places a keyword, not `KEYWORDPAGE`: the tablet's Search app (Keyword, Page view)
   listed a keyword with `KEYWORDPAGE` 0 and the key of page 2 on «Page 2», and opened the note
@@ -1708,21 +1708,21 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   follows the arrays after the points, on every record of every fixture and on the notes edited
   in the round; on strokes of one layout that word is also 441 bytes before the record's end. So a
   reader that numbers elements by their place matches the tablet only on a page with no edit since
-  its last save on the tablet, and the Note Editor reads the stored number
+  its last save on the tablet, and Ink Pages reads the stored number
   [measured, Manta, 2026-11-27, [#317](https://github.com/martonpaulo/ink-tools/issues/317),
   [#471](https://github.com/martonpaulo/ink-tools/issues/471)].
 - The file of a note open on the tablet holds only what the tablet saved: 16 strokes written by
   `inkctl ink write` were missing from it until another note was opened, which saves first, and a
-  delete through the open-note calls left the file byte-equal. So the Note Editor's pull before a send
+  delete through the open-note calls left the file byte-equal. So Ink Pages' pull before a send
   cannot see a change made on the open note since its last save [measured, Manta, 2026-11-27,
   [#317](https://github.com/martonpaulo/ink-tools/issues/317)].
-- The Note Editor's re-target on a closed note, after the tablet deleted a stroke: two moves made on
+- Ink Pages' re-target on a closed note, after the tablet deleted a stroke: two moves made on
   the older copy, queued together, each moved the stroke the Mac had selected and no other, and the
   Mac's copy then equalled the tablet's note. When the tablet deleted the very stroke a move named,
   the older copy went beside the note as a conflict note with both moves, the note stayed as the
   tablet wrote it, and the conflict note opened on the tablet [measured, Manta, 2026-11-27,
   [#317](https://github.com/martonpaulo/ink-tools/issues/317)].
-- A picture resized, turned a quarter or flipped through the Note Editor's write path is a new
+- A picture resized, turned a quarter or flipped through Ink Pages' write path is a new
   picture at its new frame, and the old one is deleted by the number its record stores: on a closed
   note and on an open one, each pulled or reopened note held one picture. The new picture takes a
   free number when there is one: after a turn deleted number 2, the flipped copy became number 2
@@ -1757,7 +1757,7 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   `NotePictures.java`, registry `notefile.picture-png`).
   A plugin can read a saved `.note` in `Note/` with File read: Probe's `FileUtils.getFileMD5` of
   `Note/Tests/Image 522 2026-11-27.note` equalled the tablet's own `md5sum`, with no refusal and no
-  whitelist line in the log. A 1920 x 2560 PNG Note Editor inserted is not stored at its source
+  whitelist line in the log. A 1920 x 2560 PNG Ink Pages inserted is not stored at its source
   size: the note keeps it scaled to its placed rect, 800 x 1067, 8-bit grey [measured on the
   Manta, firmware 2559, 2026-11-27, `inkctl note digest` and the note pulled to the Mac,
   [#522](https://github.com/martonpaulo/ink-tools/issues/522)].

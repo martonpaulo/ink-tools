@@ -103,14 +103,14 @@
   {
    "id": "notefile.format-versions",
    "level": 2,
-   "owner": "note-editor",
+   "owner": "ink-pages",
    "status": "unprobed",
    "detail": "#293 adds a parse of a fixture note per firmware"
   },
   {
    "id": "notefile.writer-byte-edit",
    "level": 5,
-   "owner": "note-editor",
+   "owner": "ink-pages",
    "status": "unprobed",
    "detail": "a written note is checked by opening it on the tablet"
   },

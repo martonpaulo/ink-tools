@@ -29,7 +29,7 @@ class Caps(unittest.TestCase):
         self.assertEqual(agents_length.over({"AGENTS.md": lines(5), "apps/a/AGENTS.md": lines(3)}, 5, 3), [])
 
     def test_a_module_and_the_root_over_their_caps_fail(self):
-        """apps/note-editor/AGENTS.md reached 175 lines with no gate seeing it."""
+        """apps/ink-pages/AGENTS.md reached 175 lines with no gate seeing it."""
         self.assertEqual(
             agents_length.over({"AGENTS.md": lines(6), "apps/a/AGENTS.md": lines(4)}, 5, 3),
             [("AGENTS.md", 6, 5), ("apps/a/AGENTS.md", 4, 3)])

@@ -1,5 +1,5 @@
 /**
- * Note Editor's route to the tablet through Device Link (#493), with no adb and no inkctl: the Mac
+ * Ink Pages' route to the tablet through Device Link (#493), with no adb and no inkctl: the Mac
  * sends one LocalSend offer of `EDITOR_FILE_TYPE` to the receiver, whose `preview` is one request,
  * and the answer's body is the reply. The receiver opens only the LocalSend port, over HTTPS with
  * the tablet's certificate, and every request but `pair` needs the grant of a Mac paired once: a
@@ -16,7 +16,7 @@
  *   other device can take it; answered 202 before the send.
  *
  * shortcut: a picture an edit names must already be in `EDITOR_FOLDER`, as inkctl puts it there;
- * a picture sent over Device Link comes with Note Editor's adapter (#493's Mac task).
+ * a picture sent over Device Link comes with Ink Pages' adapter (#493's Mac task).
  */
 import {ActionRefused, type ActionResult} from '@ink-tools/sn-adapter/official';
 import {copy} from '../copy';
@@ -69,7 +69,7 @@ export type RemoteEdit = (args: Record<string, unknown>) => Promise<ActionResult
 
 let edit: RemoteEdit | null = null;
 
-/** Lets the receiver run Note Editor's edits; null turns them off again. */
+/** Lets the receiver run Ink Pages' edits; null turns them off again. */
 export function serveEdits(next: RemoteEdit | null): void {
   edit = next;
 }
@@ -208,7 +208,7 @@ async function pair(native: Relay, dir: string, from: {fingerprint: string; alia
 }
 
 /**
- * Answers one Note Editor offer: its message, the offer's `info`, and the token the receiver drew
+ * Answers one Ink Pages offer: its message, the offer's `info`, and the token the receiver drew
  * for it at random. Never runs an edit or a pull for a Mac that is not the paired one.
  */
 export async function handleRemote(

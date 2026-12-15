@@ -1,5 +1,5 @@
 /**
- * The Note Editor's tablet helper (#312): the action `edit` that inkctl sends through the
+ * Ink Pages' tablet helper (#312): the action `edit` that inkctl sends through the
  * action channel of #283 with no screen tap. A request names one note in `Note/` and 1 to
  * LIMITS.operations operations, run in order; the first that fails stops the rest, and the answer
  * names it. Every answer carries `openNote`, the open note's path, for the Mac's open-note guard.
@@ -341,8 +341,8 @@ function parseElement(value: unknown): NewElement {
 }
 
 /**
- * The Headings a text element asks for with `heading` 1 to 4 (#404): a Markdown heading the Note
- * Editor sends as a text box that is also a Heading, so the Mac needs no element number it cannot know.
+ * The Headings a text element asks for with `heading` 1 to 4 (#404): a Markdown heading the Ink
+ * Pages sends as a text box that is also a Heading, so the Mac needs no element number it cannot know.
  */
 function parseTextHeadings(raws: unknown[], elements: NewElement[]): TextHeading[] {
   const headings: TextHeading[] = [];
@@ -410,7 +410,7 @@ function parseOperation(value: unknown): Operation {
     case 'insertKeyword':
       return {op: 'insertKeyword', page: parsePage(raw.page), text: parseKeyword(raw.text)};
     case 'deleteKeyword':
-      // From 0 in the note's footer order, as Note Editor counts it (device round of #346, 2026-12-02).
+      // From 0 in the note's footer order, as Ink Pages counts it (device round of #346, 2026-12-02).
       check(wholeIn(raw.index, 0, Number.MAX_SAFE_INTEGER), 'index must be a keyword index from 0');
       return {op: 'deleteKeyword', page: parsePage(raw.page), index: raw.index as number};
     case 'setHeading':
@@ -596,7 +596,7 @@ export const TEXT_BOX_FIELDS = ['textContentFull', 'fontSize', 'fontPath', 'text
 /**
  * What `readElement` answers of an element (#404): its type, layer and number, and a text box's
  * TEXT_BOX_FIELDS. A stroke's points and a picture's bitmap stay out: a read answers one line in
- * the log, and Note Editor reads those from the file.
+ * the log, and Ink Pages reads those from the file.
  */
 export function elementSummary(element: object): Record<string, unknown> {
   const read = element as {type?: unknown; layerNum?: unknown; numInPage?: unknown; textBox?: Record<string, unknown> | null};

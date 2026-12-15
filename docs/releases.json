@@ -21,6 +21,12 @@
       "file": "lingo-app-0.1.0-beta.14.apk",
       "stable": false
     },
+    "ink-pages": {
+      "tag": "note-editor-v0.1.0-beta.2",
+      "version": "0.1.0-beta.2",
+      "file": "Note-Editor-0.1.0-beta.2.zip",
+      "stable": false
+    },
     "ink-tools-helper": {
       "tag": "ink-tools-helper-v0.1.0-beta.9",
       "version": "0.1.0-beta.9",
@@ -37,12 +43,6 @@
       "tag": "lasso-actions-v0.2.0-beta.34",
       "version": "0.2.0-beta.34",
       "file": "LassoActions-0.2.0-beta.34.snplg",
-      "stable": false
-    },
-    "note-editor": {
-      "tag": "note-editor-v0.1.0-beta.2",
-      "version": "0.1.0-beta.2",
-      "file": "Note-Editor-0.1.0-beta.2.zip",
       "stable": false
     },
     "smart-pen": {

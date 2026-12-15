@@ -36,7 +36,7 @@ public final class Registry {
 
   /** The items this app reads. */
   public static final List<Item> ITEMS = Collections.unmodifiableList(Arrays.asList(
-      new Item("notefile.format-versions", 2, "user", "note-editor", "note-editor FirmwareFixtureTests", null, "note-editor NoteFile.swift", null),
+      new Item("notefile.format-versions", 2, "user", "ink-pages", "ink-pages FirmwareFixtureTests", null, "ink-pages NoteFile.swift", null),
       new Item("notefile.picture-png", 2, "user", "lasso-actions", null, "NotePictures' JVM tests read the fixture notes the tablet made; an Image Editing edit on a picture with ink over it reads it on the device, and a changed layout refuses the edit with why", "plugin-files NotePictures.java", null),
       new Item("pluginhost.file-sandbox", 5, "user", "picture-search", "inkctl firmware check", null, "picture-search native SafePaths.java", null),
       new Item("storage.sign-in-drop-folder", 2, "user", "account-sync", "inkctl firmware check", null, "account-sync src/secretStore.ts", null),

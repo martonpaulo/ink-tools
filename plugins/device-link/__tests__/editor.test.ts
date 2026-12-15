@@ -1,4 +1,4 @@
-/** The Note Editor's tablet helper (#312): each operation's calls in order, each refusal, the pen pause. */
+/** Ink Pages' tablet helper (#312): each operation's calls in order, each refusal, the pen pause. */
 import {ActionRefused, fail, HEADING_LEVELS, headingStyle, ok, TITLE_STYLE} from '@ink-tools/sn-adapter/official';
 import {EDITOR_FOLDER, editAction, HEADING_LASSO_MARGIN, headingMargin, LIMITS, NO_HEADING, NOTES_FOLDER, type EditHost} from '../src/editor/operations';
 import {PEN_PAUSE, PenGate} from '../src/editor/penGate';
@@ -525,7 +525,7 @@ describe('a text element with `heading` is also a Heading, in the same operation
 
   it('keeps the heading lasso within half the gap to the next box at small font sizes (#704)', async () => {
     for (const fontSize of [8, 12, 24]) {
-      // The Note Editor stacks the boxes `min(fontSize)` apart.
+      // Ink Pages stacks the boxes `min(fontSize)` apart.
       const body = {left: 100, top: RECT.bottom + fontSize, right: 300, bottom: RECT.bottom + fontSize + 100};
       const above = {left: 100, top: RECT.top - fontSize - 100, right: 300, bottom: RECT.top - fontSize};
       const {fake, calls} = host(NOTE);

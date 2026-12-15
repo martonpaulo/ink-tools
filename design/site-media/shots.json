@@ -2,7 +2,7 @@
   "about": "The one owner of the site's tool images and videos (#414): each shot's slot (the slug of its tool's docs/tools.json name, which its caption shows), crop, text alternative, caption and the steps that take it again. scripts/site_capture.py takes the shots on the Mac with the tablet over inkctl, on test notes under Note/Tests/ with synthetic content only; scripts/site_media.py writes the home page's media:gallery block, after the tool list and outside the cards (#757), from the files present in site/media/ and checks them in the site gate. Every shot takes the one art box, 4:3 (#689); its crop is the region of the screen that shows the feature: left, top and width, fractions of the screen's width.",
   "art": {"width": 720, "height": 540},
   "budget": {"pictureBytes": 250000, "videoBytes": 2000000, "videoSeconds": 8, "altCharacters": 150},
-  "slots": ["smart-pen", "lasso-actions", "send-insert", "account-sync", "handwriting-language", "note-editor"],
+  "slots": ["smart-pen", "lasso-actions", "send-insert", "account-sync", "handwriting-language", "ink-pages"],
   "shots": [
     {
       "id": "smart-pen-shapes", "slot": "smart-pen", "kind": "picture", "source": "tablet", "crop": {"left": 0.08, "top": 0.06, "width": 0.6667},
@@ -88,8 +88,8 @@
       ]
     },
     {
-      "id": "note-editor-notebook", "slot": "note-editor", "kind": "picture", "source": "mac-render", "render": "notebook-light-default.png", "crop": {"left": 0, "top": 0, "width": 0.96},
-      "alt": "The Note Editor window on a Mac, showing a grid page of a test notebook beside its page thumbnails."
+      "id": "ink-pages-notebook", "slot": "ink-pages", "kind": "picture", "source": "mac-render", "render": "notebook-light-default.png", "crop": {"left": 0, "top": 0, "width": 0.96},
+      "alt": "The Ink Pages window on a Mac, showing a grid page of a test notebook beside its page thumbnails."
     }
   ]
 }

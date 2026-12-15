@@ -61,8 +61,8 @@ READERS = (
     Reader("java", "packages/sn-adapter/native/com/inktools/registry/Registry.java",
            ("device-link",), package="com.inktools.registry"),
     Reader("python", "cli/inkctl/src/inkctl", ("inkctl",), block=True, watch=True),
-    Reader("swift", "apps/note-editor/NoteFormat/Sources/NoteFormat/Registry.swift",
-           ("note-editor",)),
+    Reader("swift", "apps/ink-pages/NoteFormat/Sources/NoteFormat/Registry.swift",
+           ("ink-pages",)),
 )
 
 

@@ -4,11 +4,11 @@
     "site/*.html",
     "plugins/*/README.md",
     "apps/handwriting-language/README.md",
-    "apps/note-editor/README.md",
+    "apps/ink-pages/README.md",
     "plugins/*/src/*copy.ts",
     "packages/ui-kit/src/*Copy.ts",
     "apps/handwriting-language/src/*Copy.java",
-    "apps/note-editor/Sources/NoteEditor/Copy/*.swift"
+    "apps/ink-pages/Sources/InkPages/Copy/*.swift"
   ],
   "developer": [
     "plugins/ink-tools-probe/README.md",
@@ -25,12 +25,12 @@
   ],
   "known": [
     {
-      "path": "apps/note-editor/README.md",
+      "path": "apps/ink-pages/README.md",
       "text": "/opt/homebrew/bin",
       "issue": 493
     },
     {
-      "path": "apps/note-editor/README.md",
+      "path": "apps/ink-pages/README.md",
       "text": "`inkctl note templates`",
       "issue": 493
     },

@@ -1,4 +1,4 @@
-/** `current` (#320): the open note and its page on screen, for Note Editor's Follow Tablet. */
+/** `current` (#320): the open note and its page on screen, for Ink Pages' Follow Tablet. */
 import {fail, ok} from '@ink-tools/sn-adapter/official';
 import {currentAction} from '../src/editor/current';
 

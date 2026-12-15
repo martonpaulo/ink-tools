@@ -1,5 +1,5 @@
 /**
- * The file API calls the Note Editor's tablet helper makes (#312): elements of a note by its
+ * The file API calls Ink Pages' tablet helper makes (#312): elements of a note by its
  * path, one element by its number, page removal, and the element building and placing for a move or
  * a resize. The open-note calls it routes to live beside their other callers: `insertPageElements`
  * (page.ts), `modifyPageElements` (image.ts), `deletePageElements` (shapes.ts), `insertNotePage`
@@ -306,7 +306,7 @@ export type PenChange = {penColor?: number; thickness?: number};
 
 /**
  * Sets the pen colour or the thickness of a stroke or a shape read by `getElement`, in place, for a
- * modify call: Note Editor's Style panel (#510). A stroke keeps its thickness on the element and its
+ * modify call: Ink Pages' Style panel (#510). A stroke keeps its thickness on the element and its
  * colour on `stroke`; a shape keeps both on `geometry`, its width as `penWidth`. Refused for a text
  * box or a picture. `pageNum` is set to `page`, as `placeElement` does: a read answers -1 for an
  * element of the open note, and the modify refused it with «pageNum must be >= 0» (Manta,

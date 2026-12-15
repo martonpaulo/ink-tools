@@ -22,7 +22,7 @@ current value.
 - [Account Sync](#account-sync)
 - [Puzzles](#puzzles)
 - [Handwriting Language](#handwriting-language)
-- [Note Editor](#note-editor)
+- [Ink Pages](#ink-pages)
 - [Ink Tools Control](#ink-tools-control)
 - [Ink Tools Helper](#ink-tools-helper)
 - [Ink Tools Probe](#ink-tools-probe)
@@ -116,7 +116,7 @@ Settings live in the private folder's `settings.json`.
 | Receive › Most pages of a PDF | 50 | fixed: more pages than a scan of study cards needs, few enough to render in seconds | - |
 | Receive › Font size of a received text | 32 | fixed: no setting yet; the owner decides whether one is needed | - |
 | Receive › Delete the text copy | tried while Delete Files is allowed; after one refusal, never tried again | fixed: set by the tablet's answer to «Unable to Delete Files» ([#593](https://github.com/martonpaulo/ink-tools/issues/593)) | `deleteRefused` |
-| Editor helper | applies edits only when the Mac's Note Editor sends them | fixed: the Mac decides each edit | - |
+| Editor helper | applies edits only when the Mac's Ink Pages sends them | fixed: the Mac decides each edit | - |
 | Insert Picture | on: the note toolbar's «Insert Picture…» ([#710](https://github.com/martonpaulo/ink-tools/issues/710)) | Import & Export › Toolbar Buttons › Insert Picture… | `insertPicture` |
 | Insert PDF Page | on: the note toolbar's «Insert PDF Page…» ([#710](https://github.com/martonpaulo/ink-tools/issues/710)) | Import & Export › Toolbar Buttons › Insert PDF Page… | `insertPage` |
 | Add Page to Note | on: the Document toolbar's «Add Page to Note» ([#710](https://github.com/martonpaulo/ink-tools/issues/710)) | Import & Export › Toolbar Buttons › Add Page to Note | `addPageToNote` |
@@ -189,7 +189,7 @@ The app's own screen, titled «Handwriting Language»; settings live in its pref
 | Switch Language | cycles Português (Brasil), English (US) and Español, each only when installed | Handwriting Language › Languages in the Cycle; one stays at least | `cycle` |
 | Switch Language › Cycle order | the default order, then the rest alphabetically | fixed: no setting yet; the owner decides whether one is needed | - |
 
-## Note Editor
+## Ink Pages
 
 | Feature | Default | Change | Key |
 | :--- | :--- | :--- | :--- |

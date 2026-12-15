@@ -44,9 +44,18 @@ class PickReleases(unittest.TestCase):
         self.assertEqual((row["tag"], row["stable"]), ("a-v0.2.0-beta.3", False))
 
     def test_a_mac_app_zip_is_a_release_file(self):
-        # Note Editor ships Note-Editor-<version>.zip (#445); its card needs the Download button too.
+        # Ink Pages ships Ink-Pages-<version>.zip (#445); its card needs the Download button too.
         row = site_figures.pick_releases([release("a-v0.1.0-beta.1", files=("A-0.1.0-beta.1.zip",))], ["a"])["a"]
         self.assertEqual(row["file"], "A-0.1.0-beta.1.zip")
+
+    def test_a_renamed_tool_shows_its_earlier_release_until_its_first_new_one(self):
+        # Ink Pages was released as note-editor-v... before its rename (#931).
+        old = release("note-editor-v0.1.0-beta.2", files=("Note-Editor-0.1.0-beta.2.zip",))
+        former = {"ink-pages": "note-editor"}
+        self.assertEqual(site_figures.pick_releases([old], ["ink-pages"], former)["ink-pages"]["tag"], "note-editor-v0.1.0-beta.2")
+        new = release("ink-pages-v0.1.0-beta.3", files=("Ink-Pages-0.1.0-beta.3.zip",))
+        self.assertEqual(site_figures.pick_releases([new, old], ["ink-pages"], former)["ink-pages"]["tag"], "ink-pages-v0.1.0-beta.3")
+        self.assertEqual(site_figures.pick_releases([], ["ink-pages"], former), {})
 
     def test_no_row_without_a_release_file(self):
         self.assertEqual(site_figures.pick_releases([release("a-v1.0.0", False, ("notes.txt",))], ["a"]), {})
@@ -189,7 +198,7 @@ class Page(unittest.TestCase):
         page = site_figures.generate(self.tmp)
         self.assertIn('<ul class="tools">', page)
         self.assertNotIn("cards flow", page)
-        card = page[page.index('<li class="card tool">'):]
+        card = page[page.index('<li class="card tool" id='):]
         card = card[:card.index("    </li>")]
         self.assertLess(card.index('class="tool-head"'), card.index('class="features"'))
         # The header reads icon, name over one meta line, then the action at the right (#781).
@@ -298,10 +307,18 @@ class PageChecks(unittest.TestCase):
         html = "\n".join(site_figures.tools_block(data, [], {}))
         self.assertIn('<p class="lead">Run <code>brew install x</code> with <a href="https://brew.sh"', html)
 
-    def test_the_developer_section_shows_the_note_editor_cask(self):
+    def test_the_developer_section_shows_the_mac_app_cask(self):
+        # The cask takes the new name at the first Ink Pages release (#931); until then only this command works.
+        released = json.loads((ROOT / "docs/releases.json").read_text(encoding="utf-8"))["releases"]["ink-pages"]["tag"]
+        cask = released.split("-v", 1)[0]
         page = (ROOT / "site/index.html").read_text(encoding="utf-8")
         developer = page.split('id="developer"', 1)[1].split("</section>", 1)[0]
-        self.assertIn("<code>brew install --cask martonpaulo/tap/note-editor</code>", developer)
+        self.assertIn(f"<code>brew install --cask martonpaulo/tap/{cask}</code>", developer)
+
+    def test_the_ink_pages_address_opens_its_card(self):
+        page = (ROOT / "site/ink-pages/index.html").read_text(encoding="utf-8")
+        target = re.search(r'http-equiv="refresh" content="0; url=/#([a-z-]+)"', page).group(1)
+        self.assertIn(f'<li class="card tool" id="{target}">', (ROOT / "site/index.html").read_text(encoding="utf-8"))
 
     def test_every_tool_has_its_page_icon(self):
         data = json.loads((ROOT / "docs/tools.json").read_text(encoding="utf-8"))
@@ -426,7 +443,7 @@ class Copy(unittest.TestCase):
 
     def test_ship_and_developer_terms(self):
         dev = '<section class="section" id="developer"><div class="container"><p>inkctl and the Firmware watch.</p></div></section>'
-        good = '<section class="section" id="tools"><div class="container"><p>Note Editor is in beta.</p></div></section>' + dev
+        good = '<section class="section" id="tools"><div class="container"><p>Ink Pages is in beta.</p></div></section>' + dev
         self.assertEqual(site_figures.copy_problems("x.html", good), [])
         for bad in (good.replace("is in beta", "ships as a beta"), good.replace("is in beta", "was shipped"),
                     good.replace("is in beta", "copies through <code>inkctl</code>"),

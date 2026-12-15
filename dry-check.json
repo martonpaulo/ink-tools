@@ -16,19 +16,19 @@
    "apps/handwriting-language/src/com/supernotetools/lingo/Registry.java",
    "packages/plugin-files/native/com/inktools/files/Registry.java",
    "packages/sn-adapter/native/com/inktools/languages/LanguageData.java",
-   "apps/note-editor/NoteFormat/Sources/NoteFormat/LanguageData.swift",
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/LanguageData.swift",
    "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/Registry.java",
    "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/InternalFailure.java",
    "apps/handwriting-language/src/com/supernotetools/lingo/InternalFailure.java",
    "plugins/ink-tools-probe/native/src/com/probe/providers/Registry.java",
    "packages/sn-adapter/native/com/inktools/registry/Registry.java",
-   "apps/note-editor/NoteFormat/Sources/NoteFormat/Registry.swift",
-   "apps/note-editor/scripts/cask.sh",
-   "apps/note-editor/scripts/test-cask.sh",
-   "apps/note-editor/Sources/NoteEditorKit/ImageStyles.swift"
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/Registry.swift",
+   "apps/ink-pages/scripts/cask.sh",
+   "apps/ink-pages/scripts/test-cask.sh",
+   "apps/ink-pages/Sources/InkPagesKit/ImageStyles.swift"
   ],
   "counts": {
-   "apps/note-editor/scripts/compare-snnote.sh": {
+   "apps/ink-pages/scripts/compare-snnote.sh": {
     "url": 1
    },
    "packages/ink-core/scripts/build-pinyin-index.cjs": {
@@ -170,8 +170,8 @@
     "golden": "cli/inkctl/src/inkctl"
    },
    {
-    "rule": "The tablet's plain page template, style_white: the Note Editor's, named again by Puzzles for a page made blank, as a plugin on the tablet reads no Swift (#663)",
-    "owner": "apps/note-editor/NoteFormat/Sources/NoteFormat/PageImage.swift",
+    "rule": "The tablet's plain page template, style_white: Ink Pages', named again by Puzzles for a page made blank, as a plugin on the tablet reads no Swift (#663)",
+    "owner": "apps/ink-pages/NoteFormat/Sources/NoteFormat/PageImage.swift",
     "other": "plugins/puzzles/src/play/pages.ts",
     "pattern": "(?:whiteStyle|PLAIN_TEMPLATE) = ['\"]style_white['\"]",
     "golden": "docs/supernote.md"
@@ -249,7 +249,7 @@
    {
     "rule": "A failure log's word for a firmware or app version it could not read: unread",
     "owner": "cli/inkctl/src/inkctl",
-    "other": "apps/note-editor/NoteFormat/Sources/NoteFormat/InternalFailure.swift",
+    "other": "apps/ink-pages/NoteFormat/Sources/NoteFormat/InternalFailure.swift",
     "pattern": "\"unread\"",
     "golden": "cli/inkctl/src/inkctl"
    },
@@ -278,25 +278,25 @@
     "open": 384
    },
    {
-    "rule": "Image Editing's styles and picture edits (Retouch.style with picture-search's Decolor, EinkPixels and Contour), ported to Swift for Note Editor (#356); the Java owns every value the port repeats",
+    "rule": "Image Editing's styles and picture edits (Retouch.style with picture-search's Decolor, EinkPixels and Contour), ported to Swift for Ink Pages (#356); the Java owns every value the port repeats",
     "owner": "plugins/lasso-actions/native/com/retouch/image/Retouch.java",
-    "other": "apps/note-editor/Sources/NoteEditorKit/ImageStyles.swift",
+    "other": "apps/ink-pages/Sources/InkPagesKit/ImageStyles.swift",
     "pattern": "ENHANCE_GAMMA|enhanceGamma",
     "golden": "plugins/lasso-actions/native-tests/fixtures/twin-styles.txt"
    },
    {
-    "rule": "A keyword's longest text, 100 UTF-16 units: Device Link's helper checks it, and Note Editor checks it again before a send (#346)",
+    "rule": "A keyword's longest text, 100 UTF-16 units: Device Link's helper checks it, and Ink Pages checks it again before a send (#346)",
     "owner": "plugins/device-link/src/editor/operations.ts",
-    "other": "apps/note-editor/Sources/NoteEditorKit/KeywordText.swift",
+    "other": "apps/ink-pages/Sources/InkPagesKit/KeywordText.swift",
     "pattern": "(?:keyword: 100|maxLength = 100)\\b",
     "golden": "plugins/device-link/src/editor/operations.ts"
    },
    {
-    "rule": "The .note element record's layout (the element block's key and a record's field offsets): Note Editor's reader, ported to the picture reader Image Editing calls on the tablet, which runs no Swift (#522)",
-    "owner": "apps/note-editor/NoteFormat/Sources/NoteFormat/PageElements.swift",
+    "rule": "The .note element record's layout (the element block's key and a record's field offsets): Ink Pages' reader, ported to the picture reader Image Editing calls on the tablet, which runs no Swift (#522)",
+    "owner": "apps/ink-pages/NoteFormat/Sources/NoteFormat/PageElements.swift",
     "other": "packages/plugin-files/native/com/inktools/files/NotePictures.java",
     "pattern": "(?:key|ELEMENTS_KEY) = \"TOTALPATH\"|(?:physicalWidth|PHYSICAL_WIDTH) = 136|(?:disabledAreas|DISABLED_AREAS) = 212",
-    "golden": "apps/note-editor/NoteFormat/Tests/NoteFormatTests/Fixtures/picture-tablet.note"
+    "golden": "apps/ink-pages/NoteFormat/Tests/NoteFormatTests/Fixtures/picture-tablet.note"
    }
   ]
  },
@@ -512,37 +512,37 @@
     "apps/handwriting-language/src/com/supernotetools/lingo/LanguageCycle.java": {
      "number": 1
     },
-    "apps/note-editor/NoteFormat/Sources/NoteFormat/NoteFile.swift": {
+    "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteFile.swift": {
      "number": 4
     },
-    "apps/note-editor/NoteFormat/Sources/NoteFormat/NoteWriter.swift": {
+    "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriter.swift": {
      "number": 1
     },
-    "apps/note-editor/NoteFormat/Sources/NoteFormat/PageImage.swift": {
+    "apps/ink-pages/NoteFormat/Sources/NoteFormat/PageImage.swift": {
      "number": 1
     },
-    "apps/note-editor/NoteFormat/Sources/note-render/main.swift": {
+    "apps/ink-pages/NoteFormat/Sources/note-render/main.swift": {
      "number": 3
     },
-    "apps/note-editor/NoteFormat/Sources/note-tool/main.swift": {
+    "apps/ink-pages/NoteFormat/Sources/note-tool/main.swift": {
      "number": 5
     },
-    "apps/note-editor/Sources/NoteEditor/App.swift": {
+    "apps/ink-pages/Sources/InkPages/App.swift": {
      "number": 2
     },
-    "apps/note-editor/Sources/NoteEditor/NotebookView.swift": {
+    "apps/ink-pages/Sources/InkPages/NotebookView.swift": {
      "number": 5
     },
-    "apps/note-editor/Sources/NoteEditor/OpenFromTablet.swift": {
+    "apps/ink-pages/Sources/InkPages/OpenFromTablet.swift": {
      "number": 6
     },
-    "apps/note-editor/Sources/NoteEditor/StateViews.swift": {
+    "apps/ink-pages/Sources/InkPages/StateViews.swift": {
      "number": 1
     },
-    "apps/note-editor/Sources/NoteEditorKit/Inkctl.swift": {
+    "apps/ink-pages/Sources/InkPagesKit/Inkctl.swift": {
      "path": 2
     },
-    "apps/note-editor/Sources/NoteEditorKit/IssueReport.swift": {
+    "apps/ink-pages/Sources/InkPagesKit/IssueReport.swift": {
      "url": 1
     },
     "packages/picture-search/native/com/inktools/files/Decolor.java": {
@@ -612,10 +612,10 @@
      ]
     },
     {
-     "rule": "Two values that only match: Note Editor's find field widths in the toolbar (200 and 110 points, as Preview's) and inkctl's Helper listen time of 110 s (#460)",
+     "rule": "Two values that only match: Ink Pages' find field widths in the toolbar (200 and 110 points, as Preview's) and inkctl's Helper listen time of 110 s (#460)",
      "pattern": "(?:toolbarWidth: CGFloat = 200|toolbarMinWidth: CGFloat = 110|HELPER_LISTEN_SECONDS = 110\\.0)\\b",
      "paths": [
-      "apps/note-editor/Sources/NoteEditor/FindBar.swift",
+      "apps/ink-pages/Sources/InkPages/FindBar.swift",
       "cli/inkctl/src/inkctl"
      ]
     },
@@ -630,11 +630,11 @@
      ]
     },
     {
-     "rule": "Two values that only match: Smart Pen's Table button id (#876) and Note Editor's Find bar width of 110 points",
+     "rule": "Two values that only match: Smart Pen's Table button id (#876) and Ink Pages' Find bar width of 110 points",
      "pattern": "(?:TABLE_BUTTON_ID = 110;|toolbarMinWidth: CGFloat = 110)",
      "paths": [
       "plugins/smart-pen/src/modules/table/button.ts",
-      "apps/note-editor/Sources/NoteEditor/FindBar.swift"
+      "apps/ink-pages/Sources/InkPages/FindBar.swift"
      ]
     },
     {
@@ -649,8 +649,8 @@
    "counts": {
     "apps/handwriting-language/scripts/build.cjs": 3,
     "apps/ink-tools-helper/scripts/build.cjs": 4,
-    "apps/note-editor/NoteFormat/Sources/NoteFormat/NoteWriter.swift": 1,
-    "apps/note-editor/Sources/NoteEditorKit/Tablet.swift": 1,
+    "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriter.swift": 1,
+    "apps/ink-pages/Sources/InkPagesKit/Tablet.swift": 1,
     "cli/inkctl/src/inkctl": 12,
     "packages/ink-core/src/conversion/shapes.ts": 2,
     "packages/ink-core/src/conversion/typed.ts": 1,

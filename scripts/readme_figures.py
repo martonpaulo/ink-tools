@@ -196,6 +196,20 @@ def prefix_of(tool):
     return match.group(1) if match else None
 
 
+def former_prefixes(tools):
+    """{release prefix: the prefix of the tool's releases before its rename}, from a tool's `releasedAs`
+    (#931): they stand for the tool until its first release under the new name."""
+    return {prefix_of(tool): tool["releasedAs"] for tool in tools if "releasedAs" in tool}
+
+
+def kind_url(tool, row):
+    """The link of a tool's kind: its releases, under the earlier prefix while its newest release has it."""
+    former = tool.get("releasedAs")
+    link = tool.get("link", "")
+    return link.replace(f"?q={prefix_of(tool)}&", f"?q={former}&") if row and former and \
+        row["tag"].startswith(f"{former}-v") else link
+
+
 def shown_version(version):
     """A beta's version without its pre-release suffix, «0.2.0» for «0.2.0-beta.34», since the status
     already says it (#787)."""
@@ -233,7 +247,7 @@ def tool_view(tool, releases):
         raise SystemExit(f"docs/tools.json: {tool['name']}: kind {tool['kind']!r} is not one of {', '.join(KINDS)}")
     row = releases.get(prefix_of(tool) or "")
     return ToolView(
-        icon=tool.get("icon", ""), name=tool["name"], kind=KINDS[tool["kind"]], kind_url=tool.get("link", ""),
+        icon=tool.get("icon", ""), name=tool["name"], kind=KINDS[tool["kind"]], kind_url=kind_url(tool, row),
         version=f"v{shown_version(row['version'])}" if row else None,
         version_url=f"{REPO_URL}/releases/tag/{row['tag']}" if row else None,
         full_version=row["version"] if row else None, status=tool["status"],
@@ -602,7 +616,7 @@ def status_problems(tools, tags_of):
         match = RELEASE_QUERY.search(tool.get("link", ""))
         if not match:
             continue
-        tags = tags_of(match.group(1))
+        tags = tags_of(match.group(1)) or (tags_of(tool["releasedAs"]) if "releasedAs" in tool else [])
         if any(STABLE_TAG.search(t) for t in tags):
             need = ("Stable",)
         elif tags:

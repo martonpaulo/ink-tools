@@ -11,10 +11,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The twin fixtures of Note Editor's Swift port (#356): each style, option and picture edit over
+ * The twin fixtures of Ink Pages' Swift port (#356): each style, option and picture edit over
  * two synthetic pictures, as one SHA-256 of the result's ARGB pixels per line of
  * `native-tests/fixtures/twin-styles.txt`. This test and `ImageStylesTests` in
- * `apps/note-editor/` both check that file, so the tablet and the Mac give the same pixels.
+ * `apps/ink-pages/` both check that file, so the tablet and the Mac give the same pixels.
  * `RETOUCH_WRITE_TWINS=1 npm run test:native` writes it after a deliberate change to a style.
  */
 final class TwinStyles {

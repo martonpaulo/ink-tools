@@ -27,16 +27,16 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `note.activity` | 3 | inkctl | ok |
 | `note.screen-ids` | 4 | inkctl | unprobed |
 | `note.fonts-folder` | 5 | inkctl | unprobed |
-| `notefile.format-versions` | 2 | note-editor | unprobed |
+| `notefile.format-versions` | 2 | ink-pages | unprobed |
 | `notefile.picture-png` | 2 | lasso-actions | not checked |
-| `notefile.writer-byte-edit` | 5 | note-editor | unprobed |
-| `notefile.greyscale-codes` | 2 | note-editor | not checked |
-| `notefile.text-box-font-sizes` | 5 | note-editor | not checked |
-| `notefile.stroke-styles` | 1 | note-editor | not checked |
+| `notefile.writer-byte-edit` | 5 | ink-pages | unprobed |
+| `notefile.greyscale-codes` | 2 | ink-pages | not checked |
+| `notefile.text-box-font-sizes` | 5 | ink-pages | not checked |
+| `notefile.stroke-styles` | 1 | ink-pages | not checked |
 | `pen.digitizer-units` | 5 | sn-adapter | unprobed |
 | `pen.pen-types` | 5 | smart-pen | unprobed |
 | `pen.replay-route` | 1 | sn-adapter | unprobed |
-| `pen.pen-tones-and-sizes` | 1 | note-editor | not checked |
+| `pen.pen-tones-and-sizes` | 1 | ink-pages | not checked |
 | `plugin-api.element-reads` | 5 | sn-adapter | unprobed |
 | `plugin-api.unregister-unknown-button` | 5 | sn-adapter | unprobed |
 | `plugin-api.pen-up-uuid` | 5 | smart-pen | unprobed |

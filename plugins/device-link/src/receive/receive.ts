@@ -726,7 +726,7 @@ export async function receiveOne(
       if (arrival.kind === 'offer') {
         const decision = decideOffer(arrival.body, arrival.sessionId, arrival.token);
         if (decision.taken.kind === 'editor') {
-          // Note Editor's request (#493): its reply is the answer's body, and a pull sends after it.
+          // Ink Pages' request (#493): its reply is the answer's body, and a pull sends after it.
           const {taken} = decision;
           const handled = await handleRemote(native, {...self, identityFolder: dir.value}, dir.value, taken.message, taken.info, arrival.token, line => host.log(line));
           await native.answer(handled.status, handled.body, null, null);

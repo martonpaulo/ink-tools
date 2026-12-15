@@ -11,7 +11,7 @@ script downloads the packages (or reads them from `--cache`), checks each SHA-25
 table alone, `packages/picture-search/src/data/latin-ascii.json`, since its search core imports
 nothing outside its folder (owner D115 A), the plugins' Java reader's copy,
 `packages/sn-adapter/native/com/inktools/languages/LanguageData.java`, which Handwriting Language
-compiles too, and Note Editor's Swift copy, `apps/note-editor/NoteFormat/Sources/NoteFormat/LanguageData.swift`:
+compiles too, and Ink Pages' Swift copy, `apps/ink-pages/NoteFormat/Sources/NoteFormat/LanguageData.swift`:
 
 - `languages`: one entry per language CLDR's `coverageLevels.json` lists (a base code, no region),
   with its ISO 639-3 code (CLDR's `overlong` language aliases), its likely script and region
@@ -23,7 +23,7 @@ compiles too, and Note Editor's Swift copy, `apps/note-editor/NoteFormat/Sources
 Without `--write` it compares the generation with the committed file and fails on a difference, so
 the file is never edited by hand. Every reader (`packages/ink-core/src/languages.ts`,
 `scripts/languages.py`, the Java reader in `packages/sn-adapter/native/`, the Swift reader in
-`apps/note-editor/NoteFormat/`) folds through this one
+`apps/ink-pages/NoteFormat/`) folds through this one
 table, and `registry/languages/cases.json` is the case table each of them runs.
 
 Exit 0 when the file is current or written, 1 when it is stale, 2 on a bad pin or a failed download.
@@ -51,8 +51,8 @@ TS_OUTPUT = "packages/ink-core/src/languages.generated.ts"
 LATIN_OUTPUT = "packages/picture-search/src/data/latin-ascii.json"
 # The plugins' Java reader's data: a plugin bundle ships no file outside its package either.
 JAVA_OUTPUT = "packages/sn-adapter/native/com/inktools/languages/LanguageData.java"
-# Note Editor's Swift reader's data, inside the NoteFormat package that builds it.
-SWIFT_OUTPUT = "apps/note-editor/NoteFormat/Sources/NoteFormat/LanguageData.swift"
+# Ink Pages' Swift reader's data, inside the NoteFormat package that builds it.
+SWIFT_OUTPUT = "apps/ink-pages/NoteFormat/Sources/NoteFormat/LanguageData.swift"
 DOWNLOAD_SECONDS = 60  # the largest package, cldr-misc-full, is about 1 MB compressed
 PREFIX = "package/"
 OVERLONG = "overlong"
@@ -328,7 +328,7 @@ def swift_string(text: str | None) -> str:
 
 
 def render_swift(registry: dict) -> str:
-    """Note Editor's Swift reader's copy (`Languages.swift` beside it), the same rows as the Java one."""
+    """Ink Pages' Swift reader's copy (`Languages.swift` beside it), the same rows as the Java one."""
     latin, languages, folds, wikipedia = flat_tables(registry)
     strings = lambda row: "[" + ", ".join(swift_string(item) for item in row) + "]"
     rows = lambda table: ",\n".join(f"        {strings(row)}" for row in table)

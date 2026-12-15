@@ -5,7 +5,7 @@
 
 Every session loads these files whole, so the route map caps a module's own AGENTS.md and the root
 file, the root one in bytes too, the rule-file budget of Workbench's conventions check (#795); this gate reads both caps from that sentence, the one owner of the numbers, on every change,
-so a long file never lands (`apps/note-editor/AGENTS.md` reached 175 lines unseen). An AGENTS.md
+so a long file never lands (`apps/ink-pages/AGENTS.md` reached 175 lines unseen). An AGENTS.md
 below a `fixtures` or `testdata` folder is test input, not guidance. Reads `git ls-files`, so
 untracked files never count. Prints one `path: N lines, over CAP` line per file, and `AGENTS.md: N bytes, over CAP`. The root file also
 fails on a `docs/...` path, linked or in code, that is no tracked file or folder, so a rule never

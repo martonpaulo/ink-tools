@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"quick {folder}: pass")
     for folder in linted:
-        # shortcut: the one lint target is Note Editor's Swift lint, whose tools exist only on macOS;
+        # shortcut: the one lint target is Ink Pages' Swift lint, whose tools exist only on macOS;
         # a lint target of another platform would need its own test for its tools.
         if sys.platform != "darwin":
             print(f"quick {folder}: lint skipped off macOS (the gate runs it)")

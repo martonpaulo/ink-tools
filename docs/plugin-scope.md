@@ -13,7 +13,7 @@ each feature; the sections after it keep each feature's detail. Architecture (la
 - [Lingo app](#lingo-app)
 - [Dictionary and translation engine (shared)](#dictionary-and-translation-engine-shared)
 - [retouch](#retouch)
-- [Note Editor](#note-editor)
+- [Ink Pages](#ink-pages)
 - [bridge](#bridge)
 - [New: phone to open note](#new-phone-to-open-note)
 - [relay](#relay)
@@ -97,12 +97,12 @@ The pen while writing; unchanged. Detail: [smart-pen](#smart-pen).
 
 ### Plugin: Import & Export
 
-Content into and out of a note: send to and receive from an iPhone or a Mac, and the Note Editor
+Content into and out of a note: send to and receive from an iPhone or a Mac, and Ink Pages
 helper. Formerly Device Link, renamed in its display name only: same `pluginID`, `pluginKey` and data, so saved
 devices and the LocalSend identity stay ([#718](https://github.com/martonpaulo/ink-tools/issues/718)). Detail: [relay](#relay).
 
 - Built: «Send Page…», «Send Note…», «Send Selection…», «Send Text…», «Receive…» and receiving in
-  the background; the Note Editor helper ([#312](https://github.com/martonpaulo/ink-tools/issues/312), [#493](https://github.com/martonpaulo/ink-tools/issues/493)).
+  the background; the Ink Pages helper ([#312](https://github.com/martonpaulo/ink-tools/issues/312), [#493](https://github.com/martonpaulo/ink-tools/issues/493)).
 - Built: «Send File…», in the note's sidebar and on the Document app's toolbar, sends a file stored
   on the tablet whole, under its own name, to the device picked from «Send Page…»'s list: a PDF the
   Document app exported with its handwriting, or a PNG, JPEG, TXT, DOCX, EPUB or note, picked in the
@@ -119,7 +119,7 @@ devices and the LocalSend identity stay ([#718](https://github.com/martonpaulo/i
   screen, so this is the route for an EPUB page ([#710](https://github.com/martonpaulo/ink-tools/issues/710)).
 - Planned: one PDF page from the note, picked by its number ([#710](https://github.com/martonpaulo/ink-tools/issues/710)); the button names are the agent's
   until the owner names them.
-- Open: the name does not describe the Note Editor helper ([#718](https://github.com/martonpaulo/ink-tools/issues/718)).
+- Open: the name does not describe the Ink Pages helper ([#718](https://github.com/martonpaulo/ink-tools/issues/718)).
 
 ### Plugin: Account Sync
 
@@ -335,7 +335,7 @@ and levels sliders, ordered and halftone dither and other error-diffusion styles
 forced white borders, OCR of the image. Resize stays only if the native lasso cannot already resize
 an image ([#130](https://github.com/martonpaulo/ink-tools/issues/130)).
 
-## Note Editor
+## Ink Pages
 
 Named by the owner on 2026-11-16, a brand-free name; the working name was `desk` ([#175](https://github.com/martonpaulo/ink-tools/issues/175)).
 
@@ -406,7 +406,7 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
   which the Mac writes a note file: a new note, created on the tablet or on the Mac as the user picks
   ([#339](https://github.com/martonpaulo/ink-tools/issues/339)); a whole note sent either way, Mac to tablet or tablet to Mac ([#504](https://github.com/martonpaulo/ink-tools/issues/504)); and an
   edit through Supernote Cloud.
-- **Where edits are saved** is the place the note came from (owner, 2026-12-15, [#903](https://github.com/martonpaulo/ink-tools/issues/903)); until that lands, [Note Editor's write path](../apps/note-editor/AGENTS.md#the-write-path) describes today's setting.
+- **Where edits are saved** is the place the note came from (owner, 2026-12-15, [#903](https://github.com/martonpaulo/ink-tools/issues/903)); until that lands, [Ink Pages' write path](../apps/ink-pages/AGENTS.md#the-write-path) describes today's setting.
 - **Page history** (later): the Mac keeps a version of each changed page when it receives the note from
   the tablet. The person sets the age and the disk limit, by default 30 days and 1 GB, the oldest leaving
   first. A restored version is a new page right after the current one ([#619](https://github.com/martonpaulo/ink-tools/issues/619)).
@@ -427,7 +427,7 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
   on the Manta only. On a Nomad an edit goes to a copy, with a notice, until an owner confirms it ([#923](https://github.com/martonpaulo/ink-tools/issues/923)).
 - **No data is collected** (owner, 2026-12-15): the app speaks to the tablet, to the cloud the person signed in to, and to the site for updates.
 - **Wait until someone asks** (owner, 2026-12-15): layers ([#334](https://github.com/martonpaulo/ink-tools/issues/334)) and saved pieces ([#353](https://github.com/martonpaulo/ink-tools/issues/353)).
-- Screens, words and rules: [`design/note-editor.md`](design/note-editor.md).
+- Screens, words and rules: [`design/ink-pages.md`](design/ink-pages.md).
 
 **Out of scope:** colour in a note, or a colour preview the tablet cannot show; Word Lookup, translation,
 definitions, summaries and AI writing; Real-Time Text, Smart Shapes and pen gestures; managing
@@ -602,7 +602,7 @@ game is a sub-issue of [#376](https://github.com/martonpaulo/ink-tools/issues/37
 - **Solo puzzles** have one generated solution; **two-player pen games** (tic-tac-toe, dots and
   boxes, battleship, paper soccer, hangman) are pass-and-play pages with a grid and a score area and
   no answer check.
-- **Shared code.** The generator and the word lists are a shared package, so the Note Editor
+- **Shared code.** The generator and the word lists are a shared package, so Ink Pages
   can later add «Insert game».
 - **Device probes first**: whether a plugin can insert a page with its own background, and how well
   the recognition reads handwritten digits in grid cells.

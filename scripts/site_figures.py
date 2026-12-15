@@ -120,9 +120,11 @@ def inline(text, base=""):
 # ---------------------------------------------------------------- releases
 
 
-def pick_releases(releases, prefixes):
+def pick_releases(releases, prefixes, former=None):
     """{prefix: row} for each prefix with a release: the newest stable one, else the newest beta, with
-    its first release file. `releases` is the REST list, newest first; drafts and dev builds never count."""
+    its first release file. `releases` is the REST list, newest first; drafts and dev builds never count.
+    `former` maps a renamed tool's prefix to its earlier one, whose newest release stands for the tool
+    until the first under the new name (#931)."""
     chosen = {}
     for prefix in prefixes:
         best = {}
@@ -138,6 +140,10 @@ def pick_releases(releases, prefixes):
                               "stable": kind == "stable"}
         if best:
             chosen[prefix] = best.get("stable") or best["beta"]
+        elif prefix in (former or {}):
+            row = pick_releases(releases, [former[prefix]]).get(former[prefix])
+            if row:
+                chosen[prefix] = row
     return chosen
 
 
@@ -168,7 +174,7 @@ def fetch(root):
                      "and its file. The home page's Download buttons link these files. `downloads` and "
                      "`stars` are the hero's counts (#443).",
             "downloads": total_downloads(releases), "stars": stars,
-            "releases": pick_releases(releases, prefixes)}
+            "releases": pick_releases(releases, prefixes, readme_figures.former_prefixes(data["tools"]))}
     (root / RELEASES).write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tag = newest_packs(releases)
     index = json.loads(subprocess.run(["gh", "release", "download", tag, "--repo", REPO, "--pattern", PACKS_INDEX,
@@ -289,6 +295,11 @@ def features_block(view):
     return out
 
 
+def slug(name):
+    """A tool name as an address: «Ink Pages» is `ink-pages`."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
 def card(tool, releases, classes="card", broken=None):
     """One tool's card, from the readme_figures.ToolView the README row also reads (#816): the icon, name,
     the kind and version under it, the action that carries the status, with no status pill (owner, #787),
@@ -297,7 +308,8 @@ def card(tool, releases, classes="card", broken=None):
     version = version_link(view)
     meta = [f'<span class="kind">{view.kind[0].upper() + view.kind[1:]}</span>'] + ([version] if version else [])
     action = download(view, tool["section"])
-    out = [f'    <li class="{classes}">',
+    # An address of its own for each card: /ink-pages/ opens its card (#931).
+    out = [f'    <li class="{classes}" id="{slug(tool["name"])}">',
            '      <div class="tool-head">',
            f'        <img src="/{icon_path(tool)}" width="48" height="48" alt="">',
            '        <div class="tool-title">',

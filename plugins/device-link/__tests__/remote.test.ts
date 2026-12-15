@@ -1,4 +1,4 @@
-/** Note Editor through Device Link (#493): pairing once by a grant, an edit, a refusal and a pull. */
+/** Ink Pages through Device Link (#493): pairing once by a grant, an edit, a refusal and a pull. */
 import {ActionRefused} from '@ink-tools/sn-adapter/official';
 import {copy} from '../src/copy';
 import {EDITOR_FILE_TYPE} from '../src/localsend/protocol';

@@ -13,7 +13,7 @@ export const TITLE_STYLE = {none: 0, black: 1, lightGrey: 2, darkGrey: 3, shadow
 export type TitleStyle = (typeof TITLE_STYLE)[keyof typeof TITLE_STYLE];
 
 /**
- * The Heading levels: Lasso Actions' «Heading 1» to «Heading 4» buttons (#252) and Note Editor's
+ * The Heading levels: Lasso Actions' «Heading 1» to «Heading 4» buttons (#252) and Ink Pages'
  * Format › Heading (#345) use this one map onto the four native styles, level 1 the strongest.
  */
 export const HEADING_LEVELS = [1, 2, 3, 4] as const;

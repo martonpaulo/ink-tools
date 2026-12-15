@@ -15,7 +15,7 @@ this table only names them. A new name for a product part is recorded here first
 | Handwriting Language | the sideloaded tablet app in `apps/handwriting-language` that switches the handwriting recognition language; the Lingo app in code | - |
 | Image Editing | the Lasso Actions module in `plugins/lasso-actions/src/image-editing` that makes an image on the page readable on e-ink; a plugin of its own until [#717](https://github.com/martonpaulo/ink-tools/issues/717) | Image Editor |
 | note | one `.note` file, the tablet's own word for it ([#473](https://github.com/martonpaulo/ink-tools/issues/473), D125); code names such as `NotebookView` keep theirs | notebook |
-| Note Editor | the Mac app in `apps/note-editor` that reads and edits `.note` files | Ink Notebook Editor |
+| Ink Pages | the Mac app in `apps/ink-pages` that reads and edits `.note` files | Note Editor, Ink Notebook Editor |
 | Ink Tools | the product: every plugin, app and tool in this repository | Supernote Tools |
 | Ink Tools Control | the Mac CLI in `cli/inkctl`, run as `inkctl`, that drives the tablet over Wi-Fi ADB | - |
 | Ink Tools Helper | the sideloaded developer app in `apps/ink-tools-helper`, with no screen, that lets `inkctl` install, enable and permit plugins | Ink Tools Bridge |

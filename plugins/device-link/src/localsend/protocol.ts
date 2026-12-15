@@ -306,10 +306,10 @@ const IMAGE_TYPES: Record<string, 'png' | 'jpg'> = {
 export const PDF_TYPE = 'application/pdf';
 
 /**
- * Note Editor's own message over LocalSend (#493): one file of this type whose `preview` is the
+ * Ink Pages' own message over LocalSend (#493): one file of this type whose `preview` is the
  * request JSON (`src/receive/remote.ts` reads it). No LocalSend app sends it.
  */
-export const EDITOR_FILE_TYPE = 'application/vnd.inktools.note-editor+json';
+export const EDITOR_FILE_TYPE = 'application/vnd.inktools.ink-pages+json';
 
 /** A whole note's file name ends `.note` (#504); LocalSend offers it with any `fileType`. */
 const NOTE_FILE_NAME = /\.note$/i;

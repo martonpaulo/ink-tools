@@ -30,16 +30,16 @@ class QuickCheckSelection(unittest.TestCase):
         self.assertEqual(quick_check.typecheck_dirs(ROOT, ["docs/product.md"]), [])
         self.assertEqual(quick_check.lint_dirs(ROOT, ["docs/product.md"]), [])
 
-    def test_note_editor_path_runs_its_lint(self):
+    def test_ink_pages_path_runs_its_lint(self):
         # A line too long for SwiftLint passed the quick check and failed only the full gate (#460).
         self.assertEqual(
-            quick_check.lint_dirs(ROOT, ["apps/note-editor/Sources/NoteEditor/ViewerToolbar.swift"]),
-            ["apps/note-editor"])
+            quick_check.lint_dirs(ROOT, ["apps/ink-pages/Sources/InkPages/ViewerToolbar.swift"]),
+            ["apps/ink-pages"])
         self.assertEqual(quick_check.lint_dirs(ROOT, ["plugins/lasso-actions/src/a.ts"]), [])
 
     def test_the_paths_land_py_commits_are_read(self):
         # land.py finish passes BENCH_CHANGED_PATHS; the old SKD_ name left a landing's lint unrun (#520).
-        swift = "apps/note-editor/Sources/NoteEditor/NoteEditor.swift"
+        swift = "apps/ink-pages/Sources/InkPages/EditSession.swift"
         self.assertEqual(quick_check.changed_paths(ROOT, {"BENCH_CHANGED_PATHS": f"{swift}\n"}), [swift])
 
 

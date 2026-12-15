@@ -16,7 +16,7 @@ Each shot of design/site-media/shots.json runs its `steps` through inkctl, then:
   screenrecord`: on the Manta its MP4 output fails (the muxer crashes, exit 240 or 134) and its
   raw H.264 output has no timing (tablet shift 35). A capture takes about 1.4 s, so a video shows
   the screen's states, not smooth motion, which suits e-ink;
-- a Mac render is the Note Editor's off-screen render (`make renders`), cropped and scaled the
+- a Mac render is Ink Pages' off-screen render (`make renders`), cropped and scaled the
   same way.
 
 A `hand` step is the owner's: the script prints it and waits for Enter, so the owner does only
@@ -49,7 +49,7 @@ import site_media  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 INKCTL = ROOT / "cli/inkctl/src/inkctl"
-EDITOR = Path("apps/note-editor")
+EDITOR = Path("apps/ink-pages")
 TEST_NOTES = "Note/Tests/"
 NOTE_OPENERS = (("note", "open"), ("note", "new"))
 REFUSED_FLAG = "--allow-notes"

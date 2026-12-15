@@ -6,9 +6,9 @@
       "title": "The .note format and the versions the reader accepts",
       "level": 2,
       "impact": "user",
-      "owner": "note-editor",
+      "owner": "ink-pages",
       "readers": [
-        "note-editor",
+        "ink-pages",
         "picture-search"
       ],
       "reason": "the .note format is not documented; supernotelib and our reader parse it",
@@ -20,9 +20,9 @@
       "lastVerified": "unverified",
       "publicApiRequest": "not asked",
       "probe": {
-        "name": "note-editor FirmwareFixtureTests"
+        "name": "ink-pages FirmwareFixtureTests"
       },
-      "active": "note-editor NoteFile.swift",
+      "active": "ink-pages NoteFile.swift",
       "issues": [
         261,
         321,
@@ -105,9 +105,9 @@
       "title": "NoteWriter edits a .note file's bytes in place",
       "level": 5,
       "impact": "user",
-      "owner": "note-editor",
+      "owner": "ink-pages",
       "readers": [
-        "note-editor"
+        "ink-pages"
       ],
       "reason": "no API writes a note; the byte layout was learned from supernotelib and test files",
       "evidence": {
@@ -120,7 +120,7 @@
       "probe": {
         "unprobed": "a written note is checked by opening it on the tablet"
       },
-      "active": "note-editor NoteWriter.swift",
+      "active": "ink-pages NoteWriter.swift",
       "issues": [
         262,
         648,
@@ -185,9 +185,9 @@
       "title": "The colour codes of a layer bitmap: ink, greyscale ink and the greys inside a picture or a text box",
       "level": 2,
       "impact": "user",
-      "owner": "note-editor",
+      "owner": "ink-pages",
       "readers": [
-        "note-editor"
+        "ink-pages"
       ],
       "reason": "the layer encoding is not documented; supernotelib's palette gives the ink codes, and the picture codes were measured",
       "evidence": {
@@ -200,7 +200,7 @@
       "probe": {
         "unprobed": "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again"
       },
-      "active": "note-editor RattaRLE.swift",
+      "active": "ink-pages RattaRLE.swift",
       "issues": [
         261,
         512
@@ -268,12 +268,12 @@
     },
     {
       "id": "notefile.text-box-font-sizes",
-      "title": "The font sizes a typed text box offers in Note Editor, and the one a new box starts at",
+      "title": "The font sizes a typed text box offers in Ink Pages, and the one a new box starts at",
       "level": 5,
       "impact": "user",
-      "owner": "note-editor",
+      "owner": "ink-pages",
       "readers": [
-        "note-editor"
+        "ink-pages"
       ],
       "reason": "no API states the sizes the tablet's own text box offers; they are read on the screen of the Note app",
       "evidence": {
@@ -287,7 +287,7 @@
       "probe": {
         "unprobed": "the list is only on the Note app's screen; a firmware that changes it leaves the Mac offering the old sizes, which Device Link still accepts"
       },
-      "active": "note-editor NoteEditorKit TextDraft.swift",
+      "active": "ink-pages InkPagesKit TextDraft.swift",
       "issues": [
         509,
         115
@@ -308,12 +308,12 @@
     },
     {
       "id": "notefile.stroke-styles",
-      "title": "The line patterns and hatch densities Note Editor's Style panel draws as plain strokes",
+      "title": "The line patterns and hatch densities Ink Pages' Style panel draws as plain strokes",
       "level": 1,
       "impact": "user",
-      "owner": "note-editor",
+      "owner": "ink-pages",
       "readers": [
-        "note-editor"
+        "ink-pages"
       ],
       "reason": "level 1, our own code: the tablet has no dash or fill style, so the Mac draws a pattern as stroke segments and a fill as strokes inside a closed outline; each pattern is dash and gap lengths in multiples of the line's width, a density the share of the area the hatch lines cover",
       "evidence": {
@@ -326,7 +326,7 @@
       "probe": {
         "unprobed": "the strokes are checked on the tablet in #510's device round"
       },
-      "active": "note-editor NoteEditorKit StrokeStyle.swift",
+      "active": "ink-pages InkPagesKit StrokeStyle.swift",
       "issues": [
         510
       ],
