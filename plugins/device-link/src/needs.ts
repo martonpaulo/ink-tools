@@ -8,21 +8,12 @@
  *
  * `hasPermission` answers false for «Ask Every Time» as for «Don't Allow» (`docs/supernote.md`,
  * #593), and `ensurePermissions` asks at the first use, so only a request the host refused in this
- * run counts (`noteRequest`). shortcut: the record lives in memory, so after a plugin restart a
- * refused permission shows again only once it was asked and refused again; upgrade to a record in
- * the settings file if a device round needs it.
+ * run counts (`noteRequest`). sn-adapter's `permissionRefusals` keeps the record (and its shortcut).
  *
  * The checks only read, never ask, and run when Settings opens; no timer or poll.
  */
 import {checkNeeds, permissionsNeed, type Need, type NeedResult} from '@ink-tools/ui-kit';
-import {
-  hasPermission,
-  isGranted,
-  PERMISSION_FILE_READ,
-  PERMISSION_FILE_WRITE,
-  PERMISSION_INTERNET,
-  type Result,
-} from '@ink-tools/sn-adapter/official';
+import {permissionRefusals, PERMISSION_FILE_READ, PERMISSION_FILE_WRITE, PERMISSION_INTERNET} from '@ink-tools/sn-adapter/official';
 import {copy} from './copy';
 
 /** The permissions a background receive cannot run without, in the order `ensurePermissions` asks them. */
@@ -42,30 +33,8 @@ export function receiveNeeds({granted}: NeedsDeps): Need[] {
 
 export const checkReceiveNeeds = (deps: NeedsDeps): Promise<NeedResult[]> => checkNeeds(receiveNeeds(deps));
 
-const refused = new Set<string>();
-
-/** Records a `requestPermission` answer: a refusal or a failed request stops the receive until one is granted. */
-export function noteRequest(permission: string, answer: Result<number>): void {
-  if (answer.ok && isGranted(answer.value)) {
-    refused.delete(permission);
-  } else {
-    refused.add(permission);
-  }
-}
-
-/** Forgets every refusal; tests start clean. */
-export function forgetRequests(): void {
-  refused.clear();
-}
-
-/** Whether a permission stops the receive: granted, or never refused in this run, reads as not stopping it. */
-export async function grantedOrUnasked(permission: string, has: typeof hasPermission = hasPermission): Promise<boolean> {
-  const held = await has(permission);
-  if (!held.ok) {
-    throw new Error(`hasPermission ${permission}: ${held.message}`);
-  }
-  return held.value || !refused.has(permission);
-}
+/** The refusals this run met, which each request records (`noteRequest`). */
+export const {noteRequest, forgetRequests, grantedOrUnasked} = permissionRefusals();
 
 /** Settings' check as it opens. */
 export const checkLinkNeeds = (): Promise<NeedResult[]> => checkReceiveNeeds({granted: permission => grantedOrUnasked(permission)});
