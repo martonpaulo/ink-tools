@@ -819,6 +819,13 @@ async function openNotePath(host: EditHost): Promise<string | null> {
  */
 const SAVES_FIRST = new Set<Operation['op']>(['modifyElements', 'transformElements', 'restyleElements', 'insertPage', 'removePage', 'insertKeyword', 'deleteKeyword', 'setHeading', 'readElement']);
 
+/**
+ * Operations that write the open note through its open-note calls. NOTE keeps such a write off the
+ * file until the next save: a stroke stayed out of it for 13 s, until the next edit [measured,
+ * Manta, firmware 2559, 2026-12-15, #880], so one save follows the last of them.
+ */
+const SAVES_AFTER = new Set<Operation['op']>(['insertElements', 'modifyElements', 'transformElements', 'deleteElements', 'restyleElements', 'setHeading']);
+
 /** The action `edit`: never a success for an operation that did not apply. */
 export function editAction(host: EditHost, now: () => number = Date.now) {
   return async (args: Record<string, unknown>): Promise<ActionResult> => {
@@ -853,11 +860,18 @@ export function editAction(host: EditHost, now: () => number = Date.now) {
         const result = await runOne(operation, path, open, host);
         results.push({ok: true, op: operation.op, ms: now() - started, ...result});
       }
+      if (open && ops.some(operation => SAVES_AFTER.has(operation.op))) {
+        const saved = await host.saveOpenNote();
+        if (!saved.ok || saved.value !== true) {
+          throw new Stopped(REFUSAL.saveFailed, 'the edit is on the page, but saveCurrentNote did not save the open note after it');
+        }
+      }
     } catch (error) {
       if (!(error instanceof Stopped)) {
         throw error;
       }
-      const step = error.step ?? results.length + 1;
+      // A save that fails after the last operation stops past the end: it names that operation.
+      const step = error.step ?? Math.min(results.length + 1, ops.length);
       const written = error.step === undefined ? results.length : 0;
       const detail = {refusal: error.refusal, openNote, path, step, written, results, sdkCode: error.sdkCode};
       const code = error.refusal === REFUSAL.tabletRefused ? ACTION_FAILED : undefined;

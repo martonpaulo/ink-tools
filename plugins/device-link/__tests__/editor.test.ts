@@ -209,7 +209,7 @@ describe('operations on a closed note go through the file API by path', () => {
   it('moves a picture on the open note through the open-note calls (#312)', async () => {
     const {fake, calls} = host(NOTE, {getElement: async () => ok({type: 200})});
     await editAction(fake)({path: NOTE, ops: [{op: 'modifyElements', page: 0, num: 1, rect: RECT, file: `${EDITOR_FOLDER}p.png`}]});
-    expect(calls.map(call => call.split(' ')[0])).toEqual(['save', 'build', 'insertOpen', 'deleteOpen']);
+    expect(calls.map(call => call.split(' ')[0])).toEqual(['save', 'build', 'insertOpen', 'deleteOpen', 'save']);
   });
 
   it('refuses a picture move with no file, and never modifies it in place (#312)', async () => {
@@ -308,7 +308,7 @@ describe('operations on a closed note go through the file API by path', () => {
   it('transforms on the open note after a save, through the open-note modify (#326)', async () => {
     const {fake, calls} = host(NOTE, {getElement: async () => ok({type: 0})});
     await editAction(fake)({path: NOTE, ops: [{op: 'transformElements', page: 0, nums: [1], matrix: [1, 0, 0, -1, 0, 800]}]});
-    expect(calls.map(call => call.split(' ')[0])).toEqual(['save', 'transform', 'modifyOpen']);
+    expect(calls.map(call => call.split(' ')[0])).toEqual(['save', 'transform', 'modifyOpen', 'save']);
   });
 
   it('refuses a modify file outside the helper folder (#312)', async () => {
@@ -361,7 +361,7 @@ describe('operations on a closed note go through the file API by path', () => {
 });
 
 describe('operations on the open note use the open-note calls', () => {
-  it('element calls go through the page calls, with no save for an insert or delete', async () => {
+  it('element calls go through the page calls, then one save puts them in the file (#880)', async () => {
     const {fake, calls} = host(NOTE);
     await editAction(fake)({
       path: NOTE,
@@ -370,14 +370,27 @@ describe('operations on the open note use the open-note calls', () => {
         {op: 'deleteElements', page: 0, nums: [2]},
       ],
     });
-    expect(calls).toEqual(['build text', `insertOpen ${JSON.stringify([0, [{built: 'text'}]])}`, `deleteOpen ${JSON.stringify([0, [2]])}`]);
+    expect(calls).toEqual(['build text', `insertOpen ${JSON.stringify([0, [{built: 'text'}]])}`, `deleteOpen ${JSON.stringify([0, [2]])}`, 'save []']);
+  });
+
+  it('a save that fails after the edit is refused save-failed, and names what was written (#880)', async () => {
+    const {fake} = host(NOTE, {saveOpenNote: async () => ok(false)});
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [text]}]}));
+    expect(refused.detail).toMatchObject({refusal: 'save-failed', step: 1, written: 1});
+    expect(refused.message).toContain('operation 1 was written');
+  });
+
+  it('saves nothing after an edit to a note that is not open (#880)', async () => {
+    const {fake, calls} = host(OTHER);
+    await editAction(fake)({path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [text]}]});
+    expect(calls).not.toContain('save []');
   });
 
   it('saves first for a modify or a page change, then runs it', async () => {
     const {fake, calls} = host(NOTE);
     await editAction(fake)({path: NOTE, ops: [{op: 'modifyElements', page: 1, num: 2, rect: RECT}, {op: 'removePage', page: 2}]});
     expect(calls[0]).toBe('save []');
-    expect(calls.slice(1).map(call => call.split(' ')[0])).toEqual(['getElement', 'getElement', 'place', 'modifyOpen', 'removePage']);
+    expect(calls.slice(1).map(call => call.split(' ')[0])).toEqual(['getElement', 'getElement', 'place', 'modifyOpen', 'removePage', 'save']);
   });
 
   it('saves first for a keyword, which goes by path on the open note too (#346)', async () => {
@@ -408,6 +421,7 @@ describe('a Heading is made from a lasso on the page on screen (#345)', () => {
       `getElement ${JSON.stringify([NOTE, 1, 3])}`,
       `lasso ${JSON.stringify([union])}`,
       `setTitle ${JSON.stringify([headingStyle(2)])}`,
+      'save []',
     ]);
     expect(answer).toMatchObject({results: [{ok: true, op: 'setHeading', page: 1, nums: [2, 3], level: 2, rect: union, numsMoved: true}]});
   });
@@ -416,11 +430,11 @@ describe('a Heading is made from a lasso on the page on screen (#345)', () => {
     for (const level of HEADING_LEVELS) {
       const {fake, calls} = host(NOTE);
       await editAction(fake)({path: NOTE, ops: [{op: 'setHeading', page: 1, nums: [2], level}]});
-      expect(calls.at(-1)).toBe(`setTitle ${JSON.stringify([headingStyle(level)])}`);
+      expect(calls.slice(-2)).toEqual([`setTitle ${JSON.stringify([headingStyle(level)])}`, 'save []']);
     }
     const {fake, calls} = host(NOTE);
     await editAction(fake)({path: NOTE, ops: [{op: 'setHeading', page: 1, nums: [2], level: NO_HEADING}]});
-    expect(calls.at(-1)).toBe(`setTitle ${JSON.stringify([TITLE_STYLE.none])}`);
+    expect(calls.slice(-2)).toEqual([`setTitle ${JSON.stringify([TITLE_STYLE.none])}`, 'save []']);
   });
 
   it.each([
@@ -504,6 +518,7 @@ describe('a text element with `heading` is also a Heading, in the same operation
       expect.stringMatching(/^insertOpen /),
       `lasso ${JSON.stringify([lassoed])}`,
       `setTitle ${JSON.stringify([headingStyle(2)])}`,
+      'save []',
     ]);
     expect(answer).toMatchObject({results: [{ok: true, op: 'insertElements', inserted: 2, headings: 1, numsMoved: true}]});
   });

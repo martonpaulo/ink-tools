@@ -854,6 +854,11 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   first, then writing, kept all of it [measured, Manta, device round 5, 2026-11-26,
   [#263](https://github.com/martonpaulo/ink-tools/issues/263)]. So Probe's `insertPage` saves the
   note first (`saveCurrentNote`) and inserts nothing when the save fails.
+- A stroke `insertPageElements` puts on the open page is not in the note's file until the next save:
+  the file kept its hash 3 s and 13 s after the answer, and the next edit, which saves first, wrote
+  it; a text box was in the file at once. So Device Link's edit helper saves once more after its last
+  write on the open note [measured, Manta, firmware 2559, 2026-12-15,
+  [#880](https://github.com/martonpaulo/ink-tools/issues/880)].
 - A plugin's `insertPageElements` on the open page writes and draws the page from the page data
   the plugin side holds, not from what the screen shows, so it undoes the person's own edits made
   since that data was read [measured, Manta, firmware `Chauvet.E103.2610191001.2559_release`,
