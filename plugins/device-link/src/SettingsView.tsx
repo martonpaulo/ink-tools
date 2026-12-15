@@ -2,8 +2,8 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Text} from 'react-native';
 import {showToast} from '@ink-tools/ui-kit/toast';
 import {confirm} from '@ink-tools/sn-adapter/official';
-import {Button, ChoiceList, ConfirmedRow, shared, RowGroup, SplitSettings, StorageGroup, SwitchRow, useDeveloperTools, WORKING_TEXT} from '@ink-tools/ui-kit';
-import type {ConfirmAsk, DeveloperToolsPort, SettingsSection, StorageFree, StorageMeasure} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, ConfirmedRow, knownFailureLine, shared, RowGroup, SplitSettings, StorageGroup, SwitchRow, useDeveloperTools, WORKING_TEXT} from '@ink-tools/ui-kit';
+import type {ConfirmAsk, DeveloperToolsPort, NeedResult, SettingsSection, StorageFree, StorageMeasure} from '@ink-tools/ui-kit';
 import {DEVELOPER_TOOLS} from './developerTools';
 import {copy} from './copy';
 import {Device} from './localsend/protocol';
@@ -16,6 +16,7 @@ import {INSERT_BUTTONS, syncInsertButtons, turnInsertSwitch} from './insert/butt
 import {freeLinkStorage, LINK_PLACE_LABELS, measureLinkStorage} from './storage';
 import {canSignIn, HandoverPorts, relayPorts} from './handover/handover';
 import {HandoverView} from './handover/HandoverView';
+import {checkLinkNeeds} from './needs';
 import plugin from '../PluginConfig.json';
 import {
   BACKGROUND_DEFAULT,
@@ -67,12 +68,15 @@ export function SettingsView({
   close,
   afterEmptySend = false,
   ask = confirm,
+  checkNeeds = checkLinkNeeds,
 }: {
   native: Relay;
   close: () => void;
   afterEmptySend?: boolean;
   /** The confirm dialog of «Remove»: the host's, unless a test passes its own (#670). */
   ask?: ConfirmAsk;
+  /** What «Receive in the Background» needs (#866), checked as the view opens; tests pass a fake. */
+  checkNeeds?: () => Promise<NeedResult[]>;
 }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [devices, setDevices] = useState<Device[] | null>(afterEmptySend ? [] : null);
@@ -83,6 +87,18 @@ export function SettingsView({
   const freeStorage = useCallback(() => freeLinkStorage(native), [native]);
   // One set of ports per native, so an open handover page is not started again on each render (#714).
   const handover = useMemo(() => relayPorts(native), [native]);
+  // The background receive's needs as the view opened (#866): a refused one is its switch's status line.
+  const [receiveNeeds, setReceiveNeeds] = useState<NeedResult[]>([]);
+  useEffect(() => {
+    let live = true;
+    checkNeeds().then(
+      answer => live && setReceiveNeeds(answer),
+      error => console.log(`Relay: settings: needs: ${String(error)}`),
+    );
+    return () => {
+      live = false;
+    };
+  }, [checkNeeds]);
 
   const search = useCallback(
     async (current: Settings, retries = 0) => {
@@ -194,6 +210,7 @@ export function SettingsView({
       onBackground={switchBackground}
       onInsert={switchInsert}
       insertProblems={insertProblems}
+      receiveNeeds={receiveNeeds}
       onClose={close}
     />
   );
@@ -222,6 +239,7 @@ export function SettingsForm({
   onBackground,
   onInsert,
   insertProblems = {},
+  receiveNeeds = [],
   onClose,
   developer = DEVELOPER_TOOLS,
 }: {
@@ -247,6 +265,8 @@ export function SettingsForm({
   onInsert: (key: InsertSwitch, on: boolean) => void;
   /** Why an insert switch was put back, shown in its row until it is turned again (#861). */
   insertProblems?: InsertProblems;
+  /** The background receive's needs (#866): a missing one is the switch's status line while it is on. */
+  receiveNeeds?: readonly NeedResult[];
   onClose: () => void;
 }) {
   // Not read yet: every row in its place at once, the switch at its default and grey, so nothing
@@ -321,7 +341,7 @@ export function SettingsForm({
         <RowGroup note={copy.receiveInBackgroundNote}>
           <SwitchRow
             title={copy.receiveInBackground}
-            subtitle={copy.receiveInBackgroundHint}
+            subtitle={(settings?.background ? knownFailureLine(receiveNeeds) : null) ?? copy.receiveInBackgroundHint}
             value={settings?.background ?? BACKGROUND_DEFAULT}
             onChange={onBackground}
             disabled={settings === null}

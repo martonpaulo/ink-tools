@@ -15,6 +15,7 @@ import {
 } from '@ink-tools/sn-adapter/official';
 import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from './copy';
+import {noteRequest} from './needs';
 import {relay} from './native';
 import {loadSettings, saveSettings} from './settings/device';
 
@@ -80,6 +81,8 @@ export async function ensurePermissions(
       continue;
     }
     const asked = await deps.request(permission, copy.permissionReason);
+    // Settings' status line of «Receive in the Background» reads this refusal (#866).
+    noteRequest(permission, asked);
     deps.log(
       asked.ok
         ? `requestPermission ${permission}: ${asked.value}`

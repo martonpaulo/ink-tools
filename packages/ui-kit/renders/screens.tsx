@@ -95,6 +95,7 @@ import {PickView as DeviceLinkPick, SelectionView as DeviceLinkSelection} from '
 import {ReceiveView as DeviceLinkReceive, SettingsForm as DeviceLinkSettings, TextView as DeviceLinkText} from '../../../plugins/device-link/App';
 import type {Device as TransferDevice} from '../../../plugins/device-link/src/localsend/protocol';
 import {refusedProblem as deviceLinkRefused} from '../../../plugins/device-link/src/permissions';
+import {checkReceiveNeeds as deviceLinkReceiveNeeds} from '../../../plugins/device-link/src/needs';
 import {sendFailedProblem as deviceLinkSendFailed} from '../../../plugins/device-link/src/run';
 import {copy as deviceLinkCopy} from '../../../plugins/device-link/src/copy';
 import {PageNumberView as DeviceLinkPageNumber} from '../../../plugins/device-link/src/PageNumberView';
@@ -1181,6 +1182,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'device-link-settings', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.devicesSection)},
   // Every other section of its two panes, each one screen (#715, #710).
   {name: 'device-link-settings-receiving', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.receiveSection)},
+  // File write refused while «Receive in the Background» is on: its switch says so (#866).
+  {name: 'device-link-settings-receiving-needs', render: async () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={{...SAVED_SETTINGS, background: true}} devices={TRANSFER_DEVICES} receiveNeeds={await deviceLinkReceiveNeeds({granted: async permission => !permission.endsWith('FILE:WRITE')})} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} />, deviceLinkCopy.receiveSection)},
   {name: 'device-link-settings-buttons', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.insertHeading)},
   // An insert switch that could not be turned keeps its reason in its row (#861).
   {name: 'device-link-settings-buttons-failed', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} insertProblems={{insertPage: deviceLinkCopy.insertSwitchFailed(deviceLinkCopy.insertPageButton, true)}} onClose={noop} />, deviceLinkCopy.insertHeading)},

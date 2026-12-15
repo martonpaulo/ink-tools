@@ -139,7 +139,7 @@ PDF into a new note with its pages as backgrounds. Settings › Connect an Accou
 - Permissions: `INTERNET`, `FILE:READ`, `FILE:WRITE` and `FILE:DELETE` (the text copy beside a note, shared storage, is removed only with it, and a refusal of it stops nothing: the copy stays, the line says so and where, the refusal is remembered in `settings.json` so the host's «Unable to Delete Files» dialog shows once, and no delete is tried without the permission, [#593](https://github.com/martonpaulo/ink-tools/issues/593)); `scripts/plugin-config.test.cjs` checks them.
   `src/permissions.ts` asks for each one before the first file, note or network call of a tap and
   when Settings opens, and a refusal, on a send or a receive, holds the Needs state that names it ([#163](https://github.com/martonpaulo/supernote-tools/issues/163), [#428](https://github.com/martonpaulo/ink-tools/issues/428), [#438](https://github.com/martonpaulo/ink-tools/issues/438)); `__tests__/permissions.test.tsx`
-  checks that every declared permission is asked.
+  checks that every declared permission is asked. `src/needs.ts` declares what «Receive in the Background» needs through ui-kit's shared checkers ([#866](https://github.com/martonpaulo/ink-tools/issues/866)): Network, File read and File write; one the host refused when `ensurePermissions` asked (kept in memory) is the switch's status line while it is on, read as Settings opens.
 - Relay writes only in its private folder (`getPluginDirPath`): the settings (`settingsPath`), and
   the sent PNGs, received files and PDF pages in `tempDir`. A shared path such as
   `/storage/emulated/0/Relay/` is outside PluginHost's whitelist ([#164](https://github.com/martonpaulo/supernote-tools/issues/164)). A native delete goes

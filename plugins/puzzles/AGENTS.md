@@ -27,6 +27,8 @@ data folder. Log lines start `Puzzles:`.
   (`src/requirements.ts`): ui-kit's Loading while that runs, Needs with «Allow» for a permission not
   granted, then the steps in Settings once the host refused it, and Error with Retry when the host
   cannot answer. Nothing is asked before a game is opened, so the empty list asks for nothing.
+  `src/requirements.ts` is Puzzles' declaration of its needs: it has no `needs.ts` and no Settings status line, as it has no
+  module with a switch and the Needs screen already names a missing permission (owner D208 A, [#866](https://github.com/martonpaulo/ink-tools/issues/866)).
 - Each press of the button first reads the page on screen, as «Check» reads it: a page whose
   background names a puzzle of the list (any page layout «Check» knows) opens that game's view at
   once, which starts from that read: «Puzzle on This Page» with «Check» and «Show Solution» first, then an
