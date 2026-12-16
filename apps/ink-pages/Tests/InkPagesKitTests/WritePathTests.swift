@@ -300,7 +300,10 @@ import Testing
         let tablet = FakeTablet(bytes: Data("base".utf8))
         let copy = try copy()
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .deleteElements([2]))
-        let backup = try await path(tablet).send(operation, copy: copy)
+        guard case .applied(let backup, false, nil) = try await path(tablet).send(operation, copy: copy) else {
+            Issue.record("the send did not apply")
+            return
+        }
         #expect(tablet.calls == ["edit deleteElements", "pull"])
         #expect(tablet.sent.first?["nums"] as? [Int] == [2])
         #expect(try String(contentsOf: backup, encoding: .utf8) == "base")
@@ -331,14 +334,18 @@ import Testing
         #expect(try String(contentsOf: backups[0], encoding: .utf8) == "base")
     }
 
-    @Test func aChangedUntouchedPageStopsTheSendAndNamesThePage() async throws {
+    /// The edit is done, so it stays, and the Mac shows the tablet's note with it (#888).
+    @Test func aChangedUntouchedPageKeepsTheEditAndNamesThePage() async throws {
         let tablet = FakeTablet(bytes: Data("base".utf8))
         let copy = try copy()
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .deleteElements([1]))
-        await #expect(throws: WriteFailure.untouchedPagesChanged([3], edit: .deleteElements([1]))) {
-            try await self.path(tablet, stray: [3]).send(operation, copy: copy)
+        let result = try await path(tablet, stray: [3]).send(operation, copy: copy)
+        guard case .applied(_, false, let notice) = result else {
+            Issue.record("\(result)")
+            return
         }
-        #expect(try String(contentsOf: copy, encoding: .utf8) == "base")
+        #expect(notice == .otherPages([3], edit: .deleteElements([1])))
+        #expect(try String(contentsOf: copy, encoding: .utf8) == "baseedited")
     }
 
     /// A page added next to the open page while the tablet saves that page again does not stop the
@@ -361,15 +368,15 @@ import Testing
         #expect(NoteDiff.untouchedChanged(note, saved, edited: first.editedPages) == [3])
     }
 
-    /// The stop names the edit and the pages as the person sees them (#512).
-    @Test func aStopNamesTheEditAndThePage() {
+    /// The notice names the edit and the pages as the person sees them (#512, #888).
+    @Test func aNoticeNamesTheEditAndThePage() {
         #expect(
-            WriteFailure.untouchedPagesChanged([5], edit: .insertPage(template: "style_white")).message
-                == "Adding a page stopped: the tablet also changed page 5, which this edit does not touch. Check page 5 on the tablet."
+            SendNotice.otherPages([5], edit: .insertPage(template: "style_white")).message
+                == "Adding a page is done. The tablet also changed page 5, which this edit does not touch. Check page 5."
         )
         #expect(
-            WriteFailure.untouchedPagesChanged([2, 4]).message
-                == "The send stopped: the tablet also changed pages 2, 4, which this edit does not touch. Check pages 2, 4 on the tablet."
+            SendNotice.otherPages([2, 4], edit: .deleteElements([1])).message
+                == "Deleting the selection is done. The tablet also changed pages 2, 4, which this edit does not touch. Check pages 2, 4."
         )
     }
 
@@ -464,7 +471,7 @@ import Testing
         let copy = try copy()
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .deleteElements([2]))
         let result = try await path(tablet).send(operation, copy: copy, base: TabletBase(snapshot: nil))
-        guard case .applied(_, let retargeted) = result else {
+        guard case .applied(_, let retargeted, nil) = result else {
             Issue.record("\(result)")
             return
         }
@@ -484,7 +491,7 @@ import Testing
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .deleteElements([2]))
         let result = try await path(tablet, outlines: outlines).send(
             operation, copy: copy, base: TabletBase(snapshot: try snapshot()))
-        guard case .applied(let backup, let retargeted) = result else {
+        guard case .applied(let backup, let retargeted, nil) = result else {
             Issue.record("\(result)")
             return
         }
@@ -560,7 +567,7 @@ import Testing
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .movePage(from: 0, to: 1))
         let result = try await path(tablet, outlines: outlines).send(
             operation, copy: copy, base: TabletBase(snapshot: try snapshot()))
-        guard case .applied(_, true) = result else {
+        guard case .applied(_, true, nil) = result else {
             Issue.record("\(result)")
             return
         }

@@ -107,6 +107,18 @@ public final class TimedTablet: TabletWriting, @unchecked Sendable {
         }
     }
 
+    public func result(of edit: EditKey) async throws(InkctlFailure) -> EditState {
+        let started = now()
+        do {
+            let answer = try await tablet.result(of: edit)
+            record("edit result", since: started)
+            return answer
+        } catch {
+            record("edit result (failed)", since: started)
+            throw error
+        }
+    }
+
     public func push(_ local: URL, to note: String) async throws(InkctlFailure) {
         let started = now()
         do {

@@ -19,7 +19,48 @@ public final class FakeTablet: TabletWriting, @unchecked Sendable {
     /// What the tablet does to the bytes on an edit, as its save would.
     public var onEdit: (Data) -> Data = { $0 + Data("edited".utf8) }
 
+    /// What a call that loses its answer left on the tablet (#888).
+    public enum Lost: Sendable {
+        /// The edit or the push was done.
+        case done
+        /// It never reached the tablet.
+        case notDone
+        /// The note is neither the one before nor the one after: the owner's pen saved it too.
+        case other
+    }
+    /// How the next edit, or the next push, loses its answer; nil answers it.
+    public var losesEdit: Lost?
+    public var losesPush: Lost?
+    /// The cable comes out with the lost answer: every call then finds no tablet while `away`.
+    public var unplugs = false
+    public var away = false
+    /// Device Link's ledger: what it knows of each edit by its key. nil, as a Device Link older than
+    /// the ledger, knows none, and applies an edit sent twice twice.
+    public var ledger: [String: EditState]? = [:]
+    /// What the ledger answers in place of `ledger`, for every edit.
+    public var ledgerSays: EditState?
+    /// The note `losesEdit` and `losesPush` leave in `other`.
+    public static let otherNote = Data("pen".utf8)
+
     public init(bytes: Data) { self.bytes = bytes }
+
+    private func answer() throws(InkctlFailure) {
+        if away { throw .notConnected("no tablet on USB") }
+    }
+
+    /// The failure of a call whose answer is lost.
+    private func lost() -> InkctlFailure {
+        if unplugs { away = true }
+        return .unanswered(.notConnected("the cable came out"), ended: false)
+    }
+
+    public func result(of edit: EditKey) async throws(InkctlFailure) -> EditState {
+        calls.append("result")
+        try answer()
+        if let ledgerSays { return ledgerSays }
+        guard let ledger else { return .noLedger }
+        return ledger[edit.text] ?? .neverStarted
+    }
 
     /// Any spelling of `note`, as the real tablet takes them all (#316).
     public static func isTheNote(_ note: String) -> Bool {
@@ -36,31 +77,55 @@ public final class FakeTablet: TabletWriting, @unchecked Sendable {
 
     public func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
         calls.append(waking ? "open note" : "open note no-wake")
+        try answer()
         return asleep && openNote != nil && !waking ? .asleep : openNote.map(OpenNote.note) ?? .noNote
     }
 
     public func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
-        let list = (try? JSONSerialization.jsonObject(with: Data(contentsOf: operations))) as? [[String: Any]] ?? []
+        let json = try? JSONSerialization.jsonObject(with: Data(contentsOf: operations))
+        let request = json as? [String: Any]
+        let key = request?["edit"] as? String
+        let list = (json ?? []) as? [[String: Any]] ?? request?["ops"] as? [[String: Any]] ?? []
         let ops = list.compactMap { $0["op"] as? String }
         calls.append("edit \(ops.joined(separator: ","))")
+        try answer()
         // inkctl refuses every request to a plugin turned off, a question too (#579).
         if failEdit == .helperOff { throw .helperOff }
         if ops != ["openNote"] {
             if let failEdit, !writesBeforeFailing { throw failEdit }
+            let loss = losesEdit
+            losesEdit = nil
+            if loss == .notDone { throw lost() }
+            switch key.flatMap({ ledger?[$0] }) {
+            case .done?: return EditAnswer(openNote: openNote)
+            case .started?: throw .unanswered(.failed("edit-unknown"), ended: true)
+            case .refused?, .neverStarted?, .noLedger?, nil: break
+            }
             sent.append(contentsOf: list)
-            write(onEdit(read(note)), to: note)
+            write(loss == .other ? Self.otherNote : onEdit(read(note)), to: note)
             if let failEdit { throw failEdit }
+            if let key { ledger?[key] = loss == .other ? .started : .done }
+            if loss != nil { throw lost() }
         }
         return EditAnswer(openNote: openNote)
     }
 
     public func push(_ local: URL, to note: String) async throws(InkctlFailure) {
         calls.append("push")
+        try answer()
+        if let loss = losesPush {
+            losesPush = nil
+            if loss != .notDone {
+                write(loss == .other ? Self.otherNote : (try? Data(contentsOf: local)) ?? Data(), to: note)
+            }
+            throw lost()
+        }
         write((try? Data(contentsOf: local)) ?? Data(), to: note)
     }
 
     public func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
         calls.append("pull")
+        try answer()
         try? read(note).write(to: destination)
     }
 

@@ -114,15 +114,6 @@ import Testing
         #expect(PageTemplateChoice.of(value: week.value) == week)
     }
 
-    @Test func aRefusalOfTheHelperIsAFailureWithItsWords() async throws {
-        let inkctl = try fake(
-            #"echo '{"error": "usage", "message": "device-link edit: no-element: operation 1"}'; exit 2"#)
-        await #expect(throws: InkctlFailure.failed("device-link edit: no-element: operation 1")) {
-            try await inkctl.edit(
-                note: "/storage/emulated/0/Note/A.note", operations: self.folder.appending(path: "o.json"))
-        }
-    }
-
     @Test func aTabletThatIsNotConnectedIsNamed() async throws {
         let inkctl = try fake(
             #"echo '{"error": "unreachable", "message": "no tablet on USB"}'; echo 'inkctl: no tablet on USB' >&2; exit 3"#
@@ -246,6 +237,100 @@ import Testing
             }
         }
         #expect(ended == .success)
+    }
+}
+
+/// What an edit's failure says of the note (#888): the outcome inkctl names, never its sentence.
+extension InkctlTests {
+    static let sentence = "device-link edit: pen-busy: operations 1 to 3 were written"
+
+    @Test(arguments: [
+        (#""outcome": "not-sent", "#, 1, InkctlFailure.failed(sentence)),
+        (#""outcome": "not-sent", "#, 3, .notConnected(sentence)),
+        (
+            #""outcome": "refused", "refusal": "pen-busy", "written": 0, "partial": false, "#, 1,
+            .refused(EditRefusal(name: "pen-busy"), sentence)
+        ),
+        (
+            #""outcome": "refused", "refusal": "pen-busy", "written": 2, "partial": true, "#, 1,
+            .refused(EditRefusal(name: "pen-busy", written: 2, partial: true), sentence)
+        ),
+        (#""outcome": "refused", "refusal": "pen-busy", "#, 1, .unanswered(.failed(sentence), ended: false)),
+        (#""outcome": "unknown", "#, 3, .unanswered(.notConnected(sentence), ended: false)),
+        (
+            #""outcome": "unknown", "refusal": "edit-unknown", "#, 1,
+            .unanswered(.failed(sentence), ended: true)
+        ),
+        // An inkctl older than the outcome says nothing of the note.
+        ("", 2, .unanswered(.failed(sentence), ended: false)),
+    ])
+    func aFailedEditSaysWhatTheNoteHolds(fields: String, exit: Int, failure: InkctlFailure) async throws {
+        let error = exit == 3 ? "unreachable" : "device_error"
+        let inkctl = try fake(
+            #"echo '{\#(fields)"error": "\#(error)", "message": "\#(Self.sentence)"}'; exit \#(exit)"#)
+        await #expect(throws: failure) {
+            try await inkctl.edit(
+                note: "/storage/emulated/0/Note/A.note", operations: self.folder.appending(path: "o.json"))
+        }
+    }
+
+    @Test(arguments: [
+        (#""done", "answer": {"refusal": null, "written": 1, "partial": false}"#, EditState.done),
+        (
+            #""refused", "answer": {"refusal": "pen-busy", "written": 2, "partial": true}"#,
+            .refused(EditRefusal(name: "pen-busy", written: 2, partial: true))
+        ),
+        (#""started""#, .started), (#""none""#, .neverStarted), (#""no-ledger""#, .noLedger),
+    ])
+    func theStateOfAnEditIsReadByItsKey(answer: String, state: EditState) async throws {
+        let key = EditKey()
+        let inkctl = try fake(#"echo '{"edit": "\#(key.text)", "state": \#(answer)}'"#)
+        #expect(try await inkctl.result(of: key) == state)
+        #expect(try arguments() == ["--json", "--read-only", "note", "edit-result", key.text])
+        // The answer about another edit says nothing of this one.
+        await #expect(throws: InkctlFailure.self) { try await inkctl.result(of: EditKey()) }
+    }
+
+    @Test func anInkctlOlderThanTheLedgerKnowsNoEdit() async throws {
+        let inkctl = try fake("echo 'invalid choice: edit-result' >&2; exit 2")
+        #expect(try await inkctl.result(of: EditKey()) == .noLedger)
+    }
+
+    // timing-independent: the limit only turns a hang into a failure; the fake blocks until it is killed.
+    /// An inkctl that ignores the first signal is gone after its time limit, and after a cancel; an
+    /// edit it was sending may be in the note, so nobody reads the stop as a refusal.
+    @Test(.timeLimit(.minutes(LoadedMac.minutes)), arguments: [false, true])
+    func anInkctlThatIgnoresTheFirstSignalIsKilled(cancelled: Bool) async throws {
+        let pid = folder.appending(path: "pid")
+        let script = try fake(
+            "trap '' TERM; echo $$ > '\(pid.path(percentEncoded: false)).new'; mv '\(pid.path(percentEncoded: false)).new' '\(pid.path(percentEncoded: false))'; exec tail -f /dev/null"
+        )
+        let limit = Duration.seconds(cancelled ? 3600 : 2)
+        let inkctl = Inkctl(
+            executable: script.executable, environment: script.environment,
+            limits: InkctlLimits(answer: limit, copy: limit, grace: .milliseconds(100)))
+        let operations = folder.appending(path: "o.json")
+        let edit = Task { try await inkctl.edit(note: "/storage/emulated/0/Note/A.note", operations: operations) }
+        if cancelled {
+            while !FileManager.default.fileExists(atPath: pid.path(percentEncoded: false)) {
+                // timing-independent: waits on the fake's own file, bounded by the test's time limit.
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            edit.cancel()
+        }
+        let failure = await #expect(throws: InkctlFailure.self) { try await edit.value }
+        if cancelled {
+            #expect(failure == .cancelled)
+        } else {
+            guard case .unanswered(.failed, ended: false) = failure else {
+                Issue.record("\(String(describing: failure))")
+                return
+            }
+        }
+        // On a loaded Mac the limit can end the fake before it wrote its number: then there is none to look for.
+        if let child = (try? String(contentsOf: pid, encoding: .utf8)).flatMap({ pid_t($0.dropLast()) }) {
+            #expect(kill(child, 0) == -1)
+        }
     }
 }
 

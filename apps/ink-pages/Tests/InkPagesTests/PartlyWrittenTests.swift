@@ -18,7 +18,8 @@ extension EditSessionTests {
         let before = Self.ids(editor.shown)
         let template = try #require(editor.noteTemplates.first?.value)
         tabletApplies { @Sendable in try NotePreview.insertingPage($0, at: 1, like: 0) }
-        tablet.failEdit = .failed(
+        tablet.failEdit = .refused(
+            EditRefusal(name: "bad-request", written: 1),
             "device-link edit: bad-request: operation 2 (insertPage): no; operation 1 was written")
         tablet.writesBeforeFailing = true
         #expect(editor.insertPage(at: 1, template: template))
@@ -38,7 +39,8 @@ extension EditSessionTests {
             tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original), tablet: gated,
             backups: NoteBackups(folder: folder.appending(path: "Backups")))
         tabletApplies { @Sendable in try NotePreview.insertingPage($0, at: 1, like: 0) }
-        tablet.failEdit = .failed(
+        tablet.failEdit = .refused(
+            EditRefusal(name: "bad-request", written: 1),
             "device-link edit: bad-request: operation 2 (insertText): no; operation 1 was written")
         tablet.writesBeforeFailing = true
         let box = EditRect(left: 200, top: 1600, right: 1400, bottom: 1900)
@@ -101,6 +103,7 @@ extension EditSessionTests {
             }
             return try await tablet.edit(note: note, operations: operations)
         }
+        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { try await tablet.result(of: edit) }
         func push(_ local: URL, to note: String) async throws(InkctlFailure) {
             try await tablet.push(local, to: note)
         }

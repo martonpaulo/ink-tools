@@ -12,7 +12,8 @@ extension WritePathTests {
     /// the Mac's copy takes the tablet's note instead of keeping the one before the send.
     @Test func aRefusalAfterWrittenOperationsBringsTheTabletsNoteIntoTheCopy() async throws {
         let tablet = FakeTablet(bytes: Data("base".utf8))
-        let refusal = InkctlFailure.failed(
+        let refusal = InkctlFailure.refused(
+            EditRefusal(name: "bad-request", written: 3),
             "bad-request: operation 4 (modifyElements): element 508 has no file; operations 1 to 3 were written")
         tablet.failEdit = refusal
         tablet.writesBeforeFailing = true
@@ -33,22 +34,19 @@ extension WritePathTests {
     /// The read back of a partly written edit fails: the refusal still names the part kept, and a
     /// lost connection never makes the edit wait to be sent again (#470 audit).
     @Test func aPartlyWrittenEditWhoseReadBackFailsIsNeverSentAgain() async throws {
-        let refusal = InkctlFailure.failed(
+        let refusal = InkctlFailure.refused(
+            EditRefusal(name: "tablet-refused", written: 1),
             "tablet-refused: operation 2 (insertElements): code 802; operation 1 was written")
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 1, change: .deleteElements([1]))
         let failure = WriteFailure.partlyWritten(refusal, edit: .deleteElements([1]), readBack: false)
-        for stray in [[], [3]] {
-            let tablet = FakeTablet(bytes: Data("base".utf8))
-            tablet.failEdit = refusal
-            tablet.writesBeforeFailing = true
-            let copy = try copy()
-            // With no stray page the read back loses the tablet; with page 3 it finds another page changed.
-            let writer = stray.isEmpty ? PullLost(tablet) as any TabletWriting : tablet
-            await #expect(throws: failure) {
-                try await FakeTablet.path(writer, folder: self.folder, stray: stray).send(operation, copy: copy)
-            }
-            #expect(try String(contentsOf: copy, encoding: .utf8) == "base")
+        let tablet = FakeTablet(bytes: Data("base".utf8))
+        tablet.failEdit = refusal
+        tablet.writesBeforeFailing = true
+        let copy = try copy()
+        await #expect(throws: failure) {
+            try await FakeTablet.path(PullLost(tablet), folder: self.folder).send(operation, copy: copy)
         }
+        #expect(try String(contentsOf: copy, encoding: .utf8) == "base")
         #expect(failure.hold == nil && failure.message.contains("could not read the note back"))
     }
 
@@ -62,6 +60,7 @@ extension WritePathTests {
         func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
             try await tablet.edit(note: note, operations: operations)
         }
+        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { try await tablet.result(of: edit) }
         func push(_ local: URL, to note: String) async throws(InkctlFailure) {
             try await tablet.push(local, to: note)
         }
@@ -71,12 +70,28 @@ extension WritePathTests {
         func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { try await tablet.templates() }
     }
 
-    @Test func onlyARefusalNamingWrittenOperationsSaysSomeWereWritten() {
-        let written = { (failure: InkctlFailure) in failure.namesWrittenOperations }
-        #expect(written(.failed("tablet-refused: operation 2 (x): y; operation 1 was written")))
-        #expect(written(.failed("bad-request: operation 4 (x): y; operations 1 to 3 were written")))
-        #expect(!written(.failed("bad-request: operation 4 (x): y; nothing was written")))
-        #expect(!written(.failed("tablet-refused: operation 1 (x): y")))
-        #expect(!written(.notConnected("operations 1 to 3 were written")))
+    /// The count comes from the answer's numbers: a sentence that names written operations beside a
+    /// count of none is an edit that wrote nothing (#888).
+    @Test func theCountNotTheSentenceSaysWhatWasWritten() async throws {
+        let sentence = "tablet-refused: operation 4 (insertElements): code 802; operations 1 to 3 were written"
+        let operation = TabletOperation(note: Self.note, baseHash: "base", page: 1, change: .deleteElements([1]))
+        for (refusal, kept) in [
+            (EditRefusal(name: "tablet-refused"), false), (EditRefusal(name: "tablet-refused", written: 3), true),
+            (EditRefusal(name: "tablet-refused", partial: true), true),
+        ] {
+            for words in [sentence, "code 802"] {
+                let tablet = FakeTablet(bytes: Data("base".utf8))
+                tablet.failEdit = .refused(refusal, words)
+                tablet.writesBeforeFailing = kept
+                let copy = try copy()
+                let failure: WriteFailure =
+                    kept
+                    ? .partlyWritten(.refused(refusal, words), edit: .deleteElements([1]), readBack: true)
+                    : .tablet(.refused(refusal, words))
+                await #expect(throws: failure) { try await self.path(tablet).send(operation, copy: copy) }
+                #expect(failure.keptPart == kept)
+                #expect(try String(contentsOf: copy, encoding: .utf8) == (kept ? "baseedited" : "base"))
+            }
+        }
     }
 }

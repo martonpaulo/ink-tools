@@ -104,8 +104,8 @@ with this folder as its root: `Package.swift`, `Makefile`, `Support/`, `scripts/
 Every edit is one `TabletOperation` (`Sources/InkPagesKit/`): the note, the hash of the
 Mac's copy it was made on, the page and the change. `WritePath.send` refuses it on another base,
 keeps a backup of the copy (`NoteBackups`, the 10 newest per note in Application Support; 500 MB in total once [#890](https://github.com/martonpaulo/ink-tools/issues/890) lands), sends it,
-pulls the note back and stops when a page the edit did not touch changed (`NoteDiff.untouchedChanged`,
-by page id). A failure leaves the Mac's copy and keeps the backup.
+pulls the note back and says when a page the edit did not touch changed too (`NoteDiff.untouchedChanged`, by page id): the edit is done and stays. A failure leaves the Mac's copy and keeps the backup.
+Each edit keeps one key until it ends ([#888](https://github.com/martonpaulo/ink-tools/issues/888)): a lost answer is never a refusal, so the tablet's ledger is asked, then the note's bytes (`WritePathDelivery.swift`), and only an edit the note does not have is sent again; one nobody can tell ends «unknown», with a message. What the tablet wrote is read from counts, never from a sentence.
 
 - Where edits are saved, until [#903](https://github.com/martonpaulo/ink-tools/issues/903) saves a note back to where it was opened from (owner, 2026-12-15): Settings › Tablet, «Where edits are saved»: the tablet, the Mac or Supernote Cloud.
   The default is the tablet when it is connected, the Mac when none is. A backup is always made before writing; a note

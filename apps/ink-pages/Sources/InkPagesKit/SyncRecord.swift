@@ -155,21 +155,23 @@ extension InkctlFailure {
     public var syncAction: SyncAction? {
         switch self {
         case .notConnected: .connectTablet
-        case .notFound, .failed, .helperOff: .retry
+        case .notFound, .failed, .helperOff, .refused: .retry
         case .missing, .cancelled: nil
+        case .unanswered(let failure, _): failure.syncAction
         }
     }
 }
 
 extension WriteFailure {
-    /// The action a refused send offers: none when the tablet changed the note, other pages or the
-    /// edit's own place (a conflict note, #317), as the person checks the note there first.
+    /// The action a refused send offers: none when the tablet changed the edit's own place (a
+    /// conflict note, #317) or may have the edit, as the person checks the note there first.
     public var syncAction: SyncAction? {
         switch self {
         case .tablet(let failure): failure.syncAction
         // A retry of a partly written edit would write its kept part twice (#470).
         // A note that is gone has nothing to send to (#896).
-        case .untouchedPagesChanged, .conflict, .restoreConflict, .conflictNotApplied, .partlyWritten, .noteGone: nil
+        // A retry of an edit the note may already have would double it (#888).
+        case .conflict, .restoreConflict, .conflictNotApplied, .partlyWritten, .noteGone, .inDoubt, .unknown: nil
         case .staleBase, .openOnTablet, .backup, .macWrite, .copyNotRead: .retry
         }
     }

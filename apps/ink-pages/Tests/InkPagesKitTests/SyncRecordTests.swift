@@ -143,7 +143,7 @@ import Testing
         #expect(WriteFailure.tablet(.notConnected("x")).syncAction == .connectTablet)
         #expect(WriteFailure.staleBase.syncAction == .retry)
         #expect(WriteFailure.openOnTablet.syncAction == .retry)
-        #expect(WriteFailure.untouchedPagesChanged([2]).syncAction == nil)
+        #expect(WriteFailure.unknown(edit: .deleteElements([1]), readBack: true).syncAction == nil)
         #expect(WriteFailure.conflict("/Note/a conflict.note").syncAction == nil)
         #expect(WriteFailure.restoreConflict("/Note/a conflict.note").syncAction == nil)
         #expect(WriteFailure.conflictNotApplied("/Note/a conflict.note", reason: "x").syncAction == nil)

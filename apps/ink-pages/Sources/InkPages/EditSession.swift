@@ -83,7 +83,7 @@ final class EditSession {
     var templateList = TemplateList.loading
 
     @ObservationIgnored private let path: WritePath
-    @ObservationIgnored private let tablet: any TabletWriting
+    @ObservationIgnored let tablet: any TabletWriting
     @ObservationIgnored private let backupStore: NoteBackups
     @ObservationIgnored private var sender: BackgroundSender<Int>?
     @ObservationIgnored private var outcomes: AsyncStream<SendOutcome<Int>>.Continuation?
@@ -265,21 +265,6 @@ final class EditSession {
 
     /// Whether a page may be added; its sheet reads the tablet's templates (#451).
     var canInsertPage: Bool { canEdit }
-
-    /// What Insert Page… offers: the tablet's templates while it answers, else the note's own.
-    enum TemplateList: Equatable {
-        case loading
-        case tablet([PageTemplateChoice])
-        /// The tablet did not answer: the note's own system templates, and why.
-        case noteOnly([PageTemplateChoice], reason: String)
-
-        var choices: [PageTemplateChoice] {
-            switch self {
-            case .loading: []
-            case .tablet(let choices), .noteOnly(let choices, _): choices
-            }
-        }
-    }
 
     /// Records `edit` when it fits the shown note, draws it and sends it; false when it does not fit.
     func record(_ edit: NoteEdit) -> Bool {
@@ -716,7 +701,7 @@ final class EditSession {
             // A send starts only once the hold ended (#695).
             hold = nil
             if let id = pending.first(where: { $0.ticket == ticket })?.history { history.sent(id) }
-        case .applied(let ticket, _, let backup):
+        case .applied(let ticket, _, let backup, let notice):
             // An applied send proves the tablet is back, whatever notice of a hold came before (#520).
             hold = nil
             let done = pending.first { $0.ticket == ticket }
@@ -742,6 +727,8 @@ final class EditSession {
             liftUnlifted()
             refreshBackups()
             closeRefusal(applied: ticket)
+            // The edit is done and can be undone; the bar only says what to check (#888).
+            if let notice { refuse(notice) }
             if !read { refuse(WriteFailure.copyUnreadable) }
         case .held(_, let reason):
             // A notice still in the stream after the held edits were dropped waits for nothing (#520).
@@ -823,37 +810,6 @@ final class EditSession {
 }
 
 extension EditSession {
-    /// Reads the tablet's templates for an add next to `page`, its template first; on a failure,
-    /// or no answer within `limit` (#531), the system templates the note's pages use, each once,
-    /// with the reason. A call past the limit is cancelled, which stops inkctl.
-    func loadTemplates(nextTo page: Int, within limit: Duration = TabletTemplates.answerLimit) async {
-        templateList = .loading
-        let style = shown.pages.indices.contains(page) ? shown.pages[page].style : nil
-        let answer = await TabletTemplates.read(from: tablet, within: limit)
-        // The sheet closed while the list loaded: nothing to show, and no failure.
-        guard !Task.isCancelled else { return }
-        switch answer {
-        case .success(let choices):
-            templateList = .tablet(TabletTemplates.ordered(choices, first: style))
-        case .failure(.cancelled):
-            return
-        case .failure(let error):
-            templateList = .noteOnly(
-                TabletTemplates.ordered(noteTemplates, first: style), reason: Copy.templatesCause(error))
-        case nil:
-            templateList = .noteOnly(
-                TabletTemplates.ordered(noteTemplates, first: style), reason: Copy.templatesTimedOut(limit))
-        }
-    }
-
-    /// The system templates the note's pages use, in page order, each once. A custom template is
-    /// left out: the note holds its picture, not the path in `MyStyle/` the tablet takes.
-    var noteTemplates: [PageTemplateChoice] {
-        var seen = Set<String>()
-        return shown.pages.compactMap { $0.style.flatMap(PageTemplate.systemName(ofStyle:)) }
-            .filter { seen.insert($0).inserted }.map(PageTemplateChoice.system)
-    }
-
     /// The elements `records` of `page` in the Mac's copy, as a selection names them.
     func baseElements(_ page: Int, records: Set<Int>) -> [MovedElement] {
         ((try? base.elements(page: page)) ?? []).filter { records.contains($0.record) }.map { element in

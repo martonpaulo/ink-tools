@@ -292,7 +292,7 @@ enum TabletMessages {
                 systemImage: "questionmark.folder")
         case .failed:
             problem(Copy.failedTitle, Copy.failedDetail)
-        case .helperOff:
+        case .helperOff, .refused, .unanswered:
             problem(Copy.failedTitle, failure.words)
         case .cancelled:
             problem(Copy.cancelledTitle, Copy.cancelled)

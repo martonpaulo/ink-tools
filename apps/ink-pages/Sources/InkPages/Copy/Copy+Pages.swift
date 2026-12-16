@@ -151,7 +151,8 @@ nonisolated extension Copy {
         switch failure {
         case .missing: "\(missingTitle). \(missingNext)"
         case .notConnected: thenNext(String(localized: "The Mac cannot reach the tablet."))
-        case .notFound, .failed, .cancelled: thenNext(String(localized: "The tablet's answer could not be read."))
+        case .notFound, .failed, .cancelled, .refused, .unanswered:
+            thenNext(String(localized: "The tablet's answer could not be read."))
         case .helperOff: failure.words
         }
     }

@@ -40,7 +40,8 @@ public enum SendOutcome<Undo: Sendable & Equatable>: Sendable, Equatable {
     case started(Undo)
     /// The tablet applied the edit: draw these pages again, from 0; nil when pages were added,
     /// removed or moved: all of them.
-    case applied(Undo, redraw: Set<Int>?, backup: URL)
+    /// `notice` is what the person should know of it (#888).
+    case applied(Undo, redraw: Set<Int>?, backup: URL, notice: String? = nil)
     /// Draw `undo` to take the edit back, and show `message`; `conflict` names the conflict note
     /// the edit went to instead, by its tablet path, so the bar can open it (#475); `keptPart`
     /// says the tablet kept part of the edit before it stopped (#470).
@@ -72,7 +73,7 @@ public struct EditQueue<Undo: Sendable & Equatable>: Sendable, Equatable {
             run = QueuedEdit(
                 operation: TabletOperation(
                     note: open.operation.note, baseHash: open.operation.baseHash, page: open.operation.page,
-                    change: operation.change),
+                    change: operation.change, key: open.operation.key),
                 undo: open.undo)
             return
         }
@@ -126,13 +127,15 @@ public struct EditQueue<Undo: Sendable & Equatable>: Sendable, Equatable {
             let operation = edit.operation
             return QueuedEdit(
                 operation: TabletOperation(
-                    note: operation.note, baseHash: new, page: operation.page, change: operation.change),
+                    note: operation.note, baseHash: new, page: operation.page, change: operation.change,
+                    key: operation.key),
                 undo: edit.undo, queued: edit.queued)
         }
         if let open = run, open.operation.baseHash == old {
             run = QueuedEdit(
                 operation: TabletOperation(
-                    note: open.operation.note, baseHash: new, page: open.operation.page, change: open.operation.change),
+                    note: open.operation.note, baseHash: new, page: open.operation.page,
+                    change: open.operation.change, key: open.operation.key),
                 undo: open.undo)
         }
     }
@@ -198,8 +201,9 @@ extension WriteFailure {
             Self.partlyWritten(failure, edit: edit, readBack: readBack)
         case .tablet(let failure):
             String(localized: "The tablet did not apply this edit, so it was taken back: \(failure.words)")
-        case .untouchedPagesChanged(let pages, let edit):
-            Self.otherPagesChanged(pages, edit: edit)
+        case .inDoubt(let doubt, _): Self.unknown(doubt.operation.change, conflict: nil, readBack: false)
+        case .unknown(let edit, let conflict, let readBack):
+            Self.unknown(edit, conflict: conflict, readBack: readBack)
         case .conflict(let path):
             String(
                 localized:
@@ -223,7 +227,7 @@ extension WriteFailure {
         switch self {
         case .tablet(let failure), .partlyWritten(let failure, _, _): failure.words
         case .backup(let reason), .macWrite(let reason): reason
-        case .staleBase, .openOnTablet, .noteGone, .copyNotRead, .untouchedPagesChanged, .conflict, .restoreConflict,
+        case .staleBase, .openOnTablet, .noteGone, .copyNotRead, .inDoubt, .unknown, .conflict, .restoreConflict,
             .conflictNotApplied:
             message
         }
@@ -231,18 +235,24 @@ extension WriteFailure {
 }
 
 extension WriteFailure {
-    /// The stop of a send because the tablet changed pages the edit does not touch, naming the
-    /// edit and the pages as the person sees them (#512).
-    static func otherPagesChanged(_ pages: [Int], edit: TabletOperation.Change?) -> String {
-        let named =
-            pages.count == 1
-            ? String(localized: "page \(pages[0])")
-            : String(localized: "pages \(pages.map(String.init).joined(separator: ", "))")
-        let stopped = edit.map { String(localized: "\($0.words) stopped") } ?? String(localized: "The send stopped")
-        return String(
-            localized:
-                "\(stopped): the tablet also changed \(named), which this edit does not touch. Check \(named) on the tablet."
-        )
+    /// An edit whose end nobody knows (#888): the message names the edit, says what the page shows,
+    /// and leaves the choice to make it again to the person who can see the note.
+    static func unknown(_ edit: TabletOperation.Change, conflict: String?, readBack: Bool) -> String {
+        if let conflict {
+            return String(
+                localized:
+                    "The note changed on the tablet, so a new note was made beside it: “\(name(conflict))”. The tablet did not say whether this edit arrived there. Check that note on the tablet."
+            )
+        }
+        return readBack
+            ? String(
+                localized:
+                    "\(edit.words): the tablet did not say whether this edit arrived. The page now shows the tablet's note. Check it, and make the edit again if it is missing."
+            )
+            : String(
+                localized:
+                    "\(edit.words): the tablet did not say whether this edit arrived, and the Mac could not read the note back. Check the note on the tablet."
+            )
     }
 
     /// A send the tablet stopped after it wrote part of the edit (#470): nothing was taken back, so
@@ -270,6 +280,33 @@ extension WriteFailure {
     static func name(_ path: String) -> String {
         URL(filePath: path).deletingPathExtension().lastPathComponent
     }
+}
+
+extension SendNotice {
+    /// The plain words the editor shows; the edit is done and stays (#888).
+    public var message: String {
+        switch self {
+        case .otherPages(let pages, let edit):
+            let named =
+                pages.count == 1
+                ? String(localized: "page \(pages[0])")
+                : String(localized: "pages \(pages.map(String.init).joined(separator: ", "))")
+            return String(
+                localized:
+                    "\(edit.words) is done. The tablet also changed \(named), which this edit does not touch. Check \(named)."
+            )
+        case .notReadBack(let edit):
+            return String(
+                localized:
+                    "\(edit.words) is done on the tablet, but the Mac could not read the note back, so the page does not show it. Open the note from the tablet again."
+            )
+        }
+    }
+}
+
+extension EditRefusal {
+    /// The refusal of an edit whose own words were lost with its answer.
+    var words: String { String(localized: "Import & Export refused the edit (\(name)).") }
 }
 
 extension TabletOperation.Change {
@@ -301,7 +338,8 @@ extension InkctlFailure {
     public var words: String {
         switch self {
         case .missing: String(localized: "This beta cannot connect to a tablet on this Mac yet.")
-        case .notConnected(let text), .notFound(let text), .failed(let text): text
+        case .notConnected(let text), .notFound(let text), .failed(let text), .refused(_, let text): text
+        case .unanswered(let failure, _): failure.words
         case .cancelled: String(localized: "the send was canceled.")
         case .helperOff:
             String(
@@ -309,15 +347,6 @@ extension InkctlFailure {
                     "Import & Export is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
             )
         }
-    }
-
-    /// Whether Device Link's refusal says some of the request's operations were written before it
-    /// stopped («; operation 1 was written», «; operations 1 to 3 were written», #470).
-    /// shortcut: read from the refusal's words, as inkctl passes only its message; read the answer's
-    /// `written` count once inkctl's error carries Device Link's detail.
-    public var namesWrittenOperations: Bool {
-        guard case .failed(let text) = self else { return false }
-        return text.contains(/operations? 1( to \d+)? (was|were) written/)
     }
 }
 
@@ -445,7 +474,7 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
             do {
                 let result: SendResult
                 if pulled, (try? path.hash(copy)) == operation.baseHash {
-                    result = .applied(backup: try await path.send(operation, copy: copy), retargeted: false)
+                    result = try await path.send(operation, copy: copy)
                 } else {
                     let base = TabletBase(
                         snapshot: snapshots.file(for: operation.baseHash),
@@ -453,16 +482,17 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
                     result = try await path.send(operation, copy: copy, base: base)
                 }
                 switch result {
-                case .applied(let backup, let retargeted):
-                    pulled = true
-                    if retargeted {
+                case .applied(let backup, let retargeted, let notice):
+                    let readBack = if case .notReadBack = notice { false } else { true }
+                    pulled = readBack
+                    if retargeted || !readBack {
                         // The edits behind keep their base, so each is re-targeted from it too.
                         sentOnBase[operation.baseHash, default: []].append(operation)
                     } else if let new = try? snapshots.keep(copy, hash: path.hash) {
                         queue.rebase(from: operation.baseHash, to: new)
                     }
-                    let redraw = retargeted ? nil : pagesToRedraw(after: operation)
-                    outcome(.applied(edit.undo, redraw: redraw, backup: backup))
+                    let redraw = retargeted || notice != nil ? nil : pagesToRedraw(after: operation)
+                    outcome(.applied(edit.undo, redraw: redraw, backup: backup, notice: notice?.message))
                 case .kept(let conflict):
                     conflicts[operation.baseHash] = conflict
                     outcome(

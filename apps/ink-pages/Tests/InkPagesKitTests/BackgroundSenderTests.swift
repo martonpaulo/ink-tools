@@ -135,7 +135,7 @@ import Testing
         tablet.failEdit = nil
         await sender.resume()
         let applied = outcomes.all.compactMap { outcome -> Int? in
-            if case .applied(let ticket, _, _) = outcome { ticket } else { nil }
+            if case .applied(let ticket, _, _, _) = outcome { ticket } else { nil }
         }
         #expect(applied == [1, 2])
         #expect(!outcomes.all.contains { if case .refused = $0 { true } else { false } })
@@ -165,7 +165,7 @@ import Testing
         #expect(try backupCount() == backups)
         tablet.failEdit = nil
         await sender.resume()
-        #expect(outcomes.all.contains { if case .applied(1, _, _) = $0 { true } else { false } })
+        #expect(outcomes.all.contains { if case .applied(1, _, _, _) = $0 { true } else { false } })
         #expect(!outcomes.all.contains { if case .refused = $0 { true } else { false } })
     }
 
@@ -187,7 +187,7 @@ import Testing
         #expect(tablet.calls.last == "open note no-wake")
         tablet.openNote = nil
         await sender.resume()
-        #expect(outcomes.all.contains { if case .applied(1, _, _) = $0 { true } else { false } })
+        #expect(outcomes.all.contains { if case .applied(1, _, _, _) = $0 { true } else { false } })
         #expect(!outcomes.all.contains { if case .refused = $0 { true } else { false } })
         #expect(tablet.calls.filter { $0 == "push" }.count == 1)
         #expect(try backupCount() == 1)
@@ -208,7 +208,7 @@ import Testing
         tablet.asleep = false
         tablet.openNote = "/storage/emulated/0/Note/Other.note"
         await sender.resume()
-        #expect(outcomes.all.contains { if case .applied(1, _, _) = $0 { true } else { false } })
+        #expect(outcomes.all.contains { if case .applied(1, _, _, _) = $0 { true } else { false } })
     }
 
     /// Another note open on the tablet does not hold the move (#316).
@@ -216,7 +216,7 @@ import Testing
         let (tablet, outcomes, sender) = try sender()
         tablet.openNote = "/storage/emulated/0/Note/Other.note"
         await sender.drew(Self.move, undo: 1)
-        #expect(outcomes.all.contains { if case .applied(1, _, _) = $0 { true } else { false } })
+        #expect(outcomes.all.contains { if case .applied(1, _, _, _) = $0 { true } else { false } })
     }
 
     private func backupCount() throws -> Int {
@@ -232,7 +232,8 @@ import Testing
         #expect(WriteFailure.tablet(.helperOff).hold == .helperOff)
         #expect(WriteFailure.openOnTablet.hold == .noteOpen)
         for failure: WriteFailure in [
-            .staleBase, .tablet(.failed("no-element")), .tablet(.missing), .untouchedPagesChanged([2]),
+            .staleBase, .tablet(.failed("no-element")), .tablet(.missing),
+            .unknown(edit: .deleteElements([1]), readBack: true),
         ] {
             #expect(failure.hold == nil, "\(failure)")
         }
@@ -248,7 +249,7 @@ import Testing
         let backups = try NoteBackups(folder: folder.appending(path: "Backups")).list(for: Self.note)
             .reversed().map(\.lastPathComponent)
         let named = outcomes.all.map { outcome in
-            if case .applied(let ticket, let redraw, let backup) = outcome {
+            if case .applied(let ticket, let redraw, let backup, _) = outcome {
                 return "applied \(ticket) \(redraw ?? []) \(backup.lastPathComponent)"
             }
             return "\(outcome)"
@@ -298,7 +299,7 @@ import Testing
         await sender.endRun()
         #expect(tablet.sent.compactMap { $0["nums"] as? [Int] } == [[3], [6]])
         let redraws = outcomes.all.compactMap { outcome -> Set<Int>?? in
-            if case .applied(_, let redraw, _) = outcome { return .some(redraw) }
+            if case .applied(_, let redraw, _, _) = outcome { return .some(redraw) }
             return nil
         }
         #expect(redraws == [nil, nil])
@@ -373,6 +374,8 @@ import Testing
             clock.advance(Self.times["edit"] ?? .zero)
             return try await fake.edit(note: note, operations: operations)
         }
+
+        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { try await fake.result(of: edit) }
 
         func push(_ local: URL, to note: String) async throws(InkctlFailure) {
             clock.advance(Self.times["push"] ?? .zero)

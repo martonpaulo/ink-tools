@@ -41,6 +41,7 @@ extension RenderTests {
             try? await Task.sleep(for: .seconds(3600))
             throw .cancelled
         }
+        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { throw .cancelled }
         func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw .cancelled }
         func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
             // timing-independent: a stand-in for a tablet that has not answered yet; no result waits on it.
@@ -55,6 +56,7 @@ extension RenderTests {
         static let failure = InkctlFailure.notConnected("no tablet answers on USB or Wi-Fi")
         func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote { throw Self.failure }
         func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer { throw Self.failure }
+        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { throw Self.failure }
         func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw Self.failure }
         func pull(_ note: String, to destination: URL) async throws(InkctlFailure) { throw Self.failure }
         func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { throw Self.failure }
@@ -66,6 +68,7 @@ extension RenderTests {
         init(note: URL) { self.note = note }
         func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote { throw .helperOff }
         func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer { throw .helperOff }
+        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { throw .helperOff }
         func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw .helperOff }
         func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
             do {
@@ -92,6 +95,7 @@ extension RenderTests {
         func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
             EditAnswer(openNote: open)
         }
+        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { .neverStarted }
         func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw .cancelled }
         func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
             do {

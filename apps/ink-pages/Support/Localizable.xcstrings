@@ -31,6 +31,26 @@
         }
       }
     },
+    "%@ is done on the tablet, but the Mac could not read the note back, so the page does not show it. Open the note from the tablet again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is done on the tablet, but the Mac could not read the note back, so the page does not show it. Open the note from the tablet again."
+          }
+        }
+      }
+    },
+    "%@ is done. The tablet also changed %@, which this edit does not touch. Check %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is done. The tablet also changed %2$@, which this edit does not touch. Check %3$@."
+          }
+        }
+      }
+    },
     "%@ is not a path inkctl can copy." : {
       "localizations" : {
         "en" : {
@@ -108,16 +128,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ px"
-          }
-        }
-      }
-    },
-    "%@ stopped" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ stopped"
           }
         }
       }
@@ -203,12 +213,22 @@
         }
       }
     },
-    "%@: the tablet also changed %@, which this edit does not touch. Check %@ on the tablet." : {
+    "%@: the tablet did not say whether this edit arrived, and the Mac could not read the note back. Check the note on the tablet." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: the tablet also changed %2$@, which this edit does not touch. Check %3$@ on the tablet."
+            "value" : "%@: the tablet did not say whether this edit arrived, and the Mac could not read the note back. Check the note on the tablet."
+          }
+        }
+      }
+    },
+    "%@: the tablet did not say whether this edit arrived. The page now shows the tablet's note. Check it, and make the edit again if it is missing." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: the tablet did not say whether this edit arrived. The page now shows the tablet's note. Check it, and make the edit again if it is missing."
           }
         }
       }
@@ -2197,6 +2217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Import & Export plugin (Wi-Fi)"
+          }
+        }
+      }
+    },
+    "Import & Export refused the edit (%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import & Export refused the edit (%@)."
           }
         }
       }
@@ -4340,6 +4370,16 @@
         }
       }
     },
+    "The answer of inkctl could not be read: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The answer of inkctl could not be read: %@"
+          }
+        }
+      }
+    },
     "The app could not make the folder %@: %@" : {
       "localizations" : {
         "en" : {
@@ -4541,6 +4581,16 @@
         }
       }
     },
+    "The note changed on the tablet, so a new note was made beside it: “%@”. The tablet did not say whether this edit arrived there. Check that note on the tablet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note changed on the tablet, so a new note was made beside it: “%@”. The tablet did not say whether this edit arrived there. Check that note on the tablet."
+          }
+        }
+      }
+    },
     "The note changed on the tablet, so a new note was made beside it: “%@”. This edit could not be applied there, so it was taken back: %@" : {
       "localizations" : {
         "en" : {
@@ -4707,16 +4757,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The selection has no recognized words."
-          }
-        }
-      }
-    },
-    "The send stopped" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The send stopped"
           }
         }
       }
@@ -5597,6 +5637,16 @@
         }
       }
     },
+    "inkctl answered something that is not the state of the edit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inkctl answered something that is not the state of the edit."
+          }
+        }
+      }
+    },
     "inkctl answered something that is not the tablet's open note." : {
       "localizations" : {
         "en" : {
@@ -5623,6 +5673,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "inkctl could not start: %@"
+          }
+        }
+      }
+    },
+    "inkctl did not answer in time, so the app stopped it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inkctl did not answer in time, so the app stopped it."
           }
         }
       }

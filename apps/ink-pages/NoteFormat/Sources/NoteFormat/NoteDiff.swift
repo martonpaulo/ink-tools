@@ -66,8 +66,9 @@ public enum NoteDiff {
         return changed
     }
 
-    /// The pages of `before`, by number from 1, that an edit did not touch (`edited`, from 0) and that
-    /// `after` lost or changed, for the write path's check (#313). Each page is found by its
+    /// The pages that an edit did not touch (`edited`, from 0 in `before`) and that `after` lost or
+    /// changed, for the write path's check (#313). Each is named by its number in `after`, from 1, as
+    /// the person sees that note (#888), and a lost page by the number it had. Each page is found by its
     /// `PAGEID`, so a moved page still counts as kept; its layers and element blocks must keep their
     /// bytes, while its metadata may change, as the tablet's save rewrites it (#263).
     public static func untouchedChanged(_ before: NoteFile, _ after: NoteFile, edited: Set<Int>) -> [Int] {
@@ -83,8 +84,8 @@ public enum NoteDiff {
             let blocks = pageBlocks.contains { key in
                 block(before, page.metadata.address(key)) != block(after, other.metadata.address(key))
             }
-            return layers || blocks ? index + 1 : nil
-        }
+            return layers || blocks ? found + 1 : nil
+        }.sorted()
     }
 
     /// Where page `index` of `before` is in `after`, by its `PAGEID`; `nil` when it is gone (#895).

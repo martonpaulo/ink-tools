@@ -115,7 +115,7 @@ extension TabletOperation {
             guard found.count == targets.count else { return nil }
             change = .transformElements(found)
         }
-        return TabletOperation(note: note, baseHash: baseHash, page: newPage, change: change)
+        return TabletOperation(note: note, baseHash: baseHash, page: newPage, change: change, key: key)
     }
 }
 

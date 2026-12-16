@@ -85,7 +85,7 @@ public struct NoteWatch: Sendable, Equatable {
         case .notFound(let message), .failed(let message): state = .failed(message)
         case .missing:
             state = .failed(String(localized: "This beta cannot connect to a tablet on this Mac yet."))
-        case .helperOff: state = .failed(failure.words)
+        case .helperOff, .refused, .unanswered: state = .failed(failure.words)
         case .cancelled: break
         }
     }

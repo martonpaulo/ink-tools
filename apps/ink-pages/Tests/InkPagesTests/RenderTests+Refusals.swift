@@ -33,11 +33,15 @@ extension RenderTests {
         try await render("edit-conflict", Self.sizes, content: window)
         refused.refuse(WriteFailure.restoreConflict(conflict).message, conflict: conflict)
         try await render("edit-conflict-restore", Self.sizes, content: window)
-        // A send stopped because the tablet changed a page the edit does not touch names both (#512).
-        refused.refuse(WriteFailure.untouchedPagesChanged([12], edit: .insertPage(template: "style_white")).message)
-        try await render("edit-stopped", Self.sizes, content: window)
+        // An edit that is done while the tablet changed a page it does not touch names both (#512, #888).
+        refused.refuse(SendNotice.otherPages([12], edit: .insertPage(template: "style_white")).message)
+        try await render("edit-other-pages", Self.sizes, content: window)
+        // The tablet never said whether the edit arrived (#888).
+        refused.refuse(WriteFailure.unknown(edit: .insertPage(template: "style_white"), readBack: true).message)
+        try await render("edit-unknown", Self.sizes, content: window)
         // A refusal after the tablet wrote part of the request names what it kept (#470).
-        let partly = InkctlFailure.failed(
+        let partly = InkctlFailure.refused(
+            EditRefusal(name: "tablet-refused", written: 3),
             "tablet-refused: operation 4 (insertElements): insert: code 802; operations 1 to 3 were written")
         refused.refuse(WriteFailure.partlyWritten(partly, edit: .insertElements([]), readBack: true).message)
         try await render("edit-partly-written", Self.sizes, content: window)

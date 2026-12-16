@@ -4,7 +4,7 @@
 import Foundation
 
 /// Why a call to inkctl gave no answer, each with a plain message and its next step.
-public enum InkctlFailure: Error, Sendable, Equatable {
+public indirect enum InkctlFailure: Error, Sendable, Equatable {
     /// No `inkctl` in any folder the app looks in.
     case missing
     /// inkctl ran but reached no tablet (its exit 3, `unreachable`).
@@ -18,8 +18,15 @@ public enum InkctlFailure: Error, Sendable, Equatable {
     /// Device Link, which applies the Mac's edits and reads its requests, is turned off on the tablet:
     /// inkctl's `plugin_off`, read from the plugin list before it sends, so no call waits its limit (#579).
     case helperOff
+    /// Device Link took the edit and stopped it, with how much of it the note holds and its words (#888).
+    case refused(EditRefusal, String)
+    /// The call can have changed the tablet and its answer was lost, so nobody knows what it did
+    /// until the tablet is asked (#888). The failure inside is how the answer was lost; `ended` says
+    /// Device Link knows the edit and runs it no more, so the note's bytes no longer change by it.
+    case unanswered(InkctlFailure, ended: Bool)
 
     /// inkctl's exit codes the app tells apart (`inkctl --help`, exit codes).
+    static let usageExit: Int32 = 2
     static let unreachableExit: Int32 = 3
     static let notFoundExit: Int32 = 4
 
@@ -42,6 +49,41 @@ public enum InkctlFailure: Error, Sendable, Equatable {
         case ("plugin_off", _): return .helperOff
         case ("not_found", _), (nil, notFoundExit): return .notFound(message)
         default: return .failed(message)
+        }
+    }
+
+    /// Device Link's name for an edit that began before and whose end it does not know.
+    static let editUnknown = "edit-unknown"
+
+    /// Reads a failed `note edit`, whose `outcome` says what it left on the tablet: `not-sent`,
+    /// `refused` with the counts, or `unknown` (#888). An answer with no outcome, as an older inkctl
+    /// gives, or a refusal with no count says nothing of the note, so it counts as lost.
+    static func fromEdit(_ result: CommandResult) -> InkctlFailure {
+        struct Answer: Decodable {
+            let outcome: String?
+            let refusal: String?
+            let written: Int?
+            let partial: Bool?
+        }
+        let failure = from(exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr)
+        if failure == .helperOff { return failure }
+        let answer = try? JSONDecoder().decode(Answer.self, from: result.stdout)
+        switch answer?.outcome {
+        case "not-sent": return failure
+        case "refused":
+            guard let name = answer?.refusal, let written = answer?.written, let partial = answer?.partial else {
+                return .unanswered(failure, ended: false)
+            }
+            return .refused(EditRefusal(name: name, written: written, partial: partial), failure.words)
+        default: return .unanswered(failure, ended: answer?.refusal == editUnknown)
+        }
+    }
+
+    /// Whether the call can have changed the tablet with no answer that says so.
+    var lostItsAnswer: Bool {
+        switch self {
+        case .unanswered, .cancelled: true
+        default: false
         }
     }
 }
@@ -83,9 +125,13 @@ public struct Inkctl: Sendable, TabletWriting {
     /// The child's environment: its PATH also holds the search folders, for `adb` and `python3`.
     public let environment: [String: String]
 
-    public init(executable: URL?, environment: [String: String]) {
+    /// How long each call may take before it is stopped.
+    let limits: InkctlLimits
+
+    public init(executable: URL?, environment: [String: String], limits: InkctlLimits = InkctlLimits()) {
         self.executable = executable
         self.environment = environment
+        self.limits = limits
     }
 
     /// The inkctl of this Mac, found as `searchFolders` says.
@@ -142,7 +188,8 @@ public struct Inkctl: Sendable, TabletWriting {
             throw .failed(String(localized: "The app could not make the folder \(path): \(error.localizedDescription)"))
         }
         defer { try? files.removeItem(at: partial) }
-        _ = try await run(["files", "pull", "--allow-notes", tabletPath, partial.path(percentEncoded: false)])
+        _ = try await run(
+            ["files", "pull", "--allow-notes", tabletPath, partial.path(percentEncoded: false)], .transfer)
         guard !Task.isCancelled else { throw .cancelled }
         guard files.fileExists(atPath: partial.path(percentEncoded: false)) else {
             throw .failed(String(localized: "inkctl reported a copy, but no file arrived."))
@@ -163,13 +210,30 @@ public struct Inkctl: Sendable, TabletWriting {
     public func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
         struct Answer: Decodable { let openNote: String? }
         guard !note.hasPrefix("-") else { throw .failed(String(localized: "\(note) is not a path inkctl can edit.")) }
-        let result = try await run(
-            ["note", "edit", "--allow-notes", note, operations.path(percentEncoded: false)], writes: true)
+        let result = try await launched(
+            ["note", "edit", "--allow-notes", note, operations.path(percentEncoded: false)], .edit)
+        guard result.exitCode == 0 else { throw InkctlFailure.fromEdit(result) }
         do {
             return EditAnswer(openNote: try JSONDecoder().decode(Answer.self, from: result.stdout).openNote)
         } catch {
-            throw .failed(String(localized: "inkctl answered something that is not the helper's answer."))
+            throw .unanswered(
+                .failed(String(localized: "inkctl answered something that is not the helper's answer.")), ended: false)
         }
+    }
+
+    /// What became of an edit, from the ledger Device Link keeps (`inkctl --json --read-only note
+    /// edit-result`, #888). An inkctl or a Device Link older than the ledger refuses the question as
+    /// wrong usage, which is `noLedger`.
+    public func result(of edit: EditKey) async throws(InkctlFailure) -> EditState {
+        let result = try await launched(["note", "edit-result", edit.text], .question)
+        if result.exitCode == InkctlFailure.usageExit { return .noLedger }
+        guard result.exitCode == 0 else {
+            throw .from(exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr)
+        }
+        guard let state = EditState(answer: result.stdout, to: edit) else {
+            throw .failed(String(localized: "inkctl answered something that is not the state of the edit."))
+        }
+        return state
     }
 
     /// The note on the tablet's screen (`inkctl --json --read-only note current`, #320), with
@@ -194,7 +258,7 @@ public struct Inkctl: Sendable, TabletWriting {
     /// path's one Mac-written route, a page move, and Revert to Backup (#313).
     public func push(_ local: URL, to note: String) async throws(InkctlFailure) {
         guard !note.hasPrefix("-") else { throw .failed(String(localized: "\(note) is not a path inkctl can write.")) }
-        _ = try await run(["files", "push", "--overwrite", local.path(percentEncoded: false), note], writes: true)
+        _ = try await run(["files", "push", "--overwrite", local.path(percentEncoded: false), note], .push)
     }
 
     /// The tablet's page templates (`inkctl --json --read-only note templates`, #451), from Device
@@ -208,125 +272,61 @@ public struct Inkctl: Sendable, TabletWriting {
         }
     }
 
-    private func run(_ arguments: [String], writes: Bool = false) async throws(InkctlFailure) -> CommandResult {
-        guard let executable else { throw .missing }
-        let result: CommandResult
-        do {
-            result = try await Self.launch(
-                executable, ["--json"] + (writes ? [] : ["--read-only"]) + arguments, environment)
-        } catch is CancellationError {
-            throw .cancelled
-        } catch {
-            throw .failed(String(localized: "inkctl could not start: \(error.localizedDescription)"))
-        }
+    /// Runs a command that must succeed.
+    private func run(_ arguments: [String], _ kind: InkctlCall = .question) async throws(InkctlFailure)
+        -> CommandResult
+    {
+        let result = try await launched(arguments, kind)
         guard result.exitCode == 0 else {
-            throw InkctlFailure.from(exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr)
+            throw .from(exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr)
         }
         return result
     }
 
-    /// Runs one command with its arguments as an array, never a shell line. Standard error goes to
-    /// a file, so neither pipe can fill and stall the child.
-    ///
-    /// The wait for inkctl blocks a dispatch thread, never one of Swift's few cooperative threads:
-    /// with as many calls under way as the Mac has cores, a blocked pool would stop every other task,
-    /// a cancel among them (#325).
-    @concurrent
-    static func launch(_ executable: URL, _ arguments: [String], _ environment: [String: String]) async throws
-        -> CommandResult
-    {
-        let process = Process()
-        process.executableURL = executable
-        process.arguments = arguments
-        process.environment = environment
-        process.standardInput = FileHandle.nullDevice
-        let output = Pipe()
-        process.standardOutput = output
-        let errorFile = FileManager.default.temporaryDirectory.appending(path: "inkctl-\(UUID().uuidString).err")
-        try Data().write(to: errorFile)
-        defer { try? FileManager.default.removeItem(at: errorFile) }
-        let errorHandle = try FileHandle(forWritingTo: errorFile)
-        process.standardError = errorHandle
-        let child = Child(process, reading: output.fileHandleForReading)
-        // A cancelled task stops inkctl, so a cancelled copy ends at once and leaves only its
-        // temporary file, which `pull` removes. A cancel before the start means it never starts.
-        let stdout = try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, any Error>) in
-                child.start(continuation)
-            }
-        } onCancel: {
-            child.cancel()
+    /// Runs a command to its end, whatever its exit code. A command that writes and is stopped, or
+    /// whose output is lost, can have changed the tablet, so its failure is `unanswered` (#888).
+    private func launched(_ arguments: [String], _ kind: InkctlCall) async throws(InkctlFailure) -> CommandResult {
+        guard let executable else { throw .missing }
+        do {
+            return try await InkctlProcess.launch(
+                executable, ["--json"] + (kind.writes ? [] : ["--read-only"]) + arguments, environment,
+                limit: limits.limit(of: kind), grace: limits.grace)
+        } catch is CancellationError {
+            throw .cancelled
+        } catch let lost as InkctlProcess.OutputLost {
+            let failure = InkctlFailure.failed(lost.words)
+            throw kind.writes ? .unanswered(failure, ended: false) : failure
+        } catch {
+            throw .failed(String(localized: "inkctl could not start: \(error.localizedDescription)"))
         }
-        try errorHandle.close()
-        try Task.checkCancellation()
-        let stderr = (try? Data(contentsOf: errorFile)) ?? Data()
-        return CommandResult(exitCode: process.terminationStatus, stdout: stdout, stderr: stderr)
     }
+}
 
-    /// One inkctl process whose start and stop are ordered by a lock, so a cancel that comes before
-    /// `run()` keeps it from starting and one that comes after stops it; `terminate()` is never sent
-    /// to a process that has not started.
-    private final class Child: @unchecked Sendable {
-        private let process: Process
-        private let reading: FileHandle
-        private let lock = NSLock()
-        private var cancelled = false
-        private var started = false
-
-        init(_ process: Process, reading: FileHandle) {
-            self.process = process
-            self.reading = reading
+extension EditState {
+    /// Reads `note edit-result`; nil for an answer about another edit or one that says no state.
+    init?(answer: Data, to edit: EditKey) {
+        struct Saved: Decodable {
+            let refusal: String?
+            let written: Int
+            let partial: Bool
         }
-
-        /// The end of inkctl comes from `terminationHandler`, never `waitUntilExit`: on a dispatch
-        /// thread, `waitUntilExit` stayed blocked for minutes after inkctl had exited and been
-        /// reaped, in about one of 640 short calls, so the edit queue never moved on (#317).
-        func start(_ continuation: CheckedContinuation<Data, any Error>) {
-            let exited = DispatchSemaphore(value: 0)
-            process.terminationHandler = { _ in exited.signal() }
-            let launched: Result<Bool, any Error> = lock.withLock {
-                guard !cancelled else { return .success(false) }
-                do {
-                    try Self.run(process)
-                    started = true
-                    return .success(true)
-                } catch {
-                    return .failure(error)
-                }
-            }
-            switch launched {
-            case .failure(let error): continuation.resume(throwing: error)
-            case .success(false): continuation.resume(throwing: CancellationError())
-            case .success(true):
-                DispatchQueue.global().async {
-                    let stdout: Result<Data, any Error> = Result { try self.reading.readToEnd() ?? Data() }
-                    // Foundation on Linux keeps an ended `Process`, so its pipe would stay open.
-                    try? self.reading.close()
-                    exited.wait()
-                    continuation.resume(with: stdout)
-                }
-            }
+        struct Answer: Decodable {
+            let edit: String
+            let state: String
+            let answer: Saved?
         }
-
-        /// Starts the process with no signal blocked. On Linux the child takes the signal mask of the
-        /// thread that starts it, and a dispatch thread blocks SIGTERM, so `terminate()` never ended
-        /// inkctl there (#905). Apple's `Process` gives the child a clean mask itself.
-        private static func run(_ process: Process) throws {
-            #if canImport(Glibc)
-                var none = sigset_t()
-                var threads = sigset_t()
-                sigemptyset(&none)
-                pthread_sigmask(SIG_SETMASK, &none, &threads)
-                defer { pthread_sigmask(SIG_SETMASK, &threads, nil) }
-            #endif
-            try process.run()
+        guard let read = try? JSONDecoder().decode(Answer.self, from: answer), read.edit == edit.text else {
+            return nil
         }
-
-        func cancel() {
-            lock.withLock {
-                cancelled = true
-                if started { process.terminate() }
-            }
+        switch (read.state, read.answer) {
+        case ("done", _?): self = .done
+        case ("refused", let saved?):
+            guard let name = saved.refusal else { return nil }
+            self = .refused(EditRefusal(name: name, written: saved.written, partial: saved.partial))
+        case ("started", nil): self = .started
+        case ("none", nil): self = .neverStarted
+        case ("no-ledger", nil): self = .noLedger
+        default: return nil
         }
     }
 }

@@ -111,12 +111,27 @@ public struct TabletOperation: Sendable, Equatable {
     /// The page the change targets, from 0.
     public let page: Int
     public let change: Change
+    /// The name the tablet's ledger knows this edit by (#888). It says which edit this is, not what
+    /// it does, so `==` leaves it out; an edit aimed or based again is the same edit and keeps it.
+    public let key: EditKey
 
-    public init(note: String, baseHash: String, page: Int, change: Change) {
+    public init(note: String, baseHash: String, page: Int, change: Change, key: EditKey = EditKey()) {
         self.note = note
         self.baseHash = baseHash
         self.page = page
         self.change = change
+        self.key = key
+    }
+
+    public static func == (left: Self, right: Self) -> Bool {
+        left.note == right.note && left.baseHash == right.baseHash && left.page == right.page
+            && left.change == right.change
+    }
+
+    /// The same change under another key: a new one makes it an edit of its own, for another note or
+    /// after a run of this one that left the note as it was.
+    public func renewed(as key: EditKey = EditKey()) -> TabletOperation {
+        TabletOperation(note: note, baseHash: baseHash, page: page, change: change, key: key)
     }
 
     /// The operation of an edit from the history (#328); nil for the restore of a page without
