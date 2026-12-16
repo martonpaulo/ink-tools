@@ -178,7 +178,7 @@ func sampleNote(layerInfo: String? = nil) -> [UInt8] {
         #expect(image.pixels.allSatisfy { $0 == RattaRLE.Grey.transparent })
     }
 
-    @Test func testBadCustomBackgroundNamesTheStyle() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testBadCustomBackgroundNamesTheStyle() throws {
         let note = try NoteFile(bytes: oneLayerNote(encoding: "RATTA_RLE", style: "user_lined", bitmap: [1, 2, 3]))
         #expect(
             try note.render(page: 0).templateFailure
@@ -186,8 +186,8 @@ func sampleNote(layerInfo: String? = nil) -> [UInt8] {
                     style: "user_lined", reason: .badPicture("the given image")))
     }
 
-    @Test func testCustomBackgroundOfAnotherSizeNamesTheStyle() throws {
-        let small = try #require(PageBitmap(width: 2, height: 2, pixels: [0, 0, 0, 0]).pngData())
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testCustomBackgroundOfAnotherSizeNamesTheStyle() throws {
+        let small = try PageBitmap(width: 2, height: 2, pixels: [0, 0, 0, 0]).pngData()
         let note = try NoteFile(bytes: oneLayerNote(encoding: "RATTA_RLE", style: "user_lined", bitmap: [UInt8](small)))
         #expect(
             try note.render(page: 0).templateFailure
@@ -230,9 +230,9 @@ func sampleNote(layerInfo: String? = nil) -> [UInt8] {
         #expect(throws: NoteFormatError.badPage(2)) { try note.render(page: 2) }
     }
 
-    @Test func testPNGRoundTrip() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testPNGRoundTrip() throws {
         let image = try NoteFile(bytes: sampleNote()).render(page: 0)
-        let png = try #require(image.pngData())
+        let png = try image.pngData()
         let read = try PageBitmap(imageData: png)
         #expect(read == image)
         #expect(read.differingShare(from: image, threshold: 16) == 0)

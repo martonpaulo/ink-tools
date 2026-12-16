@@ -518,9 +518,6 @@
     "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriter.swift": {
      "number": 1
     },
-    "apps/ink-pages/NoteFormat/Sources/NoteFormat/PageImage.swift": {
-     "number": 1
-    },
     "apps/ink-pages/NoteFormat/Sources/note-render/main.swift": {
      "number": 3
     },
@@ -647,9 +644,9 @@
    ],
    "counts": {
     "apps/handwriting-language/scripts/build.cjs": 3,
-    "apps/ink-tools-helper/scripts/build.cjs": 4,
     "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriter.swift": 1,
     "apps/ink-pages/Sources/InkPagesKit/Tablet.swift": 1,
+    "apps/ink-tools-helper/scripts/build.cjs": 4,
     "cli/inkctl/src/inkctl": 12,
     "packages/ink-core/src/conversion/shapes.ts": 2,
     "packages/ink-core/src/conversion/typed.ts": 1,

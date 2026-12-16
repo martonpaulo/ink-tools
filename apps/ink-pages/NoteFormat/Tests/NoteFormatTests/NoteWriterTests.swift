@@ -1,6 +1,4 @@
-import CoreGraphics
 import Foundation
-import ImageIO
 import Testing
 
 @testable import NoteFormat
@@ -88,7 +86,7 @@ import Testing
         #expect(Array(moved.bytes[..<footerAddress]) == Array(file.bytes[..<footerAddress]))
     }
 
-    @Test func testTextIsDrawnIntoTheMainLayerOnly() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testTextIsDrawnIntoTheMainLayerOnly() throws {
         let file = try Self.content()
         let edited = try NoteFile(
             bytes: try NoteWriter.drawText(
@@ -105,10 +103,10 @@ import Testing
         #expect(edited.pages[1].metadata["PAGEID"] == file.pages[1].metadata["PAGEID"])
     }
 
-    @Test func testAPictureIsDrawnIntoTheMainLayerOnly() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testAPictureIsDrawnIntoTheMainLayerOnly() throws {
         let file = try Self.content()
         let black = PageBitmap(width: 4, height: 4, pixels: [UInt8](repeating: 0, count: 16))
-        let png = try #require(black.pngData())
+        let png = try black.pngData()
         let rect = PageRect(x: 200, y: 300, width: 160, height: 80)
         let edited = try NoteFile(bytes: try NoteWriter.drawPicture(file, page: 2, imageData: png, in: rect))
         let footer = NoteWriter.footerAddress(file)
@@ -126,9 +124,9 @@ import Testing
         #expect(outside.allSatisfy { drawn[$0] == before[$0] })
     }
 
-    @Test func testAPictureOutsideTheNoteIsRefused() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testAPictureOutsideTheNoteIsRefused() throws {
         let file = try Self.content()
-        let png = try #require(PageBitmap(width: 1, height: 1, pixels: [0]).pngData())
+        let png = try PageBitmap(width: 1, height: 1, pixels: [0]).pngData()
         #expect(throws: NoteFormatError.badPage(4)) {
             try NoteWriter.drawPicture(file, page: 4, imageData: png, in: PageRect(x: 0, y: 0, width: 1, height: 1))
         }
@@ -148,7 +146,7 @@ import Testing
         #expect(pageLines.allSatisfy { !$0.contains("changed") && !$0.contains("added") && !$0.contains("removed") })
     }
 
-    @Test func testAnEditNamesTheChangedLayerOnly() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testAnEditNamesTheChangedLayerOnly() throws {
         let file = try NoteWriterTests.content()
         let edited = try NoteFile(
             bytes: try NoteWriter.drawText(
@@ -223,7 +221,7 @@ import Testing
         return (file, try NoteFile(bytes: try NoteWriter.addStrokes(file, page: page, strokes: strokes)))
     }
 
-    @Test func testAWrittenStrokeReadsBackWithItsPoints() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testAWrittenStrokeReadsBackWithItsPoints() throws {
         let (before, after) = try Self.added("content.note", [PenStroke(points: Self.wave, tone: 157, thickness: 500)])
         let elements = try after.elements(page: 0)
         #expect(elements.count == (try before.elements(page: 0)).count + 1)
@@ -239,7 +237,7 @@ import Testing
         #expect((stroke.outline?.first?.count ?? 0) == 2 * Self.wave.count + 1)
     }
 
-    @Test func testUntouchedPagesKeepTheirBytes() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testUntouchedPagesKeepTheirBytes() throws {
         let (before, after) = try Self.added("content.note", page: 1, [PenStroke(points: Self.wave)])
         #expect(NoteDiff.untouchedChanged(before, after, edited: [1]).isEmpty)
         #expect(NoteDiff.changedPages(before, after) == [1])
@@ -251,7 +249,7 @@ import Testing
         #expect(Int(after.footer["DIRTY"] ?? "") == dirty + 1)
     }
 
-    @Test func testExistingRecordsKeepTheirBytes() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testExistingRecordsKeepTheirBytes() throws {
         let (before, after) = try Self.added("elements-tablet.note", [PenStroke(points: Self.wave)])
         let old = Array(try before.block(at: try #require(before.pages[0].metadata.address("TOTALPATH"))))
         let new = Array(try after.block(at: try #require(after.pages[0].metadata.address("TOTALPATH"))))
@@ -260,7 +258,7 @@ import Testing
         #expect(Array(try after.elements(page: 0).dropLast()) == (try before.elements(page: 0)))
     }
 
-    @Test func testANewStrokeTakesANumberPastErasedRecords() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testANewStrokeTakesANumberPastErasedRecords() throws {
         let file = try Self.note("realtime-text-tablet.note")
         let block = Array(try file.block(at: try #require(file.pages[0].metadata.address("TOTALPATH"))))
         let highest = try ElementRecord.highestNumber(block, page: 0)
@@ -273,14 +271,14 @@ import Testing
         #expect(try after.elements(page: 0).last?.record == highest)
     }
 
-    @Test func testThePageWithNoStrokesGetsItsFirstRecord() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testThePageWithNoStrokesGetsItsFirstRecord() throws {
         let (_, after) = try Self.added("blank.note", [PenStroke(points: Self.wave)])
         let elements = try after.elements(page: 0)
         #expect(elements.count == 1)
         #expect(elements.first?.record == 0)
     }
 
-    @Test func testTheLayerShowsTheStrokeInItsTone() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testTheLayerShowsTheStrokeInItsTone() throws {
         let (_, after) = try Self.added("blank.note", [PenStroke(points: Self.wave, tone: 201, thickness: 800)])
         let page = after.pages[0]
         let layer = try #require(page.layers.first { $0.name == "MAINLAYER" })
@@ -346,25 +344,7 @@ import Testing
     }
 
     /// A 4 by 2 PNG in red, green, blue and three greys that are none of the 16, then two whites.
-    static func colourPNG() throws -> Data {
-        let rgba: [UInt8] = [
-            255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 100, 100, 100, 255,
-            7, 7, 7, 255, 250, 250, 250, 255, 255, 255, 255, 255, 255, 255, 255, 255,
-        ]
-        let provider = try #require(CGDataProvider(data: Data(rgba) as CFData))
-        let image = try #require(
-            CGImage(
-                width: 4, height: 2, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 16,
-                space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue),
-                provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent))
-        let output = NSMutableData()
-        let destination = try #require(
-            CGImageDestinationCreateWithData(output as CFMutableData, "public.png" as CFString, 1, nil))
-        CGImageDestinationAddImage(destination, image, nil)
-        #expect(CGImageDestinationFinalize(destination))
-        return output as Data
-    }
+    static func colourPNG() throws -> Data { try FixtureTests.fixture("colour.png") }
 
     static func mainLayer(_ file: NoteFile, page index: Int = 0) throws -> [UInt8] {
         let page = file.pages[index]
@@ -372,7 +352,7 @@ import Testing
         return try file.layerPixels(layer, of: page, width: 1920, height: 2560)
     }
 
-    @Test func testAddedElementsReadBack() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testAddedElementsReadBack() throws {
         let picture = NewElement.picture(
             rect: PageRect(x: 1000, y: 1900, width: 40, height: 20), png: try Self.colourPNG())
         let (before, after) = try Self.added("elements-tablet.note", [Self.text, picture])
@@ -392,7 +372,7 @@ import Testing
         #expect((1700..<1760).contains { row in (300..<900).contains { pixels[row * 1920 + $0] == 0 } })
     }
 
-    @Test func testAColourPictureIsWrittenInMantaGreys() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testAColourPictureIsWrittenInMantaGreys() throws {
         let rect = PageRect(x: 1000, y: 1900, width: 40, height: 20)
         let (_, after) = try Self.added("blank.note", [.picture(rect: rect, png: try Self.colourPNG())])
         guard case .picture(let png) = try #require(try after.elements(page: 0).first).content else {
@@ -412,7 +392,7 @@ import Testing
         #expect(Set(drawn).count > 2)
     }
 
-    @Test func testATextBoxSetsPageTextBoxAndDisable() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testATextBoxSetsPageTextBoxAndDisable() throws {
         let (fresh, written) = try Self.added("headings-tablet.note", [Self.text])
         #expect(fresh.pages[0].metadata["DISABLE"] == "none")
         #expect(written.pages[0].metadata["PAGETEXTBOX"] == "1")
@@ -454,7 +434,7 @@ import Testing
         #expect(after.footer.pairs.contains { $0.key == "KEYWORD_00010900" })
     }
 
-    @Test func testUntouchedPagesKeepTheirBytes() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testUntouchedPagesKeepTheirBytes() throws {
         let (before, after) = try Self.added("content.note", page: 1, [Self.text, .keyword(rect: nil, text: "k")])
         #expect(NoteDiff.untouchedChanged(before, after, edited: [1]).isEmpty)
         #expect(NoteDiff.changedPages(before, after) == [1])

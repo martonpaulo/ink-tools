@@ -27,6 +27,8 @@ public enum NoteFormatError: Error, Equatable, CustomStringConvertible {
     case badTone(Int)
     /// A stroke the writer refuses: why (#648).
     case badStroke(String)
+    /// This system cannot draw: Linux has no CoreGraphics, or the Mac gave no bitmap (#905).
+    case drawingUnavailable
 
     public var description: String {
         switch self {
@@ -56,6 +58,8 @@ public enum NoteFormatError: Error, Equatable, CustomStringConvertible {
             return "A stroke's tone \(tone) is not a pen tone of the tablet: 0, 157, 201 or 254."
         case .badStroke(let reason):
             return "A stroke cannot be written: \(reason)."
+        case .drawingUnavailable:
+            return "This system cannot draw a picture, a text or a stroke."
         }
     }
 }

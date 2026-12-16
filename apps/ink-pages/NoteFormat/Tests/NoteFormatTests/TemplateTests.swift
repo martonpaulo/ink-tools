@@ -56,7 +56,7 @@ import Testing
         #expect([UInt8](try FixtureTests.fixture("custom-template.note")) == (try Self.note()))
     }
 
-    @Test func testACustomTemplateDrawsUnderTheInkAsSupernotelib() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func testACustomTemplateDrawsUnderTheInkAsSupernotelib() throws {
         let file = try NoteFile(data: try FixtureTests.fixture("custom-template.note"))
         let drawn = try file.render(page: 0)
         #expect(drawn.templateFailure == nil)

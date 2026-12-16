@@ -2,7 +2,6 @@
 // the stroke of `StrokeRecord`. Every head word, section value and data field is copied from the
 // tablet's own records in the fixtures `elements-tablet.note`, `picture-tablet.note` and
 // `headings-tablet.note` (`docs/research/2026-11-note-format.md` › Element records), never derived.
-import CoreGraphics
 import Foundation
 
 /// One area element for `AreaRecord`: its frame on the page and what it holds.

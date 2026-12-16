@@ -561,7 +561,7 @@ final class RenderTests {
         var pairs = note.footer.pairs
         let seeds = PageRect(x: 200, y: 200, width: 700, height: 120)
         for (page, level, rect, words) in [(0, 1, title, "Harvest plan"), (3, 2, seeds, "Seed list")] {
-            let coverage = NoteWriter.textCoverage(words, width: rect.width, height: rect.height, fontSize: 90)
+            let coverage = try PageDrawing.textCoverage(words, width: rect.width, height: rect.height, fontSize: 90)
             let pixels = coverage.map {
                 $0 >= NoteWriter.halfCoverage ? RattaRLE.Grey.black : RattaRLE.Grey.transparent
             }

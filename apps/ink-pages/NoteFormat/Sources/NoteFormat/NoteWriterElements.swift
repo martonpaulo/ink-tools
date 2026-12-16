@@ -1,6 +1,5 @@
 // The area elements the Mac adds to a page as real records (#649): a text box, a picture, a
 // Heading and a keyword, which the tablet lassoes, moves and deletes like its own.
-import CoreGraphics
 import Foundation
 
 /// One element for `NoteWriter.addElements`, its rectangle in page pixels from the top left.
@@ -88,7 +87,7 @@ extension NoteWriter {
         return try replaceLayer(
             file, page: index, key: NoteFile.mainLayer,
             edit: { pixels, width in
-                for area in areas { inks += draw(area, into: &pixels, width: width) }
+                for area in areas { inks += try draw(area, into: &pixels, width: width) }
             },
             append: { out in
                 var changes: [(String, String)] = []
@@ -127,8 +126,7 @@ extension NoteWriter {
         case .picture(let rect, let png):
             try inside(rect)
             let picture = try mantaGreys(PageBitmap(imageData: png).scaled(to: rect))
-            guard let stored = picture.pngData() else { throw NoteFormatError.badPicture("the inserted picture") }
-            return AreaElement(content: .picture(png: stored), rect: rect)
+            return AreaElement(content: .picture(png: try picture.pngData()), rect: rect)
         case .heading(let rect, let style):
             try inside(rect)
             guard Registry.NotefileFormatVersions.headingStyles.contains(style), let value = Int(style) else {
@@ -163,7 +161,7 @@ extension NoteWriter {
 
     /// Draws `area` into the main layer. For a Heading, returns the ink under its band before the
     /// band is drawn, as large as its box, `Grey.transparent` where there is none.
-    static func draw(_ area: AreaElement, into pixels: inout [UInt8], width: Int) -> [[UInt8]] {
+    static func draw(_ area: AreaElement, into pixels: inout [UInt8], width: Int) throws -> [[UInt8]] {
         let rect = area.rect
         func each(_ body: (Int, Int, Int) -> Void) {
             for row in 0..<rect.height {
@@ -172,13 +170,14 @@ extension NoteWriter {
         }
         switch area.content {
         case .textBox(let text, let fontSize, _):
-            let coverage = textCoverage(text, width: rect.width, height: rect.height, fontSize: fontSize)
+            let coverage = try PageDrawing.textCoverage(
+                text, width: rect.width, height: rect.height, fontSize: fontSize)
             each { row, column, at in
                 if coverage[row * rect.width + column] >= halfCoverage { pixels[at] = RattaRLE.Grey.black }
             }
             return []
         case .picture(let png):
-            guard let picture = try? PageBitmap(imageData: png) else { return [] }
+            let picture = try PageBitmap(imageData: png)
             each { row, column, at in pixels[at] = picture.pixels[row * rect.width + column] }
             return []
         case .heading(let style, _):

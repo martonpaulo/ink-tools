@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests scripts/core-test.sh over a fake `swift` (#905): it passes when each run reports a test, and
-# fails when a run reports none, reports nothing or fails. No compiler, no build.
+# fails when a run reports none, only skipped ones, nothing or a failure. No compiler, no build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -24,5 +24,7 @@ expect 0 "$some" "$one"
 expect 1 "$none" "$some"
 expect 1 "$some" "$none"
 expect 1 "$some" 'Build complete!'
+expect 1 "$some" "  Test drawsAPage() skipped.
+$one"
 expect 1 "$some" "$some" 1
 echo "test-core-test: ok" >&2

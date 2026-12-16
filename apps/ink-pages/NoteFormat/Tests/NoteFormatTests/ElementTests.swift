@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 import Testing
 
@@ -17,7 +16,7 @@ import Testing
         try NoteFile(data: try FixtureTests.fixture("\(name).note"))
     }
 
-    @Test func everyStrokeOfALandscapePageHoldsItsInkOnTheTabletsPage() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func everyStrokeOfALandscapePageHoldsItsInkOnTheTabletsPage() throws {
         let elements = try Self.note("landscape-tablet").elements(page: 0)
         #expect(elements.count == 11)
         #expect(elements.allSatisfy { $0.kind == .stroke && $0.layer == 0 })
@@ -36,7 +35,7 @@ import Testing
         #expect(abs(union.minY - ink.minY) <= Self.slack && abs(union.maxY - ink.maxY) <= Self.slack)
     }
 
-    @Test func aTextBoxAndAPictureKeepTheirFrames() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func aTextBoxAndAPictureKeepTheirFrames() throws {
         let note = try Self.note("content")
         let elements = try note.elements(page: 0)
         #expect(elements.map(\.kind) == [.textBox, .picture])
@@ -171,7 +170,7 @@ import Testing
     /// What each element holds, for a paste on another page or note (#327), as the fixtures were
     /// made: `inkctl ink write` strokes in black at thickness 400, `inkctl note insert-text` boxes
     /// at its default font size of 40, and the PNG files `inkctl note insert-picture` placed.
-    @Test func eachElementReadsWhatItHolds() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func eachElementReadsWhatItHolds() throws {
         let strokes = try Self.note("landscape-tablet").elements(page: 0)
         #expect(strokes.allSatisfy { $0.content == .stroke(penColor: 0, thickness: 400) })
         let elements = try Self.note("elements-tablet").elements(page: 0)

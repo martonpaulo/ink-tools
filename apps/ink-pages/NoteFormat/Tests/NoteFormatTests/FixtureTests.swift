@@ -23,7 +23,7 @@ import Testing
         return try Data(contentsOf: url)
     }
 
-    @Test(arguments: pages)
+    @Test(.enabled(if: PageDrawing.isAvailable), arguments: pages)
     func testPageMatchesTheTablet(note: String, page: Int) throws {
         let file = try NoteFile(data: try Self.fixture("\(note).note"))
         let drawn = try file.render(page: page - 1)
@@ -36,7 +36,7 @@ import Testing
     /// measured on the Manta 2026-11-29. Inside a picture or text box element's box the layer takes
     /// `RattaRLE.pictureCodes`, and every pixel matches; `content.note`'s text box and picture match
     /// with it too.
-    @Test func aTabletPictureMatchesTheTablet() throws {
+    @Test(.enabled(if: PageDrawing.isAvailable)) func aTabletPictureMatchesTheTablet() throws {
         let file = try NoteFile(data: try Self.fixture("picture-tablet.note"))
         let drawn = try file.render(page: 0)
         let tablet = try PageBitmap(imageData: try Self.fixture("picture-tablet-p1.png"))

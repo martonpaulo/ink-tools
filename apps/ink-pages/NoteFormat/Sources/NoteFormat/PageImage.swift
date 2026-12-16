@@ -1,9 +1,7 @@
 // The layer composition is ported from supernote-tool (supernotelib/converter.py
 // `ImageConverter`, commit c1019f1), Copyright (c) 2020 jya, Apache License 2.0; see
 // ../../../NOTICE.md (#261).
-import CoreGraphics
 import Foundation
-import ImageIO
 
 /// A page template whose stored background the reader could not draw: its `PAGESTYLE` and why.
 /// The page is drawn without it, and the caller shows a marker and logs the style (#308).
@@ -25,52 +23,6 @@ public struct PageBitmap: Sendable, Equatable {
         self.height = height
         self.pixels = pixels
         self.templateFailure = templateFailure
-    }
-
-    /// Reads a PNG or JPEG into grey pixels, on white where it is transparent.
-    public init(imageData: Data) throws {
-        guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
-            let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-        else { throw NoteFormatError.badPicture("the given image") }
-        let width = image.width
-        let height = image.height
-        var pixels = [UInt8](repeating: 255, count: width * height)
-        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard
-                let context = CGContext(
-                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                    bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
-                    bitmapInfo: CGImageAlphaInfo.none.rawValue)
-            else { return false }
-            context.setFillColor(gray: 1, alpha: 1)
-            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-            return true
-        }
-        guard drawn else { throw NoteFormatError.badPicture("the given image") }
-        self.init(width: width, height: height, pixels: pixels)
-    }
-
-    /// The page as a grey CGImage.
-    public func cgImage() -> CGImage? {
-        guard let provider = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
-        return CGImage(
-            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 8,
-            bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
-            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue), provider: provider,
-            decode: nil, shouldInterpolate: false, intent: .defaultIntent)
-    }
-
-    /// The page as PNG bytes.
-    public func pngData() -> Data? {
-        guard let image = cgImage() else { return nil }
-        let output = NSMutableData()
-        guard
-            let destination = CGImageDestinationCreateWithData(
-                output as CFMutableData, "public.png" as CFString, 1, nil)
-        else { return nil }
-        CGImageDestinationAddImage(destination, image, nil)
-        return CGImageDestinationFinalize(destination) ? output as Data : nil
     }
 
     /// The share of pixels, 0 to 1, whose grey differs from `other` by more than `threshold`.
@@ -131,7 +83,7 @@ extension NoteFile {
                 pixels = try layerPixels(
                     layer, of: page, width: width, height: height,
                     pictures: name == Self.backgroundLayer ? [] : pictures)
-            } catch let error as NoteFormatError where name == Self.backgroundLayer {
+            } catch let error as NoteFormatError where name == Self.backgroundLayer && error != .drawingUnavailable {
                 templateFailure = TemplateFailure(style: page.style ?? "none", reason: error)
                 continue
             }

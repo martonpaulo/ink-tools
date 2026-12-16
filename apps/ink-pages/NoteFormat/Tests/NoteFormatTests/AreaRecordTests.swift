@@ -91,14 +91,14 @@ import Testing
     /// A text box the Mac draws sits where the tablet draws it again, its insets and its letters'
     /// widths within 2 pixels; the Mac's drawing once moved by 20 pixels and grew by 5 % at the
     /// tablet's first redraw (#649).
-    @Test(arguments: [("First text box", 600), ("Second text box", 1300)])
+    @Test(.enabled(if: PageDrawing.isAvailable), arguments: [("First text box", 600), ("Second text box", 1300)])
     func testATextBoxIsDrawnWhereTheTabletDrawsIt(text: String, top: Int) throws {
         let file = try NoteFile(data: try FixtureTests.fixture("elements-tablet.note"))
         let page = try file.render(page: 0, template: false)
         let rect = PageRect(x: 200, y: top, width: 900, height: 54)
         let margin = PageRect(x: rect.x - 40, y: rect.y - 40, width: rect.width + 80, height: rect.height + 80)
         let tablet = Self.ink(page.pixels, width: page.width, in: margin)
-        let coverage = NoteWriter.textCoverage(text, width: rect.width, height: rect.height, fontSize: 40)
+        let coverage = try PageDrawing.textCoverage(text, width: rect.width, height: rect.height, fontSize: 40)
         let whole = PageRect(x: 0, y: 0, width: rect.width, height: rect.height)
         let mac = Self.ink(coverage.map { 255 - $0 }, width: rect.width, in: whole)
         let placed = [mac[0] + rect.x, mac[1] + rect.y, mac[2], mac[3]]

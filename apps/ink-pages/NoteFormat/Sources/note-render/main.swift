@@ -53,9 +53,10 @@ do {
 }
 
 if let out = options["out"] {
-    guard let png = bitmap.pngData() else { fail("could not encode the PNG", .unreadable) }
     do {
-        try png.write(to: URL(fileURLWithPath: out))
+        try bitmap.pngData().write(to: URL(fileURLWithPath: out))
+    } catch let error as NoteFormatError {
+        fail("could not encode the PNG: \(error)", .unreadable)
     } catch {
         fail("\(out): \(error.localizedDescription)", .unreadable)
     }

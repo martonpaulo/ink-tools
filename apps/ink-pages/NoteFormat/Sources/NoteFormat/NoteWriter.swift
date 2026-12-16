@@ -1,7 +1,5 @@
 // The Mac route of writing a note back (#263): edits that keep every byte they do not change.
 // A measurement tool, not the editor's writer: the route the editor uses is decided by #263.
-import CoreGraphics
-import CoreText
 import Foundation
 
 /// A rectangle on the page, in page pixels from the top left.
@@ -85,7 +83,7 @@ public enum NoteWriter {
     public static func drawText(
         _ file: NoteFile, page index: Int, text: String, in rect: PageRect, fontSize: Double
     ) throws -> [UInt8] {
-        let coverage = textCoverage(text, width: rect.width, height: rect.height, fontSize: fontSize)
+        let coverage = try PageDrawing.textCoverage(text, width: rect.width, height: rect.height, fontSize: fontSize)
         return try replaceMainLayer(file, page: index) { pixels, width in
             for row in 0..<rect.height {
                 for column in 0..<rect.width where coverage[row * rect.width + column] >= halfCoverage {
@@ -145,7 +143,7 @@ public enum NoteWriter {
         return try replaceLayer(
             file, page: index, key: key,
             edit: { pixels, width in
-                for stroke in strokes { StrokeRecord.draw(stroke, into: &pixels, width: width) }
+                for stroke in strokes { try StrokeRecord.draw(stroke, into: &pixels, width: width) }
             },
             append: { out in
                 let address = out.count
@@ -219,7 +217,7 @@ public enum NoteWriter {
     /// Decodes page `index`'s main layer, lets `edit` change its pixels, and appends the new
     /// bitmap, the layer and page blocks that point at it, and a footer pointing at the new page.
     static func replaceMainLayer(
-        _ file: NoteFile, page index: Int, edit: (inout [UInt8], Int) -> Void
+        _ file: NoteFile, page index: Int, edit: (inout [UInt8], Int) throws -> Void
     ) throws -> [UInt8] {
         try replaceLayer(file, page: index, key: NoteFile.mainLayer, edit: edit)
     }
@@ -230,7 +228,7 @@ public enum NoteWriter {
     /// `addFooter` adds (the footer pairs of the blocks it appends) and a footer pointing at the
     /// new page that holds those pairs too.
     static func replaceLayer(
-        _ file: NoteFile, page index: Int, key: String, edit: (inout [UInt8], Int) -> Void,
+        _ file: NoteFile, page index: Int, key: String, edit: (inout [UInt8], Int) throws -> Void,
         append: (inout [UInt8]) throws -> [(String, String)] = { _ in [] },
         addFooter: (inout [UInt8]) throws -> [Metadata.Pair] = { _ in [] }
     ) throws -> [UInt8] {
@@ -255,7 +253,7 @@ public enum NoteWriter {
             layer.bitmapAddress == 0
             ? [UInt8](repeating: RattaRLE.Grey.transparent, count: width * height)
             : try file.layerPixels(layer, of: page, width: width, height: height)
-        edit(&pixels, width)
+        try edit(&pixels, width)
 
         var out = Array(file.bytes[..<footerAddress(file)])
         let bitmapAddress = out.count
@@ -300,30 +298,6 @@ public enum NoteWriter {
     public static let textInset = (left: 20.0, top: 13.0)
     /// The font the tablet draws a text box's text in, by its widths (#649).
     public static let textFont = "Helvetica"
-
-    /// How much of each pixel `text` covers, 0 to 255, one line from the top left of a
-    /// `width * height` box.
-    static func textCoverage(_ text: String, width: Int, height: Int, fontSize: Double) -> [UInt8] {
-        var coverage = [UInt8](repeating: 0, count: width * height)
-        coverage.withUnsafeMutableBytes { buffer in
-            guard
-                let context = CGContext(
-                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                    bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
-                    bitmapInfo: CGImageAlphaInfo.none.rawValue)
-            else { return }
-            context.setFillColor(gray: 1, alpha: 1)
-            let font = CTFontCreateWithName(textFont as CFString, fontSize, nil)
-            let attributes = [kCTFontAttributeName: font as Any, kCTForegroundColorFromContextAttributeName: true]
-            let line = CTLineCreateWithAttributedString(
-                NSAttributedString(string: text, attributes: attributes as [NSAttributedString.Key: Any]))
-            // CoreGraphics counts y from the bottom: the capitals' top sits `textInset.top` below the box's top.
-            context.textPosition = CGPoint(
-                x: textInset.left, y: Double(height) - textInset.top - CTFontGetCapHeight(font))
-            CTLineDraw(line, context)
-        }
-        return coverage
-    }
 }
 
 /// One pen stroke for `NoteWriter.addStrokes` (#648): its points in page pixels from the top left,
@@ -485,27 +459,8 @@ enum StrokeRecord {
 
     /// Draws the stroke into a layer's grey pixels in its tone: the polyline at its width with round
     /// ends, no smoothing, so each pixel is the tone or left as it was.
-    static func draw(_ stroke: PenStroke, into pixels: inout [UInt8], width: Int) {
-        let height = pixels.count / width
-        var coverage = [UInt8](repeating: 0, count: width * height)
-        coverage.withUnsafeMutableBytes { buffer in
-            guard
-                let context = CGContext(
-                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                    bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
-                    bitmapInfo: CGImageAlphaInfo.none.rawValue)
-            else { return }
-            // Page rows count from the top; CoreGraphics counts from the bottom.
-            context.translateBy(x: 0, y: CGFloat(height))
-            context.scaleBy(x: 1, y: -1)
-            context.setShouldAntialias(false)
-            context.setStrokeColor(gray: 1, alpha: 1)
-            context.setLineWidth(max(CGFloat(Double(stroke.thickness) / pixelsPerWidth), 1))
-            context.setLineCap(.round)
-            context.setLineJoin(.round)
-            context.addLines(between: stroke.points.count == 1 ? stroke.points + stroke.points : stroke.points)
-            context.strokePath()
-        }
+    static func draw(_ stroke: PenStroke, into pixels: inout [UInt8], width: Int) throws {
+        let coverage = try PageDrawing.strokeCoverage(stroke, width: width, height: pixels.count / width)
         let tone = UInt8(stroke.tone)
         for index in coverage.indices where coverage[index] >= NoteWriter.halfCoverage {
             pixels[index] = tone
@@ -534,22 +489,5 @@ extension ElementRecord {
             offset += word + length
         }
         return highest
-    }
-}
-
-extension PageBitmap {
-    /// This picture drawn into `rect`'s size, on white, as grey bytes.
-    func scaled(to rect: PageRect) throws -> PageBitmap {
-        guard let image = cgImage() else { throw NoteFormatError.badPicture("the inserted picture") }
-        var pixels = [UInt8](repeating: RattaRLE.Grey.white, count: rect.width * rect.height)
-        pixels.withUnsafeMutableBytes { buffer in
-            let context = CGContext(
-                data: buffer.baseAddress, width: rect.width, height: rect.height, bitsPerComponent: 8,
-                bytesPerRow: rect.width, space: CGColorSpaceCreateDeviceGray(),
-                bitmapInfo: CGImageAlphaInfo.none.rawValue)
-            context?.interpolationQuality = .high
-            context?.draw(image, in: CGRect(x: 0, y: 0, width: rect.width, height: rect.height))
-        }
-        return PageBitmap(width: rect.width, height: rect.height, pixels: pixels)
     }
 }

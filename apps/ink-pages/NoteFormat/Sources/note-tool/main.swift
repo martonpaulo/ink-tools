@@ -135,19 +135,21 @@ case "element":
     // A ramp of every grey, black to white, left to right.
     let ramp = Array(0...UInt8.max)
     let rows = Array(repeating: ramp, count: 64)
-    var png = PageBitmap(width: ramp.count, height: rows.count, pixels: rows.flatMap { $0 }).pngData() ?? Data()
-    if let image = options["image"] {
+    let given = options["image"].map { image in
         guard let data = FileManager.default.contents(atPath: image) else { fail("\(image): unreadable", .unreadable) }
-        png = data
+        return data
     }
     let band = options["heading"] == nil ? PageRect(x: 300, y: 1300, width: 700, height: 120) : rect("heading")
-    let elements: [NewElement] = [
-        .textBox(rect: PageRect(x: 300, y: 300, width: 900, height: 60), text: "Mac text box", fontSize: 40),
-        .picture(rect: PageRect(x: 300, y: 500, width: 400, height: 300), png: png),
-        .heading(rect: band, style: "1000254"),
-        .keyword(rect: nil, text: "mac"),
-    ]
-    write { try NoteWriter.addElements(file, page: page, elements: elements) }
+    write {
+        let drawn = PageBitmap(width: ramp.count, height: rows.count, pixels: rows.flatMap { $0 })
+        let elements: [NewElement] = [
+            .textBox(rect: PageRect(x: 300, y: 300, width: 900, height: 60), text: "Mac text box", fontSize: 40),
+            .picture(rect: PageRect(x: 300, y: 500, width: 400, height: 300), png: try given ?? drawn.pngData()),
+            .heading(rect: band, style: "1000254"),
+            .keyword(rect: nil, text: "mac"),
+        ]
+        return try NoteWriter.addElements(file, page: page, elements: elements)
+    }
 default:
     fail(usage, .usage)
 }

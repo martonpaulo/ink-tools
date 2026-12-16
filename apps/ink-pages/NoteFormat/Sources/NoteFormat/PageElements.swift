@@ -3,7 +3,6 @@
 // layout follows the public description in walnut356's post «Inspecting the Supernote .note
 // format» and was measured on the fixtures `content.note` and `landscape-tablet.note`
 // (docs/supernote.md › Note file format); no code is copied.
-import CoreGraphics
 import Foundation
 
 /// One element of a page, in the page's own pixels, upright, as the page is drawn.
