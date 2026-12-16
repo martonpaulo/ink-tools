@@ -1,8 +1,8 @@
 """The footer's credit line of every site page keeps its names whole (#603).
 
-Each page's footer paragraph holds the credit and the copyright with the licence in two
-`footer-part` spans, which `site/styles/main.css` keeps unbroken and, at phone width, puts on a
-line each, so «GPL-3.0-or-later» never splits across two lines.
+Each page's footer paragraph holds three `footer-part` spans: the credit, the copyright with the
+license of the code, and the license of the words and pictures (#913). `site/styles/main.css` keeps
+each unbroken and, where the three do not fit, on its own line, so «GPL-3.0-or-later» never splits.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def css_block(css: str, selector: str, after: int = 0) -> str:
 
 
 class SiteFooterTest(unittest.TestCase):
-    def test_every_page_splits_the_credit_from_the_licence(self) -> None:
+    def test_every_page_splits_the_credit_from_the_two_licenses(self) -> None:
         pages = sorted(path for path in SITE.rglob("*.html") if "site-footer" in path.read_text(encoding="utf-8"))
         self.assertTrue(pages)
         for page in pages:
@@ -30,17 +30,20 @@ class SiteFooterTest(unittest.TestCase):
                 footer = FOOTER.search(page.read_text(encoding="utf-8"))
                 self.assertIsNotNone(footer)
                 parts = PART.findall(footer.group(1))
-                self.assertEqual(len(parts), 2)
+                self.assertEqual(len(parts), 3)
                 self.assertTrue(parts[0].startswith("Developed by "))
+                self.assertIn("/blob/main/LICENSE", parts[1])
                 self.assertIn("GPL-3.0-or-later", parts[1])
+                self.assertIn("/blob/main/site/LICENSE", parts[2])
+                self.assertIn("CC BY-NC-SA 4.0", parts[2])
 
-    def test_the_parts_stay_whole_and_take_a_line_each_at_phone_width(self) -> None:
+    def test_the_parts_stay_whole_and_take_a_line_each_where_they_do_not_fit(self) -> None:
         css = (SITE / "styles" / "main.css").read_text(encoding="utf-8")
         self.assertIn("white-space: nowrap", css_block(css, ".site-footer .footer-part"))
-        phone = css.find("@media (max-width: 520px)")
-        self.assertGreaterEqual(phone, 0)
-        self.assertIn("display: none", css_block(css, ".site-footer .footer-sep", phone))
-        self.assertIn("display: block", css_block(css, ".site-footer .footer-part", phone))
+        narrow = css.find("@media (max-width: 760px) {\n  .site-footer")
+        self.assertGreaterEqual(narrow, 0)
+        self.assertIn("display: none", css_block(css, ".site-footer .footer-sep", narrow))
+        self.assertIn("display: block", css_block(css, ".site-footer .footer-part", narrow))
 
 
 if __name__ == "__main__":

@@ -763,8 +763,8 @@ a.version:focus-visible::after {
   }
 }
 
-/* At phone width the credit and the copyright with the licence take a line each (#603). */
-@media (max-width: 520px) {
+/* Where the three parts do not fit on one line, each takes its own (#603, #913). */
+@media (max-width: 760px) {
   .site-footer .footer-sep {
     display: none;
   }

@@ -31,3 +31,7 @@ Report a vulnerability privately through GitHub's security advisory form of this
 ## License
 
 By contributing you agree that your work is released under the [GPL-3.0-or-later license](LICENSE).
+
+Before your first pull request is merged, the maintainer also asks for your permission to publish your
+code under other terms, for example in a build for an app store that does not accept the GPL. Your
+code stays yours, and this project stays under the GPL.
