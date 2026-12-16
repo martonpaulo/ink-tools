@@ -708,6 +708,11 @@ PLUGIN_ENABLED = re.compile(r"Enabled \((\d+)/(\d+)\)")
 # are the app's Outcome class; 0 is what `am` prints when no receiver ran.
 BRIDGE_PACKAGE = "com.martonpaulo.inktools.bridge"
 BRIDGE_RECEIVER = f"{BRIDGE_PACKAGE}/.CommandReceiver"
+# The Helper's service that tells the plugins which app is in front, in both spellings the setting holds.
+HELPER_SERVICES = (f"{BRIDGE_PACKAGE}/.ForegroundService", f"{BRIDGE_PACKAGE}/{BRIDGE_PACKAGE}.ForegroundService")
+ENABLED_SERVICES = "enabled_accessibility_services"
+NO_SERVICES = '""'  # what stands for an empty list: `settings put` takes no empty value
+CRASHED_SERVICES = re.compile(r"Crashed services:\{(.*)\}")
 BRIDGE_INCLUDE_STOPPED = 32  # Intent.FLAG_INCLUDE_STOPPED_PACKAGES: an app never opened still gets it
 BRIDGE_NOT_RUN = 0
 BRIDGE_RESULTS = {1: "ok", 2: "failed", 3: "usage", 4: "unreachable", 5: "timeout"}
@@ -4077,6 +4082,25 @@ def restart_host(device: Device, limit: float) -> None:
     (#297, #286)."""
     force_stop(device, HOST_PACKAGE)
     settled_plugin_rows(device, limit)
+    revive_helper_service(device)
+
+
+def revive_helper_service(device: Device) -> None:
+    """Start the Helper's foreground service again when the stop of PluginHost ended it: Android ends
+    a process that loaded the stopped package's classes, as the Helper does for a change, and leaves
+    its accessibility service off (docs/supernote.md, #888). Taking the service out of the list and
+    putting it back starts it; the other services and the list itself stay as they were."""
+    crashed = CRASHED_SERVICES.search(device.shell("dumpsys accessibility"))
+    if not crashed or HELPER_SERVICES[1] not in crashed[1]:
+        return
+    listed = device.shell(f"settings get secure {ENABLED_SERVICES}").strip()
+    others = ":".join(name for name in listed.split(":") if name not in HELPER_SERVICES)
+    if others == listed:
+        return
+    put = f"settings put secure {ENABLED_SERVICES}"
+    # One shell call, so a lost connection cannot leave the service out of the list; without the
+    # pause Android reads only the second value, sees no change and starts nothing.
+    device.shell(f"{put} {shlex.quote(others or NO_SERVICES)}; sleep 1; {put} {shlex.quote(listed)}")
 
 
 def host_pid(device: Device) -> str:

@@ -204,6 +204,10 @@ case "$1" in
                 printf 'package:com.ratta.supernote.note versionCode:%s\npackage:com.example.two versionCode:3\n' "$(cat "$ADB_FILES/note-version" 2>/dev/null || echo 100)" ;;
             # A sleeping tablet names its resumed activity only on a ResumedActivity line (#316).
             getprop*) printf 'Firmware.1\n%s\nPhysical size: 1920x2560\n  level: 93\n    %s: ActivityRecord{fa2 u0 %s t1}\n' "$(cat "$ADB_FILES/model" 2>/dev/null)" "$(if [ -f "$ADB_FILES/asleep" ]; then echo ResumedActivity; else echo mResumedActivity; fi)" "$(cat "$ADB_FILES/foreground")" ;;
+            # Android's accessibility services (#888): `accessibility` is the dump, `services` the setting.
+            "dumpsys accessibility") cat "$ADB_FILES/accessibility" 2>/dev/null; : ;;
+            "settings get secure enabled_accessibility_services") cat "$ADB_FILES/services" 2>/dev/null || echo null ;;
+            "settings put secure enabled_accessibility_services"*) : ;;
             dumpsys*) printf '    %s: ActivityRecord{fa2 u0 %s t1}\n' "$(if [ -f "$ADB_FILES/asleep" ]; then echo ResumedActivity; else echo mResumedActivity; fi)" "$(cat "$ADB_FILES/foreground")" ;;
             "if [ "*)
                 condition=${2#if \[ }; condition=${condition%% \]; then*}
@@ -1359,6 +1363,30 @@ rm -f "$files/pids-after-bridge"
 echo 4300 > "$files/pids-after-stop"
 result=$(run plugin install "$work/local/test.snplg" --overwrite --timeout 1 --json 2>"$work/err")
 check "a host that kept its process after a native update is restarted, then proven (#286)" "$?$(printf '%s' "$result" | field "['native']['restarted'],d['native']['pid']")$(called 'am force-stop com.ratta.supernote.pluginhost')$(grep -c 'PluginHost kept its process' "$work/err")" "0('inkctl', '4300')11"
+# The stop of PluginHost can end Ink Tools Helper's foreground service, and Android leaves it off (#888).
+helper=com.martonpaulo.inktools.bridge
+put='settings put secure enabled_accessibility_services'
+printf 'Crashed services:{{%s/%s.ForegroundService}}\n' "$helper" "$helper" > "$files/accessibility"
+printf 'com.example.reader/.Reader:%s/.ForegroundService\n' "$helper" > "$files/services"
+native_update
+run plugin install "$work/local/test.snplg" --overwrite --timeout 1 >/dev/null 2>"$work/err"
+# timing-independent: the sleep is the text of the command sent to the fake adb; nothing here waits on it.
+check "a PluginHost restart starts the Helper's service again and keeps the other one (#888)" "$?$(called "$put com.example.reader/.Reader; sleep 1; $put com.example.reader/.Reader:$helper/.ForegroundService")" "01"
+printf '%s/%s.ForegroundService\n' "$helper" "$helper" > "$files/services"
+native_update
+run plugin install "$work/local/test.snplg" --overwrite --timeout 1 >/dev/null 2>"$work/err"
+# timing-independent: the sleep is the text of the command sent to the fake adb; nothing here waits on it.
+check "the Helper's service alone in the list is started again (#888)" "$?$(called "$put '\"\"'; sleep 1; $put $helper/$helper.ForegroundService")" "01"
+echo com.example.reader/.Reader > "$files/services"
+native_update
+run plugin install "$work/local/test.snplg" --overwrite --timeout 1 >/dev/null 2>"$work/err"
+check "a Helper service the owner turned off stays off (#888)" "$?$(called "$put")" "00"
+printf 'Crashed services:{}\n' > "$files/accessibility"
+printf '%s/.ForegroundService\n' "$helper" > "$files/services"
+native_update
+run plugin install "$work/local/test.snplg" --overwrite --timeout 1 >/dev/null 2>"$work/err"
+check "a running Helper service is left alone (#888)" "$?$(called "$put")" "00"
+rm -f "$files/accessibility" "$files/services"
 native_update
 echo 4200 > "$files/pids-after-bridge"
 printf 'note.pluginhost\nmqt_other.plugi\n' > "$files/threads"
