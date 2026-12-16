@@ -87,6 +87,14 @@ public enum NoteDiff {
         }
     }
 
+    /// Where page `index` of `before` is in `after`, by its `PAGEID`; `nil` when it is gone (#895).
+    public static func place(of index: Int, in before: NoteFile, after: NoteFile) -> Int? {
+        guard before.pages.indices.contains(index), let id = before.pages[index].metadata["PAGEID"] else { return nil }
+        // The page that kept its place, also in a note that holds two pages with one id.
+        if after.pages.indices.contains(index), after.pages[index].metadata["PAGEID"] == id { return index }
+        return pageIndex(after)[id]
+    }
+
     /// Each page's index in `file` by its `PAGEID`; the first of two pages with one id wins.
     static func pageIndex(_ file: NoteFile) -> [String: Int] {
         Dictionary(

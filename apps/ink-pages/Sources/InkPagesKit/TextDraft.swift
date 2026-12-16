@@ -66,6 +66,23 @@ public struct TextDraft: Sendable, Equatable {
         TextBoxPlacement.box(topLeft: origin, width: width, lines: lines, fontSize: fontSize, page: pageSize)
     }
 
+    /// The draft on `page`, where its own page now is, with the box it edits (#895).
+    public func following(to page: Int) -> TextDraft {
+        TextDraft(
+            page: page, origin: origin, width: width, text: text, fontSize: fontSize, editing: editing, before: before)
+    }
+
+    /// The draft on `page`, of `pageSize`, after its own page was removed (#895): a new box there with
+    /// what was typed, inside that page; nil when nothing was typed in a box the removed page held.
+    public func rescued(to page: Int, pageSize: CGSize) -> TextDraft? {
+        guard isChanged else { return nil }
+        let width = min(width, pageSize.width)
+        let line = Double(fontSize) * TextBoxPlacement.lineShare
+        let inside = CGPoint(
+            x: min(max(origin.x, 0), pageSize.width - width), y: min(max(origin.y, 0), max(pageSize.height - line, 0)))
+        return TextDraft(page: page, origin: inside, width: width, text: text, fontSize: fontSize)
+    }
+
     /// Only whitespace counts as empty: an empty box is never sent.
     public var isEmpty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 

@@ -323,7 +323,9 @@ struct NotebookView: View {
     /// Draws a newer note: the tablet's copy, or the Mac's copy with the edits on their way.
     private func take(_ newer: NoteFile) {
         text?.forgetHeadings()
+        let older = pages.note
         let changed = pages.update(newer)
+        if changed == nil { viewer.follow(from: older, to: pages) }
         // Find and Copy as Text read the newer copy too.
         if let text { Task { await text.refresh(note: newer, changed: changed) } }
         // A selection names elements by their place on the page, which a change moves; a move of

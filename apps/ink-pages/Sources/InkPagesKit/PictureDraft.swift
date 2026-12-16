@@ -71,6 +71,16 @@ public struct PictureDraft: Sendable, Equatable {
         return draft
     }
 
+    /// The draft on `page`, of `pageSize`: where its own page now is, or the nearest page after its own
+    /// was removed (#895). A box larger than the page is made smaller, and the box stays inside it.
+    public func following(to page: Int, pageSize: CGSize) -> PictureDraft {
+        let frame = box.rect
+        let share = min(1, pageSize.width / max(frame.width, 1), pageSize.height / max(frame.height, 1))
+        let size = CGSize(width: (frame.width * share).rounded(.down), height: (frame.height * share).rounded(.down))
+        return PictureDraft(page: page, pixels: pixels, box: EditRect(CGRect(origin: frame.origin, size: size)))
+            .moved(dx: 0, dy: 0, pageSize: pageSize)
+    }
+
     /// The box's width as a share of the page's width, from 0 to 1.
     public func widthShare(pageSize: CGSize) -> Double {
         pageSize.width > 0 ? Double(box.right - box.left) / Double(pageSize.width) : 0

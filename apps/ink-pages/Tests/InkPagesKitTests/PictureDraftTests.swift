@@ -77,4 +77,14 @@ import Testing
         #expect(draft.box.right - draft.box.left == 810)
         #expect(draft.contains(CGPoint(x: 1365, y: 1280)) && !draft.contains(CGPoint(x: 100, y: 100)))
     }
+
+    /// Its page moved or was removed (#895): the box is the same, and fits a smaller page whole.
+    @Test func itGoesToAnotherPageInsideIt() {
+        let same = Self.draft().following(to: 0, pageSize: Self.page)
+        #expect(same.page == 0 && same.box == Self.draft().box)
+        let small = CGSize(width: 400, height: 600)
+        let fitted = Self.draft().following(to: 0, pageSize: small)
+        #expect(fitted.box.left >= 0 && fitted.box.right <= 400 && fitted.box.top >= 0 && fitted.box.bottom <= 600)
+        #expect(abs(Self.aspect(fitted.box) - Self.aspect(Self.draft().box)) < 0.05)
+    }
 }

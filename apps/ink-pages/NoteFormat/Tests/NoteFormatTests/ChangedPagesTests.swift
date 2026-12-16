@@ -28,6 +28,16 @@ import Testing
         #expect(NoteDiff.changedPages(note, moved) == nil)
     }
 
+    /// An open text box goes with its page (#895).
+    @Test func aPageIsFoundWhereItMovedAndNotWhenItIsGone() throws {
+        let note = try Self.content()
+        let moved = try NoteFile(bytes: NoteWriter.movePage(note, from: 0, to: 2))
+        #expect((0...2).map { NoteDiff.place(of: $0, in: note, after: moved) } == [2, 0, 1])
+        let removed = try NotePreview.removingPage(note, at: 1)
+        #expect((0...2).map { NoteDiff.place(of: $0, in: note, after: removed) } == [0, nil, 1])
+        #expect(NoteDiff.place(of: 99, in: note, after: note) == nil)
+    }
+
     @Test func anotherNoteRedrawsEveryPage() throws {
         let other = try NoteFile(data: try FixtureTests.fixture("templates.note"))
         #expect(NoteDiff.changedPages(try Self.content(), other) == nil)

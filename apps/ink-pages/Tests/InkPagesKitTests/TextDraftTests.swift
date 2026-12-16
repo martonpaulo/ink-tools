@@ -53,4 +53,20 @@ import Testing
         draft.text = "Plans"
         #expect(draft.isChanged)
     }
+
+    /// The draft's page is removed (#895): what was typed becomes a new box inside the nearest page.
+    @Test func aDraftIsRescuedFromAPageThatIsGone() throws {
+        let element = MovedElement(record: 3, box: EditRect(left: 1200, top: 2400, right: 1800, bottom: 2460))
+        var draft = TextDraft.editing(element, page: 4, text: "Plan", fontSize: 40)
+        // Nothing was typed, and the box left with its page.
+        #expect(draft.rescued(to: 1, pageSize: Self.page) == nil)
+        draft.text = "Plans"
+        let small = CGSize(width: 1404, height: 1872)
+        let rescued = try #require(draft.rescued(to: 1, pageSize: small))
+        #expect(rescued.page == 1 && rescued.text == "Plans" && rescued.editing == nil && rescued.isChanged)
+        let box = rescued.box(pageSize: small, lines: 1)
+        #expect(box.left >= 0 && box.right <= 1404 && box.top >= 0 && box.bottom <= 1872)
+        // A page that only moved takes the box it edits with it.
+        #expect(draft.following(to: 2).editing == element && draft.following(to: 2).page == 2)
+    }
 }

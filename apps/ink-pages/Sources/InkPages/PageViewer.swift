@@ -1,4 +1,5 @@
 import InkPagesKit
+import NoteFormat
 import SwiftUI
 
 /// How one notebook window shows its pages (#319): one scroll of every page, or a grid of every
@@ -343,6 +344,28 @@ final class PageViewer {
     /// Drops the placed picture and sends nothing.
     func cancelPicture() {
         pictureDraft = nil
+    }
+
+    /// Pages were added, removed or moved from `older` to `pages`' note: the open text box and the
+    /// placed picture go with their page, or to the nearest one when it is gone, so nothing typed is
+    /// lost (#895). A crop ends, and the pointer names no page until it moves again.
+    func follow(from older: NoteFile, to pages: PageImages) {
+        crop = nil
+        pointer = nil
+        let last = pages.note.pages.count - 1
+        guard last >= 0 else {
+            (textDraft, pictureDraft) = (nil, nil)
+            return
+        }
+        if let draft = textDraft {
+            let nearest = min(draft.page, last)
+            let kept = NoteDiff.place(of: draft.page, in: older, after: pages.note).map(draft.following)
+            textDraft = kept ?? draft.rescued(to: nearest, pageSize: pages.size(of: nearest))
+        }
+        if let (draft, picture) = pictureDraft {
+            let page = NoteDiff.place(of: draft.page, in: older, after: pages.note) ?? min(draft.page, last)
+            pictureDraft = (draft.following(to: page, pageSize: pages.size(of: page)), picture)
+        }
     }
 
     /// Shows `box`, in page pixels, on `page` at the scroll's least move (#346). With `turning`, the

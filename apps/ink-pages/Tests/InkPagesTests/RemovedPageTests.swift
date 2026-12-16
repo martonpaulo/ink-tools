@@ -54,6 +54,49 @@ import Testing
         #expect(pages.size(of: 3) == pages.size(of: 0))
     }
 
+    /// A typed text box and a placed picture on a removed page go to the nearest page, and a crop and
+    /// the pointer there end.
+    @Test func whatIsOpenOnAPageThatIsGoneGoesToTheNearest() throws {
+        let older = try Fixtures.note("content.note")
+        let pages = PageImages(note: older)
+        let last = older.pages.count - 1
+        let viewer = PageViewer()
+        let size = pages.size(of: last)
+        viewer.textDraft = TextDraft.at(CGPoint(x: 300, y: 400), page: last, pageSize: size, fontSize: 40)
+        viewer.textDraft?.text = "Typed before the page went"
+        let pixels = CGSize(width: 800, height: 400)
+        viewer.pictureDraft = (
+            PictureDraft.at(CGPoint(x: 600, y: 800), page: last, pixels: pixels, pageSize: size),
+            PictureImport(image: try Self.blank(width: 8, height: 4), file: URL(filePath: "/dev/null"))
+        )
+        viewer.crop = PictureCrop(page: last, id: 0, box: CGRect(x: 0, y: 0, width: 100, height: 100))
+        viewer.pointer = (last, .zero)
+        pages.update(try Self.shortened(to: 2))
+        viewer.follow(from: older, to: pages)
+
+        #expect(viewer.textDraft?.page == 1 && viewer.textDraft?.text == "Typed before the page went")
+        #expect(viewer.pictureDraft?.draft.page == 1)
+        #expect(viewer.crop == nil && viewer.pointer == nil)
+    }
+
+    /// A page removed before the open text box's own: the box stays on its page, at the new place.
+    @Test func anOpenTextBoxStaysOnItsPageWhenAnEarlierOneIsRemoved() throws {
+        let older = try Fixtures.note("content.note")
+        let pages = PageImages(note: older)
+        let viewer = PageViewer()
+        viewer.textDraft = TextDraft.at(.zero, page: 2, pageSize: pages.size(of: 2), fontSize: 40)
+        pages.update(try NotePreview.removingPage(older, at: 0))
+        viewer.follow(from: older, to: pages)
+        #expect(viewer.textDraft?.page == 1)
+    }
+
+    static func blank(width: Int, height: Int) throws -> CGImage {
+        let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        return try #require(context?.makeImage())
+    }
+
     /// The whole window: the last page is on screen when every page but the first is deleted. The tablet
     /// never answers, so the window keeps showing the note without those pages.
     @Test(arguments: [false, true]) func theWindowShowsTheNearestPage(dark: Bool) async throws {
@@ -73,14 +116,19 @@ import Testing
             try await window.until { viewer.pagesInView.max() == count - 1 },
             "pages \(viewer.pagesInView): \(window.lastWait)")
 
+        // A text box typed on the last page is still open, and goes to the page that is left.
+        viewer.textDraft = TextDraft.at(
+            CGPoint(x: 300, y: 1400), page: count - 1, pageSize: pages.size(of: count - 1), fontSize: 72)
+        viewer.textDraft?.text = "Typed before the page was removed"
         #expect(editor.removePages(at: Array(1..<count)))
-        #expect(try await window.shows(Copy.pageOf(1, 1)), "\(window.lastWait)")
+        #expect(try await window.shows(NotePlace.mac.subtitle(page: 0, count: 1, selected: 0)), "\(window.lastWait)")
         #expect(
             try await window.until { viewer.pagesInView == [0] }, "pages \(viewer.pagesInView): \(window.lastWait)")
         let drawn = try await window.until(within: PageRedrawTests.resampleBound) {
             if case .ready = pages.page(0), case .ready = pages.thumbnail(0) { true } else { false }
         }
         #expect(drawn, "\(window.lastWait)")
+        #expect(viewer.textDraft?.page == 0 && viewer.textDraft?.text == "Typed before the page was removed")
         try await window.save("removed-page-\(dark ? "dark" : "light")")
     }
 }
