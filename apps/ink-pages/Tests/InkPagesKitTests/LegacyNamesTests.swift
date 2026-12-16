@@ -135,7 +135,7 @@ import Testing
     }
 
     /// Refuses to move one folder, as a disk error would.
-    final class RefusingFiles: FileManager {
+    final class RefusingFiles: FileManager, @unchecked Sendable {
         struct Refused: Error {}
         let refused: String
         init(refused: String) {

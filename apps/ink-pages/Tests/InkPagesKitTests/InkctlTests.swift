@@ -11,13 +11,14 @@ import Testing
     }
 
     /// A fake inkctl whose body is `script`; it writes its arguments, one per line, to `args`.
+    /// `fake-inkctl.sh` says why the program itself is never written here.
     func fake(_ script: String) throws -> Inkctl {
-        let executable = folder.appending(path: "inkctl")
-        let body =
-            "#!/bin/sh\nprintf '%s\\n' \"$@\" > '\(folder.appending(path: "args").path(percentEncoded: false))'\n\(script)\n"
-        try body.write(to: executable, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: executable.path())
-        return Inkctl(executable: executable, environment: ["PATH": "/usr/bin:/bin"])
+        let body = folder.appending(path: "inkctl-body.sh")
+        try "printf '%s\\n' \"$@\" > '\(folder.appending(path: "args").path(percentEncoded: false))'\n\(script)\n"
+            .write(to: body, atomically: true, encoding: .utf8)
+        return Inkctl(
+            executable: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "fake-inkctl.sh"),
+            environment: ["PATH": "/usr/bin:/bin", "FAKE_INKCTL_BODY": body.path(percentEncoded: false)])
     }
 
     func arguments() throws -> [String] {
@@ -135,7 +136,9 @@ import Testing
     }
 
     @Test func locateFindsTheFirstExecutableInkctl() throws {
-        _ = try fake("exit 0")
+        let program = folder.appending(path: "inkctl").path(percentEncoded: false)
+        #expect(
+            FileManager.default.createFile(atPath: program, contents: nil, attributes: [.posixPermissions: 0o755]))
         let empty = FileManager.default.temporaryDirectory.appending(path: "no-inkctl-\(UUID().uuidString)")
         #expect(Inkctl.locate(in: [empty, folder]) == folder.appending(path: "inkctl"))
         #expect(Inkctl.locate(in: [empty]) == nil)

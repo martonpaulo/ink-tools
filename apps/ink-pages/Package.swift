@@ -38,6 +38,7 @@ let coreTargets: [Target] = [
         name: "InkPagesKitTests",
         dependencies: ["InkPagesKit", "InkPagesTestSupport", noteFormat],
         path: "Tests/InkPagesKitTests",
+        exclude: ["fake-inkctl.sh"],
         swiftSettings: swiftSettings
     ),
 ]
