@@ -208,6 +208,7 @@
     {"path": "apps/ink-pages/.swiftlint.yml", "gates": ["ink-pages"]},
     {"path": "apps/ink-pages/.swift-format", "gates": ["ink-pages"]},
     {"path": ".github/workflows/validate-ink-pages.yml", "gates": ["ink-pages"]},
+    {"path": ".github/workflows/validate-ink-pages-core.yml", "gates": ["ink-pages-core"]},
     {"path": "apps/ink-pages/Sources/InkPagesKit/", "gates": ["ink-pages-core"]},
     {"path": "apps/ink-pages/Tests/InkPagesKitTests/", "gates": ["ink-pages-core"]},
     {"path": "apps/ink-pages/Tests/InkPagesTestSupport/", "gates": ["ink-pages-core"]},
