@@ -7,7 +7,7 @@
 (the `dry-gate` convention fails on any edit), so the checks this monorepo needs beyond it live here
 and import it. They read the `crossTool` section of `dry-check.json`:
 
-- languages: the copy reads no Java and no Swift. This file reads both, with the copy's own magic
+- languages: the copy reads no Java. This file reads it, with the copy's own magic
   value and repeated-block rules, ratcheted per file and class (`crossTool.languages.counts`) and per
   area (`crossTool.languages.duplicates`). A suffix that the copy's `SUFFIXES` lists, or this file
   adds, with no reader prints a warning.
@@ -26,7 +26,7 @@ and import it. They read the `crossTool` section of `dry-check.json`:
 The counts only go down, as in the copy: `--shrink` lowers them, `--init` records today's counts once.
 Exit 0 when every check holds, 1 on a finding, 2 on a usage or data error.
 
-shortcut: Java and Swift are read by one small C-family lexer and constants by one line pattern per
+shortcut: Java is read by one small C-family lexer and constants by one line pattern per
 language, not by parsers, the same tradeoff the copy records for Go, shell and JavaScript.
 """
 from __future__ import annotations
@@ -44,69 +44,64 @@ import dry_check  # noqa: E402  the unchanged Skill Deck copy
 
 SECTION = "crossTool"
 # The languages the copy does not read, by suffix; each has a reader below.
-NATIVE_SUFFIXES = {".java": "java", ".swift": "swift"}
+NATIVE_SUFFIXES = {".java": "java"}
 
-# ---------- languages: Java and Swift ----------
+# ---------- languages: Java ----------
 
 C_TOKEN = re.compile(
     r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'"""
     r"""|\b0[xXbBoO][0-9a-fA-F_]+[lL]?\b|\b\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?[lLfFdD]?\b|[A-Za-z_$][\w$]*|[()\[\]{};=]|\n""",
     re.S,
 )
-# A literal inside a declaration made with one of these is named: Java's `final` field, Swift's `let`.
-NAMING = {"java": "final", "swift": "let"}
+# A literal inside a declaration made with this is named: Java's `final` field.
+NAMING = "final"
 JAVA_CONSTANT = re.compile(r"^[A-Z][A-Z0-9_]*$")
 
 
-def c_family_findings(lang):
+def java_findings(path, source):
     """A reader for `dry_check.magic_findings`: a literal outside a named declaration has no name."""
-
-    def read(path, source):
-        found, strings = [], []
-        line, depth, named_depth, declaring, previous = 1, 0, None, False, ""
-        for match in C_TOKEN.finditer(source):
-            token = match.group()
-            ends_statement = token == ";" or (token == "\n" and lang == "swift")
-            if token == "\n" or token == ";":
-                if ends_statement and named_depth is not None and depth <= named_depth:
-                    named_depth = None
-                line += token == "\n"
-                continue
-            if token[:2] in ("//", "/*"):
-                line += token.count("\n")
-                continue
-            if token == NAMING[lang]:
-                declaring = True
-            elif declaring and (lang == "swift" or JAVA_CONSTANT.match(token)):
-                if named_depth is None:
-                    named_depth = depth
-                declaring = False
-            elif declaring and token == "=":
-                declaring = False  # a `final` local with a lower-case name is not a constant
-            if token in "([{":
-                depth += 1
-            elif token in ")]}":
-                depth -= 1
-            named = named_depth is not None
-            if token[0] in "\"'":
-                text = token[1:-1]
-                if not named:
-                    found += dry_check.classify_string(path, line, text)
-                    strings.append((line, text))
-            elif token[0].isdigit() and not named:
-                value = dry_check.number(token.rstrip("lLfFdD") if not token[:2].lower() == "0x" else token)
-                if value is not None and value not in dry_check.PLAIN_NUMBERS and previous != "[":
-                    found.append(dry_check.Finding(path, line, "number", token))
-            previous = token
-        return found, strings
-
-    return read
+    found, strings = [], []
+    line, depth, named_depth, declaring, previous = 1, 0, None, False, ""
+    for match in C_TOKEN.finditer(source):
+        token = match.group()
+        if token == "\n" or token == ";":
+            if token == ";" and named_depth is not None and depth <= named_depth:
+                named_depth = None
+            line += token == "\n"
+            continue
+        if token[:2] in ("//", "/*"):
+            line += token.count("\n")
+            continue
+        if token == NAMING:
+            declaring = True
+        elif declaring and JAVA_CONSTANT.match(token):
+            if named_depth is None:
+                named_depth = depth
+            declaring = False
+        elif declaring and token == "=":
+            declaring = False  # a `final` local with a lower-case name is not a constant
+        if token in "([{":
+            depth += 1
+        elif token in ")]}":
+            depth -= 1
+        named = named_depth is not None
+        if token[0] in "\"'":
+            text = token[1:-1]
+            if not named:
+                found += dry_check.classify_string(path, line, text)
+                strings.append((line, text))
+        elif token[0].isdigit() and not named:
+            value = dry_check.number(token.rstrip("lLfFdD") if not token[:2].lower() == "0x" else token)
+            if value is not None and value not in dry_check.PLAIN_NUMBERS and previous != "[":
+                found.append(dry_check.Finding(path, line, "number", token))
+        previous = token
+    return found, strings
 
 
 def register():
-    """Teach the imported copy, in memory only, to read Java and Swift."""
+    """Teach the imported copy, in memory only, to read Java."""
     for lang in NATIVE_SUFFIXES.values():
-        dry_check.READERS.setdefault(lang, c_family_findings(lang))
+        dry_check.READERS.setdefault(lang, java_findings)
         dry_check.COMMENT.setdefault(lang, "//")
 
 
@@ -118,7 +113,7 @@ def unreadable_suffixes(suffixes=None, readers=None):
 
 
 def native_sources(root, paths, exclude):
-    """`{path: (language, text)}` of every tracked Java and Swift file of ours, tests left out."""
+    """`{path: (language, text)}` of every tracked Java file of ours, tests left out."""
     sources = {}
     for path in paths:
         lang = NATIVE_SUFFIXES.get(pathlib.PurePosixPath(path).suffix)
@@ -134,7 +129,7 @@ def languages_check(root, paths, section, exclude):
     lines = collections.defaultdict(list)
     for f in magic:
         lines[(f.path, f.kind)].append(f"{f.path}:{f.line}: {f.kind} {f.value}")
-    problems = dry_check.ratchet(dry_check.magic_counts(magic), counts, {}, "Java or Swift magic values", lines)
+    problems = dry_check.ratchet(dry_check.magic_counts(magic), counts, {}, "Java magic values", lines)
     depth = int(section.get("depth", 2))
     blocks = dry_check.groups(sources)
     block_lines = collections.defaultdict(list)
@@ -142,8 +137,8 @@ def languages_check(root, paths, section, exclude):
         where = ", ".join(f"{p}:{a}-{b}" for p, a, b in copies)
         block_lines[dry_check.area(copies[0][0], depth)].append(f"{length} lines x {len(copies)}: {where}")
     problems += dry_check.ratchet(dry_check.duplicate_counts(blocks, depth), section.get("duplicates", {}), {},
-                                  "Java or Swift repeated blocks", block_lines)
-    return problems, (magic, blocks), f"{len(sources)} Java and Swift files, {len(magic)} values, {len(blocks)} blocks seen three times"
+                                  "Java repeated blocks", block_lines)
+    return problems, (magic, blocks), f"{len(sources)} Java files, {len(magic)} values, {len(blocks)} blocks seen three times"
 
 
 def languages_record(found, section, shrink):

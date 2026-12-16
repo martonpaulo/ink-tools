@@ -28,6 +28,85 @@
    "apps/ink-pages/Sources/InkPagesKit/ImageStyles.swift"
   ],
   "counts": {
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/Headings.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/Keywords.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteFile.swift": {
+    "number": 6
+   },
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriter.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriterElements.swift": {
+    "number": 5
+   },
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/PageDrawing.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/PageImage.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/RattaRLE.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/NoteFormat/Sources/note-tool/main.swift": {
+    "number": 26
+   },
+   "apps/ink-pages/Sources/InkPages/App.swift": {
+    "number": 2
+   },
+   "apps/ink-pages/Sources/InkPages/FindBar.swift": {
+    "number": 4
+   },
+   "apps/ink-pages/Sources/InkPages/MacWriterOff.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/Sources/InkPages/NotebookView.swift": {
+    "number": 5
+   },
+   "apps/ink-pages/Sources/InkPages/OpenFromTablet.swift": {
+    "number": 6
+   },
+   "apps/ink-pages/Sources/InkPages/PageScrollView.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/Sources/InkPages/PictureImport.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/Sources/InkPages/StateViews.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/Sources/InkPagesKit/Inkctl.swift": {
+    "path": 4,
+    "repeated": 2
+   },
+   "apps/ink-pages/Sources/InkPagesKit/IssueReport.swift": {
+    "url": 1
+   },
+   "apps/ink-pages/Sources/InkPagesKit/MarkdownBlocks.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/Sources/InkPagesKit/NoteDestination.swift": {
+    "repeated": 1
+   },
+   "apps/ink-pages/Sources/InkPagesKit/NoteMarkdown.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/Sources/InkPagesKit/PageStack.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/Sources/InkPagesKit/SendTiming.swift": {
+    "number": 1
+   },
+   "apps/ink-pages/Sources/InkPagesKit/ShapeDrawing.swift": {
+    "number": 2
+   },
+   "apps/ink-pages/Sources/InkPagesKit/TabletRoutes.swift": {
+    "number": 3
+   },
    "apps/ink-pages/scripts/compare-snnote.sh": {
     "url": 1
    },
@@ -51,6 +130,9 @@
    },
    "packages/native-build/native-toolchain.sh": {
     "url": 4
+   },
+   "packages/puzzle-core/scripts/font-outlines.swift": {
+    "number": 6
    },
    "packages/sync-core/src/caldav.ts": {
     "number": 6
@@ -518,36 +600,6 @@
     },
     "apps/handwriting-language/src/com/supernotetools/lingo/LanguageCycle.java": {
      "number": 1
-    },
-    "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteFile.swift": {
-     "number": 4
-    },
-    "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriter.swift": {
-     "number": 1
-    },
-    "apps/ink-pages/NoteFormat/Sources/note-render/main.swift": {
-     "number": 3
-    },
-    "apps/ink-pages/NoteFormat/Sources/note-tool/main.swift": {
-     "number": 5
-    },
-    "apps/ink-pages/Sources/InkPages/App.swift": {
-     "number": 2
-    },
-    "apps/ink-pages/Sources/InkPages/NotebookView.swift": {
-     "number": 5
-    },
-    "apps/ink-pages/Sources/InkPages/OpenFromTablet.swift": {
-     "number": 6
-    },
-    "apps/ink-pages/Sources/InkPages/StateViews.swift": {
-     "number": 1
-    },
-    "apps/ink-pages/Sources/InkPagesKit/Inkctl.swift": {
-     "path": 2
-    },
-    "apps/ink-pages/Sources/InkPagesKit/IssueReport.swift": {
-     "url": 1
     },
     "packages/picture-search/native/com/inktools/files/Decolor.java": {
      "number": 31

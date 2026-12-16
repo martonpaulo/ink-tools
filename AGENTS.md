@@ -31,8 +31,8 @@ Every change follows [`docs/architecture.md` › Layer rules](docs/architecture.
 - Delete branches after merge: disabled
 - Release, signing, and secret-storage policy: Per subproject, no monorepo-wide release; the owner publishes every stable version: [`docs/product.md` › Release channels](docs/product.md#release-channels).
 - Skill packs: core, apple, design, release, supernote, web
-- Skills baseline revision: `39e7da67c8a3b07aecc2b41eda49e543bf630d7a`
-- Skills baseline applied: `2026-11-25`
+- Skills baseline revision: `ebffaf1b7aa0d0fea4971c9656b4585625485af1`
+- Skills baseline applied: `2026-12-16`
 - Skills baseline divergence `ci-pipelines` at `a8860162fcbfea13bef7d090447a9ae08aa83ccb`: this is a monorepo of independent subprojects; CI lives at the root, one path-filtered workflow per subproject plus the shared ones that [`docs/architecture.md` › CI workflows](docs/architecture.md#ci-workflows) lists.
 - Skills baseline divergence `single-project-layout` at `a8860162fcbfea13bef7d090447a9ae08aa83ccb`: the repository holds several independent subprojects, each with its own gate, listed in [`docs/architecture.md` › Repository layout](docs/architecture.md#repository-layout); the root file carries shared policy and a route map.
 - Skills baseline divergence `gate-selector` at `ebffaf1b7aa0d0fea4971c9656b4585625485af1`: `scripts/gates.py` also names the device checks that wait for a build ([#310](https://github.com/martonpaulo/ink-tools/issues/310)).
