@@ -66,8 +66,6 @@ A computer editor for `.note` files (owner, 2026-11-26; several notes at once si
 3. Checked: every fixture page, and four handwriting pages, match the tablet's PNG to 0.003 % of
    pixels or less ([`docs/supernote.md` › Note file format](../../docs/supernote.md#note-file-format)).
 
-Editing and write-back follow only once the reader is faithful.
-
 ## Name
 
 The name is **Ink Pages** in every layer ([#931](https://github.com/martonpaulo/ink-tools/issues/931), owner, 2026-12-15),
