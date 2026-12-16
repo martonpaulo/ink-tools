@@ -243,7 +243,7 @@ public struct Inkctl: Sendable, TabletWriting {
         let output = Pipe()
         process.standardOutput = output
         let errorFile = FileManager.default.temporaryDirectory.appending(path: "inkctl-\(UUID().uuidString).err")
-        FileManager.default.createFile(atPath: errorFile.path(percentEncoded: false), contents: nil)
+        try Data().write(to: errorFile)
         defer { try? FileManager.default.removeItem(at: errorFile) }
         let errorHandle = try FileHandle(forWritingTo: errorFile)
         process.standardError = errorHandle
@@ -287,7 +287,7 @@ public struct Inkctl: Sendable, TabletWriting {
             let launched: Result<Bool, any Error> = lock.withLock {
                 guard !cancelled else { return .success(false) }
                 do {
-                    try process.run()
+                    try Self.run(process)
                     started = true
                     return .success(true)
                 } catch {
@@ -300,10 +300,26 @@ public struct Inkctl: Sendable, TabletWriting {
             case .success(true):
                 DispatchQueue.global().async {
                     let stdout: Result<Data, any Error> = Result { try self.reading.readToEnd() ?? Data() }
+                    // Foundation on Linux keeps an ended `Process`, so its pipe would stay open.
+                    try? self.reading.close()
                     exited.wait()
                     continuation.resume(with: stdout)
                 }
             }
+        }
+
+        /// Starts the process with no signal blocked. On Linux the child takes the signal mask of the
+        /// thread that starts it, and a dispatch thread blocks SIGTERM, so `terminate()` never ended
+        /// inkctl there (#905). Apple's `Process` gives the child a clean mask itself.
+        private static func run(_ process: Process) throws {
+            #if canImport(Glibc)
+                var none = sigset_t()
+                var threads = sigset_t()
+                sigemptyset(&none)
+                pthread_sigmask(SIG_SETMASK, &none, &threads)
+                defer { pthread_sigmask(SIG_SETMASK, &threads, nil) }
+            #endif
+            try process.run()
         }
 
         func cancel() {
