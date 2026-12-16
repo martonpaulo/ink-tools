@@ -76,7 +76,8 @@ only in a description, never in the name, the bundle identifier or the icon
 ([`docs/decisions.md`](../../docs/decisions.md)). The code name is `InkPages`, the slug
 `ink-pages` (folder, gate, cask), the bundle identifier `com.martonpaulo.inktools.inkpages`.
 `LegacyNames` moves what a build under either earlier name kept, once, at launch: its Application Support
-folders and its defaults; its Caches folder, only an index made again, goes to the Trash ([#650](https://github.com/martonpaulo/ink-tools/issues/650)).
+folders and its defaults; its Caches folder, only an index made again, goes to the Trash ([#650](https://github.com/martonpaulo/ink-tools/issues/650)). Code reaches
+those folders only through `AppFolders`, which gives a test a temporary one (`AppFoldersTests`).
 File › Open Recent starts empty after a rename: macOS keeps that list by bundle identifier and offers no public way to move it.
 
 ## The app

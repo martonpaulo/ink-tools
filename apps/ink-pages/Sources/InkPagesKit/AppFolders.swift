@@ -7,14 +7,34 @@ public enum AppFolders {
     /// The folder named for the app: backups and pictures waiting to be inserted.
     public static let named = "Ink Pages"
 
-    /// The user's Application Support folder, made when it is missing.
+    /// The user's Application Support folder, made when it is missing. Only the app itself gets it:
+    /// a test process gets a temporary one, as a folder a test left under the app's name would keep
+    /// an earlier name's backups from moving to it (#931).
     public static func support(files: FileManager = .default) throws -> URL {
-        try files.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        guard isTheApp else {
+            let folder = standIn(files).appending(path: "Application Support", directoryHint: .isDirectory)
+            try files.createDirectory(at: folder, withIntermediateDirectories: true)
+            return folder
+        }
+        return try files.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
     }
 
-    /// The user's Caches folder, where the OCR index lives; nil when the system names none.
+    /// The user's Caches folder, where the OCR index lives; nil when the system names none. A
+    /// temporary one outside the app, as `support` says.
     public static func caches(files: FileManager = .default) -> URL? {
-        files.urls(for: .cachesDirectory, in: .userDomainMask).first
+        guard isTheApp else { return standIn(files).appending(path: "Caches", directoryHint: .isDirectory) }
+        return files.urls(for: .cachesDirectory, in: .userDomainMask).first
+    }
+
+    private static let isTheApp = Bundle.main.bundleIdentifier == identifier
+
+    private static func standIn(_ files: FileManager) -> URL {
+        files.temporaryDirectory.appending(path: "\(identifier)-outside-the-app", directoryHint: .isDirectory)
+    }
+
+    /// The OCR index of each note read on the Mac.
+    public static func index(in caches: URL) -> URL {
+        caches.appending(path: "\(identifier)/Index", directoryHint: .isDirectory)
     }
 
     public static func backups(in support: URL) -> URL {

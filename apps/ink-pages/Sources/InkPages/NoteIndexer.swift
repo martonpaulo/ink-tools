@@ -41,9 +41,7 @@ final class NoteIndexer {
     /// The index files live in the app's own Caches folder: the system may empty it, and the
     /// index then rebuilds.
     static func defaultStore() -> NoteIndexStore {
-        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        return NoteIndexStore(
-            root: caches.appending(path: "com.martonpaulo.inktools.inkpages/Index", directoryHint: .isDirectory))
+        NoteIndexStore(root: AppFolders.index(in: AppFolders.caches() ?? FileManager.default.temporaryDirectory))
     }
 
     /// Reads the stored index of `note`, else reads every page, one at a time, off the main actor.

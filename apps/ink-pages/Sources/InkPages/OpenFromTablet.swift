@@ -36,7 +36,7 @@ final class TabletBrowser {
 
     /// The local copies live in the app's own Application Support folder.
     static func defaultCopies() -> TabletCopyLocation {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let support = (try? AppFolders.support()) ?? FileManager.default.temporaryDirectory
         return TabletCopyLocation(root: AppFolders.fromTablet(in: support))
     }
 
