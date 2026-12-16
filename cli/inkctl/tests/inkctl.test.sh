@@ -2188,7 +2188,7 @@ cp "$files/rows" "$work/rows-saved"
 mv "$files/action-answer" "$work/answer-saved"
 printf 'Row: 0 name={"en":"Device Link"}, pluginID=g3nlwrvsvh61tqxz, pluginKey=Relay, enable=0\n' > "$files/rows"
 check "an unanswered action to Device Link turned off is refused, and its request removed" "$(run note edit Note/Tests/Edit.note "$work/local/ops.json" --timeout 30 >/dev/null 2>&1; printf '%s%s' "$?" "$(called "rm -f $helper_folder/action.json")")" "11"
-check "the refusal names Device Link as turned off" "$(run note edit Note/Tests/Edit.note "$work/local/ops.json" --json 2>/dev/null | field "['error'],d['message']")" "('plugin_off', 'Device Link is turned off on the tablet')"
+check "the refusal names Device Link as turned off, and says the edit was not sent (#888)" "$(run note edit Note/Tests/Edit.note "$work/local/ops.json" --json 2>/dev/null | field "['error'],d['message'],d['outcome']")" "('plugin_off', 'Device Link is turned off on the tablet', 'not-sent')"
 mv "$work/answer-saved" "$files/action-answer"
 printf 'Row: 0 name={"en":"Device Link"}, pluginID=g3nlwrvsvh61tqxz, pluginKey=Relay, enable=1\n' > "$files/rows"
 check "an action to Device Link turned on is sent" "$(run note edit Note/Tests/Edit.note "$work/local/ops.json" >/dev/null 2>&1; echo "$?")" "0"
@@ -2213,6 +2213,41 @@ check "read-only refuses note edit" "$(exit_and_pushes --read-only note edit Not
 python3 -c "import json; json.dump([{'op':'insertElements','page':0,'elements':[{'kind':'stroke','points':[[1,1]]*2000,'penColor':0,'thickness':400}]*8}], open('$work/local/big-ops.json','w'))"
 run note edit Note/Tests/Edit.note "$work/local/big-ops.json" >/dev/null 2>"$work/err"
 check "a request over Device Link's 64 KB is a usage error that says to split it, before any push (#337)" "$?$(called ' push ')$(grep -c 'reads at most 65536: split it' "$work/err")" "201"
+
+# Each edit's id, and what a failed edit left on the tablet (#888).
+edit_id=0123456789abcdef0123456789abcdef
+link_answers() { action_line "device-link ACTION_ID 1/1 $1" > "$files/action-answer"; }
+printf '{"edit":"%s","ops":[{"op":"deleteElements","page":0,"nums":[2]}]}' "$edit_id" > "$work/local/id-ops.json"
+printf '[{"op":"deleteElements","page":0,"nums":[2]}]' > "$work/local/list-ops.json"
+link_answers "{\"ok\":true,\"action\":\"edit\",\"ms\":300,\"openNote\":null,\"results\":[{\"ok\":true}],\"edit\":\"$edit_id\",\"written\":1,\"partial\":false}"
+result=$(run note edit Note/Tests/Edit.note "$work/local/id-ops.json" --json)
+check "note edit passes the edit's id to the helper and its echo back (#888)" "$?$(action_field "d['args']['edit'], [op['op'] for op in d['args']['ops']]")|$(printf '%s' "$result" | field "['edit'],d['written']")" "0('$edit_id', ['deleteElements'])|('$edit_id', 1)"
+run note edit Note/Tests/Edit.note "$work/local/list-ops.json" >/dev/null
+check "a list of operations still works, and sends no id (#888)" "$?$(action_field "'edit' in d['args']")" "0False"
+edit_failure() { run note edit Note/Tests/Edit.note "$work/local/id-ops.json" --json "$@" 2>/dev/null | expression "{key: d[key] for key in ('error', 'outcome', 'refusal', 'step', 'written', 'partial', 'edit') if key in d}"; }
+link_answers "{\"ok\":false,\"code\":1,\"message\":\"tablet-refused: operation 2 (insertElements): insert: code 802; operation 1 was written\",\"refusal\":\"tablet-refused\",\"step\":2,\"written\":1,\"partial\":false,\"edit\":\"$edit_id\"}"
+check "a named refusal carries its counts and is refused (#888)" "$(edit_failure)" "{'error': 'device_error', 'outcome': 'refused', 'refusal': 'tablet-refused', 'step': 2, 'written': 1, 'partial': False, 'edit': '$edit_id'}"
+link_answers "{\"ok\":false,\"code\":2,\"message\":\"edit-unknown: this edit began before\",\"refusal\":\"edit-unknown\",\"edit\":\"$edit_id\"}"
+check "an edit the helper does not know the end of is unknown (#888)" "$(edit_failure)" "{'error': 'usage', 'outcome': 'unknown', 'refusal': 'edit-unknown', 'edit': '$edit_id'}"
+link_answers '{"ok":false,"code":1,"message":"edit did not finish in 120 s"}'
+check "a failure with no named refusal is unknown (#888)" "$(edit_failure)" "{'error': 'device_error', 'outcome': 'unknown'}"
+rm -f "$files/action-answer"
+check "an edit with no answer is unknown (#888)" "$(edit_failure --timeout 0.2)" "{'error': 'timeout', 'outcome': 'unknown'}"
+echo offline > "$files/state"
+check "a connection lost before the push is not-sent (#888)" "$(ADB_CONNECT_FAILS=1 edit_failure)$(called ' push ')" "{'error': 'unreachable', 'outcome': 'not-sent'}0"
+echo device > "$files/state"
+check "a note that is not there is not-sent (#888)" "$(run note edit Note/Tests/Absent.note "$work/local/id-ops.json" --json 2>/dev/null | field "['outcome']")" "not-sent"
+printf '{"edit":"short","ops":[{"op":"openNote"}]}' > "$work/local/id-ops.json"
+check "an id that is not 32 hex characters is a usage error before any push (#888)" "$(exit_and_pushes note edit Note/Tests/Edit.note "$work/local/id-ops.json")$(exit_and_pushes note edit-result short)" "2020"
+link_answers "{\"ok\":true,\"action\":\"edit-result\",\"line\":\"DeviceLink: edit-result: refused\",\"edit\":\"$edit_id\",\"state\":\"refused\",\"answer\":{\"refusal\":\"tablet-refused\",\"step\":2,\"written\":1,\"partial\":false,\"open\":false,\"results\":[{\"ok\":true}]}}"
+result=$(run --read-only note edit-result "$edit_id")
+check "note edit-result asks for the id under --read-only and prints the state (#888)" "$?$(action_field "d['action'], d['args']")|$result" "0('edit-result', {'edit': '$edit_id'})|refused: edit $edit_id, tablet-refused, 1 operations written"
+check "note edit-result in JSON answers the state and the saved answer (#888)" "$(run note edit-result "$edit_id" --json | field "['state'],d['answer']['written']")" "('refused', 1)"
+link_answers "{\"ok\":true,\"action\":\"edit-result\",\"edit\":\"$edit_id\",\"state\":\"no-ledger\"}"
+check "note edit-result with no ledger says so, never none (#888)" "$(run note edit-result "$edit_id" --json)" "{\"edit\": \"$edit_id\", \"state\": \"no-ledger\"}"
+link_answers "{\"ok\":true,\"action\":\"edit-result\",\"edit\":\"$edit_id\",\"state\":\"done\"}"
+check "a done edit with no saved answer is a failure (#888)" "$(exit_and_pushes note edit-result "$edit_id")" "11"
+rm -f "$work/local/id-ops.json" "$work/local/list-ops.json"
 rm -f "$files/action-answer" "$files/picture-paths" "$work/local/edit.png" "$work/local/ops.json" "$work/local/move-ops.json" "$work/local/bad-ops.json" "$work/local/big-ops.json"
 
 # The tablet's page templates through Device Link's action templates, read-only (#451).
