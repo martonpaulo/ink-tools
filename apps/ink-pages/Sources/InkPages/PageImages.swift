@@ -66,7 +66,8 @@ final class PageImages {
     /// The page's size in pixels, for its aspect before it is drawn.
     func size(of index: Int) -> CGSize {
         let size = note.pageSize
-        return note.pages[index].isHorizontal
+        guard let shown = nearest([index]).first else { return CGSize(width: size.width, height: size.height) }
+        return note.pages[shown].isHorizontal
             ? CGSize(width: size.height, height: size.width) : CGSize(width: size.width, height: size.height)
     }
 
@@ -209,7 +210,8 @@ final class PageImages {
     /// The memory held only because of the last shows (#564): the rasters outside the pages the latest
     /// `show` draws, which the app would drop without the retained shows.
     var retainedExtraBytes: Int {
-        guard let visible = recentlyShown.last, let first = visible.min(), let last = visible.max() else { return 0 }
+        let visible = nearest(recentlyShown.last ?? [])
+        guard let first = visible.min(), let last = visible.max() else { return 0 }
         let window = max(first - 1, 0)...min(last + 1, note.pages.count - 1)
         return Self.bytes(pages.filter { !window.contains($0.key) }.values)
     }
@@ -220,10 +222,17 @@ final class PageImages {
         }
     }
 
-    /// Draws the pages in `visible` and one page on each side, and drops every other page's full
+    /// The pages asked for, each one past the note's end as the last page. The page in view can be
+    /// removed here, by Revert or on the tablet, and the window names it until its next layout (#895).
+    private func nearest(_ asked: Set<Int>) -> Set<Int> {
+        note.pages.isEmpty ? [] : Set(asked.map { min($0, note.pages.count - 1) })
+    }
+
+    /// Draws the pages in `asked` and one page on each side, and drops every other page's full
     /// raster, but the pages of the last few calls (#564). A page on screen is never dropped,
     /// however many show at the smallest zoom (#319).
-    func show(_ visible: Set<Int>) async {
+    func show(_ asked: Set<Int>) async {
+        let visible = nearest(asked)
         guard let first = visible.min(), let last = visible.max() else { return }
         let kept = max(first - 1, 0)...min(last + 1, note.pages.count - 1)
         let held = recentlyShown.reduce(into: Set<Int>()) { $0.formUnion($1) }
