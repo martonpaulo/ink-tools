@@ -25,6 +25,10 @@ struct NotebookView: View {
     /// The room the Style inspector takes inside the window (#655).
     @State private var styleRoom = StyleRoom()
     @FocusState private var pageFocused: Bool
+    @FocusState private var listFocused: Bool
+    /// Whether an arrow or another page key held now moves through the page list, which then keeps
+    /// the focus (#940).
+    @State private var listKeyHeld = false
     @Environment(\.displayScale) private var displayScale
     @Environment(NoteText.self) private var text: NoteText?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -186,10 +190,12 @@ struct NotebookView: View {
         .onChange(of: text?.search.currentMatch) { _, match in
             if let match { navigator.show(match.page) }
         }
-        // The arrows nudge a selection on a note from the tablet, a run of them sent as one move
-        // when the key is released (#325); with no selection they turn pages.
-        .onKeyPress(keys: Set(PageKeys.nudges.keys), phases: [.down, .repeat, .up], action: nudge)
-        .onKeyPress(keys: Set(PageKeys.moves.keys).union([PageKeys.openPage]), action: turn)
+        // One handler reads every page key, so no order between two decides who gets an arrow (#940).
+        .onKeyPress(keys: PageKeys.all, phases: [.down, .repeat, .up], action: pageKey)
+        // The pages take the keys back when a size handle goes away: the focus would go nowhere (#940).
+        .onChange(of: viewer.crop == nil) { _, ended in if ended { focusPages() } }
+        .onChange(of: viewer.pictureDraft == nil) { _, ended in if ended { focusPages() } }
+        .onChange(of: viewer.keyRequests) { focusPages() }
         .onChange(of: navigator.index, initial: true) { _, index in
             if let index { viewer.page = pages.size(of: index) }
         }
@@ -230,7 +236,40 @@ struct NotebookView: View {
             selected: index != nil && viewer.selection.page == index ? viewer.selection.ids.count : 0)
     }
 
-    /// A page key: the scroll, a cell of the grid, or a page.
+    /// Gives the pages the keys, but never takes them from the typed text box.
+    private func focusPages() {
+        if viewer.textDraft == nil { pageFocused = true }
+    }
+
+    /// Reads every page key of the window, which gets a key before the view that holds the focus: a
+    /// size handle, the typed text box, a find field and the page list keep their own keys (#940).
+    private func pageKey(_ press: KeyPress) -> KeyPress.Result {
+        let nudges = PageKeys.nudges[press.key] != nil
+        let plain = press.modifiers.isDisjoint(with: [.command, .option, .control])
+        // Only a key whose release always comes: an alert or Command may take another's.
+        listKeyHeld = listFocused && plain && press.phase != .up && PageKeys.moves[press.key] != nil
+        // The release ends the run wherever the focus went during it.
+        if press.phase == .up { return nudges ? nudge(press) : .ignored }
+        // The pages count as focused while the text box on them is typed. The grid turns its pages
+        // with the focus on the page list too, where it goes when the grid opens.
+        guard plain, viewer.textDraft == nil, pageFocused || (listFocused && viewer.layout == .grid) else {
+            return .ignored
+        }
+        if PageKeys.deletes.contains(press.key) { return deleteKey(press) }
+        if nudges, nudge(press) == .handled { return .handled }
+        return turn(press)
+    }
+
+    /// Delete removes the selection. `onDeleteCommand` hears no key once its window has a toolbar or
+    /// a list whose rows can be dragged (measured on macOS 27.2), so the key is read here (#883).
+    private func deleteKey(_ press: KeyPress) -> KeyPress.Result {
+        // A held key deletes, or says why not, once.
+        if press.phase == .repeat { return .handled }
+        guard viewer.layout == .scroll, viewer.crop == nil else { return .ignored }
+        return deleteSelection() ? .handled : .ignored
+    }
+
+    /// A page key that nudges nothing: the scroll, a cell of the grid, or a page.
     private func turn(_ press: KeyPress) -> KeyPress.Result {
         if let target = viewer.scroll(for: press.key) {
             viewer.scrollTarget = target
@@ -289,13 +328,14 @@ struct NotebookView: View {
         return [provider]
     }
 
-    /// Deletes the selection on the page in front, when the note can be edited.
-    private func deleteSelection() {
+    /// Deletes the selection on the page in front, when the note can be edited, or says why not;
+    /// false when there was nothing to do. A selection on another page, which no one sees, stays.
+    @discardableResult private func deleteSelection() -> Bool {
+        guard let (page, items) = viewer.selected(in: pages, on: navigator.index), !items.isEmpty else { return false }
         viewer.refuseChange(at: place)
-        guard let editor, editor.canEdit, let page = viewer.selection.page,
-            let items = pages.selectable(page)?.filter({ viewer.selection.ids.contains($0.id) }), !items.isEmpty
-        else { return }
+        guard let editor, editor.canEdit else { return place.refusal != nil }
         if editor.deleteElements(page: page, elements: items.map(MovedElement.init)) { viewer.selection.clear() }
+        return true
     }
 
     /// Nudges the selection on the page in front by one step, Shift for ten; the release ends the
@@ -307,8 +347,8 @@ struct NotebookView: View {
         if press.phase == .down, viewer.layout == .scroll, viewer.selection.page == navigator.index {
             viewer.refuseChange(at: place)
         }
-        guard let editor, editor.canEdit, viewer.layout == .scroll, let page = viewer.selection.page,
-            page == navigator.index, let direction = PageKeys.nudges[press.key],
+        guard let editor, editor.canEdit, viewer.layout == .scroll, viewer.crop == nil,
+            let page = viewer.selection.page, page == navigator.index, let direction = PageKeys.nudges[press.key],
             let items = pages.selectable(page)?.filter({ viewer.selection.ids.contains($0.id) }), !items.isEmpty
         else { return .ignored }
         if press.phase == .up { return .handled }
@@ -370,9 +410,10 @@ struct NotebookView: View {
         }
     }
 
-    /// The pages, as one scroll or a grid.
+    /// The pages, as one scroll or a grid. A stack, not a `Group`, which hands its modifiers to each
+    /// case: one view then holds the focus in both, and a change of layout cannot drop it (#940).
     private var pageArea: some View {
-        Group {
+        ZStack {
             switch viewer.layout {
             case .scroll:
                 PageScroll(pages: pages, navigator: $navigator, viewer: viewer)
@@ -413,7 +454,7 @@ struct NotebookView: View {
         .focused($pageFocused)
         // Delete and Edit › Delete remove the selection on a note from the tablet, as Preview
         // deletes a selected annotation; Undo takes it back (#327).
-        .onDeleteCommand(perform: deleteSelection)
+        .onDeleteCommand { deleteSelection() }
         // Edit › Paste on a note from the tablet: a picture to place, or text as a text box (#264).
         .onPasteCommand(
             of: [.image, .plainText, .rtf],
@@ -488,6 +529,7 @@ struct NotebookView: View {
                 listTarget = rows.contains(page) || scrolls >= Self.listScrolls ? nil : (page, scrolls + 1)
             }
         }
+        .focused($listFocused)
         .accessibilityLabel(Copy.pages)
     }
 
@@ -503,14 +545,15 @@ struct NotebookView: View {
         return selected.contains(row) ? selected : [row]
     }
 
-    /// A click in the page list shows that page and gives the focus back to the page; Command-click
-    /// and Shift-click select several pages, as Preview's sidebar does, for Delete Page… (#329).
+    /// A click in the page list shows that page and gives the focus back to the page, while a key that
+    /// moves through the list leaves it there (#940); Command-click and Shift-click select several
+    /// pages, as Preview's sidebar does, for Delete Page… (#329).
     private var selection: Binding<Set<Int>> {
         Binding(
             get: { Set(navigator.selectedPages) },
             set: {
                 navigator.pick($0)
-                if $0.count == 1 { pageFocused = true }
+                if $0.count == 1, !listKeyHeld { pageFocused = true }
             })
     }
 }

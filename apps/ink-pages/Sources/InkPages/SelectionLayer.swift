@@ -141,7 +141,10 @@ struct SelectionLayer: View {
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
-                    if path.isEmpty { path = [value.startLocation] }
+                    if path.isEmpty {
+                        path = [value.startLocation]
+                        viewer.takeKeys()
+                    }
                     path.append(value.location)
                 }
                 .onEnded { value in
@@ -166,7 +169,10 @@ struct SelectionLayer: View {
                 } else if let editor,
                     !Self.takesOut(canEdit: editor.canEdit, command: commandHeld, moving: dragged != nil)
                 {
-                    target.gesture(move(items, elements, editor: editor)).pointerStyle(.grabIdle)
+                    // A click with no drag moves nothing, but gives the pages the keys (#940).
+                    target.gesture(move(items, elements, editor: editor))
+                        .simultaneousGesture(TapGesture().onEnded { viewer.takeKeys() })
+                        .pointerStyle(.grabIdle)
                 } else if let text {
                     target.onDrag {
                         text.selectionProvider(of: pages.note, page: index, selected: items, editor: editor)
@@ -322,9 +328,10 @@ struct SelectionLayer: View {
             .onEnded { _ in endLive(items, editor: editor) }
     }
 
-    /// Lifts the selection's ink once, for drawing a change under the pointer.
+    /// Lifts the selection's ink once, for drawing a change under the pointer, and takes the keys.
     private func liftOnce(_ items: [Selectable]) {
         guard lifted == nil else { return }
+        viewer.takeKeys()
         let note = pages.note
         Task { lifted = await LiftedInk.make(note, page: index, items: items) }
     }

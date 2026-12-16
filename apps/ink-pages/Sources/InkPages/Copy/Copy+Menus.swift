@@ -67,6 +67,7 @@ nonisolated extension Copy {
     static let keyReturn = String(localized: "Return", comment: "A key's name for VoiceOver")
     static let keyEscape = String(localized: "Escape", comment: "A key's name for VoiceOver")
     static let keyDelete = String(localized: "Delete", comment: "A key's name for VoiceOver")
+    static let keyForwardDelete = String(localized: "Forward Delete", comment: "A key's name for VoiceOver")
     static let cannotBeDrawn = String(localized: "cannot be drawn")
     static let tryAgain = String(localized: "Try Again")
     static let refresh = String(localized: "Refresh")

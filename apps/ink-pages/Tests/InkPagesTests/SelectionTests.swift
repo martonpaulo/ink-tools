@@ -119,13 +119,14 @@ import Testing
 }
 
 extension KeyedOffscreenWindow {
-    /// Sends one key down and up to this window, as AppKit delivers it.
-    func pressKey(_ character: String, keyCode: UInt16, modifiers: NSEvent.ModifierFlags) {
+    /// Sends one key down and up to this window, as AppKit delivers it; `repeated` is the press a
+    /// held key makes again.
+    func pressKey(_ character: String, keyCode: UInt16, modifiers: NSEvent.ModifierFlags, repeated: Bool = false) {
         for type in [NSEvent.EventType.keyDown, .keyUp] {
             let event = NSEvent.keyEvent(
                 with: type, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: windowNumber,
-                context: nil, characters: character, charactersIgnoringModifiers: character, isARepeat: false,
-                keyCode: keyCode)
+                context: nil, characters: character, charactersIgnoringModifiers: character,
+                isARepeat: repeated && type == .keyDown, keyCode: keyCode)
             if let event { sendEvent(event) }
         }
     }

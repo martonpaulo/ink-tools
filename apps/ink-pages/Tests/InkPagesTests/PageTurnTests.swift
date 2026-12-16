@@ -167,11 +167,12 @@ final class KeyedOffscreenWindow: NSWindow {
     }
 
     /// Sends a key down and up to this window, as AppKit delivers a key press.
-    func press(_ key: PageKey) {
+    func press(_ key: PageKey, modifiers: NSEvent.ModifierFlags = []) {
         let character = String(UnicodeScalar(UInt16(key.character)).map(Character.init) ?? " ")
+        let flags = modifiers.union([.function, .numericPad])
         for type in [NSEvent.EventType.keyDown, .keyUp] {
             let event = NSEvent.keyEvent(
-                with: type, location: .zero, modifierFlags: [.function, .numericPad], timestamp: 0,
+                with: type, location: .zero, modifierFlags: flags, timestamp: 0,
                 windowNumber: windowNumber, context: nil, characters: character,
                 charactersIgnoringModifiers: character, isARepeat: false, keyCode: key.keyCode)
             if let event { sendEvent(event) }

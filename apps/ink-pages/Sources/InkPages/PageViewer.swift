@@ -158,6 +158,14 @@ final class PageViewer {
     /// the window gives it to them when it opens. The window sets it from its own focus state, which
     /// no other view can read, so a test waits on it before a key (#495).
     var pagesFocused = false
+    /// Counts the presses on a page that ask for the focus, which only the window can move (#940).
+    private(set) var keyRequests = 0
+
+    /// A press on a page gives it the keys, from a find field or the page list; a size handle and
+    /// the typed text box keep theirs.
+    func takeKeys() {
+        if !pagesFocused, textDraft == nil, crop == nil, pictureDraft == nil { keyRequests += 1 }
+    }
 
     /// How far an arrow key scrolls, in points, as a line of text in a Mac document.
     static let line: CGFloat = 40

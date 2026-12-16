@@ -29,7 +29,7 @@ struct KeyboardShortcutsTests {
         let all = groups.flatMap(\.entries).flatMap(\.keys).filter { $0.modifiers.isEmpty }
         let listed = Set(all.map(\.key))
         let handled = Set(PageKeys.moves.keys).union(PageKeys.nudges.keys)
-            .union([PageKeys.openPage, PageKeys.clear, PageKeys.delete])
+            .union([PageKeys.openPage, PageKeys.clear, PageKeys.delete, PageKeys.forwardDelete])
             .union(ModeKeys.handleArrows).union([ModeKeys.endText, ModeKeys.placeShape])
         #expect(listed == handled)
         // Shift moves a selection ten steps, with each nudge arrow.
@@ -68,7 +68,7 @@ struct KeyboardShortcutsTests {
                     "\(file.lastPathComponent) sets its own key: \(line)")
             }
         }
-        #expect(handlers >= 8)
+        #expect(handlers >= 7)
     }
 
     /// A mode's keys are listed under While Editing, read from `ModeKeys` (#521).
@@ -91,7 +91,8 @@ struct KeyboardShortcutsTests {
         #expect(ShortcutKeys(MenuKey.movePageUp.shortcut).spoken == "Control Command Up Arrow")
         #expect(ShortcutKeys(.pageUp).spoken == "Page Up")
         #expect(ModeKeys.sendText.spoken == "Command Return")
-        let glyphs = Set("⌃⌥⇧⌘↑↓←→⇞⇟↖↘↩⎋⌫")
+        #expect(ShortcutKeys(PageKeys.forwardDelete).spoken == "Forward Delete")
+        let glyphs = Set("⌃⌥⇧⌘↑↓←→⇞⇟↖↘↩⎋⌫⌦")
         for key in groups.flatMap(\.entries).flatMap(\.keys) {
             #expect(!key.spoken.contains { glyphs.contains($0) }, "\(key.text) is spoken as a glyph")
         }

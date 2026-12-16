@@ -22,8 +22,14 @@ enum PageKeys {
     /// Clears the selection, or puts a waiting picture, shape or text box away.
     static let clear = KeyEquivalent.escape
 
-    /// Deletes the selection; the window reads it through `onDeleteCommand`, Edit › Delete's key.
+    /// Deletes the selection, and Forward Delete does the same. A press of Delete arrives as U+007F
+    /// on macOS 27.2, while `KeyEquivalent.delete`, which menus and the list show, is U+0008.
     static let delete = KeyEquivalent.delete
+    static let forwardDelete = KeyEquivalent.deleteForward
+    static let deletes: Set<KeyEquivalent> = [delete, KeyEquivalent("\u{7F}"), forwardDelete]
+
+    /// Every key the window's one page key handler reads (#940).
+    static let all = Set(moves.keys).union(deletes).union([openPage])
 }
 
 /// The keys of a mode, read by that mode's handlers and listed in Help › Keyboard Shortcuts under
@@ -96,7 +102,7 @@ struct ShortcutKeys: Equatable {
     private static let keyGlyphs: [KeyEquivalent: String] = [
         .upArrow: "↑", .downArrow: "↓", .leftArrow: "←", .rightArrow: "→",
         .pageUp: "⇞", .pageDown: "⇟", .home: "↖", .end: "↘",
-        .return: "↩", .escape: "⎋", .delete: "⌫",
+        .return: "↩", .escape: "⎋", .delete: "⌫", .deleteForward: "⌦",
     ]
 
     var text: String {
@@ -115,7 +121,7 @@ struct ShortcutKeys: Equatable {
             .upArrow: Copy.keyUpArrow, .downArrow: Copy.keyDownArrow, .leftArrow: Copy.keyLeftArrow,
             .rightArrow: Copy.keyRightArrow, .pageUp: Copy.keyPageUp, .pageDown: Copy.keyPageDown,
             .home: Copy.keyHome, .end: Copy.keyEnd, .return: Copy.keyReturn, .escape: Copy.keyEscape,
-            .delete: Copy.keyDelete,
+            .delete: Copy.keyDelete, .deleteForward: Copy.keyForwardDelete,
         ]
         let key = keyNames[key] ?? String(key.character).uppercased()
         return (names.filter { modifiers.contains($0.0) }.map(\.1) + [key]).joined(separator: " ")
@@ -164,7 +170,8 @@ enum ShortcutList {
             ShortcutEntry(title: Copy.nudgeSelectionFar, keys: nudges.map { ShortcutKeys($0.key, modifiers: .shift) }),
             ShortcutEntry(title: Copy.openPageFromSheet, keys: [ShortcutKeys(PageKeys.openPage)]),
             ShortcutEntry(title: Copy.clearSelection, keys: [ShortcutKeys(PageKeys.clear)]),
-            ShortcutEntry(title: Copy.deleteSelection, keys: [ShortcutKeys(PageKeys.delete)]),
+            ShortcutEntry(
+                title: Copy.deleteSelection, keys: [PageKeys.delete, PageKeys.forwardDelete].map { ShortcutKeys($0) }),
         ]
     }
 

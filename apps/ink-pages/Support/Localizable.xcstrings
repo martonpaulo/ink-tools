@@ -2045,6 +2045,17 @@
         }
       }
     },
+    "Forward Delete" : {
+      "comment" : "A key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forward Delete"
+          }
+        }
+      }
+    },
     "Get Info" : {
       "comment" : "The toolbar button that shows a note's facts",
       "localizations" : {
