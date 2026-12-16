@@ -273,14 +273,15 @@ class PageChecks(unittest.TestCase):
             with self.subTest(bad):
                 self.assertTrue(site_figures.gutter_problems(bad))
 
-    def test_the_link_underline_never_reaches_the_external_arrow(self):
-        """The ↗ sits in its own box the link's decoration does not reach (#456)."""
-        good = 'a[href^="http"]:not(.button)::after { content: "\\2009\\2197"; display: inline-block; text-decoration: none; }'
+    def test_the_external_symbol_is_never_underlined_and_never_wraps_alone(self):
+        """The symbol sits in an inline box's padding (#456), tied to the last word by a joiner."""
+        shape = "clip-path: polygon(0 0, 1em 0, 1em 1em);"
+        good = 'a[href^="http"]:not(.button)::after { content: "\\200d"; padding-left: 1.15em; ' + shape + " }"
         self.assertEqual(site_figures.arrow_problems(good), [])
-        for bad in ('a[href^="http"]:not(.button)::after { content: "\\2009\\2197"; }',
-                    'a[href^="http"]::after { content: "\\2197"; display: inline-block; }',
-                    'a[href^="http"]::after { content: "\\2197"; text-decoration: none; }',
-                    'a::after { content: "\\2197"; /* display: inline-block; text-decoration: none; */ }',
+        for bad in ('a[href^="http"]::after { content: ""; padding-left: 1.15em; ' + shape + " }",
+                    'a[href^="http"]::after { content: "\\200d"; ' + shape + " }",
+                    'a[href^="http"]::after { content: "\\200d"; padding-left: 1em; display: inline-block; ' + shape + " }",
+                    "a::after { " + shape + ' /* content: "\\200d"; padding-left: 1em; */ }',
                     "a { color: red; }"):
             with self.subTest(bad):
                 self.assertTrue(site_figures.arrow_problems(bad))

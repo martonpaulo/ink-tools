@@ -581,17 +581,18 @@ def gutter_problems(css):
 
 
 def arrow_problems(css):
-    """An external-link arrow the link's underline reaches (#456): the `::after` that draws the ↗ is
-    not its own `inline-block` box with `text-decoration: none`, so the decoration runs under it."""
+    """An external-link symbol the link's underline reaches (#456) or that wraps alone: the `::after` that
+    draws it is not an inline box with a zero-width joiner and the symbol in its left padding."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     for selectors, body in RULE.findall(css):
-        if "::after" in selectors and "2197" in body:
-            if (re.search(r"(?:^|;|\{)\s*display\s*:\s*inline-block\b", body)
-                    and re.search(r"(?:^|;|\{)\s*text-decoration\s*:\s*none\b", body)):
+        if "::after" in selectors and "clip-path" in body:
+            if (re.search(r"(?:^|;|\{)\s*content\s*:\s*\"\\200d\"", body)
+                    and re.search(r"(?:^|;|\{)\s*padding-left\s*:", body)
+                    and not re.search(r"(?:^|;|\{)\s*display\s*:", body)):
                 return []
-            return [f"{CSS}: {' '.join(selectors.split())} {{ display: inline-block; text-decoration: none }}: "
-                    "the link's underline never reaches the external-link arrow (#456)"]
-    return [f"{CSS}: no ::after rule draws the external-link arrow (\\2197)"]
+            return [f"{CSS}: {' '.join(selectors.split())} {{ content: \"\\200d\"; padding-left }}, with no display: "
+                    "the external-link symbol is never underlined (#456) and never wraps alone"]
+    return [f"{CSS}: no ::after rule draws the external-link symbol (clip-path)"]
 
 
 VERSION_RULES = {".version": "text-decoration: none", "a.version::after": "visibility: hidden",

@@ -123,12 +123,27 @@ a:focus-visible {
   border-radius: 2px;
 }
 
-/* External links: the arrow is drawn here once, never in the markup. Its own inline-block box keeps
-   the link's underline off it, at rest and on hover (#456); site_figures.py --check holds it. */
+/* External links: the symbol, a box with an arrow leaving it, is drawn here once, never in the
+   markup. It sits in the padding of an inline box, which the link's underline never reaches (#456).
+   The zero-width joiner keeps it with the label's last word, so it never wraps alone.
+   site_figures.py --check holds both. A polygon draws it, the box first and then the arrow, as the
+   tablet's sign-in page takes this stylesheet and its policy loads no image. */
 a[href^="http"]:not(.button)::after {
-  content: "\2009\2197";
-  display: inline-block;
-  text-decoration: none;
+  content: "\200d";
+  padding-left: 1.15em;
+  background: currentColor;
+  opacity: 0.8;
+  clip-path: polygon(
+    0.654em calc(50% - 0.29em), 0.399em calc(50% - 0.29em), 0.399em calc(50% + 0.326em),
+    1.015em calc(50% + 0.326em), 1.015em calc(50% + 0.071em), 0.93em calc(50% + 0.071em),
+    0.93em calc(50% + 0.241em), 0.484em calc(50% + 0.241em), 0.484em calc(50% - 0.205em),
+    0.654em calc(50% - 0.205em), 0.654em calc(50% - 0.29em),
+    0.796em calc(50% - 0.326em), 1.051em calc(50% - 0.326em), 1.051em calc(50% - 0.071em),
+    0.966em calc(50% - 0.071em), 0.966em calc(50% - 0.181em), 0.72em calc(50% + 0.066em),
+    0.659em calc(50% + 0.005em), 0.906em calc(50% - 0.241em), 0.796em calc(50% - 0.241em),
+    0.796em calc(50% - 0.326em)
+  );
+  forced-color-adjust: preserve-parent-color;
 }
 
 code {
@@ -514,7 +529,6 @@ a.version:focus-visible::after {
 .notice {
   padding: var(--space-m);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--accent);
   border-radius: var(--radius-m);
   background: var(--surface);
 }
