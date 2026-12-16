@@ -84,8 +84,15 @@ extension NoteWriter {
             return nil
         }
         var inks: [[UInt8]] = []
+        let newPictures = areas.compactMap { area -> CGRect? in
+            switch area.content {
+            case .textBox, .picture:
+                return CGRect(x: area.rect.x, y: area.rect.y, width: area.rect.width, height: area.rect.height)
+            case .heading: return nil
+            }
+        }
         return try replaceLayer(
-            file, page: index, key: NoteFile.mainLayer,
+            file, page: index, key: NoteFile.mainLayer, newPictures: newPictures,
             edit: { pixels, width in
                 for area in areas { inks += try draw(area, into: &pixels, width: width) }
             },

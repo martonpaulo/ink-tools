@@ -231,9 +231,12 @@ public enum NoteWriter {
     /// bitmap and layer block, then what `append` adds (each a page key and its new value, a new
     /// block's address or a value of its own), the page block that points at all of them, what
     /// `addFooter` adds (the footer pairs of the blocks it appends) and a footer pointing at the
-    /// new page that holds those pairs too.
+    /// new page that holds those pairs too. Inside a picture's or a text box's box, the old ones and
+    /// `newPictures`, the layer is read and written with the picture codes, so every grey there
+    /// stays as it was (#912).
     static func replaceLayer(
-        _ file: NoteFile, page index: Int, key: String, edit: (inout [UInt8], Int) throws -> Void,
+        _ file: NoteFile, page index: Int, key: String, newPictures: [CGRect] = [],
+        edit: (inout [UInt8], Int) throws -> Void,
         append: (inout [UInt8]) throws -> [(String, String)] = { _ in [] },
         addFooter: (inout [UInt8]) throws -> [Metadata.Pair] = { _ in [] }
     ) throws -> [UInt8] {
@@ -254,15 +257,20 @@ public enum NoteWriter {
         let (width, height) =
             page.isHorizontal
             ? (portraitHeight, portraitWidth) : (portraitWidth, portraitHeight)
+        // The background takes the ink table everywhere (`NoteFile.render`).
+        let pictures = layer.name == NoteFile.backgroundLayer ? [] : file.pictureBoxes(page: index)
         var pixels =
             layer.bitmapAddress == 0
             ? [UInt8](repeating: RattaRLE.Grey.transparent, count: width * height)
-            : try file.layerPixels(layer, of: page, width: width, height: height)
+            : try file.layerPixels(layer, of: page, width: width, height: height, pictures: pictures)
         try edit(&pixels, width)
 
         var out = Array(file.bytes[..<footerAddress(file)])
         let bitmapAddress = out.count
-        out += lengthPrefixed(RattaRLE.encode(pixels, greyscale: file.storesGreyscale))
+        out += lengthPrefixed(
+            RattaRLE.encode(
+                pixels, greyscale: file.storesGreyscale, width: width,
+                pictures: pictures + (file.storesGreyscale ? newPictures : [])))
         let newLayerAddress = out.count
         out += lengthPrefixed(try replacing("LAYERBITMAP", with: bitmapAddress, inBlockAt: layerAddress, of: file))
         let changes = [(layer.key, String(newLayerAddress))] + (try append(&out))

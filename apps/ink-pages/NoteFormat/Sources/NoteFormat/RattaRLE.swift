@@ -115,7 +115,17 @@ public enum RattaRLE {
         }
         guard !pictures.isEmpty else { return pixels }
         let ink = greyscale ? greyscaleCodes : codes
-        var inPicture = [Bool](repeating: false, count: expected)
+        let inPicture = mask(pictures, width: width, height: height)
+        for offset in 0..<expected {
+            let code = pixels[offset]
+            pixels[offset] = (inPicture[offset] && greyscale ? pictureCodes[code] : ink[code]) ?? code
+        }
+        return pixels
+    }
+
+    /// Whether each of `width * height` pixels lies inside one of `pictures`, clipped to the page.
+    static func mask(_ pictures: [CGRect], width: Int, height: Int) -> [Bool] {
+        var inPicture = [Bool](repeating: false, count: width * height)
         for box in pictures {
             let clipped = box.integral.intersection(CGRect(x: 0, y: 0, width: width, height: height))
             guard !clipped.isNull, !clipped.isEmpty else { continue }
@@ -123,11 +133,7 @@ public enum RattaRLE {
                 for column in Int(clipped.minX)..<Int(clipped.maxX) { inPicture[row * width + column] = true }
             }
         }
-        for offset in 0..<expected {
-            let code = pixels[offset]
-            pixels[offset] = (inPicture[offset] && greyscale ? pictureCodes[code] : ink[code]) ?? code
-        }
-        return pixels
+        return inPicture
     }
     /// The codes `encode` writes for the greys `decode` returns; any other grey is its own code.
     static let encodeCodes = (0...255).map { code(for: UInt8($0), greyscale: false) }
@@ -146,8 +152,12 @@ public enum RattaRLE {
     /// Encodes `width * height` grey bytes, as `decode` reads them back (#263). Runs longer than
     /// 128 pixels are a held pair plus a pair of the same code; runs of `longRun` use its marker.
     /// A grey that only an older file stores, or that collides with a colour code, comes back as
-    /// the nearest grey `decode` returns.
-    public static func encode(_ pixels: [UInt8], greyscale: Bool) -> [UInt8] {
+    /// the nearest grey `decode` returns. In a greyscale file, a pixel inside one of `pictures` (a
+    /// picture's or a text box's box, in a layer `width` pixels wide) takes `pictureCodes`, as
+    /// `decode` reads it, so every grey there comes back unchanged (#912).
+    public static func encode(
+        _ pixels: [UInt8], greyscale: Bool, width: Int = 0, pictures: [CGRect] = []
+    ) -> [UInt8] {
         var out: [UInt8] = []
         func emitRun(_ code: UInt8, _ count: Int) {
             var left = count
@@ -165,12 +175,19 @@ public enum RattaRLE {
             }
         }
         let codes = greyscale ? greyscaleEncodeCodes : encodeCodes
+        let inPicture =
+            greyscale && width > 0 && !pictures.isEmpty
+            ? mask(pictures, width: width, height: pixels.count / width) : []
+        func code(at offset: Int) -> UInt8 {
+            let grey = pixels[offset]
+            return offset < inPicture.count && inPicture[offset] ? pictureCodes[grey] ?? grey : codes[Int(grey)]
+        }
         var index = 0
         while index < pixels.count {
-            let code = codes[Int(pixels[index])]
+            let current = code(at: index)
             var end = index + 1
-            while end < pixels.count, codes[Int(pixels[end])] == code { end += 1 }
-            emitRun(code, end - index)
+            while end < pixels.count, code(at: end) == current { end += 1 }
+            emitRun(current, end - index)
             index = end
         }
         return out

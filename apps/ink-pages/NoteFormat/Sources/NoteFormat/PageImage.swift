@@ -64,11 +64,7 @@ extension NoteFile {
         var canvas = [UInt8](repeating: RattaRLE.Grey.transparent, count: width * height)
         let visibility = page.visibility
         var templateFailure: TemplateFailure?
-        // A picture's and a text box's pixels in an ink layer take the picture codes (#512); the
-        // element records say where they are. A page whose elements cannot be read keeps the ink table.
-        let pictures =
-            storesGreyscale
-            ? ((try? readElements(page: index).elements) ?? []).filter { $0.kind != .stroke }.map(\.bounds) : []
+        let pictures = pictureBoxes(page: index)
 
         for name in page.layerOrder.reversed() {
             // supernotelib `_get_layer_visibility`: with LAYERINFO, a layer it does not name is
@@ -95,6 +91,14 @@ extension NoteFile {
             }
         }
         return PageBitmap(width: width, height: height, pixels: canvas, templateFailure: templateFailure)
+    }
+
+    /// The boxes in which an ink layer of page `index` takes the picture codes (#512): a picture's
+    /// and a text box's, as the element records say. A page whose elements cannot be read, or a
+    /// file before greyscale, keeps the ink table everywhere.
+    func pictureBoxes(page index: Int) -> [CGRect] {
+        guard storesGreyscale else { return [] }
+        return ((try? readElements(page: index).elements) ?? []).filter { $0.kind != .stroke }.map(\.bounds)
     }
 
     func layerPixels(

@@ -346,10 +346,10 @@ import Testing
     /// A 4 by 2 PNG in red, green, blue and three greys that are none of the 16, then two whites.
     static func colourPNG() throws -> Data { try FixtureTests.fixture("colour.png") }
 
-    static func mainLayer(_ file: NoteFile, page index: Int = 0) throws -> [UInt8] {
+    static func mainLayer(_ file: NoteFile, page index: Int = 0, pictures: [CGRect] = []) throws -> [UInt8] {
         let page = file.pages[index]
         let layer = try #require(page.layers.first { $0.name == "MAINLAYER" })
-        return try file.layerPixels(layer, of: page, width: 1920, height: 2560)
+        return try file.layerPixels(layer, of: page, width: 1920, height: 2560, pictures: pictures)
     }
 
     @Test(.enabled(if: PageDrawing.isAvailable)) func testAddedElementsReadBack() throws {
@@ -382,13 +382,13 @@ import Testing
         let stored = try PageBitmap(imageData: png)
         #expect(stored.width == 40 && stored.height == 20)
         #expect(stored.pixels.allSatisfy { $0 % 17 == 0 })
-        // The layer holds the same greys, but a grey whose byte is one of the layer's colour codes,
-        // which the layer stores as a neighbour (`RattaRLE.encode`).
-        let pixels = try Self.mainLayer(after)
+        // The layer holds the same greys, each exactly, read with the picture codes as the page is
+        // drawn (#912).
+        let pixels = try Self.mainLayer(after, pictures: after.pictureBoxes(page: 0))
         let drawn = (rect.y..<(rect.y + rect.height)).flatMap { row in
             (rect.x..<(rect.x + rect.width)).map { pixels[row * 1920 + $0] }
         }
-        #expect(zip(drawn, stored.pixels).allSatisfy { abs(Int($0) - Int($1)) <= 1 })
+        #expect(drawn == stored.pixels)
         #expect(Set(drawn).count > 2)
     }
 
