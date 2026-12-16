@@ -5,7 +5,7 @@
     "CC BY 4.0",
     "SCOWL",
     "MIT",
-    "CC BY-NC-SA 4.0"
+    "GPL-3.0-or-later"
   ],
   "sources": {
     "tatoeba-en": {
@@ -129,7 +129,7 @@
     "themes-pt": {
       "name": "Ink Tools Portuguese themes",
       "path": "words/themes-pt.source.json",
-      "licence": "CC BY-NC-SA 4.0",
+      "licence": "GPL-3.0-or-later",
       "attribution": "Ink Tools",
       "bundled": "theme names and words, folded",
       "use": "PT word-search themes"
@@ -137,7 +137,7 @@
     "ink-tools-clues": {
       "name": "Ink Tools arrowword clues",
       "path": "clues/",
-      "licence": "CC BY-NC-SA 4.0",
+      "licence": "GPL-3.0-or-later",
       "attribution": "Ink Tools",
       "bundled": "clue text written for this package",
       "use": "arrowword clue banks, clues/arrowword-<lang>.json (#454)"

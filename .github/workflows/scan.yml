@@ -149,7 +149,7 @@ jobs:
           python3 scripts/workflow_paths.py --root .
           cd scripts && python3 -B -m unittest test_quick_check test_workflow_paths
 
-      - name: Check the licence on every LICENSE file and AGENTS.md (#276)
+      - name: Check the licence in every place that states it (#276, #913)
         run: |
           python3 scripts/license_check.py --root .
           python3 -B -m unittest scripts/test_license_check.py

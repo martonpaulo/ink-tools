@@ -1,6 +1,7 @@
 # Notice
 
-ui-kit's own code is Ink Tools' ([LICENSE](../../LICENSE)). `src/QrCode.tsx` draws the modules of
+ui-kit's own code is licensed under GPL-3.0-or-later, as all of Ink Tools ([LICENSE](../../LICENSE)).
+`src/QrCode.tsx` draws the modules of
 [`qrcode-generator`](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 by Kazuhiko Arase,
 installed from npm in each plugin and bundled into a plugin that shows a QR code
 ([#714](https://github.com/martonpaulo/ink-tools/issues/714)). Its licence is MIT:

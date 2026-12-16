@@ -198,4 +198,4 @@ for every step a command can do, and by hand for the pen and screen steps
 
 ## License
 
-[CC BY-NC-SA 4.0](LICENSE) © 2026 Marton Paulo.
+[GPL-3.0-or-later](LICENSE) © 2026 Marton Paulo.

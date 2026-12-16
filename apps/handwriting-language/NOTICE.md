@@ -1,6 +1,6 @@
 # Notice
 
-Handwriting Language is licensed under CC BY-NC-SA 4.0, as the repository is ([LICENSE](../../LICENSE)). It ships third-party data:
+Handwriting Language is licensed under GPL-3.0-or-later, as the repository is ([LICENSE](../../LICENSE)). It ships third-party data:
 
 | Project | License | What Handwriting Language uses | Details |
 | --- | --- | --- | --- |

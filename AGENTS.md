@@ -14,7 +14,7 @@ Every change follows [`docs/architecture.md` › Layer rules](docs/architecture.
 - Display names ([#176](https://github.com/martonpaulo/ink-tools/issues/176), [#194](https://github.com/martonpaulo/ink-tools/issues/194)): a feature name in Supernote's wording per tool, never in an identifier; [`docs/product.md` › Display names](docs/product.md#display-names) lists them.
 - Landing page: `https://inktools.martonpaulo.com/`, privacy policy at `/privacy/`; how it is built and deployed: [`docs/product.md` › Landing page](docs/product.md#landing-page).
 - Icon: `site/favicon.svg`
-- License: `CC BY-NC-SA 4.0` ([#276](https://github.com/martonpaulo/ink-tools/issues/276))
+- License: `GPL-3.0-or-later`; the words and pictures of `site/` `CC BY-NC-SA 4.0` ([#913](https://github.com/martonpaulo/ink-tools/issues/913))
 - Copyright: 2026 Marton Paulo
 - Development language: English.
 - Product copy: English only; developer-facing; each subproject follows its own policy.

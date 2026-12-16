@@ -18,8 +18,8 @@ every language, and only word counts are kept, never a sentence; SCOWL (its own 
 licence) confirms the English words; the LDNOOBW lists (CC BY 4.0) remove offensive words, and their
 folded single words are bundled in `words/avoid.json`; SuperFun's word banks (MIT) give the EN, DE, FR and ES themes, and
 `words/themes-pt.source.json`, written for this package, the Portuguese ones. Not used: CC BY-SA
-data (Wiktionary, kaikki.org, wordfreq, Lexique, OdeNet) and the Hunspell dictionaries, whose
-GPL, LGPL or MPL terms are outside the licences the repository allows.
+data (Wiktionary, kaikki.org, wordfreq, Lexique, OdeNet) and the Hunspell dictionaries (GPL, LGPL or
+MPL). A CC BY-NC-SA source is refused: a GPL program cannot contain it (#913).
 
 The tablet never runs this: it reads the committed JSON only.
 """

@@ -1,5 +1,5 @@
 {
-  "about": "Portuguese word-search themes written for Ink Tools (#381), one per SuperFun theme name and tier, in Brazilian Portuguese with accents; build_word_lists.py folds them to the grid letters. Licence: the repository's, CC BY-NC-SA 4.0.",
+  "about": "Portuguese word-search themes written for Ink Tools (#381), one per SuperFun theme name and tier, in Brazilian Portuguese with accents; build_word_lists.py folds them to the grid letters. Licence: the repository's, GPL-3.0-or-later.",
   "themes": [
     {"tier": "easy", "names": {"pt": "Animais"}, "words": {"pt": ["gato", "cachorro", "leão", "urso", "sapo", "pato", "cabra", "peixe", "coruja", "lobo"]}},
     {"tier": "easy", "names": {"pt": "Cores"}, "words": {"pt": ["vermelho", "azul", "verde", "rosa", "preto", "branco", "marrom", "cinza", "dourado", "roxo"]}},

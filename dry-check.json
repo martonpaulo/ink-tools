@@ -620,13 +620,12 @@
      ]
     },
     {
-     "rule": "Values that only match: sync-core's HTTP status 400 for a Todoist request refused whole, picture-search's thumbnail width, the probe's pen thickness and the licence check's head length (#765)",
-     "pattern": "(?:HTTP_BAD_REQUEST = 400;|THUMB_WIDTH = 400;|THICKNESS = 400;|HEAD_CHARS = 400)",
+     "rule": "Values that only match: sync-core's HTTP status 400 for a Todoist request refused whole, picture-search's thumbnail width and the probe's pen thickness (#765)",
+     "pattern": "(?:HTTP_BAD_REQUEST = 400;|THUMB_WIDTH = 400;|THICKNESS = 400;)",
      "paths": [
       "packages/sync-core/src/todoist.ts",
       "packages/picture-search/src/adapters/openclipart.ts",
-      "plugins/ink-tools-probe/src/noteApi.ts",
-      "scripts/license_check.py"
+      "plugins/ink-tools-probe/src/noteApi.ts"
      ]
     },
     {

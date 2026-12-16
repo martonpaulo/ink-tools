@@ -2,7 +2,7 @@
 
 Each page's footer paragraph holds the credit and the copyright with the licence in two
 `footer-part` spans, which `site/styles/main.css` keeps unbroken and, at phone width, puts on a
-line each, so «CC BY-NC-SA 4.0» never splits across two lines.
+line each, so «GPL-3.0-or-later» never splits across two lines.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class SiteFooterTest(unittest.TestCase):
                 parts = PART.findall(footer.group(1))
                 self.assertEqual(len(parts), 2)
                 self.assertTrue(parts[0].startswith("Developed by "))
-                self.assertIn("CC BY-NC-SA 4.0", parts[1])
+                self.assertIn("GPL-3.0-or-later", parts[1])
 
     def test_the_parts_stay_whole_and_take_a_line_each_at_phone_width(self) -> None:
         css = (SITE / "styles" / "main.css").read_text(encoding="utf-8")

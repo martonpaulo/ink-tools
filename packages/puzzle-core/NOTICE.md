@@ -1,11 +1,10 @@
 # Notice
 
-`puzzle-core` is part of Ink Tools, licensed under CC BY-NC-SA 4.0 ([LICENSE](../../LICENSE)).
+`puzzle-core` is part of Ink Tools, licensed under GPL-3.0-or-later ([LICENSE](../../LICENSE)).
 Its code is our own, written from the rules of each game. Its word lists in `words/` are built by
 `scripts/build_word_lists.py` from the sources below; `words/sources.json` pins each file by its
-URL and SHA-256 ([#381](https://github.com/martonpaulo/ink-tools/issues/381)). The repository
-bundles no GPL code and no CC BY-SA data, so Wiktionary, kaikki.org, wordfreq's data, Lexique,
-OdeNet and the Hunspell dictionaries are not used.
+URL and SHA-256 ([#381](https://github.com/martonpaulo/ink-tools/issues/381)). No list
+uses Wiktionary, kaikki.org, wordfreq's data, Lexique, OdeNet or the Hunspell dictionaries.
 
 ## Language packs
 
@@ -85,12 +84,12 @@ SOFTWARE.
 ## Ink Tools Portuguese themes
 
 The Portuguese word-search themes, `words/themes-pt.source.json`, were written for this package
-under the repository's licence, CC BY-NC-SA 4.0.
+under the repository's licence, GPL-3.0-or-later.
 
 ## Ink Tools arrowword clues
 
 The arrowword clue banks, `clues/arrowword-<lang>.json`, were written for this package under the
-repository's licence, CC BY-NC-SA 4.0. Their words come from the word lists above; no clue set,
+repository's licence, GPL-3.0-or-later. Their words come from the word lists above; no clue set,
 dictionary gloss or Wiktionary text was used ([#454](https://github.com/martonpaulo/ink-tools/issues/454)).
 
 ## Figtree

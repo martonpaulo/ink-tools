@@ -10,7 +10,7 @@ Plugins and Mac tools for your Supernote: write, sync and play on your tablet, a
 
 [![Supernote](https://img.shields.io/badge/Supernote-Manta%20%7C%20Nomad-0a66c8?style=flat&labelColor=30363d)](https://supernote.com/)
 [![macOS 27+](https://img.shields.io/badge/macOS-27%2B-0a66c8?style=flat&labelColor=30363d)](https://www.apple.com/macos/)
-[![License](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-0a66c8?style=flat&labelColor=30363d)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-0a66c8?style=flat&labelColor=30363d)](LICENSE)
 
 [![Smart Pen](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-smart-pen.yml?branch=main&style=flat&labelColor=30363d&label=Smart%20Pen)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-smart-pen.yml)
 [![Lasso Actions](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-lasso-actions.yml?branch=main&style=flat&labelColor=30363d&label=Lasso%20Actions)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-lasso-actions.yml)
@@ -210,5 +210,9 @@ Each project's license, and what Ink Tools took from it, is in the `NOTICE.md` o
 
 ## License
 
-[CC BY-NC-SA 4.0](LICENSE) © 2026 Marton Paulo. Each subproject preserves its own `NOTICE.md` and third-party
-notices.
+[GPL-3.0-or-later](LICENSE) © 2026 Marton Paulo: version 3 of the GNU General Public License or, at your option,
+any later version. The words, pictures and videos of the website are under
+[CC BY-NC-SA 4.0](site/LICENSE). A version already published keeps the license it was published under.
+
+[`NOTICE.md`](NOTICE.md) lists the third-party parts and why each license fits; each subproject keeps
+its own notices.

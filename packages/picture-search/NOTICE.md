@@ -1,6 +1,6 @@
 # Notice
 
-picture-search is licensed under CC BY-NC-SA 4.0, as all of Ink Tools ([LICENSE](../../LICENSE)). It
+picture-search is licensed under GPL-3.0-or-later, as all of Ink Tools ([LICENSE](../../LICENSE)). It
 ships third-party data, and every plugin that bundles it ships that data too
 ([#288](https://github.com/martonpaulo/ink-tools/issues/288)):
 

@@ -103,6 +103,13 @@ describe('licence check', () => {
     expect(licenceProblems(manifest, [list as never], notice).join('\n')).toContain(why);
   });
 
+  test('a CC BY-NC-SA source is refused, as a GPL program cannot contain it (#913)', () => {
+    for (const licence of ['CC-BY-NC-SA-4.0', 'CC BY-NC-SA 4.0']) {
+      const withNonCommercial = { ...manifest, sources: { ...manifest.sources, clues: { name: 'SCOWL', licence, attribution: 'someone' } } };
+      expect(licenceProblems(withNonCommercial, [{ language: 'en', sources: ['clues'] }], notice)).toEqual([`clues: licence «${licence}» is not allowed`]);
+    }
+  });
+
   test('a source with a refused licence, no licence or no notice fails', () => {
     const bad: SourceManifest = {
       allowedLicences: ['MIT'],
