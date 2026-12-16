@@ -60,7 +60,7 @@ extension RenderTests {
         func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { throw Self.failure }
     }
 
-    /// A tablet with Send & Insert turned off: the note is read, every edit is refused (#695).
+    /// A tablet with Import & Export turned off: the note is read, every edit is refused (#695).
     final class HelperOffTablet: TabletWriting {
         let note: URL
         init(note: URL) { self.note = note }

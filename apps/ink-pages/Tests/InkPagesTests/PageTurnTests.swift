@@ -37,14 +37,16 @@ import Testing
         let viewer = PageViewer(zoom: .fitPage)
         window.show(NotebookWindow(document: document, columns: columns, viewer: viewer))
         defer { window.close() }
-        #expect(try await window.shows(Copy.pageOf(1, count)))
+        #expect(try await window.shows(NotePlace.mac.subtitle(page: 0, count: count, selected: 0)))
         // The page takes the focus when the window opens, so the first key already turns it.
         #expect(try await window.until { viewer.pagesFocused })
         let label = "\(dark ? "dark" : "light")-\(columns == .detailOnly ? "hidden" : "shown")"
         try await window.save("turn-\(label)-00-open")
         for (step, (key, page)) in Self.steps(count: count).enumerated() {
             window.press(key)
-            #expect(try await window.shows(Copy.pageOf(page, count)), "after \(key) at step \(step + 1)")
+            #expect(
+                try await window.shows(NotePlace.mac.subtitle(page: page - 1, count: count, selected: 0)),
+                "after \(key) at step \(step + 1)")
             try await window.save(String(format: "turn-%@-%02d-%@", label, step + 1, "\(key)"))
         }
     }

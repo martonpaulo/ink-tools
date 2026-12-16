@@ -8,9 +8,9 @@ nonisolated extension Copy {
     static let pages = String(localized: "Pages")
     static let loadingPage = String(localized: "Drawing the page…")
     static let pageFailedTitle = String(localized: "This page cannot be drawn")
-    static let pageFailedNext = String(localized: "Other pages may still open. Copy the note from the tablet again.")
+    static let pageFailedNext = String(localized: "Other pages may still open. Open the note from the tablet again.")
     static let unreadableTitle = String(localized: "This file is not a note the app can read")
-    static let unreadableNext = String(localized: "Open another .note file, or copy the note from the tablet again.")
+    static let unreadableNext = String(localized: "Open another .note file, or open the note from the tablet again.")
     static let turnedOffTitle = String(localized: "Notes cannot be opened in this version")
     static let noPagesTitle = String(localized: "This note has no pages")
     static let noPagesNext = String(localized: "Open another .note file.")
@@ -48,9 +48,11 @@ nonisolated extension Copy {
     static let headings = String(localized: "Headings")
     static let heading = String(localized: "Heading")
     static let noHeadingsTitle = String(localized: "No Headings")
-    static let noHeadingsNext = String(localized: "Make a Heading on the tablet, then copy the note again.")
+    static let noHeadingsNext = String(localized: "Select text or ink, then choose Format › Heading.")
+    static let noHeadingsReadOnly = String(localized: "To add a Heading, open the note from the tablet.")
     static let headingsFailedTitle = String(localized: "The Headings cannot be read")
-    static let headingsFailedNext = String(localized: "The pages still show. Copy the note again to see its Headings.")
+    static let headingsFailedNext = String(
+        localized: "The pages still show. Open the note from the tablet again to see its Headings.")
     static let copyPageAsText = String(localized: "Copy Page as Text")
     static let copySelectionAsText = String(localized: "Copy Selection as Text")
     static let toolsMenu = String(localized: "Tools")
@@ -98,6 +100,7 @@ nonisolated extension Copy {
 
     static let syncing = String(localized: "Syncing…")
     static let tabletNotConnected = String(localized: "Tablet not connected. Connect the cable and unlock it.")
+    static let notOnTablet = String(localized: "This note is not on the tablet.")
     static let copyUnreadable = String(localized: "The note copied from the tablet cannot be read.")
     static let readingHandwritingStart = String(localized: "Reading the handwriting…")
 
@@ -113,10 +116,31 @@ nonisolated extension Copy {
     static let failedTitle = String(localized: "The tablet did not finish the request")
     static let failedDetail = String(localized: "Ink Pages could not use the tablet's answer.")
     static let failedNext = String(localized: "Check that the tablet is connected and awake, then try again.")
-    static let cancelledTitle = String(localized: "The request was cancelled")
+    static let cancelledTitle = String(localized: "The request was canceled")
     static let copyFailedTitle = String(localized: "The note could not be copied")
     static let openFailedTitle = String(localized: "The note could not be opened")
     static let reportBug = String(localized: "Report a Bug…")
+
+    // MARK: Where the note lives (#896)
+
+    /// The window's subtitle, as Title Case names a place in Finder.
+    static func place(_ place: NotePlace) -> String {
+        switch place {
+        case .tablet: String(localized: "On Tablet")
+        case .tabletReadOnly: String(localized: "On Tablet · Read-Only")
+        case .gone: String(localized: "Not on Tablet · Read-Only")
+        case .mac: String(localized: "On This Mac · Read-Only")
+        }
+    }
+    static func placeAndPage(_ place: String, _ page: String) -> String {
+        String(localized: "\(place) · \(page)", comment: "Window subtitle: where the note lives, then the page")
+    }
+    static let readOnlyOnMac = String(
+        localized: "This note is read-only. It is a file on this Mac. To edit it, open it from the tablet.")
+    static let readOnlyNoBackup = String(
+        localized:
+            "This note is read-only: its backup cannot be kept on this Mac. Check that the disk has free space, then open the note again."
+    )
 
     // MARK: Copy with values
 

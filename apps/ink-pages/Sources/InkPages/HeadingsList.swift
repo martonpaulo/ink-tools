@@ -47,6 +47,8 @@ struct SidebarCommands: View {
 /// the Heading's recognised words, else shows its handwriting.
 struct HeadingsList: View {
     let note: NoteFile
+    /// Where the note lives: what an empty list offers.
+    let place: NotePlace
     @Binding var navigator: PageNavigator
     /// Gives the keyboard focus back to the pages once a Heading is chosen.
     let chosen: () -> Void
@@ -60,7 +62,7 @@ struct HeadingsList: View {
             case .failure(let error):
                 StateView(.headingsFailed(error.description))
             case .success(let list) where list.isEmpty:
-                StateView(.noHeadings)
+                StateView(.noHeadings(at: place))
             case .success(let list):
                 List(selection: selection(list)) {
                     ForEach(list.indices, id: \.self) { index in

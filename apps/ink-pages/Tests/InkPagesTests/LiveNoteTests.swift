@@ -39,6 +39,24 @@ import Testing
         #expect(watch.copied == Self.first)
     }
 
+    /// One look that misses the note can fall between the steps of a save on the tablet: only the
+    /// second in a row says it is gone, and a look that finds it starts the count again (#896).
+    @Test func aNoteIsGoneOnlyAfterTwoLooksInARowMissIt() {
+        let missing = InkctlFailure.notFound("Note/Plan.note is not on the tablet.")
+        var watch = NoteWatch()
+        watch.pulled(Self.first, at: Self.time)
+        watch.failed(missing)
+        _ = watch.needsPull(Self.first, at: Self.time)
+        watch.failed(missing)
+        #expect(watch.state != .gone)
+        // A cable out between the two is no answer about the note.
+        watch.failed(.notConnected("no tablet answers on USB or Wi-Fi"))
+        watch.failed(missing)
+        #expect(watch.state != .gone)
+        watch.failed(missing)
+        #expect(watch.state == .gone && watch.copied == Self.first)
+    }
+
     @Test(arguments: [(0.0, 0), (3.9, 3), (-5.0, 0)])
     func secondsAgoCountsWholeSeconds(after: Double, seconds: Int) {
         #expect(NoteWatch.secondsAgo(Self.time, now: Self.time.addingTimeInterval(after)) == seconds)
@@ -71,6 +89,8 @@ import Testing
     var stampFile: URL { folder.appending(path: "stamp") }
     var pulls: URL { folder.appending(path: "pulls") }
     var offline: URL { folder.appending(path: "offline") }
+    /// While it exists the tablet has no such note; the fake adds a line for each call (#896).
+    var deleted: URL { folder.appending(path: "deleted") }
 
     /// The listing the fake prints, as `inkctl --json files ls Note/Garden.note` prints one note.
     func record(bytes: Int, modified: String) throws {
@@ -86,6 +106,10 @@ import Testing
             #!/bin/sh
             if [ -e '\(offline.path(percentEncoded: false))' ]; then
               echo '{"error": "unreachable", "message": "no tablet answers on USB or Wi-Fi"}'; exit 3
+            fi
+            if [ -e '\(deleted.path(percentEncoded: false))' ]; then
+              echo asked >> '\(deleted.path(percentEncoded: false))'
+              echo '{"error": "not_found", "message": "Note/Garden.note is not on the tablet."}'; exit 4
             fi
             case "$4" in
               ls) cat '\(stampFile.path(percentEncoded: false))' ;;
@@ -180,6 +204,21 @@ import Testing
         watch.cancel()
         await watch.value
         #expect(pullCount() == 2)
+    }
+
+    // timing-independent: the limit only turns a watch that never ends into a failure.
+    /// A note deleted on the tablet is looked for twice and then left alone (#896): the run ends by
+    /// itself, where it asked every 2 s for as long as the window stood open.
+    @Test(.timeLimit(.minutes(LoadedMac.minutes)))
+    func aNoteDeletedOnTheTabletIsNoLongerAskedFor() async throws {
+        let live = try live()
+        live.interval = .milliseconds(10)
+        try Data().write(to: deleted)
+        await live.run { _ in }
+        #expect(live.watch.state == .gone)
+        let asked = (try String(contentsOf: deleted, encoding: .utf8)).split(separator: "\n").count
+        #expect(asked == 2 && pullCount() == 0)
+        #expect(SyncStatusLine.words(live.watch, now: .now).0 == Copy.notOnTablet)
     }
 
     @Test func aNewerCopyRedrawsOnlyItsChangedPages() async throws {
@@ -319,7 +358,7 @@ import Testing
         #expect(problem)
         #expect(
             text.hasPrefix(
-                "No connection to the tablet yet. Choose one in Tablet Settings. The app tries again in 2 s."))
+                "This beta cannot connect to a tablet on this Mac yet. The app tries again in 2 s."))
         #expect(text.hasSuffix(Copy.showingCopy(from: time)))
     }
 }

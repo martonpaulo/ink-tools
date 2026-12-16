@@ -31,8 +31,11 @@ struct StateMessage: Equatable {
     static let noPages = StateMessage(
         kind: .empty, title: Copy.noPagesTitle, detail: Copy.noPagesNext, systemImage: "doc")
 
-    static let noHeadings = StateMessage(
-        kind: .empty, title: Copy.noHeadingsTitle, detail: Copy.noHeadingsNext, systemImage: "list.bullet.indent")
+    /// An empty list offers only what the note at `place` takes (#896).
+    static func noHeadings(at place: NotePlace) -> StateMessage {
+        StateMessage(
+            kind: .empty, title: Copy.noHeadingsTitle, detail: place.noHeadingsNext, systemImage: "list.bullet.indent")
+    }
 
     static func headingsFailed(_ reason: String) -> StateMessage {
         StateMessage(
@@ -40,10 +43,8 @@ struct StateMessage: Equatable {
             systemImage: "exclamationmark.triangle")
     }
 
-    static func noKeywords(editable: Bool) -> StateMessage {
-        StateMessage(
-            kind: .empty, title: Copy.noKeywordsTitle,
-            detail: editable ? Copy.noKeywordsNext : Copy.noKeywordsReadOnly, systemImage: "tag")
+    static func noKeywords(at place: NotePlace) -> StateMessage {
+        StateMessage(kind: .empty, title: Copy.noKeywordsTitle, detail: place.noKeywordsNext, systemImage: "tag")
     }
 
     static func keywordsFailed(_ reason: String) -> StateMessage {
@@ -136,8 +137,10 @@ struct SheetCancelButton: View {
 
 /// File › Open, from a window whose note shows no page.
 struct OpenAnotherButton: View {
+    var title = Copy.openAnother
+
     var body: some View {
-        Button(Copy.openAnother) {
+        Button(title) {
             NSDocumentController.shared.openDocument(nil)
         }
     }

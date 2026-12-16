@@ -42,13 +42,13 @@ nonisolated extension Copy {
         localized: "While Editing", comment: "A group of Keyboard Shortcuts: a mode's keys")
     static let sendTextBox = String(localized: "Send Text Box")
     static let placeShape = String(localized: "Put Shape in Middle of Page")
-    static let applyBar = String(localized: "Crop Image or Insert Picture")
-    static let cancelBar = String(localized: "Cancel Crop or Picture")
+    static let applyBar = String(localized: "Crop or Insert Image")
+    static let cancelBar = String(localized: "Cancel Crop or Image")
     static let moveHandle = String(localized: "Move Size Handle")
     static let moveHandleFar = String(localized: "Move Size Handle Ten Steps")
     static let modeKeysFooter = String(
         localized:
-            "A text box, a shape, a crop or a picture also names its keys in its own bar, and Tab reaches a size handle. Escape sends a text box, and cancels a shape, a crop or a picture."
+            "A text box, a shape, a crop or an image also names its keys in its own bar, and Tab reaches a size handle. Escape sends a text box, and cancels a shape, a crop or an image."
     )
 
     /// A key's spoken name, for VoiceOver in Help › Keyboard Shortcuts (#521).
@@ -74,9 +74,9 @@ nonisolated extension Copy {
     static let open = String(localized: "Open")
     static let cancel = String(localized: "Cancel")
     static let ok = String(localized: "OK")
-    static let cancelled = String(localized: "The copy was cancelled.")
+    static let cancelled = String(localized: "The copy was canceled.")
     static let folderKind = String(localized: "Folder")
-    static let tabletHint = String(localized: "The app opens a copy; the note on the tablet stays as it is.")
+    static let tabletHint = String(localized: "Your edits are sent to the tablet. A backup is kept before each one.")
 
     // MARK: Undo and Redo (#328)
 

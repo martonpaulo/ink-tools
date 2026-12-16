@@ -23,11 +23,6 @@ nonisolated extension Copy {
     static let replaceImagePanel = String(localized: "Choose an image to put in the selected image's place.")
     static let replace = String(localized: "Replace")
 
-    /// A chosen file that cannot be read as an image (#358).
-    static func replacementNotRead(_ name: String) -> String {
-        String(localized: "“\(name)” could not be read as an image. Nothing changed.")
-    }
-
     static let cropImage = String(localized: "Crop Image")
 
     // MARK: Remove an image's background and straighten an image (#357)
@@ -58,11 +53,11 @@ nonisolated extension Copy {
         if case .removeBackground = change {
             return String(
                 localized:
-                    "The background becomes white. Apply replaces the image with this version in 16 greys. Edit › Undo restores the original."
+                    "The background becomes white. Apply replaces the image with this version in 16 grays. Edit › Undo restores the original."
             )
         }
         return String(
-            localized: "Apply replaces the image with this version in 16 greys. Edit › Undo restores the original.")
+            localized: "Apply replaces the image with this version in 16 grays. Edit › Undo restores the original.")
     }
     static let apply = String(localized: "Apply")
     static let crop = String(localized: "Crop")

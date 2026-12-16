@@ -59,7 +59,7 @@ Open **Settings** › **Apps** › **Plugins**, tap the plugin, then tap **Unins
 
 ## Install the Mac app
 
-Ink Pages is in beta. It needs a Mac with Apple silicon and macOS 27 or later. Until the next version, the downloaded app still has its earlier name.
+Ink Pages is in beta. It needs a Mac with Apple silicon and macOS 27 or later. Until the next version, the downloaded app still has its earlier name. This beta cannot connect to a tablet yet: it opens `.note` files that are already on your Mac, to read them.
 
 1. Download the ZIP from the Ink Pages card at inktools.martonpaulo.com.
 2. Open the ZIP and move the app to the Applications folder.

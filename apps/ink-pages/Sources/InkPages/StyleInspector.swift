@@ -61,8 +61,8 @@ struct StyleInspector: View {
             Section(Copy.styleSelection) {
                 Text(Copy.styleSummary(strokes: summary.strokes, skipped: summary.skipped))
                     .foregroundStyle(.secondary)
-                if editor?.canEdit != true {
-                    Text(Copy.editOnlyFromTablet).font(.callout).foregroundStyle(.secondary)
+                if let why = editor.whyOff {
+                    Text(why).font(.callout).foregroundStyle(.secondary)
                 } else if !summary.canRestyle {
                     Text(Copy.styleNothing).font(.callout).foregroundStyle(.secondary)
                 }

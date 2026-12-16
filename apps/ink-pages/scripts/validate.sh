@@ -68,6 +68,8 @@ PY
 # a key `make strings` was not run for fails here, not in a build of the app.
 python3 -B scripts/catalog_keys.py Sources || fail "a String(localized:) key has no entry in Support/Localizable.xcstrings; run make strings"
 python3 -B -m unittest scripts/test_catalog_keys.py || fail "scripts/test_catalog_keys.py failed"
+python3 -B scripts/retired_words.py || fail "a visible sentence uses a retired word; see scripts/retired_words.py"
+python3 -B -m unittest scripts/test_retired_words.py || fail "scripts/test_retired_words.py failed"
 
 # A text box's font sizes come from the registry (notefile.text-box-font-sizes, #509): no list or
 # range of font sizes is written in the app's sources.

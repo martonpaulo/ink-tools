@@ -23,7 +23,8 @@ import Testing
         connection.routes.all.flatMap { route in
             [
                 Copy.routeName(route.id), Copy.routeStatus(route.status), Copy.needs(route.requirements),
-                Copy.allows(Array(route.capabilities)), Copy.speed(route.speed), Copy.disk(route.id, "1 MB"),
+                Copy.allows(Array(route.capabilities), notYet: Array(route.capabilities)), Copy.speed(route.speed),
+                Copy.disk(route.id, "1 MB"),
             ]
         } + RouteCapability.saveDestinations.map(Copy.savePlaceNotBuilt)
             + [Copy.missingTitle, Copy.missingNext, Copy.pinnedMacOnlyTitle, Copy.pinnedMacOnlyNext("file")]

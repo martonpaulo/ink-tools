@@ -94,10 +94,10 @@ final class RenderTests {
         let stamp = NoteStamp(bytes: 377_142, modified: "2026-11-26T09:10:01+01:00")
         var offline = NoteWatch()
         offline.failed(.notConnected("no tablet answers on USB or Wi-Fi"))
-        var gone = NoteWatch()
-        gone.failed(.notFound("Note/Garden.note is not on the tablet."))
+        var failed = NoteWatch()
+        failed.failed(.failed("The tablet could not list the folder."))
         for (state, watch) in [
-            ("syncing", NoteWatch()), ("synced", NoteWatch()), ("offline", offline), ("failed", gone),
+            ("syncing", NoteWatch()), ("synced", NoteWatch()), ("offline", offline), ("failed", failed),
         ] {
             try await render("sync-\(state)", Self.sizes) {
                 // Synced 3 s before a fixed time, which the line counts from: «3 s», however long the renders took.
@@ -159,7 +159,7 @@ final class RenderTests {
         try await render("page-failed", Self.sizes) { StateView(.pageFailed("page 2: the layer bitmap ends early")) }
     }
 
-    /// The notice while the tablet is away (#520), while Send & Insert is off (#695) and while the
+    /// The notice while the tablet is away (#520), while Import & Export is off (#695) and while the
     /// note is open on the tablet (#316): three edits drawn and waiting, with Save a Copy… and Drop Edits…. Nothing reaches a tablet.
     @Test func heldStates() async throws {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)

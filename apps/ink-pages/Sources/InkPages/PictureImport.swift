@@ -19,12 +19,25 @@ nonisolated struct PictureImport: @unchecked Sendable {
     /// The kinds a picture may come from.
     static let types: [UTType] = [.png, .jpeg, .pdf]
 
+    /// Whether the file at `url` is of a kind `image(at:)` reads, by its extension.
+    static func reads(_ url: URL) -> Bool {
+        types.contains { UTType(filenameExtension: url.pathExtension)?.conforms(to: $0) == true }
+    }
+
     /// The resolution a PDF page is drawn at, in pixels per point: a Letter page is 1700 pixels
     /// wide, near the Manta's 1920.
     static let pdfScale: CGFloat = 2
 
+    /// What went wrong, so the bar says the right cause (#896): `Copy.imageFailed` words each.
     enum Failure: Error, Equatable {
+        /// The file of this name is damaged or of a kind the app does not read.
         case unreadable(String)
+        /// The image is too large to convert in this Mac's memory.
+        case notConverted
+        /// The converted image could not be written to the app's own folder.
+        case notWritten
+        /// The note's own page could not be read.
+        case pageUnreadable(String)
         /// The record holds no picture whose PNG decodes: nothing to send, and trying again
         /// changes nothing (#447).
         case noPicture
@@ -74,7 +87,7 @@ nonisolated struct PictureImport: @unchecked Sendable {
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             return true
         }
-        guard drawn else { throw .unreadable("the image") }
+        guard drawn else { throw .notConverted }
         // Premultiplied colour over its alpha is the colour itself laid on black; the greys lay it
         // on white instead.
         let alphaAt = MantaGreys.Channel.alpha
@@ -102,18 +115,18 @@ nonisolated struct PictureImport: @unchecked Sendable {
 
     /// Grey `pixels` written to `folder` as a new PNG.
     static func write(_ pixels: PictureEdit, folder: URL) throws(Failure) -> PictureImport {
-        guard let grey = image(of: pixels) else { throw .unreadable("the image") }
+        guard let grey = image(of: pixels) else { throw .notConverted }
         let file = folder.appending(path: "picture-\(UUID().uuidString).png")
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {
-            throw .unreadable(folder.lastPathComponent)
+            throw .notWritten
         }
         guard
             let destination = CGImageDestinationCreateWithURL(file as CFURL, UTType.png.identifier as CFString, 1, nil)
-        else { throw .unreadable(file.lastPathComponent) }
+        else { throw .notWritten }
         CGImageDestinationAddImage(destination, grey, nil)
-        guard CGImageDestinationFinalize(destination) else { throw .unreadable(file.lastPathComponent) }
+        guard CGImageDestinationFinalize(destination) else { throw .notWritten }
         return PictureImport(image: grey, file: file)
     }
 
@@ -145,7 +158,7 @@ nonisolated struct PictureImport: @unchecked Sendable {
         do {
             elements = try note.elements(page: page)
         } catch {
-            throw .unreadable(String(describing: error))
+            throw .pageUnreadable(String(describing: error))
         }
         guard case .picture(let png) = elements.first(where: { $0.record == record })?.content,
             let source = CGImageSourceCreateWithData(png as CFData, nil),

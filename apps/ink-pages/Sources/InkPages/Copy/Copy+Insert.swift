@@ -10,7 +10,7 @@ nonisolated extension Copy {
     static let editMenu = String(localized: "Edit", comment: "A group of Keyboard Shortcuts: the Edit menu")
     static let viewMenu = String(localized: "View", comment: "A group of Keyboard Shortcuts: the View menu")
     static let insertMenu = String(localized: "Insert")
-    static let insertPictureEllipsis = String(localized: "Picture…")
+    static let insertPictureEllipsis = String(localized: "Image…")
     static let insertScreenshot = String(localized: "Screenshot")
     static let insertTextBox = String(localized: "Text Box", comment: "Insert menu item: the Text tool and a box")
     /// Insert › Date and Time: today's date and the time as a text box (#354).
@@ -30,6 +30,9 @@ nonisolated extension Copy {
     static let endTextTool = String(localized: "End Text Tool")
     static let textBoxNotSent = String(
         localized: "The text box was not sent: the note cannot take an edit now. Press Escape to drop it.")
+    /// Typed or pasted text whose boxes need more than one page (#896).
+    static let textLongerThanPage = String(
+        localized: "This text does not fit on one page. Split it into shorter parts and insert each one.")
     /// The Text tool and the box typed in place (#509).
     static let textTool = String(localized: "Text", comment: "Toolbar: the Text tool")
     static let textToolHint = String(
@@ -43,20 +46,20 @@ nonisolated extension Copy {
     }
     /// A picture placed on the page and sized in place before it is sent (#511).
     static let pictureWidth = String(
-        localized: "Picture width", comment: "Accessibility label of the width in a placed picture's bar")
+        localized: "Image width", comment: "Accessibility label of the width in a placed image's bar")
     static let insertPictureHelp = String(
-        localized: "Send the picture to the tablet at this size. Return or a click outside it does the same.")
+        localized: "Send the image to the tablet at this size. Return or a click outside it does the same.")
     static let pictureNotSent = String(
-        localized: "The picture was not sent: the note cannot take an edit now. Press Escape to drop it.")
+        localized: "The image was not sent: the note cannot take an edit now. Press Escape to drop it.")
     static let placedPictureHint = String(
         localized:
-            "Drag the picture to move it, or a handle to size it. It keeps its shape and is shown in the tablet's greys."
+            "Drag the image to move it, or a handle to size it. It keeps its shape and is shown in the tablet's grays."
     )
     static let placedPicture = String(
-        localized: "Placed picture", comment: "Accessibility label of a picture placed on the page")
+        localized: "Placed image", comment: "Accessibility label of an image placed on the page")
     static let placedPictureKeys = String(
         localized:
-            "Use a size handle to resize the picture. It keeps its shape and is shown in the tablet's greys. Press Return to insert it or Escape to cancel."
+            "Use a size handle to resize the image. It keeps its shape and is shown in the tablet's grays. Press Return to insert it or Escape to cancel."
     )
 
     /// A placed picture's resize handle, for VoiceOver and the keyboard (#511).
@@ -125,6 +128,21 @@ nonisolated extension Copy {
                 localized:
                     "Drag on the page to draw a diamond; hold Shift to keep its box square. Return puts one in the middle."
             )
+        }
+    }
+
+    /// Why an image was not read, converted or kept (#896); each says what to do.
+    static func imageFailed(_ failure: PictureImport.Failure) -> String {
+        switch failure {
+        case .unreadable(let name):
+            String(localized: "“\(name)” could not be read. Use a PNG, JPEG or PDF file.")
+        case .notConverted:
+            String(localized: "The image is too large for this Mac to convert. Use a smaller image.")
+        case .notWritten:
+            String(
+                localized:
+                    "The image could not be saved on this Mac. Check that the disk has free space, then try again.")
+        case .noPicture, .pageUnreadable: refusal(.imageNotRead)
         }
     }
 

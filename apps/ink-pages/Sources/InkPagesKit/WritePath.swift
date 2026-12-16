@@ -12,6 +12,10 @@ public enum WriteFailure: Error, Sendable, Equatable {
     case staleBase
     /// A page move would write the note while it is open on the tablet, whose next save would undo it.
     case openOnTablet
+    /// The tablet has no note at this path: it was moved or deleted there (#896).
+    case noteGone
+    /// The Mac could not read its own copy when the edit was drawn, so the edit has no base (#896).
+    case copyNotRead
     /// The backup could not be kept, so nothing was sent.
     case backup(String)
     /// The Mac could not write the page move.
@@ -38,7 +42,9 @@ public enum WriteFailure: Error, Sendable, Equatable {
     public var conflictNote: String? {
         switch self {
         case .conflict(let path), .restoreConflict(let path), .conflictNotApplied(let path, _): path
-        case .staleBase, .openOnTablet, .backup, .macWrite, .tablet, .partlyWritten, .untouchedPagesChanged: nil
+        case .staleBase, .openOnTablet, .noteGone, .copyNotRead, .backup, .macWrite, .tablet, .partlyWritten,
+            .untouchedPagesChanged:
+            nil
         }
     }
 
@@ -175,6 +181,7 @@ public struct WritePath: Sendable {
         do {
             _ = try await tablet.pull(operation.note, to: current)
         } catch {
+            if case .notFound = error { throw .noteGone }
             throw .tablet(error)
         }
         let found: String
@@ -191,7 +198,10 @@ public struct WritePath: Sendable {
             try await replay([operation], on: conflict, work: work)
             return .kept(conflict: conflict)
         }
-        guard let snapshot = base.snapshot else { throw .staleBase }
+        guard let snapshot = base.snapshot else {
+            // An edit with no base names the Mac's copy, never a change on the tablet (#896).
+            throw operation.baseHash.isEmpty ? .copyNotRead : .staleBase
+        }
         let retargeted: TabletOperation?
         do {
             retargeted = operation.retargeted(base: try outline(snapshot), current: try outline(current))

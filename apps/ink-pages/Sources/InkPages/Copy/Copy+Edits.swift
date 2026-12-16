@@ -13,6 +13,8 @@ nonisolated extension Copy {
             "The note on the tablet is replaced by this backup. A backup of the note as it is now is kept first, and Undo starts over."
     )
     static let noBackups = String(localized: "No Backups Yet")
+    static let backupsUnreadable = String(
+        localized: "The backups on this Mac could not be read.", comment: "File › Revert to Backup (#896)")
     static let revert = String(localized: "Revert")
     static let dismiss = String(localized: "Dismiss")
     static let openConflictNote = String(localized: "Open Conflict Note", comment: "Refusal bar button (#475)")
@@ -25,7 +27,30 @@ nonisolated extension Copy {
         case .helperOff: editsWaitingForHelper(count)
         case .noteOpen: editsWaitingForClose(count)
         case .tabletAsleep: editsWaitingForWake(count)
+        case .noteGone: editsWaitingForNote(count)
         }
+    }
+
+    /// The first look that misses the note, before the second says it is gone (#896).
+    private static func editsWaitingForNote(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "This note is not on the tablet. 1 edit waits on this Mac.")
+            : String(localized: "This note is not on the tablet. \(count) edits wait on this Mac.")
+    }
+
+    /// The bar of a note moved or deleted on the tablet (#896): the one step that keeps it, and the
+    /// edits that step does not keep.
+    static func noteGone(_ name: String, leftOut: Int) -> String {
+        let gone = String(localized: "“\(name)” was moved or deleted on the tablet. Save a copy to keep it.")
+        guard leftOut > 0 else { return gone }
+        return "\(gone) \(leftOutOfCopy(leftOut))"
+    }
+
+    /// The waiting edits a saved copy does not hold (#896); #887 writes them into it.
+    static func leftOutOfCopy(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "The copy does not include 1 edit that did not reach the tablet.")
+            : String(localized: "The copy does not include \(count) edits that did not reach the tablet.")
     }
 
     private static func editsWaitingForTablet(_ count: Int) -> String {
@@ -46,10 +71,10 @@ nonisolated extension Copy {
             count == 1
             ? String(
                 localized:
-                    "Send & Insert is turned off on the tablet. 1 edit waits on this Mac and is sent when it is on.")
+                    "Import & Export is turned off on the tablet. 1 edit waits on this Mac and is sent when it is on.")
             : String(
                 localized:
-                    "Send & Insert is turned off on the tablet. \(count) edits wait on this Mac and are sent when it is on."
+                    "Import & Export is turned off on the tablet. \(count) edits wait on this Mac and are sent when it is on."
             )
         return "\(waiting) \(helperOnStep)"
     }
@@ -108,8 +133,16 @@ nonisolated extension Copy {
             : String(localized: "Drop the \(count) edits that wait to be sent?")
     }
 
-    static let dropHeldMessage = String(
-        localized: "Each edit is taken back from the page. Save a copy first to keep them in a note of its own.")
+    /// What Drop Edits… does. A copy is offered as the way to keep them only when it holds them all (#896).
+    static func dropHeldMessage(leftOut: Int) -> String {
+        guard leftOut > 0 else {
+            return String(
+                localized: "Each edit is taken back from the page. Save a copy first to keep them in a note of its own."
+            )
+        }
+        return String(localized: "Each edit is taken back from the page.") + " " + leftOutOfCopy(leftOut)
+    }
+
     static func dropEdits(_ count: Int) -> String {
         count == 1 ? String(localized: "Drop Edit") : String(localized: "Drop \(count) Edits")
     }
@@ -131,6 +164,7 @@ nonisolated extension Copy {
     }
 
     static let editOnlyFromTablet = String(localized: "Open the note from the tablet to edit it.")
+    static let waitForRestore = String(localized: "Wait until the backup is put back.")
     static let waitForSends = String(localized: "Wait until every edit reached the tablet.")
 
     static func sendingEdits(_ count: Int) -> String {
@@ -180,17 +214,17 @@ nonisolated extension Copy {
     static let duplicate = String(localized: "Duplicate")
     static let cannotDuplicate = String(
         localized: """
-            This selection cannot be duplicated: it holds ink in a colour the tablet's pens do not use.
+            This selection cannot be duplicated: it holds ink in a color the tablet's pens do not use.
             """)
 
     static let addToClipboard = String(localized: "Add to Clipboard")
     static let addToClipboardHelp = String(
         localized: """
-            Select ink, text boxes or images on a note opened from the tablet. Ink in a colour the \
-            tablet's pens do not use can be copied only as a picture.
+            Select ink, text boxes or images on a note opened from the tablet. Ink in a color the \
+            tablet's pens do not use can be copied only as an image.
             """)
     static let cannotCut = String(
-        localized: "This selection holds ink in a colour the tablet's pens do not use: copy it as a picture instead.")
+        localized: "This selection holds ink in a color the tablet's pens do not use: copy it as an image instead.")
 
     static func refusal(_ refusal: PasteRefusal) -> String {
         switch refusal {
@@ -209,7 +243,7 @@ nonisolated extension Copy {
         case .restorePages(let at) where at.count > 1: String(localized: "Restore Pages")
         case .restorePages: String(localized: "Restore Page")
         case .moveElements: String(localized: "Move")
-        case .insertPicture: String(localized: "Insert Picture")
+        case .insertPicture: String(localized: "Insert Image")
         case .insertText: String(localized: "Insert Text Box")
         case .insertShape: String(localized: "Insert Shape")
         case .pasteElements: String(localized: "Paste")
@@ -227,7 +261,7 @@ nonisolated extension Copy {
         case .setHeading: heading
         case .restyleElements(let restyle):
             switch restyle.kind {
-            case .colour: String(localized: "Change Colour")
+            case .colour: String(localized: "Change Color")
             case .width: String(localized: "Change Width")
             case .line: String(localized: "Change Line")
             case .fill: String(localized: "Fill")

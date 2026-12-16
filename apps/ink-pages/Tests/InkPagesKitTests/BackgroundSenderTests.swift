@@ -152,7 +152,7 @@ import Testing
         #expect(await sender.dropAll() == [2, 1])
     }
 
-    /// Send & Insert turned off: the edit waits, a `resume` while it is off keeps no further
+    /// Import & Export turned off: the edit waits, a `resume` while it is off keeps no further
     /// backup and takes nothing back, and once it answers the edit is sent (#695).
     @Test func anEditWaitsWhileTheHelperIsOffAndIsSentOnceItIsOn() async throws {
         let (tablet, outcomes, sender) = try sender(failing: .helperOff)

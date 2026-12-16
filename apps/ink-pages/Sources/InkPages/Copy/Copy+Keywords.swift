@@ -10,14 +10,15 @@ nonisolated extension Copy {
 
     static let noKeywordsNext = String(
         localized:
-            "Type a keyword in the field below to add it to the page in view, or add one with the lasso on the tablet.")
+            "Type a keyword below to add it to this page.")
     static let noKeywordsReadOnly = String(
-        localized: "Add a keyword with the lasso on the tablet, then copy the note again.")
+        localized: "To add a keyword, open the note from the tablet.")
 
     static func addKeywordPrompt(_ page: Int) -> String { String(localized: "Add Keyword to Page \(page)") }
 
     static let keywordsFailedTitle = String(localized: "The Keywords cannot be read")
-    static let keywordsFailedNext = String(localized: "The pages still show. Copy the note again to see its Keywords.")
+    static let keywordsFailedNext = String(
+        localized: "The pages still show. Open the note from the tablet again to see its Keywords.")
 
     static func addKeywordHelp(_ page: Int) -> String {
         String(localized: "Adds a keyword to page \(page), the page in view. Press Return to add it.")

@@ -94,7 +94,7 @@ extension EditSession {
             let pixels = try await PictureImport.pixels(
                 shown, page: page, record: picture.record, box: picture.box, matrix: matrix)
             guard let before = PictureImport.image(of: pixels) else {
-                throw PictureImport.Failure.unreadable("the image")
+                throw PictureImport.Failure.notConverted
             }
             let change: PictureChange
             let edited: PictureEdit?

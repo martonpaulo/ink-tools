@@ -9,7 +9,7 @@ nonisolated extension Copy {
     static let styleSelection = String(localized: "Selection", comment: "Style inspector section")
     static let styleStroke = String(localized: "Stroke", comment: "Style inspector section")
     static let styleFill = String(localized: "Fill", comment: "Style inspector section")
-    static let styleColour = String(localized: "Colour", comment: "Style inspector control")
+    static let styleColour = String(localized: "Color", comment: "Style inspector control")
     static let styleWidth = String(localized: "Width", comment: "Style inspector control")
     static let styleLine = String(localized: "Line", comment: "Style inspector control")
     static let styleFillKind = String(localized: "Fill type", comment: "Style inspector control")
@@ -21,16 +21,16 @@ nonisolated extension Copy {
     static let styleLineHelp = String(
         localized: "Cuts the selected strokes into the pattern's pieces. Undo makes them one solid stroke again.")
     static let styleNoValue = String(localized: "None", comment: "A Style inspector value with no stroke selected")
-    static let styleFillColour = String(localized: "Fill Colour", comment: "Style inspector control")
+    static let styleFillColour = String(localized: "Fill Color", comment: "Style inspector control")
     static let styleNothing = String(localized: "Select strokes on the page to change their style.")
     static let styleNoClosed = String(localized: "A fill goes inside a closed shape: select one whose ends meet.")
     static let styleWarnTitle = String(localized: "Change the strokes in place?")
     static let styleWarnMessage = String(
         localized:
-            "The tablet changes a stroke's colour or width in place, which clears the tablet's own undo history for this note. Undo in Ink Pages still puts the strokes back."
+            "The tablet changes a stroke's color or width in place, which clears the tablet's own undo history for this note. Undo in Ink Pages still puts the strokes back."
     )
     static func styleWarnConfirm(_ kind: Restyle.Kind) -> String {
-        if case .width = kind { String(localized: "Change Width") } else { String(localized: "Change Colour") }
+        if case .width = kind { String(localized: "Change Width") } else { String(localized: "Change Color") }
     }
     static let styleDensityHelp = String(localized: "The share of the shape the hatch lines cover.")
     static func styleSummary(strokes: Int, skipped: Int) -> String {
@@ -40,8 +40,8 @@ nonisolated extension Copy {
             : String(localized: "\(strokes) strokes", comment: "Style inspector selection")
         let other =
             skipped == 1
-            ? String(localized: "1 text box or picture, left as it is")
-            : String(localized: "\(skipped) text boxes or pictures, left as they are")
+            ? String(localized: "1 text box or image, left as it is")
+            : String(localized: "\(skipped) text boxes or images, left as they are")
         switch (strokes, skipped) {
         case (0, 0): return String(localized: "Nothing selected")
         case (_, 0): return ink
@@ -61,8 +61,8 @@ nonisolated extension Copy {
     static func tone(_ tone: PenTone) -> String {
         switch tone {
         case .black: String(localized: "Black", comment: "Pen tone")
-        case .darkGrey: String(localized: "Dark Grey", comment: "Pen tone")
-        case .grey: String(localized: "Light Grey", comment: "Pen tone")
+        case .darkGrey: String(localized: "Dark Gray", comment: "Pen tone")
+        case .grey: String(localized: "Light Gray", comment: "Pen tone")
         case .white: String(localized: "White", comment: "Pen tone")
         }
     }

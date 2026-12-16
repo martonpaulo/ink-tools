@@ -29,6 +29,9 @@ public enum HoldReason: Sendable, Equatable {
     /// The tablet sleeps with a note on screen, which the Mac does not wake to name: a `.noteOpen`
     /// edit waits until the tablet is awake and shows another note or none (#316).
     case tabletAsleep
+    /// The tablet has no note at this path: it was moved or deleted there, and the edits stay drawn
+    /// for Save a Copy… (#896).
+    case noteGone
 }
 
 /// What the editor does after the tablet answers.
@@ -164,6 +167,7 @@ extension WriteFailure {
         case .tablet(.notConnected): .unreachable
         case .tablet(.helperOff): .helperOff
         case .openOnTablet: .noteOpen
+        case .noteGone: .noteGone
         default: nil
         }
     }
@@ -179,6 +183,13 @@ extension WriteFailure {
             String(
                 localized:
                     "The note is open on the tablet, so this edit was taken back. Close the note there and try again.")
+        case .noteGone:
+            String(localized: "The note is not on the tablet, so this edit was taken back.")
+        case .copyNotRead:
+            String(
+                localized:
+                    "The Mac could not read its copy of the note, so this edit was taken back. Open the note from the tablet again."
+            )
         case .backup(let reason):
             String(localized: "No backup could be kept, so this edit was taken back: \(reason)")
         case .macWrite(let reason):
@@ -212,7 +223,8 @@ extension WriteFailure {
         switch self {
         case .tablet(let failure), .partlyWritten(let failure, _, _): failure.words
         case .backup(let reason), .macWrite(let reason): reason
-        case .staleBase, .openOnTablet, .untouchedPagesChanged, .conflict, .restoreConflict, .conflictNotApplied:
+        case .staleBase, .openOnTablet, .noteGone, .copyNotRead, .untouchedPagesChanged, .conflict, .restoreConflict,
+            .conflictNotApplied:
             message
         }
     }
@@ -266,7 +278,7 @@ extension TabletOperation.Change {
         switch self {
         case .movePage: String(localized: "Moving the page")
         case .insertText: String(localized: "Adding the text box")
-        case .insertPicture: String(localized: "Adding the picture")
+        case .insertPicture: String(localized: "Adding the image")
         case .insertElements: String(localized: "Pasting")
         case .placeElements: String(localized: "Moving the selection")
         case .transformElements: String(localized: "Changing the selection")
@@ -288,13 +300,13 @@ extension InkctlFailure {
     /// inkctl's own words, or what the app knows of the failure.
     public var words: String {
         switch self {
-        case .missing: String(localized: "No connection to the tablet yet. Choose one in Tablet Settings.")
+        case .missing: String(localized: "This beta cannot connect to a tablet on this Mac yet.")
         case .notConnected(let text), .notFound(let text), .failed(let text): text
-        case .cancelled: String(localized: "the send was cancelled.")
+        case .cancelled: String(localized: "the send was canceled.")
         case .helperOff:
             String(
                 localized:
-                    "Send & Insert is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
+                    "Import & Export is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
             )
         }
     }
@@ -369,7 +381,7 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
     /// note open on the tablet, it first asks whether it is still open, never waking the tablet (#316).
     public func resume() async {
         guard let reason = held, !asking else { return }
-        if reason != .unreachable, let note = queue.waiting.first?.operation.note {
+        if reason != .unreachable, reason != .noteGone, let note = queue.waiting.first?.operation.note {
             asking = true
             let closing = reason == .noteOpen || reason == .tabletAsleep
             let still = closing ? await path.closeReason(of: note) : await path.holdReason(asking: note)

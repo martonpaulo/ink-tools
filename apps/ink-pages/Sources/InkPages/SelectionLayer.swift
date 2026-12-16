@@ -345,11 +345,19 @@ struct SelectionLayer: View {
         for url in notes {
             Task { try? await openDocument(at: url) }
         }
-        guard let editor, editor.canEdit,
-            let picture = urls.first(where: { url in
-                PictureImport.types.contains { UTType(filenameExtension: url.pathExtension)?.conforms(to: $0) == true }
-            })
-        else { return !notes.isEmpty }
+        guard let dropped = urls.first(where: { !TabletListing.isNote($0.lastPathComponent) }) else {
+            return !notes.isEmpty
+        }
+        guard let editor else {
+            viewer.readOnlyNotice = true
+            return !notes.isEmpty
+        }
+        guard editor.canEdit else { return !notes.isEmpty }
+        guard let picture = urls.first(where: PictureImport.reads) else {
+            // A file of another kind: the bar names it and the kinds an image may have (#896).
+            editor.refusal = Copy.imageFailed(.unreadable(dropped.lastPathComponent))
+            return !notes.isEmpty
+        }
         InsertActions.request(editor: editor, viewer: viewer, page: index, centre: page(location)) {
             try PictureImport.image(at: picture)
         }
@@ -435,6 +443,11 @@ struct SelectionLayer: View {
                     let draft = editor.textDraft(items.filter { viewer.selection.ids.contains($0.id) }, page: index)
                 {
                     viewer.textDraft = draft
+                } else if opens, editor == nil,
+                    items.contains(where: { viewer.selection.ids.contains($0.id) && $0.isArea && !$0.isPicture })
+                {
+                    // A text box of a read-only note does not open: the bar says why (#896).
+                    viewer.readOnlyNotice = true
                 }
             } else if tool == .lasso {
                 viewer.selection.take(HitTest.lasso(lasso, in: items), page: index, adding: adding)

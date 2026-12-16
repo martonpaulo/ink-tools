@@ -420,12 +420,20 @@ struct RevertCommands: View {
                     Button(Self.title(backup)) { editor.revertCandidate = backup }
                 }
             } else {
-                Button(Copy.noBackups) {}
+                Button(editor?.backupsUnreadable == true ? Copy.backupsUnreadable : Copy.noBackups) {}
                     .disabled(true)
             }
         }
         .disabled(editor?.canRevert != true)
-        .help(editor == nil ? Copy.editOnlyFromTablet : editor?.pending.isEmpty == false ? Copy.waitForSends : "")
+        .help(Self.help(editor))
+    }
+
+    /// Why the menu is off, with the step that turns it on; empty when it is on or has no backup.
+    static func help(_ editor: EditSession?) -> String {
+        guard let editor else { return Copy.editOnlyFromTablet }
+        if editor.noteGone { return Copy.notOnTablet }
+        if editor.backupsUnreadable { return Copy.backupsUnreadable }
+        return editor.pending.isEmpty ? "" : Copy.waitForSends
     }
 
     /// A backup's date and time, as the menu and the confirmation name it.

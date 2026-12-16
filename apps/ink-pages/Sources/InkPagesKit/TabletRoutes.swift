@@ -3,7 +3,8 @@ import Foundation
 // The adapters of `TabletRoute`, one per route of Settings › Tablet (owner, 2026-11-27, #496). A
 // route not built yet declares what it will need and allow, and reads off; its issue fills it in.
 
-/// A `.note` file already on this Mac: read and made here; an edit saved here waits for #362.
+/// A `.note` file already on this Mac: read here; a new note waits for #339 and an edit saved here
+/// for #362.
 public struct FileRoute: TabletRoute {
     public let id = "file"
     public let capabilities: Set<RouteCapability> = [.read, .create, .saveOnMac]
@@ -20,9 +21,15 @@ public struct FileRoute: TabletRoute {
 
     /// The issue that builds the Mac's writer, which saving an edit on the Mac waits for.
     public static let macWriterIssue = 362
+    /// The issue that builds a new note.
+    public static let newNoteIssue = 339
 
     public func status(for capability: RouteCapability) -> RouteStatus {
-        capability == .saveOnMac ? .notBuilt(issue: Self.macWriterIssue) : .available
+        switch capability {
+        case .saveOnMac: .notBuilt(issue: Self.macWriterIssue)
+        case .create: .notBuilt(issue: Self.newNoteIssue)
+        default: .available
+        }
     }
 }
 
@@ -46,9 +53,16 @@ public struct InkctlRoute: TabletRoute {
 
     /// The issue that builds Advanced mode into the app, so it no longer needs inkctl.
     public static let builtInIssue = 498
+    /// The issue that sends a note from this Mac to the tablet.
+    public static let sendIssue = 504
 
     public func status(for capability: RouteCapability) -> RouteStatus {
-        inkctl() ? .available : .notBuilt(issue: Self.builtInIssue)
+        guard inkctl() else { return .notBuilt(issue: Self.builtInIssue) }
+        return switch capability {
+        case .create: .notBuilt(issue: FileRoute.newNoteIssue)
+        case .sendToTablet: .notBuilt(issue: Self.sendIssue)
+        default: .available
+        }
     }
 }
 

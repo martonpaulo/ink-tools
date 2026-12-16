@@ -81,7 +81,9 @@ import Testing
 
         var body: some View {
             NavigationSplitView(columnVisibility: .constant(.all)) {
-                HeadingsList(note: note, navigator: .constant(PageNavigator(pageCount: note.pages.count)), chosen: {})
+                HeadingsList(
+                    note: note, place: .mac, navigator: .constant(PageNavigator(pageCount: note.pages.count)),
+                    chosen: {})
             } detail: {
                 Color.clear
             }

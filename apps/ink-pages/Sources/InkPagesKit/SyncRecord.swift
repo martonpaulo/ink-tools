@@ -168,8 +168,9 @@ extension WriteFailure {
         switch self {
         case .tablet(let failure): failure.syncAction
         // A retry of a partly written edit would write its kept part twice (#470).
-        case .untouchedPagesChanged, .conflict, .restoreConflict, .conflictNotApplied, .partlyWritten: nil
-        case .staleBase, .openOnTablet, .backup, .macWrite: .retry
+        // A note that is gone has nothing to send to (#896).
+        case .untouchedPagesChanged, .conflict, .restoreConflict, .conflictNotApplied, .partlyWritten, .noteGone: nil
+        case .staleBase, .openOnTablet, .backup, .macWrite, .copyNotRead: .retry
         }
     }
 }

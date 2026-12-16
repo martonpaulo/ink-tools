@@ -3,8 +3,8 @@ import SwiftUI
 import os
 
 /// File › Open from Tablet (#262): lists the tablet's notes through `inkctl files ls`, copies the
-/// chosen one with `inkctl files pull` and opens the copy. The tablet's file is never changed:
-/// every call passes --read-only.
+/// chosen one with `inkctl files pull` and opens the copy. Both calls pass --read-only; the edits
+/// made in the note's window are sent by `EditSession`.
 @Observable
 final class TabletBrowser {
     enum Phase: Equatable {
@@ -88,8 +88,8 @@ final class TabletBrowser {
         }
     }
 
-    /// Copies the tablet's note at `tabletPath` to its local copy and returns it, read-only on the
-    /// tablet: File › Open from Tablet and the refusal bar's Open Conflict Note (#475).
+    /// Copies the tablet's note at `tabletPath` to its local copy and returns it; nothing on the
+    /// tablet changes: File › Open from Tablet and the refusal bar's Open Conflict Note (#475).
     func copy(_ tabletPath: String) async throws(InkctlFailure) -> URL {
         guard let local = copies.localURL(for: tabletPath) else { throw .failed(Copy.cannotCopy(tabletPath)) }
         try await inkctl.pull(tabletPath, to: local)
@@ -168,7 +168,11 @@ struct OpenFromTabletView: View {
 
     @ViewBuilder private var content: some View {
         if let gate = connection.openFromTabletGate {
-            StateView(TabletMessages.message(for: gate)) { TabletSettingsButton() }
+            StateView(TabletMessages.message(for: gate)) {
+                // Settings helps only where another connection can be chosen; without one, a file
+                // on this Mac is what opens now (#896).
+                if case .noRoute = gate { openFile } else { TabletSettingsButton() }
+            }
         } else {
             listing
         }
@@ -181,7 +185,7 @@ struct OpenFromTabletView: View {
         case .copying(let name):
             StateView(.loading(Copy.copying(name)))
         case .failed(.missing):
-            StateView(TabletMessages.message(for: .missing)) { TabletSettingsButton() }
+            StateView(TabletMessages.message(for: .missing)) { openFile }
         case .failed(.notFound(let reason)) where browser.canGoUp:
             StateView(TabletMessages.message(for: .notFound(reason))) {
                 Button(Copy.enclosingFolder) { Task { await browser.goUp() } }
@@ -211,6 +215,15 @@ struct OpenFromTabletView: View {
         }
     }
 
+    private var connects: Bool {
+        connection.openFromTabletGate == nil && browser.phase != .failed(.missing)
+    }
+
+    private var openFile: some View {
+        OpenAnotherButton(title: Copy.openFile)
+            .keyboardShortcut(.defaultAction)
+    }
+
     private var tryAgain: some View {
         Button(Copy.tryAgain) { Task { await browser.load() } }
             .keyboardShortcut(.defaultAction)
@@ -218,10 +231,13 @@ struct OpenFromTabletView: View {
 
     private var footer: some View {
         HStack {
-            Text(Copy.tabletHint)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            // Nothing here can be edited on the tablet while no connection reaches it (#896).
+            if connects {
+                Text(Copy.tabletHint)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Spacer()
             Button(Copy.cancel) {
                 copy?.cancel()

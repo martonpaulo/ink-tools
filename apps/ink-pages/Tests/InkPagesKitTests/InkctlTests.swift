@@ -57,7 +57,7 @@ import Testing
             try await inkctl.edit(note: "/storage/emulated/0/Note/A.note", operations: operations)
         }
         let message = WriteFailure.tablet(.helperOff).message
-        #expect(message.contains("Send & Insert is turned off on the tablet"))
+        #expect(message.contains("Import & Export is turned off on the tablet"))
         #expect(message.contains("Settings › Apps › Plugins"))
     }
 

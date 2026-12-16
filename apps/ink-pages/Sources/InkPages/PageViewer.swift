@@ -96,7 +96,15 @@ final class PageViewer {
         }
     }
     /// The text box being typed on a page, by the Text tool or a double-click on a text box (#509).
-    var textDraft: TextDraft?
+    var textDraft: TextDraft? {
+        // Typing more asks for another try; Escape drops only a box shown as not sent.
+        didSet { if textDraft != oldValue { textNotSent = false } }
+    }
+    /// The open text box could not be sent as it is, so Escape drops it, also once the bar that
+    /// said so was dismissed (#896).
+    private(set) var textNotSent = false
+    /// An edit was tried on a read-only note: the bar says why until dismissed (#896).
+    var readOnlyNotice = false
     /// The picture placed on a page and sized in place before it is sent (#511): Insert › Picture…,
     /// Insert › Screenshot, a drop and a paste open it; Return, Insert, a click outside it or another
     /// tool sends it at the box shown, Escape drops it.
@@ -197,6 +205,11 @@ final class PageViewer {
         max(Int((width - spacing) / (cell + spacing)), 1)
     }
 
+    /// A change of the selection was asked for: on a note that takes no edit, the bar says why (#896).
+    func refuseChange(at place: NotePlace) {
+        if place.refusal != nil, !selection.isEmpty { readOnlyNotice = true }
+    }
+
     /// The selected elements of page `current` when any are selected there and its elements are
     /// read (#323); a selection on another page is not the one in view, so it is not copied.
     func selected(in pages: PageImages, on current: Int?) -> (page: Int, items: [Selectable])? {
@@ -214,11 +227,25 @@ final class PageViewer {
             return
         }
         // Markdown typed in a new box becomes its styled boxes and Headings (#404).
-        if (editor?.commitMarkdown(draft) ?? editor?.commit(draft)) == true {
+        if sent(or: Copy.textBoxNotSent, { $0.commitMarkdown(draft) ?? $0.commit(draft) }) {
             textDraft = nil
         } else {
-            editor?.refusal = Copy.textBoxNotSent
+            textNotSent = true
         }
+    }
+
+    /// Runs `send`; when the note does not take it, the bar keeps the reason `send` gave, else
+    /// says `general` (#896).
+    private func sent(or general: String, _ send: (EditSession) -> Bool) -> Bool {
+        guard let editor else { return false }
+        let before = editor.refusal
+        editor.refusal = nil
+        if send(editor) {
+            editor.refusal = editor.refusal ?? before
+            return true
+        }
+        editor.refusal = editor.refusal ?? general
+        return false
     }
 
     /// Closes the text box being typed and sends nothing.
@@ -229,7 +256,7 @@ final class PageViewer {
     /// Escape in the text box being typed: an empty box is cancelled, a box with text is sent, and
     /// one that could not be sent is dropped.
     func escapeText() {
-        if textDraft?.isEmpty == true || editor?.refusal == Copy.textBoxNotSent {
+        if textDraft?.isEmpty == true || textNotSent {
             cancelText()
         } else {
             commitText()
@@ -300,10 +327,11 @@ final class PageViewer {
     /// refusal says so.
     func commitPicture() {
         guard let (draft, picture) = pictureDraft else { return }
-        if editor?.insertPicture(page: draft.page, file: picture.file, rect: draft.box, image: picture.image) == true {
+        if sent(
+            or: Copy.pictureNotSent,
+            { $0.insertPicture(page: draft.page, file: picture.file, rect: draft.box, image: picture.image) })
+        {
             pictureDraft = nil
-        } else {
-            editor?.refusal = Copy.pictureNotSent
         }
     }
 

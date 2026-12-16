@@ -12,6 +12,8 @@ struct KeywordsList: View {
     let note: NoteFile
     /// The edits of a note opened from the tablet; nil lists the keywords read-only.
     let editor: EditSession?
+    /// Where the note lives: what an empty list offers.
+    let place: NotePlace
     @Binding var navigator: PageNavigator
     /// Shows a chosen keyword's lassoed box on a zoomed page.
     let viewer: PageViewer
@@ -40,7 +42,7 @@ struct KeywordsList: View {
         case .success(let read):
             let shown = editor?.keywords(read) ?? read.map { ShownKeyword(keyword: $0, onItsWay: false) }
             if shown.isEmpty {
-                StateView(.noKeywords(editable: editor != nil))
+                StateView(.noKeywords(at: place))
             } else {
                 rows(KeywordPlace.places(of: shown))
             }
@@ -100,7 +102,7 @@ struct KeywordsList: View {
                     .font(.caption)
                     .fixedSize(horizontal: false, vertical: true)
             } else if !editor.canEdit {
-                Text(Copy.keywordsWaitForRestore)
+                Text(editor.noteGone ? Copy.notOnTablet : Copy.keywordsWaitForRestore)
                     .font(.caption)
                     .foregroundStyle(Tokens.sidebarText)
                     .fixedSize(horizontal: false, vertical: true)

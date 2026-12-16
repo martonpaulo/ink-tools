@@ -8,98 +8,6 @@ extension FocusedValues {
     @Entry var pageNavigator: Binding<PageNavigator>?
 }
 
-/// The window of one open `.note`: its state, else the notebook (#262).
-struct NotebookWindow: View {
-    let document: NoteDocument
-    /// Whether the page list shows when the window opens.
-    var columns: NavigationSplitViewVisibility = .automatic
-    /// How the window shows its pages: at Zoom to Width when it opens (#458).
-    var viewer = PageViewer()
-    /// The file's name without its extension, for the files a copy or a drag makes (#323).
-    var name = ""
-    @Environment(\.openDocument) private var openDocument
-    @State private var dropFailure: String?
-    /// The note's words, read in the background for Find in Note and Copy as Text (#321).
-    @State private var text = NoteText(indexer: NoteIndexer())
-    /// The watch of a note opened from the tablet (#315); nil for any other file.
-    @State private var live: LiveNote?
-    /// The edits of a note opened from the tablet (#313, #314); nil for any other file.
-    @State private var editor: EditSession?
-    @Environment(\.documentConfiguration) private var configuration
-
-    var body: some View {
-        Group {
-            switch document.content {
-            case .unreadable(let reason):
-                StateView(.unreadable(reason)) { OpenAnotherButton() }
-            case .turnedOff(let sentence):
-                StateView(.turnedOff(sentence)) { EmptyView() }
-            case .note(let note) where note.pages.isEmpty:
-                StateView(.noPages) { OpenAnotherButton() }
-            case .note(let note):
-                NotebookView(
-                    pages: PageImages(note: note), columns: columns, viewer: viewer, live: live,
-                    editor: editor, file: configuration?.fileURL)
-            }
-        }
-        .environment(text)
-        .onAppear {
-            live = live ?? LiveNote.of(configuration?.fileURL)
-            if editor == nil, case .note(let note) = document.content { editor = EditSession.of(live, note: note) }
-        }
-        .task {
-            text.name = name
-            if case .note(let note) = document.content { await text.run(note: note) }
-        }
-        .frame(
-            minWidth: Self.minimum.width, idealWidth: idealSize.width,
-            minHeight: Self.minimum.height, idealHeight: idealSize.height
-        )
-        // A `.note` dropped on the window opens in its own window, as on the Dock icon.
-        .dropDestination(for: URL.self) { urls, _ in
-            let notes = urls.filter { TabletListing.isNote($0.lastPathComponent) }
-            for url in notes {
-                Task {
-                    do {
-                        try await openDocument(at: url)
-                    } catch {
-                        dropFailure = Copy.cannotOpen(url.lastPathComponent, error.localizedDescription)
-                    }
-                }
-            }
-            return !notes.isEmpty
-        }
-        .alert(Copy.openFailedTitle, isPresented: .constant(dropFailure != nil), presenting: dropFailure) { _ in
-            Button(Copy.ok) { dropFailure = nil }
-        } message: { failure in
-            Text(failure)
-        }
-    }
-}
-
-extension NotebookWindow {
-    /// The smallest window, in points.
-    static let minimum = CGSize(width: 640, height: 420)
-    /// The smallest window that shows the page list, the pages and the Style inspector together: the
-    /// inspector's column beside the smallest window's (#653). A window held narrower than what its
-    /// page list, pages and inspector need traps in AppKit's layout on macOS 27.0.1 (one Update
-    /// Constraints pass after another, until AppKit raises), so a narrower one folds the page list
-    /// while Style shows and keeps its frame (`StyleRoom`, #655).
-    static let minimumWithStyle = CGSize(width: minimum.width + StyleInspector.idealWidth, height: minimum.height)
-    /// The window a portrait notebook, or a window with no page, opens at, in points.
-    static let portrait = CGSize(width: 1000, height: 720)
-
-    /// The size the window opens at: wide for a landscape first page, so the page fits with no
-    /// blank band, as Preview opens a landscape PDF (#291). The app's window placement keeps it on
-    /// the screen.
-    var idealSize: CGSize {
-        guard case .note(let note) = document.content, !note.pages.isEmpty else { return Self.portrait }
-        return PageFit.window(
-            firstPage: PageImages(note: note).size(of: 0), sidebar: NotebookView.sidebarWidth,
-            margin: PageView.margin, portrait: Self.portrait)
-    }
-}
-
 /// The page list beside every page of the note in one scroll, or beside a grid of every page,
 /// as Preview shows a PDF (#262, #319).
 struct NotebookView: View {
@@ -150,9 +58,12 @@ struct NotebookView: View {
                 switch sidebar {
                 // Page moves and template changes turned off in this version say so under the pages (#294).
                 case .pages: pageList.macWritesOffNote(editor)
-                case .headings: HeadingsList(note: pages.note, navigator: $navigator) { pageFocused = true }
+                case .headings:
+                    HeadingsList(note: pages.note, place: place, navigator: $navigator) { pageFocused = true }
                 case .keywords:
-                    KeywordsList(note: pages.note, editor: editor, navigator: $navigator, viewer: viewer) {
+                    KeywordsList(
+                        note: pages.note, editor: editor, place: place, navigator: $navigator, viewer: viewer
+                    ) {
                         pageFocused = true
                     }
                 }
@@ -186,8 +97,10 @@ struct NotebookView: View {
                         if let text, text.findShown, text.replacing || !text.query.isEmpty || !text.fieldInToolbar {
                             FindBar(text: text, editor: editor) { pageFocused = true }
                         }
+                        // Where the note lives stops an edit: gone from the tablet, or read-only (#896).
+                        NotePlaceBar(place: place, pages: pages, live: live, editor: editor, viewer: viewer)
                         // A refused edit is taken back, and the bar says why until dismissed (#314).
-                        if let editor { EditorRefusalBar(editor: editor, live: live) }
+                        if let editor, place != .gone { EditorRefusalBar(editor: editor, live: live) }
                         // Insert › Shape waits for its drag, and says how (#350).
                         if let kind = viewer.shapeTool {
                             RefusalBar(message: Copy.shapeHint(kind), systemImage: kind.symbol, button: Copy.cancel) {
@@ -200,6 +113,7 @@ struct NotebookView: View {
                 }
                 // The refusal bar may close on its own (#316): the bar and the pages move together.
                 .animation(reduceMotion ? nil : .default, value: editor?.refusal)
+                .animation(reduceMotion ? nil : .default, value: viewer.readOnlyNotice)
         }
         // View › Show Style: the selection's stroke and fill, beside the pages (#510).
         .styleInspector(viewer: viewer, pages: pages, editor: editor)
@@ -222,6 +136,8 @@ struct NotebookView: View {
         .onCommand(#selector(NSResponder.selectAll(_:))) { selectAll() }
         .onExitCommand {
             viewer.cancelPicture()
+            // Ending the Text tool sends the open box: one that could not be sent is dropped instead (#896).
+            if viewer.textNotSent { viewer.cancelText() }
             viewer.shapeTool = nil
             viewer.textTool = false
             viewer.selection.clear()
@@ -233,7 +149,8 @@ struct NotebookView: View {
                 viewer.shapeTool = nil
                 return .handled
             }
-            if viewer.textTool {
+            if viewer.textTool || viewer.textNotSent {
+                if viewer.textNotSent { viewer.cancelText() }
                 viewer.textTool = false
                 return .handled
             }
@@ -301,13 +218,15 @@ struct NotebookView: View {
         return values.contentModificationDate
     }
 
-    /// «Page 2 of 4», and how many elements are selected when any are.
+    /// Where the note lives, which the subtitle, the bars and the empty lists say (#896).
+    private var place: NotePlace { NotePlace(watch: live?.watch.state, hasEditor: editor != nil) }
+
+    /// «On Tablet · Page 2 of 4», and how many elements are selected when any are.
     private var subtitle: String {
-        guard let index = navigator.index else { return "" }
-        let selected = viewer.selection.page == index ? viewer.selection.ids.count : 0
-        return selected > 0
-            ? Copy.pageOfSelected(index + 1, navigator.pageCount, selected)
-            : Copy.pageOf(index + 1, navigator.pageCount)
+        let index = navigator.index
+        return place.subtitle(
+            page: index, count: navigator.pageCount,
+            selected: index != nil && viewer.selection.page == index ? viewer.selection.ids.count : 0)
     }
 
     /// A page key: the scroll, a cell of the grid, or a page.
@@ -343,8 +262,15 @@ struct NotebookView: View {
 
     /// Edit › Cut, with a selection on a note that can be edited only.
     private var cutAction: (() -> [NSItemProvider])? {
-        guard editor?.canEdit == true, viewer.selected(in: pages, on: navigator.index) != nil else { return nil }
-        return { cutSelection() }
+        guard viewer.selected(in: pages, on: navigator.index) != nil else { return nil }
+        if place.refusal != nil {
+            // Cut takes nothing out of a read-only note: it copies, and the bar says why (#896).
+            return {
+                viewer.readOnlyNotice = true
+                return selectionProvider().map { [$0] } ?? []
+            }
+        }
+        return editor?.canEdit == true ? { cutSelection() } : nil
     }
 
     /// Edit › Cut: the selection's copy, then its delete; only the copy, with the reason, when the
@@ -364,6 +290,7 @@ struct NotebookView: View {
 
     /// Deletes the selection on the page in front, when the note can be edited.
     private func deleteSelection() {
+        viewer.refuseChange(at: place)
         guard let editor, editor.canEdit, let page = viewer.selection.page,
             let items = pages.selectable(page)?.filter({ viewer.selection.ids.contains($0.id) }), !items.isEmpty
         else { return }
@@ -375,6 +302,10 @@ struct NotebookView: View {
     private func nudge(_ press: KeyPress) -> KeyPress.Result {
         // A release ends the run, even when the selection went away during it.
         if press.phase == .up { editor?.endNudges() }
+        // On a read-only note the key still scrolls or turns the page, and the bar says why nothing moved.
+        if press.phase == .down, viewer.layout == .scroll, viewer.selection.page == navigator.index {
+            viewer.refuseChange(at: place)
+        }
         guard let editor, editor.canEdit, viewer.layout == .scroll, let page = viewer.selection.page,
             page == navigator.index, let direction = PageKeys.nudges[press.key],
             let items = pages.selectable(page)?.filter({ viewer.selection.ids.contains($0.id) }), !items.isEmpty
@@ -460,6 +391,7 @@ struct NotebookView: View {
         }
         // The watch reaches the tablet again: the edits held for it are sent (#520).
         .onChange(of: live?.watch.state) { _, state in
+            editor?.noteGone = state == .gone
             if case .synced = state { editor?.tabletBack() }
         }
         .task(id: live?.tabletPath) {
@@ -481,9 +413,10 @@ struct NotebookView: View {
         .onPasteCommand(
             of: [.image, .plainText, .rtf],
             validator: { types in
-                editor?.canEdit == true && navigator.index != nil ? types : nil
+                (editor?.canEdit == true || place.refusal != nil) && navigator.index != nil ? types : nil
             }
         ) { _ in
+            if place.refusal != nil { viewer.readOnlyNotice = true }
             // Elements land under the pointer when it is over a page, else on the current page (#327).
             guard let editor, let page = viewer.pointer?.page ?? navigator.index else { return }
             InsertActions.paste(.general, editor: editor, viewer: viewer, page: page, pointer: viewer.pointer?.point)

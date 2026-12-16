@@ -123,7 +123,7 @@ enum InsertActions {
         do {
             image = try PictureImport.greys(of: try PictureImport.image(at: url), photo: true)
         } catch {
-            editor.refusal = Copy.replacementNotRead(url.lastPathComponent)
+            editor.refusal = Copy.imageFailed(error)
             return
         }
         Task { await editor.edit([item], page: page, .replace(image)) }
@@ -186,7 +186,8 @@ enum InsertActions {
             let picture = try PictureImport.make(try read(), folder: try editor.pictureFolder())
             viewer.placePicture(picture, page: page, centre: centre, editor: editor)
         } catch {
-            editor.refusal = Copy.cannotInsert(String(describing: error))
+            // The one other failure is the app's own folder, which the image is written to.
+            editor.refusal = Copy.imageFailed(error as? PictureImport.Failure ?? .notWritten)
         }
     }
 }
@@ -239,7 +240,7 @@ extension EditSession {
         let total = heights.reduce(0, +) + gap * (heights.count - 1)
         // Boxes past the page's bottom would be drawn over each other: the whole text is refused.
         guard total <= size.height else {
-            refusal = Copy.refusal(PasteRefusal.largerThanThePage)
+            refusal = Copy.textLongerThanPage
             return false
         }
         let rects = TextBoxPlacement.stack(

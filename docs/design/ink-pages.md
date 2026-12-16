@@ -18,7 +18,7 @@ Preview is the reference for the note window, Photos and Notes for the library, 
 
 | Place | Words |
 | :--- | :--- |
-| Subtitle | «On Tablet · Page 3 of 12», «On This Mac · Read-Only» |
+| Subtitle | «On Tablet · Page 3 of 12», «On Tablet · Read-Only», «Not on Tablet · Read-Only», «On This Mac · Read-Only»; the page number follows the place |
 | Status line | «Synced», «Sending 2 Edits», «3 Edits Waiting», «Cannot Sync» |
 | Closing with work not sent | «3 edits have not reached the tablet»: Cancel (default), Save a Copy…, Discard 3 Edits |
 | A read-only note | «This note is read-only. It is a file on this Mac. To edit it, open it from the tablet.» |

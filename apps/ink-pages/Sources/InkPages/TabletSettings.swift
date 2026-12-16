@@ -144,7 +144,7 @@ struct TabletSettingsView: View {
             }
         }
         .formStyle(.grouped)
-        // The window says the pane's name, as the «Tablet Settings…» buttons call it.
+        // The window says the pane's name, where the «Ink Pages Settings…» button leads.
         .navigationTitle(Copy.tabletPane)
         .frame(
             minWidth: Self.minimum.width, idealWidth: Self.ideal.width, minHeight: Self.minimum.height,
@@ -177,12 +177,18 @@ private struct RouteSection: View {
                 RouteStatusDot(status: route.status)
             }
             row(Copy.tabletRow(.needs), Copy.needs(route.requirements))
-            row(Copy.tabletRow(.allows), Copy.allows(RouteCapability.allCases.filter(route.capabilities.contains)))
+            row(Copy.tabletRow(.allows), allows)
             row(Copy.tabletRow(.speed), Copy.speed(route.speed))
             row(Copy.tabletRow(.disk), diskWords)
             row(Copy.tabletRow(.memory), Copy.memory(route.memory))
             row(Copy.tabletRow(.deviceAccess), level.map(Copy.accessLevel) ?? Copy.diskState(.none))
         }
+    }
+
+    private var allows: String {
+        let built = RouteCapability.allCases.filter(route.capabilities.contains)
+        let notBuilt = built.filter { if case .notBuilt = route.status(for: $0) { true } else { false } }
+        return Copy.allows(built.filter { !notBuilt.contains($0) }, notYet: notBuilt)
     }
 
     private var diskWords: String {

@@ -67,10 +67,12 @@ final class LiveNote {
         }
     }
 
-    /// Looks at the tablet until the task is cancelled, handing each new note to `changed`.
+    /// Looks at the tablet until the task is cancelled, handing each new note to `changed`. A note
+    /// moved or deleted there ends the looks: the tablet is not asked for it again (#896).
     func run(_ changed: (NoteFile) -> Void) async {
-        while !Task.isCancelled {
+        while !Task.isCancelled, watch.state != .gone {
             if let note = await look() { changed(note) }
+            guard watch.state != .gone else { return }
             guard !soon else {
                 soon = false
                 continue
@@ -186,6 +188,8 @@ struct SyncStatusLine: View {
             return (Copy.tabletNotConnected + shown, "cable.connector.slash", true)
         case .failed(let reason):
             return (Copy.syncFailed(reason) + shown, "exclamationmark.triangle.fill", true)
+        case .gone:
+            return (Copy.notOnTablet + shown, "exclamationmark.triangle.fill", true)
         }
     }
 }

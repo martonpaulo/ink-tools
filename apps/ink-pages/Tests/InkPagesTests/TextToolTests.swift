@@ -123,11 +123,42 @@ import Testing
         viewer.textDraft?.text = "Kept open"
         // No editor to send through: the box stays as typed.
         viewer.commitText()
-        #expect(viewer.textDraft?.text == "Kept open")
+        #expect(viewer.textDraft?.text == "Kept open" && viewer.textNotSent)
+        // The bar that said so is closed, and the note takes edits again: Escape still drops the
+        // box, never sends it (#896).
         viewer.editor = editor
-        editor.refusal = Copy.textBoxNotSent
+        editor.refusal = nil
         viewer.escapeText()
         #expect(viewer.textDraft == nil && editor.pending.isEmpty)
+    }
+
+    /// Typing more after a refusal asks for another try: Escape sends the box again (#896).
+    @Test func typingAfterARefusalSendsTheBoxOnEscape() throws {
+        let editor = try editor()
+        let viewer = PageViewer()
+        viewer.textDraft = TextDraft.at(
+            CGPoint(x: 300, y: 400), page: 0, pageSize: pageSize(editor, 0), fontSize: TextBoxSizes.defaultSize)
+        viewer.textDraft?.text = "First"
+        viewer.commitText()
+        viewer.textDraft?.text = "Second"
+        viewer.editor = editor
+        viewer.escapeText()
+        #expect(viewer.textDraft == nil && inserted(editor).map(\.text) == ["Second"])
+    }
+
+    /// The bar gives the reason the send gave, and says the general sentence only without one (#896).
+    @Test func aBoxNotSentSaysTheRealReason() throws {
+        let editor = try editor()
+        let viewer = viewer(editor)
+        viewer.textDraft = TextDraft.at(
+            CGPoint(x: 300, y: 400), page: 0, pageSize: pageSize(editor, 0), fontSize: TextBoxSizes.defaultSize)
+        viewer.textDraft?.text = (1...400).map { "# Line \($0)" }.joined(separator: "\n")
+        viewer.commitText()
+        #expect(viewer.textNotSent)
+        #expect(editor.refusal == Copy.textLongerThanPage, "\(editor.refusal ?? "no bar")")
+        editor.noteGone = true
+        viewer.commitText()
+        #expect(editor.refusal == Copy.textBoxNotSent)
     }
 
     @Test func theToolIsOffWhereTheNoteCannotTakeAnEdit() throws {

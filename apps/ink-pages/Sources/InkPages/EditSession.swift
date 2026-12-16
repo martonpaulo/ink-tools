@@ -58,6 +58,8 @@ final class EditSession {
 
     /// The backups of the note, newest first, for File › Revert to Backup.
     private(set) var backups: [URL] = []
+    /// The backups folder could not be read, which is not the same as no backup (#896).
+    private(set) var backupsUnreadable = false
     /// The backup File › Revert to Backup picked, waiting for the window's confirmation.
     var revertCandidate: URL?
     /// The page Edit › Insert Page… adds next to, while its sheet shows (#329). A sheet that opens
@@ -74,6 +76,9 @@ final class EditSession {
     var imageFinding: ImageFinding?
     /// A restore is running: no edit starts meanwhile.
     private(set) var restoring = false
+    /// The note was moved or deleted on the tablet (#896): no edit starts, and those on their way
+    /// stay drawn. The window sets it from the watch.
+    var noteGone = false
     /// The templates Insert Page… offers, read from the tablet each time its sheet opens (#451).
     var templateList = TemplateList.loading
 
@@ -202,11 +207,11 @@ final class EditSession {
 
     var pageCount: Int { shown.pages.count }
 
-    /// Whether an edit may start: not while a restore runs.
-    var canEdit: Bool { !restoring }
+    /// Whether an edit may start: not while a restore runs, nor once the note is gone.
+    var canEdit: Bool { !restoring && !noteGone }
 
     /// Whether Revert to Backup may start: every edit reached the tablet first.
-    var canRevert: Bool { pending.isEmpty && !restoring && !backups.isEmpty }
+    var canRevert: Bool { pending.isEmpty && canEdit && !backups.isEmpty }
 
     var canUndo: Bool { canEdit && history.undoKind != nil }
     var canRedo: Bool { canEdit && history.redoKind != nil }
@@ -808,8 +813,10 @@ final class EditSession {
     private func refreshBackups() {
         do {
             backups = try backupStore.list(for: tabletPath)
+            backupsUnreadable = false
         } catch {
             backups = []
+            backupsUnreadable = true
             logger.error("the backups are unreadable: \(String(describing: error), privacy: .public)")
         }
     }
@@ -941,13 +948,6 @@ extension EditSession {
             hold = nil
         }
     }
-
-    /// The Mac's copy with every held edit drawn, the bytes the page view shows, to keep as a note
-    /// of its own while the tablet is away (#520, #317); the edits stay held.
-    var heldCopy: Data { Data(shown.bytes) }
-
-    /// The name a held copy is offered under: the note's, marked as a conflict copy (#317).
-    var heldCopyName: String { ConflictName.path(for: copy.lastPathComponent, at: .now) }
 }
 
 extension EditSession {

@@ -103,7 +103,7 @@ import Testing
         let window = KeyedOffscreenWindow(size: NotebookWindow.portrait, dark: false)
         window.show(NotebookView(pages: pages, viewer: viewer))
         defer { window.close() }
-        #expect(try await window.shows(Copy.pageOf(1, 4)))
+        #expect(try await window.shows(NotePlace.mac.subtitle(page: 0, count: 4, selected: 0)))
         // Command-A selects once the page's elements are read, off the main actor, and the pages
         // hold the focus; on a loaded Mac either may come late (#495), so the test waits for both.
         #expect(try await window.until(within: Self.elementsBound) { pages.selectable(0) != nil })
@@ -111,10 +111,10 @@ import Testing
         // Page 1 holds a text box and a picture.
         window.pressKey("a", keyCode: 0, modifiers: .command)
         #expect(
-            try await window.shows(Copy.pageOfSelected(1, 4, 2)),
+            try await window.shows(NotePlace.mac.subtitle(page: 0, count: 4, selected: 2)),
             "\(viewer.selection.ids.count) selected, subtitle «\(window.subtitle)», \(window.lastWait)")
         window.pressKey("\u{1B}", keyCode: 53, modifiers: [])
-        #expect(try await window.shows(Copy.pageOf(1, 4)))
+        #expect(try await window.shows(NotePlace.mac.subtitle(page: 0, count: 4, selected: 0)))
     }
 }
 

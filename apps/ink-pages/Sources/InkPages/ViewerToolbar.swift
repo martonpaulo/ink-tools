@@ -70,7 +70,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
                 Label(Copy.insertShapeTool, systemImage: "square.on.circle")
             }
             .disabled(!canEdit)
-            .help(canEdit ? Copy.insertShapeTool : Copy.editOnlyFromTablet)
+            .help(editor.whyOff ?? Copy.insertShapeTool)
         }
         // Off by default, so the find field keeps its place in a window of the default width;
         // View › Customize Toolbar adds them, as the Insert menu holds them.
@@ -82,7 +82,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
             }
             .toggleStyle(.button)
             .disabled(!canEdit || page == nil)
-            .help(canEdit ? Copy.textTool : Copy.editOnlyFromTablet)
+            .help(editor.whyOff ?? Copy.textTool)
         }
         .defaultCustomization(.hidden)
         // Get Info (#468), off by default too (#698): with it, the find field and Share no longer

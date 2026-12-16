@@ -20,12 +20,18 @@ The cask has the app's earlier name until the next version, whose release rename
 ## The app
 
 - **Open a note.** File › Open, Open Recent, a drop on the Dock icon or on a notebook window.
+- **Where a note lives.** The window's subtitle says it before the page number: «On Tablet»,
+  «On Tablet · Read-Only», «Not on Tablet · Read-Only» or «On This Mac · Read-Only» (`NotePlace`,
+  [#896](https://github.com/martonpaulo/ink-tools/issues/896)). Only a note opened from the tablet
+  takes edits; an edit tried on another note shows a bar that says why. When two looks in a row do
+  not find the note on the tablet, a bar says so, offers Save a Copy… and names how many edits the
+  copy leaves out; nothing is sent after that.
 - **Open from Tablet** (File menu, Shift-Command-O). It lists the tablet's notes through
   [`inkctl`](../../cli/inkctl/), copies the one you choose to
   `~/Library/Application Support/com.martonpaulo.inktools.inkpages/From Tablet/`, and opens
   the copy. Every call passes `--read-only`, so the tablet's file never changes. It needs `inkctl` in
   `~/.local/bin` (its README), `/opt/homebrew/bin` or `/usr/local/bin`, and the tablet on its cable;
-  without a connection to the tablet it says so, with a Tablet Settings… button.
+  without a connection to the tablet it says so, with Open File… for a note already on the Mac.
 - **Settings › Tablet** (Ink Pages › Settings…, Command-comma). The five ways to reach the tablet,
   each with its status, needs, allows, speed, disk, memory and device-access level; «Connect with» pins one
   (Automatic picks the best available), and «Where edits are saved» picks the save place.
@@ -73,7 +79,7 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   cannot be reached, no edit is taken back: the edits stay drawn and wait, one notice counts them
   with Save a Copy… and Drop Edits…, and they are sent in order once the tablet answers again
   ([#520](https://github.com/martonpaulo/ink-tools/issues/520)). Edits wait the same way while
-  Send & Insert is turned off on the tablet, with where to turn it on
+  Import & Export is turned off on the tablet, with where to turn it on
   ([#695](https://github.com/martonpaulo/ink-tools/issues/695)). Page moves, by a drag
   in the page list or Edit › Move Page Up and Down, are the first edit
   ([#330](https://github.com/martonpaulo/ink-tools/issues/330)). The Mac writes the bytes of a
@@ -137,9 +143,9 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   narrower than 900 points folds the page list for it, which stays folded after Hide Style until its
   button opens it; opening it while Style shows hides Style
   ([#655](https://github.com/martonpaulo/ink-tools/issues/655)). It is grouped as Keynote's Format ›
-  Style: one line on the selection, then Stroke (Colour, Width, Line) and Fill (None, Solid, Hatch
-  with its direction, colour and density). The pen tones and widths come from the registry item
-  `pen.pen-tones-and-sizes`, the patterns and densities from `notefile.stroke-styles`. Colour and
+  Style: one line on the selection, then Stroke (Color, Width, Line) and Fill (None, Solid, Hatch
+  with its direction, color and density). The pen tones and widths come from the registry item
+  `pen.pen-tones-and-sizes`, the patterns and densities from `notefile.stroke-styles`. Color and
   Width show the value the selected strokes share, or «Mixed», and set it in place with the
   helper's `restyleElements`; the first such change of a window asks first, as the tablet's change
   in place clears its own undo history. The tablet has no dash or fill style, so a Line pattern
@@ -168,14 +174,14 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   side in the 16 greys. Apply sends the new image on the same route as Crop; Escape changes
   nothing. An image with no subject or no page, or a subject that fills it, says so and opens no
   sheet.
-- Insert › Picture…, Screenshot and Text Box, a picture dropped on a page and Paste send a picture
+- Insert › Image…, Screenshot and Text Box, a picture dropped on a page and Paste send a picture
   or a typed text box as tablet elements ([#264](https://github.com/martonpaulo/ink-tools/issues/264)). A picture is converted to the 16 screen greys
   by Image Editing's Photo style (`MantaGreys`, through `ImageStyles`, the Swift twin of the
   tablet's conversion, [#356](https://github.com/martonpaulo/ink-tools/issues/356)) before the Mac draws or sends it; an insert's undo is the backup kept before it.
 - A picture is placed on the page and sized in place, with no dialog
   ([#511](https://github.com/martonpaulo/ink-tools/issues/511)), as Preview and Freeform place an
   image: it lands where it was dropped, under the pointer for a paste, or in the middle of the page
-  for Insert › Picture… and Screenshot, at the default width, already in the 16 greys. A drag on it
+  for Insert › Image… and Screenshot, at the default width, already in the 16 greys. A drag on it
   moves it within the page, and its eight handles size it, its aspect always kept (`PictureDraft`),
   never past the page's edge nor under a tenth of its width; Tab reaches a handle and the arrow keys
   move it, by 10 pixels with Shift. The bar below it, as crop mode's, names its width as a share of

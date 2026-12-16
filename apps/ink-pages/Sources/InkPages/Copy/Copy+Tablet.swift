@@ -43,15 +43,18 @@ nonisolated extension Copy {
     /// No route brings a note from the tablet: the same words as Open from Tablet's gate (#496).
     static let missingTitle = String(localized: "No connection to the tablet yet")
     static let missingNext = String(
-        localized: "Ink Pages needs a way to reach the tablet to bring a note from it. Choose one in Tablet Settings."
+        localized:
+            "This beta cannot connect to a tablet on this Mac yet. You can open a .note file that is already here."
     )
+    /// The button that opens a file on this Mac, where no connection can bring a note.
+    static let openFile = String(localized: "Open File…")
     /// The pinned route opens notes on this Mac only (#496).
     static let pinnedMacOnlyTitle = String(localized: "This connection opens notes on this Mac only")
     static func pinnedMacOnlyNext(_ route: String) -> String {
-        String(localized: "«\(route)» is chosen in Tablet Settings. Choose a connection that reaches the tablet.")
+        String(localized: "«\(route)» is chosen in Ink Pages Settings. Choose a connection that reaches the tablet.")
     }
     /// The button that opens Settings › Tablet.
-    static let tabletSettings = String(localized: "Tablet Settings…")
+    static let tabletSettings = String(localized: "Ink Pages Settings…")
 
     /// A route's name, keyed by its stable id; an id no adapter declares shows as itself.
     static func routeName(_ id: String) -> String {
@@ -59,7 +62,7 @@ nonisolated extension Copy {
         case "file": String(localized: "Note file on this Mac")
         case "advancedAdb": String(localized: "Advanced mode (cable or Wi-Fi)")
         case "browseAccess": String(localized: "Supernote Browse & Access (Wi-Fi)")
-        case "deviceLink": String(localized: "Send & Insert plugin (Wi-Fi)")
+        case "deviceLink": String(localized: "Import & Export plugin (Wi-Fi)")
         case "supernoteCloud": String(localized: "Supernote Cloud")
         default: id
         }
@@ -79,7 +82,7 @@ nonisolated extension Copy {
         case .sameWiFi: String(localized: "the same Wi-Fi as this Mac")
         case .browseAndAccessOn: String(localized: "Browse & Access turned on on the tablet")
         case .cloudAccount: String(localized: "a Supernote Cloud account")
-        case .deviceLinkPlugin: String(localized: "the Send & Insert plugin on the tablet")
+        case .deviceLinkPlugin: String(localized: "the Import & Export plugin on the tablet")
         case .sideloadingOn: String(localized: "Sideloading turned on on the tablet")
         case .cableOrWiFi: String(localized: "the USB cable or the same Wi-Fi")
         }
@@ -101,8 +104,12 @@ nonisolated extension Copy {
         }
     }
 
-    static func allows(_ capabilities: [RouteCapability]) -> String {
-        capabilities.map(capability).joined(separator: ", ")
+    /// What a connection does now, then what its issues still have to build (#896).
+    static func allows(_ works: [RouteCapability], notYet: [RouteCapability]) -> String {
+        let words = { (capabilities: [RouteCapability]) in capabilities.map(capability).joined(separator: ", ") }
+        guard !notYet.isEmpty else { return words(works) }
+        let later = String(localized: "Not yet: \(words(notYet))", comment: "Settings › Tablet, the Allows row")
+        return works.isEmpty ? later : "\(words(works))\n\(later)"
     }
 
     static func speed(_ speed: RouteSpeed) -> String {
