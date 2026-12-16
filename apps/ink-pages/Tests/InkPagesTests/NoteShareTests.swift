@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import InkPagesTestSupport
 import Testing
 
 @testable import InkPages

@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import InkPagesKit
+import InkPagesTestSupport
 import Testing
 import UniformTypeIdentifiers
 
@@ -14,7 +15,7 @@ import UniformTypeIdentifiers
     let folder: URL
 
     init() throws {
-        folder = try WritePathTests.makeFolder("picture-import-tests")
+        folder = try FakeTablet.makeFolder("picture-import-tests")
     }
 
     deinit {

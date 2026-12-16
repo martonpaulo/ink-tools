@@ -1,0 +1,131 @@
+import Foundation
+import InkPagesKit
+
+/// A tablet that records each call and holds the note's bytes, and those of each other note
+/// the write path makes, such as a conflict note (#317).
+public final class FakeTablet: TabletWriting, @unchecked Sendable {
+    public var bytes: Data
+    /// Every note but `note`, by its path.
+    public var others: [String: Data] = [:]
+    public var calls: [String] = []
+    public var sent: [[String: Any]] = []
+    public var failEdit: InkctlFailure?
+    /// The tablet writes the edit before it throws `failEdit`, as Device Link does when a later
+    /// operation of the request fails (#470).
+    public var writesBeforeFailing = false
+    public var openNote: String?
+    /// The tablet sleeps with `openNote` on screen: a read that may not wake it names no note (#316).
+    public var asleep = false
+    /// What the tablet does to the bytes on an edit, as its save would.
+    public var onEdit: (Data) -> Data = { $0 + Data("edited".utf8) }
+
+    public init(bytes: Data) { self.bytes = bytes }
+
+    /// Any spelling of `note`, as the real tablet takes them all (#316).
+    public static func isTheNote(_ note: String) -> Bool {
+        TabletCopyLocation.sharedPath(note) == self.note
+    }
+
+    public func read(_ note: String) -> Data {
+        Self.isTheNote(note) ? bytes : others[note] ?? Data()
+    }
+
+    public func write(_ data: Data, to note: String) {
+        if Self.isTheNote(note) { bytes = data } else { others[note] = data }
+    }
+
+    public func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+        calls.append(waking ? "open note" : "open note no-wake")
+        return asleep && openNote != nil && !waking ? .asleep : openNote.map(OpenNote.note) ?? .noNote
+    }
+
+    public func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
+        let list = (try? JSONSerialization.jsonObject(with: Data(contentsOf: operations))) as? [[String: Any]] ?? []
+        let ops = list.compactMap { $0["op"] as? String }
+        calls.append("edit \(ops.joined(separator: ","))")
+        // inkctl refuses every request to a plugin turned off, a question too (#579).
+        if failEdit == .helperOff { throw .helperOff }
+        if ops != ["openNote"] {
+            if let failEdit, !writesBeforeFailing { throw failEdit }
+            sent.append(contentsOf: list)
+            write(onEdit(read(note)), to: note)
+            if let failEdit { throw failEdit }
+        }
+        return EditAnswer(openNote: openNote)
+    }
+
+    public func push(_ local: URL, to note: String) async throws(InkctlFailure) {
+        calls.append("push")
+        write((try? Data(contentsOf: local)) ?? Data(), to: note)
+    }
+
+    public func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
+        calls.append("pull")
+        try? read(note).write(to: destination)
+    }
+
+    /// The tablet's templates (#451): `templateList`, or `failTemplates` when set.
+    public var templateList: [PageTemplateChoice] = [.system("style_white"), .system("style_8mm_lines")]
+    public var failTemplates: InkctlFailure?
+    /// The call never answers until it is cancelled, as once on the Manta (#531).
+    public var templatesHang = false
+
+    public func templates() async throws(InkctlFailure) -> [PageTemplateChoice] {
+        calls.append("templates")
+        if templatesHang {
+            // timing-independent: a fake for a call that never answers; only its cancel ends it.
+            try? await Task.sleep(for: .seconds(3600))
+            throw .cancelled
+        }
+        if let failTemplates { throw failTemplates }
+        return templateList
+    }
+}
+
+/// The note, the folders, the write path and the outlines the suites over a fake tablet share.
+extension FakeTablet {
+    /// The note every suite edits, in the one folder of the tablet that tests may use.
+    public static let note = "/storage/emulated/0/Note/Tests/Edit.note"
+
+    /// A new folder of its own in the temporary folder, which the suite's deinit removes.
+    public static func makeFolder(_ name: String) throws -> URL {
+        let made = FileManager.default.temporaryDirectory.appending(path: "\(name)-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: made, withIntermediateDirectories: true)
+        return made
+    }
+
+    /// A new folder holding `Edit.note`, a copy of `content.note`: the folder, the copy and the
+    /// fixture's bytes, for a suite that edits a note from the tablet.
+    public static func fixtureCopy(_ name: String) throws -> (folder: URL, copy: URL, original: Data) {
+        let folder = try makeFolder(name)
+        let copy = folder.appending(path: "Edit.note")
+        let original = try Fixtures.data("content.note")
+        try original.write(to: copy)
+        return (folder, copy, original)
+    }
+
+    /// The write path over the fake tablet: a copy's hash is its text, a page move adds `moved`,
+    /// and a note's outline is the one `outlines` holds for its text.
+    public static func path(
+        _ tablet: any TabletWriting, folder: URL, stray: [Int] = [], outlines: [String: NoteOutline] = [:],
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) -> WritePath {
+        WritePath(
+            tablet: tablet,
+            backups: NoteBackups(folder: folder.appending(path: "Backups"), now: now),
+            hash: { url in String(bytes: try Data(contentsOf: url), encoding: .utf8) ?? "" },
+            macWrite: { _, url in try Data(contentsOf: url) + Data("moved".utf8) },
+            untouchedChanged: { _, _, _ in stray },
+            outline: { url in
+                let text = String(bytes: try Data(contentsOf: url), encoding: .utf8) ?? ""
+                guard let outline = outlines[text] else { throw CocoaError(.fileReadCorruptFile) }
+                return outline
+            },
+            now: now)
+    }
+
+    /// Two pages, `P1` and `P2`, with these element boxes on the first, by number from 1.
+    public static func outline(_ boxes: [Int: EditRect]) -> NoteOutline {
+        NoteOutline(pages: [.init(id: "P1", boxes: boxes), .init(id: "P2", boxes: [:])])
+    }
+}

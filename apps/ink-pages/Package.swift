@@ -33,11 +33,23 @@ let package = Package(
             path: "Sources/InkPages",
             swiftSettings: swiftSettings + [.defaultIsolation(MainActor.self)]
         ),
+        // The fixtures and the fakes the test targets share (#905): never the app, so the rule tests
+        // build without it.
+        .target(
+            name: "InkPagesTestSupport",
+            dependencies: [
+                "InkPagesKit",
+                .product(name: "NoteFormat", package: "NoteFormat"),
+            ],
+            path: "Tests/InkPagesTestSupport",
+            swiftSettings: swiftSettings
+        ),
         .testTarget(
             name: "InkPagesTests",
             dependencies: [
                 "InkPages",
                 "InkPagesKit",
+                "InkPagesTestSupport",
                 .product(name: "NoteFormat", package: "NoteFormat"),
             ],
             path: "Tests/InkPagesTests",

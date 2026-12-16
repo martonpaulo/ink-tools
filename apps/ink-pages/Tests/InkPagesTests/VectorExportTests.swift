@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import PDFKit
 import Testing
 

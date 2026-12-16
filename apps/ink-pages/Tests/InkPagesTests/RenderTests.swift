@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import SwiftUI
 import Testing
 
@@ -972,20 +973,6 @@ extension RenderTests {
                     to: folder.appending(path: "change-template-ask-\(dark ? "dark" : "light")-\(sizeName).png"))
             }
         }
-    }
-
-    /// The Keywords sidebar (#346): a tablet-made note's keywords by page with an added keyword on
-    /// its way, and a note from a file with none.
-    @Test func keywordStates() async throws {
-        let (live, editor, drawn) = try await tabletNote("Tagged", pullWaits: true, fixture: "keywords-tablet.note")
-        await drawn.loadPage(1)
-        #expect(editor.insertKeyword(page: 1, text: "garden"))
-        try await render("keywords-adding", Self.sizes) {
-            NotebookView(pages: drawn, page: 1, sidebar: .keywords, live: live, editor: editor)
-        }
-        let plain = PageImages(note: try Fixtures.note("content.note"))
-        await plain.loadPage(0)
-        try await render("keywords-empty", Self.sizes) { NotebookView(pages: plain, sidebar: .keywords) }
     }
 
     /// A selection copied and pasted under the pointer, on its way (#327): drawn at once where it

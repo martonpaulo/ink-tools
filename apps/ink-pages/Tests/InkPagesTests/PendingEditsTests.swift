@@ -1,5 +1,6 @@
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import SwiftUI
 import Testing
 
@@ -15,7 +16,7 @@ import Testing
     let original: Data
 
     init() throws {
-        (folder, copy, original) = try WritePathTests.fixtureCopy("pending-edits-tests")
+        (folder, copy, original) = try FakeTablet.fixtureCopy("pending-edits-tests")
     }
 
     deinit {
@@ -24,7 +25,7 @@ import Testing
 
     func editor(_ tablet: any TabletWriting) throws -> EditSession {
         EditSession(
-            tabletPath: WritePathTests.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
+            tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
             backups: NoteBackups(folder: folder.appending(path: "Backups")))
     }
 
@@ -50,7 +51,7 @@ import Testing
 
     @Test func aRefusedInsertLeavesTheThumbnailAsTheTabletDrewIt() async throws {
         let plain = try await row(nil)
-        let tablet = WritePathTests.FakeTablet(bytes: original)
+        let tablet = FakeTablet(bytes: original)
         tablet.failEdit = .failed("device-link edit: tablet-refused: operation 1")
         let editor = try editor(tablet)
         #expect(editor.insertText(page: 0, text: "Refused", rect: Self.box, fontSize: 160))
@@ -74,7 +75,7 @@ import Testing
     /// The tablet goes away with three edits on their way: they stay drawn, no refusal shows, and the
     /// notice counts three; the tablet back, they are applied (#520).
     @Test func editsHeldForAnUnreachableTabletStayDrawnAndAreSentWhenItIsBack() async throws {
-        let tablet = WritePathTests.FakeTablet(bytes: original)
+        let tablet = FakeTablet(bytes: original)
         tablet.failEdit = .notConnected("no tablet answers on USB or Wi-Fi")
         // The fake keeps the note as it is, so each pull after an applied edit still reads.
         tablet.onEdit = { $0 }
@@ -96,7 +97,7 @@ import Testing
 
     /// Drop Edits takes every held edit back, with one sentence (#520).
     @Test func droppedHeldEditsAreTakenBack() async throws {
-        let tablet = WritePathTests.FakeTablet(bytes: original)
+        let tablet = FakeTablet(bytes: original)
         tablet.failEdit = .notConnected("no tablet answers on USB or Wi-Fi")
         let editor = try editor(tablet)
         #expect(editor.insertText(page: 0, text: "Held", rect: Self.box, fontSize: 160))

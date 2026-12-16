@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import InkPagesKit
+import InkPagesTestSupport
 import PDFKit
 import Testing
 import UniformTypeIdentifiers

@@ -1,5 +1,6 @@
 import AppKit
 import InkPagesKit
+import InkPagesTestSupport
 import NoteFormat
 import SwiftUI
 import Testing

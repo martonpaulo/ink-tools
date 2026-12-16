@@ -1,5 +1,6 @@
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import Testing
 
 @testable import InkPages
@@ -46,7 +47,7 @@ extension WritePathTests {
             // With no stray page the read back loses the tablet; with page 3 it finds another page changed.
             let writer = stray.isEmpty ? PullLost(tablet) as any TabletWriting : tablet
             await #expect(throws: failure) {
-                try await Self.path(writer, folder: self.folder, stray: stray).send(operation, copy: copy)
+                try await FakeTablet.path(writer, folder: self.folder, stray: stray).send(operation, copy: copy)
             }
             #expect(try String(contentsOf: copy, encoding: .utf8) == "base")
         }
@@ -107,7 +108,7 @@ extension EditSessionTests {
     @Test func aPartlyWrittenEditUndoneOnItsWaySaysWhatTheTabletKept() async throws {
         let gated = GatedTablet(tablet)
         let editor = EditSession(
-            tabletPath: WritePathTests.note, copy: copy, base: try NoteFile(data: original), tablet: gated,
+            tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original), tablet: gated,
             backups: NoteBackups(folder: folder.appending(path: "Backups")))
         tabletApplies { @Sendable in try NotePreview.insertingPage($0, at: 1, like: 0) }
         tablet.failEdit = .failed(
@@ -140,12 +141,12 @@ extension EditSessionTests {
 
     /// The fake tablet, whose edits wait until the test lets them go.
     final class GatedTablet: TabletWriting, @unchecked Sendable {
-        let tablet: WritePathTests.FakeTablet
+        let tablet: FakeTablet
         private let lock = NSLock()
         private var gate: CheckedContinuation<Void, Never>?
         private var open = false
 
-        init(_ tablet: WritePathTests.FakeTablet) { self.tablet = tablet }
+        init(_ tablet: FakeTablet) { self.tablet = tablet }
 
         func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
             try await tablet.openNote(waking: waking)

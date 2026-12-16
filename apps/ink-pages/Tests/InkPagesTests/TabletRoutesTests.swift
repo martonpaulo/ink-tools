@@ -1,16 +1,9 @@
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import Testing
 
 @testable import NoteFormat
-
-/// A defaults store in memory, so no test writes the app's own defaults.
-final class MemoryPinStore: RoutePinStore {
-    var values: [String: Any] = [:]
-    func string(forKey key: String) -> String? { values[key] as? String }
-    func set(_ value: Any?, forKey key: String) { values[key] = value }
-    func removeObject(forKey key: String) { values[key] = nil }
-}
 
 /// The transport port of Settings › Tablet: what each route declares, the best one and the pin (#496).
 @Suite struct TabletRoutesTests {

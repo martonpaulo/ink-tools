@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import SwiftUI
 import Testing
 
@@ -125,7 +126,7 @@ final class FixtureNote {
     let original: Data
 
     init(_ name: String) throws {
-        (folder, copy, original) = try WritePathTests.fixtureCopy(name)
+        (folder, copy, original) = try FakeTablet.fixtureCopy(name)
     }
 
     deinit {
@@ -135,7 +136,7 @@ final class FixtureNote {
     /// An editor whose sends wait, so each edit stays in `pending` for the test to read.
     func editor() throws -> EditSession {
         EditSession(
-            tabletPath: WritePathTests.note, copy: copy, base: try NoteFile(data: original),
+            tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original),
             tablet: RenderTests.SlowTablet(pullWaits: true),
             backups: NoteBackups(folder: folder.appending(path: "Backups")))
     }

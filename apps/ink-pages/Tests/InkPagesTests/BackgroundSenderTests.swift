@@ -1,15 +1,16 @@
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import Testing
 
 /// Edit without waiting (#314): the queue's rules, and the sender against the fake tablet of the
 /// write path's tests.
 @Suite final class BackgroundSenderTests {
-    static let note = WritePathTests.note
+    static let note = FakeTablet.note
     let folder: URL
 
     init() throws {
-        folder = try WritePathTests.makeFolder("sender-tests")
+        folder = try FakeTablet.makeFolder("sender-tests")
     }
 
     deinit {
@@ -106,14 +107,14 @@ import Testing
 
     /// A sender over the fake tablet, whose edits fail with `failure` until a test clears it.
     func sender(failing failure: InkctlFailure? = nil) throws -> (
-        WritePathTests.FakeTablet, Outcomes, BackgroundSender<Int>
+        FakeTablet, Outcomes, BackgroundSender<Int>
     ) {
-        let tablet = WritePathTests.FakeTablet(bytes: Data("base".utf8))
+        let tablet = FakeTablet(bytes: Data("base".utf8))
         tablet.failEdit = failure
         let copy = folder.appending(path: "copy.note")
         try Data("base".utf8).write(to: copy)
         let outcomes = Outcomes()
-        let sender = BackgroundSender<Int>(path: WritePathTests.path(tablet, folder: folder), copy: copy) {
+        let sender = BackgroundSender<Int>(path: FakeTablet.path(tablet, folder: folder), copy: copy) {
             outcomes.add($0)
         }
         return (tablet, outcomes, sender)
@@ -269,14 +270,14 @@ import Testing
 
     /// A sender on a copy the tablet moved past (#317): the copy says "base", the tablet "newer".
     func movedOn(_ outlines: [String: NoteOutline]) throws -> (
-        WritePathTests.FakeTablet, Outcomes, BackgroundSender<Int>
+        FakeTablet, Outcomes, BackgroundSender<Int>
     ) {
-        let tablet = WritePathTests.FakeTablet(bytes: Data("newer".utf8))
+        let tablet = FakeTablet(bytes: Data("newer".utf8))
         let copy = folder.appending(path: "copy.note")
         try Data("base".utf8).write(to: copy)
         let outcomes = Outcomes()
         let sender = BackgroundSender<Int>(
-            path: WritePathTests.path(tablet, folder: folder, outlines: outlines), copy: copy,
+            path: FakeTablet.path(tablet, folder: folder, outlines: outlines), copy: copy,
             snapshots: BaseSnapshots(folder: folder.appending(path: "Snapshots"))
         ) { outcomes.add($0) }
         return (tablet, outcomes, sender)
@@ -292,8 +293,8 @@ import Testing
     /// Each edit keeps its base after a re-targeted send, so the next is re-targeted from it too,
     /// and every page is drawn again from the tablet's newer note.
     @Test func editsOnANewerNoteAreEachRetargetedAndNotRebased() async throws {
-        let base = WritePathTests.outline([2: Self.first, 5: Self.second])
-        let newer = WritePathTests.outline([3: Self.first, 6: Self.second])
+        let base = FakeTablet.outline([2: Self.first, 5: Self.second])
+        let newer = FakeTablet.outline([3: Self.first, 6: Self.second])
         let (tablet, outcomes, sender) = try movedOn(["base": base, "newer": newer, "neweredited": newer])
         #expect(await sender.base() == "base")
         // Both are queued before the first is sent, as edits made in a quick run are.
@@ -309,8 +310,8 @@ import Testing
     }
 
     @Test func aConflictNamesItsNoteAndALaterEditOnThatBaseJoinsIt() async throws {
-        let base = WritePathTests.outline([2: Self.first])
-        let newer = WritePathTests.outline([1: Self.first, 4: Self.first])
+        let base = FakeTablet.outline([2: Self.first])
+        let newer = FakeTablet.outline([1: Self.first, 4: Self.first])
         let (tablet, outcomes, sender) = try movedOn(["base": base, "newer": newer])
         #expect(await sender.base() == "base")
         await sender.drew(Self.delete(2), undo: 1)
@@ -330,8 +331,8 @@ import Testing
     /// The tablet refuses the edit on the conflict note just made: the refusal still names that
     /// note, and the next edit on the base joins it instead of making a second one (#317).
     @Test func aRefusedReplayNamesTheConflictNoteAndTheNextEditJoinsIt() async throws {
-        let base = WritePathTests.outline([2: Self.first])
-        let newer = WritePathTests.outline([1: Self.first, 4: Self.first])
+        let base = FakeTablet.outline([2: Self.first])
+        let newer = FakeTablet.outline([1: Self.first, 4: Self.first])
         let (tablet, outcomes, sender) = try movedOn(["base": base, "newer": newer])
         #expect(await sender.base() == "base")
         tablet.failEdit = .failed("tablet-refused: insert: code 802")
@@ -360,11 +361,11 @@ import Testing
     /// The write path's fake tablet, each call taking a set time on the manual clock: a pull 2 s,
     /// a push 1 s and an edit 3 s.
     final class SlowTablet: TabletWriting, @unchecked Sendable {
-        let fake: WritePathTests.FakeTablet
+        let fake: FakeTablet
         let clock: ManualClock
         static let times: [String: Duration] = ["pull": .seconds(2), "push": .seconds(1), "edit": .seconds(3)]
 
-        init(_ fake: WritePathTests.FakeTablet, clock: ManualClock) {
+        init(_ fake: FakeTablet, clock: ManualClock) {
             self.fake = fake
             self.clock = clock
         }
@@ -401,14 +402,14 @@ import Testing
     }
 
     @Test func eachSendTimesEveryTabletCallAndTheRestOnTheMac() async throws {
-        let fake = WritePathTests.FakeTablet(bytes: Data("base".utf8))
+        let fake = FakeTablet(bytes: Data("base".utf8))
         let clock = ManualClock()
         let timed = TimedTablet(SlowTablet(fake, clock: clock), now: { clock.now() })
         let copy = folder.appending(path: "copy.note")
         try Data("base".utf8).write(to: copy)
         let timings = Timings()
         let sender = BackgroundSender<Int>(
-            path: WritePathTests.path(timed, folder: folder), copy: copy, timing: { timings.add($0) },
+            path: FakeTablet.path(timed, folder: folder), copy: copy, timing: { timings.add($0) },
             outcome: { _ in })
         await sender.drew(Self.nudge(1), undo: 1)
         let timing = try #require(timings.all.count == 1 ? timings.all.first : nil)
@@ -423,7 +424,7 @@ import Testing
     }
 
     @Test func aRevertTimesEveryTabletCallAsASendDoes() async throws {
-        let fake = WritePathTests.FakeTablet(bytes: Data("now".utf8))
+        let fake = FakeTablet(bytes: Data("now".utf8))
         let clock = ManualClock()
         let timed = TimedTablet(SlowTablet(fake, clock: clock), now: { clock.now() })
         let copy = folder.appending(path: "copy.note")
@@ -431,8 +432,8 @@ import Testing
         let backup = folder.appending(path: "old.note")
         try Data("old".utf8).write(to: backup)
         let timings = Timings()
-        try await WritePathTests.path(timed, folder: folder).restore(
-            backup, note: WritePathTests.note, copy: copy, timing: { timings.add($0) })
+        try await FakeTablet.path(timed, folder: folder).restore(
+            backup, note: FakeTablet.note, copy: copy, timing: { timings.add($0) })
         let timing = try #require(timings.all.count == 1 ? timings.all.first : nil)
         #expect(timing.steps.map(\.name) == ["pull", "edit", "push", "pull"])
         #expect(timing.total == .seconds(8))
@@ -442,12 +443,12 @@ import Testing
     /// A send over a tablet that answers at once ends at once by the wall clock: a fixed delay or
     /// poll in the queue fails here, which the manual clock cannot show (#530).
     @Test func aSendOverAnInstantTabletWaitsForNothingElse() async throws {
-        let fake = WritePathTests.FakeTablet(bytes: Data("base".utf8))
+        let fake = FakeTablet(bytes: Data("base".utf8))
         let copy = folder.appending(path: "copy.note")
         try Data("base".utf8).write(to: copy)
         let timings = Timings()
         let sender = BackgroundSender<Int>(
-            path: WritePathTests.path(fake, folder: folder), copy: copy, timing: { timings.add($0) },
+            path: FakeTablet.path(fake, folder: folder), copy: copy, timing: { timings.add($0) },
             outcome: { _ in })
         let wall = ContinuousClock()
         let took = await wall.measure { await sender.drew(Self.nudge(1), undo: 1) }

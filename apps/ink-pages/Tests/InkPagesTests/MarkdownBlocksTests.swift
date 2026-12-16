@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import Testing
 
 @testable import InkPages
@@ -182,12 +183,12 @@ import Testing
     // MARK: The editor
 
     @Test func pastedMarkdownIsOneInsertOfItsBoxesWithTheHeading() async throws {
-        let (folder, copy, original) = try WritePathTests.fixtureCopy("markdown-blocks-tests")
+        let (folder, copy, original) = try FakeTablet.fixtureCopy("markdown-blocks-tests")
         defer { try? FileManager.default.removeItem(at: folder) }
-        let tablet = WritePathTests.FakeTablet(bytes: original)
+        let tablet = FakeTablet(bytes: original)
         tablet.onEdit = EditSessionTests.applying { $0 }
         let editor = EditSession(
-            tabletPath: WritePathTests.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
+            tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
             backups: NoteBackups(folder: folder.appending(path: "Backups")))
         #expect(editor.pasteText("# Plan\nBuy **paper**", page: 0))
         // Drawn at once, before the tablet answers.
@@ -211,11 +212,11 @@ import Testing
     /// Boxes taller than the page would be drawn over each other: the paste is refused, said, and
     /// nothing is sent.
     @Test func markdownTallerThanThePageIsRefused() throws {
-        let (folder, copy, original) = try WritePathTests.fixtureCopy("markdown-tall-tests")
+        let (folder, copy, original) = try FakeTablet.fixtureCopy("markdown-tall-tests")
         defer { try? FileManager.default.removeItem(at: folder) }
-        let tablet = WritePathTests.FakeTablet(bytes: original)
+        let tablet = FakeTablet(bytes: original)
         let editor = EditSession(
-            tabletPath: WritePathTests.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
+            tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
             backups: NoteBackups(folder: folder.appending(path: "Backups")))
         let long = (1...40).map { "# Heading \($0)" }.joined(separator: "\n")
         #expect(!editor.pasteText(long, page: 0))

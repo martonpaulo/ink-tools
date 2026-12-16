@@ -1,5 +1,6 @@
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import NoteFormat
 import SwiftUI
 import Testing
@@ -7,60 +8,14 @@ import UniformTypeIdentifiers
 
 @testable import InkPages
 
-/// The reader's test notebooks, made on the tablet (NoteFormat/Tests/NoteFormatTests/Fixtures).
-enum Fixtures {
-    static let folder = URL(filePath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        .appending(path: "NoteFormat/Tests/NoteFormatTests/Fixtures", directoryHint: .isDirectory)
-
-    /// `landscape.note` (#291) and `custom-template.note` (#308) are synthetic, not made on the tablet.
-    static let notes = ["blank.note", "content.note", "landscape.note", "templates.note", "custom-template.note"]
-
-    static func data(_ name: String) throws -> Data {
-        try Data(contentsOf: folder.appending(path: name))
-    }
-
-    static func note(_ name: String) throws -> NoteFile {
-        guard case .note(let note) = NoteDocument(data: try data(name)).content else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        return note
-    }
-
-    /// `content.note` with its first element record's point count past the record, so page 1
-    /// draws while its elements cannot be read (#459).
-    static func damagedElementsNote() throws -> NoteFile {
-        var bytes = [UInt8](try data("content.note"))
-        let note = try NoteFile(data: Data(bytes))
-        guard let block = note.pages[0].metadata.address("TOTALPATH") else { throw CocoaError(.fileReadCorruptFile) }
-        // The block's length and count, the record's 212 bytes from its length word, then the
-        // count of its disabled areas (none): the point count.
-        let points = block + 4 + 4 + 212 + 4
-        bytes.replaceSubrange(points..<(points + 4), with: [0xFF, 0xFF, 0xFF, 0x00])
-        return try NoteFile(data: Data(bytes))
-    }
-
-    /// `custom-template.note` with its template picture's signature broken, so the reader cannot
-    /// draw the template (#308).
-    static func damagedTemplateNote() throws -> NoteFile {
-        var bytes = [UInt8](try data("custom-template.note"))
-        let signature: [UInt8] = [0x89, 0x50, 0x4e, 0x47]
-        guard let start = bytes.indices.first(where: { bytes[$0...].starts(with: signature) }) else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        bytes[start] = 0
-        guard case .note(let note) = NoteDocument(data: Data(bytes)).content else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        return note
-    }
-}
-
 @MainActor
 @Suite struct NoteDocumentTests {
     @Test(arguments: Fixtures.notes)
     func eachFixtureOpensThroughTheDocumentTypeAndDrawsEveryPage(name: String) async throws {
-        let note = try Fixtures.note(name)
+        guard case .note(let note) = NoteDocument(data: try Fixtures.data(name)).content else {
+            Issue.record("\(name) did not open")
+            return
+        }
         #expect(!note.pages.isEmpty)
         let pages = PageImages(note: note)
         for index in note.pages.indices {

@@ -1,5 +1,6 @@
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import Testing
 
 @testable import InkPages
@@ -13,11 +14,11 @@ import Testing
     let folder: URL
     let copy: URL
     let original: Data
-    let tablet: WritePathTests.FakeTablet
+    let tablet: FakeTablet
 
     init() throws {
-        (folder, copy, original) = try WritePathTests.fixtureCopy("ink-pages-tests")
-        tablet = WritePathTests.FakeTablet(bytes: original)
+        (folder, copy, original) = try FakeTablet.fixtureCopy("ink-pages-tests")
+        tablet = FakeTablet(bytes: original)
     }
 
     deinit {
@@ -26,7 +27,7 @@ import Testing
 
     func editor() throws -> EditSession {
         EditSession(
-            tabletPath: WritePathTests.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
+            tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
             backups: NoteBackups(folder: folder.appending(path: "Backups")))
     }
 
@@ -101,7 +102,7 @@ import Testing
         await settle(editor)
         let first = try #require(NoteEdit.movePage(from: 0, to: 1).apply(to: before))
         let both = NoteEdit.movePage(from: 2, to: 3).apply(to: first)
-        tablet.openNote = WritePathTests.note
+        tablet.openNote = FakeTablet.note
         editor.movePage(from: 2, to: 3)
         for _ in 0..<6000 where editor.hold == nil {
             // timing-independent: a poll on the hold with a deadline; the assertion below fails a hang.
@@ -376,7 +377,7 @@ import Testing
     /// edit; the caller removes the folder.
     func pictureEditor(_ name: String) throws -> (EditSession, URL) {
         let editor = try editor()
-        let folder = try WritePathTests.makeFolder(name)
+        let folder = try FakeTablet.makeFolder(name)
         editor.pictureFolder = { folder }
         tabletApplies { @Sendable in $0 }
         return (editor, folder)
@@ -568,7 +569,7 @@ import Testing
 
     @Test func aTextBoxReopenedWhileItsEditIsOnItsWayShowsTheNewText() throws {
         let editor = EditSession(
-            tabletPath: WritePathTests.note, copy: copy, base: try NoteFile(data: original),
+            tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original),
             tablet: RenderTests.SlowTablet(pullWaits: true),
             backups: NoteBackups(folder: folder.appending(path: "Backups")))
         let box = try textBox()
@@ -634,7 +635,7 @@ import Testing
 
     @Test func aDeletedSelectionIsDrawnAtOnceAsItsTemplate() async throws {
         let editor = EditSession(
-            tabletPath: WritePathTests.note, copy: copy, base: try NoteFile(data: original),
+            tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original),
             // A pull that waits: a pull that fails at once takes the delete back before its ink
             // lifts on a loaded Mac, and a taken-back edit draws nothing (2026-11-28, load 18).
             tablet: RenderTests.SlowTablet(pullWaits: true),

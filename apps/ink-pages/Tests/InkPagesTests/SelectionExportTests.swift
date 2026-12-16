@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import InkPagesTestSupport
 import Testing
 import UniformTypeIdentifiers
 

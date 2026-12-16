@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import SwiftUI
 import Testing
 
@@ -18,7 +19,7 @@ import Testing
     let fixture: (folder: URL, copy: URL, original: Data)
 
     init() throws {
-        fixture = try WritePathTests.fixtureCopy("picture-placement-tests")
+        fixture = try FakeTablet.fixtureCopy("picture-placement-tests")
     }
 
     deinit {
@@ -29,7 +30,7 @@ import Testing
     /// own folder.
     func editor() throws -> EditSession {
         let editor = EditSession(
-            tabletPath: WritePathTests.note, copy: fixture.copy, base: try NoteFile(data: fixture.original),
+            tabletPath: FakeTablet.note, copy: fixture.copy, base: try NoteFile(data: fixture.original),
             tablet: RenderTests.SlowTablet(pullWaits: true),
             backups: NoteBackups(folder: fixture.folder.appending(path: "Backups")))
         editor.pictureFolder = { [fixture] in fixture.folder.appending(path: "Pictures") }

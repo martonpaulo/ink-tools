@@ -1,5 +1,6 @@
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import Testing
 
 @testable import InkPages
@@ -22,7 +23,7 @@ extension EditSessionTests {
 
     func editorWithWriterOff() throws -> EditSession {
         EditSession(
-            tabletPath: WritePathTests.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
+            tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
             backups: NoteBackups(folder: folder.appending(path: "Backups")), macWriter: Self.writerOff)
     }
 

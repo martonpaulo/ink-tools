@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import InkPagesKit
+import InkPagesTestSupport
 import SwiftUI
 import Testing
 
@@ -19,7 +20,7 @@ import Testing
     let original: Data
 
     init() throws {
-        (folder, copy, original) = try WritePathTests.fixtureCopy("text-tool-tests")
+        (folder, copy, original) = try FakeTablet.fixtureCopy("text-tool-tests")
     }
 
     deinit {
@@ -29,7 +30,7 @@ import Testing
     /// An editor whose sends wait, so each edit stays in `pending` for the test to read.
     func editor() throws -> EditSession {
         EditSession(
-            tabletPath: WritePathTests.note, copy: copy, base: try NoteFile(data: original),
+            tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original),
             tablet: RenderTests.SlowTablet(pullWaits: true),
             backups: NoteBackups(folder: folder.appending(path: "Backups")))
     }
