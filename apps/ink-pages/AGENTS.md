@@ -142,9 +142,8 @@ Differences from the standard, each for a reason:
 
 ## Validation
 
-The gate `ink-pages` (`gates.json`) runs `swift test` in `NoteFormat/`, then `make check`
-here, in CI on the `xcode-27` runner (`.github/workflows/validate-ink-pages.yml`, one of
-the per-subproject workflows of the root `ci-pipelines` divergence). A reader change keeps every
-parse and decode failure a `NoteFormatError`, never a blank page, and adds its test in
-`NoteFormat/Tests/`. An interface change lands with its renders: `RENDER_EVIDENCE=<dir> make renders`
+The gate `ink-pages` (`gates.json`) runs `swift test` in `NoteFormat/`, then `make check` here, in CI on the
+`xcode-27` runner (`.github/workflows/validate-ink-pages.yml`). `ink-pages-core` runs `make core-test`, the tests of
+`NoteFormat/` and `InkPagesKit` without the app, on Linux too ([#905](https://github.com/martonpaulo/ink-tools/issues/905)): a test that draws is skipped there by name. A reader change
+keeps every parse and decode failure a `NoteFormatError`, never a blank page, and adds its test in `NoteFormat/Tests/`. An interface change lands with its renders: `RENDER_EVIDENCE=<dir> make renders`
 draws every window state off screen, light and dark, at three sizes (`RENDERS=<test>`: one group).

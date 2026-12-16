@@ -24,7 +24,8 @@ A dispatchable workflow with a concurrency group declares the dispatch input `pr
 group with `${{ inputs.proof }}`, so N proof runs of one ref never cancel each other (`no-proof`,
 #836, workbench#2747).
 A workflow runs only for what its gate reads (#724): no `validate-<gate>.yml` lists another
-plugin's folder (`foreign`; a check that reads every plugin, such as the screens type check, runs in
+plugin's folder (`foreign`; one file named in full, such as a fixture two tools' tests share, is what
+the gate reads, #905; a check that reads every plugin, such as the screens type check, runs in
 a shared workflow, `validate-renders.yml`), and none lists the whole `registry/**` (`whole-registry`; each consumer lists the
 registry files it reads, and `scan.yml` checks the generated copies).
 In every workflow, a line that runs `apt-get install` runs `apt-get update` before it on the same
@@ -203,9 +204,10 @@ WHOLE_REGISTRY = "registry/**"
 
 
 def foreign_plugin(glob: str, gate: str) -> bool:
-    """Whether the glob names one plugin's folder that is not the gate's own (#724)."""
+    """Whether the glob names paths in one plugin's folder that is not the gate's own (#724); one file
+    with no wildcard is a file the gate reads, never a folder (#905)."""
     parts = glob.split("/")
-    return (len(parts) > 2 and parts[0] == "plugins" and not any(char in parts[1] for char in WILDCARDS)
+    return (any(char in glob for char in WILDCARDS) and len(parts) > 2 and parts[0] == "plugins" and not any(char in parts[1] for char in WILDCARDS)
             and parts[1] != gate)
 
 

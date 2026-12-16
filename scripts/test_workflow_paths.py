@@ -171,6 +171,12 @@ class WorkflowPathsTest(unittest.TestCase):
         self.assertEqual(self.problems(rules, {"a": ["plugins/a/**", "plugins/b/**", "plugins/*/src/**"]}),
                          [("foreign", "validate-a.yml", "plugins/b/**")])
 
+    def test_one_file_of_another_plugin_that_the_gate_reads_passes(self):
+        rules = [("plugins/a/", ["a"]), ("plugins/b/fixtures/twin.txt", ["a"])]
+        self.assertEqual(self.problems(rules, {"a": ["plugins/a/**", "plugins/b/fixtures/twin.txt"]}), [])
+        self.assertEqual(self.problems(rules, {"a": ["plugins/a/**", "plugins/b/fixtures/*"]}),
+                         [("foreign", "validate-a.yml", "plugins/b/fixtures/*")])
+
     def test_a_workflow_that_lists_the_whole_registry_fails(self):
         rules = [("cli/a/", ["a"]), ("registry/", ["a"]), ("registry/items/x.json", ["b"])]
         workflows = {"a": ["cli/a/**", "registry/**"], "b": ["registry/items/x.json"]}
