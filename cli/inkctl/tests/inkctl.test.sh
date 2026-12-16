@@ -85,6 +85,16 @@ if [ "$1" = mdns ]; then echo 'List of discovered mdns services'; [ -f "$ADB_FIL
 if [ "$1" = kill-server ]; then touch "$ADB_FILES/killed"; exit 0; fi
 if [ "$1" = devices ]; then echo 'List of devices attached'; cat "$ADB_FILES/usb"; exit 0; fi
 [ "$1" = -s ] && shift 2
+# With a $ADB_FILES/storage folder (#891), file calls act on real files in it, so a test reads what a swap
+# left. $ADB_FILES/cut-after holds a piece of a call: the call runs, and its answer is lost.
+if [ -d "$ADB_FILES/storage" ]; then case "$1 $2" in
+    "push "*) cp "$2" "$ADB_FILES/storage${3#/storage/emulated/0}"; exit ;;
+    "shell if [ "*|"shell sha256sum "*|"shell file="*|"shell rm -f "*)
+        sh -c "$(printf '%s' "$2" | python3 -c 'import sys; print(sys.stdin.read().replace("/storage/emulated/0", sys.argv[1]))' "$ADB_FILES/storage")"
+        answer=$?
+        if [ -f "$ADB_FILES/cut-after" ] && printf '%s' "$2" | grep -qF -- "$(cat "$ADB_FILES/cut-after")"; then echo 'error: closed' >&2; exit 1; fi
+        exit "$answer" ;;
+esac; fi
 case "$1" in
     tcpip) echo "restarting in TCP mode port: $2" ;;
     get-state) cat "$ADB_FILES/state" ;;
@@ -758,6 +768,56 @@ check "files push proves the copy is whole" "$?" "1"
 printf '5\n' > "$files/size"
 run files push "$work/local/absent" INBOX >/dev/null 2>&1
 check "files push of a missing local file stops with its own code" "$?" "4"
+
+# A file replaced in one step (#891): the fake tablet's storage is a real folder here.
+storage="$files/storage"
+mkdir -p "$storage/Note/Tests"
+sum_of() { python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"; }
+# Every file beside the note, hidden ones too, with its text: "name=text" each.
+beside() { (cd "$storage/Note/Tests" && for file in .[!.]* *; do [ -f "$file" ] && printf '%s=%s ' "$file" "$(cat "$file")"; done); }
+note="Note/Tests/It's a note.note"
+printf 'old' > "$storage/$note"
+printf 'new' > "$work/local/new.note"
+old=$(sum_of "$storage/$note")
+new=$(sum_of "$work/local/new.note")
+result=$(run files stage "$work/local/new.note" "$note" --json)
+check "files stage answers the part's digest" "$(printf '%s' "$result" | field "['sha256'],d['bytes']")" "('$new', 3)"
+part=$(printf '%s' "$result" | field "['part']")
+check "files stage names a hidden part beside the file" "$(printf '%s' "$part" | grep -cE "^$root/Note/Tests/\.ink-[0-9a-f]{16}\.part\$")" "1"
+check "files stage leaves the file as it is" "$(beside)" "${part##*/}=new It's a note.note=old "
+run files stage "$work/local/new.note" "$note" >/dev/null
+check "files stage again writes over the same part" "$(beside)" "${part##*/}=new It's a note.note=old "
+printf 'ink' > "$storage/$note"
+result=$(run files swap "$note" --part "$new" --replaces "$old" --json)
+check "files swap refuses a file that changed" "$?$(printf '%s' "$result" | field "['error']")" "7note_changed"
+check "files swap that refuses replaces nothing" "$(cat "$storage/$note")" "ink"
+run files swap "$note" --part "$new" --replaces absent >/dev/null 2>&1
+check "files swap never replaces a file for absent" "$?$(cat "$storage/$note")" "7ink"
+printf 'old' > "$storage/$note"
+result=$(run files swap "$note" --part "$old" --replaces "$old" --json)
+check "files swap refuses another part" "$?$(printf '%s' "$result" | field "['error']")$(cat "$storage/$note")" "1part_changedold"
+echo 'mv -f' > "$files/cut-after"
+run files swap "$note" --part "$new" --replaces "$old" >/dev/null 2>&1
+check "files swap whose answer is lost leaves the new file alone" "$?$(beside)" "1It's a note.note=new "
+rm "$files/cut-after"
+run files stage "$work/local/new.note" Note/Tests/Other.note >/dev/null
+run files swap Note/Tests/Other.note --part "$new" --replaces absent >/dev/null
+check "files swap puts a new file where none is" "$?$(beside)" "0It's a note.note=new Other.note=new "
+run files swap Note/Tests/Other.note --part "$new" --replaces "$new" >/dev/null 2>&1
+check "files swap with no part replaces nothing" "$?$(cat "$storage/Note/Tests/Other.note")" "1new"
+run files stage "$work/local/new.note" "$note" >/dev/null
+run files unstage "$note" >/dev/null
+check "files unstage removes only the part" "$?$(beside)" "0It's a note.note=new Other.note=new "
+run files stage "$work/local/new.note" Note/Tests >/dev/null 2>&1
+check "files stage refuses a folder" "$?" "2"
+run files stage "$work/local/absent" "$note" >/dev/null 2>&1
+check "files stage of a missing local file stops with its own code" "$?" "4"
+run files swap "$note" --part "x; rm" --replaces absent >/dev/null 2>&1
+check "files swap takes only a digest" "$?$(called ' shell ')" "20"
+rm -r "$storage"
+printf 'other\n' > "$files/checksum"
+run files stage "$work/local/new.note" "$note" >/dev/null 2>&1
+check "files stage proves the copy" "$?" "1"
 
 # Fonts (#247): the Note app's text-box font menu reads MyStyle/fonts.
 fonts=$root/MyStyle/fonts
@@ -1491,7 +1551,7 @@ cp "$work/log.saved" "$files/log"
 check "logs parse in JSON" "$(run logs --json | field "['lines'][0]['tag'],d['lines'][0]['pid']")" "('Sync', 1218)"
 
 # What the command can reach.
-for changing in "note open Note/a.note" "note new Note/b.note" "files push $work/local/old.txt INBOX" "sync tasks" "sync calendar" "click id:files" "tap 1 2" "swipe 1 2 3 4" "plugin push $work/local/my.snplg" "plugin install $work/local/test.snplg" "plugin permissions Snap" "plugin uninstall Snap" "shell ls" "wifi on" "wifi off" "snapshot --all" "snapshot --find text:One" "firmware --download"; do
+for changing in "note open Note/a.note" "note new Note/b.note" "files push $work/local/old.txt INBOX" "files stage $work/local/old.txt INBOX/a" "files swap INBOX/a --part $new --replaces absent" "files unstage INBOX/a" "sync tasks" "sync calendar" "click id:files" "tap 1 2" "swipe 1 2 3 4" "plugin push $work/local/my.snplg" "plugin install $work/local/test.snplg" "plugin permissions Snap" "plugin uninstall Snap" "shell ls" "wifi on" "wifi off" "snapshot --all" "snapshot --find text:One" "firmware --download"; do
     # shellcheck disable=SC2086 # each entry is a command with its arguments
     run --read-only $changing >/dev/null 2>&1
     check "read-only refuses: $changing" "$?$(wc -l < "$log" | tr -d ' ')" "110"

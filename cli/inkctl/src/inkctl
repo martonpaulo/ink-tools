@@ -13,6 +13,12 @@ snapshot, and coordinates only as the last resort. Every command takes --json.
   files ls [PATH]                list a folder of the shared storage
   files pull PATH LOCAL          copy from the shared storage
   files push LOCAL PATH          copy to the shared storage; refuses to replace without --overwrite
+  files stage LOCAL PATH         copy a new version of PATH to a hidden part beside it, and prove the
+                                 copy by its SHA-256; PATH itself stays as it is (#891)
+  files swap PATH --part SHA256 --replaces SHA256|absent
+                                 put the part in the place of PATH in one step, only while PATH still
+                                 has that SHA-256, or does not exist for «absent»; else note_changed, exit 7
+  files unstage PATH             remove the part that files stage left beside PATH
   sync tasks                     start a To-do sync and wait until it has run
   sync calendar                  ask the Calendar app to sync
   lasso rows                     open the lasso «⋯» list and read every row, scrolling only inside it
@@ -377,7 +383,7 @@ EXIT_CODES = """exit codes:
   4  no such file or element
   5  the destination exists (pass --overwrite)
   6  the wait timed out
-  7  the reference is stale: take a new snapshot
+  7  the reference is stale: take a new snapshot, or the file changed: read it again
   8  the screen never settled, so no snapshot came back: try again
   9  a step found a screen it did not expect, and pressed nothing more
   10 doctor found a call this command relies on missing from the device, or firmware check a broken internal
@@ -553,6 +559,9 @@ ACTION_TIMEOUT_HELP = "seconds for the helper's answer"
 ACTION_SYNC_MODULES = ("calendar", "todo")
 # An edit's id and what Device Link's ledger says of one (#888): plugins/device-link/src/editor/ledger.ts.
 EDIT_ID = re.compile(r"[0-9a-f]{32}")
+SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+PART_NAME_DIGITS = 16
+NO_FILE = "absent"
 EDIT_ENDED = ("done", "refused")  # the states that come with the saved answer
 EDIT_STATES = (*EDIT_ENDED, "started", "none", "no-ledger")
 EDIT_UNKNOWN_REFUSAL = "edit-unknown"  # the one refusal that does not say what was written
@@ -862,6 +871,8 @@ FAILURE_ADVICE = {
     "exists": ("the destination already exists", "inkctl files ls"),
     "timeout": ("the condition did not happen within the time limit", "inkctl history --failures"),
     "stale": ("the screen changed since the last snapshot", "inkctl snapshot"),
+    "note_changed": ("the file changed after it was read, so nothing replaced it", "inkctl files pull PATH LOCAL"),
+    "part_changed": ("the staged copy is gone or is another one", "inkctl files stage LOCAL PATH"),
     "busy": ("the screen did not settle", "inkctl snapshot"),
     "dump_killed": ("the tablet killed the screen read, low on memory", f"inkctl shell am force-stop {SETTINGS_PACKAGE}"),
     "network_error": ("Ratta's site could not be reached", "inkctl firmware"),
@@ -2182,6 +2193,69 @@ def push_file(device: Device, local: str, path: str, overwrite: bool, timeout: f
 def command_files_push(device: Device, args: argparse.Namespace):
     data = push_file(device, args.local_path, remote_path(args.path), args.overwrite)
     return data, f"pushed: {data['path']} ({data['bytes']} bytes)"
+
+
+def staged_part(path: str) -> str:
+    """The hidden file beside `path` that holds its next version until the swap. The name depends only on
+    the file's own, so the next try writes over what a cut one left."""
+    folder, name = os.path.split(path)
+    return f"{folder}/.ink-{hashlib.sha256(name.encode()).hexdigest()[:PART_NAME_DIGITS]}.part"
+
+
+def command_files_stage(device: Device, args: argparse.Namespace):
+    path = remote_path(args.path)
+    if not os.path.isfile(args.local_path):
+        raise not_found(args.local_path)
+    if device.test(f"-d {shlex.quote(path)}"):
+        raise bad_usage(f"{path} is a folder; name the file")
+    part = staged_part(path)
+    wanted = hashlib.sha256(Path(args.local_path).read_bytes()).hexdigest()
+    transfer(device, "push", args.local_path, part, missing=args.local_path)
+    copied = device.shell(f"sha256sum {shlex.quote(part)}", timeout=TRANSFER_TIMEOUT).split()
+    if copied[:1] != [wanted]:
+        raise Failure(EXIT_FAILED, "device_error", f"the copy beside {path} is not the file that was sent")
+    data = {"path": path, "part": part, "bytes": os.path.getsize(args.local_path), "sha256": wanted}
+    return data, f"staged: {path} ({data['bytes']} bytes, {wanted})"
+
+
+def digest_argument(value: str) -> str:
+    if not SHA256_HEX.fullmatch(value):
+        raise argparse.ArgumentTypeError("a SHA-256 is 64 lowercase hexadecimal digits")
+    return value
+
+
+def replaced_argument(value: str) -> str:
+    return value if value == NO_FILE else digest_argument(value)
+
+
+def command_files_swap(device: Device, args: argparse.Namespace):
+    """One shell call checks both files and renames the part, so a cut connection leaves the old file or
+    the new one. shortcut: a write between the check and the rename is lost, as the shell has no
+    compare-and-rename; move it into the Helper when a lost write is seen."""
+    path = remote_path(args.path)
+    answer = device.shell(
+        f"file={shlex.quote(path)}; part={shlex.quote(staged_part(path))}; "
+        'digest() { if [ -e "$1" ]; then sum=$(sha256sum < "$1"); echo "${sum%% *}"; else '
+        f'echo {NO_FILE}; fi; }}; '
+        'part_now=$(digest "$part"); file_now=$(digest "$file"); '
+        f'if [ "$part_now" != {args.part} ]; then echo "part $part_now"; '
+        f'elif [ "$file_now" != {args.replaces} ]; then echo "file $file_now"; '
+        'else mv -f "$part" "$file" && echo swapped; fi',
+        timeout=TRANSFER_TIMEOUT,
+    ).strip()
+    if answer.startswith("part "):
+        raise Failure(EXIT_FAILED, "part_changed", f"the staged copy of {path} is not the one named")
+    if answer.startswith("file "):
+        raise Failure(EXIT_STALE, "note_changed", f"{path} changed since it was read; nothing was replaced")
+    if answer != "swapped":
+        raise Failure(EXIT_FAILED, "device_error", answer or f"no answer to the swap of {path}")
+    return {"path": path, "sha256": args.part}, f"swapped: {path}"
+
+
+def command_files_unstage(device: Device, args: argparse.Namespace):
+    path = remote_path(args.path)
+    device.shell(f"rm -f {shlex.quote(staged_part(path))}")
+    return {"path": path}, f"unstaged: {path}"
 
 
 def font_name(path: str) -> str:
@@ -5735,6 +5809,14 @@ def build_parser() -> argparse.ArgumentParser:
     pushed.add_argument("local_path")
     pushed.add_argument("path")
     pushed.add_argument("--overwrite", action="store_true", help="replace an existing file")
+    staged = add(files, "stage", command_files_stage, changes=True)
+    staged.add_argument("local_path")
+    staged.add_argument("path")
+    swapped = add(files, "swap", command_files_swap, changes=True)
+    swapped.add_argument("path")
+    swapped.add_argument("--part", required=True, type=digest_argument, metavar="SHA256", help="what files stage answered")
+    swapped.add_argument("--replaces", required=True, type=replaced_argument, metavar="SHA256|absent", help="the file as it was read")
+    add(files, "unstage", command_files_unstage, changes=True).add_argument("path")
 
     fonts = noun("font")
     font_install = add(fonts, "install", command_font_install, changes=True)
