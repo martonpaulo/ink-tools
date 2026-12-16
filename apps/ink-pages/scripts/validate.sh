@@ -38,12 +38,16 @@ declared = {entry["UTTypeIdentifier"] for entry in info.get("UTImportedTypeDecla
 sys.exit(0 if ranks == ["Default"] and wanted <= declared else 1)
 PY
 
-while IFS= read -r module; do
-  case $module in
-    Foundation | CoreGraphics) ;;
-    *) fail "Sources/InkPagesKit imports $module; it may import only Foundation and CoreGraphics" ;;
-  esac
-done < <(sed -n 's/^import \([A-Za-z]*\).*/\1/p' Sources/InkPagesKit/*.swift | sort -u)
+# The rules build and are tested on Linux, which has no CoreGraphics (#905): only a `+Apple` file may
+# import it.
+for file in Sources/InkPagesKit/*.swift; do
+  while IFS= read -r module; do
+    case $file:$module in
+      *:Foundation | *+Apple.swift:CoreGraphics) ;;
+      *) fail "$file imports $module; InkPagesKit may import only Foundation, and CoreGraphics in a file named +Apple.swift" ;;
+    esac
+  done < <(sed -n 's/^import \([A-Za-z]*\).*/\1/p' "$file")
+done
 
 python3 - Support/Localizable.xcstrings <<'PY' || fail "Support/Localizable.xcstrings has an entry without its English value, or a stale one"
 import json, sys

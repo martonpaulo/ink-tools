@@ -2,7 +2,6 @@
 // helper's `transformElements` with one matrix, which maps its points, outline and box on the
 // tablet; a picture is a new picture file at its new box, and a text box its new rect, through
 // `modifyElements`. The Mac computes every place from its own copy and sends only the selection.
-import CoreGraphics
 import Foundation
 
 /// An affine map of page pixels, as CoreGraphics orders it: x' = a x + c y + tx, y' = b x + d y + ty.
@@ -24,18 +23,7 @@ public struct PageMatrix: Sendable, Equatable {
         self.ty = ty
     }
 
-    public init(_ affine: CGAffineTransform) {
-        self.init(
-            a: Double(affine.a), b: Double(affine.b), c: Double(affine.c), d: Double(affine.d),
-            tx: Double(affine.tx), ty: Double(affine.ty))
-    }
-
     public static let identity = PageMatrix(a: 1, b: 0, c: 0, d: 1, tx: 0, ty: 0)
-
-    public var affine: CGAffineTransform {
-        CGAffineTransform(
-            a: CGFloat(a), b: CGFloat(b), c: CGFloat(c), d: CGFloat(d), tx: CGFloat(tx), ty: CGFloat(ty))
-    }
 
     public func apply(_ point: CGPoint) -> CGPoint {
         CGPoint(

@@ -11,15 +11,15 @@ let swiftSettings: [SwiftSetting] = [
 // The app and its tests need macOS frameworks. Linux has none, and INK_PAGES_CORE_ONLY=1 leaves both
 // out on a Mac too, so `make core-test` builds the rules and their tests with no window (#905).
 #if os(Linux)
-let coreOnly = true
+    let coreOnly = true
 #else
-let coreOnly = Context.environment["INK_PAGES_CORE_ONLY"] == "1"
+    let coreOnly = Context.environment["INK_PAGES_CORE_ONLY"] == "1"
 #endif
 
 let noteFormat: Target.Dependency = .product(name: "NoteFormat", package: "NoteFormat")
 
 let coreTargets: [Target] = [
-    // Pure logic: Foundation and CoreGraphics value types only (AGENTS.md, Validation). It keeps
+    // Pure logic: Foundation only, CoreGraphics in a `+Apple` file (AGENTS.md, Validation). It keeps
     // the nonisolated default, so its callers decide isolation.
     .target(
         name: "InkPagesKit",

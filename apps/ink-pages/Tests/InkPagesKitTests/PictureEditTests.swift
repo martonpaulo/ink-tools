@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 import InkPagesKit
 import Testing

@@ -136,9 +136,6 @@ public enum LegacyNames {
     /// Moves the item at a URL to the Trash; a test passes a folder of its own.
     public typealias Trash = @Sendable (URL) throws -> Void
 
-    /// The Finder's Trash, where a moved item can be put back.
-    public static let finderTrash: Trash = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
-
     /// For each of `names`, newest first: moves `support/<named>` and `support/<identifier>` to the
     /// present names when the new one is missing, and copies its defaults domain into `newDomain`
     /// when that one has no values; with `caches`, the user's Caches folder, moves
@@ -147,7 +144,7 @@ public enum LegacyNames {
     public static func migrate(
         support: URL, caches: URL? = nil, defaults: UserDefaults = .standard,
         newDomain: String = AppFolders.identifier, names: [Name] = earlier, files: FileManager = .default,
-        trash: Trash = finderTrash
+        trash: Trash
     ) -> [Report] {
         var namedFailed = false
         var identifierFailed = false

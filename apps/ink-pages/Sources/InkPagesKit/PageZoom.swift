@@ -1,6 +1,6 @@
 // How large a notebook window draws its pages (#319): Zoom to Fit, Zoom to Width, or a
 // magnification, as Preview's View menu offers them.
-import CoreGraphics
+import Foundation
 
 /// The zoom of a notebook window. A magnification of 1 is Actual Size: one page pixel per display
 /// pixel, so the raster shows unresampled. The fit zooms fit each page by its own aspect, so a

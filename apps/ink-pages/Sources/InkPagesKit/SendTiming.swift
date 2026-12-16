@@ -49,7 +49,7 @@ public struct SendTiming: Sendable, Equatable {
     }
 }
 
-/// Writes one send's timing with `NSLog`, as this module imports only Foundation and CoreGraphics.
+/// Writes one send's timing with `NSLog`, as this module imports only Foundation.
 /// For an app started by `open` that line reaches only stderr (measured on the owner's Mac,
 /// 2026-11-27, #530), so the app passes its own unified-log writer, `SendLog.write`.
 public func logSendTiming(_ timing: SendTiming) {

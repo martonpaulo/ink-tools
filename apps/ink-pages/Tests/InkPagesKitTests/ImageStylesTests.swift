@@ -1,8 +1,11 @@
-import CryptoKit
 import Foundation
 import InkPagesKit
 import NoteFormat
 import Testing
+
+#if canImport(CryptoKit)
+    import CryptoKit
+#endif
 
 /// Image Editing's styles on the Mac (#356): the same ids as the registry and the same pixels as
 /// the tablet's `Retouch`, over the twin fixtures both suites read.
@@ -46,11 +49,6 @@ import Testing
         return ImagePixels(argb: argb, width: w, height: h)
     }
 
-    static func sha256(_ argb: [UInt32]) -> String {
-        let bytes = argb.flatMap { [UInt8($0 >> 24), UInt8($0 >> 16 & 0xFF), UInt8($0 >> 8 & 0xFF), UInt8($0 & 0xFF)] }
-        return SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-    }
-
     /// One case of the twin file: `<fixture> style:<id>[+transparent][+thick]` or `<fixture> edit:<id>`.
     static func run(_ name: String, _ label: String) throws -> ImagePixels {
         var picture = fixture(name)
@@ -85,11 +83,17 @@ import Testing
         #expect(Registry.ImageEditingStyles.options == ["transparent", "thick"])
     }
 
-    @Test func everyCaseGivesTheTabletsPixels() throws {
-        for line in try Self.twinLines() {
-            let picture = try Self.run(line[0], line[1])
-            #expect(Self.sha256(picture.argb) == line[2], "\(line[0]) \(line[1])")
-        }
+    /// Skipped on Linux, where only Apple's CryptoKit hash is missing (#905).
+    @Test(.enabled(if: PageDrawing.isAvailable)) func everyCaseGivesTheTabletsPixels() throws {
+        #if canImport(CryptoKit)
+            for line in try Self.twinLines() {
+                let bytes = try Self.run(line[0], line[1]).argb.flatMap {
+                    [UInt8($0 >> 24), UInt8($0 >> 16 & 0xFF), UInt8($0 >> 8 & 0xFF), UInt8($0 & 0xFF)]
+                }
+                let hash = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+                #expect(hash == line[2], "\(line[0]) \(line[1])")
+            }
+        #endif
     }
 
     @Test func everyOutputIsAMantaGrey() throws {

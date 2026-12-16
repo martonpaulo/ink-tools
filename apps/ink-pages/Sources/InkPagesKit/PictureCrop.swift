@@ -1,6 +1,5 @@
 // Crop mode of an image on its page (#355): the image keeps its place, its eight handles pull the
 // kept box inside it, snapped to whole image pixels, as Preview's and Keynote's crop in place.
-import CoreGraphics
 import Foundation
 
 /// The kept part of one image while it is cropped.

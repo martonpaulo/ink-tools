@@ -1,6 +1,5 @@
 // A note as Markdown (#364): its Headings, text boxes and handwriting, page by page, as getting the
 // owner's own content out of the note.
-import CoreGraphics
 import Foundation
 
 /// A note's text as Markdown: each page from top to bottom, a Heading as `#` repeated by its level,

@@ -1,7 +1,6 @@
 // A line's pattern drawn as plain strokes (#510): the tablet has no dash style of its own, so a
 // dashed line is its stroke cut into pieces along its path, as the Palette plugin draws one. The
 // patterns' lengths come from the registry (`notefile.stroke-styles`) through the app layer.
-import CoreGraphics
 import Foundation
 
 /// A line's pattern, by its name in the registry (`notefile.stroke-styles` › `patterns`).

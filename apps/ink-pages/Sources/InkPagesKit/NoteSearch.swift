@@ -1,5 +1,4 @@
 // Find in Note (#322) and the reading order Copy as Text uses (#323), over the note's word index.
-import CoreGraphics
 import Foundation
 
 /// The words of a page in reading order: lines from top to bottom, each from left to right.

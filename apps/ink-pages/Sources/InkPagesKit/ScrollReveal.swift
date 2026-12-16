@@ -1,6 +1,6 @@
 // The least scroll that shows a rectangle, as AppKit's `scrollRectToVisible` (#651): crop mode
 // opens with its image and bar in view on a zoomed page.
-import CoreGraphics
+import Foundation
 
 public enum ScrollReveal {
     /// The origin of `visible` moved as little as needed to show `target`, both in the content's

@@ -1,7 +1,6 @@
 // A picture placed on the page before it is sent (#511): our own model of its page, its pixel size
 // and its box, sized in place by its handles, as Preview and Freeform size a placed image. The box
 // shown is the box sent.
-import CoreGraphics
 import Foundation
 
 /// A picture being placed on a page: where it lands and how big, in page pixels.

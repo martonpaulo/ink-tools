@@ -86,8 +86,8 @@ A SwiftPM macOS app on the owner's Swift app standard (`bench-project-standards`
 with this folder as its root: `Package.swift`, `Makefile`, `Support/`, `scripts/` and the shared
 `.swiftlint.yml` and `.swift-format`, copied unchanged.
 
-- `Sources/InkPagesKit/`: pure logic, Foundation and CoreGraphics only (`scripts/validate.sh`
-  checks it): page navigation, page fit, the zoom steps and fit rules
+- `Sources/InkPagesKit/`: pure logic, Foundation only, CoreGraphics in a `+Apple.swift` file
+  (`scripts/validate.sh` checks it): page navigation, page fit, the zoom steps and fit rules
   ([#319](https://github.com/martonpaulo/ink-tools/issues/319)), the tablet listing, the `inkctl` client, the watch of a note opened from
   the tablet ([#315](https://github.com/martonpaulo/ink-tools/issues/315)) and `SyncRecord`, the syncs sent and received that the sync status derives from ([#448](https://github.com/martonpaulo/ink-tools/issues/448)).
 - `Sources/InkPages/`: the SwiftUI app, `MainActor` by default. A read-only

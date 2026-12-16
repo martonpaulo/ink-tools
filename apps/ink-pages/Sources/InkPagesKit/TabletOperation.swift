@@ -3,7 +3,6 @@
 // restore are written by the Mac (route B), the recorded exceptions of AGENTS.md. A stroke's colour is a `PenTone`, and no
 // other field carries one, so no colour can enter a note through an operation (only Manta tones,
 // owner 2026-11-26).
-import CoreGraphics
 import Foundation
 
 /// The Manta's four pen tones (`docs/supernote.md` › Greys and colours), by the value the tablet

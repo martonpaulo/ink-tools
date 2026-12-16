@@ -1,6 +1,5 @@
 // The words of one open note, for Find in Note and Copy as Text (#321). A rebuildable cache kept
 // in the Mac's Caches folder: Mac OCR only reads and indexes, it never writes into the note.
-import CoreGraphics
 import Foundation
 
 /// One word on a page, with its box in page pixels from the top left of the upright page.

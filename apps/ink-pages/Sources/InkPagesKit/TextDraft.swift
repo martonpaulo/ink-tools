@@ -1,7 +1,6 @@
 // A text box typed in place on the page (#509): our own model of the box the Text tool opens, its
 // place, width, text and font size in page pixels, before it goes to the tablet as its own text
 // box through the write path.
-import CoreGraphics
 import Foundation
 
 /// A text box being typed on a page: a new one at a click or a drag, or one already on the page

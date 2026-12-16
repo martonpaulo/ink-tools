@@ -1,5 +1,6 @@
 import Foundation
 import InkPagesKit
+import NoteFormat
 import Testing
 
 /// The shapes Insert › Shape draws by drag (#350), as the tablet's geometry elements (#463).
@@ -94,11 +95,14 @@ import Testing
         }
     }
 
-    @Test func thePreviewCoversTheShapeAndItsLineInBlack() throws {
-        let shape = draw(.line, CGPoint(x: 100, y: 200), CGPoint(x: 300, y: 200))
-        let preview = try #require(ShapeDrawing.preview(shape))
-        #expect(preview.rect == EditRect(left: 97, top: 197, right: 303, bottom: 203))
-        #expect(preview.image.width == 206 && preview.image.height == 6)
+    /// Skipped on Linux, which has no picture to draw the preview into (#905).
+    @Test(.enabled(if: PageDrawing.isAvailable)) func thePreviewCoversTheShapeAndItsLineInBlack() throws {
+        #if canImport(CoreGraphics)
+            let shape = draw(.line, CGPoint(x: 100, y: 200), CGPoint(x: 300, y: 200))
+            let preview = try #require(ShapeDrawing.preview(shape))
+            #expect(preview.rect == EditRect(left: 97, top: 197, right: 303, bottom: 203))
+            #expect(preview.image.width == 206 && preview.image.height == 6)
+        #endif
     }
 
     @Test func aShapeEditIsOneGeometryInsertUndoneByItsBackup() throws {
