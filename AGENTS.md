@@ -35,6 +35,8 @@ Every change follows [`docs/architecture.md` › Layer rules](docs/architecture.
 - Skills baseline applied: `2026-11-25`
 - Skills baseline divergence `ci-pipelines` at `a8860162fcbfea13bef7d090447a9ae08aa83ccb`: this is a monorepo of independent subprojects; CI lives at the root, one path-filtered workflow per subproject plus the shared ones that [`docs/architecture.md` › CI workflows](docs/architecture.md#ci-workflows) lists.
 - Skills baseline divergence `single-project-layout` at `a8860162fcbfea13bef7d090447a9ae08aa83ccb`: the repository holds several independent subprojects, each with its own gate, listed in [`docs/architecture.md` › Repository layout](docs/architecture.md#repository-layout); the root file carries shared policy and a route map.
+- Skills baseline divergence `gate-selector` at `ebffaf1b7aa0d0fea4971c9656b4585625485af1`: `scripts/gates.py` also names the device checks that wait for a build ([#310](https://github.com/martonpaulo/ink-tools/issues/310)).
+- Skills baseline divergence `canonical-scripts:scripts/social-card.sh` at `ebffaf1b7aa0d0fea4971c9656b4585625485af1`: the script also keeps the master card in `design/social-card/` ([#462](https://github.com/martonpaulo/ink-tools/issues/462)) and runs outside a Mac.
 
 Change an identifier or policy recorded above only through an explicit task describing the migration and its effects.
 
