@@ -111,8 +111,8 @@
       ],
       "reason": "no API writes a note; the byte layout was learned from supernotelib and test files",
       "evidence": {
-        "source": "NoteWriter.swift; supernotelib; the stroke record of a study note written on the Mac, opened and lassoed on a Manta in device round 13 (2026-11-26); the text box, picture and Heading records of the fixtures elements-tablet.note, picture-tablet.note and headings-tablet.note (#649)",
-        "date": "2026-11-29"
+        "source": "NoteWriter.swift; supernotelib; the stroke record of a study note written on the Mac, opened and lassoed on a Manta in device round 13 (2026-11-26); the text box, picture and Heading records of the fixtures elements-tablet.note, picture-tablet.note and headings-tablet.note (#649); the names of the footer, page and layer keys counted over the bundled samples and notes of a Manta (#891)",
+        "date": "2026-12-16"
       },
       "upgradePath": "a documented format or a write API",
       "lastVerified": "unverified",
@@ -124,7 +124,8 @@
       "issues": [
         262,
         648,
-        649
+        649,
+        891
       ],
       "values": {
         "tailMarker": "tail",
@@ -177,7 +178,52 @@
         ],
         "areaDocument": "name is not set",
         "textBoxStyle": "0,0,0,0.000000,0.000000,1.000000,0,1,0,0,0,0,0,3,0,0,255,0,",
-        "textBoxEndField": 47
+        "textBoxEndField": 47,
+        "footerKeys": [
+          "FILE_FEATURE",
+          "DIRTY",
+          "PDFSTYLELIST"
+        ],
+        "footerKeyPrefixes": [
+          "STYLE_",
+          "COVER_"
+        ],
+        "pageKeys": [
+          "PAGEID",
+          "PAGESTYLE",
+          "PAGESTYLEMD5",
+          "ORIENTATION",
+          "LAYERSEQ",
+          "LAYERINFO",
+          "LAYERSWITCH",
+          "MAINLAYER",
+          "LAYER1",
+          "LAYER2",
+          "LAYER3",
+          "BGLAYER",
+          "TOTALPATH",
+          "THUMBNAILTYPE",
+          "RECOGNSTATUS",
+          "RECOGNTEXT",
+          "RECOGNFILE",
+          "RECOGNTYPE",
+          "RECOGNFILESTATUS",
+          "RECOGNLANGUAGE",
+          "PAGETEXTBOX",
+          "DISABLE",
+          "EXTERNALLINKINFO",
+          "IDTABLE",
+          "FIVESTAR"
+        ],
+        "layerKeys": [
+          "LAYERTYPE",
+          "LAYERPROTOCOL",
+          "LAYERNAME",
+          "LAYERBITMAP",
+          "LAYERPATH",
+          "LAYERVECTORGRAPH",
+          "LAYERRECOGN"
+        ]
       }
     },
     {

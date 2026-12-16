@@ -1,0 +1,125 @@
+// Whether the app can write a note back without losing anything, and whether it wrote what was asked
+// (#891). Every note is checked when it opens, and every file the Mac writes before it is sent.
+import Foundation
+
+/// Why a note does not survive being read and written again unchanged, so it stays read-only.
+public enum NoteProblem: Sendable, Equatable, CustomStringConvertible {
+    /// The note names a part this reader does not know, on a page counted from 1, or on none. An edit
+    /// could leave it behind or on the wrong page.
+    case unknownPart(String, page: Int?)
+    /// A part this reader knows does not come back byte for byte; its page counted from 1, or none.
+    case notKept(page: Int?)
+
+    /// For the log; the window has its own words.
+    public var description: String {
+        switch self {
+        case .unknownPart(let name, let page): "unknown part \(name)\(Self.place(page))"
+        case .notKept(let page): "a part is not kept\(Self.place(page))"
+        }
+    }
+
+    private static func place(_ page: Int?) -> String { page.map { " on page \($0)" } ?? " in the note" }
+}
+
+public enum NoteCheck {
+    /// The names a note of the known versions uses (registry item notefile.writer-byte-edit).
+    typealias Known = Registry.NotefileWriterByteEdit
+
+    /// The first reason why `file` does not survive an unchanged rewrite; nil when it does.
+    /// An element record of an unknown kind is no reason: the writer keeps its bytes.
+    public static func problem(in file: NoteFile) -> NoteProblem? {
+        do {
+            let footer = NoteWriter.footerAddress(file)
+            guard try isKept(footer, file.footer, in: file),
+                try isKept(file.footer.address("FILE_FEATURE"), file.header, in: file)
+            else { return .notKept(page: nil) }
+            if let name = file.footer.pairs.first(where: { !isKnownInFooter($0.key) && !isEmpty($0.value) })?.key {
+                return .unknownPart(name, page: nil)
+            }
+            for (index, address) in try NoteWriter.pageAddresses(file).enumerated() {
+                if let found = try problem(in: file, page: index, at: address) { return found }
+            }
+            // The writer itself, with nothing to do.
+            let again = try NoteFile(bytes: try NoteWriter.movePage(file, from: 0, to: 0))
+            guard again.footer == file.footer, again.header == file.header,
+                let changed = NoteDiff.changedPages(file, again)
+            else { return .notKept(page: nil) }
+            return changed.min().map { .notKept(page: $0 + 1) }
+        } catch {
+            return .notKept(page: nil)
+        }
+    }
+
+    /// The first page, counted from 1 in `after`, that is not what an edit on the Mac asked for; nil
+    /// when every one is. `order` holds the page of `before`, from 0, that each page of `after` must
+    /// be, and `restyled` the pages of `before` that take `template`. Every block `before` has must be in
+    /// `after` byte for byte.
+    public static func unproved(
+        _ before: NoteFile, _ after: NoteFile, order: [Int], restyled: Set<Int> = [], template: String? = nil
+    ) -> Int? {
+        let blocks = before.bytes[..<NoteWriter.footerAddress(before)]
+        guard after.bytes.starts(with: blocks), after.header == before.header else { return 1 }
+        for (place, old) in order.enumerated() {
+            guard before.pages.indices.contains(old), after.pages.indices.contains(place) else { return place + 1 }
+            let isRestyled = restyled.contains(old)
+            let page = after.pages[place]
+            guard metadata(page, restyled: isRestyled) == metadata(before.pages[old], restyled: isRestyled),
+                !isRestyled || page.style == template,
+                pageKeys(after, page: place) == pageKeys(before, page: old)
+            else { return place + 1 }
+        }
+        return after.pages.count == order.count ? nil : order.count + 1
+    }
+
+    private static func problem(in file: NoteFile, page index: Int, at address: Int) throws -> NoteProblem? {
+        let page = file.pages[index].metadata
+        guard try isKept(address, page, in: file) else { return .notKept(page: index + 1) }
+        if let name = unknownBlock(in: page, known: Known.pageKeys, of: file) {
+            return .unknownPart(name, page: index + 1)
+        }
+        for key in NoteFile.layerKeys {
+            guard let layerAddress = page.address(key), layerAddress != 0 else { continue }
+            let layer = try NoteFile.metadata(file.bytes, at: layerAddress)
+            guard try isKept(layerAddress, layer, in: file) else { return .notKept(page: index + 1) }
+            if let name = unknownBlock(in: layer, known: Known.layerKeys, of: file) {
+                return .unknownPart(name, page: index + 1)
+            }
+        }
+        return nil
+    }
+
+    /// Whether the block at `address` is exactly what `metadata` is written as. Address 0 is no block.
+    private static func isKept(_ address: Int?, _ metadata: Metadata, in file: NoteFile) throws -> Bool {
+        guard let address, address != 0 else { return metadata.pairs.isEmpty }
+        return NoteWriter.text(metadata.pairs) == Array(try file.block(at: address))
+    }
+
+    /// The first key `known` does not list whose value is the address of a block of `file`. Another
+    /// unknown key is a plain value, which every edit keeps as it is.
+    private static func unknownBlock(in metadata: Metadata, known: [String], of file: NoteFile) -> String? {
+        metadata.pairs.first { pair in
+            guard !known.contains(pair.key), let address = Int(pair.value), address != 0 else { return false }
+            return (try? file.block(at: address))?.isEmpty == false
+        }?.key
+    }
+
+    private static func isKnownInFooter(_ key: String) -> Bool {
+        Known.footerKeys.contains(key) || NoteWriter.pageNumber(of: key) != nil
+            || NoteWriter.pageKeyNumber(key) != nil || Known.footerKeyPrefixes.contains { key.hasPrefix($0) }
+    }
+
+    /// The values the tablet writes for a part that is absent.
+    private static func isEmpty(_ value: String) -> Bool { ["", "0", "none"].contains(value) }
+
+    private static func metadata(_ page: Page, restyled: Bool) -> [Metadata.Pair] {
+        restyled ? page.metadata.pairs.filter { !NoteWriter.styleKeys.contains($0.key) } : page.metadata.pairs
+    }
+
+    /// The footer's titles, keywords and links of page `index`, each without its page number.
+    private static func pageKeys(_ file: NoteFile, page index: Int) -> [String] {
+        file.footer.pairs.compactMap { pair in
+            guard let (prefix, number) = NoteWriter.pageKeyNumber(pair.key), number == index + 1 else { return nil }
+            return prefix + pair.key.dropFirst(prefix.count + NoteWriter.pageNumberDigits) + ":" + pair.value
+        }
+    }
+}

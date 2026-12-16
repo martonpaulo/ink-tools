@@ -136,6 +136,8 @@ import Testing
         }
         let page = roll % note.pages.count
         _ = NoteDiff.lines(whole, note)
+        _ = NoteCheck.problem(in: note)
+        _ = NoteCheck.unproved(whole, note, order: Array(note.pages.indices))
         _ = tried(name) { try NoteWriter.movePage(note, from: page, to: 0) }
         _ = tried(name) { try NoteWriter.changeStyle(note, pages: [page], like: (page + 1) % note.pages.count) }
         _ = tried(name) { try NotePreview.removingPage(note, at: page) }

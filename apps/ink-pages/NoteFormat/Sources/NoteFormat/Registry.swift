@@ -76,6 +76,10 @@ public enum Registry {
         public static let areaDocument: String = "name is not set"
         public static let textBoxStyle: String = "0,0,0,0.000000,0.000000,1.000000,0,1,0,0,0,0,0,3,0,0,255,0,"
         public static let textBoxEndField: Int = 47
+        public static let footerKeys: [String] = ["FILE_FEATURE", "DIRTY", "PDFSTYLELIST"]
+        public static let footerKeyPrefixes: [String] = ["STYLE_", "COVER_"]
+        public static let pageKeys: [String] = ["PAGEID", "PAGESTYLE", "PAGESTYLEMD5", "ORIENTATION", "LAYERSEQ", "LAYERINFO", "LAYERSWITCH", "MAINLAYER", "LAYER1", "LAYER2", "LAYER3", "BGLAYER", "TOTALPATH", "THUMBNAILTYPE", "RECOGNSTATUS", "RECOGNTEXT", "RECOGNFILE", "RECOGNTYPE", "RECOGNFILESTATUS", "RECOGNLANGUAGE", "PAGETEXTBOX", "DISABLE", "EXTERNALLINKINFO", "IDTABLE", "FIVESTAR"]
+        public static let layerKeys: [String] = ["LAYERTYPE", "LAYERPROTOCOL", "LAYERNAME", "LAYERBITMAP", "LAYERPATH", "LAYERVECTORGRAPH", "LAYERRECOGN"]
     }
 
     /// The colour codes of a layer bitmap: ink, greyscale ink and the greys inside a picture or a text box (notefile.greyscale-codes).
