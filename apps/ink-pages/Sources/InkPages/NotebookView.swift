@@ -316,9 +316,10 @@ struct NotebookView: View {
         guard let (page, items) = viewer.selected(in: pages, on: navigator.index),
             let provider = selectionProvider()
         else { return [] }
-        guard editor?.clipping(records: Set(items.map(\.record)), page: page) != nil else {
+        let clipping = editor?.clipping(records: Set(items.map(\.record)), page: page)
+        if let reason = editor?.cutRefusal(of: clipping, page: page) {
             // Cut never deletes ink it could not paste back; it says why instead.
-            editor?.refusal = Copy.cannotCut
+            editor?.refusal = reason
             return [provider]
         }
         deleteSelection()
