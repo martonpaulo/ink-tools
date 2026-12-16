@@ -34,6 +34,9 @@ public enum WriteFailure: Error, Sendable, Equatable {
     /// The tablet's note changed where the edit was, so the edit went to this conflict note, by its
     /// tablet path, and the note keeps the tablet's changes (#317).
     case conflict(String)
+    /// The tablet's note is not the one the undone edit left, or the Mac cannot tell, so the note
+    /// without the edit went to this conflict note, by its tablet path, and the note stays (#889).
+    case undoConflict(String)
     /// A Revert to Backup found the tablet's note changed, so the backup went to this conflict
     /// note, by its tablet path, and the note keeps the tablet's changes (#317).
     case restoreConflict(String)
@@ -44,7 +47,9 @@ public enum WriteFailure: Error, Sendable, Equatable {
     /// The conflict note the failure left on the tablet, by its tablet path; nil with none.
     public var conflictNote: String? {
         switch self {
-        case .conflict(let path), .restoreConflict(let path), .conflictNotApplied(let path, _): path
+        case .conflict(let path), .undoConflict(let path), .restoreConflict(let path),
+            .conflictNotApplied(let path, _):
+            path
         case .unknown(_, let conflict, _): conflict
         case .staleBase, .openOnTablet, .noteGone, .copyNotRead, .backup, .macWrite, .tablet, .partlyWritten,
             .inDoubt:
@@ -97,7 +102,8 @@ public protocol TabletWriting: NoteDestination {
 public enum SendResult: Sendable, Equatable {
     /// The tablet's note took the edit, after a backup; `retargeted` when the note had moved on and
     /// the edit was aimed at its newer pages and elements. `notice` is what the person should know of it.
-    case applied(backup: URL, retargeted: Bool, notice: SendNotice? = nil)
+    /// `sent` is the edit as the tablet got it, which its undo is made from (#889).
+    case applied(backup: URL, retargeted: Bool, notice: SendNotice? = nil, sent: TabletOperation)
     /// The edit could not be aimed at the newer note, so it went to this conflict note, by its
     /// tablet path; the note itself is untouched.
     case kept(conflict: String)
@@ -224,6 +230,11 @@ public struct WritePath: Sendable {
         if found == operation.baseHash {
             return try await apply(operation, retargeted: false, copy: copy, current: current, work: work)
         }
+        if case .restoreBackup(let backup, _) = operation.change {
+            // A whole note never replaces a newer one (#889).
+            let conflict = try await place(backup, beside: operation.note, for: operation.change, work: work)
+            return .kept(conflict: conflict)
+        }
         if let conflict = base.conflict {
             try await replay([operation], on: conflict, work: work)
             return .kept(conflict: conflict)
@@ -234,7 +245,9 @@ public struct WritePath: Sendable {
         }
         let retargeted: TabletOperation?
         do {
-            retargeted = operation.retargeted(base: try outline(snapshot), current: try outline(current))
+            // The pages as the edits of this base already sent left them, as the person saw them.
+            let drawn = base.sentOnBase.reduce(try outline(snapshot)) { $0.moved(by: $1) }
+            retargeted = operation.retargeted(base: drawn, current: try outline(current))
         } catch {
             throw .tablet(.failed(error.localizedDescription))
         }

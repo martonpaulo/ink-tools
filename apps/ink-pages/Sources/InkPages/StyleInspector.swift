@@ -248,7 +248,7 @@ extension EditSession {
             // A colour or a width on its way shows as the value the strokes will have.
             var colour = penColor
             var width = thickness
-            for waiting in pending {
+            for waiting in drawnEdits {
                 guard case .restyleElements(let restyle) = waiting.edit, restyle.page == page,
                     restyle.elements.contains(where: { $0.record == element.record })
                 else { continue }

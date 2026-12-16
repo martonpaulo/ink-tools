@@ -82,6 +82,16 @@ import Testing
         #expect(Self.operation(.removePages([0, 1])).retargeted(base: Self.base, current: current) == nil)
     }
 
+    /// Undo of an added page never takes out ink written on it since (#889).
+    @Test func aPageWithNewInkIsNotRemoved() {
+        let pages = Self.base.pages
+        let written = NoteOutline(pages: [pages[0], .init(id: "P2", boxes: [1: Self.d, 2: Self.a])])
+        let remove = Self.operation(.removePages([1]))
+        #expect(remove.retargeted(base: Self.base, current: written) == nil)
+        let elsewhere = NoteOutline(pages: [.init(id: "P1", boxes: [1: Self.a]), pages[1]])
+        #expect(remove.retargeted(base: Self.base, current: elsewhere) == remove)
+    }
+
     @Test func aRestoreIsNeverPushedOverANewerNote() {
         let restore = Self.operation(.restoreBackup(URL(filePath: "/tmp/backup.note")))
         #expect(restore.retargeted(base: Self.base, current: Self.base) == nil)

@@ -94,4 +94,14 @@ nonisolated extension Copy {
         guard let edit else { return redoBare }
         return String(localized: "Redo \(isDuplicate ? Self.duplicate : name(of: edit))")
     }
+
+    /// What VoiceOver says once Undo showed the page it changed (#889).
+    static func undone(_ edit: NoteEdit, duplicate isDuplicate: Bool, page: Int) -> String {
+        String(localized: "\(isDuplicate ? Self.duplicate : name(of: edit)) undone. Page \(page).")
+    }
+
+    /// What VoiceOver says once Redo showed the page it changed (#889).
+    static func redone(_ edit: NoteEdit, duplicate isDuplicate: Bool, page: Int) -> String {
+        String(localized: "\(isDuplicate ? Self.duplicate : name(of: edit)) done again. Page \(page).")
+    }
 }

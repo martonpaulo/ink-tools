@@ -29,6 +29,7 @@ A failure says what happened, what is safe and one action. The tablet's raw word
 ## Rules
 
 - Escape leaves a mode and never sends ([#898](https://github.com/martonpaulo/ink-tools/issues/898)).
+- Undo and Redo show the page they changed and say it aloud: «Insert Text Box undone. Page 2.» When the tablet's note changed since the edit and the edit has no exact inverse, both copies stay and the bar says so ([#889](https://github.com/martonpaulo/ink-tools/issues/889)).
 - Closing a window asks on that window; quitting, logging out or shutting down asks once for every note together. An open text box and a picture not inserted yet count as edits. A copy that leaves something out closes nothing. The question goes away by itself once every edit arrived; after a refusal the window stays, with the reason ([#886](https://github.com/martonpaulo/ink-tools/issues/886)).
 - In the Contact Sheet one click selects and two open ([#920](https://github.com/martonpaulo/ink-tools/issues/920)).
 - A restored page, and a page taken from a conflict, is a new page after the current one. Replacing the whole note is a separate button that asks first ([#619](https://github.com/martonpaulo/ink-tools/issues/619), [#909](https://github.com/martonpaulo/ink-tools/issues/909)).

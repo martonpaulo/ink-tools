@@ -1,10 +1,10 @@
 import Foundation
-import InkPagesKit
 import InkPagesTestSupport
 import NoteFormat
 import Testing
 
 @testable import InkPages
+@testable import InkPagesKit
 
 /// Undo and redo of the editor's edits, on the Mac (#328).
 @Suite struct EditHistoryTests {
@@ -115,56 +115,46 @@ import Testing
         #expect(NoteEdit.movePage(from: 0, to: -1).apply(to: Self.pages) == nil)
     }
 
-    @Test func undoOfAQueuedEditDropsItAndSendsNothing() {
-        var history = EditHistory()
-        let id = history.record(.movePage(from: 0, to: 2))
-        #expect(history.undo() == .drop(id))
-        #expect(history.undoKind == nil && history.redoKind == .movePage(from: 0, to: 2))
-    }
-
-    @Test func undoOfASentOrAppliedEditSendsItsInverse() {
+    @Test func undoAndRedoGiveTheSameEditAndANewEditEmptiesRedo() {
         var history = EditHistory()
         let first = history.record(.movePage(from: 0, to: 2))
-        history.sent(first)
         let second = history.record(.movePage(from: 3, to: 1))
-        history.applied(second)
-        #expect(history.delivery(of: second) == .applied)
-        #expect(history.undo() == .send(.movePage(from: 1, to: 3)))
-        #expect(history.undo() == .send(.movePage(from: 2, to: 0)))
-        #expect(history.undo() == nil)
-    }
-
-    @Test func redoRecordsTheEditAgainAndANewEditEmptiesRedo() {
-        var history = EditHistory()
-        history.record(.movePage(from: 0, to: 2))
-        _ = history.undo()
+        #expect(history.undo()?.id == second && history.undo()?.id == first && history.undo() == nil)
+        #expect(history.isUndone(first) && history.undoKind == nil)
         let redone = history.redo()
-        #expect(redone?.1 == .movePage(from: 0, to: 2))
-        #expect(redone.flatMap { history.delivery(of: $0.0) } == .queued)
-        _ = history.undo()
+        #expect(redone?.id == first && redone?.edit == .movePage(from: 0, to: 2))
+        #expect(history.undoID == first && history.redoKind == .movePage(from: 3, to: 1))
         history.record(.movePage(from: 1, to: 3))
-        #expect(history.redo() == nil)
+        #expect(history.redo() == nil && !history.isUndone(second))
     }
 
-    @Test func aRefusedEditLeavesTheHistoryAndGivesItsInverseToDrawBack() {
+    /// The tablet's answer can come after later edits were undone or done again (#889).
+    @Test func aRefusedUndoOrRedoPutsTheEditBackAtItsPlace() {
         var history = EditHistory()
-        let kept = history.record(.movePage(from: 0, to: 1))
-        let refused = history.record(.movePage(from: 2, to: 3))
-        #expect(history.refused(refused) == .movePage(from: 3, to: 2))
-        #expect(history.refused(refused) == nil)
-        #expect(history.undo() == .drop(kept))
-    }
-
-    @Test func aRefusedUndoPutsTheEditBackAsApplied() {
-        var history = EditHistory()
-        history.record(.movePage(from: 0, to: 2))
+        let ids = (0..<3).map { history.record(.movePage(from: $0, to: 3)) }
         _ = history.undo()
-        let restored = history.restore(.movePage(from: 0, to: 2))
-        #expect(restored)
-        #expect(history.redoKind == nil && history.undoKind == .movePage(from: 0, to: 2))
-        #expect(history.undo() == .send(.movePage(from: 2, to: 0)))
-        let other = history.restore(.movePage(from: 1, to: 3))
-        #expect(!other)
+        _ = history.undo()
+        // The undo of the last edit was refused, the one of the second was not.
+        history.restore(ids[2])
+        #expect(history.done.map(\.id) == [ids[0], ids[2]] && history.undone.map(\.id) == [ids[1]])
+        _ = history.redo()
+        #expect(history.done.map(\.id) == ids)
+        history.takeBack(ids[1])
+        #expect(history.redo()?.id == ids[1])
+        history.forget(ids[1])
+        #expect(history.done.map(\.id) == [ids[0], ids[2]] && history.undone.isEmpty)
+        // An edit the history does not hold changes nothing.
+        history.restore(ids[1])
+        history.takeBack(ids[1])
+        #expect(history.done.count == 2 && history.undone.isEmpty)
+    }
+
+    /// Undo and Redo show the page they changed (#889).
+    @Test func anEditNamesThePageItChanges() {
+        let move = NoteEdit.movePage(from: 4, to: 1)
+        #expect(move.changedPage == 4 && move.changedPageAfter == 1)
+        #expect(NoteEdit.removePages(at: [5, 2]).changedPage == 2)
+        #expect(NoteEdit.insertKeyword(page: 3, text: "plan").changedPageAfter == 3)
     }
 
     /// A list's drag counts the destination before the row leaves: dropped before the row after

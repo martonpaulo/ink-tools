@@ -9,9 +9,11 @@ import Foundation
 public struct QueuedEdit<Undo: Sendable & Equatable>: Sendable, Equatable {
     public internal(set) var operation: TabletOperation
     public let undo: Undo
-    /// The edit on its way that this one takes back, by its undo: without that edit in the note, this
-    /// one would change something else, so it is never sent (#888).
+    /// The edit that this one takes back, by its undo: without that edit in the note, this one would
+    /// change something else, so it is never sent (#888). It is aimed at the note that edit left (#889).
     public var after: Undo?
+    /// It does an undone edit again: what it takes back is an Undo.
+    public var redoes = false
     /// When the edit joined the queue, for the send's timing (#530); not part of its identity.
     public var queued: ContinuousClock.Instant = .now
 
@@ -22,8 +24,7 @@ public struct QueuedEdit<Undo: Sendable & Equatable>: Sendable, Equatable {
     /// The same edit, drawn on the copy of hash `base`.
     func rebased(on base: String) -> Self {
         var moved = self
-        moved.operation = TabletOperation(
-            note: operation.note, baseHash: base, page: operation.page, change: operation.change, key: operation.key)
+        moved.operation = operation.based(on: base)
         return moved
     }
 }
@@ -68,6 +69,8 @@ public enum SendOutcome<Undo: Sendable & Equatable>: Sendable, Equatable {
     case unknown(Undo, message: String, conflict: String? = nil)
     /// The edit took back one that the note does not have for certain, so it was not sent (#888).
     case dropped(Undo)
+    /// An edit and the one that took it back ended before either had to reach the tablet (#889).
+    case cancelled([Undo])
 }
 
 /// The queue between the editor and the write path; pure, so the sender's rules are tested alone.
@@ -79,9 +82,9 @@ public struct EditQueue<Undo: Sendable & Equatable>: Sendable, Equatable {
     public init() {}
 
     /// The editor drew an edit, sent as it is; `after` is the edit on its way that it takes back.
-    public mutating func drew(_ operation: TabletOperation, undo: Undo, after: Undo? = nil) {
+    public mutating func drew(_ operation: TabletOperation, undo: Undo, after: Undo? = nil, redoes: Bool = false) {
         endRun()
-        waiting.append(QueuedEdit(operation: operation, undo: undo, after: after))
+        waiting.append(QueuedEdit(operation: operation, undo: undo, after: after, redoes: redoes))
     }
 
     /// The editor drew one step of a run, such as a nudge: it joins the open run when both place
@@ -110,11 +113,13 @@ public struct EditQueue<Undo: Sendable & Equatable>: Sendable, Equatable {
 
     /// Takes a waiting edit off the queue, as an undo of an edit never sent: false when it is not
     /// waiting, as it left for the tablet. The open run is never dropped: it ends first.
-    public mutating func drop(_ undo: Undo) -> Bool {
+    public mutating func drop(_ undo: Undo) -> Bool { take(undo) != nil }
+
+    /// `drop`, answering the edit taken off; nil when it was not waiting.
+    mutating func take(_ undo: Undo) -> QueuedEdit<Undo>? {
         endRun()
-        guard let index = waiting.firstIndex(where: { $0.undo == undo }) else { return false }
-        waiting.remove(at: index)
-        return true
+        guard let index = waiting.firstIndex(where: { $0.undo == undo }) else { return nil }
+        return waiting.remove(at: index)
     }
 
     /// The edits waiting, with the open run.
@@ -223,6 +228,11 @@ extension WriteFailure {
                 localized:
                     "The note changed on the tablet, so this edit was saved in a new note beside it: “\(Self.name(path))”."
             )
+        case .undoConflict(let path):
+            String(
+                localized:
+                    "Undo changed nothing, because the note may have changed on the tablet since this edit. The note from before this edit was saved beside it: “\(Self.name(path))”."
+            )
         case .restoreConflict(let path):
             String(
                 localized:
@@ -241,8 +251,8 @@ extension WriteFailure {
         switch self {
         case .tablet(let failure), .partlyWritten(let failure, _, _): failure.words
         case .backup(let reason), .macWrite(let reason): reason
-        case .staleBase, .openOnTablet, .noteGone, .copyNotRead, .inDoubt, .unknown, .conflict, .restoreConflict,
-            .conflictNotApplied:
+        case .staleBase, .openOnTablet, .noteGone, .copyNotRead, .inDoubt, .unknown, .conflict, .undoConflict,
+            .restoreConflict, .conflictNotApplied:
             message
         }
     }
@@ -389,6 +399,8 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
     var sentOnBase: [String: [TabletOperation]] = [:]
     /// Per base: the conflict note its edits go to, once one was made.
     var conflicts: [String: String] = [:]
+    /// What each Undo and Redo is aimed at (#889).
+    var lineage = UndoLineage<Undo>()
     /// What each send's timing goes to: the app's log, unless a test reads it (#530).
     let timing: @Sendable (SendTiming) -> Void
 
@@ -437,12 +449,12 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
     }
 
     /// `after` is the edit on its way that this one takes back, if any (#888).
-    public func drew(_ operation: TabletOperation, undo: Undo, after: Undo? = nil) async {
+    public func drew(_ operation: TabletOperation, undo: Undo, after: Undo? = nil, redoes: Bool = false) async {
         if let after, missed.contains(after) {
             outcome(.dropped(undo))
             return
         }
-        queue.drew(operation, undo: undo, after: after)
+        queue.drew(operation, undo: undo, after: after, redoes: redoes)
         await drain()
     }
 
@@ -517,7 +529,11 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
         // upgrade to the live watch's save signal (#315) once it reaches the sender.
         pulled = false
         guard await settleDoubt() else { return }
-        while let edit = queue.next() {
+        while let next = queue.next() {
+            guard let edit = aim(next) else {
+                outcome(.dropped(next.undo))
+                continue
+            }
             outcome(.started(edit.undo))
             let started = path.timed.now()
             _ = path.timed.take()
@@ -529,10 +545,7 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
                 if pulled, (try? path.hash(copy)) == operation.baseHash {
                     finish(edit, try await path.send(operation, copy: copy))
                 } else {
-                    let base = TabletBase(
-                        snapshot: snapshots.file(for: operation.baseHash),
-                        sentOnBase: sentOnBase[operation.baseHash] ?? [], conflict: conflicts[operation.baseHash])
-                    finish(edit, try await path.send(operation, copy: copy, base: base))
+                    finish(edit, try await path.send(operation, copy: copy, base: tabletBase(of: edit)))
                 }
             } catch {
                 guard stopped(edit, error) else { return }
@@ -556,7 +569,7 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
                 guard !dropped else { return true }
                 var again = edit
                 again.operation = edit.operation.renewed(as: key)
-                queue.putBack(again)
+                putBack(again)
             }
             return true
         } catch {
@@ -570,20 +583,32 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
     private func finish(_ edit: QueuedEdit<Undo>, _ result: SendResult) {
         let operation = edit.operation
         switch result {
-        case .applied(let backup, let retargeted, let notice):
+        case .applied(let backup, let retargeted, let notice, let sent):
             let readBack = if case .notReadBack = notice { false } else { true }
             pulled = readBack
+            // Read whatever the edit was aimed at: its undo is aimed at this note (#889).
+            let new = readBack ? try? snapshots.keep(copy, hash: path.hash) : nil
             if retargeted || !readBack {
                 // The edits behind keep their base, so each is re-targeted from it too.
                 sentOnBase[operation.baseHash, default: []].append(operation)
-            } else if let new = try? snapshots.keep(copy, hash: path.hash) {
-                queue.rebase(from: operation.baseHash, to: new)
             }
+            // The note the tablet really had: an edit drawn on it since is on the new one.
+            let before = retargeted ? (try? path.hash(backup)) ?? "" : operation.baseHash
+            if let new { queue.rebase(from: before, to: new) }
+            lineage.applied(
+                edit, sent: sent, backup: backup, before: before, after: new, exact: !retargeted && notice == nil)
             let redraw = retargeted || notice != nil ? nil : pagesToRedraw(after: operation)
             outcome(.applied(edit.undo, redraw: redraw, backup: backup, notice: notice?.message))
         case .kept(let conflict):
-            conflicts[operation.baseHash] = conflict
-            outcome(.refused(undo: edit.undo, message: WriteFailure.conflict(conflict).message, conflict: conflict))
+            let failure: WriteFailure
+            if edit.after == nil {
+                conflicts[operation.baseHash] = conflict
+                failure = .conflict(conflict)
+            } else {
+                failure = edit.redoes ? .conflict(conflict) : .undoConflict(conflict)
+            }
+            outcome(.refused(undo: edit.undo, message: failure.message, conflict: conflict))
+            miss(edit.undo)
         }
     }
 
@@ -597,7 +622,7 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
             return false
         }
         if let reason = error.hold {
-            queue.putBack(edit)
+            putBack(edit)
             held = reason
             outcome(.held(waiting: waiting, reason: reason))
             return false
@@ -607,7 +632,7 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
         // A conflict note made before the failure stays on the tablet: later edits on that
         // base join it, and the refusal names it (#317).
         let conflict = error.conflictNote
-        if let conflict { conflicts[edit.operation.baseHash] = conflict }
+        if let conflict, edit.after == nil { conflicts[edit.operation.baseHash] = conflict }
         if case .unknown = error {
             outcome(.unknown(edit.undo, message: error.message, conflict: conflict))
         } else {
@@ -622,13 +647,16 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
     /// would remove a page or move elements the edit never touched (#888).
     private func miss(_ undo: Undo) {
         missed.append(undo)
-        for dropped in queue.takeAll(after: undo) { outcome(.dropped(dropped)) }
+        for dropped in queue.takeAll(after: undo) {
+            outcome(.dropped(dropped))
+            miss(dropped)
+        }
     }
 
-    /// With the queue empty, keeps only what an edit can still name: the bases of the open run and
-    /// of the copy as it is now.
+    /// With the queue empty, keeps only what an edit can still name: the bases of the open run, of the
+    /// copy as it is now, and of the newest edits Undo and Redo may take back (#889).
     func forget() {
-        var kept = queue.bases
+        var kept = queue.bases.union(lineage.bases)
         if let now = try? path.hash(copy) { kept.insert(now) }
         snapshots.drop(except: kept)
         sentOnBase = sentOnBase.filter { kept.contains($0.key) }

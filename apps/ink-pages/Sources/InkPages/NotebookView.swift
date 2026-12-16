@@ -181,6 +181,13 @@ struct NotebookView: View {
         .onChange(of: editor?.revision) {
             if let editor { take(editor.shown) }
         }
+        .modifier(
+            ShowsUndonePage(editor: editor) { page in
+                // The page may be one the Undo brought back, so the window has the newer note first.
+                if let editor { take(editor.shown) }
+                navigator.show(page)
+            }
+        )
         .modifier(SelectsDuplicate(editor: editor, viewer: viewer, pages: pages, page: navigator.index))
         // Insert Page, Delete Page and Revert to Backup ask in the window (#313, #329).
         .modifier(EditDialogs(editor: editor) { navigator.show($0) })

@@ -72,7 +72,10 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
 - In the app, `EditSession` holds one note's edits, for a note opened from the tablet only: it draws
   the Mac's copy with every edit still on its way applied in order, so a refusal or an undo of a
   waiting edit only leaves that list; Edit › Undo and Redo follow `EditHistory`
-  ([#328](https://github.com/martonpaulo/ink-tools/issues/328)), File › Revert to Backup lists the
+  ([#328](https://github.com/martonpaulo/ink-tools/issues/328)) and show and announce the page they
+  changed; an undo of an edit on its way is applied once the tablet answers, and what was written on
+  the tablet since always stays, by [the write path's rule](AGENTS.md#the-write-path)
+  ([#889](https://github.com/martonpaulo/ink-tools/issues/889)); File › Revert to Backup lists the
   note's backups, and a refusal shows its sentence in a bar over the pages; when an edit or a
   revert went to a conflict note instead, the bar's Open Conflict Note copies and opens that note
   in its own window ([#475](https://github.com/martonpaulo/ink-tools/issues/475)). When the tablet

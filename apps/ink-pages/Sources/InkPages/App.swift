@@ -359,7 +359,7 @@ private struct UndoCommands: View {
     @FocusedValue(\.editSession) private var editor
 
     var body: some View {
-        let undone = editor?.history.undoKind
+        let undone = editor?.undoKind
         Button(Copy.undo(undone, duplicate: editor?.isDuplicate(undone) == true)) {
             if let editor, !Self.textInFront {
                 editor.undo()

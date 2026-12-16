@@ -89,7 +89,7 @@ extension EditSession {
         defer { imageFinding = nil }
         let original = baseElements(page, records: [item.record])
         guard let picture = original.first else { return false }
-        let matrix = ElementChain(original, page: page, after: pending.map(\.edit)).matrix
+        let matrix = ElementChain(original, page: page, after: drawnEdits.map(\.edit)).matrix
         do {
             let pixels = try await PictureImport.pixels(
                 shown, page: page, record: picture.record, box: picture.box, matrix: matrix)

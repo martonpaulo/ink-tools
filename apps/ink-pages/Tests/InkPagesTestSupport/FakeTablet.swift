@@ -215,7 +215,8 @@ extension FakeTablet {
         return (folder, copy, original)
     }
 
-    /// The write path over the fake tablet: a copy's hash is its text, a page move adds `moved`,
+    /// The write path over the fake tablet: a copy's hash is its text, a page move adds `moved`, a restore
+    /// puts back the backup's bytes,
     /// and a note's outline is the one `outlines` holds for its text.
     public static func path(
         _ tablet: any TabletWriting, folder: URL, stray: [Int] = [], outlines: [String: NoteOutline] = [:],
@@ -225,7 +226,10 @@ extension FakeTablet {
             tablet: tablet,
             backups: NoteBackups(folder: folder.appending(path: "Backups"), now: now),
             hash: { url in text(try Data(contentsOf: url)) },
-            macWrite: { _, url in try Data(contentsOf: url) + Data("moved".utf8) },
+            macWrite: { operation, url in
+                if case .restoreBackup(let backup, _) = operation.change { return try Data(contentsOf: backup) }
+                return try Data(contentsOf: url) + Data("moved".utf8)
+            },
             untouchedChanged: { _, _, _ in stray },
             outline: { url in
                 let text = String(bytes: try Data(contentsOf: url), encoding: .utf8) ?? ""

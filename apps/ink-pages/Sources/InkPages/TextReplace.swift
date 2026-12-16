@@ -12,7 +12,7 @@ extension EditSession {
     func textBoxes() -> [TextDraft] {
         base.pages.indices.flatMap { page -> [TextDraft] in
             let deleted = Set(
-                pending.flatMap { waiting -> [Int] in
+                drawnEdits.flatMap { waiting -> [Int] in
                     if case .deleteElements(page, let elements) = waiting.edit { elements.map(\.record) } else { [] }
                 })
             return ((try? base.elements(page: page)) ?? [])

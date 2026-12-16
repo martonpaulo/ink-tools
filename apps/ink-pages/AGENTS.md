@@ -133,7 +133,7 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
   `PAGEID` and an element by its box, found exactly once, and named by the number its record stores
   ([#471](https://github.com/martonpaulo/ink-tools/issues/471)). A target not found keeps both: that copy goes beside the note as
   `<name> conflict <date>.note` with the edits made on it, and the refusal bar opens it.
-- Each edit in the app, menu by menu, its drawing at once and its undo: [README › Editing](README.md#editing).
+- Undo and Redo are aimed at the note their own edit left (`UndoLineage`), never at the newest copy; a backup replaces only that note, else it goes beside it ([#889](https://github.com/martonpaulo/ink-tools/issues/889)). Each edit, its drawing and its undo: [README › Editing](README.md#editing).
 - `NoteWriter.drawPicture` and `drawText` stay measuring tools of [#263](https://github.com/martonpaulo/ink-tools/issues/263), never writers.
 
 Differences from the standard, each for a reason:

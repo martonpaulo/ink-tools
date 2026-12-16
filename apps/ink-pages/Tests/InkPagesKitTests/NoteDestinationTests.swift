@@ -95,7 +95,7 @@ import Testing
         tablet.inksBeforeSwap = Data("ink".utf8)
         let outlines = ["base": FakeTablet.outline([:]), "baseink": FakeTablet.outline([:])]
         let result = try await FakeTablet.path(tablet, folder: folder, outlines: outlines).send(Self.move, copy: copy)
-        guard case .applied(let backup, true, nil) = result else {
+        guard case .applied(let backup, true, nil, _) = result else {
             Issue.record("\(result)")
             return
         }
@@ -133,7 +133,7 @@ import Testing
             note: Self.note, baseHash: "base", page: 0,
             change: .changeTemplate(pages: [0], template: "style_8mm_lines", scratchAdded: false))
         let result = try await FakeTablet.path(tablet, folder: folder, outlines: outlines).send(change, copy: copy)
-        guard case .applied(_, true, nil) = result else {
+        guard case .applied(_, true, nil, _) = result else {
             Issue.record("\(result)")
             return
         }

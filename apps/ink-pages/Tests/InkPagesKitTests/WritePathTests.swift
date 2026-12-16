@@ -300,7 +300,7 @@ import Testing
         let tablet = FakeTablet(bytes: Data("base".utf8))
         let copy = try copy()
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .deleteElements([2]))
-        guard case .applied(let backup, false, nil) = try await path(tablet).send(operation, copy: copy) else {
+        guard case .applied(let backup, false, nil, _) = try await path(tablet).send(operation, copy: copy) else {
             Issue.record("the send did not apply")
             return
         }
@@ -340,7 +340,7 @@ import Testing
         let copy = try copy()
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .deleteElements([1]))
         let result = try await path(tablet, stray: [3]).send(operation, copy: copy)
-        guard case .applied(_, false, let notice) = result else {
+        guard case .applied(_, false, let notice, _) = result else {
             Issue.record("\(result)")
             return
         }
@@ -471,7 +471,7 @@ import Testing
         let copy = try copy()
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .deleteElements([2]))
         let result = try await path(tablet).send(operation, copy: copy, base: TabletBase(snapshot: nil))
-        guard case .applied(_, let retargeted, nil) = result else {
+        guard case .applied(_, let retargeted, nil, _) = result else {
             Issue.record("\(result)")
             return
         }
@@ -491,7 +491,7 @@ import Testing
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .deleteElements([2]))
         let result = try await path(tablet, outlines: outlines).send(
             operation, copy: copy, base: TabletBase(snapshot: try snapshot()))
-        guard case .applied(let backup, let retargeted, nil) = result else {
+        guard case .applied(let backup, let retargeted, nil, _) = result else {
             Issue.record("\(result)")
             return
         }
@@ -567,7 +567,7 @@ import Testing
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .movePage(from: 0, to: 1))
         let result = try await path(tablet, outlines: outlines).send(
             operation, copy: copy, base: TabletBase(snapshot: try snapshot()))
-        guard case .applied(_, true, nil) = result else {
+        guard case .applied(_, true, nil, _) = result else {
             Issue.record("\(result)")
             return
         }

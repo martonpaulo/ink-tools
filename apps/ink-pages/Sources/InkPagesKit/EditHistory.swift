@@ -85,6 +85,30 @@ public enum NoteEdit: Sendable, Equatable {
         }
     }
 
+    /// The page this edit changes, from 0, as the note has it before the edit; with several, the first.
+    public var changedPage: Int {
+        switch self {
+        case .movePage(let from, _): from
+        case .insertPage(let at, _): at
+        case .removePages(let at), .restorePages(let at), .changeTemplate(let at, _), .restoreTemplates(let at):
+            at.min() ?? 0
+        case .insertPicture(let page, _, _), .insertText(let page, _, _, _), .insertShape(let page, _, _, _),
+            .pasteElements(let page, _), .revertInsert(let page), .deleteElements(let page, _),
+            .editText(let page, _, _, _, _), .setHeading(let page, _, _), .restoreElements(let page),
+            .insertKeyword(let page, _), .removeKeyword(let page, _, _), .restoreKeywords(let page):
+            page
+        case .moveElements(let move): move.page
+        case .transformElements(let transform): transform.page
+        case .restyleElements(let restyle): restyle.page
+        }
+    }
+
+    /// Where that page is once the edit is done.
+    public var changedPageAfter: Int {
+        if case .movePage(_, let to) = self { return to }
+        return changedPage
+    }
+
     /// Whether this edit puts back a backup, so the editor names the backup its undo restores.
     public var restoresBackup: Bool {
         switch self {
@@ -173,117 +197,82 @@ public enum NoteEdit: Sendable, Equatable {
     }
 }
 
-/// Where an edit stands on its way to the tablet.
-public enum Delivery: Sendable, Equatable {
-    /// Drawn on the Mac, waiting for the write path.
-    case queued
-    /// Handed to the write path, no answer yet.
-    case sent
-    /// The tablet applied it.
-    case applied
-}
-
-/// What an undo asks of the write path.
-public enum UndoStep: Sendable, Equatable {
-    /// The edit was never sent: drop it from the queue.
-    case drop(EditID)
-    /// The edit was sent or applied: send its inverse as a new edit.
-    case send(NoteEdit)
-}
-
-/// An edit's place in one note's history.
-public struct EditID: Sendable, Hashable {
+/// An edit's place in one note's history: a later edit is the greater one.
+public struct EditID: Sendable, Hashable, Comparable {
     let value: Int
+
+    public static func < (first: EditID, second: EditID) -> Bool { first.value < second.value }
 }
 
-/// The edits of one open note, newest last, and the edits undone, newest last.
+/// The edits of one open note that Undo takes back, newest last, and the edits undone, the one Redo
+/// does again last. An edit keeps its id through every Undo and Redo, so the tablet's answer to any of
+/// them finds it (#889).
 public struct EditHistory: Sendable, Equatable {
     struct Entry: Sendable, Equatable {
         let id: EditID
         let edit: NoteEdit
-        var delivery: Delivery
     }
 
     private(set) var done: [Entry] = []
-    private(set) var undone: [NoteEdit] = []
+    private(set) var undone: [Entry] = []
     private var next = 0
 
     public init() {}
 
-    /// Records a new edit, queued; a new edit empties the redo list, as every Mac app's Undo does.
+    /// Records a new edit; a new edit empties the redo list, as every Mac app's Undo does.
     @discardableResult
     public mutating func record(_ edit: NoteEdit) -> EditID {
         undone = []
-        return push(edit)
-    }
-
-    /// The write path handed the edit to the tablet.
-    public mutating func sent(_ id: EditID) { set(id, .sent) }
-
-    /// The tablet applied the edit.
-    public mutating func applied(_ id: EditID) { set(id, .applied) }
-
-    /// The tablet refused the edit: it leaves the history, and its inverse is what the Mac draws
-    /// to take it back (#314). Nil for an edit the history does not hold.
-    public mutating func refused(_ id: EditID) -> NoteEdit? {
-        guard let index = done.firstIndex(where: { $0.id == id }) else { return nil }
-        return done.remove(at: index).edit.inverse
-    }
-
-    /// The tablet refused the inverse an undo sent: the note still holds `edit`, so it is done
-    /// again, as applied, and leaves the redo list. False when no undone edit is `edit`.
-    @discardableResult
-    public mutating func restore(_ edit: NoteEdit) -> Bool {
-        guard let index = undone.lastIndex(of: edit) else { return false }
-        undone.remove(at: index)
-        let id = push(edit)
-        set(id, .applied)
-        return true
-    }
-
-    /// An undone edit the tablet kept part of leaves the redo list: a redo would send it whole
-    /// again on top of that part (#470). False when no undone edit is `edit`.
-    @discardableResult
-    public mutating func forgetUndone(_ edit: NoteEdit) -> Bool {
-        guard let index = undone.lastIndex(of: edit) else { return false }
-        undone.remove(at: index)
-        return true
+        let id = EditID(value: next)
+        next += 1
+        done.append(Entry(id: id, edit: edit))
+        return id
     }
 
     /// Undoes the newest edit: nil with nothing to undo.
-    public mutating func undo() -> UndoStep? {
+    public mutating func undo() -> (id: EditID, edit: NoteEdit)? {
         guard let last = done.popLast() else { return nil }
-        undone.append(last.edit)
-        return last.delivery == .queued ? .drop(last.id) : .send(last.edit.inverse)
+        undone.append(last)
+        return (last.id, last.edit)
     }
 
-    /// Redoes the newest undone edit, recorded again as queued: nil with nothing to redo.
-    public mutating func redo() -> (EditID, NoteEdit)? {
-        guard let edit = undone.popLast() else { return nil }
-        return (push(edit), edit)
+    /// Redoes the edit undone last: nil with nothing to redo.
+    public mutating func redo() -> (id: EditID, edit: NoteEdit)? {
+        guard let last = undone.last else { return nil }
+        restore(last.id)
+        return (last.id, last.edit)
     }
+
+    /// The note still has this edit, as its undo was refused: Undo offers it again, at its place
+    /// among the others, and Redo does not, which would send it a second time (#888).
+    public mutating func restore(_ id: EditID) {
+        guard let index = undone.firstIndex(where: { $0.id == id }) else { return }
+        let entry = undone.remove(at: index)
+        done.insert(entry, at: done.firstIndex { $0.id > id } ?? done.endIndex)
+    }
+
+    /// The note does not have this edit again, as its redo was refused: Redo offers it again, at its
+    /// place among the others.
+    public mutating func takeBack(_ id: EditID) {
+        guard let index = done.firstIndex(where: { $0.id == id }) else { return }
+        let entry = done.remove(at: index)
+        undone.insert(entry, at: undone.firstIndex { $0.id < id } ?? undone.endIndex)
+    }
+
+    /// Neither Undo nor Redo fits this edit: the tablet refused it, kept part of it (#470), or nobody
+    /// knows whether the note has it (#888).
+    public mutating func forget(_ id: EditID) {
+        done.removeAll { $0.id == id }
+        undone.removeAll { $0.id == id }
+    }
+
+    /// Whether this edit is undone, for Redo to do again.
+    public func isUndone(_ id: EditID) -> Bool { undone.contains { $0.id == id } }
 
     /// The edit Undo would take back, by its place in the history.
     public var undoID: EditID? { done.last?.id }
 
     /// The kind of edit Undo would take back, and Redo would do again, for the menu's name.
     public var undoKind: NoteEdit? { done.last?.edit }
-    public var redoKind: NoteEdit? { undone.last }
-
-    /// The delivery of an edit still in the history.
-    public func delivery(of id: EditID) -> Delivery? {
-        done.first { $0.id == id }?.delivery
-    }
-
-    private mutating func push(_ edit: NoteEdit) -> EditID {
-        let id = EditID(value: next)
-        next += 1
-        done.append(Entry(id: id, edit: edit, delivery: .queued))
-        return id
-    }
-
-    private mutating func set(_ id: EditID, _ delivery: Delivery) {
-        guard let index = done.firstIndex(where: { $0.id == id }) else { return }
-        done[index].delivery = delivery
-    }
+    public var redoKind: NoteEdit? { undone.last?.edit }
 }

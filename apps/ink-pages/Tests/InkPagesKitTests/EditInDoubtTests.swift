@@ -42,7 +42,7 @@ import Testing
     /// The doubled edit #888 closes: the tablet applied it and the answer was lost.
     @Test func anAppliedEditWhoseAnswerIsLostIsInTheNoteOnce() async throws {
         tablet.losesEdit = .done
-        guard case .applied(_, false, nil) = try await path().send(Self.delete, copy: copy) else {
+        guard case .applied(_, false, nil, _) = try await path().send(Self.delete, copy: copy) else {
             Issue.record("the edit is not applied")
             return
         }
@@ -128,7 +128,7 @@ import Testing
     @Test func anEditWhoseAnswerIsLostWhileAnotherPageChangedStaysDone() async throws {
         tablet.losesEdit = .done
         guard
-            case .applied(_, false, .otherPages([3], .deleteElements([1]))) = try await path(stray: [3]).send(
+            case .applied(_, false, .otherPages([3], .deleteElements([1])), _) = try await path(stray: [3]).send(
                 Self.delete, copy: copy)
         else {
             Issue.record("the edit is not applied")
@@ -169,7 +169,7 @@ import Testing
     @Test(arguments: [FakeTablet.Lost.done, .notDone])
     func aPushWhoseAnswerIsLostWritesTheMoveOnce(lost: FakeTablet.Lost) async throws {
         tablet.losesSwap = lost
-        guard case .applied(_, false, nil) = try await path().send(Self.move, copy: copy) else {
+        guard case .applied(_, false, nil, _) = try await path().send(Self.move, copy: copy) else {
             Issue.record("the move is not applied")
             return
         }

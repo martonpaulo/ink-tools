@@ -11,7 +11,7 @@ extension EditSession {
     /// The waiting edits `heldCopy` does not hold: they are drawn over the page, so only the page
     /// changes are in the note's bytes.
     /// shortcut: counted and named in the notice; the Mac writes them into the copy with #887.
-    var leftOutOfCopy: Int { pending.filter { !Self.isDrawnInNote($0.edit) }.count }
+    var leftOutOfCopy: Int { drawnEdits.filter { !Self.isDrawnInNote($0.edit) }.count }
 
     /// Whether `drawn(_:on:)` writes the edit in the note's bytes: the page changes and the undos
     /// that bring a backup back.

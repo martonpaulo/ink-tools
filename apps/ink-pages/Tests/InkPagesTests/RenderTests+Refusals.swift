@@ -53,6 +53,9 @@ extension RenderTests {
         try await render("edit-conflict", Self.sizes, content: window)
         refused.refuse(WriteFailure.restoreConflict(conflict).message, conflict: conflict)
         try await render("edit-conflict-restore", Self.sizes, content: window)
+        // An Undo that only the whole backup makes, over a note written on since (#889).
+        refused.refuse(WriteFailure.undoConflict(conflict).message, conflict: conflict)
+        try await render("edit-conflict-undo", Self.sizes, content: window)
         // An edit that is done while the tablet changed a page it does not touch names both (#512, #888).
         refused.refuse(SendNotice.otherPages([12], edit: .insertPage(template: "style_white")).message)
         try await render("edit-other-pages", Self.sizes, content: window)

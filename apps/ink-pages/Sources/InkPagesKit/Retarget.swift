@@ -19,6 +19,17 @@ public struct NoteOutline: Sendable, Equatable {
             self.boxes = boxes
             self.style = style
         }
+
+        /// Whether every element of the page was on `older`, by its box, so a removal of the page takes
+        /// out nothing the person has not seen go (#889).
+        func holdsNothingNew(since older: Page) -> Bool {
+            var left = Array(older.boxes.values)
+            return boxes.values.allSatisfy { box in
+                guard let index = left.firstIndex(of: box) else { return false }
+                left.remove(at: index)
+                return true
+            }
+        }
     }
 
     public let pages: [Page]
@@ -31,6 +42,26 @@ public struct NoteOutline: Sendable, Equatable {
     func place(of id: String?) -> Int? {
         guard let id else { return nil }
         return pages.firstIndex { $0.id == id }
+    }
+}
+
+extension NoteOutline {
+    /// The outline with the pages in the order `operation` leaves them, so an edit drawn after it, on
+    /// the same copy, names the page the person saw (#889). A page it adds has no id to follow.
+    func moved(by operation: TabletOperation) -> NoteOutline {
+        var pages = pages
+        switch operation.change {
+        case .movePage(let from, let to):
+            guard pages.indices.contains(from), pages.indices.contains(to) else { return self }
+            pages.insert(pages.remove(at: from), at: to)
+        case .insertPage:
+            guard (0...pages.count).contains(operation.page) else { return self }
+            pages.insert(Page(id: nil, boxes: [:]), at: operation.page)
+        case .removePages(let gone):
+            pages = pages.indices.filter { !gone.contains($0) }.map { pages[$0] }
+        default: return self
+        }
+        return NoteOutline(pages: pages)
     }
 }
 
@@ -69,7 +100,9 @@ extension TabletOperation {
             change = self.change
         case .removePages(let pages):
             let places = pages.compactMap(place)
-            guard places.count == pages.count else { return nil }
+            guard places.count == pages.count,
+                zip(pages, places).allSatisfy({ current.pages[$1].holdsNothingNew(since: base.pages[$0]) })
+            else { return nil }
             change = .removePages(places.sorted())
         case .changeTemplate(let pages, let template, _):
             let places = pages.compactMap(place)

@@ -171,7 +171,10 @@ extension WriteFailure {
         // A retry of a partly written edit would write its kept part twice (#470).
         // A note that is gone has nothing to send to (#896).
         // A retry of an edit the note may already have would double it (#888).
-        case .conflict, .restoreConflict, .conflictNotApplied, .partlyWritten, .noteGone, .inDoubt, .unknown: nil
+        // An undo kept beside the note is settled there, as a conflict is (#889).
+        case .conflict, .undoConflict, .restoreConflict, .conflictNotApplied, .partlyWritten, .noteGone, .inDoubt,
+            .unknown:
+            nil
         case .staleBase, .openOnTablet, .backup, .macWrite, .copyNotRead: .retry
         }
     }

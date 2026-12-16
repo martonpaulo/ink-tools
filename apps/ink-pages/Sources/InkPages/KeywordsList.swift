@@ -221,7 +221,7 @@ extension EditSession {
 
     /// `read`, the keywords of the shown note, with every keyword edit on its way.
     func keywords(_ read: [Keyword]) -> [ShownKeyword] {
-        Self.keywords(read, pending: pending.map(\.edit))
+        Self.keywords(read, pending: drawnEdits.map(\.edit))
     }
 
     /// `read` with `edits` applied in order: an added keyword goes last on its page, as a typed

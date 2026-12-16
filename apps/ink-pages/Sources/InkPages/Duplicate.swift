@@ -21,7 +21,7 @@ extension EditSession {
 
     /// The newest copy while its send is on the way.
     var duplicateOnItsWay: CopyOnItsWay? {
-        lastCopy.flatMap { copy in pending.contains { $0.ticket == copy.ticket } ? copy : nil }
+        lastCopy.flatMap { copy in drawnEdits.contains { $0.ticket == copy.ticket } ? copy : nil }
     }
 
     /// Duplicates the elements `records` of `page`; with none, the copy still on its way to that

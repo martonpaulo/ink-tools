@@ -23,15 +23,17 @@ nonisolated enum SendLog {
 /// on a state it was not made for.
 @Observable
 final class EditSession {
-    /// One edit on its way to the tablet; `history` is nil for the inverse an undo sends, and
-    /// `backup` names the note a page restore puts back.
+    /// One edit on its way to the tablet; `history` is nil for an open run of nudges and for what an
+    /// undo sends, and `backup` names the note a restore puts back, once the tablet's answer named it.
     struct Pending: Equatable {
         let ticket: Int
         let edit: NoteEdit
         let history: EditID?
         var backup: URL?
         /// The edit an undo takes back with this one, which the note has until this is applied.
-        var takesBack: NoteEdit?
+        var undoes: EditID?
+        /// The ticket of the send this one takes back: an undo's edit, or a redo's undo (#889).
+        var reverses: Int?
     }
 
     let tabletPath: String
@@ -42,7 +44,7 @@ final class EditSession {
     private(set) var shown: NoteFile
     /// Counts the changes of `shown`, for the window to draw again.
     private(set) var revision = 0
-    private(set) var history = EditHistory()
+    var history = EditHistory()
     private(set) var pending: [Pending] = []
     /// The plain message of the newest refusal, until dismissed or a later send is applied.
     var refusal: String? {
@@ -113,7 +115,15 @@ final class EditSession {
     /// What each insert on its way shows, by ticket: its picture or its text (#264).
     private(set) var insertImages: [Int: CGImage] = [:]
     /// The open run of nudges: its ticket, until the key is released (#325).
-    @ObservationIgnored private var run: Int?
+    private(set) var run: Int?
+    /// The changes being made before they are recorded, as a picture's new file, and the Undos asked
+    /// meanwhile (#889).
+    var preparing = 0
+    @ObservationIgnored var undosAsked = 0
+    /// What an Undo or a Redo of each edit needs (#889).
+    @ObservationIgnored var traces: [EditID: EditTrace] = [:]
+    /// The page the newest Undo or Redo changed (#889).
+    var pageTurn: PageTurn?
     /// The page whose newest change was a move or a transform with no picture, so its selection
     /// stays; a picture comes back as a new element, so its selection goes.
     private(set) var movedPage: Int?
@@ -122,11 +132,6 @@ final class EditSession {
     var lastCopy: CopyOnItsWay?
     var duplicates: [NoteEdit] = []
     var copyLanded: CopyLanded?
-    /// The backup kept just before each applied page removal: its undo puts that note back (#329).
-    @ObservationIgnored private var removalBackups: [EditID: URL] = [:]
-    /// Edits undone while on their way whose undo is their backup, sent once the tablet applies them.
-    /// Internal so a test can stand in for an undo that came before its send's start was handled.
-    @ObservationIgnored var undoWhenApplied: Set<Int> = []
     private let logger = Logger(subsystem: "com.martonpaulo.inktools.inkpages", category: "edit")
     /// Why the Mac may not write a note's bytes in this version: the person's sentence while the
     /// registry turns `notefile.writer-byte-edit` off (#294), nil while it is on. A page move and a
@@ -279,7 +284,9 @@ final class EditSession {
             edit.apply(to: shown.pages.indices.map(String.init)) != nil
         else { return false }
         endNudges()
-        send(edit, history: history.record(edit))
+        let id = history.record(edit)
+        traces[id] = trace(of: edit)
+        traces[id]?.ticket = send(edit, history: id)
         return true
     }
 
@@ -290,7 +297,8 @@ final class EditSession {
         guard !pictureOnItsWay(move.page) else { return false }
         if move.elements.contains(where: \.isPicture) {
             // A picture moves as a new picture file at its new place (#326).
-            Task { await send(Self.shift(move), lifted: lifted) }
+            preparing += 1
+            Task { endPreparing(recorded: await send(Self.shift(move), lifted: lifted)) }
             return true
         }
         let size = pageSize(move.page)
@@ -332,11 +340,16 @@ final class EditSession {
             lifts[ticket] = nil
             Task { [sender] in _ = await sender?.drop(ticket) }
             // A run that moved a picture is one transform: the picture moves as a new file (#326).
-            if !move.isEmpty { Task { await send(Self.shift(move)) } }
+            if !move.isEmpty {
+                preparing += 1
+                Task { endPreparing(recorded: await send(Self.shift(move))) }
+            }
             return
         }
-        pending[index] = Pending(
-            ticket: ticket, edit: .moveElements(move), history: history.record(.moveElements(move)))
+        let id = history.record(.moveElements(move))
+        traces[id] = trace(of: .moveElements(move))
+        traces[id]?.ticket = ticket
+        pending[index] = Pending(ticket: ticket, edit: .moveElements(move), history: id)
         let previous = handOver
         handOver = Task { [sender] in
             await previous?.value
@@ -370,7 +383,7 @@ final class EditSession {
             let moved = chain(items, page: page).elements.first
         else { return nil }
         // An edit of the same box still on its way is what the page shows: the draft starts there.
-        for waiting in pending.reversed() {
+        for waiting in drawnEdits.reversed() {
             if case .editText(page, let edited, let newer, let size, let rect) = waiting.edit,
                 edited.record == item.record
             {
@@ -428,7 +441,7 @@ final class EditSession {
 
     /// The inserts on their way to page `index`: each box and what it shows.
     func insertions(on index: Int) -> [(rect: EditRect, image: CGImage)] {
-        pending.compactMap { waiting in
+        drawnEdits.compactMap { waiting in
             guard let image = insertImages[waiting.ticket] else { return nil }
             switch waiting.edit {
             case .insertPicture(let page, _, let rect) where page == index: return (rect, image)
@@ -450,7 +463,7 @@ final class EditSession {
     /// The deletes and text box edits on their way to page `index`: the template where each
     /// selection, or each text box's old text, was.
     func deletions(on index: Int) -> [LiftedInk] {
-        pending.compactMap { waiting in
+        drawnEdits.compactMap { waiting in
             switch waiting.edit {
             case .deleteElements(let page, _) where page == index, .editText(let page, _, _, _, _) where page == index,
                 .setHeading(let page, _, _) where page == index:
@@ -466,7 +479,7 @@ final class EditSession {
     /// selection whose first change has not lifted its ink yet draws nothing.
     func liftedChanges(on index: Int) -> [LiftedChange] {
         var changes: [(records: Set<Int>, lifted: LiftedInk?, matrix: PageMatrix)] = []
-        for waiting in pending {
+        for waiting in drawnEdits {
             guard let target = ElementChain.target(of: waiting.edit), target.page == index,
                 let matrix = ElementChain.matrix(of: waiting.edit)
             else { continue }
@@ -483,7 +496,7 @@ final class EditSession {
 
     /// The selected `items` of `page` as the moves and transforms on their way leave them (#326).
     func chain(_ items: [Selectable], page: Int) -> ElementChain {
-        ElementChain(items.map(MovedElement.init), page: page, after: pending.map(\.edit))
+        ElementChain(items.map(MovedElement.init), page: page, after: drawnEdits.map(\.edit))
     }
 
     /// Resizes, rotates or flips the selected `items` of `page` (#326): `change` builds the
@@ -491,7 +504,7 @@ final class EditSession {
     @discardableResult
     func transform(_ items: [Selectable], page: Int, _ change: ([MovedElement]) -> ElementTransform) async -> Bool {
         guard canEdit, !items.isEmpty else { return false }
-        return await send(change(chain(items, page: page).elements))
+        return await prepare { await send(change(chain(items, page: page).elements)) }
     }
 
     /// Whether a picture's change is on its way to `page`: the tablet puts a new picture in its
@@ -530,7 +543,7 @@ final class EditSession {
         if !pictures.isEmpty {
             // Each picture from its box in the Mac's copy, through every change on its way.
             let original = baseElements(kept.page, records: Set(kept.elements.map(\.record)))
-            let before = ElementChain(original, page: kept.page, after: pending.map(\.edit))
+            let before = ElementChain(original, page: kept.page, after: drawnEdits.map(\.edit))
             let note = shown
             do {
                 let folder = try pictureFolder()
@@ -558,45 +571,6 @@ final class EditSession {
         return true
     }
 
-    func undo() {
-        let (undone, edit) = (history.undoID, history.undoKind)
-        guard canUndo, let step = history.undo() else { return }
-        // An edit still on its way: its inverse is dropped when the note ends without it (#888).
-        let after = pending.first { $0.history == undone }?.ticket
-        switch step {
-        case .drop(let id):
-            guard let waiting = pending.first(where: { $0.history == id }) else { return }
-            Task {
-                // An edit that already left is taken back by its inverse, as one the tablet applied.
-                if await sender?.drop(waiting.ticket) == true {
-                    pending.removeAll { $0.ticket == waiting.ticket }
-                    lifts[waiting.ticket] = nil
-                    insertImages[waiting.ticket] = nil
-                    redraw()
-                } else if waiting.edit.undoneByBackup {
-                    // Its backup is named only when the tablet answers: undo it then.
-                    undoWhenApplied.insert(waiting.ticket)
-                } else {
-                    send(waiting.edit.inverse, history: nil, takesBack: edit, after: after)
-                }
-            }
-        case .send(let inverse):
-            if inverse.restoresBackup {
-                // A removed page and its ink, or the page before an insert, are only in the
-                // backup kept just before that edit's send.
-                guard let id = undone, let backup = removalBackups[id] else { return }
-                send(inverse, history: nil, backup: backup, takesBack: edit)
-            } else {
-                send(inverse, history: nil, takesBack: edit, after: after)
-            }
-        }
-    }
-
-    func redo() {
-        guard canRedo, let (id, edit) = history.redo() else { return }
-        send(edit, history: id)
-    }
-
     /// A newer copy from the tablet's watch (#315): the base of what is drawn. An edit still on
     /// its way was made on the old copy, and the write path refuses it.
     func baseChanged(_ newer: NoteFile) {
@@ -612,7 +586,7 @@ final class EditSession {
         defer { restoring = false }
         do {
             try await path.restore(backup, note: tabletPath, copy: copy, timing: SendLog.write)
-            history = EditHistory()
+            (history, traces) = (EditHistory(), [:])
             reloadBase()
             if conflictNote == nil { refusal = nil }
         } catch {
@@ -625,18 +599,21 @@ final class EditSession {
         refreshBackups()
     }
 
-    @discardableResult
-    private func send(
-        _ edit: NoteEdit, history id: EditID?, backup: URL? = nil, nudge: Bool = false, takesBack: NoteEdit? = nil,
-        after: Int? = nil
+    /// `undoes` and `reverses` are an Undo's or a Redo's, as `Pending` has them.
+    func send(
+        _ edit: NoteEdit, history id: EditID? = nil, undoes: EditID? = nil, reverses: Int? = nil, backup: URL? = nil,
+        nudge: Bool = false
     ) -> Int {
         let ticket = nextTicket
         nextTicket += 1
-        pending.append(Pending(ticket: ticket, edit: edit, history: id, backup: backup, takesBack: takesBack))
+        pending.append(
+            Pending(ticket: ticket, edit: edit, history: id, backup: backup, undoes: undoes, reverses: reverses))
+        let drawn = drawnEdits
         if let target = ElementChain.target(of: edit), let elements = Self.elements(of: edit) {
             // A move or a transform leaves the note as it is: its lifted ink is drawn over the page
             // instead, lifted by the first change of its selection still on its way.
-            if pending.dropLast().contains(where: { ElementChain.target(of: $0.edit).map { $0 == target } ?? false }) {
+            let sameInk = { (other: Pending) in ElementChain.target(of: other.edit).map { $0 == target } ?? false }
+            if drawn.last?.ticket != ticket || drawn.dropLast().contains(where: sameInk) {
                 unlifted.insert(ticket)
             } else {
                 lift(target.page, elements, ticket: ticket)
@@ -653,23 +630,30 @@ final class EditSession {
         } else {
             redraw()
         }
-        hand(edit, ticket: ticket, backup: backup, nudge: nudge, after: after)
+        hand(edit, ticket: ticket, nudge: nudge, reverses: reverses, redoes: undoes == nil)
         return ticket
     }
 
     /// Hands one edit to the sender, after every edit made before it.
     private func hand(
-        _ edit: NoteEdit, ticket: Int, backup: URL? = nil, nudge: Bool = false, after: Int? = nil
+        _ edit: NoteEdit, ticket: Int, nudge: Bool = false, reverses: Int? = nil, redoes: Bool = false
     ) {
         let previous = handOver
         let note = tabletPath
         handOver = Task { [weak self, sender] in
             await previous?.value
             guard self?.discarded != true else { return }
+            if let reverses {
+                // An Undo or a Redo is aimed at the note the send it takes back left (#889).
+                await sender?.reverse(reverses, with: ticket, redoes: redoes) { base, backup in
+                    TabletOperation(edit, note: note, baseHash: base, backup: backup)
+                }
+                return
+            }
             // The edit was made on the copy as it is now; the sender keeps that copy aside and
             // moves the base forward as each edit ahead of it applies (#317).
-            await sender?.drew(undo: ticket, after: after, nudge: nudge) { base in
-                TabletOperation(edit, note: note, baseHash: base, backup: backup)
+            await sender?.drew(undo: ticket, nudge: nudge) { base in
+                TabletOperation(edit, note: note, baseHash: base)
             }
         }
     }
@@ -686,9 +670,10 @@ final class EditSession {
     /// Each change whose ink was not lifted, now the first of its selection on its way, lifts it
     /// from the copy the tablet's answer left (#326).
     private func liftUnlifted() {
-        for (offset, waiting) in pending.enumerated() where unlifted.contains(waiting.ticket) {
+        let drawn = drawnEdits
+        for (offset, waiting) in drawn.enumerated() where unlifted.contains(waiting.ticket) {
             guard let target = ElementChain.target(of: waiting.edit), let elements = Self.elements(of: waiting.edit),
-                !pending[..<offset].contains(where: { ElementChain.target(of: $0.edit).map { $0 == target } ?? false })
+                !drawn[..<offset].contains(where: { ElementChain.target(of: $0.edit).map { $0 == target } ?? false })
             else { continue }
             unlifted.remove(waiting.ticket)
             lift(target.page, elements, ticket: waiting.ticket)
@@ -708,18 +693,18 @@ final class EditSession {
 
     private func handle(_ outcome: SendOutcome<Int>) {
         switch outcome {
-        case .started(let ticket):
+        case .started:
             // A send starts only once the hold ended (#695), and any edit in doubt was settled (#888).
             (hold, doubt) = (nil, nil)
-            if let id = pending.first(where: { $0.ticket == ticket })?.history { history.sent(id) }
         case .applied(let ticket, _, let backup, let notice):
             // An applied send proves the tablet is back, whatever notice of a hold came before (#520).
             (hold, doubt) = (nil, nil)
             let done = pending.first { $0.ticket == ticket }
             pending.removeAll { $0.ticket == ticket }
-            if let id = done?.history {
-                history.applied(id)
-                if done?.edit.undoneByBackup == true { removalBackups[id] = backup }
+            if let id = done?.history, done?.edit.undoneByBackup == true { traces[id]?.backup = backup }
+            // Its Undo on its way shows the note without it from now on (#889).
+            if let index = pending.firstIndex(where: { $0.reverses == ticket && $0.edit.restoresBackup }) {
+                pending[index].backup = backup
             }
             // shortcut: the lifted ink leaves as the copy comes back, so the page shows its old
             // drawing until the new one is ready; keep it until then if that blink is seen.
@@ -730,9 +715,6 @@ final class EditSession {
             case .transformElements(let transform) where !transform.elements.contains(where: \.isPicture):
                 movedPage = transform.page
             default: movedPage = nil
-            }
-            if undoWhenApplied.remove(ticket) != nil, let done {
-                send(done.edit.inverse, history: nil, backup: backup, takesBack: done.edit)
             }
             let read = reloadBase(applied: ticket, newest: history.undoID == done?.history)
             liftUnlifted()
@@ -749,39 +731,25 @@ final class EditSession {
         case .unknown(let ticket, let message, let conflict):
             (hold, doubt) = (nil, nil)
             guard let lost = leave(ticket) else { return }
-            // Neither an undo nor a redo fits an edit the note may or may not have (#888); one undone
-            // while it was sent is in the redo list.
-            undoWhenApplied.remove(ticket)
-            if lost.history.flatMap({ history.refused($0) }) == nil {
-                history.forgetUndone(lost.takesBack ?? lost.edit)
-            }
+            // Neither an undo nor a redo fits an edit the note may or may not have (#888).
+            forget(lost)
             tell(message, conflict: conflict)
         case .dropped(let ticket):
-            // It took back an edit that is not in the note for certain: no redo either (#888).
-            if let edit = leave(ticket)?.takesBack { history.forgetUndone(edit) }
+            // It took back a send that is not in the note for certain; that send's answer said so (#888).
+            _ = leave(ticket)
+            redraw()
+        case .cancelled(let tickets):
+            // Neither the edit nor the one that took it back left the Mac (#889).
+            for ticket in tickets { _ = leave(ticket) }
+            if pending.isEmpty { hold = nil }
             redraw()
         case .refused(let ticket, let message, let conflict, let keptPart):
             guard let refused = leave(ticket) else { return }
-            // A refused edit left nothing to undo. The copy is read again, as a refusal after some
-            // of its operations were written leaves the tablet's note in it (#470); that part
-            // comes back on a page the person had put back, so the bar says why (#470 re-audit).
-            if undoWhenApplied.remove(ticket) != nil {
-                if keptPart {
-                    // Redo would send the whole edit again on top of the part kept (#470 re-audit).
-                    history.forgetUndone(refused.edit)
-                    refuse(message, conflict: conflict)
-                }
+            // The copy is read again, as a refusal after some of the edit's operations were written
+            // leaves the tablet's note in it (#470).
+            guard takeBack(refused, keptPart: keptPart, conflict: conflict != nil) else {
                 if !reloadBase() { refuse(WriteFailure.copyUnreadable, conflict: conflict) }
                 return
-            }
-            if let id = refused.history {
-                _ = history.refused(id)
-            } else {
-                // The note still has the edit the undo was for: Undo offers it again, never Redo, which
-                // would send it a second time (#888).
-                history.restore(refused.takesBack ?? refused.edit.inverse)
-                // A refused page restore leaves the removal done, still undone by its backup.
-                if let backup = refused.backup, let id = history.undoID { removalBackups[id] = backup }
             }
             tell(message, conflict: conflict)
         }
@@ -804,7 +772,7 @@ final class EditSession {
     /// page one new block, over the same page bytes, so this costs a parse, never a page decode.
     private func redraw() {
         var note = base
-        for waiting in pending {
+        for waiting in drawnEdits {
             do {
                 note = try Self.drawn(waiting, on: note)
             } catch {
@@ -1002,7 +970,7 @@ extension EditSession {
         else { return false }
         let elements = chain(pictures, page: page).elements
         let original = baseElements(page, records: Set(pictures.map(\.record)))
-        let before = ElementChain(original, page: page, after: pending.map(\.edit))
+        let before = ElementChain(original, page: page, after: drawnEdits.map(\.edit))
         let note = shown
         var files: [Int: URL] = [:]
         var images: [Int: CGImage] = [:]

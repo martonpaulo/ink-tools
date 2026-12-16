@@ -46,11 +46,8 @@ extension EditSessionTests {
         let box = EditRect(left: 200, top: 1600, right: 1400, bottom: 1900)
         #expect(editor.insertText(page: 0, text: "On its way", rect: box, fontSize: 160))
         await until { gated.waiting }
-        // Edit › Undo that came after the edit left the queue but before its start was handled:
-        // the edit is taken back once the tablet answers (`undo()`'s drop that fails).
-        let ticket = try #require(editor.pending.first?.ticket)
+        // The edit is taken back once the tablet answers (#889).
         editor.undo()
-        editor.undoWhenApplied.insert(ticket)
         #expect(editor.history.redoKind != nil)
         gated.release()
         await settle(editor)

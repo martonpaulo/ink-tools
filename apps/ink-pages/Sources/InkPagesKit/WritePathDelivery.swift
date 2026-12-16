@@ -252,7 +252,8 @@ extension WritePath {
         let change = doubt.operation.change
         let pulled = work.appending(path: "pulled.note")
         let notRead = SendResult.applied(
-            backup: doubt.backup, retargeted: doubt.retargeted, notice: .notReadBack(edit: change))
+            backup: doubt.backup, retargeted: doubt.retargeted, notice: .notReadBack(edit: change),
+            sent: doubt.operation)
         do throws(InkctlFailure) {
             try await tablet.pull(doubt.operation.note, to: pulled)
         } catch {
@@ -266,7 +267,7 @@ extension WritePath {
         else { return notRead }
         return .applied(
             backup: doubt.backup, retargeted: doubt.retargeted,
-            notice: stray.isEmpty ? nil : .otherPages(stray, edit: change))
+            notice: stray.isEmpty ? nil : .otherPages(stray, edit: change), sent: doubt.operation)
     }
 
     /// What a send that stopped says of itself, once `copy` holds the tablet's note where the note

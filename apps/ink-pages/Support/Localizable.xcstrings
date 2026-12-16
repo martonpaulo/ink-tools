@@ -31,6 +31,16 @@
         }
       }
     },
+    "%@ done again. Page %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ done again. Page %2$lld."
+          }
+        }
+      }
+    },
     "%@ is done on the tablet, but the Mac could not read the note back, so the page does not show it. Open the note from the tablet again." : {
       "localizations" : {
         "en" : {
@@ -148,6 +158,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ stopped partway: the tablet kept part of it, and the note shows that part. To go back, choose File › Revert to Backup. The tablet said: %2$@"
+          }
+        }
+      }
+    },
+    "%@ undone. Page %lld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ undone. Page %2$lld."
           }
         }
       }
@@ -5774,6 +5794,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Undo %@"
+          }
+        }
+      }
+    },
+    "Undo changed nothing, because the note may have changed on the tablet since this edit. The note from before this edit was saved beside it: “%@”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo changed nothing, because the note may have changed on the tablet since this edit. The note from before this edit was saved beside it: “%@”."
           }
         }
       }
