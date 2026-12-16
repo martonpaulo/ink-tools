@@ -5,16 +5,11 @@ import Testing
 
 /// Edit without waiting (#314): the queue's rules, and the sender against the fake tablet of the
 /// write path's tests.
-@Suite final class BackgroundSenderTests {
+@Suite final class BackgroundSenderTests: FolderSuite {
     static let note = FakeTablet.note
-    let folder: URL
 
     init() throws {
-        folder = try FakeTablet.makeFolder("sender-tests")
-    }
-
-    deinit {
-        try? FileManager.default.removeItem(at: folder)
+        try super.init("sender-tests")
     }
 
     static func nudge(_ step: Int, base: String = "base", number: Int = 4) -> TabletOperation {

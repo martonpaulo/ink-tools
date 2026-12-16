@@ -5,16 +5,9 @@ import Testing
 
 /// The inkctl client against a fake `inkctl`: a shell script that records its arguments and answers
 /// as the real one does. The real tablet is never reached.
-@Suite final class InkctlTests {
-    let folder: URL
-
+@Suite final class InkctlTests: FolderSuite {
     init() throws {
-        folder = FileManager.default.temporaryDirectory.appending(path: "inkctl-tests-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    }
-
-    deinit {
-        try? FileManager.default.removeItem(at: folder)
+        try super.init("inkctl-tests")
     }
 
     /// A fake inkctl whose body is `script`; it writes its arguments, one per line, to `args`.

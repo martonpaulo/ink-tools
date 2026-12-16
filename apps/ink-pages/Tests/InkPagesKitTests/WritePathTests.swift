@@ -6,16 +6,11 @@ import Testing
 
 /// The one write path (#313) against a fake tablet: the operation model, the base check, the
 /// backups and the order of the calls. The real tablet is never reached.
-@Suite final class WritePathTests {
+@Suite final class WritePathTests: FolderSuite {
     static let note = FakeTablet.note
-    let folder: URL
 
     init() throws {
-        folder = try FakeTablet.makeFolder("write-path-tests")
-    }
-
-    deinit {
-        try? FileManager.default.removeItem(at: folder)
+        try super.init("write-path-tests")
     }
 
     /// A backup holding «old», as a Revert to Backup sends it.

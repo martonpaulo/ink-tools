@@ -11,15 +11,9 @@ import UniformTypeIdentifiers
 
 /// A picture made ready to insert (#264): a colour PNG and a PDF page come out in Manta greys, as
 /// a PNG the helper can insert; pasted rich text keeps its plain text and line breaks.
-@Suite final class PictureImportTests {
-    let folder: URL
-
+@Suite final class PictureImportTests: FolderSuite {
     init() throws {
-        folder = try FakeTablet.makeFolder("picture-import-tests")
-    }
-
-    deinit {
-        try? FileManager.default.removeItem(at: folder)
+        try super.init("picture-import-tests")
     }
 
     /// A 40 by 20 picture: red on the left half, blue on the right.
