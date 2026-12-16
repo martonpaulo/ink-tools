@@ -30,21 +30,27 @@ extension NoteFile {
             guard let number = Int(digits), number >= 1, let address = Int(pair.value) else {
                 throw NoteFormatError.badKeyword("its footer key \(pair.key) names no page")
             }
-            let block = try Self.metadata(bytes, at: address)
-            let rect = block["KEYWORDRECT"]?.split(separator: ",").compactMap { Int($0) }
-            guard let rect, rect.count == 4, let site = block.address("KEYWORDSITE") else {
-                throw NoteFormatError.badKeyword("the block at byte \(address) lacks its box or its text")
-            }
-            guard let text = String(bytes: try self.block(at: site), encoding: .utf8), !text.isEmpty else {
-                throw NoteFormatError.badKeyword("the text at byte \(site) is not UTF-8")
-            }
-            guard pages.indices.contains(number - 1) else { throw NoteFormatError.badPage(number - 1) }
-            let box =
-                rect[2] > 0 && rect[3] > 0
-                ? PageRect(x: rect[0], y: rect[1], width: rect[2], height: rect[3]) : nil
-            return Keyword(page: number - 1, text: text, box: box)
+            return try NoteFormatError.naming(page: number - 1) { try keyword(page: number - 1, at: address) }
         }
         // A stable sort keeps the footer's order within a page.
         return found.enumerated().sorted { ($0.element.page, $0.offset) < ($1.element.page, $1.offset) }.map(\.element)
+    }
+
+    /// The keyword of page `index` (from 0) whose block is at `address`.
+    func keyword(page index: Int, at address: Int) throws -> Keyword {
+        let block = try Self.metadata(bytes, at: address)
+        let rect = block["KEYWORDRECT"]?.split(separator: ",").compactMap { Int($0) }
+        guard let rect, rect.count == 4, let site = block.address("KEYWORDSITE") else {
+            throw NoteFormatError.badKeyword("the block at byte \(address) lacks its box or its text")
+        }
+        guard let text = String(bytes: try self.block(at: site), encoding: .utf8), !text.isEmpty else {
+            throw NoteFormatError.badKeyword("the text at byte \(site) is not UTF-8")
+        }
+        guard pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
+        let box = PageRect(x: rect[0], y: rect[1], width: rect[2], height: rect[3])
+        guard box.isNearAPage else {
+            throw NoteFormatError.badKeyword("the block at byte \(address) has a box far outside its page")
+        }
+        return Keyword(page: index, text: text, box: box.width > 0 && box.height > 0 ? box : nil)
     }
 }

@@ -88,7 +88,9 @@ extension NoteFile {
         }
         let size = pageSize
         let height = page.isHorizontal ? size.width : size.height
-        return try ElementRecord.elements(Array(try block(at: address)), pageHeight: height, page: index)
+        return try NoteFormatError.naming(page: index) {
+            try ElementRecord.elements(Array(try block(at: address)), pageHeight: height, page: index)
+        }
     }
 
     /// The pages, from 0, that hold a five-star mark (#359). A page whose elements cannot be read
@@ -191,6 +193,11 @@ enum ElementRecord {
             return NoteFile.word(bytes, at: offset)
         }
 
+        /// The signed word at `offset`: a place, which is negative just outside the page's left or top.
+        func place(at offset: Int) throws -> Int {
+            Int(Int32(bitPattern: UInt32(truncatingIfNeeded: try word(at: offset))))
+        }
+
         func name(at offset: Int) throws -> String {
             guard offset + nameLength <= bytes.count else { throw failure("a record ends inside its names") }
             let field = bytes[offset..<(offset + nameLength)]
@@ -214,7 +221,8 @@ enum ElementRecord {
             return (status, try word(at: at + numberAfterTrail), at)
         }
 
-        /// The outline rings after the trail status at `trail`; nil when they do not fit the record.
+        /// The outline rings after the trail status at `trail`; nil when they do not fit the record or
+        /// hold a point far outside the page.
         func outline(afterTrail trail: Int) -> [[CGPoint]]? {
             var at = trail + outlineAfterTrail
             guard let items = try? word(at: at), items <= (bytes.count - at) / ElementRecord.word else { return nil }
@@ -230,6 +238,7 @@ enum ElementRecord {
                     let point = at + index * pointLength
                     return CGPoint(x: CGFloat(float(at: point)), y: CGFloat(float(at: point + ElementRecord.word)))
                 }
+                guard ring.allSatisfy(Self.isNearAPage) else { return nil }
                 at += points * pointLength
                 if ring.count >= ringMinimum { rings.append(ring) }
             }
@@ -241,15 +250,17 @@ enum ElementRecord {
             Float(bitPattern: UInt32(truncatingIfNeeded: NoteFile.word(bytes, at: offset)))
         }
 
+        static func isNearAPage(_ point: CGPoint) -> Bool {
+            NoteLimits.isCoordinate(Double(point.x)) && NoteLimits.isCoordinate(Double(point.y))
+        }
+
         func element(pageHeight: Int, number: Int) throws -> Read? {
             let values = Registry.NotefileFormatVersions.self
             guard try word(at: colour) != values.eraserColour else { return nil }
             // The lasso's loop is kept in the page's log, but it is no ink and the tablet draws
             // none of it (public sample `erase-n5-20260016-all-mechanisms`, #465). Its role says
             // so on every firmware; a pen number means another tool on an older one.
-            guard Int(Int32(bitPattern: UInt32(truncatingIfNeeded: try word(at: role)))) != values.lassoRole else {
-                return nil
-            }
+            guard try place(at: role) != values.lassoRole else { return nil }
             let height = try word(at: physicalHeight)
             let width = try word(at: physicalWidth)
             guard height > 0 else { throw failure("element \(number + 1) has no page height") }
@@ -263,8 +274,8 @@ enum ElementRecord {
             // A point is stored down from the top and in from the right edge, in screen units.
             let points = try (0..<count).map { index in
                 let at = pointsAt + ElementRecord.word + index * pointLength
-                let down = try word(at: at)
-                let inFromRight = try word(at: at + ElementRecord.word)
+                let down = try place(at: at)
+                let inFromRight = try place(at: at + ElementRecord.word)
                 return CGPoint(x: CGFloat(width - inFromRight) * scale, y: CGFloat(down) * scale)
             }
             // A negative trail status means the tablet no longer draws the record: erased,
@@ -300,15 +311,21 @@ enum ElementRecord {
                 // One record of a kind the reader does not know is stepped over, never the page.
                 return .unknown(named, record: stored)
             }
+            guard points.allSatisfy(Self.isNearAPage) else {
+                throw failure("element \(number + 1) has a point far outside the page")
+            }
             let bounds: CGRect
             var outline: [[CGPoint]]?
             if case .stroke = content {
                 outline = self.outline(afterTrail: ending.at)
                 // A stroke's box is in page pixels and holds its width of ink.
-                let left = try word(at: box)
-                let top = try word(at: box + ElementRecord.word)
-                let right = try word(at: box + 4 * ElementRecord.word)
-                let bottom = try word(at: box + 5 * ElementRecord.word)
+                let left = try place(at: box)
+                let top = try place(at: box + ElementRecord.word)
+                let right = try place(at: box + 4 * ElementRecord.word)
+                let bottom = try place(at: box + 5 * ElementRecord.word)
+                guard [left, top, right, bottom].allSatisfy({ NoteLimits.isCoordinate($0) }) else {
+                    throw failure("element \(number + 1) has a box far outside the page")
+                }
                 bounds = CGRect(x: left, y: top, width: right - left, height: bottom - top)
             } else {
                 // A picture's or a text box's box does not match its frame; its points do.
@@ -370,7 +387,8 @@ enum ElementRecord {
             let fields = try dataFields(number: number)
             guard fields.indices.contains(field.payload),
                 let text = String(data: fields[field.payload], encoding: .utf8),
-                let size = Double(String(decoding: fields[field.fontSize], as: UTF8.self)), size > 0
+                let size = Double(String(decoding: fields[field.fontSize], as: UTF8.self)), size > 0,
+                size <= Double(NoteLimits.fontSize)
             else {
                 throw failure("element \(number + 1) has no text or font size in its data")
             }

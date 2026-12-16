@@ -47,6 +47,16 @@ import Foundation
             }
         }
 
+        /// The size the picture in `data` declares, read without its pixels.
+        static func pictureSize(_ data: Data) throws -> (width: Int, height: Int) {
+            guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+                let values = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                let width = values[kCGImagePropertyPixelWidth] as? Int,
+                let height = values[kCGImagePropertyPixelHeight] as? Int
+            else { throw NoteFormatError.badPicture("the given image") }
+            return (width, height)
+        }
+
         /// A `width * height` bitmap of grey bytes, `ground` everywhere, after `draw`.
         fileprivate static func greyPixels(
             width: Int, height: Int, ground: UInt8, draw: (CGContext) -> Void
@@ -68,10 +78,11 @@ import Foundation
     extension PageBitmap {
         /// Reads a PNG or JPEG into grey pixels, on white where it is transparent.
         public init(imageData: Data) throws {
-            guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
+            let (width, height) = try PageDrawing.pictureSize(imageData)
+            guard NoteLimits.pixelCount(width: width, height: height) != nil,
+                let source = CGImageSourceCreateWithData(imageData as CFData, nil),
                 let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
             else { throw NoteFormatError.badPicture("the given image") }
-            let (width, height) = (image.width, image.height)
             let pixels = try PageDrawing.greyPixels(width: width, height: height, ground: 255) {
                 $0.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             }
@@ -122,6 +133,10 @@ import Foundation
         }
 
         static func strokeCoverage(_ stroke: PenStroke, width: Int, height: Int) throws -> [UInt8] {
+            throw NoteFormatError.drawingUnavailable
+        }
+
+        static func pictureSize(_ data: Data) throws -> (width: Int, height: Int) {
             throw NoteFormatError.drawingUnavailable
         }
     }

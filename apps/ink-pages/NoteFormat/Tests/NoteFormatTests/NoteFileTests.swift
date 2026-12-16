@@ -150,7 +150,7 @@ func sampleNote(layerInfo: String? = nil) -> [UInt8] {
         ])
         let page = builder.metadata([("MAINLAYER", String(layer)), ("LAYERSEQ", "MAINLAYER")])
         let note = try NoteFile(bytes: builder.finish(header: header, pages: [page]))
-        #expect(throws: NoteFormatError.blockOutOfRange(address: bitmap)) { try note.render(page: 0) }
+        #expect(throws: NoteFormatError.onPage(0, .blockOutOfRange(address: bitmap))) { try note.render(page: 0) }
     }
 
     /// A one-layer page whose layer block names `encoding` and holds `bitmap`.
@@ -206,7 +206,7 @@ func sampleNote(layerInfo: String? = nil) -> [UInt8] {
             ("PAGESTYLE", "style_white"), ("MAINLAYER", String(layer)), ("LAYERSEQ", "MAINLAYER"),
         ])
         let note = try NoteFile(bytes: builder.finish(header: header, pages: [page]))
-        #expect(throws: NoteFormatError.unknownProtocol("SN_ASA_COMPRESS")) { try note.render(page: 0) }
+        #expect(throws: NoteFormatError.onPage(0, .unknownProtocol("SN_ASA_COMPRESS"))) { try note.render(page: 0) }
     }
 
     @Test func testRendersLayersOnWhite() throws {

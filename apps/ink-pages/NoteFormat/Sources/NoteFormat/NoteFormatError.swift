@@ -11,6 +11,8 @@ public enum NoteFormatError: Error, Equatable, CustomStringConvertible {
     case unknownProtocol(String)
     /// A decoded bitmap does not hold exactly one value per page pixel.
     case badBitmapLength(expected: Int, got: Int)
+    /// A bitmap of a size no picture has, refused before any memory is taken (#895).
+    case badBitmapSize(width: Int, height: Int)
     /// A page number outside the note, counted from 0.
     case badPage(Int)
     /// A background picture of a custom template could not be decoded.
@@ -27,6 +29,8 @@ public enum NoteFormatError: Error, Equatable, CustomStringConvertible {
     case badTone(Int)
     /// A stroke the writer refuses: why (#648).
     case badStroke(String)
+    /// A part of one page cannot be read: its page, counted from 0, and the failure below it (#895).
+    indirect case onPage(Int, NoteFormatError)
     /// This system cannot draw: Linux has no CoreGraphics, or the Mac gave no bitmap (#905).
     case drawingUnavailable
 
@@ -42,6 +46,8 @@ public enum NoteFormatError: Error, Equatable, CustomStringConvertible {
             return "A page layer uses an unknown encoding: \(name)."
         case .badBitmapLength(let expected, let got):
             return "A page layer decoded to \(got) pixels instead of \(expected)."
+        case .badBitmapSize(let width, let height):
+            return "A picture of \(width) by \(height) pixels cannot be read."
         case .badPage(let page):
             return "The note has no page \(page + 1)."
         case .badPicture(let layer):
@@ -58,8 +64,23 @@ public enum NoteFormatError: Error, Equatable, CustomStringConvertible {
             return "A stroke's tone \(tone) is not a pen tone of the tablet: 0, 157, 201 or 254."
         case .badStroke(let reason):
             return "A stroke cannot be written: \(reason)."
+        case .onPage(let page, let failure):
+            return "Page \(page + 1): \(failure)"
         case .drawingUnavailable:
             return "This system cannot draw a picture, a text or a stroke."
+        }
+    }
+
+    /// What `read` returns; a failure that does not name its page becomes one that names `page`,
+    /// counted from 0.
+    static func naming<Value>(page: Int, _ read: () throws -> Value) throws -> Value {
+        do {
+            return try read()
+        } catch let error as NoteFormatError {
+            switch error {
+            case .badPage, .badElement, .badRecognition, .onPage, .drawingUnavailable: throw error
+            default: throw NoteFormatError.onPage(page, error)
+            }
         }
     }
 }

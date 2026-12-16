@@ -61,7 +61,9 @@ public enum RattaRLE {
         _ data: ArraySlice<UInt8>, width: Int, height: Int, blankPage: Bool = false,
         greyscale: Bool, pictures: [CGRect] = []
     ) throws -> [UInt8] {
-        let expected = width * height
+        guard let expected = NoteLimits.pixelCount(width: width, height: height) else {
+            throw NoteFormatError.badBitmapSize(width: width, height: height)
+        }
         // With pictures (and text boxes), the codes stay as they are and each pixel takes its table below.
         let table = pictures.isEmpty ? (greyscale ? greyscaleCodes : codes) : [:]
         var pixels: [UInt8] = []

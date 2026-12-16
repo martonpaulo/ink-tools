@@ -28,7 +28,7 @@ extension NoteFile {
         guard metadata["RECOGNSTATUS"] == Self.recognitionDone, let address = metadata.address("RECOGNTEXT"),
             address != 0
         else { return [] }
-        let encoded = try block(at: address)
+        let encoded = try NoteFormatError.naming(page: index) { try block(at: address) }
         guard let json = Data(base64Encoded: Data(encoded), options: .ignoreUnknownCharacters) else {
             throw NoteFormatError.badRecognition(page: index, reason: "it is not base64")
         }
@@ -38,16 +38,17 @@ extension NoteFile {
         } catch {
             throw NoteFormatError.badRecognition(page: index, reason: "its JSON does not decode")
         }
-        return recognition.elements.filter { $0.type == "Text" }.flatMap { $0.words ?? [] }.compactMap { word in
+        return try recognition.elements.filter { $0.type == "Text" }.flatMap { $0.words ?? [] }.compactMap { word in
             guard let box = word.box, let text = word.label?.trimmingCharacters(in: .whitespacesAndNewlines),
                 !text.isEmpty
             else { return nil }
-            let scale = Self.pixelsPerBoxUnit
+            let sides = [box.x, box.y, box.width, box.height].map { ($0 * Self.pixelsPerBoxUnit).rounded() }
+            guard sides.allSatisfy({ NoteLimits.isCoordinate($0) }) else {
+                throw NoteFormatError.badRecognition(page: index, reason: "a word's box is far outside the page")
+            }
             return RecognizedWord(
                 text: text,
-                box: PageRect(
-                    x: Int((box.x * scale).rounded()), y: Int((box.y * scale).rounded()),
-                    width: Int((box.width * scale).rounded()), height: Int((box.height * scale).rounded())))
+                box: PageRect(x: Int(sides[0]), y: Int(sides[1]), width: Int(sides[2]), height: Int(sides[3])))
         }
     }
 

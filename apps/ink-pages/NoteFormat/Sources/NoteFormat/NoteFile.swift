@@ -149,19 +149,13 @@ public struct NoteFile: Sendable {
         }
         header = try Self.metadata(bytes, at: headerAddress)
 
-        let pageAddresses = footer.pairs
-            .compactMap { pair -> (Int, Int)? in
-                guard pair.key.hasPrefix("PAGE"), let number = Int(pair.key.dropFirst(4)),
-                    let address = Int(pair.value)
-                else { return nil }
-                return (number, address)
-            }
-            .sorted { $0.0 < $1.0 }
-            .map(\.1)
+        let pageAddresses = try Self.pageAddresses(footer)
         guard !pageAddresses.isEmpty else {
             throw NoteFormatError.badFooter("it lists no page")
         }
-        pages = try pageAddresses.map { try Self.page(bytes, at: $0) }
+        pages = try pageAddresses.enumerated().map { index, address in
+            try NoteFormatError.naming(page: index) { try Self.page(bytes, at: address) }
+        }
     }
 
     /// The page size in pixels, portrait: Manta (`N5`) 1920 x 2560, else 1404 x 1872.
@@ -177,12 +171,27 @@ public struct NoteFile: Sendable {
         try Self.block(bytes, at: address)
     }
 
+    /// The page block addresses, page 1 first. A page whose address is no number fails the note,
+    /// never a page left out in silence (#895).
+    static func pageAddresses(_ footer: Metadata) throws -> [Int] {
+        try footer.pairs.compactMap { pair -> (Int, Int)? in
+            guard let number = NoteWriter.pageNumber(of: pair.key) else { return nil }
+            guard let address = Int(pair.value) else {
+                throw NoteFormatError.badFooter("page \(number) has no readable address")
+            }
+            return (number, address)
+        }
+        .sorted { $0.0 < $1.0 }
+        .map(\.1)
+    }
+
     static func word(_ bytes: [UInt8], at offset: Int) -> Int {
         (0..<wordSize).reduce(0) { $0 | Int(bytes[offset + $1]) << (8 * $1) }
     }
 
     static func block(_ bytes: [UInt8], at address: Int) throws -> ArraySlice<UInt8> {
-        guard address >= 0, address + wordSize <= bytes.count else {
+        // Compared by subtraction: an address near the largest integer has no sum (#895).
+        guard address >= 0, address <= bytes.count - wordSize else {
             throw NoteFormatError.blockOutOfRange(address: address)
         }
         let length = word(bytes, at: address)

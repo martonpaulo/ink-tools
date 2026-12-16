@@ -160,11 +160,16 @@ public enum NoteWriter {
 
     /// The page block addresses, page 1 first, as the reader ordered them.
     static func pageAddresses(_ file: NoteFile) throws -> [Int] {
-        let numbered = file.footer.pairs.compactMap { pair -> (Int, Int)? in
-            guard let number = pageNumber(of: pair.key), let address = Int(pair.value) else { return nil }
-            return (number, address)
-        }
-        return numbered.sorted { $0.0 < $1.0 }.map(\.1)
+        try NoteFile.pageAddresses(file.footer)
+    }
+
+    /// `pair`, the footer's `DIRTY`, with `saves` more page saves. The tablet counts with it, so a
+    /// count no tablet reaches fails the edit before anything is written (#895).
+    static func dirty(_ pair: Metadata.Pair, adding saves: Int) throws -> Metadata.Pair {
+        guard let count = Int(pair.value) else { return pair }
+        let (sum, overflow) = count.addingReportingOverflow(saves)
+        guard !overflow else { throw NoteFormatError.badFooter("its count of page saves is \(count)") }
+        return Metadata.Pair(key: pair.key, value: String(sum))
     }
 
     static func pageNumber(of key: String) -> Int? {
@@ -279,14 +284,11 @@ public enum NoteWriter {
         // `DIRTY` counts the page saves appended since the tablet last compacted the note; the
         // tablet adds one per page it appends, and so does the Mac
         // (`docs/research/2026-11-note-format.md` › Per feature).
-        let pairs = file.footer.pairs.map { pair in
+        let pairs = try file.footer.pairs.map { pair in
             if pageNumber(of: pair.key) == index + 1 {
                 return Metadata.Pair(key: pair.key, value: String(newPageAddress))
             }
-            if pair.key == dirtyKey, let count = Int(pair.value) {
-                return Metadata.Pair(key: pair.key, value: String(count + 1))
-            }
-            return pair
+            return pair.key == dirtyKey ? try dirty(pair, adding: 1) : pair
         }
         return try withFooter(file, prefix: out, pairs: added.reduce(pairs, inserting))
     }

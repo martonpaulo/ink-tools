@@ -86,6 +86,8 @@ extension NoteFile {
             } catch let error as NoteFormatError where name == Self.backgroundLayer && error != .drawingUnavailable {
                 templateFailure = TemplateFailure(style: page.style ?? "none", reason: error)
                 continue
+            } catch {
+                return try NoteFormatError.naming(page: index) { throw error }
             }
             // What no layer covers stays `Grey.transparent`, 255, the white of the page.
             for offset in 0..<canvas.count where pixels[offset] != RattaRLE.Grey.transparent {
@@ -101,11 +103,12 @@ extension NoteFile {
         let data = try block(at: layer.bitmapAddress)
         let isBackground = layer.name == Self.backgroundLayer
         if isBackground, page.style?.hasPrefix(Self.customStylePrefix) == true {
-            let picture = try PageBitmap(imageData: Data(data))
-            guard picture.width == width, picture.height == height else {
+            let picture = Data(data)
+            // The size it declares, before any memory is taken for its pixels (#895).
+            guard try PageDrawing.pictureSize(picture) == (width, height) else {
                 throw NoteFormatError.badPicture(layer.name)
             }
-            return picture.pixels
+            return try PageBitmap(imageData: picture).pixels
         }
         guard layer.encoding == Self.rleEncoding else {
             throw NoteFormatError.unknownProtocol(layer.encoding ?? "none")

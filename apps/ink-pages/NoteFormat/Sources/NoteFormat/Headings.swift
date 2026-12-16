@@ -37,32 +37,43 @@ extension NoteFile {
             guard let number = Int(digits), number >= 1, let address = Int(pair.value) else {
                 throw NoteFormatError.badHeading("its footer key \(pair.key) names no page")
             }
-            let block = try Self.metadata(bytes, at: address)
-            let rect = (block["TITLERECTORI"] ?? block["TITLERECT"])?.split(separator: ",").compactMap { Int($0) }
-            guard let style = block["TITLESTYLE"], let rect, rect.count == 4,
-                rect[2] > 0, rect[3] > 0, let bitmap = block.address("TITLEBITMAP")
-            else { throw NoteFormatError.badHeading("the block at byte \(address) lacks its style, box or picture") }
-            guard let index = Registry.NotefileFormatVersions.headingStyles.firstIndex(of: style) else {
-                throw NoteFormatError.badHeading("the block at byte \(address) has an unknown style \(style)")
-            }
-            let level = index + 1
-            guard pages.indices.contains(number - 1) else { throw NoteFormatError.badPage(number - 1) }
-            return Heading(
-                page: number - 1, level: level, box: PageRect(x: rect[0], y: rect[1], width: rect[2], height: rect[3]),
-                bitmapAddress: bitmap, encoding: block["TITLEPROTOCOL"])
+            return try NoteFormatError.naming(page: number - 1) { try heading(page: number - 1, at: address) }
         }
         .sorted { ($0.page, $0.box.y, $0.box.x) < ($1.page, $1.box.y, $1.box.x) }
+    }
+
+    /// The Heading of page `index` (from 0) whose block is at `address`.
+    func heading(page index: Int, at address: Int) throws -> Heading {
+        let block = try Self.metadata(bytes, at: address)
+        let rect = (block["TITLERECTORI"] ?? block["TITLERECT"])?.split(separator: ",").compactMap { Int($0) }
+        guard let style = block["TITLESTYLE"], let rect, rect.count == 4,
+            rect[2] > 0, rect[3] > 0, let bitmap = block.address("TITLEBITMAP")
+        else { throw NoteFormatError.badHeading("the block at byte \(address) lacks its style, box or picture") }
+        guard let style = Registry.NotefileFormatVersions.headingStyles.firstIndex(of: style) else {
+            throw NoteFormatError.badHeading("the block at byte \(address) has an unknown style \(style)")
+        }
+        guard pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
+        let box = PageRect(x: rect[0], y: rect[1], width: rect[2], height: rect[3])
+        // Its picture has one byte per pixel of the box, so the box cannot be larger than a page (#895).
+        let longest = max(pageSize.width, pageSize.height)
+        guard box.isNearAPage, box.width <= longest, box.height <= longest else {
+            throw NoteFormatError.badHeading("the block at byte \(address) has a box larger than its page")
+        }
+        return Heading(
+            page: index, level: style + 1, box: box, bitmapAddress: bitmap, encoding: block["TITLEPROTOCOL"])
     }
 
     /// The picture of the handwriting under `heading`, as large as its box; what no ink covers is
     /// `Grey.transparent`, which draws as the page's white.
     public func image(of heading: Heading) throws -> PageBitmap {
-        guard heading.encoding == Self.rleEncoding else {
-            throw NoteFormatError.unknownProtocol(heading.encoding ?? "none")
+        try NoteFormatError.naming(page: heading.page) {
+            guard heading.encoding == Self.rleEncoding else {
+                throw NoteFormatError.unknownProtocol(heading.encoding ?? "none")
+            }
+            let pixels = try RattaRLE.decode(
+                try block(at: heading.bitmapAddress), width: heading.box.width, height: heading.box.height,
+                greyscale: storesGreyscale)
+            return PageBitmap(width: heading.box.width, height: heading.box.height, pixels: pixels)
         }
-        let pixels = try RattaRLE.decode(
-            try block(at: heading.bitmapAddress), width: heading.box.width, height: heading.box.height,
-            greyscale: storesGreyscale)
-        return PageBitmap(width: heading.box.width, height: heading.box.height, pixels: pixels)
     }
 }

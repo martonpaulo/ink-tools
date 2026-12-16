@@ -81,9 +81,8 @@ import Testing
         bytes += NoteWriter.lengthPrefixed(Array("<TITLERECT:1,1,20,20>".utf8))
         let pairs = file.footer.pairs + [.init(key: "TITLE_000100010001", value: String(block))]
         let note = try NoteFile(bytes: try NoteWriter.withFooter(file, prefix: bytes, pairs: pairs))
-        #expect(throws: NoteFormatError.badHeading("the block at byte \(block) lacks its style, box or picture")) {
-            try note.headings()
-        }
+        let missing = NoteFormatError.badHeading("the block at byte \(block) lacks its style, box or picture")
+        #expect(throws: NoteFormatError.onPage(0, missing)) { try note.headings() }
     }
 
     /// The tablet writes `TITLELEVEL` 1 for every style; the level comes from the style. The lines

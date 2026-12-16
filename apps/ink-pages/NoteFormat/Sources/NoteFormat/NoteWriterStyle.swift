@@ -37,15 +37,14 @@ extension NoteWriter {
             moved[index + 1] = out.count
             out += lengthPrefixed(text)
         }
-        let pairs = file.footer.pairs.compactMap { pair -> Metadata.Pair? in
+        let pairs = try file.footer.pairs.compactMap { pair -> Metadata.Pair? in
             guard let number = pageNumber(of: pair.key) else { return pair }
             if droppingSource, number == source + 1 { return nil }
             return moved[number].map { Metadata.Pair(key: pair.key, value: String($0)) } ?? pair
         }.map { pair in
             // `DIRTY` counts the page saves appended since the tablet last compacted the note, one
             // per page, as `replaceLayer` counts them.
-            guard pair.key == dirtyKey, let count = Int(pair.value) else { return pair }
-            return Metadata.Pair(key: pair.key, value: String(count + moved.count))
+            pair.key == dirtyKey ? try dirty(pair, adding: moved.count) : pair
         }
         return try withFooter(file, prefix: out, pairs: pairs)
     }
