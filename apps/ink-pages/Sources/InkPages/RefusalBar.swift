@@ -63,7 +63,7 @@ struct EditorRefusalBar: View {
             .confirmationDialog(Copy.dropHeldTitle(editor.pending.count), isPresented: $askingDrop) {
                 Button(Copy.dropEdits(editor.pending.count), role: .destructive) { editor.dropHeld() }
             } message: {
-                Text(Copy.dropHeldMessage(leftOut: editor.leftOutOfCopy))
+                Text(Copy.dropHeldMessage(leftOut: editor.leftOutOfCopy, inDoubt: editor.doubt != nil))
             }
         } else if let refusal = editor.refusal {
             RefusalBar(

@@ -4901,6 +4901,17 @@
         }
       }
     },
+    "The tablet may already have one edit. Check the note there." : {
+      "comment" : "Drop Edits… with an edit whose answer was lost (#888)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tablet may already have one edit. Check the note there."
+          }
+        }
+      }
+    },
     "The tablet's answer could not be read." : {
       "localizations" : {
         "en" : {

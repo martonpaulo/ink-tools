@@ -133,8 +133,18 @@ nonisolated extension Copy {
             : String(localized: "Drop the \(count) edits that wait to be sent?")
     }
 
-    /// What Drop Edits… does. A copy is offered as the way to keep them only when it holds them all (#896).
-    static func dropHeldMessage(leftOut: Int) -> String {
+    /// What Drop Edits… does. With one `inDoubt`, the page alone can take it back (#888).
+    static func dropHeldMessage(leftOut: Int, inDoubt: Bool) -> String {
+        let message = dropHeldMessage(leftOut: leftOut)
+        guard inDoubt else { return message }
+        let check = String(
+            localized: "The tablet may already have one edit. Check the note there.",
+            comment: "Drop Edits… with an edit whose answer was lost (#888)")
+        return "\(message) \(check)"
+    }
+
+    /// A copy is offered as the way to keep them only when it holds them all (#896).
+    private static func dropHeldMessage(leftOut: Int) -> String {
         guard leftOut > 0 else {
             return String(
                 localized: "Each edit is taken back from the page. Save a copy first to keep them in a note of its own."

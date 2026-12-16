@@ -30,6 +30,8 @@ final class EditSession {
         let edit: NoteEdit
         let history: EditID?
         var backup: URL?
+        /// The edit an undo takes back with this one, which the note has until this is applied.
+        var takesBack: NoteEdit?
     }
 
     let tabletPath: String
@@ -55,6 +57,8 @@ final class EditSession {
     /// The tablet could not be reached, so the edits on their way wait on the Mac, drawn, until it
     /// is back (#520): the window shows one notice with `pending.count`, never a refusal per edit.
     private(set) var hold: HoldReason?
+    /// The ticket of the edit the tablet may have, until it can be asked: Undo of it waits (#888).
+    private(set) var doubt: Int?
 
     /// The backups of the note, newest first, for File › Revert to Backup.
     private(set) var backups: [URL] = []
@@ -89,7 +93,7 @@ final class EditSession {
     @ObservationIgnored private var outcomes: AsyncStream<SendOutcome<Int>>.Continuation?
     @ObservationIgnored private var listener: Task<Void, Never>?
     /// The chain of hand-overs to the sender, so two edits reach it in the order they were made.
-    @ObservationIgnored private var handOver: Task<Void, Never>?
+    @ObservationIgnored private(set) var handOver: Task<Void, Never>?
     @ObservationIgnored private var nextTicket = 0
     /// The lifted ink of each move or transform on its way, by ticket (#325, #326). Only the first
     /// change of a selection still on its way draws it, through every later change's map.
@@ -212,9 +216,6 @@ final class EditSession {
 
     /// Whether Revert to Backup may start: every edit reached the tablet first.
     var canRevert: Bool { pending.isEmpty && canEdit && !backups.isEmpty }
-
-    var canUndo: Bool { canEdit && history.undoKind != nil }
-    var canRedo: Bool { canEdit && history.redoKind != nil }
 
     /// Moves page `from` to the place `to`, both from 0: drawn now, sent in the background. A move
     /// to its own place, or of a page outside the note, records nothing.
@@ -552,8 +553,10 @@ final class EditSession {
     }
 
     func undo() {
-        let undone = history.undoID
-        guard canEdit, let step = history.undo() else { return }
+        let (undone, edit) = (history.undoID, history.undoKind)
+        guard canUndo, let step = history.undo() else { return }
+        // An edit still on its way: its inverse is dropped when the note ends without it (#888).
+        let after = pending.first { $0.history == undone }?.ticket
         switch step {
         case .drop(let id):
             guard let waiting = pending.first(where: { $0.history == id }) else { return }
@@ -568,7 +571,7 @@ final class EditSession {
                     // Its backup is named only when the tablet answers: undo it then.
                     undoWhenApplied.insert(waiting.ticket)
                 } else {
-                    send(waiting.edit.inverse, history: nil)
+                    send(waiting.edit.inverse, history: nil, takesBack: edit, after: after)
                 }
             }
         case .send(let inverse):
@@ -576,15 +579,15 @@ final class EditSession {
                 // A removed page and its ink, or the page before an insert, are only in the
                 // backup kept just before that edit's send.
                 guard let id = undone, let backup = removalBackups[id] else { return }
-                send(inverse, history: nil, backup: backup)
+                send(inverse, history: nil, backup: backup, takesBack: edit)
             } else {
-                send(inverse, history: nil)
+                send(inverse, history: nil, takesBack: edit, after: after)
             }
         }
     }
 
     func redo() {
-        guard canEdit, let (id, edit) = history.redo() else { return }
+        guard canRedo, let (id, edit) = history.redo() else { return }
         send(edit, history: id)
     }
 
@@ -617,10 +620,13 @@ final class EditSession {
     }
 
     @discardableResult
-    private func send(_ edit: NoteEdit, history id: EditID?, backup: URL? = nil, nudge: Bool = false) -> Int {
+    private func send(
+        _ edit: NoteEdit, history id: EditID?, backup: URL? = nil, nudge: Bool = false, takesBack: NoteEdit? = nil,
+        after: Int? = nil
+    ) -> Int {
         let ticket = nextTicket
         nextTicket += 1
-        pending.append(Pending(ticket: ticket, edit: edit, history: id, backup: backup))
+        pending.append(Pending(ticket: ticket, edit: edit, history: id, backup: backup, takesBack: takesBack))
         if let target = ElementChain.target(of: edit), let elements = Self.elements(of: edit) {
             // A move or a transform leaves the note as it is: its lifted ink is drawn over the page
             // instead, lifted by the first change of its selection still on its way.
@@ -641,24 +647,22 @@ final class EditSession {
         } else {
             redraw()
         }
-        hand(edit, ticket: ticket, backup: backup, nudge: nudge)
+        hand(edit, ticket: ticket, backup: backup, nudge: nudge, after: after)
         return ticket
     }
 
     /// Hands one edit to the sender, after every edit made before it.
-    private func hand(_ edit: NoteEdit, ticket: Int, backup: URL? = nil, nudge: Bool = false) {
+    private func hand(
+        _ edit: NoteEdit, ticket: Int, backup: URL? = nil, nudge: Bool = false, after: Int? = nil
+    ) {
         let previous = handOver
         let note = tabletPath
         handOver = Task { [sender] in
             await previous?.value
             // The edit was made on the copy as it is now; the sender keeps that copy aside and
             // moves the base forward as each edit ahead of it applies (#317).
-            let base = await sender?.base() ?? ""
-            guard let operation = TabletOperation(edit, note: note, baseHash: base, backup: backup) else { return }
-            if nudge {
-                await sender?.nudged(operation, undo: ticket)
-            } else {
-                await sender?.drew(operation, undo: ticket)
+            await sender?.drew(undo: ticket, after: after, nudge: nudge) { base in
+                TabletOperation(edit, note: note, baseHash: base, backup: backup)
             }
         }
     }
@@ -698,12 +702,12 @@ final class EditSession {
     private func handle(_ outcome: SendOutcome<Int>) {
         switch outcome {
         case .started(let ticket):
-            // A send starts only once the hold ended (#695).
-            hold = nil
+            // A send starts only once the hold ended (#695), and any edit in doubt was settled (#888).
+            (hold, doubt) = (nil, nil)
             if let id = pending.first(where: { $0.ticket == ticket })?.history { history.sent(id) }
         case .applied(let ticket, _, let backup, let notice):
             // An applied send proves the tablet is back, whatever notice of a hold came before (#520).
-            hold = nil
+            (hold, doubt) = (nil, nil)
             let done = pending.first { $0.ticket == ticket }
             pending.removeAll { $0.ticket == ticket }
             if let id = done?.history {
@@ -721,7 +725,7 @@ final class EditSession {
             default: movedPage = nil
             }
             if undoWhenApplied.remove(ticket) != nil, let done {
-                send(done.edit.inverse, history: nil, backup: backup)
+                send(done.edit.inverse, history: nil, backup: backup, takesBack: done.edit)
             }
             let read = reloadBase(applied: ticket, newest: history.undoID == done?.history)
             liftUnlifted()
@@ -733,14 +737,24 @@ final class EditSession {
         case .held(_, let reason):
             // A notice still in the stream after the held edits were dropped waits for nothing (#520).
             hold = pending.isEmpty ? nil : reason
+        case .inDoubt(let ticket):
+            doubt = ticket
+        case .unknown(let ticket, let message, let conflict):
+            (hold, doubt) = (nil, nil)
+            guard let lost = leave(ticket) else { return }
+            // Neither an undo nor a redo fits an edit the note may or may not have (#888); one undone
+            // while it was sent is in the redo list.
+            undoWhenApplied.remove(ticket)
+            if lost.history.flatMap({ history.refused($0) }) == nil {
+                history.forgetUndone(lost.takesBack ?? lost.edit)
+            }
+            tell(message, conflict: conflict)
+        case .dropped(let ticket):
+            // It took back an edit that is not in the note for certain: no redo either (#888).
+            if let edit = leave(ticket)?.takesBack { history.forgetUndone(edit) }
+            redraw()
         case .refused(let ticket, let message, let conflict, let keptPart):
-            guard let refused = pending.first(where: { $0.ticket == ticket }) else { return }
-            pending.removeAll { $0.ticket == ticket }
-            lifts[ticket] = nil
-            insertImages[ticket] = nil
-            unlifted.remove(ticket)
-            liftUnlifted()
-            if run == ticket { run = nil }
+            guard let refused = leave(ticket) else { return }
             // A refused edit left nothing to undo. The copy is read again, as a refusal after some
             // of its operations were written leaves the tablet's note in it (#470); that part
             // comes back on a page the person had put back, so the bar says why (#470 re-audit).
@@ -757,15 +771,13 @@ final class EditSession {
             if let id = refused.history {
                 _ = history.refused(id)
             } else {
-                history.restore(refused.edit.inverse)
+                // The note still has the edit the undo was for: Undo offers it again, never Redo, which
+                // would send it a second time (#888).
+                history.restore(refused.takesBack ?? refused.edit.inverse)
                 // A refused page restore leaves the removal done, still undone by its backup.
                 if let backup = refused.backup, let id = history.undoID { removalBackups[id] = backup }
             }
-            // The same words again change nothing the bar watches, so they are said aloud here.
-            if refusal == message { AccessibilityNotification.Announcement(message).post() }
-            refuse(message, conflict: conflict)
-            // A copy the Mac cannot read again is never shown as the tablet's note (#470 audit).
-            if !reloadBase() { refuse(WriteFailure.copyUnreadable, conflict: conflict) }
+            tell(message, conflict: conflict)
         }
     }
 
@@ -806,6 +818,29 @@ final class EditSession {
             backupsUnreadable = true
             logger.error("the backups are unreadable: \(String(describing: error), privacy: .public)")
         }
+    }
+}
+
+extension EditSession {
+    /// Takes an edit that ended off those on their way, with what it drew over the page.
+    fileprivate func leave(_ ticket: Int) -> Pending? {
+        guard let ended = pending.first(where: { $0.ticket == ticket }) else { return nil }
+        pending.removeAll { $0.ticket == ticket }
+        lifts[ticket] = nil
+        insertImages[ticket] = nil
+        unlifted.remove(ticket)
+        liftUnlifted()
+        if run == ticket { run = nil }
+        return ended
+    }
+
+    /// Says why an edit is not done, over the copy as the write path left it.
+    fileprivate func tell(_ message: String, conflict: String?) {
+        // The same words again change nothing the bar watches, so they are said aloud here.
+        if refusal == message { AccessibilityNotification.Announcement(message).post() }
+        refuse(message, conflict: conflict)
+        // A copy the Mac cannot read again is never shown as the tablet's note (#470 audit).
+        if !reloadBase() { refuse(WriteFailure.copyUnreadable, conflict: conflict) }
     }
 }
 
@@ -892,13 +927,15 @@ extension EditSession {
     }
 
     /// The person dropped the edits held for the tablet: each is taken back, newest first, as a
-    /// refused edit is (#520).
+    /// refused edit is (#520). One in doubt may be on the tablet, so the bar says to check it (#888).
     func dropHeld() {
-        let count = pending.count
         hold = nil
         Task { [sender] in
-            for ticket in await sender?.dropAll() ?? [] {
-                handle(.refused(undo: ticket, message: Copy.heldEditsDropped(count)))
+            guard let (waiting, unknown) = await sender?.dropAll() else { return }
+            let dropped = Copy.heldEditsDropped(waiting.count)
+            for ticket in waiting { handle(.refused(undo: ticket, message: dropped)) }
+            if case .unknown(let ticket, let message, _) = unknown {
+                handle(.unknown(ticket, message: waiting.isEmpty ? message : "\(dropped) \(message)"))
             }
             // A hold notice handled while the edits were taken back waits for nothing now (#520).
             hold = nil

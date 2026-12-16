@@ -217,8 +217,13 @@ extension WritePath {
         do throws(StepFailure) {
             try await remove(scratch, work: work)
         } catch {
-            if case .outOfReach(let hold, _) = error { throw .outOfReach(hold, .scratch(scratch)) }
-            throw error
+            switch error {
+            case .outOfReach(let hold, _): throw .outOfReach(hold, .scratch(scratch))
+            case .failed(.tablet(let failure)) where failure.outOfReach != nil:
+                // The removal never left, so the page is still there to take out.
+                throw .outOfReach(failure.outOfReach ?? .unreachable, .scratch(scratch))
+            case .failed, .unknown: throw error
+            }
         }
     }
 

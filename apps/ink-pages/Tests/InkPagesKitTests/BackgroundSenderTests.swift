@@ -149,7 +149,7 @@ import Testing
         await sender.drew(Self.nudge(2, number: 9), undo: 2)
         await sender.resume()
         #expect(outcomes.all.suffix(2) == [.started(1), .held(waiting: 2)])
-        #expect(await sender.dropAll() == [2, 1])
+        #expect(await sender.dropAll().waiting == [2, 1])
     }
 
     /// Import & Export turned off: the edit waits, a `resume` while it is off keeps no further

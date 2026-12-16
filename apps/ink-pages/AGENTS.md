@@ -125,8 +125,8 @@ Each edit keeps one key until it ends ([#888](https://github.com/martonpaulo/ink
   Firmware watch: [#318](https://github.com/martonpaulo/ink-tools/issues/318). The tablet's caches follow a pushed note at its next open, a push to an open note asks to reopen it, and the tablet never restores a pushed file from its backup, so `NoteBackups` is the way back ([#441](https://github.com/martonpaulo/ink-tools/issues/441), [`docs/supernote.md`](../../docs/supernote.md#files-and-sync)).
 - Edit without waiting ([#314](https://github.com/martonpaulo/ink-tools/issues/314)): `BackgroundSender` queues each drawn edit and sends it in the
   background, one at a time; a run of nudges on the same elements is one request when it ends; a
-  refusal gives back the editor's undo and a plain message; after a send only the edited page is
-  drawn again. No operation reads a page's elements on the tablet.
+  refusal gives back the editor's undo and a plain message; an edit in doubt stays out of the queue, frozen, and is settled
+  before any other is sent ([#888](https://github.com/martonpaulo/ink-tools/issues/888)); after a send only the edited page is drawn again. No operation reads a page's elements on the tablet.
 - A newer note on the tablet ([#317](https://github.com/martonpaulo/ink-tools/issues/317)): the first send of a run pulls the tablet's note; on
   a newer one, each edit is re-targeted from the copy it was made on (`BaseSnapshots`), a page by its
   `PAGEID` and an element by its box, found exactly once, and named by the number its record stores

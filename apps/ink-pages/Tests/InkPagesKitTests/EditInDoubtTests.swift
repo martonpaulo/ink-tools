@@ -245,6 +245,37 @@ import Testing
         }
     }
 
+    /// The tablet goes away again before the scratch page is out: the edit stays in doubt until it is.
+    @Test func aScratchPageThatCouldNotBeRemovedIsRemovedWhenTheTabletIsBack() async throws {
+        let page = { (id: String) in NoteOutline.Page(id: id, boxes: [:]) }
+        let outlines = [
+            "base": NoteOutline(pages: [page("P1")]), "baseedited": NoteOutline(pages: [page("P1"), page("S")]),
+        ]
+        tablet.losesPush = .notDone
+        tablet.unplugs = true
+        let path = path(outlines: outlines)
+        let first = try await doubt(
+            TabletOperation(
+                note: Self.note, baseHash: "base", page: 0,
+                change: .changeTemplate(pages: [0], template: "style_8mm_lines", scratchAdded: false)),
+            on: path)
+        tablet.away = false
+        tablet.failEdit = .notConnected("the cable came out")
+        let failure = await #expect(throws: WriteFailure.self) { try await path.settle(first, copy: self.copy) }
+        guard case .inDoubt(let second, .unreachable) = failure else {
+            Issue.record("\(String(describing: failure))")
+            return
+        }
+        #expect(onTablet == "baseedited")
+        tablet.failEdit = nil
+        tablet.onEdit = { _ in Data("base".utf8) }
+        guard case .notApplied = try await path.settle(second, copy: copy) else {
+            Issue.record("the edit is still in doubt")
+            return
+        }
+        #expect(tablet.calls.contains("edit removePage") && onTablet == "base")
+    }
+
     // MARK: A revert and a conflict note
 
     @Test func aRevertWhoseAnswerIsLostIsReadFromTheNote() async throws {
