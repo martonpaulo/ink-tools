@@ -125,21 +125,21 @@ nonisolated extension Copy {
     static let saveHeldCopy = String(
         localized: "Save a Copy…", comment: "Notice button while edits wait to be sent (#520, #695, #316)")
     static let dropHeldEdits = String(
-        localized: "Drop Edits…", comment: "Notice button while edits wait to be sent (#520, #695, #316)")
+        localized: "Discard Edits…", comment: "Notice button while edits wait to be sent (#520, #695, #316)")
 
     static func dropHeldTitle(_ count: Int) -> String {
         count == 1
-            ? String(localized: "Drop the edit that waits to be sent?")
-            : String(localized: "Drop the \(count) edits that wait to be sent?")
+            ? String(localized: "Discard the edit that waits to be sent?")
+            : String(localized: "Discard the \(count) edits that wait to be sent?")
     }
 
-    /// What Drop Edits… does. With one `inDoubt`, the page alone can take it back (#888).
+    /// What Discard Edits… does. With one `inDoubt`, the page alone can take it back (#888).
     static func dropHeldMessage(leftOut: Int, inDoubt: Bool) -> String {
         let message = dropHeldMessage(leftOut: leftOut)
         guard inDoubt else { return message }
         let check = String(
             localized: "The tablet may already have one edit. Check the note there.",
-            comment: "Drop Edits… with an edit whose answer was lost (#888)")
+            comment: "Discard Edits… with an edit whose answer was lost (#888)")
         return "\(message) \(check)"
     }
 
@@ -154,10 +154,6 @@ nonisolated extension Copy {
             ? String(localized: "Each edit is taken back from the page. A saved copy does not include one of them.")
             : String(
                 localized: "Each edit is taken back from the page. A saved copy does not include \(leftOut) of them.")
-    }
-
-    static func dropEdits(_ count: Int) -> String {
-        count == 1 ? String(localized: "Drop Edit") : String(localized: "Drop \(count) Edits")
     }
 
     static func heldEditsDropped(_ count: Int) -> String {

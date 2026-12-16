@@ -160,7 +160,8 @@ final class RenderTests {
     }
 
     /// The notice while the tablet is away (#520), while Import & Export is off (#695) and while the
-    /// note is open on the tablet (#316): three edits drawn and waiting, with Save a Copy… and Drop Edits…. Nothing reaches a tablet.
+    /// note is open on the tablet (#316): three edits drawn and waiting, with Save a Copy… and
+    /// Discard Edits…. Nothing reaches a tablet.
     @Test func heldStates() async throws {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         let copy = scratch.appending(path: "Held.note")

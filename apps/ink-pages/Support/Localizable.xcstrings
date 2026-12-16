@@ -1664,6 +1664,37 @@
         }
       }
     },
+    "Discard Edits…" : {
+      "comment" : "Notice button while edits wait to be sent (#520, #695, #316)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard Edits…"
+          }
+        }
+      }
+    },
+    "Discard the %lld edits that wait to be sent?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard the %lld edits that wait to be sent?"
+          }
+        }
+      }
+    },
+    "Discard the edit that waits to be sent?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard the edit that waits to be sent?"
+          }
+        }
+      }
+    },
     "Discarding cannot be undone." : {
       "localizations" : {
         "en" : {
@@ -1822,57 +1853,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drawing the page…"
-          }
-        }
-      }
-    },
-    "Drop %lld Edits" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drop %lld Edits"
-          }
-        }
-      }
-    },
-    "Drop Edit" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drop Edit"
-          }
-        }
-      }
-    },
-    "Drop Edits…" : {
-      "comment" : "Notice button while edits wait to be sent (#520, #695, #316)",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drop Edits…"
-          }
-        }
-      }
-    },
-    "Drop the %lld edits that wait to be sent?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drop the %lld edits that wait to be sent?"
-          }
-        }
-      }
-    },
-    "Drop the edit that waits to be sent?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drop the edit that waits to be sent?"
           }
         }
       }
@@ -5326,7 +5306,7 @@
       }
     },
     "The tablet may already have one edit. Check the note there." : {
-      "comment" : "Drop Edits… with an edit whose answer was lost (#888)",
+      "comment" : "Discard Edits… with an edit whose answer was lost (#888)",
       "localizations" : {
         "en" : {
           "stringUnit" : {

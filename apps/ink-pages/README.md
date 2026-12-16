@@ -77,7 +77,7 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   revert went to a conflict note instead, the bar's Open Conflict Note copies and opens that note
   in its own window ([#475](https://github.com/martonpaulo/ink-tools/issues/475)). When the tablet
   cannot be reached, no edit is taken back: the edits stay drawn and wait, one notice counts them
-  with Save a Copy… and Drop Edits…, and they are sent in order once the tablet answers again
+  with Save a Copy… and Discard Edits…, and they are sent in order once the tablet answers again
   ([#520](https://github.com/martonpaulo/ink-tools/issues/520)). Edits wait the same way while
   Import & Export is turned off on the tablet, with where to turn it on
   ([#695](https://github.com/martonpaulo/ink-tools/issues/695)). Page moves, by a drag

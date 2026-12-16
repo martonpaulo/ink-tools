@@ -95,7 +95,7 @@ extension EditSessionTests {
         #expect(tablet.sent.count == 1)
     }
 
-    /// Drop Edits… takes back the edit that only waited; the one in doubt may be on the tablet.
+    /// Discard Edits… takes back the edit that only waited; the one in doubt may be on the tablet.
     @Test func droppedEditsNameTheOneInDoubt() async throws {
         let editor = try await editorInDoubt(.done)
         #expect(editor.movePage(from: 0, to: 2))

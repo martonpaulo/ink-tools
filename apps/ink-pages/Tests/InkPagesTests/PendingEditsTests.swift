@@ -95,7 +95,7 @@ import Testing
         #expect(tablet.calls.filter { $0.hasPrefix("edit") }.count == 4)
     }
 
-    /// Drop Edits takes every held edit back, with one sentence (#520).
+    /// Discard Edits… takes every held edit back, with one sentence (#520).
     @Test func droppedHeldEditsAreTakenBack() async throws {
         let tablet = FakeTablet(note: original)
         tablet.failEdit = .notConnected("no tablet answers on USB or Wi-Fi")
@@ -108,6 +108,13 @@ import Testing
         await until { editor.pending.isEmpty }
         #expect(editor.pending.isEmpty && editor.insertions(on: 0).isEmpty && editor.hold == nil)
         #expect(editor.refusal == Copy.heldEditsDropped(2))
+    }
+
+    /// Giving up edits has one word, here and in the question before a window closes (#886).
+    @Test func theNoticeAndItsQuestionSayDiscard() {
+        for words in [Copy.dropHeldEdits, Copy.dropHeldTitle(1), Copy.dropHeldTitle(3), Copy.discardEdits(3)] {
+            #expect(words.hasPrefix("Discard "))
+        }
     }
 
     /// A delete of every element of page 1 on its way, drawn as the page and the thumbnails draw it

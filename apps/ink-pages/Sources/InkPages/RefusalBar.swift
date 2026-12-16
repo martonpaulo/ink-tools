@@ -8,7 +8,7 @@ struct RefusalBar: View {
     /// The bar's symbol: a warning for a refusal, the shape for Insert › Shape's hint (#350).
     var systemImage = "exclamationmark.triangle.fill"
     var button = Copy.dismiss
-    /// The role of that button: destructive when it drops work, as Drop Edits… does (#520).
+    /// The role of that button: destructive when it drops work, as Discard Edits… does (#520).
     var buttonRole: ButtonRole?
     /// A second action beside Dismiss, such as Open Conflict Note (#475).
     var action: (title: String, run: () -> Void)?
@@ -44,7 +44,7 @@ struct EditorRefusalBar: View {
     @Environment(\.openDocument) private var openDocument
     /// The conflict note is being copied: the button waits, so a second click starts nothing.
     @State private var opening = false
-    /// Drop Edits… asks first (#520).
+    /// Discard Edits… asks first (#520).
     @State private var askingDrop = false
 
     var body: some View {
@@ -69,7 +69,7 @@ struct EditorRefusalBar: View {
                 )
             ) { askingDrop = true }
             .confirmationDialog(Copy.dropHeldTitle(editor.pending.count), isPresented: $askingDrop) {
-                Button(Copy.dropEdits(editor.pending.count), role: .destructive) { editor.dropHeld() }
+                Button(Copy.discardEdits(editor.pending.count), role: .destructive) { editor.dropHeld() }
             } message: {
                 Text(Copy.dropHeldMessage(leftOut: editor.leftOutOfCopy, inDoubt: editor.doubt != nil))
             }
