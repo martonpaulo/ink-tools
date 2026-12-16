@@ -7,12 +7,14 @@
 """
 
 import json
+import os
 import pathlib
 import re
 import shutil
 import subprocess
 import tempfile
 import unittest
+import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOOLCHAIN = ROOT / "packages/native-build/native-toolchain.sh"
@@ -32,20 +34,62 @@ def toolchain_code():
     return "\n".join(line for line in lines if not line.lstrip().startswith("#"))
 
 
-def packages_with_failing_toolchain(temp):
-    """`temp/packages`: every shared package as a link, but native-build's toolchain script fails,
-    as the Linux archive's checksum did on the Mac."""
+def packages_with_toolchain(temp, script):
+    """`temp/packages`: every shared package as a link, but native-build a copy, as Node resolves a
+    link to the real folder and its real toolchain, with `script` as its toolchain script."""
     packages = temp / "packages"
     packages.mkdir()
     for package in (ROOT / "packages").iterdir():
         if package.name != "native-build":
             (packages / package.name).symlink_to(package)
-    build = packages / "native-build"
-    build.mkdir()
-    for entry in (ROOT / "packages/native-build").iterdir():
-        if entry.name != TOOLCHAIN.name:
-            (build / entry.name).symlink_to(entry)
-    (build / TOOLCHAIN.name).write_text("echo toolchain failed >&2; exit 1\n")
+    shutil.copytree(ROOT / "packages/native-build", packages / "native-build")
+    (packages / "native-build" / TOOLCHAIN.name).write_text(script)
+
+
+def plugin_after_js_build(temp, plugin):
+    """`plugin` in the checkout `temp` as `buildPlugin.sh` leaves it: its folder and its JS-only package."""
+    # The same depth as in the repository: some builds read ../../../packages.
+    root = temp / "plugins" / plugin.name
+    (root / "scripts").mkdir(parents=True)
+    for name in ("native-build.cjs", "host-tools.cjs"):
+        shutil.copy(plugin / "scripts" / name, root / "scripts" / name)
+    # buildPlugin.sh names the package after package.json; the display name in
+    # PluginConfig.json may differ, as «Word Lookup» does for lookup (#176).
+    name = json.loads((plugin / "package.json").read_text())["name"]
+    (root / "package.json").write_text(json.dumps({"name": name}))
+    shown = {"name": f"{name} display name"}
+    (root / "PluginConfig.json").write_text(json.dumps(shown))
+    generated = root / "build/generated"
+    generated.mkdir(parents=True)
+    (generated / "PluginConfig.json").write_text(json.dumps(shown))
+    outputs = root / "build/outputs"
+    outputs.mkdir()
+    package = outputs / f"{name}.snplg"
+    package.write_bytes(b"JS-only package from buildPlugin.sh")
+    return root, package
+
+
+# Stands for java, javac, jar and aapt2: it writes the archive a build step asks for.
+FAKE_TOOL = """#!/usr/bin/env python3
+import sys, zipfile
+for option, value in zip(sys.argv, sys.argv[1:]):
+    if option in ("--output", "-o"):
+        with zipfile.ZipFile(value, "w") as archive:
+            archive.writestr("classes.dex", "dex")
+            archive.writestr("AndroidManifest.xml", "manifest")
+"""
+
+
+def fake_toolchain(temp):
+    """Fake build tools in `temp/tools`, and the toolchain script that prints their paths."""
+    tools = temp / "tools"
+    for name in ("bin/java", "bin/javac", "bin/jar", "aapt2", "lib/d8.jar"):
+        tool = tools / name
+        tool.parent.mkdir(parents=True, exist_ok=True)
+        tool.write_text(FAKE_TOOL)
+        tool.chmod(0o755)
+    jars = [f"NATIVE_{jar}={tools / 'lib/d8.jar'}" for jar in ("ANDROID_JAR", "REACT_JAR", "KOTLIN_JAR")]
+    return "\n".join(f"echo '{line}'" for line in [f"NATIVE_BUILD_TOOLS={tools}", *jars])
 
 
 class NativePackageTest(unittest.TestCase):
@@ -55,31 +99,47 @@ class NativePackageTest(unittest.TestCase):
     def test_failed_native_step_leaves_no_package(self):
         for plugin in native_plugins():
             with self.subTest(plugin=plugin.name), tempfile.TemporaryDirectory() as temp:
-                # The same depth as in the repository: some builds read ../../../packages.
-                packages_with_failing_toolchain(pathlib.Path(temp))
-                root = pathlib.Path(temp) / "plugins" / plugin.name
-                (root / "scripts").mkdir(parents=True)
-                for name in ("native-build.cjs", "host-tools.cjs"):
-                    shutil.copy(plugin / "scripts" / name, root / "scripts" / name)
-                # buildPlugin.sh names the package after package.json; the display name in
-                # PluginConfig.json may differ, as «Word Lookup» does for lookup (#176).
-                name = json.loads((plugin / "package.json").read_text())["name"]
-                (root / "package.json").write_text(json.dumps({"name": name}))
-                shown = {"name": f"{name} display name"}
-                (root / "PluginConfig.json").write_text(json.dumps(shown))
-                generated = root / "build/generated"
-                generated.mkdir(parents=True)
-                (generated / "PluginConfig.json").write_text(json.dumps(shown))
-                outputs = root / "build/outputs"
-                outputs.mkdir()
-                package = outputs / f"{name}.snplg"
-                package.write_bytes(b"JS-only package from buildPlugin.sh")
+                # As the Linux archive's checksum failed on the Mac.
+                packages_with_toolchain(pathlib.Path(temp), "echo toolchain failed >&2; exit 1\n")
+                root, package = plugin_after_js_build(pathlib.Path(temp), plugin)
                 result = subprocess.run(
                     ["node", "scripts/native-build.cjs", "--package"],
                     cwd=root, capture_output=True, text=True,
                 )
                 self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("toolchain failed", result.stderr)
                 self.assertFalse(package.exists(), f"{package.name} left without app.npk")
+
+    def test_every_package_carries_the_licence_and_the_notices(self):
+        # The GPL travels with each package, and so does each third-party notice (#913), for a
+        # plugin with a NOTICE.md of its own and for one without.
+        notices = [ROOT / "NOTICE.md", *sorted((ROOT / "packages").glob("*/NOTICE.md"))]
+        fonts = [ROOT / "design/fonts/OFL-Figtree.txt", ROOT / "packages/picture-search/src/data/stroke-font-OFL.md"]
+        own = {plugin.name: (plugin / "NOTICE.md").is_file() for plugin in native_plugins()}
+        self.assertEqual(set(own.values()), {True, False}, "both cases are needed")
+        for plugin in native_plugins():
+            with self.subTest(plugin=plugin.name), tempfile.TemporaryDirectory() as name:
+                temp = pathlib.Path(name)
+                packages_with_toolchain(temp, fake_toolchain(temp))
+                for shared in ("LICENSE", "NOTICE.md", "design"):
+                    (temp / shared).symlink_to(ROOT / shared)
+                root, package = plugin_after_js_build(temp, plugin)
+                (root / "native").symlink_to(plugin / "native")
+                carried = [*notices, *fonts]
+                if own[plugin.name]:
+                    shutil.copy(plugin / "NOTICE.md", root / "NOTICE.md")
+                    carried.append(plugin / "NOTICE.md")
+                result = subprocess.run(
+                    ["node", "scripts/native-build.cjs", "--package"],
+                    cwd=root, capture_output=True, text=True, env={**os.environ, "JAVA_HOME": str(temp / "tools")},
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with zipfile.ZipFile(package) as archive:
+                    self.assertEqual(archive.read("LICENSE"), (ROOT / "LICENSE").read_bytes())
+                    notice = archive.read("NOTICE.txt").decode()
+                    self.assertIn("app.npk", archive.namelist())
+                for file in carried:
+                    self.assertTrue(file.read_bytes().decode().strip() in notice, f"NOTICE.txt misses {file}")
 
     def test_no_plugin_keeps_its_own_toolchain_script(self):
         self.assertTrue(TOOLCHAIN.is_file(), TOOLCHAIN)

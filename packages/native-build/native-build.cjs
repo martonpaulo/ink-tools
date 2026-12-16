@@ -19,6 +19,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
+const {writeLicenseFiles} = require('./license-files.cjs');
 
 const MIN_API = '27';
 const TARGET_API = '35';
@@ -207,7 +208,7 @@ function nativeBuild({root, hostTools, packageClass, sources, test}) {
     return npk;
   }
 
-  /** Adds app.npk and its config fields to the package buildPlugin.sh made. */
+  /** Adds app.npk, its config fields and the licence texts (#913) to the package buildPlugin.sh made. */
   function packagePlugin() {
     const generated = path.join(build, 'generated');
     const generatedConfig = path.join(generated, 'PluginConfig.json');
@@ -227,6 +228,7 @@ function nativeBuild({root, hostTools, packageClass, sources, test}) {
     cfg.nativeCodePackage = '/app.npk';
     cfg.reactPackages = [packageClass];
     fs.writeFileSync(generatedConfig, JSON.stringify(cfg, null, 2) + '\n');
+    writeLicenseFiles(root, generated);
     fs.mkdirSync(outputs, {recursive: true});
     run('zip', ['-q', '-r', '-9', path.join(outputs, name), '.'], {cwd: generated});
     console.log(`native: ${name} ${fs.statSync(path.join(outputs, name)).size} bytes with app.npk`);

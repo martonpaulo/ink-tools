@@ -8,6 +8,7 @@
  *   node scripts/build.cjs --test    run the JVM tests (needs only a JDK) and the signing-key test
  */
 const {jdkTool, JDK_MISSING} = require('../../../packages/native-build/host-tools.cjs');
+const {licenseProblems, writeLicenseFiles} = require('../../../packages/native-build/license-files.cjs');
 const {signingArgs} = require('../../../packages/native-build/signing.cjs');
 const {badgingProblems} = require('../../handwriting-language/scripts/build.cjs');
 const {versionName} = require('../../../scripts/plugin-version.cjs');
@@ -192,7 +193,7 @@ function buildApk() {
     '--min-sdk-version', MIN_API, '--target-sdk-version', TARGET_API, '-o', unsigned,
     ...fs.readdirSync(compiled).map(name => path.join(compiled, name)),
   ]);
-  run('zip', ['-q', '-j', unsigned, path.join(dex, 'classes.dex')]);
+  run('zip', ['-q', '-j', unsigned, path.join(dex, 'classes.dex'), ...writeLicenseFiles(root, path.join(work, 'licenses'))]);
   const aligned = path.join(work, 'aligned.apk');
   run(t.zipalign, ['-f', '-p', '4', unsigned, aligned]);
   const outputs = path.join(build, 'outputs');
@@ -206,7 +207,7 @@ function buildApk() {
   if (!badging.includes(`package: name='${PACKAGE}'`)) {
     throw Error(`the APK is not ${PACKAGE}:\n${badging}`);
   }
-  const problems = badgingProblems(badging, 0);
+  const problems = [...badgingProblems(badging, 0), ...licenseProblems(apk)];
   if (problems.length > 0) {
     throw Error(`ink-tools-helper: ${problems.join('; ')}:\n${badging}`);
   }

@@ -12,6 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {jdkTool, JDK_MISSING} = require('../../../packages/native-build/host-tools.cjs');
+const {licenseProblems, writeLicenseFiles} = require('../../../packages/native-build/license-files.cjs');
 const {signingArgs} = require('../../../packages/native-build/signing.cjs');
 const {versionName} = require('../../../scripts/plugin-version.cjs');
 const androidTokens = require('../../../packages/ui-kit/android-tokens.cjs');
@@ -207,7 +208,7 @@ function buildApk() {
     '--min-sdk-version', MIN_API, '--target-sdk-version', TARGET_API, '-o', unsigned,
     ...resources(work, t.aapt2),
   ]);
-  run('zip', ['-q', '-j', unsigned, path.join(dex, 'classes.dex')]);
+  run('zip', ['-q', '-j', unsigned, path.join(dex, 'classes.dex'), ...writeLicenseFiles(root, path.join(work, 'licenses'))]);
   const aligned = path.join(work, 'aligned.apk');
   run(t.zipalign, ['-f', '-p', '4', unsigned, aligned]);
   const outputs = path.join(build, 'outputs');
@@ -220,7 +221,7 @@ function buildApk() {
   run(jdkTool('java'), [NATIVE_ACCESS, '-jar', t.apksigner, 'verify', apk]);
   const badging = execFileSync(t.aapt2, ['dump', 'badging', apk], {cwd: root, encoding: 'utf8'});
   process.stdout.write(badging);
-  const problems = badgingProblems(badging);
+  const problems = [...badgingProblems(badging), ...licenseProblems(apk)];
   if (problems.length > 0) {
     throw new Error(`lingo-app: ${problems.join('; ')}`);
   }
