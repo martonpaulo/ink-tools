@@ -105,6 +105,10 @@ extension EditSessionTests {
         #expect(!editor.restyle([styled, styled, styled], page: 0, .line(pattern)))
         #expect(editor.refusal == Copy.tooLargeToSend)
         #expect(editor.pending.isEmpty)
+        // The same words again are counted, so the bar says them aloud again.
+        #expect(editor.refusalRepeats == 0)
+        #expect(!editor.restyle([styled, styled, styled], page: 0, .line(pattern)))
+        #expect(editor.refusalRepeats == 1)
     }
 
     /// Pasted Markdown takes the same check (#884): a text of small letters fits the page, and past

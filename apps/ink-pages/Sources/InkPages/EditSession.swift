@@ -46,8 +46,13 @@ final class EditSession {
     private(set) var pending: [Pending] = []
     /// The plain message of the newest refusal, until dismissed or a later send is applied.
     var refusal: String? {
-        didSet { (conflictNote, refusalMark) = (nil, nextTicket) }
+        didSet {
+            (conflictNote, refusalMark) = (nil, nextTicket)
+            if refusal != nil, refusal == oldValue { refusalRepeats += 1 }
+        }
     }
+    /// How often a refusal came with the words already shown: the bar says them aloud again (#884).
+    private(set) var refusalRepeats = 0
     /// The first ticket whose applied send closes the refusal bar: no send already on its way (#316).
     @ObservationIgnored private var refusalMark = 0
     /// The conflict note the newest refusal names, by its tablet path, for the bar's Open
@@ -761,7 +766,6 @@ final class EditSession {
                 if keptPart {
                     // Redo would send the whole edit again on top of the part kept (#470 re-audit).
                     history.forgetUndone(refused.edit)
-                    if refusal == message { AccessibilityNotification.Announcement(message).post() }
                     refuse(message, conflict: conflict)
                 }
                 if !reloadBase() { refuse(WriteFailure.copyUnreadable, conflict: conflict) }
@@ -835,8 +839,6 @@ extension EditSession {
 
     /// Says why an edit is not done, over the copy as the write path left it.
     fileprivate func tell(_ message: String, conflict: String?) {
-        // The same words again change nothing the bar watches, so they are said aloud here.
-        if refusal == message { AccessibilityNotification.Announcement(message).post() }
         refuse(message, conflict: conflict)
         // A copy the Mac cannot read again is never shown as the tablet's note (#470 audit).
         if !reloadBase() { refuse(WriteFailure.copyUnreadable, conflict: conflict) }

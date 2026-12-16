@@ -82,7 +82,8 @@ struct EditorRefusalBar: View {
                 message: refusal,
                 action: editor.conflictNote.map { note in
                     (opening ? Copy.openingConflictNote : Copy.openConflictNote, { if !opening { open(note) } })
-                }
+                },
+                attempts: editor.refusalRepeats
             ) { editor.refusal = nil }
         }
     }
