@@ -19,6 +19,7 @@ Marks: **[measured]** run here on a note the tablet wrote; **[documented]** a pr
 - [Supernote readers and renderers](#supernote-readers-and-renderers)
 - [Other e-ink note tools](#other-e-ink-note-tools)
 - [Apple frameworks and Mac PDF editors](#apple-frameworks-and-mac-pdf-editors)
+- [PDFView for the pages of Ink Pages](#pdfview-for-the-pages-of-ink-pages)
 - [Supernote's own apps](#supernotes-own-apps)
 - [Licence fit](#licence-fit)
 - [Recommendations](#recommendations)
@@ -44,6 +45,9 @@ Marks: **[measured]** run here on a note the tablet wrote; **[documented]** a pr
   of the owner's test note, shapes included, with no page skipped [measured]. It is too new and too narrow to replace
   `NoteFormat`: it has no picture kind and no writer. Its format notes, its rule «step over an unknown record and count
   it», and its public test corpus are worth reusing.
+- PDFKit's `PDFView` can carry the pages of Ink Pages, but only when the app's own overlay draws each page. As PDFKit
+  draws them, an edit does not show and a capture is blank ([the nine measures](#pdfview-for-the-pages-of-ink-pages),
+  2026-12-16, [#466](https://github.com/martonpaulo/ink-tools/issues/466)) [measured].
 - No GPL or AGPL code fits the project's licence. MIT, BSD and Apache-2.0 code can be used if its notice is kept, as
   [`NOTICE.md`](../../NOTICE.md) already does.
 
@@ -124,7 +128,7 @@ ones that carry its document window:
 
 | Preview feature | Public framework | Mac availability | For our issues |
 | :--- | :--- | :--- | :--- |
-| Page view, fit, thumbnails, find, text selection | PDFKit (`PDFView`, `PDFThumbnailView`, `PDFDocument.findString`, `PDFPageOverlayViewProvider`) | 10.4 and later; overlays 13 | the prototype on [#460](https://github.com/martonpaulo/ink-tools/issues/460): view, fit, thumbnails and find work |
+| Page view, fit, thumbnails, find, text selection | PDFKit (`PDFView`, `PDFThumbnailView`, `PDFDocument.findString`, `PDFPageOverlayViewProvider`) | 10.4 and later; overlays 13 | the prototype on [#460](https://github.com/martonpaulo/ink-tools/issues/460): view, fit, thumbnails and find work; [PDFView for the pages](#pdfview-for-the-pages-of-ink-pages) says in which form |
 | Markup: shapes, lines with arrows, text boxes, signatures, the markup toolbar | **PaperKit** (`PaperMarkupViewController`, `MarkupToolbarViewController`, `PaperMarkup`, `ShapeMarkup`, `ShapeConfiguration`) | 26; `ShapeMarkup` and `PaperMarkup.subelements` 27 | [#460](https://github.com/martonpaulo/ink-tools/issues/460) Markup, [#350](https://github.com/martonpaulo/ink-tools/issues/350), [#351](https://github.com/martonpaulo/ink-tools/issues/351), [#264](https://github.com/martonpaulo/ink-tools/issues/264) |
 | Live Text over a picture | VisionKit (`ImageAnalysisOverlayView`) | 13 | Mac OCR ([#321](https://github.com/martonpaulo/ink-tools/issues/321)) |
 | Quick Look, Share | QuickLookUI, AppKit sharing | long-standing | [#323](https://github.com/martonpaulo/ink-tools/issues/323) |
@@ -157,6 +161,55 @@ Mac PDF editors:
 - No maintained open-source Swift PDFKit Markup editor was found. The prototype on
   [#460](https://github.com/martonpaulo/ink-tools/issues/460) and PaperKit cover that part.
 
+## PDFView for the pages of Ink Pages
+
+Verdict of 2026-12-16 for [#466](https://github.com/martonpaulo/ink-tools/issues/466): **yes, in one
+form only**. `PDFView` gives the scrolling, the zoom and the page layout. The overlay that the app puts on each page
+draws that page. In this form all nine measures pass with public API. In the form first planned, where PDFKit draws
+the page, measures 8 and 9 fail.
+
+Both views ran in one disposable copy of the app, on macOS 27.2.1 with a 60 Hz Retina display.
+The notes were test fixtures. Every number is [measured]. Other builds ran on the Mac, so the two views were timed
+close together, under load averages from 3 to 76.
+
+| # | Measure | Own view | `PDFView`, overlay draws the page | Result |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Select ten strokes and two text boxes, at 100 % and 400 % | 24 of 24 right | 24 of 24 right; `PDFView` selects nothing of its own | pass |
+| 2 | Drag an element, then empty paper, on a page of 600 strokes | within 1 pixel; first frame in 4 to 13 ms; 100 % of frames within 16.7 ms | within 1 pixel; first frame in 3 to 13 ms; 98 to 100 % of frames within 16.7 ms; no scroll | pass |
+| 3 | 18 key presses, before any click and after one | each works once | each works once; a page key moves 611 points, not 663 | pass |
+| 4 | Accessibility tree | «Page N of 4», the selection with its actions, two test items in order | the same, after our subclass gives its own accessibility children | pass |
+| 5 | Zoom to 400 % | stroke edge 4 pixels wide; no blank frame; 37 to 60 ms | stroke edge 4 pixels wide; no blank frame; 49 to 54 ms | pass |
+| 6 | Peak memory of two full scrolls of 54 pages | 346, then 297 MB at 100 %; 331, then 343 MB at 400 % | 298, then 216 MB at 100 %; 285, then 212 MB at 400 % | pass |
+| 7 | Sideways travel at Fit Width, 640, 1000 and 1600 points wide, page list open and closed | 0 points | 0 points, after the margins are rounded down | pass |
+| 8 | One edit in the note of 54 pages | on screen 6 to 15 ms after the new picture is ready | only that page draws again, at most 20 ms after the new picture; same place and zoom, no flash | pass |
+| 9 | The same window captured off screen | drawn, five captures equal | drawn, five captures equal | pass |
+
+In measure 8 the reader takes 80 to 135 ms to make the new picture, in both views. The time in the table starts
+after that. A steady scroll, which is not one of the nine, kept 87 to 97 % of frames
+within 16.7 ms in the own view and 90 to 95 % in this form.
+
+What fails when PDFKit draws the page [measured]:
+
+- **An edit does not show.** `annotationsChanged(on:)` asks for no new drawing, and neither does adding a mark,
+  changing the page's bounds or a new layout. `needsDisplay` on the view draws the neighbour page too, after about
+  100 ms more. Replacing the page in the document flashes white.
+- **A capture is blank.** PDFKit draws the page in a layer that `cacheDisplay(in:to:)`, `dataWithPDF(inside:)` and
+  `CALayer.render(in:)` do not copy. The app's render tests use the first.
+
+What the page view must therefore do:
+
+- The overlay of `pageOverlayViewProvider` draws its page with `PDFPage.draw(with:to:)`, and an edit sets
+  `needsDisplay` on that overlay alone. The overlay is opaque, as PDFKit's older drawing stays under it.
+- The `PDFView` subclass overrides `accessibilityChildren`, or the tree has one page with no name and no overlay.
+- At Fit Width, `pageBreakMargins` is rounded down to a whole page point. PDFKit rounds its document up, which
+  leaves up to 1.6 points of sideways travel.
+- The background colour is set, or a capture has no margins.
+
+Costs that stay: PDFKit shows an empty horizontal scroll bar at 640 and 1000 points when macOS always shows scroll
+bars, and the accessibility tree has one more scroll area. PDFKit's drawing of the page is not what the person sees,
+so the gain is scrolling, zoom, Single Page and Two Pages. Not measured: macOS 26, and an edit to a page that is
+off screen.
+
 ## Supernote's own apps
 
 - Supernote Partner for Mac 2.6.0 (2026-10-12) syncs notes, exports a note as text, and shares the Mac keyboard as
@@ -175,6 +228,9 @@ Mac PDF editors:
 
 ## Licence fit
 
+This section describes the licence of 2026-11-27. Ink Tools is under GPL-3.0-or-later since 2026-12-15
+([#913](https://github.com/martonpaulo/ink-tools/issues/913)), so check the rule on GPL code again before using any.
+
 - The project is CC BY-NC-SA 4.0 ([`LICENSE`](../../LICENSE)). Each subproject's `NOTICE.md` keeps third-party
   licences ([`NOTICE.md`](../../NOTICE.md)).
 - MIT, BSD, ISC and Apache-2.0 code may be ported or linked into it, if the notice is kept, and for Apache-2.0
@@ -192,6 +248,7 @@ Mac PDF editors:
 | 2 | Use native platform capability | send Mac shapes as the tablet's own geometry element (`Element.geometry`, type `700`) through the helper | [#463](https://github.com/martonpaulo/ink-tools/issues/463); serves [#350](https://github.com/martonpaulo/ink-tools/issues/350), [#352](https://github.com/martonpaulo/ink-tools/issues/352) |
 | 3 | Prototype before deciding | PaperKit's canvas and Mac toolbar over a note page, with `ShapeMarkup` mapped to geometry elements and text boxes | [#464](https://github.com/martonpaulo/ink-tools/issues/464); serves [#460](https://github.com/martonpaulo/ink-tools/issues/460), [#350](https://github.com/martonpaulo/ink-tools/issues/350), [#264](https://github.com/martonpaulo/ink-tools/issues/264) |
 | 4 | Use maintained dependency, for tests only | run the reader over `supernote-typescript`'s public corpus, and compare with `snnote-swift`, so the next unknown kind fails a test, not the owner's note | [#465](https://github.com/martonpaulo/ink-tools/issues/465) |
+| 5 | Use native platform capability | `PDFView` for scrolling, zoom and page layouts, with each page drawn by the app's overlay, as [its section](#pdfview-for-the-pages-of-ink-pages) says | [#466](https://github.com/martonpaulo/ink-tools/issues/466) |
 | — | Build custom, with references | vector SVG and PDF from each record's stored outline, with `supernote-typescript`'s `svg.ts` as the reference | [#365](https://github.com/martonpaulo/ink-tools/issues/365) |
 
 Not adopted: `snnote-swift` as the runtime reader (no picture kind, no writer, weeks old, one author, and a second
@@ -214,4 +271,6 @@ parser beside `NoteFormat`); Skim's code (Objective-C, PDF annotations, not tabl
   `PKCanvasView` is not available on macOS, only on Mac Catalyst.
 - Supernote support: [Partner app for desktop](https://support.supernote.com/supernote-partner-app-for-desktop) and
   [Partner app for mobile](https://support.supernote.com/1753209-supernote-partner-app), both updated 2026-10-12.
+- The numbers of 2026-12-16 for `PDFView`: the spike's own runs. The
+  [comment on #466](https://github.com/martonpaulo/ink-tools/issues/466) says how each was taken.
 - [Skim](https://skim-app.sourceforge.io/) and its [SourceForge project](https://sourceforge.net/projects/skim-app/).
