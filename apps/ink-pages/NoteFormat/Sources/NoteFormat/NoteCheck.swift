@@ -3,7 +3,7 @@
 import Foundation
 
 /// Why a note does not survive being read and written again unchanged, so it stays read-only.
-public enum NoteProblem: Sendable, Equatable, CustomStringConvertible {
+public enum NoteProblem: Error, Sendable, Equatable, CustomStringConvertible {
     /// The note names a part this reader does not know, on a page counted from 1, or on none. An edit
     /// could leave it behind or on the wrong page.
     case unknownPart(String, page: Int?)
@@ -69,6 +69,27 @@ public enum NoteCheck {
             else { return place + 1 }
         }
         return after.pages.count == order.count ? nil : order.count + 1
+    }
+
+    /// Before the Mac writes `file` again: throws when the note does not survive it.
+    public static func requireKept(_ file: NoteFile) throws {
+        if let found = problem(in: file) { throw failure("noteNotKept", found) }
+    }
+
+    /// `written`, once it is proved to hold `before` with only the edit asked for (see `unproved`).
+    public static func proved(
+        _ written: [UInt8], from before: NoteFile, order: [Int], restyled: Set<Int> = [], template: String? = nil
+    ) throws -> [UInt8] {
+        let after = try NoteFile(bytes: written)
+        if let page = unproved(before, after, order: order, restyled: restyled, template: template) {
+            throw failure("writeNotProved", .notKept(page: page))
+        }
+        return written
+    }
+
+    private static func failure(_ copyKey: String, _ problem: NoteProblem) -> InternalFailure {
+        InternalFailure(
+            item: Registry.item(NoteWriter.itemId), method: "writeNote", copyKey: copyKey, cause: problem)
     }
 
     private static func problem(in file: NoteFile, page index: Int, at address: Int) throws -> NoteProblem? {

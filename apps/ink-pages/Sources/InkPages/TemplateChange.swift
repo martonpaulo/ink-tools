@@ -25,7 +25,21 @@ extension EditSession {
         guard let source = found, !scratchAdded || source == note.pages.count - 1 else {
             throw NoteFormatError.badPage(scratchAdded ? note.pages.count - 1 : pages.min() ?? 0)
         }
-        return Data(try NoteWriter.changeStyle(note, pages: pages, like: source, droppingSource: scratchAdded))
+        try NoteCheck.requireKept(note)
+        let written = try NoteWriter.changeStyle(note, pages: pages, like: source, droppingSource: scratchAdded)
+        return Data(
+            try NoteCheck.proved(
+                written, from: note, order: note.pages.indices.filter { !scratchAdded || $0 != source },
+                restyled: Set(pages), template: note.pages[source].style))
+    }
+
+    /// The note with page `from` at the place `to`, proved to keep everything else (#891).
+    nonisolated static func movedBytes(_ note: NoteFile, from: Int, to: Int) throws -> Data {
+        try NoteCheck.requireKept(note)
+        let written = try NoteWriter.movePage(note, from: from, to: to)
+        var order = Array(note.pages.indices)
+        order.insert(order.remove(at: from), at: to)
+        return Data(try NoteCheck.proved(written, from: note, order: order))
     }
 }
 

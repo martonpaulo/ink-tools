@@ -80,4 +80,18 @@ import Testing
         #expect(NoteCheck.unproved(file, changed, order: [0, 1], restyled: [1], template: template) == 1)
         #expect(NoteCheck.unproved(file, changed, order: [0, 1, 2], restyled: [0], template: template) == 3)
     }
+
+    /// The refusal reads as its own sentence wherever an error is shown, never as «error 5».
+    @Test func aRefusedWriteSaysWhy() throws {
+        let unknown = try Self.note(footer: [("AUDIO_0002", "block")])
+        let kept = #expect(throws: InternalFailure.self) { try NoteCheck.requireKept(unknown) }
+        #expect(kept?.localizedDescription == InternalFailure.copy["noteNotKept"])
+        #expect(kept?.agentLog.contains("AUDIO_0002") == true)
+        let file = try NoteWriterTests.content()
+        let wrong = #expect(throws: InternalFailure.self) {
+            try NoteCheck.proved(file.bytes, from: file, order: [1, 0])
+        }
+        #expect(wrong?.localizedDescription == InternalFailure.copy["writeNotProved"])
+        #expect(NoteFormatError.badPage(1).localizedDescription == NoteFormatError.badPage(1).description)
+    }
 }

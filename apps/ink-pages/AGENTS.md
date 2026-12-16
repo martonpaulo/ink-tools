@@ -107,6 +107,9 @@ keeps a backup of the copy (`NoteBackups`, the 10 newest per note in Application
 pulls the note back and says when a page the edit did not touch changed too (`NoteDiff.untouchedChanged`, by page id): the edit is done and stays. A failure leaves the Mac's copy and keeps the backup.
 Each edit keeps one key until it ends ([#888](https://github.com/martonpaulo/ink-tools/issues/888)): a lost answer is never a refusal, so the tablet's ledger is asked, then the note's bytes (`WritePathDelivery.swift`), and only an edit the note does not have is sent again; one nobody can tell ends «unknown», with a message. What the tablet wrote is read from counts, never from a sentence.
 
+A file the Mac wrote replaces a note one way only, `WritePath.replaceNote` ([#891](https://github.com/martonpaulo/ink-tools/issues/891)): written beside the note, read back, compared, then swapped in one step while the note is still the one the Mac read; a note that changed meanwhile is read again and the edit made on it. A new destination conforms to `NoteDestination`, which has no call that writes straight over a note.
+Before that, `NoteCheck` proves the file: every block of the note is in it byte for byte, and only the pages asked for differ. A note with a part the reader does not know is never written by the Mac.
+
 - Where edits are saved, until [#903](https://github.com/martonpaulo/ink-tools/issues/903) saves a note back to where it was opened from (owner, 2026-12-15): Settings › Tablet, «Where edits are saved»: the tablet, the Mac or Supernote Cloud.
   The default is the tablet when it is connected, the Mac when none is. A backup is always made before writing; a note
   changed on both sides keeps both copies and says so ([#317](https://github.com/martonpaulo/ink-tools/issues/317)). Saving on the Mac needs
@@ -115,13 +118,13 @@ Each edit keeps one key until it ends ([#888](https://github.com/martonpaulo/ink
 - Route T, the default while a tablet is connected: `inkctl note edit` hands the operations to the helper inside Device Link
   ([#312](https://github.com/martonpaulo/ink-tools/issues/312)), which applies them with the tablet's file API.
 - Route B, saving on the Mac: any edit when the user picks it or no tablet is connected (generalized from the recorded exceptions, 2026-11-27); the measured cases below stay the proven ones, a page move and a template change each waiting in the queue while the note is open on the tablet, or the tablet sleeps with a note on screen, and sent once it is closed there, a restore refused then ([#316](https://github.com/martonpaulo/ink-tools/issues/316)):
-  - a page move: `NoteWriter.movePage`, then `inkctl files push`; [#263](https://github.com/martonpaulo/ink-tools/issues/263) measured every
+  - a page move: `NoteWriter.movePage`, then `replaceNote`; [#263](https://github.com/martonpaulo/ink-tools/issues/263) measured every
     layer and element block byte-equal, and the tablet's save rewrites only page metadata, and it keeps the page's
     `PAGEID` as the tablet's own move does, where the file API's copy and delete gives a new one
     that breaks links to the page ([`docs/research/2026-11-editor-dependency-levels.md`](../../docs/research/2026-11-editor-dependency-levels.md));
-  - Revert to Backup: the backup's own bytes, pushed, pulled back and compared byte for byte.
+  - Revert to Backup: the backup's own bytes through `replaceNote`, compared byte for byte.
   - a template change: a scratch page added last stores a template no other page has; the Mac points the pages
-    at it, leaves it out (or the helper removes it on a failure) and pushes, keeping `PAGEID` ([#337](https://github.com/martonpaulo/ink-tools/issues/337), [`docs/supernote.md`](../../docs/supernote.md#note-file-format)).
+    at it, leaves it out (or the helper removes it on a failure) and replaces the note, keeping `PAGEID` ([#337](https://github.com/martonpaulo/ink-tools/issues/337), [`docs/supernote.md`](../../docs/supernote.md#note-file-format)).
   Firmware watch: [#318](https://github.com/martonpaulo/ink-tools/issues/318). The tablet's caches follow a pushed note at its next open, a push to an open note asks to reopen it, and the tablet never restores a pushed file from its backup, so `NoteBackups` is the way back ([#441](https://github.com/martonpaulo/ink-tools/issues/441), [`docs/supernote.md`](../../docs/supernote.md#files-and-sync)).
 - Edit without waiting ([#314](https://github.com/martonpaulo/ink-tools/issues/314)): `BackgroundSender` queues each drawn edit and sends it in the
   background, one at a time; a run of nudges on the same elements is one request when it ends; a

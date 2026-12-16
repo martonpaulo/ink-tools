@@ -1,6 +1,8 @@
+import Foundation
+
 /// Why a `.note` file could not be read. A file the reader cannot read fails with one of these,
 /// never a blank page (#261).
-public enum NoteFormatError: Error, Equatable, CustomStringConvertible {
+public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible {
     /// The file does not start with a note signature this reader knows.
     case unsupportedVersion(String)
     /// The footer address in the last 4 bytes, or the footer it points to, is not usable.
@@ -33,6 +35,9 @@ public enum NoteFormatError: Error, Equatable, CustomStringConvertible {
     indirect case onPage(Int, NoteFormatError)
     /// This system cannot draw: Linux has no CoreGraphics, or the Mac gave no bitmap (#905).
     case drawingUnavailable
+
+    /// The sentence a caller shows through `localizedDescription`, never the system's «error 5» (#891).
+    public var errorDescription: String? { description }
 
     public var description: String {
         switch self {

@@ -186,8 +186,7 @@ final class EditSession {
             macWrite: { operation, url in
                 switch operation.change {
                 case .movePage(let from, let to):
-                    return Data(
-                        try NoteWriter.movePage(try NoteFile(data: try Data(contentsOf: url)), from: from, to: to))
+                    return try movedBytes(try NoteFile(data: try Data(contentsOf: url)), from: from, to: to)
                 case .changeTemplate(let pages, let template, let scratchAdded):
                     return try templateBytes(
                         try NoteFile(data: try Data(contentsOf: url)), pages: pages, template: template,

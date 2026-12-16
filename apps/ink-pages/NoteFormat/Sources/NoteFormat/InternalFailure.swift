@@ -1,8 +1,10 @@
+import Foundation
+
 /// The one failure value of the Swift adapter for a Supernote internal (#294, docs/architecture.md ›
 /// Layer rules, «A failure reads as a sentence»), as sn-adapter's src/failure.ts defines it: the
 /// person sees one sentence, chosen by a copy key; the agent's log carries the registry item, the
 /// method, the firmware, the app versions and the whole cause chain.
-public struct InternalFailure: Error, CustomStringConvertible {
+public struct InternalFailure: LocalizedError, CustomStringConvertible {
     /// What the log says for a firmware or an app version that could not be read. The Mac reads a
     /// note file, not the tablet, so a failure here has neither unless the caller gives them.
     public static let unread = "unread"
@@ -13,6 +15,10 @@ public struct InternalFailure: Error, CustomStringConvertible {
             "Ink Pages cannot open notes in this version because a tablet update changed the note format, so update Ink Tools to open them again.",
         "writerTurnedOff":
             "Moving pages and changing templates are off in this version because a tablet update changed the note format. Update Ink Tools to use them again.",
+        "noteNotKept":
+            "The note has a part that this version of Ink Pages cannot keep.",
+        "writeNotProved":
+            "The new file did not keep every other part of the note, so it was not used.",
     ]
 
     public let item: Registry.Item
@@ -39,6 +45,9 @@ public struct InternalFailure: Error, CustomStringConvertible {
 
     /// The person's sentence.
     public var description: String { Self.copy[copyKey] ?? "" }
+
+    /// The same sentence through `localizedDescription` (#891).
+    public var errorDescription: String? { description }
 
     /// One header line of every field, then each cause, outermost first.
     public var agentLog: String {
