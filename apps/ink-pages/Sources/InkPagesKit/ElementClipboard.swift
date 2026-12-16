@@ -19,6 +19,29 @@ public enum ClipElement: Sendable, Equatable, Codable {
         }
     }
 
+    /// How far from the page's top left corner an element may lie, and how thick or tall it may be, in
+    /// page pixels: far past any page, and small enough that every sum of a paste holds (#895).
+    private static let furthest = 1 << 20
+
+    /// Whether a page could hold the element. Another app can write our pasteboard type too, so a
+    /// paste trusts no number of it.
+    var isPossible: Bool {
+        let near = -Self.furthest...Self.furthest
+        let size = 1...Self.furthest
+        func isPossible(_ frame: EditRect) -> Bool {
+            [frame.left, frame.top, frame.right, frame.bottom].allSatisfy(near.contains)
+                && frame.left <= frame.right && frame.top <= frame.bottom
+        }
+        switch self {
+        case .stroke(let points, _, let thickness):
+            let furthest = CGFloat(Self.furthest)
+            return !points.isEmpty && size.contains(thickness)
+                && points.allSatisfy { abs($0.x) <= furthest && abs($0.y) <= furthest }
+        case .textBox(_, let frame, let fontSize): return isPossible(frame) && size.contains(fontSize)
+        case .picture(_, let frame): return isPossible(frame)
+        }
+    }
+
     func moved(_ dx: Int, _ dy: Int) -> ClipElement {
         switch self {
         case .stroke(let points, let penColor, let thickness):
@@ -85,11 +108,16 @@ public struct ElementClipping: Sendable, Equatable, Codable {
         try JSONEncoder().encode(self)
     }
 
-    /// The clipping a pasteboard holds; throws on data that is not one, or holds no element.
+    /// The clipping a pasteboard holds; throws on data that is not one, holds no element, or holds
+    /// one no page could.
     public init(data: Data) throws {
         let decoded = try JSONDecoder().decode(ElementClipping.self, from: data)
         guard !decoded.elements.isEmpty else {
             throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "a clipping with no element"))
+        }
+        guard decoded.elements.allSatisfy(\.isPossible) else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: [], debugDescription: "a clipping with an element no page could hold"))
         }
         self = decoded
     }

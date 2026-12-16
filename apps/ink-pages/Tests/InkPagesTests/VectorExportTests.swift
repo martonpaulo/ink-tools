@@ -33,6 +33,12 @@ struct VectorExportTests {
         #expect(ink.path.boundingBoxOfPath.width >= 1 && ink.grey == 0)
     }
 
+    /// A whole number past the largest integer stopped the export (#895).
+    @Test(arguments: [(CGFloat(12), "12"), (12.346, "12.35"), (-0.5, "-0.50"), (1e20, "100000000000000000000.00")])
+    func aCoordinateOfAnySizeIsWritten(value: CGFloat, text: String) {
+        #expect(VectorExport.number(value) == text)
+    }
+
     @Test func thePDFHasEveryPageAsLargeAsOnPaperLandscapeWide() throws {
         let portrait = try Fixtures.note("elements-tablet.note")
         let pdf = try #require(PDFDocument(data: try VectorExport.pdf(note: portrait)))

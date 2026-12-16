@@ -34,6 +34,22 @@ import Testing
         #expect(ElementClipping([], from: Self.source) == nil)
     }
 
+    /// Another app can write our pasteboard type too, so a number no page holds is refused before a
+    /// paste adds to it: it stopped the app (#895).
+    @Test(arguments: [
+        ("[100,200]", "[1e300,200]"), ("[100,200]", "[100,-2000000]"), ("[[100,200],[300,260]]", "[]"),
+        (#""thickness":400"#, #""thickness":\#(Int.max)"#), (#""thickness":400"#, #""thickness":-1"#),
+        (#""fontSize":40"#, #""fontSize":0"#), (#""fontSize":40"#, #""fontSize":\#(Int.max)"#),
+        (#""left":250"#, #""left":\#(Int.min)"#), (#""bottom":500"#, #""bottom":\#(Int.max)"#),
+        (#""right":400"#, #""right":200"#), (#""bottom":180"#, #""bottom":99"#),
+    ])
+    func aClippingWithANumberNoPageHoldsIsRefused(stored: String, damaged: String) throws {
+        let json = try #require(String(bytes: try Self.clipping().data(), encoding: .utf8))
+        #expect(json.contains(stored), "\(json)")
+        let changed = json.replacingOccurrences(of: stored, with: damaged)
+        #expect(throws: DecodingError.self) { try ElementClipping(data: Data(changed.utf8)) }
+    }
+
     @Test func aColourThatIsNoPenToneIsRefused() throws {
         let json = try #require(String(bytes: try Self.clipping([Self.stroke]).data(), encoding: .utf8))
         let red = json.replacingOccurrences(of: #""penColor":0"#, with: #""penColor":255"#)

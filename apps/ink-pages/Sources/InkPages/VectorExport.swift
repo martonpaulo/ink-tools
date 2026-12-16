@@ -199,7 +199,7 @@ nonisolated enum VectorExport {
     /// A coordinate with at most two decimals, the precision of a 300 dpi pixel's hundredth.
     static func number(_ value: CGFloat) -> String {
         let rounded = (value * 100).rounded() / 100
-        return rounded == rounded.rounded() ? String(Int(rounded)) : String(format: "%.2f", rounded)
+        return Int(exactly: rounded).map(String.init) ?? String(format: "%.2f", rounded)
     }
 
     static func escaped(_ text: String) -> String {
