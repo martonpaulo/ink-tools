@@ -139,3 +139,11 @@ extension LiftedInk {
         return LiftedInk(frame: frame, ink: ink, template: template, templateFrame: templateFrame, items: items)
     }
 }
+
+/// One selection's moves and transforms on their way, drawn at once (#325, #326): the ink lifted
+/// off the page and the map from where it was to where the changes put it.
+struct LiftedChange {
+    let records: Set<Int>
+    let lifted: LiftedInk
+    let matrix: PageMatrix
+}

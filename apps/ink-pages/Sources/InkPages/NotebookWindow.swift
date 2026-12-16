@@ -9,7 +9,7 @@ struct NotebookWindow: View {
     /// Whether the page list shows when the window opens.
     var columns: NavigationSplitViewVisibility = .automatic
     /// How the window shows its pages: at Zoom to Width when it opens (#458).
-    var viewer = PageViewer()
+    @State var viewer = PageViewer()
     /// The file's name without its extension, for the files a copy or a drag makes (#323).
     var name = ""
     @Environment(\.openDocument) private var openDocument
@@ -19,7 +19,7 @@ struct NotebookWindow: View {
     /// The watch of a note opened from the tablet (#315); nil for any other file.
     @State private var live: LiveNote?
     /// The edits of a note opened from the tablet (#313, #314); nil for any other file.
-    @State private var editor: EditSession?
+    @State var editor: EditSession?
     @Environment(\.documentConfiguration) private var configuration
 
     var body: some View {
@@ -38,6 +38,7 @@ struct NotebookWindow: View {
             }
         }
         .environment(text)
+        .background { ClosingGuard(editor: editor, viewer: viewer, name: name) }
         .onAppear {
             live = live ?? LiveNote.of(configuration?.fileURL)
             if editor == nil, case .note(let note) = document.content { editor = EditSession.of(live, note: note) }

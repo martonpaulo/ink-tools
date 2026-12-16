@@ -287,20 +287,23 @@ struct ExportCommands: View {
     }
 
     /// Asks where to save, then writes what `make` gives; a failure says why in an alert. With more
-    /// than one kind of file, the panel shows its File Format menu.
-    static func save(name: String, types: [UTType], make: () throws -> Data) {
+    /// than one kind of file, the panel shows its File Format menu. False when nothing was written.
+    @discardableResult
+    static func save(name: String, types: [UTType], make: () throws -> Data) -> Bool {
         let panel = NSSavePanel()
         panel.allowedContentTypes = types
         panel.showsContentTypes = types.count > 1
         panel.nameFieldStringValue = name
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
         do {
             try make().write(to: url, options: .atomic)
+            return true
         } catch {
             let alert = NSAlert()
             alert.messageText = Copy.exportFailed
             alert.informativeText = error.localizedDescription
             alert.runModal()
+            return false
         }
     }
 }

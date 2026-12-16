@@ -8,6 +8,8 @@ import os
 /// type; File › Open from Tablet opens its own window.
 @main
 struct InkPagesApp: App {
+    /// Asks before quitting while a note holds work the tablet does not have (#886).
+    @NSApplicationDelegateAdaptor private var quitting: QuitDelegate
     @State private var tablet = TabletBrowser(inkctl: .system(), copies: TabletBrowser.defaultCopies())
     /// The routes to the tablet, for Settings › Tablet and Open from Tablet (#496).
     @State private var connection = TabletConnection.system()

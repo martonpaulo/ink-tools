@@ -20,7 +20,7 @@ Preview is the reference for the note window, Photos and Notes for the library, 
 | :--- | :--- |
 | Subtitle | «On Tablet · Page 3 of 12», «On Tablet · Read-Only», «Not on Tablet · Read-Only», «On This Mac · Read-Only»; the page number follows the place |
 | Status line | «Synced», «Sending 2 Edits», «3 Edits Waiting», «Cannot Sync» |
-| Closing with work not sent | «3 edits have not reached the tablet»: Cancel (default), Save a Copy…, Discard 3 Edits |
+| Closing with work not sent | «3 edits have not reached the tablet»: Cancel (default), Save a Copy…, Discard 3 Edits. An edit whose answer was lost «is not known to have reached the tablet» ([#886](https://github.com/martonpaulo/ink-tools/issues/886)) |
 | A read-only note | «This note is read-only. It is a file on this Mac. To edit it, open it from the tablet.» |
 | No way to connect yet | «This beta cannot connect to a tablet on this Mac yet. You can open a .note file that is already here.» |
 
@@ -29,6 +29,7 @@ A failure says what happened, what is safe and one action. The tablet's raw word
 ## Rules
 
 - Escape leaves a mode and never sends ([#898](https://github.com/martonpaulo/ink-tools/issues/898)).
+- Closing a window asks on that window; quitting, logging out or shutting down asks once for every note together. An open text box and a picture not inserted yet count as edits. A copy that leaves something out closes nothing. The question goes away by itself once every edit arrived; after a refusal the window stays, with the reason ([#886](https://github.com/martonpaulo/ink-tools/issues/886)).
 - In the Contact Sheet one click selects and two open ([#920](https://github.com/martonpaulo/ink-tools/issues/920)).
 - A restored page, and a page taken from a conflict, is a new page after the current one. Replacing the whole note is a separate button that asks first ([#619](https://github.com/martonpaulo/ink-tools/issues/619), [#909](https://github.com/martonpaulo/ink-tools/issues/909)).
 - Settings shows the connection in use, where edits are saved and the disk space. Technical rows are behind «Details…» ([#921](https://github.com/martonpaulo/ink-tools/issues/921)).

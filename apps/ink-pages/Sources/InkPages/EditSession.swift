@@ -99,6 +99,8 @@ final class EditSession {
     @ObservationIgnored private var listener: Task<Void, Never>?
     /// The chain of hand-overs to the sender, so two edits reach it in the order they were made.
     @ObservationIgnored private(set) var handOver: Task<Void, Never>?
+    /// The person closed the note and discarded its edits, so no other edit is handed over (#886).
+    @ObservationIgnored private var discarded = false
     @ObservationIgnored private var nextTicket = 0
     /// The lifted ink of each move or transform on its way, by ticket (#325, #326). Only the first
     /// change of a selection still on its way draws it, through every later change's map.
@@ -661,8 +663,9 @@ final class EditSession {
     ) {
         let previous = handOver
         let note = tabletPath
-        handOver = Task { [sender] in
+        handOver = Task { [weak self, sender] in
             await previous?.value
+            guard self?.discarded != true else { return }
             // The edit was made on the copy as it is now; the sender keeps that copy aside and
             // moves the base forward as each edit ahead of it applies (#317).
             await sender?.drew(undo: ticket, after: after, nudge: nudge) { base in
@@ -900,14 +903,6 @@ extension FocusedValues {
     @Entry var editSession: EditSession?
 }
 
-/// One selection's moves and transforms on their way, drawn at once (#325, #326): the ink lifted
-/// off the page and the map from where it was to where the changes put it.
-struct LiftedChange {
-    let records: Set<Int>
-    let lifted: LiftedInk
-    let matrix: PageMatrix
-}
-
 extension EditSession {
     /// The writes still on their way to the tablet, as the sync line counts them: each edit, and a
     /// Revert to Backup while it runs (#530). None while the tablet is away, as the notice counts
@@ -925,6 +920,17 @@ extension EditSession {
     func tabletBack() {
         guard hold != nil else { return }
         Task { [sender] in await sender?.resume() }
+    }
+
+    /// The person closed the note and discarded its edits (#886): not one that waits, is in doubt or is
+    /// still being handed over is sent after this. One already on its way can still arrive. The session
+    /// stays until the last hand-over ends, as each one reads `discarded`.
+    func stopSending() {
+        discarded = true
+        Task {
+            _ = await sender?.dropAll()
+            await handOver?.value
+        }
     }
 
     /// The person dropped the edits held for the tablet: each is taken back, newest first, as a
