@@ -92,6 +92,9 @@ public struct TextDraft: Sendable, Equatable {
         return text != before.text || fontSize != before.fontSize
     }
 
+    /// Whether closing the box sends it: an empty or unchanged one closes and sends nothing.
+    public var hasSomethingToSend: Bool { !isEmpty && isChanged }
+
     /// Whether `point`, in page pixels, falls inside the draft's box of `lines` lines.
     public func contains(_ point: CGPoint, pageSize: CGSize, lines: Int) -> Bool {
         let box = box(pageSize: pageSize, lines: lines)
