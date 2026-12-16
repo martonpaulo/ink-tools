@@ -186,10 +186,7 @@ struct NotebookView: View {
         .modifier(EditDialogs(editor: editor) { navigator.show($0) })
         // View › Pages and Headings show the sidebar too, when it is hidden.
         .onChange(of: sidebar) { $styleRoom.asked($columns, viewer: viewer).wrappedValue = .all }
-        // The current match's page shows, as Find Next and Previous move through the note.
-        .onChange(of: text?.search.currentMatch) { _, match in
-            if let match { navigator.show(match.page) }
-        }
+        .modifier(ShowsMatch(viewer: viewer, navigator: $navigator))
         // One handler reads every page key, so no order between two decides who gets an arrow (#940).
         .onKeyPress(keys: PageKeys.all, phases: [.down, .repeat, .up], action: pageKey)
         // The pages take the keys back when a size handle goes away: the focus would go nowhere (#940).
@@ -722,6 +719,7 @@ private struct PageGrid: View {
     @Binding var navigator: PageNavigator
     let viewer: PageViewer
     @Environment(\.displayScale) private var displayScale
+    @Environment(NoteText.self) private var text: NoteText?
 
     var body: some View {
         ScrollViewReader { grid in
@@ -762,6 +760,10 @@ private struct PageGrid: View {
             .onChange(of: navigator.index) { _, index in
                 if let index { grid.scrollTo(index) }
             }
+            // A step to a match on the selected page brings that page back into view (#900).
+            .onChange(of: text?.shownMatch.asked) {
+                if let page = text?.shownMatch.match?.page { grid.scrollTo(page) }
+            }
         }
         .background(.background.secondary)
     }
@@ -778,15 +780,20 @@ private struct GridCell: View {
     let pages: PageImages
     let isCurrent: Bool
     let open: () -> Void
+    @Environment(NoteText.self) private var text: NoteText?
 
     var body: some View {
         let index = page.index
+        let results = text?.results(on: index) ?? 0
         let box = PageImages.ThumbnailSize.grid.box
         let fitted = PageFit.fitted(page: page.pixels, in: box)
         Button(action: open) {
             VStack(spacing: Self.inset) {
                 Thumbnail(state: pages.thumbnail(index, .grid), size: fitted)
                     .pendingEdits(index, pixelSize: page.pixels, size: fitted, drawn: pages.thumbnail(index, .grid))
+                    .overlay {
+                        FindMarks(page: index, pixels: page.pixels, size: fitted, outset: FindMarks.gridOutset)
+                    }
                     .padding(Self.inset)
                     .background {
                         // The current page carries the selection, as in Preview's Contact Sheet.
@@ -795,15 +802,20 @@ private struct GridCell: View {
                         }
                     }
                     .frame(height: box.height + 2 * Self.inset, alignment: .bottom)
-                Text("\(index + 1)")
-                    .font(.callout)
-                    .monospacedDigit()
+                HStack(spacing: Self.inset) {
+                    Text("\(index + 1)")
+                    // In words too: a mark is faint at this size, and a typed keyword has none (#900).
+                    if results > 0 { Text(Copy.findResults(results)).foregroundStyle(.secondary) }
+                }
+                .font(.callout)
+                .monospacedDigit()
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(ThumbnailRow.label(index, count, pages.thumbnail(index, .grid)))
+        .accessibilityValue(results == 0 ? "" : Copy.findResults(results))
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
     }
 }

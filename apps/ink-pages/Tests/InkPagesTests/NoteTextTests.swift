@@ -127,6 +127,7 @@ struct NoteTextTests {
         #expect(text.status.isEmpty)
         text.query = "word"
         #expect(text.status == "1 of 2, 2 pages not read")
+        #expect(text.shortStatus == "1 of 2, 2 not read")
         #expect(text.statusHelp == Copy.findUnreadHelp(Copy.matchOf(1, 2), 2))
         text.query = "orchard"
         #expect(text.status == "No results, 2 pages not read")

@@ -245,8 +245,9 @@ extension EditSession {
     }
 }
 
-/// The scroll's least move that shows a chosen keyword's box on its page (#346); on another page,
-/// from that page's top, where choosing the keyword turned the scroll. A box in view does not move.
+/// The scroll's least move that shows a chosen keyword's box (#346) or the find's current match (#900)
+/// on its page; on another page, from that page's top, where choosing it turned the scroll. A box in
+/// view does not move.
 struct KeywordReveal: View {
     /// The page's index and size in pixels, and its drawn size in points.
     let page: PageImages.PageSize

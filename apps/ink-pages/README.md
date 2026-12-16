@@ -116,6 +116,12 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   with its own Undo; a replacement that would empty a box is refused. Ink is never read or changed.
   The text box being typed is spell checked by the Mac, in the note's recognition language when the
   checker has it.
+- Find in Note scrolls to each result, also on the page in view. After a change of the note the find
+  keeps the result nearest to the one you were on and scrolls to it, but it does not take you away
+  from another page, a box you are typing or a selection. The count names the pages that could not be
+  read, «3 of 12, 2 pages not read», and the Mac reads them again at the next change or opening. The
+  Contact Sheet marks the results on its pages and counts them beside the page number, and a page
+  opens at its result ([#900](https://github.com/martonpaulo/ink-tools/issues/900)).
 - The find bar's filter button, Look In, narrows the find, its symbol filled while it does, and the count names it, «1 of 2 in Headings» ([#359](https://github.com/martonpaulo/ink-tools/issues/359)): All Text, Keywords (a keyword's own
   text, marked by its lassoed box; a typed one goes to its page), Headings (the words inside a
   Heading's box) or Stars (pages with a five-star mark drawn with the pen, a `fiveStarsSignal`

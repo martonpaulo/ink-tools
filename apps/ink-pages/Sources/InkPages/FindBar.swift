@@ -19,7 +19,10 @@ final class NoteText {
     var fieldInToolbar: Bool { toolbarFields > 0 }
     /// The find field's text; each change finds again.
     var query = "" {
-        didSet { find() }
+        didSet {
+            asked += 1
+            find()
+        }
     }
     private(set) var search = NoteSearch()
     /// Find and Replace is shown (#344): the find looks in the typed text boxes alone.
@@ -31,7 +34,10 @@ final class NoteText {
     @ObservationIgnored private var found: [(box: TextDraft, occurrence: Int)] = []
     /// What the find looks in (#359); each change finds again.
     var scope = FindScope.allText {
-        didSet { find() }
+        didSet {
+            asked += 1
+            find()
+        }
     }
     /// The scope's places: nil before the note is known, a failure when they cannot be read; the
     /// bar says which (#359).
@@ -162,6 +168,7 @@ final class NoteText {
         boxes = editor.textBoxes()
         // A replacement that holds the query is not found again: the find moves past it.
         let past = sent ? TextReplacement.ranges(of: query, in: replacement).count : 1
+        asked += 1
         findInBoxes(current: current + past)
     }
 
@@ -182,8 +189,38 @@ final class NoteText {
         query = ""
     }
 
-    func next() { search.next() }
-    func previous() { search.previous() }
+    /// The current match, the times the person asked for a match and the times a newer copy kept one.
+    /// The window follows this one value, so a step to the only match shows it again after a scroll
+    /// away from it (#900).
+    struct ShownMatch: Equatable {
+        let match: FindMatch?
+        let asked: Int
+        let kept: Int
+    }
+    private var asked = 0
+    private var kept = 0
+    var shownMatch: ShownMatch { ShownMatch(match: search.currentMatch, asked: asked, kept: kept) }
+
+    func next() {
+        search.next()
+        asked += 1
+    }
+
+    func previous() {
+        search.previous()
+        asked += 1
+    }
+
+    /// The Contact Sheet opened `page`: its first match shows, or the current one when it is there.
+    /// A page with no match changes nothing.
+    func showMatch(on page: Int) {
+        if search.show(page: page) { asked += 1 }
+    }
+
+    /// How many results page `page` holds, which its Contact Sheet cell says in words.
+    func results(on page: Int) -> Int {
+        findShown ? search.matches.count { $0.page == page } : 0
+    }
 
     /// How many of the pages the find looks in could not be read, once the reading ended (#900): a
     /// word of one of them is missing from the result.
@@ -203,6 +240,14 @@ final class NoteText {
     var status: String {
         let result = result
         return result.isEmpty || unreadPages == 0 ? result : Copy.findUnread(result, unreadPages)
+    }
+
+    /// The status for a bar too narrow for it, so the missing pages are never what is cut; the
+    /// scope is left to the filled filter symbol.
+    var shortStatus: String {
+        guard unreadPages > 0 else { return status }
+        let result = search.current.map { Copy.matchOf($0 + 1, search.matches.count) } ?? Copy.noResults
+        return Copy.findUnreadShort(result, unreadPages)
     }
 
     /// The count, «No results», or how far the reading is.
@@ -243,12 +288,14 @@ final class NoteText {
     }
 
     /// A newer copy of the note arrived (#315): its Headings are read again when next shown, its
-    /// changed pages' words are read again, and the find runs again once they are.
+    /// changed pages' words are read again, and the find runs again once they are and keeps its
+    /// nearest match.
     func refresh(note: NoteFile, changed: Set<Int>?) async {
         self.note = note
         forgetHeadings()
         await indexer.refresh(note: note, changed: changed)
         find()
+        if search.current != nil { kept += 1 }
     }
 
     /// Drops the Headings read from an older copy, before the window shows the newer one.
@@ -562,13 +609,11 @@ struct FindBar: View {
             }
             .fixedSize()
             .disabled(text.search.matches.isEmpty)
-            Text(text.status)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .lineLimit(1)
-                .layoutPriority(1)
-                .help(text.statusHelp)
-                .accessibilityLabel(text.statusHelp)
+            ViewThatFits(in: .horizontal) {
+                statusText(text.status)
+                statusText(text.shortStatus)
+            }
+            .layoutPriority(1)
             Spacer(minLength: 0)
             // What the find looks in, behind the filter symbol Mail's message list uses, filled
             // while it narrows; the status names the scope, so the bar fits a narrow window (#359).
@@ -577,6 +622,15 @@ struct FindBar: View {
             if !text.replacing { scopeMenu }
             Button(Copy.done, action: close)
         }
+    }
+
+    private func statusText(_ status: String) -> some View {
+        Text(status)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .help(text.statusHelp)
+            .accessibilityLabel(text.statusHelp)
     }
 
     private var scopeMenu: some View {
@@ -612,15 +666,18 @@ struct FindMarks: View {
     let page: Int
     let pixels: CGSize
     let size: CGSize
+    /// How far the marks reach past their words' boxes, in points.
+    var outset = Self.outset
     @Environment(NoteText.self) private var text: NoteText?
 
-    /// How far a mark reaches past its words' box, in points: a recognized word's box can end
-    /// inside its last letter.
+    /// How far a mark reaches on a page: a recognized word's box can end inside its last letter.
     static let outset: CGFloat = 3
+    /// On a Contact Sheet page, so small that more would cover the next word.
+    static let gridOutset: CGFloat = 1
 
     /// The mark of a match whose words' box is `box` in page pixels, on a page drawn at `scale`
     /// points a pixel.
-    static func mark(_ box: CGRect, scale: CGFloat) -> CGRect {
+    static func mark(_ box: CGRect, scale: CGFloat, outset: CGFloat = Self.outset) -> CGRect {
         let reach = CGRect(
             x: box.minX * scale, y: box.minY * scale, width: box.width * scale, height: box.height * scale
         ).insetBy(dx: -outset, dy: -outset)
@@ -639,7 +696,7 @@ struct FindMarks: View {
                 ForEach(Array(text.search.matches.enumerated()), id: \.offset) { _, match in
                     // A typed keyword has no ink to mark: its page shows, with no box (#359).
                     if match.page == page, !match.box.isNull {
-                        let box = Self.mark(match.box, scale: scale)
+                        let box = Self.mark(match.box, scale: scale, outset: outset)
                         let isCurrent = match == current
                         RoundedRectangle(cornerRadius: 2)
                             .fill(Color(nsColor: .findHighlightColor).opacity(isCurrent ? 0.55 : 0.3))
@@ -659,6 +716,46 @@ struct FindMarks: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
+    }
+}
+
+/// Keeps the notebook window on the find's current match (#900), as Find Next and Previous move
+/// through the note, and opens a page of the Contact Sheet at its match.
+struct ShowsMatch: ViewModifier {
+    let viewer: PageViewer
+    @Binding var navigator: PageNavigator
+    @Environment(NoteText.self) private var text: NoteText?
+    /// The `asked` a match was last shown for: the words may come after the question.
+    @State private var answered = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: text?.shownMatch) { old, shown in
+                guard let shown, let match = shown.match else { return }
+                // A newer copy of the note scrolls to the match it kept, as on a page read again, but
+                // moves no one from another page or from an edit in progress, as in Preview.
+                let waits = shown.asked != answered || match.page == navigator.index
+                guard shown.asked != old?.asked || waits && !viewer.holdsEdit else { return }
+                answered = shown.asked
+                show(match)
+            }
+            // By Return, a click or the View menu. A box being typed or placed as the page opens keeps
+            // the place it opened at.
+            .onChange(of: viewer.layout) { _, layout in
+                guard layout == .scroll, viewer.textDraft == nil, viewer.pictureDraft == nil,
+                    let index = navigator.index
+                else { return }
+                text?.showMatch(on: index)
+            }
+    }
+
+    /// Goes to the match's page, and scrolls to its ink where the page is larger than the window; a
+    /// typed keyword has no ink, so its page alone shows (#359).
+    private func show(_ match: FindMatch) {
+        if !match.box.isNull {
+            viewer.reveal(match.box, on: match.page, turning: match.page != navigator.index)
+        }
+        navigator.show(match.page)
     }
 }
 

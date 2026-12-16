@@ -158,6 +158,23 @@ struct NoteSearchTests {
         #expect(search.currentMatch == FindMatch(page: 3, box: before[1].box), "its last match")
     }
 
+    /// A page opened from the Contact Sheet makes its own first result current, and that result is
+    /// the one the next reading keeps (#900).
+    @Test func testAPageShowsItsFirstResultUnlessTheCurrentOneIsOnIt() {
+        // The last page holds two results, the tenth and the eleventh.
+        let words = Self.teas + [Self.word("tea", page: 9, x: 100, y: 2000)]
+        var search = NoteSearch()
+        #expect(!search.show(page: 0) && search.current == nil)
+        search.find("tea", in: words)
+        #expect(search.show(page: 9) && search.current == 9)
+        search.find("tea", in: [])
+        search.find("tea", in: words)
+        #expect(search.current == 9)
+        search.next()
+        #expect(search.show(page: 9) && search.current == 10)
+        #expect(!search.show(page: 99) && search.current == 10)
+    }
+
     @Test func testAnotherQueryOrScopeStartsAtTheFirstResult() {
         var search = NoteSearch()
         search.find("cafe", in: Self.index)

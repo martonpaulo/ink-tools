@@ -163,6 +163,36 @@
         }
       }
     },
+    "%@, %lld not read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld not read"
+          }
+        }
+      }
+    },
+    "%@, %lld pages not read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld pages not read"
+          }
+        }
+      }
+    },
+    "%@, 1 page not read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, 1 page not read"
+          }
+        }
+      }
+    },
     "%@, level %lld, page %lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -199,6 +229,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@. Choose All Text in Look In to find in all the handwriting."
+          }
+        }
+      }
+    },
+    "%@. The handwriting on %lld pages could not be fully read, so some of their words may be missing. Ink Pages tries again when you change or reopen the note." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. The handwriting on %2$lld pages could not be fully read, so some of their words may be missing. Ink Pages tries again when you change or reopen the note."
+          }
+        }
+      }
+    },
+    "%@. The handwriting on 1 page could not be fully read, so some of its words may be missing. Ink Pages tries again when you change or reopen the note." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. The handwriting on 1 page could not be fully read, so some of its words may be missing. Ink Pages tries again when you change or reopen the note."
           }
         }
       }
@@ -285,6 +335,16 @@
         }
       }
     },
+    "%lld results" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld results"
+          }
+        }
+      }
+    },
     "%lld strokes" : {
       "comment" : "Style inspector selection",
       "localizations" : {
@@ -312,6 +372,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld × %2$lld pixels"
+          }
+        }
+      }
+    },
+    "1 result" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 result"
           }
         }
       }

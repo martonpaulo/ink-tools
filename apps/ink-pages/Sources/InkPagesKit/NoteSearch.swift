@@ -208,6 +208,16 @@ public struct NoteSearch: Sendable, Equatable {
         place = currentMatch
     }
 
+    /// Makes the first match on `page` current, unless the current one is on it already. False, with
+    /// nothing changed, when the page holds none (#900).
+    public mutating func show(page: Int) -> Bool {
+        if currentMatch?.page == page { return true }
+        guard let first = matches.firstIndex(where: { $0.page == page }) else { return false }
+        current = first
+        place = currentMatch
+        return true
+    }
+
     public var currentMatch: FindMatch? { current.map { matches[$0] } }
 
     static func matches(_ query: String, in words: [IndexedWord]) -> [FindMatch] {

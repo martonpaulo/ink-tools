@@ -22,7 +22,7 @@ final class PageViewer {
     var layout: Layout {
         didSet {
             if layout != .scroll {
-                // The grid shows whole pages; a new scroll must not show an old keyword's box again.
+                // The grid shows whole pages; a new scroll must not show an old box again.
                 reveal = nil
                 waitingReveal = nil
                 shapeTool = nil
@@ -125,6 +125,9 @@ final class PageViewer {
     }
     /// The image in crop mode, with the part its handles keep (#355); nil outside it.
     var crop: PictureCrop?
+    /// Whether the person has a text box, a picture or a selection open on a page, which the scroll
+    /// leaves only when asked (#900).
+    var holdsEdit: Bool { textDraft != nil || pictureDraft != nil || !selection.isEmpty }
     /// The pointer over a page, in that page's pixels, where Paste puts elements (#327); nil when
     /// it is over none. Read only by a paste, so its moves redraw nothing.
     @ObservationIgnored var pointer: (page: Int, point: CGPoint)?
@@ -136,8 +139,8 @@ final class PageViewer {
     /// A content offset the page keys ask the scroll to move to, when a page is larger than the
     /// window; the scroll takes it and sets it back to `nil`.
     var scrollTarget: CGPoint?
-    /// A chosen keyword's lassoed box that the scroll shows, in page pixels (#346); `serial` counts
-    /// the choices, so choosing the same keyword again shows it again.
+    /// The box the scroll shows, in page pixels: a chosen keyword's lasso (#346) or the find's current
+    /// match (#900). `serial` counts the choices, so choosing the same one again shows it again.
     struct Reveal: Equatable {
         let page: Int
         let box: CGRect
