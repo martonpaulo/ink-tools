@@ -8,6 +8,55 @@ let swiftSettings: [SwiftSetting] = [
     .treatAllWarnings(as: .error),
 ]
 
+// The app and its tests need macOS frameworks. Linux has none, and INK_PAGES_CORE_ONLY=1 leaves both
+// out on a Mac too, so `make core-test` builds the rules and their tests with no window (#905).
+#if os(Linux)
+let coreOnly = true
+#else
+let coreOnly = Context.environment["INK_PAGES_CORE_ONLY"] == "1"
+#endif
+
+let noteFormat: Target.Dependency = .product(name: "NoteFormat", package: "NoteFormat")
+
+let coreTargets: [Target] = [
+    // Pure logic: Foundation and CoreGraphics value types only (AGENTS.md, Validation). It keeps
+    // the nonisolated default, so its callers decide isolation.
+    .target(
+        name: "InkPagesKit",
+        path: "Sources/InkPagesKit",
+        swiftSettings: swiftSettings
+    ),
+    // The fixtures and the fakes the test targets share: never the app, so the rule tests build
+    // without it.
+    .target(
+        name: "InkPagesTestSupport",
+        dependencies: ["InkPagesKit", noteFormat],
+        path: "Tests/InkPagesTestSupport",
+        swiftSettings: swiftSettings
+    ),
+    .testTarget(
+        name: "InkPagesKitTests",
+        dependencies: ["InkPagesKit", "InkPagesTestSupport", noteFormat],
+        path: "Tests/InkPagesKitTests",
+        swiftSettings: swiftSettings
+    ),
+]
+
+let appTargets: [Target] = [
+    .executableTarget(
+        name: "InkPages",
+        dependencies: ["InkPagesKit", noteFormat],
+        path: "Sources/InkPages",
+        swiftSettings: swiftSettings + [.defaultIsolation(MainActor.self)]
+    ),
+    .testTarget(
+        name: "InkPagesTests",
+        dependencies: ["InkPages", "InkPagesKit", "InkPagesTestSupport", noteFormat],
+        path: "Tests/InkPagesTests",
+        swiftSettings: swiftSettings
+    ),
+]
+
 let package = Package(
     name: "InkPages",
     platforms: [
@@ -16,44 +65,5 @@ let package = Package(
     dependencies: [
         .package(path: "NoteFormat")
     ],
-    targets: [
-        // Pure logic: Foundation and CoreGraphics value types only (AGENTS.md, Validation). It keeps
-        // the nonisolated default, so its callers decide isolation.
-        .target(
-            name: "InkPagesKit",
-            path: "Sources/InkPagesKit",
-            swiftSettings: swiftSettings
-        ),
-        .executableTarget(
-            name: "InkPages",
-            dependencies: [
-                "InkPagesKit",
-                .product(name: "NoteFormat", package: "NoteFormat"),
-            ],
-            path: "Sources/InkPages",
-            swiftSettings: swiftSettings + [.defaultIsolation(MainActor.self)]
-        ),
-        // The fixtures and the fakes the test targets share (#905): never the app, so the rule tests
-        // build without it.
-        .target(
-            name: "InkPagesTestSupport",
-            dependencies: [
-                "InkPagesKit",
-                .product(name: "NoteFormat", package: "NoteFormat"),
-            ],
-            path: "Tests/InkPagesTestSupport",
-            swiftSettings: swiftSettings
-        ),
-        .testTarget(
-            name: "InkPagesTests",
-            dependencies: [
-                "InkPages",
-                "InkPagesKit",
-                "InkPagesTestSupport",
-                .product(name: "NoteFormat", package: "NoteFormat"),
-            ],
-            path: "Tests/InkPagesTests",
-            swiftSettings: swiftSettings
-        ),
-    ]
+    targets: coreOnly ? coreTargets : coreTargets + appTargets
 )

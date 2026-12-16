@@ -27,9 +27,13 @@ import Testing
     /// A test that names a defaults domain or suite by a plain name leaves a plist in
     /// `~/Library/Preferences` (#644): every one in the tests is an absolute path.
     @Test func noTestNamesADefaultsDomainOutsideATemporaryFolder() throws {
-        let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        let files = try FileManager.default.contentsOfDirectory(at: tests, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "swift" }
+        // Every test target's folder, the app's too, not only this file's own (#905).
+        let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let files = try FileManager.default.subpathsOfDirectory(atPath: tests.path)
+            .filter { $0.hasSuffix(".swift") }.map { tests.appending(path: $0) }
+        for folder in ["InkPagesKitTests/", "InkPagesTests/"] {
+            #expect(files.contains { $0.path.contains("/\(folder)") })
+        }
         let named = /UserDefaults\(suiteName:|PersistentDomain\(.*forName: *"|Domain *= *"/
         for file in files {
             for (number, line) in try String(contentsOf: file, encoding: .utf8).split(separator: "\n").enumerated()

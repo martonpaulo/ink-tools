@@ -4,13 +4,16 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build test lint format validate check app icon strings renders clean
+.PHONY: help build test core-test lint format validate check app icon strings renders clean
 
 CONFIGURATION ?= debug
 # NoteFormat/, the reader package, is linted with the app; its nested .swiftlint.yml adds its own rules.
 SWIFT_SOURCES ?= Sources Tests NoteFormat
 # Spotlight skips a *.noindex folder (workbench#1517); every SwiftPM call and script uses it.
 SWIFT_SCRATCH ?= .build.noindex
+# core-test leaves the app out of the package, so it keeps its own folder: one folder for both would
+# build everything again at each change between them.
+CORE_SCRATCH ?= .build-core.noindex
 # Icon Composer's renderer, run from its real path: it finds icrtool beside itself.
 ICTOOL ?= $(shell xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool
 
@@ -43,6 +46,9 @@ test: ## Swift Testing suites, then SERIAL_TESTS alone; fail on any warning
 	@scripts/fail-on-warnings.sh -- swift test --scratch-path $(SWIFT_SCRATCH) --skip '$(SERIAL_TESTS)'
 	@scripts/fail-on-warnings.sh -- swift test --scratch-path $(SWIFT_SCRATCH) --filter '$(SERIAL_TESTS)'
 
+core-test: ## The reader's tests and the rules', with neither the app nor a window; fail when either runs none (#905)
+	@scripts/core-test.sh $(CORE_SCRATCH)
+
 lint: ## SwiftLint, then swift-format lint; read-only, fails on any finding
 	@swiftlint lint --strict --quiet $(SWIFT_SOURCES)
 	@swift format lint --strict --recursive $(SWIFT_SOURCES)
@@ -50,9 +56,10 @@ lint: ## SwiftLint, then swift-format lint; read-only, fails on any finding
 format: ## Rewrite the sources with swift-format (the only target that edits sources)
 	@swift format format --in-place --recursive $(SWIFT_SOURCES)
 
-validate: ## Repository invariants (scripts/validate.sh) and the release cask (scripts/test-cask.sh); no compiler, seconds
+validate: ## Repository invariants (scripts/validate.sh), the release cask and core-test.sh over fakes; no compiler, seconds
 	@scripts/validate.sh
 	@scripts/test-cask.sh
+	@scripts/test-core-test.sh
 
 check: build lint test validate ## Everything a commit needs, stopping at the first failure
 
@@ -87,4 +94,4 @@ renders: ## Every window state, light and dark, at three sizes, off screen, into
 	done
 
 clean: ## Remove the build output
-	@rm -rf $(SWIFT_SCRATCH) .build build artifacts
+	@rm -rf $(SWIFT_SCRATCH) $(CORE_SCRATCH) .build build artifacts
