@@ -56,7 +56,7 @@ extension TabletOperation {
         let change: Change
         switch self.change {
         case .restoreBackup:
-            // Never pushed over a newer note: the caller keeps it as the conflict note.
+            // Never written over a newer note: the caller keeps it as the conflict note.
             return nil
         case .movePage(let from, let to):
             guard let newFrom = place(from), let newTo = place(to) else { return nil }
@@ -121,13 +121,14 @@ extension TabletOperation {
 
 /// The name of the copy kept beside a note when an edit cannot be re-targeted (#317).
 public enum ConflictName {
-    /// `<folder>/<name> conflict <yyyy-MM-dd HH.mm.ss>.note`, in the Mac's time zone.
-    public static func path(for note: String, at date: Date, timeZone: TimeZone = .current) -> String {
+    /// `<folder>/<name> conflict <yyyy-MM-dd HH.mm.ss>.note`, in the Mac's time zone; ` <copy>` after the
+    /// time when the names before it are taken.
+    public static func path(for note: String, at date: Date, copy: Int = 1, timeZone: TimeZone = .current) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
         formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
         let stem = note.hasSuffix(".note") ? String(note.dropLast(".note".count)) : note
-        return "\(stem) conflict \(formatter.string(from: date)).note"
+        return "\(stem) conflict \(formatter.string(from: date))\(copy > 1 ? " \(copy)" : "").note"
     }
 }

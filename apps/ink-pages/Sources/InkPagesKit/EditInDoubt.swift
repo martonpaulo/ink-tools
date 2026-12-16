@@ -13,7 +13,7 @@ public struct EditInDoubt: Sendable, Equatable {
         case readBack(beside: Set<Int>)
         /// The scratch page of a template change was asked for, and the Mac's bytes were not sent.
         case scratch(TabletOperation)
-        /// The Mac's bytes were sent over the note: `before` and `written` are the hashes of the
+        /// The Mac's bytes were to replace the note: `before` and `written` are the hashes of the
         /// two, and `scratch` the page added for them.
         case push(before: String, written: String, scratch: TabletOperation?)
     }
@@ -41,7 +41,9 @@ enum StepFailure: Error {
     case failed(WriteFailure)
     /// Nobody can say whether the note has the edit.
     case unknown
-    /// The same, until the tablet can be asked.
+    /// The note is another one than the Mac read, so nothing replaced it: it is read again (#891).
+    case changed
+    /// The same as `unknown`, until the tablet can be asked.
     case outOfReach(HoldReason, EditInDoubt.Step)
 }
 

@@ -79,7 +79,7 @@ public enum OpenNote: Sendable, Equatable {
 }
 
 /// The tablet calls of the write path; `Inkctl` is the real one.
-public protocol TabletWriting: Sendable {
+public protocol TabletWriting: NoteDestination {
     /// The note on the tablet's screen; with `waking` false a sleeping tablet stays asleep (#316).
     func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote
     /// Applies the helper's operations, in a JSON file, to `note`. A failure says whether the note
@@ -88,8 +88,6 @@ public protocol TabletWriting: Sendable {
     func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer
     /// What became of the edit sent by this key, asked after its answer was lost (#888).
     func result(of edit: EditKey) async throws(InkctlFailure) -> EditState
-    /// Replaces `note` with the Mac's file.
-    func push(_ local: URL, to note: String) async throws(InkctlFailure)
     func pull(_ note: String, to destination: URL) async throws(InkctlFailure)
     /// The tablet's page templates an added page may take, a read that changes nothing (#451).
     func templates() async throws(InkctlFailure) -> [PageTemplateChoice]
@@ -181,15 +179,32 @@ public struct WritePath: Sendable {
         if let refusal = operation.refusal(onBase: found) { throw refusal }
         let work = try makeWork()
         defer { try? FileManager.default.removeItem(at: work) }
-        return try await apply(operation, retargeted: false, copy: copy, current: copy, work: work)
+        if let result = try await apply(operation, retargeted: false, copy: copy, current: copy, work: work) {
+            return result
+        }
+        // The note is no longer the copy: the copy is still the base the edit was made on (#891).
+        return try await send(operation, copy: copy, base: TabletBase(snapshot: copy))
     }
+
+    /// How often an edit is aimed again at a note that changes while the Mac writes it (#891).
+    private static let aims = 3
 
     /// Sends one operation after reading the tablet's note as it is now (#317). On the operation's
     /// own base it is sent as it is; on a newer note it is re-targeted from `base.snapshot`; when a
-    /// target is not found exactly once, the snapshot is pushed beside the note as a conflict note
+    /// target is not found exactly once, the snapshot goes beside the note as a conflict note
     /// and takes the edits of that base, and the tablet's note is left as the owner wrote it.
     public func send(_ operation: TabletOperation, copy: URL, base: TabletBase) async throws(WriteFailure)
         -> SendResult
+    {
+        for _ in 0..<Self.aims {
+            if let result = try await aim(operation, copy: copy, base: base) { return result }
+        }
+        throw .staleBase
+    }
+
+    /// One try of `send(_:copy:base:)`; nil when the note changed between the read and the swap.
+    private func aim(_ operation: TabletOperation, copy: URL, base: TabletBase) async throws(WriteFailure)
+        -> SendResult?
     {
         let work = try makeWork()
         defer { try? FileManager.default.removeItem(at: work) }
@@ -226,8 +241,7 @@ public struct WritePath: Sendable {
         if let retargeted {
             return try await apply(retargeted, retargeted: true, copy: copy, current: current, work: work)
         }
-        let conflict = ConflictName.path(for: operation.note, at: now())
-        try await place(snapshot, at: conflict, work: work)
+        let conflict = try await place(snapshot, beside: operation.note, for: operation.change, work: work)
         try await replay(base.sentOnBase + [operation], on: conflict, work: work)
         return .kept(conflict: conflict)
     }
@@ -252,15 +266,16 @@ public struct WritePath: Sendable {
         } catch {
             throw .tablet(error)
         }
+        let before: String
         let same: Bool
         do {
-            same = try hash(current) == hash(copy)
+            before = try hash(current)
+            same = try before == hash(copy)
         } catch {
             throw .tablet(.failed(error.localizedDescription))
         }
         if !same {
-            let conflict = ConflictName.path(for: note, at: now())
-            try await place(backup, at: conflict, work: work)
+            let conflict = try await place(backup, beside: note, for: .restoreBackup(backup), work: work)
             throw .restoreConflict(conflict)
         }
         // Asked before the backup, so a refusal keeps none (#316).
@@ -270,30 +285,29 @@ public struct WritePath: Sendable {
         } catch {
             throw .backup(error.localizedDescription)
         }
-        var lost: InkctlFailure?
-        do {
-            try await tablet.push(backup, to: note)
+        let restored: Bool
+        do throws(StepFailure) {
+            restored = try await replaceNote(note, with: backup, before: before, work: work)
         } catch {
-            if error == .missing { throw .tablet(error) }
-            lost = error
+            if case .failed(let failure) = error { throw failure }
+            let read = (try? await pullInto(copy, note, work: work)) != nil
+            throw .unknown(edit: .restoreBackup(backup), readBack: read)
         }
-        // The note's bytes, not the push's answer, say whether the backup is there (#888).
+        // The owner wrote in the note while it was sent, so that ink stays (#891).
+        if !restored {
+            let conflict = try await place(backup, beside: note, for: .restoreBackup(backup), work: work)
+            throw .restoreConflict(conflict)
+        }
         let pulled = work.appending(path: "restored.note")
         do {
             try await tablet.pull(note, to: pulled)
         } catch {
             throw .unknown(edit: .restoreBackup(backup), readBack: false)
         }
-        if Self.sameBytes(pulled, backup) {
-            try replace(copy, with: pulled)
-            return
-        }
-        guard let lost else {
+        guard Self.sameBytes(pulled, backup) else {
             throw .tablet(.failed(String(localized: "The tablet's note is not the backup after the restore.")))
         }
-        if Self.sameBytes(pulled, current) { throw .tablet(lost) }
         try replace(copy, with: pulled)
-        throw .unknown(edit: .restoreBackup(backup), readBack: true)
     }
 
     private static func sameBytes(_ one: URL, _ other: URL) -> Bool {
@@ -301,22 +315,29 @@ public struct WritePath: Sendable {
             atPath: one.path(percentEncoded: false), andPath: other.path(percentEncoded: false))
     }
 
-    /// Puts `file` on the tablet as the new conflict note at `path`; a push whose answer was lost
-    /// counts when the note is there with the file's bytes (#888).
-    private func place(_ file: URL, at path: String, work: URL) async throws(WriteFailure) {
-        do {
-            try await tablet.push(file, to: path)
-        } catch {
-            let arrived = work.appending(path: "placed.note")
-            guard error != .missing, (try? await tablet.pull(path, to: arrived)) != nil, Self.sameBytes(arrived, file)
-            else { throw .tablet(error) }
+    /// Puts `file` on the tablet as a new conflict note beside `note` and answers its path. A name that
+    /// is taken stays as it is, and the next one is tried (#891). `change` is what the note is for.
+    private func place(_ file: URL, beside note: String, for change: TabletOperation.Change, work: URL)
+        async throws(WriteFailure) -> String
+    {
+        let date = now()
+        for copy in 1...Self.aims {
+            let path = ConflictName.path(for: note, at: date, copy: copy)
+            do throws(StepFailure) {
+                if try await replaceNote(path, with: file, before: nil, work: work) { return path }
+            } catch {
+                if case .failed(let failure) = error { throw failure }
+                throw .unknown(edit: change, conflict: path, readBack: false)
+            }
         }
+        throw .staleBase
     }
 
     /// Keeps a backup of `current`, the tablet's note before the send, applies the operation and
-    /// pulls the note back into `copy`, comparing the other pages.
+    /// pulls the note back into `copy`, comparing the other pages. Nil when a note the Mac writes is
+    /// no longer `current`, so nothing replaced it.
     private func apply(_ operation: TabletOperation, retargeted: Bool, copy: URL, current: URL, work: URL)
-        async throws(WriteFailure) -> SendResult
+        async throws(WriteFailure) -> SendResult?
     {
         // A Mac-written edit waits while the note is open on the tablet: asked before the backup,
         // so each try while it waits keeps none (#316).
@@ -335,6 +356,7 @@ public struct WritePath: Sendable {
             case .mac: beside = try await writeOnMac(operation, from: current, to: operation.note, work: work)
             }
         } catch {
+            if case .changed = error { return nil }
             throw await ended(error, doubt, copy: copy, work: work)
         }
         return try await readBack(doubt, beside: beside, copy: copy, work: work)
@@ -347,14 +369,7 @@ public struct WritePath: Sendable {
             do throws(StepFailure) {
                 switch operation.route {
                 case .tablet: try await deliver(operation, on: note, before: nil, work: work)
-                case .mac:
-                    let local = work.appending(path: "conflict.note")
-                    do throws(InkctlFailure) {
-                        try await tablet.pull(note, to: local)
-                    } catch {
-                        throw .failed(.tablet(error))
-                    }
-                    _ = try await writeOnMac(operation, from: local, to: note, work: work)
+                case .mac: try await writeInConflictNote(operation, note, work: work)
                 }
             } catch {
                 guard case .failed(let failure) = error else {
@@ -363,6 +378,27 @@ public struct WritePath: Sendable {
                 throw .conflictNotApplied(note, reason: failure.reason)
             }
         }
+    }
+
+    /// Writes a route B operation in the conflict note `note`, read again when it changes meanwhile.
+    private func writeInConflictNote(_ operation: TabletOperation, _ note: String, work: URL)
+        async throws(StepFailure)
+    {
+        let local = work.appending(path: "conflict.note")
+        for _ in 0..<Self.aims {
+            do throws(InkctlFailure) {
+                try await tablet.pull(note, to: local)
+            } catch {
+                throw .failed(.tablet(error))
+            }
+            do throws(StepFailure) {
+                _ = try await writeOnMac(operation, from: local, to: note, work: work)
+                return
+            } catch {
+                guard case .changed = error else { throw error }
+            }
+        }
+        throw .failed(.staleBase)
     }
 
     /// Why an edit of `note` would wait, as the helper answers a question that writes nothing and

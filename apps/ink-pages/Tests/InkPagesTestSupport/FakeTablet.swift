@@ -21,30 +21,52 @@ public final class FakeTablet: TabletWriting, @unchecked Sendable {
 
     /// What a call that loses its answer left on the tablet (#888).
     public enum Lost: Sendable {
-        /// The edit or the push was done.
+        /// The edit or the swap was done.
         case done
         /// It never reached the tablet.
         case notDone
         /// The note is neither the one before nor the one after: the owner's pen saved it too.
         case other
     }
-    /// How the next edit, or the next push, loses its answer; nil answers it.
+    /// How the next edit, or the next swap, loses its answer; nil answers it.
     public var losesEdit: Lost?
-    public var losesPush: Lost?
+    public var losesSwap: Lost?
+    /// The next copy beside a note is cut in the middle (#891): with `unplugs` its answer is lost too,
+    /// else the digest is the half copy's.
+    public var cutsStage = false
+    /// What the owner's pen adds to a note after the Mac read it and before the next swap (#891).
+    public var inksBeforeSwap: Data?
+    /// The copies beside the notes, not yet in place, by the note's path.
+    public var parts: [String: Data] = [:]
     /// The cable comes out with the lost answer: every call then finds no tablet while `away`.
     public var unplugs = false
     public var away = false
+    /// The cable comes out after this many calls, before the next one does anything (#891).
+    public var unplugsAfter: Int?
     /// Device Link's ledger: what it knows of each edit by its key. nil, as a Device Link older than
     /// the ledger, knows none, and applies an edit sent twice twice.
     public var ledger: [String: EditState]? = [:]
     /// What the ledger answers in place of `ledger`, for every edit.
     public var ledgerSays: EditState?
-    /// The note `losesEdit` and `losesPush` leave in `other`.
+    /// The note `losesEdit` and `losesSwap` leave in `other`.
     public static let otherNote = Data("pen".utf8)
 
-    public init(bytes: Data) { self.bytes = bytes }
+    /// A file's digest, as the write path under test takes it.
+    private let digest: @Sendable (Data) -> String
+
+    public init(bytes: Data, digest: @escaping @Sendable (Data) -> String = FakeTablet.text) {
+        self.bytes = bytes
+        self.digest = digest
+    }
+
+    /// The digest of `path`: the file's text.
+    public static let text: @Sendable (Data) -> String = { String(bytes: $0, encoding: .utf8) ?? "" }
 
     private func answer() throws(InkctlFailure) {
+        if let calls = unplugsAfter, self.calls.count > calls {
+            unplugsAfter = nil
+            away = true
+        }
         if away { throw .notConnected("no tablet on USB") }
     }
 
@@ -110,22 +132,46 @@ public final class FakeTablet: TabletWriting, @unchecked Sendable {
         return EditAnswer(openNote: openNote)
     }
 
-    public func push(_ local: URL, to note: String) async throws(InkctlFailure) {
-        calls.append("push")
+    public func stage(_ local: URL, for note: String) async throws(InkctlFailure) -> String {
+        calls.append("stage")
         try answer()
-        if let loss = losesPush {
-            losesPush = nil
-            if loss != .notDone {
-                write(loss == .other ? Self.otherNote : (try? Data(contentsOf: local)) ?? Data(), to: note)
-            }
-            throw lost()
+        let cut = cutsStage
+        cutsStage = false
+        let sent = (try? Data(contentsOf: local)) ?? Data()
+        parts[note] = cut ? sent.prefix(sent.count / 2) : sent
+        if cut, unplugs { throw lost() }
+        return digest(parts[note] ?? Data())
+    }
+
+    public func swap(_ note: String, part: String, replacing: String?) async throws(InkctlFailure) -> Bool {
+        calls.append("swap")
+        try answer()
+        if let ink = inksBeforeSwap {
+            inksBeforeSwap = nil
+            write(read(note) + ink, to: note)
         }
-        write((try? Data(contentsOf: local)) ?? Data(), to: note)
+        let loss = losesSwap
+        losesSwap = nil
+        if loss == .notDone { throw lost() }
+        guard let staged = parts[note], digest(staged) == part else { throw .failed("the staged copy is gone") }
+        let there = Self.isTheNote(note) ? bytes : others[note]
+        guard there.map(digest) == replacing else { return false }
+        parts[note] = nil
+        write(loss == .other ? Self.otherNote : staged, to: note)
+        if loss != nil { throw lost() }
+        return true
+    }
+
+    public func discard(for note: String) async throws(InkctlFailure) {
+        calls.append("discard")
+        try answer()
+        parts[note] = nil
     }
 
     public func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
         calls.append("pull")
         try answer()
+        guard Self.isTheNote(note) || others[note] != nil else { throw .notFound("\(note) is not on the tablet") }
         try? read(note).write(to: destination)
     }
 
@@ -178,7 +224,7 @@ extension FakeTablet {
         WritePath(
             tablet: tablet,
             backups: NoteBackups(folder: folder.appending(path: "Backups"), now: now),
-            hash: { url in String(bytes: try Data(contentsOf: url), encoding: .utf8) ?? "" },
+            hash: { url in text(try Data(contentsOf: url)) },
             macWrite: { _, url in try Data(contentsOf: url) + Data("moved".utf8) },
             untouchedChanged: { _, _, _ in stray },
             outline: { url in

@@ -6,6 +6,18 @@ import Testing
 @testable import InkPages
 @testable import NoteFormat
 
+/// A stand-in tablet no render writes a whole note to: the three steps of `NoteDestination` fail with
+/// its one `failure`.
+protocol UnwrittenTablet: TabletWriting {
+    var failure: InkctlFailure { get }
+}
+
+extension UnwrittenTablet {
+    func stage(_ local: URL, for note: String) async throws(InkctlFailure) -> String { throw failure }
+    func swap(_ note: String, part: String, replacing: String?) async throws(InkctlFailure) -> Bool { throw failure }
+    func discard(for note: String) async throws(InkctlFailure) { throw failure }
+}
+
 // The stand-in tablets and the alert drawing of the render tests, kept apart so RenderTests.swift
 // holds the tests that `make renders` lists.
 extension RenderTests {
@@ -28,7 +40,8 @@ extension RenderTests {
     /// A tablet that never answers in a render's time, so an edit stays on its way. A sending state
     /// passes `pullWaits`: the first send reads the tablet's note first (#317), and a pull that fails
     /// at once takes the edit back before the render, which then shows the refusal (#476).
-    final class SlowTablet: TabletWriting {
+    final class SlowTablet: UnwrittenTablet {
+        let failure = InkctlFailure.cancelled
         /// A pull that waits too, so an edit stays on its way while a render waits for its drawing.
         let pullWaits: Bool
 
@@ -42,7 +55,6 @@ extension RenderTests {
             throw .cancelled
         }
         func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { throw .cancelled }
-        func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw .cancelled }
         func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
             // timing-independent: a stand-in for a tablet that has not answered yet; no result waits on it.
             if pullWaits { try? await Task.sleep(for: .seconds(3600)) }
@@ -52,24 +64,23 @@ extension RenderTests {
     }
 
     /// A tablet that cannot be reached, as with the cable out: every call fails at once (#520).
-    final class AwayTablet: TabletWriting {
-        static let failure = InkctlFailure.notConnected("no tablet answers on USB or Wi-Fi")
-        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote { throw Self.failure }
-        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer { throw Self.failure }
-        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { throw Self.failure }
-        func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw Self.failure }
-        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) { throw Self.failure }
-        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { throw Self.failure }
+    final class AwayTablet: UnwrittenTablet {
+        let failure = InkctlFailure.notConnected("no tablet answers on USB or Wi-Fi")
+        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote { throw failure }
+        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer { throw failure }
+        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { throw failure }
+        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) { throw failure }
+        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { throw failure }
     }
 
     /// A tablet with Import & Export turned off: the note is read, every edit is refused (#695).
-    final class HelperOffTablet: TabletWriting {
+    final class HelperOffTablet: UnwrittenTablet {
+        let failure = InkctlFailure.helperOff
         let note: URL
         init(note: URL) { self.note = note }
         func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote { throw .helperOff }
         func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer { throw .helperOff }
         func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { throw .helperOff }
-        func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw .helperOff }
         func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
             do {
                 try FileManager.default.copyItem(at: self.note, to: destination)
@@ -82,7 +93,8 @@ extension RenderTests {
 
     /// A tablet with the note open on it: the note is read, and a page move waits until the note is
     /// closed there; `asleep`, the tablet sleeps with it on screen (#316).
-    final class NoteOpenTablet: TabletWriting {
+    final class NoteOpenTablet: UnwrittenTablet {
+        let failure = InkctlFailure.cancelled
         let note: URL
         let open: String
         let asleep: Bool
@@ -96,7 +108,6 @@ extension RenderTests {
             EditAnswer(openNote: open)
         }
         func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { .neverStarted }
-        func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw .cancelled }
         func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
             do {
                 try FileManager.default.copyItem(at: self.note, to: destination)

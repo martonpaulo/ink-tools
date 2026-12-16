@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import InkPagesKit
 import InkPagesTestSupport
@@ -18,7 +19,7 @@ import Testing
 
     init() throws {
         (folder, copy, original) = try FakeTablet.fixtureCopy("ink-pages-tests")
-        tablet = FakeTablet(bytes: original)
+        tablet = FakeTablet(note: original)
     }
 
     deinit {
@@ -49,7 +50,7 @@ import Testing
         editor.undo()
         await settle(editor)
         #expect(tablet.bytes == original)
-        #expect(tablet.calls.suffix(3) == ["edit openNote", "push", "pull"])
+        #expect(tablet.calls.suffix(4) == ["edit openNote", "stage", "swap", "pull"])
     }
 
     @Test(arguments: [(0, 3), (3, 0), (1, 2)])
@@ -66,7 +67,7 @@ import Testing
         #expect(Self.ids(editor.base) == expected)
         #expect(editor.history.undoKind == .movePage(from: from, to: to))
         // The first send after the queue was idle reads the tablet's note first (#317).
-        #expect(tablet.calls == ["pull", "edit openNote", "push", "pull"])
+        #expect(tablet.calls == ["pull", "edit openNote", "stage", "swap", "pull"])
     }
 
     @Test func aMoveToItsOwnPlaceRecordsAndSendsNothing() throws {
@@ -285,11 +286,11 @@ import Testing
         await settle(editor)
         #expect(try NoteFile(data: tablet.bytes).pages.count == 3)
         editor.undo()
-        // Drawn at once from the backup, then pushed back by the Mac's route.
+        // Drawn at once from the backup, then put back by the Mac's route.
         #expect(editor.shown.pages.count == 4)
         await settle(editor)
         #expect(tablet.bytes == original)
-        #expect(tablet.calls.suffix(3) == ["edit openNote", "push", "pull"])
+        #expect(tablet.calls.suffix(4) == ["edit openNote", "stage", "swap", "pull"])
         #expect(editor.history.redoKind == .removePages(at: [0]))
     }
 
@@ -703,5 +704,12 @@ import Testing
         #expect(!editor.canRevert)
         await settle(editor)
         #expect(editor.canRevert)
+    }
+}
+
+extension FakeTablet {
+    /// A tablet that holds a real note, which the app's own write path hashes.
+    convenience init(note: Data) {
+        self.init(bytes: note) { data in SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
     }
 }

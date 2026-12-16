@@ -1,6 +1,6 @@
 // The app's only way to the tablet: the `inkctl` command line, never ADB itself (owner, 2026-11-16,
 // #262). Every read passes --read-only, so inkctl refuses any command that would change the tablet;
-// only the write path's two calls, `note edit` and `files push`, write (#313).
+// only the write path's calls, `note edit` and `files stage`, `swap` and `unstage`, write (#313, #891).
 import Foundation
 
 /// Why a call to inkctl gave no answer, each with a plain message and its next step.
@@ -29,6 +29,7 @@ public indirect enum InkctlFailure: Error, Sendable, Equatable {
     static let usageExit: Int32 = 2
     static let unreachableExit: Int32 = 3
     static let notFoundExit: Int32 = 4
+    static let staleExit: Int32 = 7
 
     /// Reads inkctl's JSON error from standard output (`{"error": ..., "message": ...}`), else its
     /// standard error, so a failure never shows as an empty folder.
@@ -254,11 +255,38 @@ public struct Inkctl: Sendable, TabletWriting {
         return answer.note.map(OpenNote.note) ?? .noNote
     }
 
-    /// Replaces one note with the Mac's file (`inkctl --json files push --overwrite`): the write
-    /// path's one Mac-written route, a page move, and Revert to Backup (#313).
-    public func push(_ local: URL, to note: String) async throws(InkctlFailure) {
+    /// Copies the Mac's file beside one note (`inkctl --json files stage`, #891). An inkctl older than
+    /// the command refuses it as wrong usage, so the edit is refused: never a push over the note.
+    public func stage(_ local: URL, for note: String) async throws(InkctlFailure) -> String {
+        struct Answer: Decodable { let sha256: String }
+        try writable(note)
+        let result = try await run(["files", "stage", local.path(percentEncoded: false), note], .push)
+        guard let answer = try? JSONDecoder().decode(Answer.self, from: result.stdout) else {
+            throw .failed(String(localized: "inkctl reported a copy, but no file arrived."))
+        }
+        return answer.sha256
+    }
+
+    /// Puts the staged copy in the note's place (`inkctl --json files swap`, #891).
+    public func swap(_ note: String, part: String, replacing: String?) async throws(InkctlFailure) -> Bool {
+        try writable(note)
+        let result = try await launched(
+            ["files", "swap", note, "--part", part, "--replaces", replacing ?? "absent"], .push)
+        if result.exitCode == InkctlFailure.staleExit { return false }
+        guard result.exitCode == 0 else {
+            throw .from(exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr)
+        }
+        return true
+    }
+
+    /// Removes a staged copy that was never put in place (`inkctl --json files unstage`, #891).
+    public func discard(for note: String) async throws(InkctlFailure) {
+        try writable(note)
+        _ = try await run(["files", "unstage", note], .push)
+    }
+
+    private func writable(_ note: String) throws(InkctlFailure) {
         guard !note.hasPrefix("-") else { throw .failed(String(localized: "\(note) is not a path inkctl can write.")) }
-        _ = try await run(["files", "push", "--overwrite", local.path(percentEncoded: false), note], .push)
     }
 
     /// The tablet's page templates (`inkctl --json --read-only note templates`, #451), from Device

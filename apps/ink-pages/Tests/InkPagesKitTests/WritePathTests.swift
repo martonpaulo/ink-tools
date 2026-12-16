@@ -167,7 +167,7 @@ import Testing
         let copy = try copy()
         try await templatePath(tablet, styles: ["style_white_a5x2", "style_10mm_grid_a5x2"], written: written)
             .send(Self.templateChange([0]), copy: copy)
-        #expect(tablet.calls == ["edit openNote", "push", "pull"])
+        #expect(tablet.calls == ["edit openNote", "stage", "swap", "pull"])
         #expect(written.changes == [.changeTemplate(pages: [0], template: "style_10mm_grid")])
         #expect(written.edited == [[0]])
         #expect(try String(contentsOf: copy, encoding: .utf8) == "basestyled")
@@ -182,7 +182,7 @@ import Testing
         // Page 2 is on the template, but it is one of the pages changed: it stores nothing to point at.
         let styles = ["style_white_a5x2", "style_10mm_grid_a5x2", "style_white_a5x2"]
         try await templatePath(tablet, styles: styles, written: written).send(Self.templateChange([0, 1]), copy: copy)
-        #expect(tablet.calls == ["edit openNote", "edit insertPage", "pull", "push", "pull"])
+        #expect(tablet.calls == ["edit openNote", "edit insertPage", "pull", "stage", "swap", "pull"])
         #expect(
             tablet.sent.first?["page"] as? Int == 3 && tablet.sent.first?["template"] as? String == "style_10mm_grid")
         #expect(written.changes == [.changeTemplate(pages: [0, 1], template: "style_10mm_grid", scratchAdded: true)])
@@ -211,7 +211,7 @@ import Testing
         }
         #expect(tablet.calls == ["edit openNote", "edit insertPage", "pull", "edit removePage"])
         #expect(tablet.sent.last?["op"] as? String == "removePage" && tablet.sent.last?["page"] as? Int == 1)
-        #expect(!tablet.calls.contains("push"))
+        #expect(!tablet.calls.contains("stage"))
         #expect(try String(contentsOf: copy, encoding: .utf8) == "base")
     }
 
@@ -386,7 +386,7 @@ import Testing
         let copy = try copy()
         try await path(tablet).send(
             TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .movePage(from: 0, to: 1)), copy: copy)
-        #expect(tablet.calls == ["edit openNote", "push", "pull"])
+        #expect(tablet.calls == ["edit openNote", "stage", "swap", "pull"])
         #expect(try String(contentsOf: copy, encoding: .utf8) == "basemoved")
     }
 
@@ -399,7 +399,7 @@ import Testing
                 TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .movePage(from: 0, to: 1)),
                 copy: copy)
         }
-        #expect(!tablet.calls.contains("push"))
+        #expect(!tablet.calls.contains("stage"))
     }
 
     /// The Mac names the note relative to the shared storage, the helper answers it absolute or
@@ -414,7 +414,7 @@ import Testing
         await #expect(throws: WriteFailure.openOnTablet) {
             try await self.path(tablet).send(move, copy: copy)
         }
-        #expect(!tablet.calls.contains("push"))
+        #expect(!tablet.calls.contains("stage"))
     }
 
     @Test func aRestoreOfTheNoteOpenOnTheTabletIsRefused() async throws {
@@ -425,7 +425,7 @@ import Testing
         await #expect(throws: WriteFailure.openOnTablet) {
             try await self.path(tablet).restore(backup, note: "Note/Tests/Edit.note", copy: copy)
         }
-        #expect(!tablet.calls.contains("push"))
+        #expect(!tablet.calls.contains("stage"))
         #expect(tablet.bytes == Data("now".utf8))
     }
 
@@ -458,7 +458,7 @@ import Testing
         let copy = try copy("now")
         let backup = try oldBackup()
         try await path(tablet).restore(backup, note: Self.note, copy: copy)
-        #expect(tablet.calls == ["pull", "edit openNote", "push", "pull"])
+        #expect(tablet.calls == ["pull", "edit openNote", "stage", "swap", "pull"])
         #expect(try String(contentsOf: copy, encoding: .utf8) == "old")
         let kept = try NoteBackups(folder: folder.appending(path: "Backups")).list(for: Self.note)
         #expect(try kept.map { try String(contentsOf: $0, encoding: .utf8) } == ["now"])
@@ -516,7 +516,7 @@ import Testing
             operation, copy: copy, base: TabletBase(snapshot: try snapshot(), sentOnBase: [earlier]))
         let conflict = ConflictName.path(for: Self.note, at: clock)
         #expect(result == .kept(conflict: conflict))
-        #expect(tablet.calls == ["pull", "push", "edit deleteElements", "edit deleteElements"])
+        #expect(tablet.calls == ["pull", "stage", "swap", "edit deleteElements", "edit deleteElements"])
         #expect(tablet.sent.compactMap { $0["nums"] as? [Int] } == [[7], [2]])
         #expect(tablet.bytes == Data("newer".utf8))
         #expect(tablet.others[conflict] == Data("baseeditededited".utf8))
@@ -571,7 +571,7 @@ import Testing
             Issue.record("\(result)")
             return
         }
-        #expect(tablet.calls == ["pull", "edit openNote", "push", "pull"])
+        #expect(tablet.calls == ["pull", "edit openNote", "stage", "swap", "pull"])
         #expect(tablet.bytes == Data("newermoved".utf8))
         // Without the base's snapshot, nothing is pushed.
         let stale = FakeTablet(bytes: Data("newer".utf8))

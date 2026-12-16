@@ -119,13 +119,37 @@ public final class TimedTablet: TabletWriting, @unchecked Sendable {
         }
     }
 
-    public func push(_ local: URL, to note: String) async throws(InkctlFailure) {
+    public func stage(_ local: URL, for note: String) async throws(InkctlFailure) -> String {
         let started = now()
         do {
-            try await tablet.push(local, to: note)
-            record("push", since: started)
+            let answer = try await tablet.stage(local, for: note)
+            record("stage", since: started)
+            return answer
         } catch {
-            record("push (failed)", since: started)
+            record("stage (failed)", since: started)
+            throw error
+        }
+    }
+
+    public func swap(_ note: String, part: String, replacing: String?) async throws(InkctlFailure) -> Bool {
+        let started = now()
+        do {
+            let answer = try await tablet.swap(note, part: part, replacing: replacing)
+            record(answer ? "swap" : "swap (changed)", since: started)
+            return answer
+        } catch {
+            record("swap (failed)", since: started)
+            throw error
+        }
+    }
+
+    public func discard(for note: String) async throws(InkctlFailure) {
+        let started = now()
+        do {
+            try await tablet.discard(for: note)
+            record("discard", since: started)
+        } catch {
+            record("discard (failed)", since: started)
             throw error
         }
     }

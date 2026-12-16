@@ -104,9 +104,13 @@ extension EditSessionTests {
             return try await tablet.edit(note: note, operations: operations)
         }
         func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { try await tablet.result(of: edit) }
-        func push(_ local: URL, to note: String) async throws(InkctlFailure) {
-            try await tablet.push(local, to: note)
+        func stage(_ local: URL, for note: String) async throws(InkctlFailure) -> String {
+            try await tablet.stage(local, for: note)
         }
+        func swap(_ note: String, part: String, replacing: String?) async throws(InkctlFailure) -> Bool {
+            try await tablet.swap(note, part: part, replacing: replacing)
+        }
+        func discard(for note: String) async throws(InkctlFailure) { try await tablet.discard(for: note) }
         func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
             try await tablet.pull(note, to: destination)
         }

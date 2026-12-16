@@ -185,7 +185,7 @@ import Testing
     @Test func pastedMarkdownIsOneInsertOfItsBoxesWithTheHeading() async throws {
         let (folder, copy, original) = try FakeTablet.fixtureCopy("markdown-blocks-tests")
         defer { try? FileManager.default.removeItem(at: folder) }
-        let tablet = FakeTablet(bytes: original)
+        let tablet = FakeTablet(note: original)
         tablet.onEdit = EditSessionTests.applying { $0 }
         let editor = EditSession(
             tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
@@ -214,7 +214,7 @@ import Testing
     @Test func markdownTallerThanThePageIsRefused() throws {
         let (folder, copy, original) = try FakeTablet.fixtureCopy("markdown-tall-tests")
         defer { try? FileManager.default.removeItem(at: folder) }
-        let tablet = FakeTablet(bytes: original)
+        let tablet = FakeTablet(note: original)
         let editor = EditSession(
             tabletPath: FakeTablet.note, copy: copy, base: try NoteFile(data: original), tablet: tablet,
             backups: NoteBackups(folder: folder.appending(path: "Backups")))

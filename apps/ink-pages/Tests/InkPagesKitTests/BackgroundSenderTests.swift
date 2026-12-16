@@ -183,13 +183,13 @@ import Testing
         #expect(try backupCount() == 0)
         await sender.resume()
         #expect(outcomes.all.last == .held(waiting: 1, reason: .noteOpen))
-        #expect(!tablet.calls.contains("push"))
+        #expect(!tablet.calls.contains("stage"))
         #expect(tablet.calls.last == "open note no-wake")
         tablet.openNote = nil
         await sender.resume()
         #expect(outcomes.all.contains { if case .applied(1, _, _, _) = $0 { true } else { false } })
         #expect(!outcomes.all.contains { if case .refused = $0 { true } else { false } })
-        #expect(tablet.calls.filter { $0 == "push" }.count == 1)
+        #expect(tablet.calls.filter { $0 == "swap" }.count == 1)
         #expect(try backupCount() == 1)
     }
 
@@ -355,11 +355,13 @@ import Testing
     }
 
     /// The write path's fake tablet, each call taking a set time on the manual clock: a pull 2 s,
-    /// a push 1 s and an edit 3 s.
+    /// a copy beside the note 1 s, its swap 1 s and an edit 3 s.
     final class SlowTablet: TabletWriting, @unchecked Sendable {
         let fake: FakeTablet
         let clock: ManualClock
-        static let times: [String: Duration] = ["pull": .seconds(2), "push": .seconds(1), "edit": .seconds(3)]
+        static let times: [String: Duration] = [
+            "pull": .seconds(2), "stage": .seconds(1), "swap": .seconds(1), "edit": .seconds(3),
+        ]
 
         init(_ fake: FakeTablet, clock: ManualClock) {
             self.fake = fake
@@ -377,10 +379,17 @@ import Testing
 
         func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { try await fake.result(of: edit) }
 
-        func push(_ local: URL, to note: String) async throws(InkctlFailure) {
-            clock.advance(Self.times["push"] ?? .zero)
-            try await fake.push(local, to: note)
+        func stage(_ local: URL, for note: String) async throws(InkctlFailure) -> String {
+            clock.advance(Self.times["stage"] ?? .zero)
+            return try await fake.stage(local, for: note)
         }
+
+        func swap(_ note: String, part: String, replacing: String?) async throws(InkctlFailure) -> Bool {
+            clock.advance(Self.times["swap"] ?? .zero)
+            return try await fake.swap(note, part: part, replacing: replacing)
+        }
+
+        func discard(for note: String) async throws(InkctlFailure) { try await fake.discard(for: note) }
 
         func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
             clock.advance(Self.times["pull"] ?? .zero)
@@ -433,8 +442,8 @@ import Testing
         try await FakeTablet.path(timed, folder: folder).restore(
             backup, note: FakeTablet.note, copy: copy, timing: { timings.add($0) })
         let timing = try #require(timings.all.count == 1 ? timings.all.first : nil)
-        #expect(timing.steps.map(\.name) == ["pull", "edit", "push", "pull"])
-        #expect(timing.total == .seconds(8))
+        #expect(timing.steps.map(\.name) == ["pull", "edit", "stage", "swap", "pull"])
+        #expect(timing.total == .seconds(9))
         #expect(timing.waited == .zero)
     }
 

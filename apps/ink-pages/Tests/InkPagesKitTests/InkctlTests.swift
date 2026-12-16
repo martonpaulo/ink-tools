@@ -61,13 +61,37 @@ import Testing
         #expect(message.contains("Settings › Apps › Plugins"))
     }
 
-    @Test func theWritePathsPushReplacesTheNoteWithoutReadOnly() async throws {
-        let inkctl = try fake("exit 0")
-        try await inkctl.push(URL(filePath: "/tmp/a.note"), to: "/storage/emulated/0/Note/A.note")
-        #expect(
-            try arguments() == [
-                "--json", "files", "push", "--overwrite", "/tmp/a.note", "/storage/emulated/0/Note/A.note",
-            ])
+    /// A note the Mac wrote goes beside the tablet's one, then in its place only while that one is
+    /// the note the Mac read (#891).
+    @Test func aMacWrittenNoteIsStagedThenSwappedWithoutReadOnly() async throws {
+        let note = "/storage/emulated/0/Note/A.note"
+        let stage = try fake(#"echo '{"path": "A.note", "part": ".ink-1.part", "bytes": 1, "sha256": "ab"}'"#)
+        #expect(try await stage.stage(URL(filePath: "/tmp/a.note"), for: note) == "ab")
+        #expect(try arguments() == ["--json", "files", "stage", "/tmp/a.note", note])
+        let swap = try fake("echo '{}'")
+        #expect(try await swap.swap(note, part: "ab", replacing: "cd"))
+        #expect(try arguments() == ["--json", "files", "swap", note, "--part", "ab", "--replaces", "cd"])
+        #expect(try await swap.swap(note, part: "ab", replacing: nil))
+        #expect(try arguments().suffix(2) == ["--replaces", "absent"])
+        try await swap.discard(for: note)
+        #expect(try arguments() == ["--json", "files", "unstage", note])
+    }
+
+    @Test func aSwapOfANoteThatChangedReplacesNothingAndALostPartIsAFailure() async throws {
+        let changed = try fake(#"echo '{"error": "note_changed", "message": "changed"}'; exit 7"#)
+        #expect(try await changed.swap("/storage/emulated/0/Note/A.note", part: "ab", replacing: "cd") == false)
+        let gone = try fake(#"echo '{"error": "part_changed", "message": "gone"}'; exit 1"#)
+        await #expect(throws: InkctlFailure.failed("gone")) {
+            try await gone.swap("/storage/emulated/0/Note/A.note", part: "ab", replacing: "cd")
+        }
+    }
+
+    /// An inkctl older than `files stage` refuses it as wrong usage: the edit stops there.
+    @Test func anOlderInkctlRefusesTheCopyBesideTheNote() async throws {
+        let old = try fake("echo 'invalid choice: stage' >&2; exit 2")
+        await #expect(throws: InkctlFailure.failed("invalid choice: stage")) {
+            try await old.stage(URL(filePath: "/tmp/a.note"), for: "/storage/emulated/0/Note/A.note")
+        }
     }
 
     /// The open note is read read-only; without waking, a sleeping tablet answers asleep (#316).

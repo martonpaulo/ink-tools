@@ -164,21 +164,21 @@ import Testing
         }
     }
 
-    // MARK: The Mac's push
+    // MARK: The swap of a note the Mac wrote
 
     @Test(arguments: [FakeTablet.Lost.done, .notDone])
     func aPushWhoseAnswerIsLostWritesTheMoveOnce(lost: FakeTablet.Lost) async throws {
-        tablet.losesPush = lost
+        tablet.losesSwap = lost
         guard case .applied(_, false, nil) = try await path().send(Self.move, copy: copy) else {
             Issue.record("the move is not applied")
             return
         }
         #expect(onTablet == "basemoved" && copied == "basemoved")
-        #expect(tablet.calls.count { $0 == "push" } == (lost == .done ? 1 : 2))
+        #expect(tablet.calls.count { $0 == "swap" } == (lost == .done ? 1 : 2))
     }
 
     @Test func aPushWhoseAnswerIsLostInANoteThatChangedEndsUnknown() async throws {
-        tablet.losesPush = .other
+        tablet.losesSwap = .other
         await #expect(throws: WriteFailure.unknown(edit: .movePage(from: 0, to: 1), readBack: true)) {
             try await self.path().send(Self.move, copy: self.copy)
         }
@@ -187,7 +187,7 @@ import Testing
 
     @Test(arguments: [FakeTablet.Lost.done, .notDone, .other])
     func aPushInDoubtIsSettledByTheNotesBytes(lost: FakeTablet.Lost) async throws {
-        tablet.losesPush = lost
+        tablet.losesSwap = lost
         tablet.unplugs = true
         let path = path()
         let doubt = try await doubt(Self.move, on: path)
@@ -210,10 +210,10 @@ import Testing
             }
             #expect(copied == "pen")
         }
-        #expect(tablet.calls.count { $0 == "push" } == 1)
+        #expect(tablet.calls.count { $0 == "swap" } == 1)
     }
 
-    /// The scratch page of a template change never stays behind a push that did not arrive.
+    /// The scratch page of a template change never stays behind a swap that did not happen.
     @Test(arguments: [FakeTablet.Lost.done, .notDone])
     func aTemplateChangeInDoubtLeavesNoScratchPage(lost: FakeTablet.Lost) async throws {
         let page = { (id: String) in NoteOutline.Page(id: id, boxes: [:]) }
@@ -223,7 +223,7 @@ import Testing
         let change = TabletOperation(
             note: Self.note, baseHash: "base", page: 0,
             change: .changeTemplate(pages: [0], template: "style_8mm_lines", scratchAdded: false))
-        tablet.losesPush = lost
+        tablet.losesSwap = lost
         tablet.unplugs = true
         let path = path(outlines: outlines)
         let doubt = try await doubt(change, on: path)
@@ -251,7 +251,7 @@ import Testing
         let outlines = [
             "base": NoteOutline(pages: [page("P1")]), "baseedited": NoteOutline(pages: [page("P1"), page("S")]),
         ]
-        tablet.losesPush = .notDone
+        tablet.losesSwap = .notDone
         tablet.unplugs = true
         let path = path(outlines: outlines)
         let first = try await doubt(
@@ -281,11 +281,11 @@ import Testing
     @Test func aRevertWhoseAnswerIsLostIsReadFromTheNote() async throws {
         let backup = folder.appending(path: "old.note")
         try Data("old".utf8).write(to: backup)
-        tablet.losesPush = .done
+        tablet.losesSwap = .done
         try await path().restore(backup, note: Self.note, copy: copy)
         #expect(copied == "old")
 
-        tablet.losesPush = .other
+        tablet.losesSwap = .other
         try Data("old".utf8).write(to: copy)
         tablet.bytes = Data("old".utf8)
         let older = folder.appending(path: "older.note")

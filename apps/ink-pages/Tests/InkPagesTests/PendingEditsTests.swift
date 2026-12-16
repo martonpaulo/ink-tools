@@ -51,7 +51,7 @@ import Testing
 
     @Test func aRefusedInsertLeavesTheThumbnailAsTheTabletDrewIt() async throws {
         let plain = try await row(nil)
-        let tablet = FakeTablet(bytes: original)
+        let tablet = FakeTablet(note: original)
         tablet.failEdit = .failed("device-link edit: tablet-refused: operation 1")
         let editor = try editor(tablet)
         #expect(editor.insertText(page: 0, text: "Refused", rect: Self.box, fontSize: 160))
@@ -75,7 +75,7 @@ import Testing
     /// The tablet goes away with three edits on their way: they stay drawn, no refusal shows, and the
     /// notice counts three; the tablet back, they are applied (#520).
     @Test func editsHeldForAnUnreachableTabletStayDrawnAndAreSentWhenItIsBack() async throws {
-        let tablet = FakeTablet(bytes: original)
+        let tablet = FakeTablet(note: original)
         tablet.failEdit = .notConnected("no tablet answers on USB or Wi-Fi")
         // The fake keeps the note as it is, so each pull after an applied edit still reads.
         tablet.onEdit = { $0 }
@@ -97,7 +97,7 @@ import Testing
 
     /// Drop Edits takes every held edit back, with one sentence (#520).
     @Test func droppedHeldEditsAreTakenBack() async throws {
-        let tablet = FakeTablet(bytes: original)
+        let tablet = FakeTablet(note: original)
         tablet.failEdit = .notConnected("no tablet answers on USB or Wi-Fi")
         let editor = try editor(tablet)
         #expect(editor.insertText(page: 0, text: "Held", rect: Self.box, fontSize: 160))

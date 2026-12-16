@@ -10,9 +10,6 @@ extension WritePath {
         case notApplied(key: EditKey)
     }
 
-    /// How often one request is sent: again once, when its answer was lost and the note does not have it.
-    private static let tries = 2
-
     // MARK: An edit the tablet applies
 
     /// Applies `operation` to `note` once. `before` is the note as it was, which settles a lost answer
@@ -130,7 +127,7 @@ extension WritePath {
 
     // MARK: An edit the Mac writes
 
-    /// Writes a route B operation over `source`, the tablet's note as it is now, and pushes it. A
+    /// Writes a route B operation over `source`, the tablet's note as it is now, and replaces the note. A
     /// template change to a template no other page of the note stores first has the helper add a
     /// scratch page on it at the end, so the note stores its background; the Mac's bytes point the
     /// pages at it and leave the scratch page out (#337, measured on the Manta on 2026-11-27).
@@ -140,7 +137,7 @@ extension WritePath {
         async throws(StepFailure) -> Set<Int>
     {
         guard case .changeTemplate(let pages, let template, _) = operation.change else {
-            try await pushMacBytes(operation, from: source, to: note, work: work)
+            try await replaceByMac(operation, from: source, to: note, work: work)
             return []
         }
         let pagesNow: [NoteOutline.Page]
@@ -154,7 +151,7 @@ extension WritePath {
             !pages.contains(place) && pagesNow[place].style.map(choice.matches(style:)) == true
         }
         if stored {
-            try await pushMacBytes(operation, from: source, to: note, work: work)
+            try await replaceByMac(operation, from: source, to: note, work: work)
             return []
         }
         let end = pagesNow.count
@@ -174,16 +171,20 @@ extension WritePath {
             do throws(InkctlFailure) {
                 try await tablet.pull(note, to: withScratch)
             } catch {
-                throw .failed(.tablet(error))
+                throw .failed(Self.notSent(error))
             }
-            try await pushMacBytes(marked, from: withScratch, to: note, work: work)
+            try await replaceByMac(marked, from: withScratch, to: note, work: work)
         } catch {
             switch error {
             case .outOfReach(let hold, .push(let before, let written, _)):
                 throw .outOfReach(hold, .push(before: before, written: written, scratch: scratch))
-            case .failed(.tablet(let failure)) where failure.outOfReach != nil:
-                throw .outOfReach(failure.outOfReach ?? .unreachable, .scratch(scratch))
+            case .failed(let failure) where failure.hold != nil:
+                throw .outOfReach(failure.hold ?? .unreachable, .scratch(scratch))
             case .outOfReach, .unknown: throw error
+            case .changed:
+                // The owner wrote in the note beside the scratch page: only that page goes.
+                try await removeLeft(scratch, backup: source, work: work)
+                throw error
             case .failed:
                 // The scratch page never stays in the owner's note: the helper takes it out again.
                 try? await remove(scratch, work: work)
@@ -222,47 +223,23 @@ extension WritePath {
             case .failed(.tablet(let failure)) where failure.outOfReach != nil:
                 // The removal never left, so the page is still there to take out.
                 throw .outOfReach(failure.outOfReach ?? .unreachable, .scratch(scratch))
-            case .failed, .unknown: throw error
+            case .failed, .unknown, .changed: throw error
             }
         }
     }
 
-    private func pushMacBytes(_ operation: TabletOperation, from source: URL, to note: String, work: URL)
+    private func replaceByMac(_ operation: TabletOperation, from source: URL, to note: String, work: URL)
         async throws(StepFailure)
     {
         let file = work.appending(path: "written.note")
         let before: String
-        let written: String
         do {
             try macWrite(operation, source).write(to: file)
             before = try hash(source)
-            written = try hash(file)
         } catch {
             throw .failed(.macWrite(error.localizedDescription))
         }
-        var lost = InkctlFailure.cancelled
-        for _ in 0..<Self.tries {
-            do throws(InkctlFailure) {
-                try await tablet.push(file, to: note)
-                return
-            } catch {
-                // Only a push that never ran leaves no doubt: a cut one can have replaced the note.
-                if error == .missing { throw .failed(.tablet(error)) }
-                lost = error
-            }
-            if try await pushed(before: before, written: written, to: note, work: work) { return }
-            guard lost.lostItsAnswer else { break }
-        }
-        throw .failed(.tablet(lost))
-    }
-
-    /// Whether the note now has the Mac's bytes: false when it has the ones before them.
-    private func pushed(before: String, written: String, to note: String, work: URL) async throws(StepFailure) -> Bool {
-        let step = EditInDoubt.Step.push(before: before, written: written, scratch: nil)
-        let found = try await hashNow(note, work: work, step: step)
-        if found == written { return true }
-        guard found == before else { throw .unknown }
-        return false
+        guard try await replaceNote(note, with: file, before: before, work: work) else { throw .changed }
     }
 
     // MARK: The end of a send
@@ -298,6 +275,7 @@ extension WritePath {
     func ended(_ failure: StepFailure, _ doubt: EditInDoubt, copy: URL, work: URL) async -> WriteFailure {
         let change = doubt.operation.change
         switch failure {
+        case .changed: return .staleBase
         case .outOfReach(let hold, let step):
             var left = doubt
             left.step = step
@@ -312,7 +290,7 @@ extension WritePath {
         }
     }
 
-    private func pullInto(_ copy: URL, _ note: String, work: URL) async throws {
+    func pullInto(_ copy: URL, _ note: String, work: URL) async throws {
         let pulled = work.appending(path: "pulled.note")
         try await tablet.pull(note, to: pulled)
         try replace(copy, with: pulled)
@@ -346,12 +324,13 @@ extension WritePath {
             case .push(let before, let written, let scratch):
                 let arrived: Bool
                 do throws(StepFailure) {
-                    arrived = try await pushed(before: before, written: written, to: note, work: work)
+                    arrived = try await replaced(note, before: before, written: written, work: work)
                 } catch {
                     if case .outOfReach(let hold, _) = error { throw .outOfReach(hold, doubt.step) }
                     throw error
                 }
                 guard arrived else {
+                    try? await tablet.discard(for: note)
                     if let scratch { try await removeLeft(scratch, backup: doubt.backup, work: work) }
                     return .notApplied(key: EditKey())
                 }
