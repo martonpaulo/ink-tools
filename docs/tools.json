@@ -52,7 +52,7 @@
       ],
       "map": {
         "sources": [
-          {"outside": ["Wiktionary", "Wikipedia"], "via": "DictionaryProvider"},
+          {"outside": ["Wiktionary", "Wikipedia"], "via": "dictionary provider"},
           {"outside": ["Wikimedia Commons", "Wikidata", "Openclipart", "OpenMoji"], "via": "image sources"},
           {"outside": ["Apertium"], "via": "translator"}
         ],
@@ -103,8 +103,8 @@
       ],
       "map": {
         "sources": [
-          {"outside": ["Todoist"], "via": "TaskProvider"},
-          {"outside": ["Google Calendar", "iCloud (CalDAV)", "ICS links"], "via": "CalendarProvider"},
+          {"outside": ["Todoist"], "via": "task provider"},
+          {"outside": ["Google Calendar", "iCloud (CalDAV)", "ICS links"], "via": "calendar provider"},
           {"outside": ["Telegram Saved Messages"], "via": "Digest source", "planned": true}
         ],
         "logic": ["sync-core: compare and decide"],
@@ -127,7 +127,7 @@
         "sources": [],
         "logic": ["puzzle generator and word lists"],
         "supernote": "ts",
-        "tablet": ["a new page", "the grid as its background"],
+        "tablet": ["a new page", "the grid behind it"],
         "registry": []
       }
     },

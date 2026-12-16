@@ -81,12 +81,12 @@ flowchart TB
     o_note_files_on_the_mac["note files on the Mac"]
   end
   subgraph services["Service adapters"]
-    s_dictionaryprovider["DictionaryProvider"]
+    s_dictionary_provider["dictionary provider"]
     s_image_sources["image sources"]
     s_translator["translator"]
     s_localsend_v2_protocol["LocalSend v2 protocol"]
-    s_taskprovider["TaskProvider"]
-    s_calendarprovider["CalendarProvider"]
+    s_task_provider["task provider"]
+    s_calendar_provider["calendar provider"]
     s_digest_source["Digest source"]
   end
   subgraph g_plugins["Tablet plugins"]
@@ -112,18 +112,18 @@ flowchart TB
   end
   registry["<b>Registry</b><br/>of device dependencies"]
   tablet["<b>Supernote tablet</b>"]
-  o_wiktionary --> s_dictionaryprovider
-  s_dictionaryprovider --> t_lasso_actions
+  o_wiktionary --> s_dictionary_provider
+  s_dictionary_provider --> t_lasso_actions
   o_wikimedia_commons --> s_image_sources
   s_image_sources --> t_lasso_actions
   o_apertium --> s_translator
   s_translator --> t_lasso_actions
   o_localsend_app_on_an_iphone_or_a_mac --> s_localsend_v2_protocol
   s_localsend_v2_protocol --> t_send_insert
-  o_todoist --> s_taskprovider
-  s_taskprovider --> t_account_sync
-  o_google_calendar --> s_calendarprovider
-  s_calendarprovider --> t_account_sync
+  o_todoist --> s_task_provider
+  s_task_provider --> t_account_sync
+  o_google_calendar --> s_calendar_provider
+  s_calendar_provider --> t_account_sync
   o_telegram_saved_messages -.-> s_digest_source
   s_digest_source -.-> t_account_sync
   o_note_files_on_the_mac --> t_ink_pages
@@ -143,10 +143,10 @@ flowchart TB
 | Tool | Source | Adapter | On the tablet | Levels |
 | :--- | :--- | :--- | :--- | :--- |
 | Smart Pen | nothing from outside | sn-adapter | <ul><li>the page</li><li>strokes</li><li>shapes</li><li>text boxes</li></ul> | 1️⃣ 5️⃣ |
-| Lasso Actions | <ul><li>Wiktionary</li><li>Wikipedia</li><li>Wikimedia Commons</li><li>Wikidata</li><li>Openclipart</li><li>OpenMoji</li><li>Apertium</li></ul> | <ul><li>DictionaryProvider</li><li>image sources</li><li>translator</li><li>sn-adapter</li></ul> | <ul><li>the page</li><li>lasso</li><li>image</li><li>sticker</li><li>text</li></ul> | 1️⃣ 2️⃣ 5️⃣ |
+| Lasso Actions | <ul><li>Wiktionary</li><li>Wikipedia</li><li>Wikimedia Commons</li><li>Wikidata</li><li>Openclipart</li><li>OpenMoji</li><li>Apertium</li></ul> | <ul><li>dictionary provider</li><li>image sources</li><li>translator</li><li>sn-adapter</li></ul> | <ul><li>the page</li><li>lasso</li><li>image</li><li>sticker</li><li>text</li></ul> | 1️⃣ 2️⃣ 5️⃣ |
 | Send & Insert | LocalSend app on an iPhone or a Mac | <ul><li>LocalSend v2 protocol</li><li>sn-adapter</li></ul> | <ul><li>the page</li><li>notes</li><li>files</li></ul> | 1️⃣ 5️⃣ |
-| Account Sync | <ul><li>Todoist</li><li>Google Calendar</li><li>iCloud (CalDAV)</li><li>ICS links</li><li>Telegram Saved Messages (planned)</li></ul> | <ul><li>TaskProvider</li><li>CalendarProvider</li><li>Digest source (planned)</li><li>sn-adapter</li></ul> | <ul><li>the tablet's own apps</li><li>To-Do</li><li>Calendar</li><li>Digest (planned)</li></ul> | 1️⃣ 2️⃣ 5️⃣ |
-| Puzzles (planned) | nothing from outside | sn-adapter | <ul><li>a new page</li><li>the grid as its background</li></ul> | 1️⃣ |
+| Account Sync | <ul><li>Todoist</li><li>Google Calendar</li><li>iCloud (CalDAV)</li><li>ICS links</li><li>Telegram Saved Messages (planned)</li></ul> | <ul><li>task provider</li><li>calendar provider</li><li>Digest source (planned)</li><li>sn-adapter</li></ul> | <ul><li>the tablet's own apps</li><li>To-Do</li><li>Calendar</li><li>Digest (planned)</li></ul> | 1️⃣ 2️⃣ 5️⃣ |
+| Puzzles (planned) | nothing from outside | sn-adapter | <ul><li>a new page</li><li>the grid behind it</li></ul> | 1️⃣ |
 | Handwriting Language | nothing from outside | Java reader | the handwriting language | 1️⃣ 2️⃣ 3️⃣ |
 | Ink Pages | note files on the Mac | Swift reader | notes through inkctl | 1️⃣ 2️⃣ 5️⃣ |
 | Ink Tools Control | nothing from outside | Python reader | <ul><li>screens</li><li>settings</li><li>notes, for tests and setup</li></ul> | 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ |

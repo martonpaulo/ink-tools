@@ -24,7 +24,9 @@ with the class `hero-summary`, may take a `max-width` or `max-inline-size` in a 
 The sibling rule (owner, 2026-11-26): the page reserves the scrollbar's space, so a short page and a
 long page rendered at the same width keep the same content left edge. When the paths hold any style
 (a stylesheet or a `<style>` block), one rule for `html` or `:root` must declare
-`scrollbar-gutter: stable`, else one line `PATH: no html { scrollbar-gutter: stable }` fails.
+`scrollbar-gutter: stable`, else one line `PATH: no html { scrollbar-gutter: stable }` fails. A page
+that never scrolls, whose `html`, `:root` or `body` rule sets `overflow` or `overflow-y` to `hidden` or
+`clip`, has no scrollbar to reserve and skips it (workbench#2540).
 
 Stylesheets are `.css`, `.scss` and `.less`; pages are `.html`, `.htm`, `.astro`, `.vue`, `.svelte`,
 `.jsx` and `.tsx`, whose `<style>` blocks are read as CSS. A folder is read through `git ls-files`
@@ -66,6 +68,7 @@ TAG = re.compile(r"<([a-zA-Z][\w-]*)\b([^<>]*?)/?>", re.S)
 ATTR = re.compile(r"""\b(class|className|style)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`]*)["'`]\s*\})""", re.S)
 TAILWIND_CAP = re.compile(r"^(?:[\w-]+:)*max-w-(.+)$")
 GUTTER_SELECTORS = {"html", ":root"}
+NO_SCROLL_SELECTORS = GUTTER_SELECTORS | {"body"}
 GUTTER_RULE = ("the page reserves the scrollbar's space, so short and long pages share one left edge "
                "(interface standard rule 17, workbench#2124)")
 RULE = "text fills its column, with no width cap of its own (interface standard rule 17, workbench#2124)"
@@ -201,6 +204,16 @@ def reserves_gutter(css: str) -> bool:
                for _, selectors, declarations in rules(css) for _, prop, value in declarations)
 
 
+def never_scrolls(css: str) -> bool:
+    """True when a rule for `html`, `:root` or `body` hides the root's vertical overflow (workbench#2540).
+
+    shortcut: reads only `overflow` and `overflow-y`; a fixed-height layout that scrolls nothing
+    without them still needs the gutter, upgrade when a page needs that."""
+    return any(prop in ("overflow", "overflow-y") and value.lower().split()[-1:] in (["hidden"], ["clip"])
+               and any(s.strip().lower() in NO_SCROLL_SELECTORS for s in selectors)
+               for _, selectors, declarations in rules(css) for _, prop, value in declarations)
+
+
 def markup_problems(text: str) -> list[tuple[int, str]]:
     found = []
     for block in STYLE_BLOCK.finditer(text):
@@ -246,7 +259,7 @@ def files(path: Path) -> list[Path]:
 
 def problems(paths: list[Path]) -> list[str]:
     found: list[str] = []
-    styled = gutter = False
+    styled = gutter = still = False
     for root in paths:
         for path in files(root):
             suffix = path.suffix.lower()
@@ -261,7 +274,8 @@ def problems(paths: list[Path]) -> list[str]:
             styles = [text] if suffix in STYLE_SUFFIXES else [m.group(2) for m in STYLE_BLOCK.finditer(text)]
             styled = styled or bool(styles)
             gutter = gutter or any(reserves_gutter(css) for css in styles)
-    if styled and not gutter:
+            still = still or any(never_scrolls(css) for css in styles)
+    if styled and not gutter and not still:
         found.append(f"{', '.join(map(str, paths))}: no html {{ scrollbar-gutter: stable }}: {GUTTER_RULE}")
     return found
 

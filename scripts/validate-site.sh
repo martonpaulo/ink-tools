@@ -12,13 +12,14 @@
 #   - Every indexed page: canonical and og:url equal its URL, sitemap.xml lists it, it has a title
 #     and a description, og:title and og:description equal them, twitter:title and
 #     twitter:description equal them when present, and no two indexed pages share a title.
+#   - Every page: its title, og:title and twitter:title use « | », never « · », as a separator (#2449).
 #   - sitemap.xml lists only indexed pages, or paths under a --generated prefix.
 #   - Every page: each external <a> has target="_blank" and rel="noopener"; each local src, href
 #     and srcset candidate resolves to a file (/x from the site root, anything else from the page's
 #     folder); a local href's #fragment names an id, or a legacy <a name>, in the page it reaches,
 #     the same page for a bare #fragment (#499); the header's link labels and the footer's links equal index.html's; every JSON-LD
-#     block parses.
-#   - Breadcrumb: index.html and 404.html have none. Every other page has one
+#     block parses; each [data-copy] command holds an [aria-live] status for its «Copied» (#2161).
+#   - Breadcrumb: index.html, 404.html and the kit's 410.html and callback/<service>/<state>.html have none (#2725). Every other page has one
 #     <nav aria-label="Breadcrumb"><ol>, whose first crumb is the product (og:site_name) linking to
 #     the home page and whose last crumb is the current page, not a link, with aria-current="page";
 #     and one BreadcrumbList JSON-LD node matching it item for item.
@@ -30,7 +31,8 @@
 #     of such a site also carries the appearance pre-paint script, an inline <script> in <head>
 #     before the first stylesheet that reads localStorage in try/catch and sets data-theme, and
 #     every page but an update page carries the System / Light / Dark control in its header, a
-#     named role="radiogroup" whose radios are system, light and dark (#420).
+#     named role="radiogroup" whose radios are system, light and dark (#420). A manifest that says
+#     `"appearance": "light"` (a light-only site, workbench#2238) needs neither.
 #   - Update pages: release-notes/<version>/update/index.html is the version section alone, for
 #     Sparkle's update window (render-release-notes.sh). It is exempt from header and footer parity
 #     and from the breadcrumb, and from nothing else (#385).
@@ -111,8 +113,10 @@ def check_site_library():
     import hashlib
     try:
         with open(manifest_path, encoding="utf-8") as handle:
-            files = json.load(handle)["files"]
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+            manifest = json.load(handle)
+        files = manifest["files"]
+        light_only = manifest.get("appearance") == "light"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         fail(".site-library.json", "unreadable: %s" % exc)
         return
     for rel, digest in sorted(files.items()):
@@ -124,9 +128,10 @@ def check_site_library():
             actual = hashlib.sha256(handle.read()).hexdigest()
         if actual != digest:
             fail(rel, "differs from what site.mjs wrote (.site-library.json); edit site-source/ and rebuild")
+    return light_only
 
 
-check_site_library()
+light_only_site = check_site_library()
 library_site = os.path.exists(os.path.join(docs, ".site-library.json"))
 
 
@@ -147,6 +152,10 @@ class Page(HTMLParser):
         self.crumb_navs = []  # each a list of <ol>, each a list of <li> dicts
         self.pre_paint = []  # text of each inline <script> in <head> before the first stylesheet
         self.theme_switches = []  # each the radio values of a role="radiogroup" with a name, in the header
+        self.copies = []  # each [data-copy] element: {"text": [...], "live": bool}
+        self._copy = None
+        self._copy_tag = None
+        self._copy_depth = 0
         self._title = None
         self._in_head = False
         self._stylesheet_seen = False
@@ -168,6 +177,16 @@ class Page(HTMLParser):
             a.setdefault(key, "" if value is None else value)
         if a.get("id"):
             self.ids.add(a["id"])
+        if self._copy is not None:
+            if tag == self._copy_tag:
+                self._copy_depth += 1
+            if "aria-live" in a:
+                self._copy["live"] = True
+        elif "data-copy" in a:
+            self._copy = {"text": [], "live": False}
+            self._copy_tag = tag
+            self._copy_depth = 1
+            self.copies.append(self._copy)
         if tag == "a" and a.get("name"):
             self.ids.add(a["name"])
         if tag == "title" and self.title is None:
@@ -247,6 +266,10 @@ class Page(HTMLParser):
             self._anchor["alt"].append(a["alt"])
 
     def handle_endtag(self, tag):
+        if self._copy is not None and tag == self._copy_tag:
+            self._copy_depth -= 1
+            if not self._copy_depth:
+                self._copy = None
         if self._group is not None and tag == self._group_tag:
             self._group_depth -= 1
             if not self._group_depth:
@@ -283,6 +306,8 @@ class Page(HTMLParser):
                 self._nav = None
 
     def handle_data(self, data):
+        if self._copy is not None:
+            self._copy["text"].append(data)
         if self._title is not None:
             self._title.append(data)
         if self._script is not None:
@@ -373,6 +398,13 @@ if noindex(home):
 if "404.html" in pages and not noindex(pages["404.html"]):
     fail("404.html", 'must carry <meta name="robots" content="noindex">')
 
+# Titles use « | », never the middle dot (#2449): every page's title and share titles.
+for rel in sorted(pages):
+    page = pages[rel]
+    for key, text in (("<title>", page.title), ("og:title", page.metas.get("og:title")), ("twitter:title", page.metas.get("twitter:title"))):
+        if text and " \u00b7 " in collapse(text):
+            fail(rel, "%s uses the middle dot separator; use ' | ': %s" % (key, collapse(text)))
+
 titles = {}
 for rel in indexed:
     page, url = pages[rel], page_url(rel)
@@ -454,6 +486,11 @@ for rel in rels:
             if "noopener" not in anchor["rel"].lower().split():
                 fail(rel, 'external link without rel="noopener": %s' % href)
 
+    for copy in page.copies:
+        if not copy["live"]:
+            fail(rel, 'data-copy command without an [aria-live] status for its "Copied": %s'
+                 % collapse("".join(copy["text"])))
+
     for attribute, value in page.refs:
         value = value.strip()
         if not value.split("#", 1)[0].split("?", 1)[0] or scheme.match(value):
@@ -481,7 +518,7 @@ for rel in rels:
         if page.footer_links != home.footer_links:
             fail(rel, "footer links differ from index.html: %s, not %s" % (page.footer_links, home.footer_links))
 
-    if library_site:
+    if library_site and not light_only_site:
         if not any("localStorage" in text and "data-theme" in text and "try" in text for text in page.pre_paint):
             fail(rel, "appearance: needs the inline pre-paint script in <head>, before the stylesheets, "
                       "that applies the stored choice (localStorage in try/catch); rebuild with site.mjs")
@@ -499,7 +536,7 @@ for rel in rels:
     if chromeless:
         continue
 
-    if rel in ("index.html", "404.html"):
+    if rel in ("index.html", "404.html", "410.html") or re.fullmatch(r"callback/[a-z0-9]+/[a-z-]+\.html", rel):
         if page.crumb_navs:
             fail(rel, "breadcrumb must not appear on this page")
         if nodes:

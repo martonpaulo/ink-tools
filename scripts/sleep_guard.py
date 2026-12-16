@@ -91,7 +91,7 @@ def forks(repository: Path) -> set[Path]:
     """The folders and files `upstreams.json` records as copied code (#900)."""
     try:
         data = json.loads((repository / "upstreams.json").read_text(encoding="utf-8"))
-        return {repository / local.rstrip("/") for source in data["sources"] for local in source["localPaths"]}
+        return {repository / local.rstrip("/") for source in data["sources"] for local in source.get("localPaths", [])}
     except (OSError, ValueError, KeyError, TypeError):
         return set()
 
