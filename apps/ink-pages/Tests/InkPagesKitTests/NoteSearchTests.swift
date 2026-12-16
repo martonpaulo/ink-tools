@@ -115,4 +115,77 @@ struct NoteSearchTests {
             #expect(search.matches.isEmpty && search.currentMatch == nil, "\(scope)")
         }
     }
+
+    /// Ten pages with «tea» once each, 100 pixels further down on each page.
+    static let teas = (0..<10).map { word("tea", page: $0, x: 100, y: CGFloat(100 + 100 * $0)) }
+
+    /// The same find on a newer copy of the note stays where it is (#900).
+    @Test func testTheSameFindAgainStaysOnResultFive() {
+        var search = NoteSearch()
+        search.find("tea", in: Self.teas)
+        for _ in 0..<4 { search.next() }
+        #expect(search.current == 4)
+        search.find("tea", in: Self.teas)
+        #expect(search.current == 4)
+        // An edit of page 1 adds a match before it: the place stays, its number does not.
+        let edited = [Self.word("tea", page: 0, x: 500, y: 900)] + Self.teas
+        search.find("tea", in: edited)
+        #expect(search.current == 5 && search.currentMatch == FindMatch(page: 4, box: Self.teas[4].box))
+        // The note is read again whole, so for a moment there are no words.
+        search.find("tea", in: [])
+        #expect(search.current == nil)
+        search.find("tea", in: edited)
+        #expect(search.currentMatch?.page == 4)
+    }
+
+    @Test func testTheSameFindAgainGoesToTheNearestWhenItsResultIsGone() {
+        var search = NoteSearch()
+        let page = [
+            Self.word("tea", page: 4, x: 100, y: 100), Self.word("tea", page: 4, x: 100, y: 500),
+            Self.word("tea", page: 4, x: 100, y: 1500),
+        ]
+        search.find("tea", in: Self.teas.filter { $0.page != 4 } + page)
+        for _ in 0..<5 { search.next() }
+        #expect(search.currentMatch == FindMatch(page: 4, box: page[1].box))
+        // The same page first, by how near the words are.
+        search.find("tea", in: Self.teas.filter { $0.page != 4 } + [page[0], page[2]])
+        #expect(search.currentMatch == FindMatch(page: 4, box: page[0].box))
+        // Then the page after, as reading goes on, and the page before when it is nearer.
+        search.find("tea", in: Self.teas.filter { $0.page != 4 })
+        #expect(search.currentMatch?.page == 5)
+        let before = [Self.word("tea", page: 3, x: 100, y: 100), Self.word("tea", page: 3, x: 100, y: 900)]
+        search.find("tea", in: before + Self.teas.filter { $0.page > 8 })
+        #expect(search.currentMatch == FindMatch(page: 3, box: before[1].box), "its last match")
+    }
+
+    @Test func testAnotherQueryOrScopeStartsAtTheFirstResult() {
+        var search = NoteSearch()
+        search.find("cafe", in: Self.index)
+        search.next()
+        search.find("caf", in: Self.index)
+        #expect(search.current == 0)
+        search.next()
+        search.find("caf", in: Self.index, scope: .headings, places: Self.places)
+        #expect(search.current == 0)
+        // The same typed keyword, which has no box, stays current too.
+        search.find("cafe", in: [], scope: .keywords, places: Self.places)
+        search.next()
+        #expect(search.currentMatch?.box.isNull == true)
+        search.find("cafe", in: [], scope: .keywords, places: Self.places)
+        #expect(search.currentMatch?.box.isNull == true)
+    }
+
+    /// A changed page waits for its reading with its words gone, and a page that failed keeps what
+    /// was read and still waits (#900).
+    @Test func testTheIndexKnowsThePagesItHasNotRead() {
+        var index = NoteIndex(languages: [], words: Self.index, pages: [0, 1], fastPages: [1])
+        #expect(index.unread(of: 3) == [2])
+        index = index.forgetting([1])
+        #expect(index.unread(of: 3) == [1, 2] && index.fastPages.isEmpty)
+        #expect(index.words == Self.index.filter { $0.page == 0 })
+        index.add(page: 1, words: [Self.word("late", page: 1, x: 0, y: 0)], complete: false, fast: false)
+        #expect(index.unread(of: 3) == [1, 2] && index.words.contains { $0.text == "late" })
+        index.add(page: 2, words: [], complete: true, fast: true)
+        #expect(index.unread(of: 3) == [1] && index.fastPages == [2])
+    }
 }

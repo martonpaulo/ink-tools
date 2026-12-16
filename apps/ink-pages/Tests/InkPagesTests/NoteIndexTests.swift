@@ -282,6 +282,206 @@ struct NoteIndexRefreshTests {
     }
 }
 
+/// No change is lost: a page a stopped reading left, and a page that failed, are read by the next
+/// reading or the next opening (#900).
+@MainActor
+final class NoteIndexQueueTests {
+    private let folder: URL
+    private let note: (opened: NoteFile, first: NoteFile, second: NoteFile)
+    /// Every page reads as «old» until a test sets its word.
+    private let pages = WordsByPage(["old", "old", "old", "old"])
+
+    init() throws {
+        note = try Self.edits()
+        folder = try NoteIndexTests.scratch()
+    }
+
+    deinit { try? FileManager.default.removeItem(at: folder) }
+
+    /// The note's three copies: as opened, then an edit of page 1, then one of page 2.
+    static func edits() throws -> (opened: NoteFile, first: NoteFile, second: NoteFile) {
+        let opened = try Fixtures.note("content.note")
+        let box = PageRect(x: 100, y: 100, width: 300, height: 120)
+        let first = try NoteFile(bytes: NoteWriter.drawText(opened, page: 0, text: "Ink", in: box, fontSize: 80))
+        let second = try NoteFile(bytes: NoteWriter.drawText(first, page: 1, text: "Ink", in: box, fontSize: 80))
+        return (opened, first, second)
+    }
+
+    private func opening() -> NoteIndexer {
+        NoteIndexer(store: NoteIndexStore(root: folder), recognizer: pages, pageImage: pages.image)
+    }
+
+    static func words(_ indexer: NoteIndexer) -> [Int: Set<String>]? {
+        guard case .ready(let index) = indexer.state else { return nil }
+        return Dictionary(grouping: index.words.filter { $0.source == .mac }, by: \.page)
+            .mapValues { Set($0.map(\.text)) }
+    }
+
+    @Test func twoQuickEditsAreBothFoundAlsoAfterReopening() async throws {
+        let text = NoteText(indexer: opening())
+        await text.run(note: note.opened)
+
+        // Page 2 changes while page 1's new words are still read.
+        pages.set("plum", on: 0)
+        pages.hold()
+        let reading = Task { await text.refresh(note: note.first, changed: [0]) }
+        await pages.waitUntilHeld()
+        pages.set("pear", on: 1)
+        await pages.overlap { [note] in await text.refresh(note: note.second, changed: [1]) }
+        await reading.value
+
+        text.showFind()
+        for (word, page) in [("plum", 0), ("pear", 1)] {
+            text.query = word
+            #expect(text.search.matches.map(\.page) == [page], "\(word)")
+        }
+        text.query = "old"
+        #expect(text.search.matches.map(\.page) == [2, 3])
+
+        // The stored index of the last copy holds the same words, and nothing is left to read.
+        let calls = pages.calls.value
+        let reopened = opening()
+        await reopened.run(note: note.second)
+        #expect(Self.words(reopened) == [0: ["plum"], 1: ["pear"], 2: ["old"], 3: ["old"]])
+        #expect(pages.calls.value == calls)
+    }
+
+    /// One edit gives the note twice: the tablet's checked copy, then the watch's, with no page
+    /// changed between them.
+    @Test func aSecondCopyWithNoChangeStillReadsThePageOfTheFirst() async throws {
+        let indexer = opening()
+        await indexer.run(note: note.opened)
+        pages.set("plum", on: 0)
+        pages.hold()
+        let reading = Task { await indexer.refresh(note: note.first, changed: [0]) }
+        await pages.waitUntilHeld()
+        await pages.overlap { [note] in await indexer.refresh(note: note.first, changed: []) }
+        await reading.value
+        #expect(Self.words(indexer) == [0: ["plum"], 1: ["old"], 2: ["old"], 3: ["old"]])
+    }
+
+    /// The first reading of a long note goes on after an edit: the pages it read are not read again.
+    @Test func anEditDuringTheFirstReadingKeepsThePagesAlreadyRead() async throws {
+        let indexer = opening()
+        pages.hold(on: 2)
+        let reading = Task { await indexer.run(note: note.opened) }
+        await pages.waitUntilHeld()
+        #expect(indexer.state == .indexing(done: 2, of: 4))
+        pages.set("plum", on: 0)
+        await pages.overlap { [note] in await indexer.refresh(note: note.first, changed: [0]) }
+        await reading.value
+        #expect(Self.words(indexer) == [0: ["plum"], 1: ["old"], 2: ["old"], 3: ["old"]])
+        // Page 2 once; pages 1 and 3 twice, one changed and one stopped; page 4 once.
+        #expect(pages.calls.value == 6)
+    }
+
+    @Test func aPageThatFailedIsReadAgainByTheNextReadingAndTheNextOpening() async throws {
+        pages.set(nil, on: 1)
+        pages.set(nil, on: 3)
+        let indexer = opening()
+        await indexer.run(note: note.opened)
+        #expect(Self.words(indexer) == [0: ["old"], 2: ["old"]])
+
+        // The next opening reads the two again, and only them.
+        pages.set("pear", on: 1)
+        let calls = pages.calls.value
+        let reopened = opening()
+        await reopened.run(note: note.opened)
+        #expect(Self.words(reopened) == [0: ["old"], 1: ["pear"], 2: ["old"]])
+        #expect(pages.calls.value == calls + 2)
+
+        // So does the next reading, of an edit of another page.
+        pages.set("fig", on: 3)
+        pages.set("plum", on: 0)
+        await reopened.refresh(note: note.first, changed: [0])
+        #expect(Self.words(reopened) == [0: ["plum"], 1: ["pear"], 2: ["old"], 3: ["fig"]])
+    }
+
+    /// A reading the window stops, as it closes, leaves no index that looks whole.
+    @Test func aStoppedReadingSavesNothing() async throws {
+        let indexer = opening()
+        pages.hold(on: 3)
+        let reading = Task { await indexer.run(note: note.opened) }
+        await pages.waitUntilHeld()
+        reading.cancel()
+        pages.release()
+        await reading.value
+        #expect(indexer.state == .idle)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path()).isEmpty)
+    }
+}
+
+/// A recognizer whose word for each page the test sets, nil for a page it cannot read, and which
+/// the test can hold in the middle of a page.
+final class WordsByPage: PageRecognizer {
+    struct Unreadable: Error {}
+
+    let languages = ["en"]
+    let calls = FakeRecognizer.Counter()
+    private let state: Mutex<State>
+
+    private struct State {
+        var words: [String?]
+        /// The page to stop on, nil for none; `anyPage` for the next one read.
+        var holdOn: Int?
+        var held = false
+        var released = false
+    }
+    private static let anyPage = -1
+
+    init(_ words: [String?]) {
+        state = Mutex(State(words: words))
+    }
+
+    func set(_ word: String?, on page: Int) { state.withLock { $0.words[page] = word } }
+
+    /// Holds the reading of `page`, or of the next page read.
+    func hold(on page: Int? = nil) { state.withLock { $0.holdOn = page ?? Self.anyPage } }
+    func release() { state.withLock { $0.released = true } }
+
+    func waitUntilHeld() async {
+        while !state.withLock({ $0.held }) { await Task.yield() }
+    }
+
+    /// Runs `newer`, the refresh that comes while the page is held, and lets the page end only once
+    /// that refresh has begun, so the two readings overlap.
+    @MainActor
+    func overlap(_ newer: @escaping @MainActor () async -> Void) async {
+        var begun = false
+        let next = Task { @MainActor in
+            begun = true
+            await newer()
+        }
+        while !begun { await Task.yield() }
+        release()
+        await next.value
+    }
+
+    /// Each page's picture is as wide as its number, so the recognizer knows which page it reads.
+    var image: NoteIndexer.PageImage {
+        { _, page in
+            CGContext(
+                data: nil, width: page + 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)?.makeImage()
+        }
+    }
+
+    func words(in image: CGImage) async throws -> [(text: String, box: CGRect)] {
+        calls.add()
+        let page = image.width - 1
+        // The word is read as the page is, before a later edit changes it.
+        let (word, holds) = state.withLock { state in
+            let holds = !state.held && (state.holdOn == page || state.holdOn == Self.anyPage)
+            if holds { state.held = true }
+            return (state.words[page], holds)
+        }
+        // timing-independent: waits until the test releases the page.
+        while holds, !state.withLock({ $0.released }) { try? await Task.sleep(for: .milliseconds(1)) }
+        guard let word else { throw Unreadable() }
+        return [(word, CGRect(x: 10, y: 10, width: 50, height: 20))]
+    }
+}
+
 /// A Mac whose Vision cannot load its accurate text model reads at the fast level, and the index
 /// reads those pages again at the accurate level later (#558).
 @MainActor

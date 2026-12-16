@@ -21,6 +21,9 @@ final class NoteIndexer {
     /// Counts the copies of the note the indexer was given; a reading of an older copy stops and
     /// leaves the state to the newer one (#315).
     @ObservationIgnored private var generation = 0
+    /// What is read so far of the newest copy of the note; its unread pages are the queue of the
+    /// next reading (#900).
+    @ObservationIgnored private var soFar: NoteIndex
     @ObservationIgnored private let store: NoteIndexStore
     @ObservationIgnored private let recognizer: any PageRecognizer
     @ObservationIgnored private let pageImage: PageImage
@@ -36,6 +39,7 @@ final class NoteIndexer {
         self.store = store
         self.recognizer = recognizer
         self.pageImage = pageImage
+        soFar = NoteIndex(languages: recognizer.languages, words: [], pages: [])
     }
 
     /// The index files live in the app's own Caches folder: the system may empty it, and the
@@ -48,60 +52,62 @@ final class NoteIndexer {
     /// A second call while one runs or after it finished does nothing.
     func run(note: NoteFile) async {
         guard state == .idle else { return }
-        await index(note, pages: nil, keeping: nil)
+        await index(note, changed: nil)
     }
 
     /// Brings the index to a newer copy of the note, as a live note pulls one (#315): the words of
-    /// the pages that did not change stay, the `changed` pages are read again; every page is when
-    /// `changed` is nil or no index is ready yet. A reading of the older copy still under way
-    /// stops.
+    /// the pages that did not change stay, and the `changed` pages are read again, with those an
+    /// older reading left or could not read (#900); every page is when `changed` is nil or the note
+    /// was never read. A reading of the older copy still under way stops.
     func refresh(note: NoteFile, changed: Set<Int>?) async {
-        if case .ready(let old) = state, let changed {
-            await index(note, pages: changed, keeping: old)
-        } else {
-            await index(note, pages: nil, keeping: nil)
-        }
+        await index(note, changed: changed)
     }
 
-    /// Reads `pages` of `note` (every page when nil) and keeps `old`'s words of the others.
-    private func index(_ note: NoteFile, pages: Set<Int>?, keeping old: NoteIndex?) async {
+    /// Reads the pages of `note` the index does not hold, `changed` among them; every page when nil.
+    private func index(_ note: NoteFile, changed: Set<Int>?) async {
         generation += 1
         let mine = generation
-        let current = { mine == self.generation }
         let count = note.pages.count
-        var reading = (pages ?? Set(0..<count)).filter { $0 < count }.sorted()
-        var old = old
-        // A refresh keeps showing the older index until the newer one is ready.
-        if old == nil { state = .indexing(done: 0, of: reading.count) }
-        let digest = await Self.digest(note.bytes)
         let languages = recognizer.languages
-        if let stored = await Self.stored(store, digest: digest, languages: languages) {
-            if current() { state = .ready(stored) }
+        // Before the first suspension, so a refresh that comes in the middle of this one finds the
+        // changed pages waiting, and never takes their older words for read (#900).
+        soFar = changed.map(soFar.forgetting) ?? NoteIndex(languages: languages, words: [], pages: [])
+        // A refresh keeps showing the older index until the newer one is ready.
+        if case .ready = state, changed != nil {
+        } else {
+            state = .indexing(done: count - soFar.unread(of: count).count, of: count)
+        }
+        let digest = await Self.digest(note.bytes)
+        let stored = await Self.stored(store, digest: digest, languages: languages)
+        guard goesOn(mine) else { return }
+        if let stored {
+            state = .ready(stored)
             // The pages read at Vision's fast level are read again while the stored index shows,
             // so the accurate level replaces their words once it works on this Mac (#558).
-            guard !stored.fastPages.isEmpty, recognizer.readsAtItsLevel else { return }
-            reading = stored.fastPages.filter { $0 < count }.sorted()
-            old = stored
+            soFar = recognizer.readsAtItsLevel ? stored.forgetting(stored.fastPages) : stored
         }
-        let kept = old.map { index in index.words.filter { !reading.contains($0.page) && $0.page < count } } ?? []
-        var words = kept
-        var readPages: Set<Int> = old.map { $0.pages.subtracting(reading).filter { $0 < count } } ?? []
-        var fastPages: Set<Int> = old.map { $0.fastPages.subtracting(reading).filter { $0 < count } } ?? []
-        for (done, page) in reading.enumerated() {
-            guard !Task.isCancelled, current() else {
-                if current() { state = .idle }
-                return
-            }
+        let waiting = soFar.unread(of: count)
+        if stored != nil, waiting.isEmpty { return }
+        // A page that failed may still hold the words of its part that was read.
+        soFar = soFar.forgetting(waiting)
+        for (done, page) in waiting.sorted().enumerated() {
             let result = await Self.read(note, page: page, recognizer: recognizer, pageImage: pageImage, logger: logger)
-            words += NoteIndex.merged(tablet: result.tablet, mac: result.mac)
-            if result.complete { readPages.insert(page) }
-            if result.fast { fastPages.insert(page) }
-            if old == nil, current() { state = .indexing(done: done + 1, of: reading.count) }
+            guard goesOn(mine) else { return }
+            soFar.add(
+                page: page, words: NoteIndex.merged(tablet: result.tablet, mac: result.mac), complete: result.complete,
+                fast: result.fast)
+            if case .indexing = state { state = .indexing(done: count - waiting.count + done + 1, of: count) }
         }
-        guard current() else { return }
-        let built = NoteIndex(languages: languages, words: words, pages: readPages, fastPages: fastPages)
+        let built = soFar
         await Self.save(built, to: store, digest: digest, logger: logger)
-        if current() { state = .ready(built) }
+        if mine == generation { state = .ready(built) }
+    }
+
+    /// Whether the reading `mine` goes on: a newer one replaces it, and a window that closes stops it.
+    private func goesOn(_ mine: Int) -> Bool {
+        guard mine == generation else { return false }
+        if Task.isCancelled { state = .idle }
+        return !Task.isCancelled
     }
 
     /// The stored index, read and decoded off the main actor.

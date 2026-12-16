@@ -113,16 +113,20 @@ public struct NoteSearch: Sendable, Equatable {
     public private(set) var matches: [FindMatch] = []
     /// The current match, from 0; nil with no match.
     public private(set) var current: Int?
+    /// What the last find looked in; nil for the matches `show` was given.
+    private var scope: FindScope?
+    /// The last current match of this query and scope, which a find with no match keeps: a newer
+    /// copy of the note has no words until they are read.
+    private var place: FindMatch?
 
     public init() {}
 
     /// Finds `query` in `words`, with case and diacritics folded, in page and reading order. A
     /// query of several words matches those words in a row on one line. The first match becomes
-    /// current.
+    /// current; when the same find runs again, over a newer copy of the note, the nearest match to
+    /// the one that was current does (#900).
     public mutating func find(_ query: String, in words: [IndexedWord]) {
-        self.query = query
-        matches = Self.matches(query, in: words)
-        current = matches.isEmpty ? nil : 0
+        find(query, in: words, scope: .allText, places: FindPlaces())
     }
 
     /// Finds `query` as `find(_:in:)` does, narrowed to `scope` (#359): a keyword matches by its own
@@ -130,7 +134,10 @@ public struct NoteSearch: Sendable, Equatable {
     /// page's matches are the words found inside the Heading's box or on that page. An empty query
     /// matches nothing, as in All Text, so ending a find never moves the view.
     public mutating func find(_ query: String, in words: [IndexedWord], scope: FindScope, places: FindPlaces) {
+        let again = query == self.query && scope == self.scope
+        let before = matches
         self.query = query
+        self.scope = scope
         let wanted = IndexedWord.fold(query).trimmingCharacters(in: .whitespaces)
         let found = Self.matches(query, in: words)
         switch scope {
@@ -150,13 +157,41 @@ public struct NoteSearch: Sendable, Equatable {
         case .stars:
             matches = found.filter { places.starredPages.contains($0.page) }
         }
-        current = matches.isEmpty ? nil : 0
+        if !again {
+            place = nil
+            current = matches.isEmpty ? nil : 0
+        } else if matches != before {
+            current = place.map(nearest) ?? (matches.isEmpty ? nil : 0)
+        }
+        place = currentMatch ?? place
+    }
+
+    /// The match nearest to `place`: on its page the one least far from it, else on the nearest
+    /// page, the later of two as near, the match that reading from `place` meets first.
+    private func nearest(_ place: FindMatch) -> Int? {
+        let pages = Set(matches.map(\.page))
+        let page = pages.min { one, other in
+            let distances = (abs(one - place.page), abs(other - place.page))
+            return distances.0 == distances.1 ? one > other : distances.0 < distances.1
+        }
+        guard let page else { return nil }
+        let onPage = matches.indices.filter { matches[$0].page == page }
+        guard page == place.page else { return page > place.page ? onPage.first : onPage.last }
+        return onPage.min { Self.distance(matches[$0].box, place.box) < Self.distance(matches[$1].box, place.box) }
+    }
+
+    /// How far the middles of two boxes are; a typed keyword's null box is near only to another.
+    private static func distance(_ one: CGRect, _ other: CGRect) -> CGFloat {
+        guard !one.isNull, !other.isNull else { return one.isNull == other.isNull ? 0 : .infinity }
+        return hypot(one.midX - other.midX, one.midY - other.midY)
     }
 
     /// Shows matches found elsewhere, the text boxes' of Find and Replace (#344), with the one at
     /// `current` current, kept inside the list.
     public mutating func show(_ query: String, _ matches: [FindMatch], current: Int) {
         self.query = query
+        scope = nil
+        place = nil
         self.matches = matches
         self.current = matches.isEmpty ? nil : min(max(current, 0), matches.count - 1)
     }
@@ -164,11 +199,13 @@ public struct NoteSearch: Sendable, Equatable {
     public mutating func next() {
         guard let current, !matches.isEmpty else { return }
         self.current = (current + 1) % matches.count
+        place = currentMatch
     }
 
     public mutating func previous() {
         guard let current, !matches.isEmpty else { return }
         self.current = (current - 1 + matches.count) % matches.count
+        place = currentMatch
     }
 
     public var currentMatch: FindMatch? { current.map { matches[$0] } }

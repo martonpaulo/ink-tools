@@ -113,6 +113,37 @@ struct NoteTextTests {
         #expect(text.statusHelp == text.status)
     }
 
+    /// A page that could not be read is said beside the count, and beside «No results», where a
+    /// missing word would look like a word that is not there (#900).
+    @Test func testTheBarSaysHowManyPagesAreNotRead() async throws {
+        let folder = try NoteIndexTests.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pages = WordsByPage(["word", nil, "word", nil])
+        let text = NoteText(
+            indexer: NoteIndexer(store: NoteIndexStore(root: folder), recognizer: pages, pageImage: pages.image))
+        let note = try Fixtures.note("content.note")
+        await text.run(note: note)
+        text.showFind()
+        #expect(text.status.isEmpty)
+        text.query = "word"
+        #expect(text.status == "1 of 2, 2 pages not read")
+        #expect(text.statusHelp == Copy.findUnreadHelp(Copy.matchOf(1, 2), 2))
+        text.query = "orchard"
+        #expect(text.status == "No results, 2 pages not read")
+        // The places of a note with none of them are read from the note itself.
+        text.scope = .keywords
+        #expect(!text.status.contains("not read"))
+        text.scope = .allText
+
+        // One of the two is read by the next reading, and then neither is missing.
+        pages.set("orchard", on: 1)
+        await text.refresh(note: note, changed: [])
+        #expect(text.status == "1 of 1, 1 page not read")
+        pages.set("word", on: 3)
+        await text.refresh(note: note, changed: [])
+        #expect(text.status == "1 of 1" && text.statusHelp == text.status)
+    }
+
     /// Done with a scope on ends the find with no match, so the view stays on its page (#359).
     @Test func testDoneWithAScopeOnLeavesNoMatch() async throws {
         let (text, folder) = try await Self.read("keywords-tablet.note")

@@ -32,17 +32,19 @@ public struct IndexedWord: Sendable, Equatable, Codable {
 
 /// Every word the Mac and the tablet read in one note, and which pages were read.
 public struct NoteIndex: Sendable, Equatable, Codable {
-    /// Raised when the stored shape or the way words are read changes, so old caches rebuild.
-    public static let formatVersion = 2
+    /// Raised when the stored shape or the way words are read changes, so old caches rebuild. Version
+    /// 2 could hold a page's words from before its last edit (#900).
+    public static let formatVersion = 3
 
     public let formatVersion: Int
     /// The recognition languages the Mac's OCR used, as language codes.
     public let languages: [String]
-    public let words: [IndexedWord]
-    /// The pages, from 0, whose words are all read; a page that failed is left out.
-    public let pages: Set<Int>
+    public private(set) var words: [IndexedWord]
+    /// The pages, from 0, whose words are all read; a page that failed, or that waits for its
+    /// reading, is left out.
+    public private(set) var pages: Set<Int>
     /// The pages, from 0, whose Mac words were read at Vision's fast level, to read again (#558).
-    public let fastPages: Set<Int>
+    public private(set) var fastPages: Set<Int>
 
     public init(languages: [String], words: [IndexedWord], pages: Set<Int>, fastPages: Set<Int> = []) {
         formatVersion = Self.formatVersion
@@ -50,6 +52,29 @@ public struct NoteIndex: Sendable, Equatable, Codable {
         self.words = words
         self.pages = pages
         self.fastPages = fastPages
+    }
+
+    /// The pages of a note of `count` pages that still wait for a reading: never read, changed
+    /// since, or failed (#900).
+    public func unread(of count: Int) -> Set<Int> {
+        Set(0..<count).subtracting(pages)
+    }
+
+    /// The index without `changed`, whose words are to be read again.
+    public func forgetting(_ changed: Set<Int>) -> NoteIndex {
+        guard !changed.isEmpty else { return self }
+        return NoteIndex(
+            languages: languages, words: words.filter { !changed.contains($0.page) }, pages: pages.subtracting(changed),
+            fastPages: fastPages.subtracting(changed))
+    }
+
+    /// Adds what one page's reading found, once `forgetting` took out its older words: `complete` is
+    /// false when a part of it failed, which keeps the page unread, and `fast` is true when the Mac
+    /// read it at Vision's fast level (#558).
+    public mutating func add(page: Int, words found: [IndexedWord], complete: Bool, fast: Bool) {
+        words += found
+        if complete { pages.insert(page) }
+        if fast { fastPages.insert(page) }
     }
 
     /// The share of a Mac word's box that a tablet word must cover to be the same word.

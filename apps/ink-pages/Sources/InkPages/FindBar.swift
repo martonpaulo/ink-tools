@@ -68,7 +68,7 @@ final class NoteText {
         if case .success(let places) = places {
             search.find(query, in: words, scope: scope, places: places)
         } else {
-            search.find(query, in: [])
+            search.find(query, in: [], scope: scope, places: FindPlaces())
         }
     }
 
@@ -185,8 +185,28 @@ final class NoteText {
     func next() { search.next() }
     func previous() { search.previous() }
 
-    /// What the bar says beside the field: the count, «No results», or how far the reading is.
+    /// How many of the pages the find looks in could not be read, once the reading ended (#900): a
+    /// word of one of them is missing from the result.
+    var unreadPages: Int {
+        guard !replacing, let index, let note, case .success(let places) = places else { return 0 }
+        let unread = index.unread(of: note.pages.count)
+        switch scope {
+        case .allText: return unread.count
+        // The keywords' text is read from the note, not from the handwriting (#359).
+        case .keywords: return 0
+        case .headings: return unread.intersection(places.headings.map(\.page)).count
+        case .stars: return unread.intersection(places.starredPages).count
+        }
+    }
+
+    /// What the bar says beside the field: the result, and how many pages are missing from it.
     var status: String {
+        let result = result
+        return result.isEmpty || unreadPages == 0 ? result : Copy.findUnread(result, unreadPages)
+    }
+
+    /// The count, «No results», or how far the reading is.
+    private var result: String {
         let query = query.trimmingCharacters(in: .whitespaces)
         if query.isEmpty { return "" }
         if replacing {
@@ -215,10 +235,11 @@ final class NoteText {
     }
 
     /// The status's tooltip and spoken label: a scope that cannot be read also says the way out,
-    /// and the whole sentence is there when a narrow bar cuts the status (#359).
+    /// missing pages say what is not found, and the whole sentence is there when a narrow bar cuts the status (#359).
     var statusHelp: String {
         if case .failure = places, !status.isEmpty { return Copy.findScopeWayOut(status) }
-        return status
+        let result = result
+        return result.isEmpty || unreadPages == 0 ? result : Copy.findUnreadHelp(result, unreadPages)
     }
 
     /// A newer copy of the note arrived (#315): its Headings are read again when next shown, its
