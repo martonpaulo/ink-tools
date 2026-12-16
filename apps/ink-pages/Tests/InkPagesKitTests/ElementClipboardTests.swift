@@ -13,6 +13,15 @@ import Testing
     static let picture = ClipElement.picture(
         png: Data([0x89, 0x50, 0x4E, 0x47]), frame: EditRect(left: 500, top: 100, right: 600, bottom: 180))
 
+    static let shapes: [ClipElement] = [
+        .geometry(.line(from: CGPoint(x: 11, y: 12), to: CGPoint(x: 13, y: 14)), penColor: .black, penWidth: 300),
+        .geometry(
+            .polygon([CGPoint(x: 21, y: 22), CGPoint(x: 90, y: 22), CGPoint(x: 50, y: 80)]), penColor: .grey,
+            penWidth: 301),
+        .geometry(
+            .ellipse(center: CGPoint(x: 300, y: 200), horizontal: 180, vertical: 110), penColor: .black, penWidth: 302),
+    ]
+
     static let all = [stroke, text, picture]
 
     static func clipping(_ elements: [ClipElement] = ElementClipboardTests.all) throws -> ElementClipping {
@@ -45,6 +54,38 @@ import Testing
     ])
     func aClippingWithANumberNoPageHoldsIsRefused(stored: String, damaged: String) throws {
         let json = try #require(String(bytes: try Self.clipping().data(), encoding: .utf8))
+        #expect(json.contains(stored), "\(json)")
+        let changed = json.replacingOccurrences(of: stored, with: damaged)
+        #expect(throws: DecodingError.self) { try ElementClipping(data: Data(changed.utf8)) }
+    }
+
+    /// A shape travels as a shape, moves with its selection, and its damaged numbers are refused (#884).
+    @Test func aShapeTravelsAndMovesAsAShape() throws {
+        let clipping = try Self.clipping(Self.shapes)
+        #expect(try ElementClipping(data: try clipping.data()) == clipping)
+        #expect(clipping.frame == EditRect(left: 11, top: 12, right: 480, bottom: 310))
+        let placed = try #require(clipping.placed(at: CGPoint(x: 1000, y: 1000), width: 1920, height: 2560))
+        // The frame, 469 by 298, moves to 766, 851: every shape by 755, 839.
+        #expect(
+            placed == [
+                .geometry(
+                    .line(from: CGPoint(x: 766, y: 851), to: CGPoint(x: 768, y: 853)), penColor: .black, penWidth: 300),
+                .geometry(
+                    .polygon([CGPoint(x: 776, y: 861), CGPoint(x: 845, y: 861), CGPoint(x: 805, y: 919)]),
+                    penColor: .grey, penWidth: 301),
+                .geometry(
+                    .ellipse(center: CGPoint(x: 1055, y: 1039), horizontal: 180, vertical: 110), penColor: .black,
+                    penWidth: 302),
+            ])
+    }
+
+    @Test(arguments: [
+        ("[11,12]", "[1e300,12]"), ("[11,12]", "[13,14]"), ("[21,22],", ""), ("[300,200]", "[-1e300,200]"),
+        (#""horizontal":180"#, #""horizontal":0"#), (#""vertical":110"#, #""vertical":\#(Int.max)"#),
+        (#""penWidth":300"#, #""penWidth":-1"#),
+    ])
+    func aShapeWithANumberNoPageHoldsIsRefused(stored: String, damaged: String) throws {
+        let json = try #require(String(bytes: try Self.clipping(Self.shapes).data(), encoding: .utf8))
         #expect(json.contains(stored), "\(json)")
         let changed = json.replacingOccurrences(of: stored, with: damaged)
         #expect(throws: DecodingError.self) { try ElementClipping(data: Data(changed.utf8)) }

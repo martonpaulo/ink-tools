@@ -48,6 +48,14 @@ struct EditorRefusalBar: View {
     @State private var askingDrop = false
 
     var body: some View {
+        VStack(spacing: 0) {
+            holdNotice
+            // Beside the notice: an edit refused while others wait says why at once (#884).
+            refusalNotice
+        }
+    }
+
+    @ViewBuilder private var holdNotice: some View {
         if let hold = editor.hold {
             // One notice while the edits cannot be sent: they stay drawn and wait (#520, #695).
             RefusalBar(
@@ -65,7 +73,11 @@ struct EditorRefusalBar: View {
             } message: {
                 Text(Copy.dropHeldMessage(leftOut: editor.leftOutOfCopy, inDoubt: editor.doubt != nil))
             }
-        } else if let refusal = editor.refusal {
+        }
+    }
+
+    @ViewBuilder private var refusalNotice: some View {
+        if let refusal = editor.refusal {
             RefusalBar(
                 message: refusal,
                 action: editor.conflictNote.map { note in

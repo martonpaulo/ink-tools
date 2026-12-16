@@ -40,8 +40,7 @@ public struct StyledStroke: Sendable, Equatable {
 
 /// The selection as the Style panel reads it (#510): its strokes, those that are closed, the
 /// text boxes and pictures it leaves as they are, and the colour and width the strokes share.
-/// shortcut: the Mac's copy keeps a shape the tablet made as a stroke record, so a shape counts
-/// as a stroke; a shape's own count waits for the reader to tell the two apart.
+/// A shape the tablet made counts as a stroke: both take the same colours, widths and lines.
 public struct StyleSummary: Sendable, Equatable {
     public let strokes: Int
     public let closed: Int

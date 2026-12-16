@@ -228,6 +228,10 @@ extension EditSession {
                 page: page, strokes: strokes, kind: kind, lengths: StyleLists.lengths(of: kind),
                 unitsPerPixel: Double(StyleLists.unitsPerPixel))
         else { return false }
+        guard fitsOneRequest(.restyleElements(restyle)) else {
+            refusal = Copy.tooLargeToSend
+            return false
+        }
         return insert(.restyleElements(restyle), image: ClipDrawing.image(of: restyle.drawn))
     }
 

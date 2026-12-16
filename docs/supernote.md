@@ -1696,7 +1696,14 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   a circle its outline, more than 64. A 54-page Manta note of handwriting and shapes read all
   15664 elements with none stepped over, while a reader that knew only `others`, `bitmap` and the
   text kinds failed 19 of its pages [measured on the Mac, 2026-11-27,
-  [#459](https://github.com/martonpaulo/ink-tools/issues/459)]. `GEO_ellipse` has not been seen in a file yet.
+  [#459](https://github.com/martonpaulo/ink-tools/issues/459)]. The tablet stores a circle and an
+  ellipse as a dense outline, a point about every 0.15 pixel, whatever the few numbers it was made
+  from: 6767 points for a circle of radius 200, 6091 for an ellipse of radii 180 and 110, 15220 for
+  one of 450 and 200, so one such record takes 124 to 294 KB of the file. A line of 2 points took 16
+  KB and a rectangle under 1 KB. Points sent as whole pixels read back up to half a pixel further
+  right and down through the Mac's reader (200, 300 as 200.1, 300.1; 700, 900 as 700.4, 900.4)
+  [measured on five shapes inserted on the Manta through Device Link, 2026-12-16,
+  [#884](https://github.com/martonpaulo/ink-tools/issues/884)].
   An ellipse inserted by path with `ellipseAngle` 0 (major radius along x, drawn wider than tall)
   reads back through `getElement` with `ellipseAngle` 90.00273895263672, so a stored 0 or about 90
   is an unturned ellipse. A modify takes the insert's convention: writing the read 90.0027 back

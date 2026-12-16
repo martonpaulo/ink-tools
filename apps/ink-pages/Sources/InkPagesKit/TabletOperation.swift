@@ -410,7 +410,7 @@ public struct TextChange: Sendable, Equatable {
 
 /// A shape the tablet keeps as its own geometry element, type 700, in page pixels (#463): the
 /// Device Link helper's `geometry` element takes exactly these.
-public enum GeometryShape: Sendable, Equatable {
+public enum GeometryShape: Sendable, Equatable, Codable {
     /// The tablet's line tool, `straightLine`.
     case line(from: CGPoint, to: CGPoint)
     /// `GEO_polygon`: the corners in order; the closing point is added when sent.
@@ -485,13 +485,20 @@ public enum HelperElement: Sendable, Equatable, Encodable {
         points.map { [Int($0.x.rounded()), Int($0.y.rounded())] }
     }
 
+    /// A stroke's points as `pixels` gives them, less each on the same pixel as the one before: an
+    /// outline the tablet drew has several in one pixel (#884). A dot keeps the 2 points a stroke needs.
+    private static func path(_ points: [CGPoint]) -> [[Int]] {
+        let pixels = pixels(points)
+        let path = pixels.indices.filter { $0 == 0 || pixels[$0] != pixels[$0 - 1] }.map { pixels[$0] }
+        return path.count > 1 ? path : Array(pixels.prefix(2))
+    }
+
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: Key.self)
         switch self {
         case .stroke(let points, let penColor, let thickness):
             try container.encode("stroke", forKey: .kind)
-            // Each point is `[x, y]` in whole page pixels, as the helper's `parseElement` reads it.
-            try container.encode(points.map { [Int($0.x.rounded()), Int($0.y.rounded())] }, forKey: .points)
+            try container.encode(Self.path(points), forKey: .points)
             for (value, key) in [(penColor.rawValue, Key.penColor), (thickness, Key.thickness)] {
                 try container.encode(value, forKey: key)
             }

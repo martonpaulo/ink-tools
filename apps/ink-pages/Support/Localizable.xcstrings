@@ -5063,6 +5063,16 @@
         }
       }
     },
+    "This edit is too large to send to the tablet. Nothing changed. Try fewer elements, less text, or a simpler line or fill." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This edit is too large to send to the tablet. Nothing changed. Try fewer elements, less text, or a simpler line or fill."
+          }
+        }
+      }
+    },
     "This file is not a note the app can read" : {
       "localizations" : {
         "en" : {

@@ -243,8 +243,16 @@ nonisolated extension Copy {
         switch refusal {
         case .imageOnItsWay: Self.refusal(ChangeRefusal.pictureOnItsWay)
         case .largerThanThePage: String(localized: "The copied elements are larger than this page.")
+        case .tooLargeToSend: tooLargeToSend
         }
     }
+
+    /// An edit past what the tablet takes in one request (#884).
+    static let tooLargeToSend = String(
+        localized: """
+            This edit is too large to send to the tablet. Nothing changed. Try fewer elements, less text, \
+            or a simpler line or fill.
+            """)
 
     /// An edit's name in the menu.
     static func name(of edit: NoteEdit) -> String {

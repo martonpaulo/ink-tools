@@ -217,7 +217,8 @@ import Testing
     /// The tablet stores a shape (its line tool, Smart Shapes, a plugin's geometry or five-star
     /// element) as a stroke record with the shape's kind name and no document name; 18 of 33 pages
     /// of a handwritten test note failed on one (#459). Each stroke of `elements-tablet.note`
-    /// written so, one kind at a time, reads as the same stroke.
+    /// written so, one kind at a time, reads as the same stroke, with its shape's kind but for the
+    /// star, which is the pen's own mark (#884).
     @Test(arguments: Registry.NotefileFormatVersions.shapeKinds)
     func aShapeReadsAsAStroke(kind: String) throws {
         let before = try Self.note("elements-tablet").elements(page: 0)
@@ -229,7 +230,21 @@ import Testing
         }
         let read = try NoteFile(bytes: bytes).readElements(page: 0)
         #expect(read.skipped.isEmpty)
-        #expect(read.elements == before)
+        let shape = PageElement.Shape(rawValue: kind)
+        #expect((shape == nil) == (kind == Registry.NotefileFormatVersions.starKind))
+        #expect(read.elements.map(\.shape) == before.indices.map { [0, 11, 22].contains($0) ? shape : nil })
+        #expect(read.elements.map(\.content) == before.map(\.content))
+        #expect(read.elements.map(\.points) == before.map(\.points))
+        #expect(read.elements.map(\.record) == before.map(\.record))
+    }
+
+    /// `shapes-tablet.note`, made on the Manta (#884): a line from 200, 300 to 700, 420, a rectangle
+    /// and an ellipse of radii 180 and 110, which the tablet stores as its whole outline.
+    @Test func theTabletsOwnShapesReadWithTheirKinds() throws {
+        let elements = try Self.note("shapes-tablet").elements(page: 0)
+        #expect(elements.map(\.shape) == [.line, .polygon, .ellipse])
+        #expect(elements.map(\.points.count) == [2, 5, 6091])
+        #expect(elements.map(\.content).first == .stroke(penColor: 0, thickness: 400))
     }
 
     /// A record of a kind the reader does not know is stepped over and named; the page's other

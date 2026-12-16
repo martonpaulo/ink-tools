@@ -22,7 +22,10 @@ extension EditSession {
         let copied: [ClipElement] = elements.compactMap { element in
             switch element.content {
             case .stroke(let penColor, let thickness):
-                PenTone(rawValue: penColor).map { .stroke(points: element.points, penColor: $0, thickness: thickness) }
+                PenTone(rawValue: penColor).map { tone in
+                    GeometryShape(element).map { .geometry($0, penColor: tone, penWidth: thickness) }
+                        ?? .stroke(points: element.points, penColor: tone, thickness: thickness)
+                }
             case .textBox(let text, let fontSize):
                 .textBox(text: text, frame: EditRect(element.bounds), fontSize: Int(fontSize.rounded()))
             case .picture(let png):
@@ -76,7 +79,37 @@ extension EditSession {
             case .insertElements(let elements) = try ElementClipping.change(
                 inserting: placed, picturesIn: try pictureFolder())
         else { return false }
-        return insert(.pasteElements(page: page, elements: elements), image: ClipDrawing.image(of: elements))
+        let edit = NoteEdit.pasteElements(page: page, elements: elements)
+        guard fitsOneRequest(edit) else { throw PasteRefusal.tooLargeToSend }
+        return insert(edit, image: ClipDrawing.image(of: elements))
+    }
+
+    /// Why Cut may not delete the elements it copied from `page` as `clipping`: they could not be
+    /// pasted back, for their ink or for their size (#884); nil when they could.
+    func cutRefusal(of clipping: ElementClipping?, page: Int) -> String? {
+        guard let clipping else { return Copy.cannotCut }
+        // Nothing is written there: only the length of the path counts.
+        let folder = (try? pictureFolder()) ?? FileManager.default.temporaryDirectory
+        let paste = NoteEdit.pasteElements(page: page, elements: clipping.measured(picturesIn: folder))
+        return fitsOneRequest(paste) ? nil : Copy.tooLargeToSend
+    }
+
+    /// Whether the tablet can take `edit` in one request (#884).
+    func fitsOneRequest(_ edit: NoteEdit) -> Bool {
+        TabletOperation(edit, note: tabletPath, baseHash: "")?.fitsOneRequest ?? true
+    }
+}
+
+extension GeometryShape {
+    /// The shape `element` is on the tablet (#884); nil for ink, and for a shape the tablet's helper
+    /// cannot insert again as it is, such as a turned ellipse, which is copied as its outline.
+    init?(_ element: PageElement) {
+        switch element.shape {
+        case .line: self.init(lineThrough: element.points)
+        case .polygon: self.init(polygonOutline: element.points)
+        case .circle, .ellipse: self.init(ellipseOutline: element.points)
+        case nil: return nil
+        }
     }
 }
 
@@ -86,6 +119,8 @@ enum PasteRefusal: Error, Equatable {
     case imageOnItsWay
     /// The copied elements are wider or taller than the page.
     case largerThanThePage
+    /// The elements make a request larger than the tablet takes (#884).
+    case tooLargeToSend
 }
 
 /// The picture of pasted elements while they are on their way (#327): as the tablet draws them,

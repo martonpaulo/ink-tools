@@ -250,6 +250,11 @@ extension EditSession {
             HelperElement.text(
                 block.text, rect: rect, fontSize: block.fontSize, style: block.style, heading: block.heading)
         }
-        return insert(.pasteElements(page: page, elements: elements), image: ClipDrawing.image(of: elements))
+        let edit = NoteEdit.pasteElements(page: page, elements: elements)
+        guard fitsOneRequest(edit) else {
+            refusal = Copy.tooLargeToSend
+            return false
+        }
+        return insert(edit, image: ClipDrawing.image(of: elements))
     }
 }

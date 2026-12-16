@@ -134,6 +134,7 @@ extension EditSessionTests {
     static func kind(_ element: ClipElement) -> String {
         switch element {
         case .stroke: "stroke"
+        case .geometry: "geometry"
         case .textBox: "text"
         case .picture: "picture"
         }

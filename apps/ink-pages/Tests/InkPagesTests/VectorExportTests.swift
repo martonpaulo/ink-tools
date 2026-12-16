@@ -26,7 +26,7 @@ struct VectorExportTests {
     @Test func aStrokeWithoutItsOutlineIsDrawnAlongItsPoints() throws {
         let stroke = try #require(try Fixtures.note("landscape-tablet.note").elements(page: 0).first)
         let bare = PageElement(
-            content: stroke.content, layer: 0, bounds: stroke.bounds, points: stroke.points, outline: nil,
+            content: stroke.content, shape: nil, layer: 0, bounds: stroke.bounds, points: stroke.points, outline: nil,
             record: stroke.record)
         let ink = try #require(VectorExport.ink([bare]).first)
         #expect(stroke.bounds.insetBy(dx: -4, dy: -4).contains(ink.path.boundingBoxOfPath))

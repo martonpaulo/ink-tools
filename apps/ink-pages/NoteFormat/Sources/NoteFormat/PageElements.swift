@@ -33,7 +33,19 @@ public struct PageElement: Sendable, Equatable {
         }
     }
 
+    /// A shape the tablet keeps as its own element, by the kind name its record carries (#884). The
+    /// star is none: it is the pen's own mark, read as ink.
+    public enum Shape: String, Sendable, Equatable, CaseIterable {
+        case line = "straightLine"
+        case circle = "GEO_circle"
+        case ellipse = "GEO_ellipse"
+        case polygon = "GEO_polygon"
+    }
+
     public let content: Content
+    /// The shape a stroke's record is, its `points` the shape's outline; nil for ink, a picture or a
+    /// text box.
+    public let shape: Shape?
     /// The layer the element is on: 0 for the main layer.
     public let layer: Int
     /// A stroke's box holds its ink; a picture's or a text box's is its frame.
@@ -338,7 +350,8 @@ enum ElementRecord {
             }
             return .element(
                 PageElement(
-                    content: content, layer: try word(at: layer), bounds: bounds, points: points, outline: outline,
+                    content: content, shape: PageElement.Shape(rawValue: named), layer: try word(at: layer),
+                    bounds: bounds, points: points, outline: outline,
                     record: stored))
         }
 

@@ -1,5 +1,6 @@
 import Foundation
 import InkPagesKit
+import NoteFormat
 import SwiftUI
 import Testing
 
@@ -26,6 +27,25 @@ extension RenderTests {
         let window = { NotebookView(pages: unmoved, page: 2, live: live, editor: refused).environment(\.syncNow, now) }
         refused.refusal = WriteFailure.openOnTablet.message
         try await render("edit-refused", Self.sizes, content: window)
+        // A selection past what the tablet takes in one request, refused before it is drawn (#884).
+        refused.refuse(Copy.refusal(.tooLargeToSend))
+        try await render("edit-too-large", Self.sizes, content: window)
+        // The same refusal while another edit waits for a tablet that is away: both show (#884).
+        let held = EditSession(
+            tabletPath: refused.tabletPath, copy: refused.copy,
+            base: try NoteFile(data: try Data(contentsOf: refused.copy)),
+            tablet: AwayTablet(), backups: NoteBackups(folder: scratch.appending(path: "too-large-held-backups")))
+        held.movePage(from: 0, to: 2)
+        for _ in 0..<6000 where held.hold == nil {
+            // timing-independent: a poll on the editor's state with a deadline; the expectation below fails a hang.
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(held.hold != nil)
+        held.refuse(Copy.refusal(.tooLargeToSend))
+        let heldPages = await Self.drawn(held.shown, page: 2)
+        try await render("edit-held-too-large", Self.sizes) {
+            NotebookView(pages: heldPages, page: 2, live: live, editor: held).environment(\.syncNow, now)
+        }
         // An edit the tablet's newer note could not take goes to a conflict note beside it (#317).
         // Its bar opens that note (#475); any other refusal's bar holds Dismiss only.
         let conflict = "Note/Garden conflict 2026-11-27 08.30.00.note"

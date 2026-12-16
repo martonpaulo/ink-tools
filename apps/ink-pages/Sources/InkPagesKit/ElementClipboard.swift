@@ -1,12 +1,15 @@
 // Cut, Copy and Paste of a selection's elements across pages and notes (#327): one pasteboard
 // type of our own that holds what the tablet helper needs to insert each element again, read from
 // the Mac's copy of the note. Our own model: the helper inserts the pasted elements as new
-// elements, through the write path; a stroke stays a stroke, never a picture of its ink.
+// elements, through the write path; a stroke stays a stroke, never a picture of its ink, and a
+// shape stays a shape (#884).
 import Foundation
 
 /// One element on the clipboard, in page pixels of the page it was copied from.
 public enum ClipElement: Sendable, Equatable, Codable {
     case stroke(points: [CGPoint], penColor: PenTone, thickness: Int)
+    /// A line, a polygon, a circle or an ellipse of the tablet's own, its line as wide as `penWidth`.
+    case geometry(GeometryShape, penColor: PenTone, penWidth: Int)
     case textBox(text: String, frame: EditRect, fontSize: Int)
     /// A picture's PNG file, already in Manta greys, since it was read from a note.
     case picture(png: Data, frame: EditRect)
@@ -15,6 +18,7 @@ public enum ClipElement: Sendable, Equatable, Codable {
     public var box: EditRect {
         switch self {
         case .stroke(let points, _, _): EditRect(around: points)
+        case .geometry(let shape, _, _): shape.box
         case .textBox(_, let frame, _), .picture(_, let frame): frame
         }
     }
@@ -37,6 +41,8 @@ public enum ClipElement: Sendable, Equatable, Codable {
             let furthest = CGFloat(Self.furthest)
             return !points.isEmpty && size.contains(thickness)
                 && points.allSatisfy { abs($0.x) <= furthest && abs($0.y) <= furthest }
+        case .geometry(let shape, _, let penWidth):
+            return size.contains(penWidth) && shape.isPossible(within: Self.furthest)
         case .textBox(_, let frame, let fontSize): return isPossible(frame) && size.contains(fontSize)
         case .picture(_, let frame): return isPossible(frame)
         }
@@ -48,6 +54,8 @@ public enum ClipElement: Sendable, Equatable, Codable {
             .stroke(
                 points: points.map { CGPoint(x: $0.x + CGFloat(dx), y: $0.y + CGFloat(dy)) }, penColor: penColor,
                 thickness: thickness)
+        case .geometry(let shape, let penColor, let penWidth):
+            .geometry(shape.moved(dx, dy), penColor: penColor, penWidth: penWidth)
         case .textBox(let text, let frame, let fontSize):
             .textBox(text: text, frame: ElementMove.offset(frame, dx, dy), fontSize: fontSize)
         case .picture(let png, let frame):
@@ -150,17 +158,36 @@ public struct ElementClipping: Sendable, Equatable, Codable {
     {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return .insertElements(
-            try elements.map { element in
-                switch element {
-                case .stroke(let points, let penColor, let thickness):
-                    return .stroke(points: points, penColor: penColor, thickness: thickness)
-                case .textBox(let text, let frame, let fontSize):
-                    return .text(text, rect: frame, fontSize: fontSize)
-                case .picture(let png, let frame):
-                    let file = folder.appending(path: "paste-\(UUID().uuidString).png")
-                    try png.write(to: file)
-                    return .picture(file.path(percentEncoded: false), rect: frame)
-                }
+            try helperElements(elements) { png in
+                let file = pictureFile(in: folder)
+                try png.write(to: file)
+                return file.path(percentEncoded: false)
             })
+    }
+
+    /// What a paste of the elements would send, each picture named in `folder` and not written: to ask
+    /// whether it fits one request (#884).
+    public func measured(picturesIn folder: URL) -> [HelperElement] {
+        Self.helperElements(elements) { _ in Self.pictureFile(in: folder).path(percentEncoded: false) }
+    }
+
+    /// A new name for a pasted picture's file.
+    private static func pictureFile(in folder: URL) -> URL {
+        folder.appending(path: "paste-\(UUID().uuidString).png")
+    }
+
+    private static func helperElements(_ elements: [ClipElement], picture: (Data) throws -> String) rethrows
+        -> [HelperElement]
+    {
+        try elements.map { element in
+            switch element {
+            case .stroke(let points, let penColor, let thickness):
+                .stroke(points: points, penColor: penColor, thickness: thickness)
+            case .geometry(let shape, let penColor, let penWidth):
+                .geometry(shape, penColor: penColor, penWidth: penWidth)
+            case .textBox(let text, let frame, let fontSize): .text(text, rect: frame, fontSize: fontSize)
+            case .picture(let png, let frame): .picture(try picture(png), rect: frame)
+            }
+        }
     }
 }
