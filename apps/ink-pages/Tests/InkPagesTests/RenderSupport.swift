@@ -137,6 +137,11 @@ extension RenderTests {
         alert.informativeText = message
         for button in buttons { alert.addButton(withTitle: button) }
         alert.buttons.first?.hasDestructiveAction = true
+        return try image(of: alert, dark: dark)
+    }
+
+    /// `alert` as it is drawn; its window never opens.
+    static func image(of alert: NSAlert, dark: Bool) throws -> NSImage {
         alert.window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         alert.layout()
         guard let view = alert.window.contentView?.superview ?? alert.window.contentView,

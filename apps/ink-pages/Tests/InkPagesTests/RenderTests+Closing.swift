@@ -45,16 +45,4 @@ extension RenderTests {
             }
         }
     }
-
-    private static func image(of alert: NSAlert, dark: Bool) throws -> NSImage {
-        alert.window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        alert.layout()
-        guard let view = alert.window.contentView?.superview ?? alert.window.contentView,
-            let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)
-        else { throw CocoaError(.fileWriteUnknown) }
-        view.cacheDisplay(in: view.bounds, to: bitmap)
-        let image = NSImage(size: view.bounds.size)
-        image.addRepresentation(bitmap)
-        return image
-    }
 }

@@ -304,6 +304,67 @@
         }
       }
     },
+    "%lld are open text boxes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld are open text boxes."
+          }
+        }
+      }
+    },
+    "%lld are pictures that are not inserted yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld are pictures that are not inserted yet."
+          }
+        }
+      }
+    },
+    "%lld edits are being sent now and may still arrive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld edits are being sent now and may still arrive."
+          }
+        }
+      }
+    },
+    "%lld edits are not known to have reached the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld edits are not known to have reached the tablet"
+          }
+        }
+      }
+    },
+    "%lld edits have not reached the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld edits have not reached the tablet"
+          }
+        }
+      }
+    },
+    "%lld more" : {
+      "comment" : "Ends a list of notes: “A”, “B”, “C”, and 2 more",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more"
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -372,6 +433,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld × %2$lld pixels"
+          }
+        }
+      }
+    },
+    "1 edit has not reached the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 edit has not reached the tablet"
+          }
+        }
+      }
+    },
+    "1 edit is not known to have reached the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 edit is not known to have reached the tablet"
           }
         }
       }
@@ -482,6 +563,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A note keeps at least one page."
+          }
+        }
+      }
+    },
+    "A saved copy does not include %lld of them, and you cannot send the copy to the tablet later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A saved copy does not include %lld of them, and you cannot send the copy to the tablet later."
+          }
+        }
+      }
+    },
+    "A saved copy does not include it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A saved copy does not include it."
+          }
+        }
+      }
+    },
+    "A saved copy does not include them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A saved copy does not include them."
+          }
+        }
+      }
+    },
+    "A saved copy keeps the edit, but you cannot send the copy to the tablet later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A saved copy keeps the edit, but you cannot send the copy to the tablet later."
+          }
+        }
+      }
+    },
+    "A saved copy keeps the edits, but you cannot send the copy to the tablet later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A saved copy keeps the edits, but you cannot send the copy to the tablet later."
           }
         }
       }
@@ -1032,6 +1163,17 @@
         }
       }
     },
+    "Check %@ there." : {
+      "comment" : "The notes to look at on the tablet (#886)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check %@ there."
+          }
+        }
+      }
+    },
     "Check that the tablet is connected and awake, then open Insert Page again." : {
       "localizations" : {
         "en" : {
@@ -1048,6 +1190,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check that the tablet is connected and awake, then try again."
+          }
+        }
+      }
+    },
+    "Check the note there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the note there."
           }
         }
       }
@@ -1488,6 +1640,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Direction"
+          }
+        }
+      }
+    },
+    "Discard %lld Edits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard %lld Edits"
+          }
+        }
+      }
+    },
+    "Discard Edit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard Edit"
+          }
+        }
+      }
+    },
+    "Discarding cannot be undone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discarding cannot be undone."
           }
         }
       }
@@ -2332,12 +2514,42 @@
         }
       }
     },
+    "Ink Pages asks where to save a copy of each note." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ink Pages asks where to save a copy of each note."
+          }
+        }
+      }
+    },
     "Ink Pages could not use the tablet's answer." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ink Pages could not use the tablet's answer."
+          }
+        }
+      }
+    },
+    "Ink Pages stays open after you save a copy." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ink Pages stays open after you save a copy."
+          }
+        }
+      }
+    },
+    "Ink Pages stays open after you save the copies." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ink Pages stays open after you save the copies."
           }
         }
       }
@@ -2418,6 +2630,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Invert Image"
+          }
+        }
+      }
+    },
+    "It is a picture that is not inserted yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is a picture that is not inserted yet."
+          }
+        }
+      }
+    },
+    "It is an open text box." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is an open text box."
+          }
+        }
+      }
+    },
+    "It is being sent now and may still arrive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is being sent now and may still arrive."
           }
         }
       }
@@ -3085,6 +3327,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On this Mac"
+          }
+        }
+      }
+    },
+    "One edit is being sent now and may still arrive." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One edit is being sent now and may still arrive."
+          }
+        }
+      }
+    },
+    "One is a picture that is not inserted yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One is a picture that is not inserted yet."
+          }
+        }
+      }
+    },
+    "One is an open text box." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One is an open text box."
           }
         }
       }
@@ -4512,6 +4784,36 @@
         }
       }
     },
+    "The copies do not include %lld of the edits, and you cannot send them to the tablet later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copies do not include %lld of the edits, and you cannot send them to the tablet later."
+          }
+        }
+      }
+    },
+    "The copies do not include the edits." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copies do not include the edits."
+          }
+        }
+      }
+    },
+    "The copies keep the edits, but you cannot send them to the tablet later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copies keep the edits, but you cannot send them to the tablet later."
+          }
+        }
+      }
+    },
     "The copy could not be saved: %@" : {
       "localizations" : {
         "en" : {
@@ -4752,6 +5054,17 @@
         }
       }
     },
+    "The note is %@." : {
+      "comment" : "The note that holds edits when the app quits (#886)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note is %@."
+          }
+        }
+      }
+    },
     "The note is not on the tablet, so this edit was taken back." : {
       "localizations" : {
         "en" : {
@@ -4982,6 +5295,36 @@
         }
       }
     },
+    "The tablet may already have %lld edits." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tablet may already have %lld edits."
+          }
+        }
+      }
+    },
+    "The tablet may already have it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tablet may already have it."
+          }
+        }
+      }
+    },
+    "The tablet may already have one edit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tablet may already have one edit."
+          }
+        }
+      }
+    },
     "The tablet may already have one edit. Check the note there." : {
       "comment" : "Drop Edits… with an edit whose answer was lost (#888)",
       "localizations" : {
@@ -5029,6 +5372,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The text box was not sent: the note cannot take an edit now. Press Escape to drop it."
+          }
+        }
+      }
+    },
+    "The window stays open after you save a copy." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The window stays open after you save a copy."
+          }
+        }
+      }
+    },
+    "They are in %lld notes: %@." : {
+      "comment" : "The notes that hold edits when the app quits (#886)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They are in %1$lld notes: %2$@."
           }
         }
       }
