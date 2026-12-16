@@ -582,6 +582,23 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   (`packages/sn-adapter/src/official/actions.ts`, `inkctl plugin action`); a plugin with no action
   yet is pressed with `inkctl click` on its named element
   ([#283](https://github.com/martonpaulo/ink-tools/issues/283)).
+- A request left in `action.json` outlives PluginHost: when the host stopped 0.08 s after the
+  request arrived, the plugin read the file after the restart and ran it. So an action can run after
+  its sender gave up, and an edit carries an id that makes it run once [measured, Manta, firmware
+  2605, 2026-12-16, Import & Export 0.2.0 beta 4,
+  [#888](https://github.com/martonpaulo/ink-tools/issues/888)].
+- PluginHost stopped 0.19 s and 0.34 s after a text insert was requested left the text box in the
+  note in 2 of 2 tries, while the plugin's record of the edit still said `started`: that state does
+  not mean the note is unchanged. Sent by Ink Pages with the cable cut between the request and the
+  answer, an insert gave one text box, with Undo, after the cable came back [measured, Manta,
+  firmware 2605, 2026-12-16, Import & Export 0.2.0 beta 4,
+  [#888](https://github.com/martonpaulo/ink-tools/issues/888)].
+- Stopping PluginHost (`am force-stop`) can turn off Ink Tools Helper's foreground service. Once
+  Helper has changed a plugin (`enable`), its process is ended with the host's and Android does not
+  start the service again, while `enabled_accessibility_services` still lists it: `dumpsys
+  accessibility` names it under «Crashed services», and the app in front is no longer told. Taking
+  it out of that list, waiting 1 s and putting it back started it [measured, Manta, firmware 2605,
+  2026-12-16, Helper 0.1.0 beta 9, [#888](https://github.com/martonpaulo/ink-tools/issues/888)].
 - A plugin's JS timer (`setInterval`) does not fire while PluginHost shows none of that plugin's
   views: with no view open, `inkctl plugin action` got no answer in 100 s, also after a host
   restart, and with Account Sync's Settings open the same request answered in 8 to 11 s. A native
