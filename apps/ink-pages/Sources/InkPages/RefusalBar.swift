@@ -12,6 +12,8 @@ struct RefusalBar: View {
     var buttonRole: ButtonRole?
     /// A second action beside Dismiss, such as Open Conflict Note (#475).
     var action: (title: String, run: () -> Void)?
+    /// How often the refused edit was tried: each new try says the message aloud again (#896).
+    var attempts = 0
     let dismiss: () -> Void
 
     var body: some View {
@@ -30,6 +32,7 @@ struct RefusalBar: View {
         .overlay(alignment: .bottom) { Divider() }
         .onAppear { AccessibilityNotification.Announcement(message).post() }
         .onChange(of: message) { _, message in AccessibilityNotification.Announcement(message).post() }
+        .onChange(of: attempts) { AccessibilityNotification.Announcement(message).post() }
     }
 }
 

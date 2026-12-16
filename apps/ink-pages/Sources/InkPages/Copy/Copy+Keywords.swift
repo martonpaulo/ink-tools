@@ -17,8 +17,6 @@ nonisolated extension Copy {
     static func addKeywordPrompt(_ page: Int) -> String { String(localized: "Add Keyword to Page \(page)") }
 
     static let keywordsFailedTitle = String(localized: "The Keywords cannot be read")
-    static let keywordsFailedNext = String(
-        localized: "The pages still show. Open the note from the tablet again to see its Keywords.")
 
     static func addKeywordHelp(_ page: Int) -> String {
         String(localized: "Adds a keyword to page \(page), the page in view. Press Return to add it.")

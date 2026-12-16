@@ -8,9 +8,9 @@ nonisolated extension Copy {
     static let pages = String(localized: "Pages")
     static let loadingPage = String(localized: "Drawing the page…")
     static let pageFailedTitle = String(localized: "This page cannot be drawn")
-    static let pageFailedNext = String(localized: "Other pages may still open. Open the note from the tablet again.")
+    static let pageFailedNext = String(localized: "Look at another page, or open the note from the tablet.")
     static let unreadableTitle = String(localized: "This file is not a note the app can read")
-    static let unreadableNext = String(localized: "Open another .note file, or open the note from the tablet again.")
+    static let unreadableNext = String(localized: "Open another .note file, or open the note from the tablet.")
     static let turnedOffTitle = String(localized: "Notes cannot be opened in this version")
     static let noPagesTitle = String(localized: "This note has no pages")
     static let noPagesNext = String(localized: "Open another .note file.")
@@ -51,8 +51,9 @@ nonisolated extension Copy {
     static let noHeadingsNext = String(localized: "Select text or ink, then choose Format › Heading.")
     static let noHeadingsReadOnly = String(localized: "To add a Heading, open the note from the tablet.")
     static let headingsFailedTitle = String(localized: "The Headings cannot be read")
-    static let headingsFailedNext = String(
-        localized: "The pages still show. Open the note from the tablet again to see its Headings.")
+    /// The Headings or the Keywords of a note could not be read.
+    static let listFailedNext = String(
+        localized: "The pages still show. To try again, open the note from the tablet.")
     static let copyPageAsText = String(localized: "Copy Page as Text")
     static let copySelectionAsText = String(localized: "Copy Selection as Text")
     static let toolsMenu = String(localized: "Tools")

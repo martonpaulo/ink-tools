@@ -140,7 +140,10 @@ nonisolated extension Copy {
                 localized: "Each edit is taken back from the page. Save a copy first to keep them in a note of its own."
             )
         }
-        return String(localized: "Each edit is taken back from the page.") + " " + leftOutOfCopy(leftOut)
+        return leftOut == 1
+            ? String(localized: "Each edit is taken back from the page. A saved copy does not include one of them.")
+            : String(
+                localized: "Each edit is taken back from the page. A saved copy does not include \(leftOut) of them.")
     }
 
     static func dropEdits(_ count: Int) -> String {

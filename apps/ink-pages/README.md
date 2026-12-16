@@ -29,7 +29,7 @@ The cask has the app's earlier name until the next version, whose release rename
 - **Open from Tablet** (File menu, Shift-Command-O). It lists the tablet's notes through
   [`inkctl`](../../cli/inkctl/), copies the one you choose to
   `~/Library/Application Support/com.martonpaulo.inktools.inkpages/From Tablet/`, and opens
-  the copy. Every call passes `--read-only`, so the tablet's file never changes. It needs `inkctl` in
+  the copy. Listing and copying pass `--read-only`, so they never change the tablet's file; an edit does, after a backup. It needs `inkctl` in
   `~/.local/bin` (its README), `/opt/homebrew/bin` or `/usr/local/bin`, and the tablet on its cable;
   without a connection to the tablet it says so, with Open File… for a note already on the Mac.
 - **Settings › Tablet** (Ink Pages › Settings…, Command-comma). The five ways to reach the tablet,

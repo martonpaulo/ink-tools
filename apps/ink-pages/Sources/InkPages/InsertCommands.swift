@@ -5,6 +5,7 @@ import SwiftUI
 /// The Insert menu, as Pages holds one: a picture from a file or the screen, a text box typed in
 /// place (#264, #509), the date and time (#354) and a shape drawn by a drag on the page (#350).
 struct InsertCommands: View {
+    @WhyOff private var whyOff
     @FocusedValue(\.pageViewer) private var viewer: PageViewer?
     @FocusedValue(\.editSession) private var editor
     @FocusedValue(\.pageNavigator) private var navigator
@@ -44,7 +45,7 @@ struct InsertCommands: View {
             }
         }
         .disabled(!ready)
-        .help(editor == nil ? Copy.editOnlyFromTablet : "")
+        .help(whyOff ?? "")
     }
 }
 

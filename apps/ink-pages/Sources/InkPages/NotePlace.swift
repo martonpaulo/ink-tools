@@ -58,13 +58,29 @@ nonisolated enum NotePlace: Equatable {
 }
 
 extension EditSession? {
-    /// Why the window's tools are off: no session takes edits of a file on this Mac, a backup is
-    /// being put back, or the note is gone (#896). nil while edits can start.
-    var whyOff: String? {
-        guard let editor = self else { return Copy.editOnlyFromTablet }
-        if editor.noteGone { return Copy.notOnTablet }
+    /// Why the window's tools and menus are off at `place`, the one reason all of them show (#896):
+    /// the note is gone, no backup of it can be kept, it is a file on this Mac, or a backup is
+    /// being put back. nil while edits can start.
+    func whyOff(at place: NotePlace?) -> String? {
+        if place == .gone || self?.noteGone == true { return Copy.notOnTablet }
+        guard let editor = self else {
+            return place == .tabletReadOnly ? Copy.readOnlyNoBackup : Copy.editOnlyFromTablet
+        }
         return editor.canEdit ? nil : Copy.waitForRestore
     }
+}
+
+extension FocusedValues {
+    /// Where the note of the notebook window in front lives, for the help of the menus that are off.
+    @Entry var notePlace: NotePlace?
+}
+
+/// Why the menus of the notebook window in front are off, as `whyOff(at:)` says it.
+@propertyWrapper struct WhyOff: DynamicProperty {
+    @FocusedValue(\.editSession) private var editor
+    @FocusedValue(\.notePlace) private var place
+
+    var wrappedValue: String? { editor.whyOff(at: place) }
 }
 
 /// The bars about where the note lives (#896): the note is gone from the tablet, or an edit was
@@ -93,7 +109,8 @@ struct NotePlaceBar: View {
             RefusalBar(
                 message: refusal, systemImage: "lock.fill",
                 action: place == .mac
-                    ? (Copy.openFromTablet, { openWindow(id: OpenFromTabletView.windowID) }) : nil
+                    ? (Copy.openFromTablet, { openWindow(id: OpenFromTabletView.windowID) }) : nil,
+                attempts: viewer.readOnlyAttempts
             ) { viewer.readOnlyNotice = false }
         }
     }

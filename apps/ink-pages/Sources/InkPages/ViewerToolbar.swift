@@ -15,6 +15,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
     @Bindable var viewer: PageViewer
     @Binding var columns: NavigationSplitViewVisibility
     let editor: EditSession?
+    let place: NotePlace
     let text: NoteText?
     let page: Int?
     /// What Share offers: nil while the window has no note file.
@@ -70,7 +71,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
                 Label(Copy.insertShapeTool, systemImage: "square.on.circle")
             }
             .disabled(!canEdit)
-            .help(editor.whyOff ?? Copy.insertShapeTool)
+            .help(editor.whyOff(at: place) ?? Copy.insertShapeTool)
         }
         // Off by default, so the find field keeps its place in a window of the default width;
         // View › Customize Toolbar adds them, as the Insert menu holds them.
@@ -82,7 +83,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
             }
             .toggleStyle(.button)
             .disabled(!canEdit || page == nil)
-            .help(editor.whyOff ?? Copy.textTool)
+            .help(editor.whyOff(at: place) ?? Copy.textTool)
         }
         .defaultCustomization(.hidden)
         // Get Info (#468), off by default too (#698): with it, the find field and Share no longer

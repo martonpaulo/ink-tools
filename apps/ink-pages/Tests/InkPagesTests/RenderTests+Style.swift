@@ -24,7 +24,7 @@ extension RenderTests {
         // The panel alone with nothing selected, as the inspector column draws it.
         let empty = PageViewer()
         try await render("style-panel-empty", Self.settingsSizes) {
-            StyleInspector(viewer: empty, pages: drawn, editor: editor)
+            StyleInspector(viewer: empty, pages: drawn, editor: editor, place: .tablet)
         }
         let viewer = PageViewer()
         viewer.styleShown = true
@@ -54,7 +54,7 @@ extension RenderTests {
         }
         // The panel alone, as the window's inspector column draws it, the width on its way shown.
         try await render("style-panel", Self.settingsSizes) {
-            StyleInspector(viewer: viewer, pages: drawn, editor: editor)
+            StyleInspector(viewer: viewer, pages: drawn, editor: editor, place: .tablet)
         }
     }
 }

@@ -67,7 +67,9 @@ struct KeywordsList: View {
             }
         }
         .onDeleteCommand {
-            if let editor, let selected { remove(selected, editor) }
+            guard let selected else { return }
+            if place.refusal != nil { viewer.readOnlyNotice = true }
+            if let editor { remove(selected, editor) }
         }
     }
 

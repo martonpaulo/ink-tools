@@ -73,6 +73,7 @@ extension EditSession {
 /// page, as Edit Text Box takes it.
 struct FocusedSelection: DynamicProperty {
     @FocusedValue(\.editSession) var editor
+    @FocusedValue(\.notePlace) var place
     @FocusedValue(\.pageViewer) var viewer: PageViewer?
     @FocusedValue(\.pageImages) private var pages
 
@@ -97,7 +98,7 @@ struct HeadingCommands: View {
                 if editor.heading(selected.items, page: selected.page, level: level) { viewer?.selection.clear() }
             }
             .disabled(editor?.canEdit != true || selected == nil || viewer?.textDraft != nil)
-            .help(editor == nil ? Copy.editOnlyFromTablet : "")
+            .help(editor.whyOff(at: focus.place) ?? "")
         }
     }
 }

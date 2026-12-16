@@ -116,12 +116,12 @@ struct NotebookView: View {
                 .animation(reduceMotion ? nil : .default, value: viewer.readOnlyNotice)
         }
         // View › Show Style: the selection's stroke and fill, beside the pages (#510).
-        .styleInspector(viewer: viewer, pages: pages, editor: editor)
+        .styleInspector(viewer: viewer, pages: pages, editor: editor, place: place)
         .styleRoom($styleRoom, viewer: viewer, columns: $columns)
         .toolbar(id: ViewerToolbar.id) {
             ViewerToolbar(
-                viewer: viewer, columns: $styleRoom.asked($columns, viewer: viewer), editor: editor, text: text,
-                page: navigator.index, share: share, info: NoteInfo(note: pages.note, modified: modified)
+                viewer: viewer, columns: $styleRoom.asked($columns, viewer: viewer), editor: editor, place: place,
+                text: text, page: navigator.index, share: share, info: NoteInfo(note: pages.note, modified: modified)
             ) { pageFocused = true }
         }
         // Get Info (#468) from Tools › Show Inspector, under the window's top right: the default
@@ -170,6 +170,7 @@ struct NotebookView: View {
         .focusedSceneValue(\.noteText, text)
         .focusedSceneValue(\.sidebarMode, $sidebar)
         .focusedSceneValue(\.editSession, editor)
+        .focusedSceneValue(\.notePlace, place)
         .focusedSceneValue(\.noteShare, share)
         .environment(editor)
         // An edit draws at once: the Mac's copy with every edit on its way (#314).
@@ -338,8 +339,10 @@ struct NotebookView: View {
         }
     }
 
-    /// The page list's move, only while the note can be edited and the Mac may write it (#294).
+    /// The page list's move, only while the note can be edited and the Mac may write it (#294); on a
+    /// read-only note the page stays and the bar says why (#896).
     private var pageDrag: ((IndexSet, Int) -> Void)? {
+        if place.refusal != nil { return { _, _ in viewer.readOnlyNotice = true } }
         guard editor?.canWriteOnMac == true else { return nil }
         return { dragPages($0, $1) }
     }
@@ -458,6 +461,7 @@ struct NotebookView: View {
             }
             // Delete in the page list asks to delete the selected pages (#329).
             .onDeleteCommand {
+                if place.refusal != nil { viewer.readOnlyNotice = true }
                 // Every page selected: a note keeps one, so the key only beeps, as a refused key does.
                 if let editor, !editor.askRemoval(of: navigator.selectedPages) { NSSound.beep() }
             }

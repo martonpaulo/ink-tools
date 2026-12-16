@@ -211,6 +211,7 @@ private struct ReportBugCommand: View {
 /// Tools › Rectangular Selection and Lasso Selection, as Preview's Tools menu holds them (#324),
 /// then Rotate Left and Right and Flip Horizontal and Vertical of the selection (#326).
 private struct ToolCommands: View {
+    @WhyOff private var whyOff
     @FocusedValue(\.pageViewer) private var viewer
     @FocusedValue(\.pageImages) private var pages
     @FocusedValue(\.editSession) private var editor
@@ -226,7 +227,7 @@ private struct ToolCommands: View {
             }
             .keyboardShortcut(change.shortcut)
             .disabled(!can(change))
-            .help(editor == nil ? Copy.editOnlyFromTablet : "")
+            .help(whyOff ?? "")
         }
         Divider()
         // Crop, Trim Margins and Invert of the selected image, Crop with Preview's shortcut (#355).
@@ -386,6 +387,7 @@ private struct UndoCommands: View {
 /// note opened from the tablet. Control-Command-Up and Down (owner, D92 A; Command-Option-Arrow is
 /// Go › Previous and Next Page, #319).
 private struct MovePageCommands: View {
+    @WhyOff private var whyOff
     @FocusedValue(\.editSession) private var editor
     @FocusedValue(\.pageNavigator) private var navigator
 
@@ -404,7 +406,7 @@ private struct MovePageCommands: View {
         }
         .keyboardShortcut(key)
         .disabled(!fits)
-        .help(editor == nil ? Copy.editOnlyFromTablet : editor?.macWritesOff ?? "")
+        .help(whyOff ?? editor?.macWritesOff ?? "")
     }
 }
 
@@ -412,6 +414,7 @@ private struct MovePageCommands: View {
 /// Revert To lists versions (#313). The window asks before it replaces the tablet's note.
 struct RevertCommands: View {
     @FocusedValue(\.editSession) private var editor
+    @FocusedValue(\.notePlace) private var place
 
     var body: some View {
         Menu(Copy.revertToBackup) {
@@ -425,13 +428,13 @@ struct RevertCommands: View {
             }
         }
         .disabled(editor?.canRevert != true)
-        .help(Self.help(editor))
+        .help(Self.help(editor, at: place))
     }
 
     /// Why the menu is off, with the step that turns it on; empty when it is on or has no backup.
-    static func help(_ editor: EditSession?) -> String {
-        guard let editor else { return Copy.editOnlyFromTablet }
-        if editor.noteGone { return Copy.notOnTablet }
+    static func help(_ editor: EditSession?, at place: NotePlace?) -> String {
+        if let why = editor.whyOff(at: place) { return why }
+        guard let editor else { return "" }
         if editor.backupsUnreadable { return Copy.backupsUnreadable }
         return editor.pending.isEmpty ? "" : Copy.waitForSends
     }

@@ -39,7 +39,7 @@ struct StateMessage: Equatable {
 
     static func headingsFailed(_ reason: String) -> StateMessage {
         StateMessage(
-            kind: .problem, title: Copy.headingsFailedTitle, detail: "\(reason)\n\n\(Copy.headingsFailedNext)",
+            kind: .problem, title: Copy.headingsFailedTitle, detail: "\(reason)\n\n\(Copy.listFailedNext)",
             systemImage: "exclamationmark.triangle")
     }
 
@@ -49,7 +49,7 @@ struct StateMessage: Equatable {
 
     static func keywordsFailed(_ reason: String) -> StateMessage {
         StateMessage(
-            kind: .problem, title: Copy.keywordsFailedTitle, detail: "\(reason)\n\n\(Copy.keywordsFailedNext)",
+            kind: .problem, title: Copy.keywordsFailedTitle, detail: "\(reason)\n\n\(Copy.listFailedNext)",
             systemImage: "exclamationmark.triangle")
     }
 

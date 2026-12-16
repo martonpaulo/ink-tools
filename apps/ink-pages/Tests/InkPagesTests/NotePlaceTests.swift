@@ -52,22 +52,34 @@ import Testing
         }
     }
 
+    /// Every tool and menu that is off gives the true reason: never «open it from the tablet» for a
+    /// note that came from there, nor «keeps at least one page» for a note that is gone.
+    @Test func everyToolThatIsOffGivesTheTrueReason() throws {
+        let none: EditSession? = nil
+        #expect(none.whyOff(at: .mac) == Copy.editOnlyFromTablet)
+        #expect(none.whyOff(at: .tabletReadOnly) == Copy.readOnlyNoBackup)
+        #expect(none.whyOff(at: .gone) == Copy.notOnTablet)
+        let editor = try note.editor()
+        #expect(Optional(editor).whyOff(at: .tablet) == nil)
+        editor.noteGone = true
+        #expect(Optional(editor).whyOff(at: .gone) == Copy.notOnTablet)
+        #expect(RevertCommands.help(editor, at: .gone) == Copy.notOnTablet)
+        #expect(RevertCommands.help(nil, at: .tabletReadOnly) == Copy.readOnlyNoBackup)
+    }
+
     /// Delete or an arrow key with a selection on a read-only note: nothing changes, and the bar
     /// says why.
-    @Test func aChangeOnAReadOnlyNoteShowsItsNotice() async throws {
-        let pages = PageImages(note: try NoteFile(data: note.original))
+    @Test func aChangeOnAReadOnlyNoteShowsItsNotice() {
         let viewer = PageViewer()
-        let window = KeyedOffscreenWindow(size: NotebookWindow.portrait, dark: false)
-        window.show(NotebookView(pages: pages, viewer: viewer))
-        defer { window.close() }
-        #expect(try await window.until(within: SelectionKeyTests.elementsBound) { pages.selectable(0) != nil })
-        #expect(try await window.until { viewer.pagesFocused })
-        window.pressKey("a", keyCode: 0, modifiers: .command)
-        #expect(try await window.until { !viewer.selection.isEmpty })
+        viewer.selection.selectAll([0, 1], page: 0)
         viewer.refuseChange(at: .tablet)
         #expect(!viewer.readOnlyNotice, "a note on the tablet takes the change")
         viewer.refuseChange(at: .mac)
         #expect(viewer.readOnlyNotice)
+        // Each new try counts, so the bar that already stands is said aloud again.
+        let tries = viewer.readOnlyAttempts
+        viewer.refuseChange(at: .mac)
+        #expect(viewer.readOnlyAttempts == tries + 1)
         viewer.readOnlyNotice = false
         viewer.selection.clear()
         viewer.refuseChange(at: .mac)
@@ -89,7 +101,7 @@ import Testing
         #expect(editor.leftOutOfCopy == 1)
         #expect(Copy.noteGone("Garden", leftOut: editor.leftOutOfCopy).hasSuffix(Copy.leftOutOfCopy(1)))
         #expect(try NoteFile(data: editor.heldCopy).pages.count == 4)
-        #expect(Optional(editor).whyOff == Copy.notOnTablet)
+        #expect(Optional(editor).whyOff(at: .gone) == Copy.notOnTablet)
     }
 
     /// Acceptance 2: each failure of an image import has its own sentence; a file that has the right

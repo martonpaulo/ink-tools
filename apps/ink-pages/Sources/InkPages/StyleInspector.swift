@@ -44,6 +44,7 @@ struct StyleInspector: View {
     @Bindable var viewer: PageViewer
     let pages: PageImages
     let editor: EditSession?
+    let place: NotePlace
 
     @State private var fillKind: FillKind = .solid
     @State private var fillTone: PenTone = .grey
@@ -61,7 +62,7 @@ struct StyleInspector: View {
             Section(Copy.styleSelection) {
                 Text(Copy.styleSummary(strokes: summary.strokes, skipped: summary.skipped))
                     .foregroundStyle(.secondary)
-                if let why = editor.whyOff {
+                if let why = editor.whyOff(at: place) {
                     Text(why).font(.callout).foregroundStyle(.secondary)
                 } else if !summary.canRestyle {
                     Text(Copy.styleNothing).font(.callout).foregroundStyle(.secondary)
@@ -194,8 +195,8 @@ extension EnvironmentValues {
 
 extension View {
     /// The Style inspector beside the pages while `viewer.styleShown` (#510).
-    func styleInspector(viewer: PageViewer, pages: PageImages, editor: EditSession?) -> some View {
-        modifier(StyleInspectorColumn(viewer: viewer, pages: pages, editor: editor))
+    func styleInspector(viewer: PageViewer, pages: PageImages, editor: EditSession?, place: NotePlace) -> some View {
+        modifier(StyleInspectorColumn(viewer: viewer, pages: pages, editor: editor, place: place))
     }
 }
 
@@ -204,11 +205,12 @@ private struct StyleInspectorColumn: ViewModifier {
     let viewer: PageViewer
     let pages: PageImages
     let editor: EditSession?
+    let place: NotePlace
     @Environment(\.styleInspectorWidth) private var width
 
     func body(content: Content) -> some View {
         content.inspector(isPresented: Binding(get: { viewer.styleShown }, set: { viewer.styleShown = $0 })) {
-            StyleInspector(viewer: viewer, pages: pages, editor: editor)
+            StyleInspector(viewer: viewer, pages: pages, editor: editor, place: place)
                 .inspectorColumnWidth(min: StyleInspector.minWidth, ideal: width, max: StyleInspector.maxWidth)
         }
     }

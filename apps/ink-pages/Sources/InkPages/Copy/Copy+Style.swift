@@ -12,7 +12,7 @@ nonisolated extension Copy {
     static let styleColour = String(localized: "Color", comment: "Style inspector control")
     static let styleWidth = String(localized: "Width", comment: "Style inspector control")
     static let styleLine = String(localized: "Line", comment: "Style inspector control")
-    static let styleFillKind = String(localized: "Fill type", comment: "Style inspector control")
+    static let styleFillKind = String(localized: "Fill Type", comment: "Style inspector control")
     static let styleDirection = String(localized: "Direction", comment: "Style inspector control of a hatch")
     static let styleDensity = String(localized: "Density", comment: "Style inspector control of a hatch")
     static let styleAddFill = String(localized: "Add Fill", comment: "Style inspector button")

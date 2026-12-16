@@ -5,6 +5,7 @@ import SwiftUI
 /// Blank Page and its sidebar's Delete, and Change Template… for the selected pages (#337); the
 /// sheets and the confirmations are the window's.
 struct PageCommands: View {
+    @WhyOff private var whyOff
     @FocusedValue(\.editSession) private var editor
     @FocusedValue(\.pageNavigator) private var navigator
 
@@ -13,15 +14,13 @@ struct PageCommands: View {
         let selected = navigator?.wrappedValue.selectedPages ?? []
         Button(Copy.insertPageEllipsis) { editor?.insertNextTo = page }
             .disabled(editor?.canInsertPage != true || page == nil)
-            .help(editor == nil ? Copy.editOnlyFromTablet : "")
+            .help(whyOff ?? "")
         Button(Copy.deletePagesEllipsis(selected.count)) { editor?.askRemoval(of: selected) }
             .disabled(editor?.canRemove(selected.count) != true)
-            .help(
-                editor == nil
-                    ? Copy.editOnlyFromTablet : editor?.canRemove(selected.count) == false ? Copy.lastPageStays : "")
+            .help(whyOff ?? (editor?.canRemove(selected.count) == false ? Copy.lastPageStays : ""))
         Button(Copy.changeTemplateEllipsis) { editor?.templateChangeFor = selected.sorted() }
             .disabled(editor?.canWriteOnMac != true || selected.isEmpty)
-            .help(editor == nil ? Copy.editOnlyFromTablet : editor?.macWritesOff ?? "")
+            .help(whyOff ?? editor?.macWritesOff ?? "")
     }
 }
 

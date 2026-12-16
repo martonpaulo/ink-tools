@@ -220,7 +220,7 @@ import Testing
             backups: NoteBackups(folder: folder.appending(path: "Backups")))
         let long = (1...40).map { "# Heading \($0)" }.joined(separator: "\n")
         #expect(!editor.pasteText(long, page: 0))
-        #expect(editor.refusal == Copy.refusal(PasteRefusal.largerThanThePage) && editor.pending.isEmpty)
+        #expect(editor.refusal == Copy.textLongerThanPage && editor.pending.isEmpty)
     }
 
     /// A Heading's box is drawn on its band, in the band's ink, as the tablet titles it.

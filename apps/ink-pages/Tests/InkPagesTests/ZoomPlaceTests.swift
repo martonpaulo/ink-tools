@@ -13,6 +13,8 @@ import Testing
 @MainActor
 @Suite final class ZoomPlaceTests {
     static let size = CGSize(width: 1000, height: 720)
+    /// The subtitle's first words: the note is a file on this Mac (#896).
+    static let place = Copy.place(.mac)
 
     let window = KeyedOffscreenWindow(size: ZoomPlaceTests.size, dark: false)
     let viewer = PageViewer(zoom: .fitWidth)
@@ -39,7 +41,7 @@ import Testing
     /// under the window's middle and the subtitle after each.
     func zoom(from page: Int, through zooms: [PageZoom]) async throws -> [String] {
         window.show(NotebookView(pages: pages, page: page, viewer: viewer))
-        let subtitle = "Page \(page + 1) of \(pages.pageSizes.count)"
+        let subtitle = "\(Self.place) · Page \(page + 1) of \(pages.pageSizes.count)"
         #expect(try await window.until { self.window.subtitle == subtitle && self.pageInMiddle == page })
         var seen: [String] = []
         for zoom in zooms {
@@ -57,17 +59,24 @@ import Testing
     @Test func eachMenuZoomKeepsTheCurrentPageInView() async throws {
         let zooms: [PageZoom] = [.fitPage, .fitWidth, .magnification(1), .fitWidth]
         let seen = try await zoom(from: 32, through: zooms)
-        #expect(seen == zooms.map { "\($0): page 33, Page 33 of 54" })
+        #expect(seen == zooms.map { "\($0): page 33, \(Self.place) · Page 33 of 54" })
     }
 
     @Test func theFirstPageStaysInViewAtItsTop() async throws {
         let seen = try await zoom(from: 0, through: [.fitPage, .fitWidth])
-        #expect(seen == ["fitPage: page 1, Page 1 of 54", "fitWidth: page 1, Page 1 of 54"])
+        #expect(
+            seen == [
+                "fitPage: page 1, \(Self.place) · Page 1 of 54", "fitWidth: page 1, \(Self.place) · Page 1 of 54",
+            ])
     }
 
     @Test func theLastPageStaysInView() async throws {
         let seen = try await zoom(from: 53, through: [.fitPage, .magnification(1)])
-        #expect(seen == ["fitPage: page 54, Page 54 of 54", "magnification(1.0): page 54, Page 54 of 54"])
+        #expect(
+            seen == [
+                "fitPage: page 54, \(Self.place) · Page 54 of 54",
+                "magnification(1.0): page 54, \(Self.place) · Page 54 of 54",
+            ])
     }
 
     /// The Pages sidebar's table: the one with a row per page.

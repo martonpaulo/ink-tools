@@ -104,7 +104,12 @@ final class PageViewer {
     /// said so was dismissed (#896).
     private(set) var textNotSent = false
     /// An edit was tried on a read-only note: the bar says why until dismissed (#896).
-    var readOnlyNotice = false
+    var readOnlyNotice: Bool {
+        get { readOnlyAttempts > 0 }
+        set { readOnlyAttempts = newValue ? readOnlyAttempts + 1 : 0 }
+    }
+    /// The edits tried since the bar was last dismissed, so VoiceOver hears the reason each time.
+    private(set) var readOnlyAttempts = 0
     /// The picture placed on a page and sized in place before it is sent (#511): Insert › Picture…,
     /// Insert › Screenshot, a drop and a paste open it; Return, Insert, a click outside it or another
     /// tool sends it at the box shown, Escape drops it.

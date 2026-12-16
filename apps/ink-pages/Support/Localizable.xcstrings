@@ -1615,12 +1615,22 @@
         }
       }
     },
-    "Each edit is taken back from the page." : {
+    "Each edit is taken back from the page. A saved copy does not include %lld of them." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each edit is taken back from the page."
+            "value" : "Each edit is taken back from the page. A saved copy does not include %lld of them."
+          }
+        }
+      }
+    },
+    "Each edit is taken back from the page. A saved copy does not include one of them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each edit is taken back from the page. A saved copy does not include one of them."
           }
         }
       }
@@ -1832,13 +1842,13 @@
         }
       }
     },
-    "Fill type" : {
+    "Fill Type" : {
       "comment" : "Style inspector control",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fill type"
+            "value" : "Fill Type"
           }
         }
       }
@@ -2445,6 +2455,16 @@
         }
       }
     },
+    "Look at another page, or open the note from the tablet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look at another page, or open the note from the tablet."
+          }
+        }
+      }
+    },
     "Make Larger" : {
       "localizations" : {
         "en" : {
@@ -3029,12 +3049,12 @@
         }
       }
     },
-    "Open another .note file, or open the note from the tablet again." : {
+    "Open another .note file, or open the note from the tablet." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open another .note file, or open the note from the tablet again."
+            "value" : "Open another .note file, or open the note from the tablet."
           }
         }
       }
@@ -3117,16 +3137,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orientation"
-          }
-        }
-      }
-    },
-    "Other pages may still open. Open the note from the tablet again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other pages may still open. Open the note from the tablet again."
           }
         }
       }
@@ -4661,22 +4671,12 @@
         }
       }
     },
-    "The pages still show. Open the note from the tablet again to see its Headings." : {
+    "The pages still show. To try again, open the note from the tablet." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The pages still show. Open the note from the tablet again to see its Headings."
-          }
-        }
-      }
-    },
-    "The pages still show. Open the note from the tablet again to see its Keywords." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The pages still show. Open the note from the tablet again to see its Keywords."
+            "value" : "The pages still show. To try again, open the note from the tablet."
           }
         }
       }
