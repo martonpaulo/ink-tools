@@ -12,8 +12,11 @@ issues still name it, and a path the tree no longer has selects no app gate.
 
 import fnmatch
 import json
+import os
 import pathlib
+import re
 import subprocess
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -48,6 +51,64 @@ class CloudConfigTest(unittest.TestCase):
         command = self.config["gates"]["command"]
         self.assertEqual(command[-1], "-")
         self.assertTrue((ROOT / command[1]).is_file())
+
+
+class CloudSwiftTest(unittest.TestCase):
+    """scripts/cloud-swift.sh, with each tool that reaches the network or the system replaced."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.prefix = pathlib.Path(folder.name) / "prefix"
+        self.tools = pathlib.Path(folder.name) / "tools"
+        self.tools.mkdir()
+        self.tool("timeout", 'shift; [[ $1 == curl ]] || exit 0; exec "$@"')
+        self.tool("uname", 'case $1 in -s) echo Linux ;; -m) echo x86_64 ;; esac')
+        # The token on standard output, the layer in the file that -o names.
+        self.tool("curl", 'out=; while (( $# )); do [[ $1 == -o ]] && out=$2; shift; done\n'
+                          'if [[ -n $out ]]; then echo "not the toolchain" >"$out"; else echo \'{"token": "t"}\'; fi')
+
+    def tool(self, name, body):
+        path = self.tools / name
+        path.write_text(f"#!/usr/bin/env bash\n{body}\n")
+        path.chmod(0o755)
+
+    def install(self, script="cloud-swift.sh"):
+        env = dict(os.environ, PATH=f"{self.tools}:{os.environ['PATH']}", CLOUD_SWIFT_PREFIX=str(self.prefix),
+                   CLOUD_SWIFT_UBUNTU="24.04")
+        return subprocess.run(["bash", str(ROOT / "scripts" / script)], env=env, capture_output=True, text=True)
+
+    def test_the_image_is_the_one_ci_tests_in(self):
+        workflow = (ROOT / ".github/workflows/validate-ink-pages-core.yml").read_text()
+        script = (ROOT / "scripts/cloud-swift.sh").read_text()
+        self.assertEqual(re.search(r'^IMAGE="(.+)"$', script, re.M)[1], re.search(r"^ +container: (\S+)$", workflow, re.M)[1])
+
+    def test_a_download_with_another_checksum_installs_nothing(self):
+        done = self.install()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("does not match its SHA-256", done.stderr)
+        self.assertFalse(self.prefix.exists())
+
+    def test_a_failed_install_is_said_and_the_setup_goes_on(self):
+        done = self.install("cloud-setup.sh")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("the gate ink-pages-core cannot run", done.stderr)
+
+    def test_the_pinned_release_is_not_installed_twice(self):
+        swift = self.prefix / "swift/usr/bin/swift"
+        swift.parent.mkdir(parents=True)
+        swift.write_text('#!/usr/bin/env bash\necho "Swift version 6.4.4 (swift-6.4.4-RELEASE)"\n')
+        swift.chmod(0o755)
+        self.tool("curl", "exit 9")
+        done = self.install()
+        self.assertEqual((done.returncode, done.stdout), (0, "cloud-swift: Swift 6.4.4 is installed\n"), done.stderr)
+
+    def test_a_mac_installs_nothing(self):
+        self.tool("uname", 'case $1 in -s) echo Darwin ;; -m) echo arm64 ;; esac')
+        done = self.install()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("nothing to install", done.stdout)
+        self.assertFalse(self.prefix.exists())
 
 
 if __name__ == "__main__":

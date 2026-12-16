@@ -470,7 +470,9 @@ Mac, not faked in the cloud.
 A cloud session may also change Ink Pages' core: the reader (`NoteFormat/`) and the rules
 (`InkPagesKit`), whose tests run on Linux with the app left out of the package. The app's own
 folders are Mac paths in `.github/cloud.json`. A test that draws is skipped there, by name, and a
-drawing call reached on Linux is an error, never a blank page ([#905](https://github.com/martonpaulo/ink-tools/issues/905)).
+drawing call reached on Linux is an error, never a blank page ([#905](https://github.com/martonpaulo/ink-tools/issues/905)). The setup
+command installs the Swift release of CI's image for them, pinned in `scripts/cloud-swift.sh`; without it
+the session goes on and says that the gate `ink-pages-core` cannot run.
 
 A cloud session's work reaches `main` by `git merge --no-ff` of its hand-off branch, never by
 cherry-pick: GitHub's compare counts commit IDs, so a cherry-picked commit still shows the branch
