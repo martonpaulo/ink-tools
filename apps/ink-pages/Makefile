@@ -82,10 +82,15 @@ strings: ## Refresh Support/Localizable.xcstrings from the String(localized:) ca
 # stops only its own group. The whole run took 1369 s on a Mac under load from other lanes
 # (2026-11-29), past the 900 s a caller had allowed it: bound a full run at 2400 s, or run groups.
 RENDER_TESTS := $(shell sed -n 's/.*@Test func \([A-Za-z]*\).*/\1/p' Tests/InkPagesTests/RenderTests*.swift)
-RENDERS ?= $(RENDER_TESTS)
+# RENDER_PART=2/3 takes every third group from the second, so CI draws all of them in three jobs at once.
+RENDER_PART ?= 1/1
+RENDERS ?= $(shell echo $(RENDER_TESTS) | tr ' ' '\n' | awk -v part=$(RENDER_PART) 'BEGIN { split(part, n, "/") } (NR - 1) % n[2] == n[1] - 1')
+# The `export` above would hand this list to a make started by a script, which then ignores its RENDER_PART.
+unexport RENDERS RENDER_PART
 
 renders: ## Every window state, light and dark, at three sizes, off screen, into $RENDER_EVIDENCE (RENDERS=<test> for one group)
 	@test -n "$(RENDER_EVIDENCE)" || { echo "error: set RENDER_EVIDENCE to the folder for the renders" >&2; exit 2; }
+	@test -n "$(strip $(RENDERS))" || { echo "error: RENDER_PART=$(RENDER_PART) names no render group" >&2; exit 2; }
 	@mkdir -p "$(RENDER_EVIDENCE)"
 	@set -e; for test in $(RENDERS); do \
 		start=$$(date +%s); \

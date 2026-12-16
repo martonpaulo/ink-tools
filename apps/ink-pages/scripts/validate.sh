@@ -83,6 +83,12 @@ fi
 tests=$(sed -n 's/.*@Test func \([A-Za-z]*\).*/\1/p' Tests/InkPagesTests/RenderTests*.swift | sort)
 groups=$(make -s -n renders RENDER_EVIDENCE=/dev/null | sed -n 's/.*for test in \([A-Za-z ]*\); do.*/\1/p' | tr ' ' '\n' | sed '/^$/d' | sort)
 [[ -n $tests && $tests == "$groups" ]] || fail "make renders does not run each test of RenderTests*.swift in its own group"
+# CI draws them in one job per RENDER_PART of its workflow: together the parts run each group once.
+parts=$(sed -n 's/^ *part: \[\(.*\)\]$/\1/p' ../../.github/workflows/validate-ink-pages.yml | tr -d "' " | tr ',' '\n')
+drawn=$(for part in $parts; do
+  make -s -n renders RENDER_EVIDENCE=/dev/null RENDER_PART="$part" | sed -n 's/.*for test in \([A-Za-z ]*\); do.*/\1/p' | tr ' ' '\n'
+done | sed '/^$/d' | sort)
+[[ -n $parts && $drawn == "$tests" ]] || fail "the render parts of validate-ink-pages.yml do not run each render group once"
 
 # `make test` runs SERIAL_TESTS alone after the rest (#654): a renamed suite would match nothing and
 # run nowhere, so each one must still be declared.
