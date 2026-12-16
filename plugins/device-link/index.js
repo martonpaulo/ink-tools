@@ -63,10 +63,10 @@ import {addPending} from './src/receive/pending';
 import {PAGE} from './src/editor/operations';
 import {placePendingOnPenUp, startBackgroundIfOn} from './src/receive/background';
 import {working} from './src/working';
-import {editAction} from './src/editor/operations';
+import {editAction, editResultAction} from './src/editor/operations';
 import {templatesAction} from './src/editor/templates';
 import {currentAction} from './src/editor/current';
-import {deviceEditHost, readEditorRequest} from './src/editor/device';
+import {deviceEditHost, deviceEditLedger, readEditorRequest} from './src/editor/device';
 import {PenGate} from './src/editor/penGate';
 import {EDIT_PEN_MS, serveEdits} from './src/receive/remote';
 import {saveNoteAction} from './src/editor/save';
@@ -319,11 +319,18 @@ report(
 );
 const editHost = deviceEditHost(pen);
 // Ink Pages' edits over Device Link (#493): the same action, with a pen wait the receiver's
-// answer window holds.
-serveEdits(editAction({...editHost, penIdle: () => pen.idle(EDIT_PEN_MS)}));
+// answer window holds. Both routes share one ledger, so an edit's id runs once by either (#888).
+const editLedger = deviceEditLedger(relay());
+serveEdits(editAction({...editHost, penIdle: () => pen.idle(EDIT_PEN_MS)}, Date.now, editLedger));
 startActionChannel({
   plugin: 'device-link',
   read: () => readEditorRequest(relay()),
-  actions: {edit: editAction(editHost), 'save-note': saveNoteAction(editHost), templates: templatesAction(editHost), current: currentAction(editHost)},
+  actions: {
+    edit: editAction(editHost, Date.now, editLedger),
+    'edit-result': editResultAction(editLedger),
+    'save-note': saveNoteAction(editHost),
+    templates: templatesAction(editHost),
+    current: currentAction(editHost),
+  },
   timers: nativeTimers('DeviceLinkTicks'),
 });

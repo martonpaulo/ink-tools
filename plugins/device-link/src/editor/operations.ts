@@ -7,6 +7,9 @@
  * Routes: on the note open on screen, elements go through the open-note calls, so the tablet's next
  * save keeps them; a page insert or removal saves the open note first, as an insert on an unsaved
  * open note drops its newest ink (#263). On any other note, the file API by path.
+ *
+ * An edit that carries an id runs once (#888): `ledger.ts` keeps the id and the answer, so a repeat
+ * gets that answer, and the action `edit-result` tells what became of an id.
  */
 import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {
@@ -35,6 +38,7 @@ import {
   type PenChange,
   type Result,
 } from '@ink-tools/sn-adapter/official';
+import {EDIT_ID, type EditLedger, editSum, type SavedAnswer} from './ledger';
 import {CUSTOM_TEMPLATE_FOLDER, isCustomTemplatePath} from './templates';
 
 /** Device Link's folder in the hidden `.data/plugin/`: inkctl writes the request and the pictures there. */
@@ -63,6 +67,10 @@ export const REFUSAL = {
   tabletRefused: 'tablet-refused',
   notOpen: 'not-open',
   pageNotShown: 'page-not-shown',
+  /** The edit's id did not reach the disk, so nothing was written to the note (#888). */
+  ledgerFailed: 'ledger-failed',
+  /** The edit began before and its end is not known, so it does not run again (#888). */
+  editUnknown: 'edit-unknown',
 } as const;
 
 export type Operation =
@@ -93,14 +101,34 @@ export type TextChange = {text: string; fontSize: number; style?: TextStyle};
  * `shown` is whether NOTE shows a note on screen, as inkctl reads the screen's activity: after
  * hardware Back `getCurrentFilePath` still names the note NOTE closed, where the open-note calls
  * fail (Manta, 2026-12-14, #316). A request without it trusts `getCurrentFilePath`, as before.
+ * `edit` is the edit's id (#888); a request without one runs each time it is sent.
  */
-export type EditRequest = {path: string; ops: Operation[]; shown?: boolean};
+export type EditRequest = {path: string; ops: Operation[]; shown?: boolean; edit?: string};
 
 /** A text element sent with `heading` (#404): its rect, lassoed once it is on the page, and the Heading level it gets. */
 export type TextHeading = {rect: EditRect; level: HeadingLevel; index: number};
 
+/** The calls that write to a note, each counted, so a refusal can say whether anything was written (#888). */
+export interface EditWrites {
+  /** `layer`, when given, is the layer the elements go to (#334); without it the tablet chooses. */
+  insertOpen(page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
+  insertByPath(path: string, page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
+  modifyOpen(page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
+  modifyByPath(path: string, page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
+  deleteOpen(page: number, nums: number[]): Promise<Result<unknown>>;
+  deleteByPath(path: string, page: number, nums: number[]): Promise<Result<unknown>>;
+  insertPage(path: string, page: number, template: string): Promise<Result<unknown>>;
+  removePage(path: string, page: number): Promise<Result<unknown>>;
+  /** Adds a keyword to a page by the note's path, the open note too (#346). */
+  insertKeyword(path: string, page: number, text: string): Promise<Result<unknown>>;
+  /** Removes a page's keyword by its index from 0 in the note's footer order (#346). */
+  deleteKeyword(path: string, page: number, index: number): Promise<Result<unknown>>;
+  /** Makes the lassoed strokes a native title of a style, `none` removing it (#345). */
+  setTitle(style: TitleStyle): Promise<Result<boolean>>;
+}
+
 /** What the helper needs of the tablet, in our words; `device.ts` maps each to sn-adapter. */
-export interface EditHost {
+export interface EditHost extends EditWrites {
   openNote(): Promise<Result<string>>;
   saveOpenNote(): Promise<Result<boolean>>;
   pageCount(path: string): Promise<Result<number>>;
@@ -115,19 +143,6 @@ export interface EditHost {
   restroke(element: object, page: number, change: PenChange): Result<object>;
   /** Scales, rotates or flips a stroke through `matrix`, refused when it leaves the page (#326). */
   transform(element: object, page: number, matrix: Matrix): Promise<Result<object>>;
-  /** `layer`, when given, is the layer the elements go to (#334); without it the tablet chooses. */
-  insertOpen(page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
-  insertByPath(path: string, page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
-  modifyOpen(page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
-  modifyByPath(path: string, page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
-  deleteOpen(page: number, nums: number[]): Promise<Result<unknown>>;
-  deleteByPath(path: string, page: number, nums: number[]): Promise<Result<unknown>>;
-  insertPage(path: string, page: number, template: string): Promise<Result<unknown>>;
-  removePage(path: string, page: number): Promise<Result<unknown>>;
-  /** Adds a keyword to a page by the note's path, the open note too (#346). */
-  insertKeyword(path: string, page: number, text: string): Promise<Result<unknown>>;
-  /** Removes a page's keyword by its index from 0 in the note's footer order (#346). */
-  deleteKeyword(path: string, page: number, index: number): Promise<Result<unknown>>;
   /** A page's keywords, in the order `deleteKeyword` counts them (#346). */
   keywords(path: string, page: number): Promise<Result<string[]>>;
   /** The page on screen, from 0 (#345). */
@@ -136,8 +151,6 @@ export interface EditHost {
   bounds(element: object): Promise<Result<EditRect | null>>;
   /** Lassoes the elements inside a rect of the page on screen (#345). */
   lasso(rect: EditRect): Promise<Result<boolean>>;
-  /** Makes the lassoed strokes a native title of a style, `none` removing it (#345). */
-  setTitle(style: TitleStyle): Promise<Result<boolean>>;
   /** True once the pen is up and quiet; false when it stayed down past the wait. */
   penIdle(): Promise<boolean>;
 }
@@ -432,6 +445,10 @@ export function isNotePath(value: unknown): value is string {
   return name.endsWith('.note') && name.split('/').every(part => part && part !== '.' && part !== '..');
 }
 
+function isEditId(value: unknown): value is string {
+  return typeof value === 'string' && EDIT_ID.test(value);
+}
+
 /** The request, or a refusal named `bad-request` or `not-a-note`. */
 export function parseRequest(args: Record<string, unknown>): EditRequest {
   if (!isNotePath(args.path)) {
@@ -447,7 +464,13 @@ export function parseRequest(args: Record<string, unknown>): EditRequest {
   });
   headingMovesNumbers(ops);
   check(args.shown === undefined || typeof args.shown === 'boolean', 'shown must be true or false');
-  return typeof args.shown === 'boolean' ? {path: args.path, ops, shown: args.shown} : {path: args.path, ops};
+  check(args.edit === undefined || isEditId(args.edit), 'edit must be an id of 32 lowercase hex characters');
+  return {
+    path: args.path,
+    ops,
+    ...(typeof args.shown === 'boolean' ? {shown: args.shown} : {}),
+    ...(isEditId(args.edit) ? {edit: args.edit} : {}),
+  };
 }
 
 /**
@@ -826,59 +849,204 @@ const SAVES_FIRST = new Set<Operation['op']>(['modifyElements', 'transformElemen
  */
 const SAVES_AFTER = new Set<Operation['op']>(['insertElements', 'modifyElements', 'transformElements', 'deleteElements', 'restyleElements', 'setHeading']);
 
-/** The action `edit`: never a success for an operation that did not apply. */
-export function editAction(host: EditHost, now: () => number = Date.now) {
+/** A refusal's counts when nothing was written. */
+const NOTHING_WRITTEN = {written: 0, partial: false};
+
+/** Counts the host's writes that applied, and runs `before` once, ahead of the first (#888). */
+function countWrites(host: EditHost, before: () => Promise<void> = async () => undefined): {host: EditHost; count: () => number} {
+  let count = 0;
+  let ready: Promise<void> | null = null;
+  const counted =
+    <A extends unknown[], T>(call: (...args: A) => Promise<Result<T>>) =>
+    async (...args: A): Promise<Result<T>> => {
+      ready ??= before();
+      await ready;
+      const answer = await call(...args);
+      if (answer.ok && (answer.value as unknown) !== false) {
+        count += 1;
+      }
+      return answer;
+    };
+  const writes: EditWrites = {
+    insertOpen: counted(host.insertOpen),
+    insertByPath: counted(host.insertByPath),
+    modifyOpen: counted(host.modifyOpen),
+    modifyByPath: counted(host.modifyByPath),
+    deleteOpen: counted(host.deleteOpen),
+    deleteByPath: counted(host.deleteByPath),
+    insertPage: counted(host.insertPage),
+    removePage: counted(host.removePage),
+    insertKeyword: counted(host.insertKeyword),
+    deleteKeyword: counted(host.deleteKeyword),
+    setTitle: counted(host.setTitle),
+  };
+  return {host: {...host, ...writes}, count: () => count};
+}
+
+/** What the tablet kept of a refused edit, for its message, so the editor undoes only the rest (#470). */
+function keptText(written: number): string {
+  return written === 0 ? '' : written === 1 ? '; operation 1 was written' : `; operations 1 to ${written} were written`;
+}
+
+/**
+ * The action `edit`: never a success for an operation that did not apply. With a `ledger`, an edit
+ * that carries an id runs once and its answer carries the id; without one the id is ignored and not
+ * answered, as in a build before #888, so the Mac knows the edit is not protected.
+ */
+export function editAction(host: EditHost, now: () => number = Date.now, ledger: EditLedger | null = null) {
   return async (args: Record<string, unknown>): Promise<ActionResult> => {
-    let openNote = await openNotePath(host);
     let request: EditRequest;
     try {
       request = parseRequest(args);
     } catch (error) {
       const refusal = (error as {refusal?: string}).refusal ?? REFUSAL.badRequest;
-      throw new ActionRefused(`${refusal}: ${(error as Error).message}`, undefined, {refusal, openNote});
+      const echo = ledger && isEditId(args.edit) ? {edit: args.edit} : {};
+      throw new ActionRefused(`${refusal}: ${(error as Error).message}`, undefined, {refusal, openNote: await openNotePath(host), ...NOTHING_WRITTEN, ...echo});
     }
-    if (request.shown === false) {
-      // NOTE shows no note, so none is open: the note goes by path, with no save first.
-      openNote = null;
+    const {edit} = request;
+    if (!ledger || edit === undefined) {
+      return runEdit(request, countWrites(host), now);
     }
-    if (!(await host.penIdle())) {
-      throw new ActionRefused(`${REFUSAL.penDown}: the pen stayed on the page; nothing was applied`, undefined, {refusal: REFUSAL.penDown, openNote});
+    const sum = editSum(request.path, request.ops);
+    const running = ledger.running(edit);
+    if (!running) {
+      return ledger.track(edit, sum, () => runOnce({...request, edit}, sum, host, now, ledger));
     }
-    const {path, ops} = request;
-    const open = openNote === path;
-    const results: object[] = [];
-    try {
-      if (open && ops.some(operation => SAVES_FIRST.has(operation.op))) {
-        const saved = await host.saveOpenNote();
-        if (!saved.ok || saved.value !== true) {
-          throw new Stopped(REFUSAL.saveFailed, 'saveCurrentNote did not save the open note; nothing was applied');
-        }
-      }
-      await precheck(ops, path, host);
-      for (const operation of ops) {
-        const started = now();
-        const result = await runOne(operation, path, open, host);
-        results.push({ok: true, op: operation.op, ms: now() - started, ...result});
-      }
-      if (open && ops.some(operation => SAVES_AFTER.has(operation.op))) {
-        const saved = await host.saveOpenNote();
-        if (!saved.ok || saved.value !== true) {
-          throw new Stopped(REFUSAL.saveFailed, 'the edit is on the page, but saveCurrentNote did not save the open note after it');
-        }
-      }
-    } catch (error) {
-      if (!(error instanceof Stopped)) {
-        throw error;
-      }
-      // A save that fails after the last operation stops past the end: it names that operation.
-      const step = error.step ?? Math.min(results.length + 1, ops.length);
-      const written = error.step === undefined ? results.length : 0;
-      const detail = {refusal: error.refusal, openNote, path, step, written, results, sdkCode: error.sdkCode};
-      const code = error.refusal === REFUSAL.tabletRefused ? ACTION_FAILED : undefined;
-      // Name what the tablet kept, so the editor undoes only the rest (#470).
-      const kept = error.step !== undefined ? '; nothing was written' : written > 0 ? (written === 1 ? '; operation 1 was written' : `; operations 1 to ${written} were written`) : '';
-      throw new ActionRefused(`${error.refusal}: operation ${step} (${ops[step - 1].op}): ${error.message}${kept}`, code, detail);
+    if (running.sum !== sum) {
+      throw await otherEdit(edit, host);
     }
-    return {line: `DeviceLink: edit: ${results.length} operations applied to ${path}`, path, open, openNote, results};
+    return running.run;
   };
+}
+
+/** The refusal of an id that already names another edit (#888). */
+async function otherEdit(edit: string, host: EditHost): Promise<ActionRefused> {
+  const detail = {refusal: REFUSAL.badRequest, openNote: await openNotePath(host), ...NOTHING_WRITTEN, edit};
+  return new ActionRefused(`${REFUSAL.badRequest}: this edit's id was used for another edit; nothing was applied`, undefined, detail);
+}
+
+/**
+ * Runs an edit the ledger does not hold, or answers what it holds (#888). An error that is no named
+ * refusal leaves the entry as started, since nobody knows what the tablet did.
+ */
+async function runOnce(request: EditRequest & {edit: string}, sum: string, host: EditHost, now: () => number, ledger: EditLedger): Promise<ActionResult> {
+  const {edit, path} = request;
+  const found = await ledger.find(edit);
+  if ('edit' in found) {
+    if (found.sum !== sum) {
+      throw await otherEdit(edit, host);
+    }
+    const openNote = request.shown === false ? null : await openNotePath(host);
+    if (found.state === 'started') {
+      throw new ActionRefused(`${REFUSAL.editUnknown}: this edit began before and its end is not known; it was not run again`, undefined, {refusal: REFUSAL.editUnknown, openNote, path, edit});
+    }
+    const {open, results, written, partial, refusal, step, sdkCode} = found.answer;
+    if (refusal === undefined) {
+      return {line: appliedLine(results.length, path), path, open, openNote, results, written, partial, edit};
+    }
+    throw new ActionRefused(`${refusal}: this edit was refused before${keptText(written)}`, refusalCode(refusal), {refusal, openNote, path, open, step, written, partial, results, sdkCode, edit});
+  }
+  let begun = false;
+  const writes = countWrites(host, async () => {
+    begun = true;
+    try {
+      await ledger.begin(edit, sum);
+    } catch (error) {
+      throw new Stopped(REFUSAL.ledgerFailed, `${(error as Error).message}; nothing was applied`);
+    }
+  });
+  // The end is kept only for an edit that reached its first write. When it does not reach the disk,
+  // the entry stays started and a repeat is refused, so the note is safe and the answer still true.
+  const keep = (change: () => Promise<void>) =>
+    begun ? change().catch(error => console.error(`DeviceLink: edit: ${(error as Error).message}`)) : undefined;
+  try {
+    const answer = await runEdit(request, writes, now);
+    await keep(() => ledger.finish(edit, sum, 'done', savedAnswer(answer)));
+    return {...answer, edit};
+  } catch (error) {
+    if (!(error instanceof ActionRefused)) {
+      throw error;
+    }
+    await keep(() => (writes.count() > 0 ? ledger.finish(edit, sum, 'refused', savedAnswer(error.detail)) : ledger.drop(edit)));
+    throw new ActionRefused(error.message, error.code, {...error.detail, edit});
+  }
+}
+
+/** The part of an answer or a refusal's detail the ledger keeps: no path, no message and no element read from the note. */
+function savedAnswer(answer: Record<string, unknown>): SavedAnswer {
+  const {open, results, written, partial, refusal, step, sdkCode} = answer as SavedAnswer;
+  const kept = results.map(result => {
+    const counts: Record<string, unknown> = {...result};
+    delete counts.element;
+    return counts;
+  });
+  return {open, results: kept, written, partial, refusal, step, sdkCode};
+}
+
+function refusalCode(refusal: string): number | undefined {
+  return refusal === REFUSAL.tabletRefused ? ACTION_FAILED : undefined;
+}
+
+function appliedLine(count: number, path: string): string {
+  return `DeviceLink: edit: ${count} operations applied to ${path}`;
+}
+
+/** The action `edit-result` (#888): what became of the edit with an id. It writes nothing. */
+export function editResultAction(ledger: EditLedger) {
+  return async (args: Record<string, unknown>): Promise<ActionResult> => {
+    if (!isEditId(args.edit)) {
+      throw new ActionRefused(`${REFUSAL.badRequest}: edit must be an id of 32 lowercase hex characters`, undefined, {refusal: REFUSAL.badRequest});
+    }
+    const found = await ledger.find(args.edit);
+    const answer = 'answer' in found ? {answer: found.answer} : {};
+    return {line: `DeviceLink: edit-result: ${found.state}`, edit: args.edit, state: found.state, ...answer};
+  };
+}
+
+/** One run of a request's operations in order, or the named refusal of the first that did not apply. */
+async function runEdit(request: EditRequest, writes: {host: EditHost; count: () => number}, now: () => number): Promise<ActionResult> {
+  const {host} = writes;
+  // NOTE that shows no note has none open: the note goes by path, with no save first (#316).
+  const openNote = request.shown === false ? null : await openNotePath(host);
+  if (!(await host.penIdle())) {
+    throw new ActionRefused(`${REFUSAL.penDown}: the pen stayed on the page; nothing was applied`, undefined, {refusal: REFUSAL.penDown, openNote, ...NOTHING_WRITTEN});
+  }
+  const {path, ops} = request;
+  const open = openNote === path;
+  const results: object[] = [];
+  /** The writes counted when the last whole operation ended. */
+  let settled = 0;
+  try {
+    if (open && ops.some(operation => SAVES_FIRST.has(operation.op))) {
+      const saved = await host.saveOpenNote();
+      if (!saved.ok || saved.value !== true) {
+        throw new Stopped(REFUSAL.saveFailed, 'saveCurrentNote did not save the open note; nothing was applied');
+      }
+    }
+    await precheck(ops, path, host);
+    for (const operation of ops) {
+      const started = now();
+      const result = await runOne(operation, path, open, host);
+      results.push({ok: true, op: operation.op, ms: now() - started, ...result});
+      settled = writes.count();
+    }
+    if (open && ops.some(operation => SAVES_AFTER.has(operation.op))) {
+      const saved = await host.saveOpenNote();
+      if (!saved.ok || saved.value !== true) {
+        throw new Stopped(REFUSAL.saveFailed, 'the edit is on the page, but saveCurrentNote did not save the open note after it');
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof Stopped)) {
+      throw error;
+    }
+    // A save that fails after the last operation stops past the end: it names that operation.
+    const step = error.step ?? Math.min(results.length + 1, ops.length);
+    const written = error.step === undefined ? results.length : 0;
+    const partial = writes.count() > settled;
+    const detail = {refusal: error.refusal, openNote, path, open, step, written, partial, results, sdkCode: error.sdkCode};
+    const kept = error.step !== undefined ? '; nothing was written' : keptText(written);
+    throw new ActionRefused(`${error.refusal}: operation ${step} (${ops[step - 1].op}): ${error.message}${kept}`, refusalCode(error.refusal), detail);
+  }
+  return {line: appliedLine(results.length, path), path, open, openNote, results, written: results.length, partial: false};
 }

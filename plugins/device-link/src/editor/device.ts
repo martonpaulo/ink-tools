@@ -32,9 +32,12 @@ import {
   setLassoTitle,
   transformElement,
   ACTION_FILE,
+  getPluginDirPath,
+  type Result,
 } from '@ink-tools/sn-adapter/official';
 import type {Relay} from '../native';
 import {EDITOR_FOLDER, PAGE, type EditHost} from './operations';
+import {EditLedger} from './ledger';
 import type {PenGate} from './penGate';
 import type {TemplateHost} from './templates';
 import type {CurrentHost} from './current';
@@ -49,6 +52,21 @@ export async function readEditorRequest(native: Relay): Promise<string | null> {
     throw new Error(text.message);
   }
   return text.value;
+}
+
+/**
+ * The ledger of edit ids (#888), in the plugin's private folder: Free in Settings › Storage empties
+ * EDITOR_FOLDER, and an emptied ledger would say an edit never arrived.
+ */
+export function deviceEditLedger(native: Relay, pluginDir: () => Promise<Result<string>> = getPluginDirPath): EditLedger {
+  const inFolder = async <T>(call: (path: string) => Promise<Result<T>>): Promise<Result<T>> => {
+    const dir = await pluginDir();
+    return dir.ok ? call(`${dir.value}/edits.json`) : dir;
+  };
+  return new EditLedger({
+    read: () => inFolder(path => native.readText(path)),
+    write: text => inFolder(path => native.writeText(path, text)),
+  });
 }
 
 export function deviceEditHost(pen: PenGate): EditHost & TemplateHost & CurrentHost {

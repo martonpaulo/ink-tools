@@ -1,6 +1,7 @@
 /** Ink Pages' tablet helper (#312): each operation's calls in order, each refusal, the pen pause. */
 import {ActionRefused, fail, HEADING_LEVELS, headingStyle, ok, TITLE_STYLE} from '@ink-tools/sn-adapter/official';
-import {EDITOR_FOLDER, editAction, HEADING_LASSO_MARGIN, headingMargin, LIMITS, NO_HEADING, NOTES_FOLDER, type EditHost} from '../src/editor/operations';
+import {EditLedger} from '../src/editor/ledger';
+import {EDITOR_FOLDER, editAction, editResultAction, HEADING_LASSO_MARGIN, headingMargin, LIMITS, NO_HEADING, NOTES_FOLDER, type EditHost} from '../src/editor/operations';
 import {PEN_PAUSE, PenGate} from '../src/editor/penGate';
 import {CUSTOM_TEMPLATE_FOLDER, templatesAction} from '../src/editor/templates';
 
@@ -630,7 +631,7 @@ describe('each refusal is named, with the open note', () => {
     const refused = await refusal(editAction(fake)(args as Record<string, unknown>));
     expect(refused.code).toBe(2);
     expect(refused.message.startsWith(`${name}: `)).toBe(true);
-    expect(refused.detail).toEqual({refusal: name, openNote: OTHER});
+    expect(refused.detail).toEqual({refusal: name, openNote: OTHER, written: 0, partial: false});
     expect(calls).toEqual([]);
   });
 
@@ -708,7 +709,7 @@ describe('each refusal is named, with the open note', () => {
   it('the pen down past the wait is pen-down, and nothing runs', async () => {
     const {fake, calls} = host(OTHER, {penIdle: async () => false});
     const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'deleteElements', page: 0, nums: [1]}]}));
-    expect(refused.detail).toEqual({refusal: 'pen-down', openNote: OTHER});
+    expect(refused.detail).toEqual({refusal: 'pen-down', openNote: OTHER, written: 0, partial: false});
     expect(calls).toEqual([]);
   });
 });
@@ -751,7 +752,7 @@ describe("shapes go as the tablet's own geometry element (#463)", () => {
   ])('%s is refused before any call', async (_name, element) => {
     const {fake, calls} = host();
     const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [element]}]}));
-    expect(refused.detail).toEqual({refusal: 'bad-request', openNote: OTHER});
+    expect(refused.detail).toEqual({refusal: 'bad-request', openNote: OTHER, written: 0, partial: false});
     expect(calls).toEqual([]);
   });
 });
@@ -867,5 +868,192 @@ describe('readElement reads one element back (#404)', () => {
     const bad = host(OTHER);
     expect((await refusal(editAction(bad.fake)({path: NOTE, ops: [{op: 'readElement', page: 0, num: 0}]}))).message).toMatch(/num must be an element number from 1/);
     expect(bad.calls).toEqual([]);
+  });
+});
+
+describe('an edit with an id runs once (#888)', () => {
+  const EDIT = 'ab12'.repeat(8);
+  const ops = [{op: 'deleteElements', page: 0, nums: [1]}, {op: 'insertElements', page: 0, elements: [text]}];
+  const request = {path: NOTE, ops, edit: EDIT};
+  const writesOf = (calls: string[]) => calls.filter(call => /^(insert|modify|delete|remove|setTitle)/.test(call));
+
+  /** The ledger's file in memory, which outlives a ledger as the tablet's file outlives the plugin's process. */
+  function ledgerFile() {
+    const file = {text: null as string | null, saves: true};
+    const ledger = () =>
+      new EditLedger({
+        read: async () => ok(file.text),
+        write: async value => {
+          if (!file.saves) {
+            return fail(-1, 'no space left');
+          }
+          file.text = value;
+          return ok(true);
+        },
+      });
+    return {file, ledger};
+  }
+
+  it('a repeat writes once and gets the same answer, after a restart too', async () => {
+    const {file, ledger} = ledgerFile();
+    const {fake, calls} = host();
+    const first = await editAction(fake, () => 0, ledger())(request);
+    expect(first).toMatchObject({edit: EDIT, written: 2, partial: false});
+    const wrote = writesOf(calls).length;
+    expect(await editAction(fake, () => 0, ledger())(request)).toEqual(first);
+    expect(writesOf(calls)).toHaveLength(wrote);
+    expect(file.text).not.toContain('Agenda');
+    expect(file.text).not.toContain(NOTE);
+  });
+
+  it('is on disk as started before the first write to the note', async () => {
+    const {file, ledger} = ledgerFile();
+    const seen: (string | null)[] = [];
+    const {fake} = host(OTHER, {
+      deleteByPath: async () => {
+        seen.push(file.text);
+        return ok(true);
+      },
+    });
+    await editAction(fake, () => 0, ledger())(request);
+    expect(seen).toEqual([expect.stringContaining('"state":"started"')]);
+  });
+
+  it('a repeat during the run joins it, and cable then Wi-Fi with one id writes once', async () => {
+    const shared = ledgerFile().ledger();
+    let release = () => {};
+    const held = new Promise<void>(resolve => (release = resolve));
+    const {fake, calls} = host(OTHER, {
+      deleteByPath: async () => {
+        calls.push('deleteByPath');
+        await held;
+        return ok(true);
+      },
+    });
+    const cable = editAction(fake, () => 0, shared);
+    const wifi = editAction({...fake, penIdle: async () => true}, () => 0, shared);
+    const first = cable(request);
+    const second = wifi(request);
+    const other = refusal(wifi({...request, ops: [ops[1]]}));
+    release();
+    expect(await second).toEqual(await first);
+    expect((await other).detail).toMatchObject({refusal: 'bad-request', edit: EDIT});
+    expect(await wifi(request)).toEqual(await first);
+    expect(writesOf(calls)).toHaveLength(2);
+  });
+
+  it('a run cut after the first write is edit-unknown when repeated, and never runs again', async () => {
+    const {ledger} = ledgerFile();
+    const cut = host(OTHER, {insertByPath: () => new Promise(() => {})});
+    editAction(cut.fake, () => 0, ledger())(request).catch(() => {});
+    await new Promise(resolve => setImmediate(resolve));
+    expect(writesOf(cut.calls)).toHaveLength(1);
+    const {fake, calls} = host();
+    const restarted = ledger();
+    const refused = await refusal(editAction(fake, () => 0, restarted)(request));
+    expect(refused.detail).toEqual({refusal: 'edit-unknown', openNote: OTHER, path: NOTE, edit: EDIT});
+    expect(calls).toEqual([]);
+    expect(await editResultAction(restarted)({edit: EDIT})).toMatchObject({state: 'started'});
+  });
+
+  it('the same id with other operations or another note is bad-request, and writes nothing', async () => {
+    const shared = ledgerFile().ledger();
+    const {fake, calls} = host();
+    const edit = editAction(fake, () => 0, shared);
+    await edit(request);
+    const wrote = writesOf(calls).length;
+    for (const other of [{...request, ops: [ops[0]]}, {...request, path: OTHER}]) {
+      expect((await refusal(edit(other))).detail).toMatchObject({refusal: 'bad-request', written: 0, edit: EDIT});
+    }
+    expect(writesOf(calls)).toHaveLength(wrote);
+  });
+
+  it('a refusal that wrote nothing leaves the id free: the pen down, or a write the tablet refused', async () => {
+    const shared = ledgerFile().ledger();
+    const down = await refusal(editAction(host(OTHER, {penIdle: async () => false}).fake, () => 0, shared)(request));
+    expect(down.detail).toMatchObject({refusal: 'pen-down', written: 0, edit: EDIT});
+    const full = await refusal(editAction(host(OTHER, {deleteByPath: async () => fail(801, 'busy')}).fake, () => 0, shared)(request));
+    expect(full.detail).toMatchObject({refusal: 'tablet-refused', written: 0, partial: false});
+    expect(await editResultAction(shared)({edit: EDIT})).toMatchObject({state: 'none'});
+    expect(await editAction(host().fake, () => 0, shared)(request)).toMatchObject({written: 2});
+  });
+
+  it('a refusal that wrote something answers a repeat with the same counts', async () => {
+    const shared = ledgerFile().ledger();
+    const {fake, calls} = host(OTHER, {insertByPath: async () => fail(802, 'bad element')});
+    const edit = editAction(fake, () => 0, shared);
+    const first = await refusal(edit(request));
+    expect(first.detail).toMatchObject({refusal: 'tablet-refused', step: 2, written: 1, partial: false});
+    const again = await refusal(edit(request));
+    expect(again.detail).toEqual(first.detail);
+    expect(again.code).toBe(first.code);
+    expect(again.message).toContain('operation 1 was written');
+    expect(writesOf(calls)).toHaveLength(1);
+    expect(await editResultAction(shared)({edit: EDIT})).toMatchObject({state: 'refused', answer: {refusal: 'tablet-refused', written: 1}});
+  });
+
+  it('a picture whose old copy stayed is partial, as the new one is on the page', async () => {
+    const shared = ledgerFile().ledger();
+    const {fake} = host(OTHER, {getElement: async () => ok({type: 200}), deleteByPath: async () => fail(803, 'busy')});
+    const move = {op: 'modifyElements', page: 0, num: 1, rect: RECT, file: `${EDITOR_FOLDER}p.png`};
+    const refused = await refusal(editAction(fake, () => 0, shared)({path: NOTE, ops: [move], edit: EDIT}));
+    expect(refused.detail).toMatchObject({written: 0, partial: true});
+    expect(await editResultAction(shared)({edit: EDIT})).toMatchObject({state: 'refused', answer: {written: 0, partial: true}});
+  });
+
+  it('an id that does not reach the disk refuses the edit, and writes nothing', async () => {
+    const {file, ledger} = ledgerFile();
+    file.saves = false;
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const {fake, calls} = host();
+    const refused = await refusal(editAction(fake, () => 0, ledger())(request));
+    log.mockRestore();
+    expect(refused.detail).toMatchObject({refusal: 'ledger-failed', written: 0, partial: false});
+    expect(writesOf(calls)).toEqual([]);
+  });
+
+  it('an end that does not reach the disk still answers the truth, and a repeat does not run', async () => {
+    const {file, ledger} = ledgerFile();
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const {fake, calls} = host(OTHER, {
+      insertByPath: async () => {
+        calls.push('insertByPath');
+        file.saves = false;
+        return ok(true);
+      },
+    });
+    const edit = editAction(fake, () => 0, ledger());
+    expect(await edit(request)).toMatchObject({written: 2});
+    expect((await refusal(edit(request))).detail).toMatchObject({refusal: 'edit-unknown'});
+    log.mockRestore();
+    expect(writesOf(calls)).toHaveLength(2);
+  });
+
+  it('with no id runs each time, keeps nothing and echoes no id', async () => {
+    const {file, ledger} = ledgerFile();
+    const {fake, calls} = host();
+    const edit = editAction(fake, () => 0, ledger());
+    const answer = await edit({path: NOTE, ops});
+    await edit({path: NOTE, ops});
+    expect(answer).not.toHaveProperty('edit');
+    expect(writesOf(calls)).toHaveLength(4);
+    expect(file.text).toBeNull();
+  });
+
+  it.each(['', 'AB12'.repeat(8), 'ab12'.repeat(7), 7, null])('refuses the id %p, and edit-result does too', async edit => {
+    const {fake, calls} = host();
+    const shared = ledgerFile().ledger();
+    expect((await refusal(editAction(fake, () => 0, shared)({...request, edit}))).detail).toMatchObject({refusal: 'bad-request'});
+    expect((await refusal(editResultAction(shared)({edit}))).detail).toEqual({refusal: 'bad-request'});
+    expect(calls).toEqual([]);
+  });
+
+  it('edit-result answers done with the counts, none for another id, and no-ledger before the first edit', async () => {
+    const shared = ledgerFile().ledger();
+    const result = editResultAction(shared);
+    expect(await result({edit: EDIT})).toMatchObject({state: 'no-ledger', edit: EDIT});
+    await editAction(host().fake, () => 0, shared)(request);
+    expect(await result({edit: EDIT})).toMatchObject({state: 'done', answer: {open: false, written: 2, partial: false}});
+    expect(await result({edit: 'cd34'.repeat(8)})).toEqual({line: 'DeviceLink: edit-result: none', edit: 'cd34'.repeat(8), state: 'none'});
   });
 });

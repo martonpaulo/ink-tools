@@ -1,7 +1,7 @@
 /**
  * The space Device Link keeps on the tablet, for its Settings' Storage group (#645): in its private
- * folder, the settings, the pairing and its own identity, kept; in `tmp`, the items received and
- * not placed yet, the last picture placed and a send's PNG while it runs, kept, as a pending item is
+ * folder, the settings, the pairing, its own identity and the ledger of edit ids (#888), kept; in
+ * `tmp`, the items received and not placed yet, the last picture placed and a send's PNG while it runs, kept, as a pending item is
  * the person's own; and Ink Pages' requests in `.data/plugin/` (`EDITOR_FOLDER`), which Free
  * empties, as Ink Pages writes each request again; and the shared folder's pack store and files,
  * item by item, kept, as other tools read them. Each folder is listed by `RelayLocalSend`'s

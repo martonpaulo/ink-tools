@@ -11,6 +11,7 @@
  *   fingerprint); answered 200 with the grant, which the Mac keeps. One try per code.
  * - `{"request": "edit", "grant": ..., "args": {"path": ..., "ops": [...]}}`: the editor helper's
  *   action `edit` (`src/editor/operations.ts`); answered 200 with its result, 422 with its refusal.
+ *   `args.edit`, an edit's id, makes a repeat safe as over inkctl (`src/editor/ledger.ts`, #888).
  * - `{"request": "pull", "grant": ..., "path": ..., "reply": {"ip": ..., "port": ...}}`: the whole
  *   note is sent back to the paired Mac's own LocalSend receiver, pinned to its fingerprint, so no
  *   other device can take it; answered 202 before the send.
