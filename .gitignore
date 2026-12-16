@@ -8,3 +8,5 @@ __pycache__/
 .claude/worktrees/
 # The native toolchain, one per checkout, shared by every plugin (#682).
 .toolchain/
+# The legal-risk map of a public repository stays on the owner's Mac.
+docs/legal-risks.md
