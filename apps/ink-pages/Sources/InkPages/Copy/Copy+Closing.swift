@@ -133,7 +133,7 @@ nonisolated extension Copy {
     /// The same for several notes, each with a copy of its own.
     private static func unsentCopies(_ work: UnsentWork) -> String {
         guard work.leftOutOfCopy > 0 else {
-            return String(localized: "The copies keep the edits, but you cannot send them to the tablet later.")
+            return String(localized: "The copies keep the edits, but you cannot send the copies to the tablet later.")
         }
         let stays = String(localized: "Ink Pages stays open after you save the copies.")
         if work.leftOutOfCopy == work.count {
@@ -141,7 +141,7 @@ nonisolated extension Copy {
         }
         let some = String(
             localized:
-                "The copies do not include \(work.leftOutOfCopy) of the edits, and you cannot send them to the tablet later."
+                "The copies do not include \(work.leftOutOfCopy) of the edits, and you cannot send the copies to the tablet later."
         )
         return "\(some) \(stays)"
     }

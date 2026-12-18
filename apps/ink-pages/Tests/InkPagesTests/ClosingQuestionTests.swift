@@ -345,6 +345,11 @@ import Testing
             none == "They are in 2 notes: “Garden” and “Recipes”.\n\nInk Pages asks where to save a copy of each "
                 + "note. The copies do not include the edits. Ink Pages stays open after you save the copies. "
                 + "Discarding cannot be undone.")
+        // «them» would name the edits as well as the copies, so the sentence names the copies.
+        let some = Copy.unsentMessage(UnsentWork(edits: 3, leftOutOfCopy: 1), notes: two)
+        #expect(some.contains("1 of the edits, and you cannot send the copies to the tablet later."))
+        let all = Copy.unsentMessage(UnsentWork(edits: 3), notes: two)
+        #expect(all.contains("The copies keep the edits, but you cannot send the copies to the tablet later."))
     }
 
     /// One draft alone is named as the one edit it is, not as a part of it.

@@ -4784,12 +4784,12 @@
         }
       }
     },
-    "The copies do not include %lld of the edits, and you cannot send them to the tablet later." : {
+    "The copies do not include %lld of the edits, and you cannot send the copies to the tablet later." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The copies do not include %lld of the edits, and you cannot send them to the tablet later."
+            "value" : "The copies do not include %lld of the edits, and you cannot send the copies to the tablet later."
           }
         }
       }
@@ -4804,12 +4804,12 @@
         }
       }
     },
-    "The copies keep the edits, but you cannot send them to the tablet later." : {
+    "The copies keep the edits, but you cannot send the copies to the tablet later." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The copies keep the edits, but you cannot send them to the tablet later."
+            "value" : "The copies keep the edits, but you cannot send the copies to the tablet later."
           }
         }
       }
