@@ -75,9 +75,9 @@ nonisolated extension Copy {
     private static func unsentPictures(_ work: UnsentWork) -> String? {
         switch (work.pictures, work.count) {
         case (0, _): nil
-        case (_, 1): String(localized: "It is a picture that is not inserted yet.")
-        case (1, _): String(localized: "One is a picture that is not inserted yet.")
-        default: String(localized: "\(work.pictures) are pictures that are not inserted yet.")
+        case (_, 1): String(localized: "It is an image that is not inserted yet.")
+        case (1, _): String(localized: "One is an image that is not inserted yet.")
+        default: String(localized: "\(work.pictures) are images that are not inserted yet.")
         }
     }
 

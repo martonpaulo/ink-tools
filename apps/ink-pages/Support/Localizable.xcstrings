@@ -324,22 +324,22 @@
         }
       }
     },
+    "%lld are images that are not inserted yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld are images that are not inserted yet."
+          }
+        }
+      }
+    },
     "%lld are open text boxes." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld are open text boxes."
-          }
-        }
-      }
-    },
-    "%lld are pictures that are not inserted yet." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld are pictures that are not inserted yet."
           }
         }
       }
@@ -2634,12 +2634,12 @@
         }
       }
     },
-    "It is a picture that is not inserted yet." : {
+    "It is an image that is not inserted yet." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It is a picture that is not inserted yet."
+            "value" : "It is an image that is not inserted yet."
           }
         }
       }
@@ -3341,12 +3341,12 @@
         }
       }
     },
-    "One is a picture that is not inserted yet." : {
+    "One is an image that is not inserted yet." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One is a picture that is not inserted yet."
+            "value" : "One is an image that is not inserted yet."
           }
         }
       }

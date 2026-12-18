@@ -354,7 +354,7 @@ import Testing
             Copy.unsentMessage(UnsentWork(edits: 0, textBox: typed), notes: nil).hasPrefix("It is an open text box."))
         #expect(
             Copy.unsentMessage(UnsentWork(edits: 0, picture: true), notes: nil)
-                .hasPrefix("It is a picture that is not inserted yet."))
+                .hasPrefix("It is an image that is not inserted yet."))
         #expect(
             Copy.unsentMessage(UnsentWork(edits: 2, textBox: typed), notes: nil).hasPrefix("One is an open text box."))
     }
