@@ -62,6 +62,10 @@ make app
 open "build/Ink Pages.app"
 ```
 
+The build is signed with the Keychain's Developer ID Application certificate and stops without one;
+only a CI test build may be ad hoc. `make install` replaces the app in `/Applications`, after it checks
+that signature.
+
 `make check` builds, lints and tests it; `make help` lists every target.
 
 ## Editing

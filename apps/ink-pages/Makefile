@@ -4,7 +4,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build test core-test lint format validate check app icon strings renders clean
+.PHONY: help build test core-test lint format validate check app install icon strings renders clean
 
 CONFIGURATION ?= debug
 # NoteFormat/, the reader package, is linted with the app; its nested .swiftlint.yml adds its own rules.
@@ -17,15 +17,8 @@ CORE_SCRATCH ?= .build-core.noindex
 # Icon Composer's renderer, run from its real path: it finds icrtool beside itself.
 ICTOOL ?= $(shell xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool
 
-# A stable signature when this Mac has one (swift-apps.md, Local signing): the untracked .env, else
-# the main checkout's, for a worktree. Make keeps a quoted value's quotes, so they are removed.
--include .env
-ifeq ($(LOCAL_SIGNING_IDENTITY)$(DEVELOPER_ID_IDENTITY),)
--include $(shell git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)/../apps/ink-pages/.env
-endif
+# The scripts read the folders above.
 export
-LOCAL_SIGNING_IDENTITY := $(subst ",,$(LOCAL_SIGNING_IDENTITY))
-DEVELOPER_ID_IDENTITY := $(subst ",,$(DEVELOPER_ID_IDENTITY))
 
 FORCE ?=
 FORCE_FLAG = $(if $(filter 1,$(FORCE)),--force,)
@@ -63,8 +56,26 @@ validate: ## Repository invariants (scripts/validate.sh), the release cask and c
 
 check: build lint test validate ## Everything a commit needs, stopping at the first failure
 
-app: ## build/Ink Pages.app, signed with the identity in .env, else ad-hoc (FORCE=1 replaces)
+app: ## build/Ink Pages.app, signed with the Keychain's Developer ID certificate (FORCE=1 replaces)
 	@scripts/package-app.sh $(FORCE_FLAG)
+
+# The built app's signature is checked before the installed one is touched, so macOS keeps its
+# permissions. `quit` returns before the app exits, and the app asks first when an edit is not saved:
+# install waits at most 10 s, then stops with the old copy in place. It reopens an app it quit.
+APP_BUNDLE := /Applications/Ink Pages.app
+LSREGISTER := /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+
+install: FORCE = 1
+install: app ## Replace /Applications/Ink Pages.app with build/Ink Pages.app, and reopen it when it was running
+	@scripts/package-app.sh --check-signature "build/Ink Pages.app"
+	@set -e; running=0; if pgrep -x InkPages >/dev/null; then running=1; \
+		osascript -e 'quit app id "com.martonpaulo.inktools.inkpages"' >/dev/null 2>&1 || true; fi; \
+	for i in $$(seq 1 50); do pgrep -x InkPages >/dev/null || break; sleep 0.2; done; \
+	if pgrep -x InkPages >/dev/null; then echo "error: Ink Pages is still open; answer its question, then run make install again" >&2; exit 1; fi; \
+	rm -rf "$(APP_BUNDLE)"; ditto "build/Ink Pages.app" "$(APP_BUNDLE)"; \
+	"$(LSREGISTER)" -f "$(APP_BUNDLE)" >/dev/null 2>&1 || true; \
+	if [ $$running = 1 ]; then open "$(APP_BUNDLE)"; fi; \
+	echo "Installed $(APP_BUNDLE)"
 
 icon: ## Render the app icon's four appearances to build/icon to check them by eye
 	@mkdir -p build/icon
