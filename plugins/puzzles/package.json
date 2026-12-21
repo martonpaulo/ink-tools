@@ -18,9 +18,9 @@
     "sn-plugin-lib": "0.2.3"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.19",
-    "@babel/preset-env": "^7.29.17",
-    "@babel/runtime": "^7.29.19",
+    "@babel/core": "^7.29.20",
+    "@babel/preset-env": "^7.29.20",
+    "@babel/runtime": "^7.29.20",
     "@react-native-community/cli": "18.0.1",
     "@react-native-community/cli-platform-android": "18.0.1",
     "@react-native-community/cli-platform-ios": "18.0.1",
