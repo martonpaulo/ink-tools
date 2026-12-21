@@ -68,7 +68,7 @@ jobs:
           # RFC 9116 wants Expires under a year ahead; the weekly run moves it forward (#783).
           date -u -d '+180 days' '+Expires: %Y-%m-%dT00:00:00.000Z' >> "$RUNNER_TEMP/site/.well-known/security.txt"
 
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: ${{ runner.temp }}/site
