@@ -15,8 +15,11 @@ const HOMEBREW_JDKS = ['openjdk', 'openjdk@21'].flatMap(keg => [
 ]);
 const PROBE_TIMEOUT_MS = 20000;
 
-const JDK_MISSING =
-  'No working JDK: install one (`brew install openjdk`) or set JAVA_HOME to it.';
+const jdkMissing = platform =>
+  `No working JDK: install one (${
+    platform === 'darwin' ? '`brew install openjdk`' : 'your system\'s OpenJDK development package'
+  }) or set JAVA_HOME to it.`;
+const JDK_MISSING = jdkMissing(process.platform);
 
 function runs(command, args, env) {
   const result = spawnSync(command, args, {stdio: 'ignore', env, timeout: PROBE_TIMEOUT_MS});
@@ -51,4 +54,4 @@ function jdkTool(name) {
   return foundJdk === '' ? name : path.join(foundJdk, name);
 }
 
-module.exports = {jdkBin, jdkTool, JDK_MISSING};
+module.exports = {jdkBin, jdkTool, jdkMissing, JDK_MISSING};

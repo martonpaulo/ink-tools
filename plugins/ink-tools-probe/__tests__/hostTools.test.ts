@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const {jdkBin, JDK_MISSING} = require('../scripts/host-tools.cjs');
+const {jdkBin, jdkMissing, JDK_MISSING} = require('../scripts/host-tools.cjs');
 
 let root: string;
 
@@ -52,4 +52,9 @@ describe('jdkBin', () => {
       JDK_MISSING,
     );
   });
+});
+
+test('the message for a missing JDK names Homebrew only on macOS', () => {
+  expect(jdkMissing('darwin')).toContain('brew install openjdk');
+  expect(jdkMissing('linux')).not.toContain('brew');
 });

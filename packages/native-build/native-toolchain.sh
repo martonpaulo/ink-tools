@@ -14,6 +14,10 @@ checkout="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "${1:?the plugin or app folder}" >/dev/null
 sdk_only="${2:-}"
 [[ -z "$sdk_only" || "$sdk_only" == --sdk-only ]] || { echo "native-toolchain: unknown option $sdk_only" >&2; exit 2; }
+# macOS and Ubuntu have shasum, a Perl script; Fedora has only sha1sum (#964).
+if command -v sha1sum >/dev/null; then sha1=(sha1sum)
+elif command -v shasum >/dev/null; then sha1=(shasum -a 1)
+else echo "native-toolchain: install sha1sum or shasum, which check the downloads" >&2; exit 1; fi
 dir="$checkout/.toolchain"
 mkdir -p "$dir"
 
@@ -33,12 +37,17 @@ trap 'rm -rf "$lock"' EXIT
 # What an interrupted run left: a part download or a half-unpacked folder.
 rm -rf "$dir"/*.part "$dir"/*.tmp
 
+matches() { # file sha1
+  local sum
+  sum="$("${sha1[@]}" "$1")" && [[ "${sum%% *}" == "$2" ]]
+}
+
 fetch() { # url sha1 file
   local url="$1" sha="$2" file="$dir/$3"
-  if [[ ! -f "$file" ]] || ! echo "$sha  $file" | shasum -a 1 -c --status; then
+  if [[ ! -f "$file" ]] || ! matches "$file" "$sha"; then
     local part="$file.part"
     curl -fsSL --retry 2 -o "$part" "$url"
-    echo "$sha  $part" | shasum -a 1 -c --status || { echo "native-toolchain: SHA-1 mismatch for $url" >&2; rm -f "$part"; exit 1; }
+    matches "$part" "$sha" || { echo "native-toolchain: SHA-1 mismatch for $url" >&2; rm -f "$part"; exit 1; }
     mv "$part" "$file"
   fi
 }

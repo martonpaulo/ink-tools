@@ -194,9 +194,10 @@ class NativePackageTest(unittest.TestCase):
                 built = "run: node scripts/build.cjs\n" in workflow.read_text()
                 self.assertTrue(built, f"{workflow.name} never builds the APK")
 
-    def run_toolchain_offline(self, temp, plugin):
+    def run_toolchain_offline(self, temp, plugin, system="/usr/bin:/bin"):
         """The toolchain script, copied into `temp`'s checkout, with an SDK that holds build-tools and
-        platform and a `curl` that logs its output path and writes bytes no pinned SHA-1 matches."""
+        platform and a `curl` that logs its output path and writes bytes no pinned SHA-1 matches.
+        `system` is the PATH after that `curl`."""
         script = temp / "packages/native-build" / TOOLCHAIN.name
         if not script.exists():
             script.parent.mkdir(parents=True)
@@ -214,9 +215,9 @@ class NativePackageTest(unittest.TestCase):
             )
             curl.chmod(0o755)
         (temp / "plugins" / plugin).mkdir(parents=True, exist_ok=True)
-        env = {"PATH": f"{temp / 'bin'}:/usr/bin:/bin", "ANDROID_HOME": str(temp / "sdk")}
+        env = {"PATH": f"{temp / 'bin'}:{system}", "ANDROID_HOME": str(temp / "sdk")}
         return subprocess.run(
-            ["bash", str(script), str(temp / "plugins" / plugin)],
+            [shutil.which("bash"), str(script), str(temp / "plugins" / plugin)],
             capture_output=True, text=True, env=env,
         )
 
@@ -294,10 +295,29 @@ class NativePackageTest(unittest.TestCase):
         self.assertIn('rm -f "$dir/$folder.zip"', code)
         self.assertIn('unpacked "$folder" "$sha" && return', code)
 
-    def test_toolchain_uses_a_checksum_tool_macos_and_linux_both_have(self):
-        code = toolchain_code()
-        self.assertNotIn("sha1sum", code)
-        self.assertIn("shasum -a 1 -c --status", code)
+    def test_toolchain_checks_with_the_sha1_tool_the_system_has(self):
+        # Fedora has no shasum (#964). Each system holds the script's other commands and these sums.
+        pinned = re.search(r"([0-9a-f]{40}) react-android\.aar", toolchain_code()).group(1)
+        for sums in (["sha1sum"], ["shasum"], []):
+            with self.subTest(sums=sums), tempfile.TemporaryDirectory() as name:
+                temp = pathlib.Path(name).resolve()
+                system = temp / "system"
+                system.mkdir()
+                for tool in ("bash", "cat", "dirname", "mkdir", "mv", "rm", "sleep", "uname", "unzip"):
+                    (system / tool).symlink_to(shutil.which(tool))
+                for tool in sums:
+                    (system / tool).write_text(f'#!/bin/sh\necho "{pinned}  file"\n')
+                    (system / tool).chmod(0o755)
+                result = self.run_toolchain_offline(temp, "first", system)
+                self.assertNotEqual(result.returncode, 0)
+                if sums:
+                    # The first file matches its pinned sum; the next one has another sum.
+                    self.assertNotIn("mismatch for https://maven-central.storage-download.googleapis.com/maven2/com/facebook", result.stderr)
+                    self.assertTrue((temp / ".toolchain/react-android.aar").exists(), result.stderr)
+                else:
+                    self.assertIn("install sha1sum or shasum", result.stderr)
+                    self.assertNotIn("mismatch", result.stderr)
+                    self.assertFalse((temp / "bin/curl.log").exists())
 
 
 if __name__ == "__main__":
