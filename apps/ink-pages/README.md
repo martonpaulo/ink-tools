@@ -1,8 +1,8 @@
 # Ink Pages
 
 A macOS app to read and edit `.note` notebook files for Supernote tablets on the Mac, without
-breaking the format ([#48](https://github.com/martonpaulo/ink-tools/issues/48)). **Beta**:
-it opens a note and pages through it, and edits a note opened from the tablet. It runs on macOS 26 or
+breaking the format ([#48](https://github.com/martonpaulo/ink-tools/issues/48)). **Retired**: it gets no new feature, and a web version for macOS and Linux is in development ([#966](https://github.com/martonpaulo/ink-tools/issues/966)). The last beta stays available. It
+opens a note and pages through it, and edits a note opened from the tablet. It runs on macOS 26 or
 later, on Apple silicon or Intel ([#951](https://github.com/martonpaulo/ink-tools/issues/951)). To install it, see
 [Install the Mac app](../../docs/install.md#install-the-mac-app).
 

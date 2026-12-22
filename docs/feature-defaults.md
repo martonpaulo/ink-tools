@@ -194,7 +194,6 @@ The app's own screen, titled «Handwriting Language»; settings live in its pref
 | Feature | Default | Change | Key |
 | :--- | :--- | :--- | :--- |
 | Open a note | opens on Zoom to Width, Continuous Scroll, the Pages sidebar | View › Zoom, page layout, Pages or Headings; not kept | - |
-| Open from Tablet | copies the note over the cable through `inkctl` | fixed: the one way the Mac app reads the tablet now | - |
 | Edit › Where edits are saved | the tablet, after a backup on the Mac; a file on this Mac is read-only | fixed: a Settings › Tablet choice waits on [#496](https://github.com/martonpaulo/ink-tools/issues/496) | - |
 | Edit | the rectangle selection | Tools › Rectangle, Lasso | - |
 | Edit › New text box font size | 40 | Insert › the sheet of each box | - |

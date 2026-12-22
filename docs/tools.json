@@ -153,13 +153,7 @@
       "releasedAs": "note-editor",
       "features": [
         {"name": "Open a note", "text": "open a `.note` notebook on the Mac and page through it."},
-        {"name": "Open from Tablet", "text": "copy a note from the tablet over the USB cable and open it.", "status": "Coming soon", "issue": 918},
-        {"name": "Edit", "text": "edit a note on the Mac and send the changes back with Send & Insert.", "status": "Coming soon", "issue": 927},
-        {"name": "Draw and Erase", "text": "draw with the tablet's pens and erase with its eraser options on the Mac.", "status": "Coming soon", "issue": 514},
-        {"name": "Type in Place", "text": "type a text box on the page, with no dialog.", "status": "Coming soon", "issue": 509},
-        {"name": "Search All Notes", "text": "search every note at once, not only the open one.", "status": "Coming soon", "issue": 519},
-        {"name": "Quick Look and Spotlight", "text": "preview a note in Finder and find it by its handwritten words.", "status": "Coming soon", "issue": 516},
-        {"name": "Page History", "text": "keep a version history of each page and restore what the eraser or a sync removed.", "status": "Coming soon", "issue": 619}
+        {"name": "Retired", "text": "the Mac app gets no new feature. A web version for macOS and Linux is in development. The last beta stays available."}
       ],
       "map": {
         "sources": [

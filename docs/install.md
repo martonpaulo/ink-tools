@@ -36,7 +36,7 @@ network service it sends data to.
 | Image Editing | not yet | | in progress |
 | Puzzles | not yet | | in progress: no game yet ([#376](https://github.com/martonpaulo/ink-tools/issues/376)) |
 | Handwriting Language | not yet | `lingo-app-<version>.apk` | test builds ship as prereleases signed with its release key ([#494](https://github.com/martonpaulo/ink-tools/issues/494)); it is a sideloaded app, not a plugin |
-| Ink Pages | not yet | `Ink-Pages-<version>.zip` | an open P1 issue: [#466](https://github.com/martonpaulo/ink-tools/issues/466) |
+| Ink Pages | no, retired | `Ink-Pages-<version>.zip` | the Mac app gets no new release; a web version is in development |
 | Ink Tools Helper, Ink Tools Probe | no release | | developer tools for this project, never offered to others |
 
 Every other build on the [releases page](https://github.com/martonpaulo/ink-tools/releases) is a
@@ -59,7 +59,7 @@ Open **Settings** › **Apps** › **Plugins**, tap the plugin, then tap **Unins
 
 ## Install the Mac app
 
-Ink Pages is in beta. It needs a Mac with macOS 26 or later, on Apple silicon or Intel. This beta cannot connect to a tablet yet: it opens `.note` files that are already on your Mac, to read them.
+The Ink Pages Mac app is retired and gets no new feature. A web version for macOS and Linux is in development. The last beta stays available. It needs a Mac with macOS 26 or later, on Apple silicon or Intel, and opens `.note` files that are already on your Mac, to read them.
 
 1. Download the ZIP from the Ink Pages card at inktools.martonpaulo.com.
 2. Open the ZIP and move the app to the Applications folder.
@@ -67,7 +67,7 @@ Ink Pages is in beta. It needs a Mac with macOS 26 or later, on Apple silicon or
 
 ## For developers
 
-A developer with [Homebrew](https://brew.sh) can install the same signed beta of Ink Pages
+A developer with [Homebrew](https://brew.sh) can install the same signed last beta of the retired Ink Pages Mac app
 with one command, and `brew upgrade` installs each new version
 ([#445](https://github.com/martonpaulo/ink-tools/issues/445)):
 
