@@ -10,3 +10,7 @@ __pycache__/
 .toolchain/
 # The legal-risk map of a public repository stays on the owner's Mac.
 docs/legal-risks.md
+lan/
+cloud/
+.cache/
+/notes
