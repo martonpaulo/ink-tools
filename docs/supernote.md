@@ -1498,6 +1498,14 @@ test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/2
   `settings.json` in the private folder. Its reader of a conflict copy left once Smart Pen and
   Lasso Actions logged their private read after a host restart and `MyStyle/` held no conflict
   folder [measured, Manta, 2026-12-02, [#296](https://github.com/martonpaulo/ink-tools/issues/296)].
+- The tablet can rename a note replaced from a computer to `<name>_CONFLICT_<17 digits>.note`, which
+  leaves nothing under the first name. A test note was edited by Device Link, then replaced with
+  `inkctl files swap` under a minute later; the next command, 4 s after the swap, no longer found it,
+  and the renamed file held the computer's bytes. A second note, pushed and left alone for 40 s
+  before the swap, kept its name [measured,
+  Manta, firmware `Chauvet.E103.2612031001.2605_release`, 2026-12-22, one run each,
+  [#965](https://github.com/martonpaulo/ink-tools/issues/965)]. That the file sync does it is [inference], so read the note back by name after a
+  swap.
 - The tablet's own watcher picks up a copied file; Android refuses the sync broadcast from ADB
   [measured, `cli/inkctl/README.md`].
 - **A note the Mac pushed** [measured, Manta, firmware `Chauvet.E103.2610191001.2559_release`,

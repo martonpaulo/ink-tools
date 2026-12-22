@@ -47,10 +47,11 @@ alone, with its own `AGENTS.md`, versioning and releases. They come in four kind
   `apps/handwriting-language`) switches the handwriting recognition language of the whole tablet with one tap
   ([#157](https://github.com/martonpaulo/ink-tools/issues/157), [#160](https://github.com/martonpaulo/ink-tools/issues/160)).
 - **A Mac CLI**: **inkctl** drives the tablet over Wi-Fi ADB.
-- **A Mac app**: **Ink Pages** reads and edits Supernote `.note` files on the Mac
-  ([#48](https://github.com/martonpaulo/ink-tools/issues/48)). Its direction is a local web page that reads and edits, served by a small
-  program on each computer, on macOS and Linux. The page replaces the app once it reads and edits as
-  well; until then the app gets only fixes (owner, 2026-12-22, [#965](https://github.com/martonpaulo/ink-tools/issues/965)).
+- **A local web page, in research**: **Ink Pages** is to read and edit Supernote `.note` files in the
+  browser, served by a small program on each computer, on macOS and Linux
+  ([#965](https://github.com/martonpaulo/ink-tools/issues/965), [research](research/2026-12-local-web-page.md)). The macOS app that did this
+  ([#48](https://github.com/martonpaulo/ink-tools/issues/48)) is retired: it gets no more features, fixes or releases. Its published beta stays
+  up until the owner says otherwise (owner, 2026-12-22).
 
 The user plugins are five, each named by the kind of action it holds: Lasso Actions, Smart Pen,
 Import & Export, Account Sync and Puzzles; Image Editing joins Lasso Actions
