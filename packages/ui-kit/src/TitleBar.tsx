@@ -1,26 +1,27 @@
 /**
  * The native title bar (#273, #272): a black band with the × to close at the leading edge, its
  * centre where the native one sits, and the title in the native size and regular weight. With
- * `paneTitle` it has the native two levels, «× Settings ‹ Language & Region»: the × and the pane's
- * title over the left pane, then ‹ and the page's title centred over the rest. Without it, the
- * title is centred on the band's full width, and the × never pushes it (owner, #275).
+ * `paneTitle` it has the native two levels, «× mark Puzzles ‹ My Languages»: the ×, the Ink Tools mark
+ * and the plugin's name (#879) over the left pane, then ‹ and the page's title centred over the rest.
+ * Without it, the title is centred on the band's full width, and the × never pushes it (owner, #275).
  * The band runs from edge to edge at the top of the screen, as the native one does (#309): it
  * opens a `shared.screen` and reaches back over that view's padding, which stays on the content
  * below it, so every screen gets the native band with no layout of its own.
  */
 import React from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle} from 'react-native';
 import {BACK_LABEL} from './controlsCopy';
-import {BackMark, CloseMark} from './marks';
-import {metrics} from './metrics';
+import {BackMark, CloseMark, InkToolsMark} from './marks';
+import {metrics, textStyles} from './metrics';
 import {CLOSE_TEXT} from './problem';
+import {pluginName} from './toast';
 import {shared} from './styles';
 
 export type TitleBarProps = {
   title: string;
   onClose?: () => void;
   onBack?: () => void;
-  /** The title over the left pane, such as «Settings» beside the open page's title. */
+  /** The plugin's name, after the mark over the left pane, beside the open page's title (#879). */
   paneTitle?: string;
   /**
    * The screen's own action, as text at the band's trailing edge, where the native title bar puts
@@ -54,6 +55,68 @@ const CLOSE_SLOT = CLOSE_INSET + metrics.touchTarget;
 /** The action's slot: a row button's width and the side margin, so «Sync Now» fits on one line. */
 const ACTION_SLOT = metrics.rowButtonWidth + metrics.sideMargin;
 const BACK_SLOT = Math.max(metrics.touchTarget, metrics.sideMargin + metrics.backMarkHeight / 2);
+
+/** What the screen reader calls the mark: the band never writes «Ink Tools» as text (#879, D210). */
+const MARK_LABEL = 'Ink Tools';
+/** The wider gap that sets the mark off from the ×, wider than the × itself. */
+const IDENTITY_GAP = metrics.closeMark * 1.5;
+/** Between the mark and the name: half the mark, so the two read as one. */
+const NAME_GAP = metrics.inkMark / 2;
+/** The mark with its gap before it, and the side margin that keeps a long title off it. */
+const MARK_SLOT = IDENTITY_GAP + metrics.inkMark + metrics.sideMargin;
+/**
+ * The narrowest window whose band writes the plugin's name beside the mark (#879): the Manta does, the
+ * Nomad shows the mark alone. The same width as `SplitSettings`' two panes.
+ */
+const NAME_MIN_WIDTH = metrics.navPaneWidth * 3;
+/** A letter's mean width, in parts of its size. */
+const LETTER_WIDTH = 0.52;
+/**
+ * A text's width from its length: a little over what Helvetica draws for the plugins' names.
+ * shortcut: an estimate, not a measure; measure the text when a tablet font draws wider.
+ */
+const textWidth = (text: string, size: number) => Math.ceil(text.length * size * LETTER_WIDTH);
+const nameWidth = (name: string) => textWidth(name, metrics.fontBody);
+/** The lines of text the title's two lines surely hold, as each ends at a whole word. */
+const SURE_LINES = 1.7;
+
+/** The width the × and ‹ take at the band's leading edge. */
+export const leadSlot = (onClose?: () => void, onBack?: () => void) => (onClose ? CLOSE_SLOT : 0) + (onBack ? BACK_SLOT : 0);
+
+/**
+ * The plugin's name where this window's band writes it beside the mark: not for a title that already
+ * says it, nor for one so long that the name's room would cut it (#879). `held` is the leading slot.
+ */
+export function useBandName(title: string, held: number): string | undefined {
+  const {width} = useWindowDimensions();
+  const name = pluginName();
+  if (name === undefined || width < NAME_MIN_WIDTH || title.includes(name)) {
+    return undefined;
+  }
+  const room = width - 2 * (held + MARK_SLOT + NAME_GAP + nameWidth(name));
+  return textWidth(title, textStyles.barTitle.fontSize) <= room * SURE_LINES ? name : undefined;
+}
+
+/**
+ * The Ink Tools mark and the name of the plugin beside it, one element for the screen reader; it takes
+ * no tap. `spoken` is the name the reader hears where the band has no room to write it.
+ */
+function Identity({name, spoken = name, style}: {name?: string; spoken?: string; style?: StyleProp<ViewStyle>}): React.JSX.Element {
+  return (
+    <View
+      accessible
+      accessibilityLabel={spoken === undefined ? MARK_LABEL : `${MARK_LABEL}, ${spoken}`}
+      testID="title-bar-identity"
+      style={[styles.identity, style]}>
+      <InkToolsMark />
+      {name !== undefined && (
+        <Text testID="band-name" numberOfLines={1} style={[shared.heading, styles.name]}>
+          {name}
+        </Text>
+      )}
+    </View>
+  );
+}
 
 function Close({onClose}: {onClose: () => void}): React.JSX.Element {
   return (
@@ -121,19 +184,27 @@ function Centred({
   slot,
   action,
   cancel,
+  identity = false,
 }: {
   title: string;
   lead: React.ReactNode;
   slot: number;
   action?: BarAction;
   cancel?: LeadAction;
+  /** The band's one level names the plugin; of two levels, the pane's does. */
+  identity?: boolean;
 }): React.JSX.Element {
-  const width = action || cancel ? Math.max(slot, ACTION_SLOT) : slot;
+  const held = cancel ? Math.max(slot, ACTION_SLOT) : slot;
+  const name = useBandName(title, held);
+  const speaker = pluginName();
+  const own = identity ? MARK_SLOT + (name === undefined ? 0 : NAME_GAP + nameWidth(name)) : 0;
+  const width = Math.max(held + own, action ? ACTION_SLOT : 0);
   return (
     <View style={styles.level}>
       <View style={[styles.slot, {width}]}>
         {/* Cancel takes the place of the × and ‹, so the slot holds one way out (#719). */}
         {cancel ? <Action action={cancel} leading /> : lead}
+        {identity && <Identity name={name} spoken={speaker !== undefined && title.includes(speaker) ? undefined : speaker} style={styles.set} />}
       </View>
       {/* Two lines at most, never cut short; the band grows with them (interface rule 9, #275). */}
       <Text accessibilityRole="header" numberOfLines={2} style={[shared.barTitle, styles.main]}>
@@ -151,9 +222,8 @@ export function TitleBar({title, onClose, onBack, paneTitle, action, cancel}: Ti
         {/* Cancel is the one way out, so the × is not drawn beside it (#719). */}
         <View style={[styles.pane, (!onClose || cancel) && {paddingLeft: metrics.sideMargin}]}>
           {onClose && !cancel && <Close onClose={onClose} />}
-          <Text numberOfLines={1} style={[shared.barTitle, styles.paneTitle]}>
-            {paneTitle}
-          </Text>
+          {/* The mark, then the plugin's name, where the tablet's own bar says «Settings» (#879, D210). */}
+          <Identity name={paneTitle} style={[styles.set, styles.shrink]} />
         </View>
         <Centred
           title={title}
@@ -171,10 +241,9 @@ export function TitleBar({title, onClose, onBack, paneTitle, action, cancel}: Ti
       {onBack && <Back onBack={onBack} />}
     </>
   );
-  const slot = (onClose ? CLOSE_SLOT : 0) + (onBack ? BACK_SLOT : 0);
   return (
     <View style={styles.band} testID={TITLE_BAR_ID}>
-      <Centred title={title} lead={lead} slot={slot} action={action} cancel={cancel} />
+      <Centred title={title} lead={lead} slot={leadSlot(onClose, onBack)} action={action} cancel={cancel} identity />
     </View>
   );
 }
@@ -191,8 +260,10 @@ const styles = StyleSheet.create({
   level: {flex: 1, flexDirection: 'row', alignItems: 'center'},
   slot: {flexDirection: 'row', alignItems: 'center'},
   pane: {width: metrics.navPaneWidth, flexDirection: 'row', alignItems: 'center'},
-  // The pane's title starts where the native one does, after the ×'s target.
-  paneTitle: {flexShrink: 1, marginLeft: Math.max(0, metrics.paneTitleStart - CLOSE_SLOT)},
+  identity: {flexDirection: 'row', alignItems: 'center', gap: NAME_GAP},
+  set: {marginLeft: IDENTITY_GAP},
+  shrink: {flexShrink: 1},
+  name: {color: metrics.paper, flexShrink: 1},
   // The × and ‹ take the band's full height, as the native title bar's back target does (#287).
   close: {
     marginLeft: CLOSE_INSET,

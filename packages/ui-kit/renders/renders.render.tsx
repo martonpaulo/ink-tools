@@ -14,7 +14,7 @@
 import fs from 'fs';
 import path from 'path';
 import {act} from 'react-test-renderer';
-import {metrics} from '@ink-tools/ui-kit';
+import {metrics, setPluginName} from '@ink-tools/ui-kit';
 import {textStyles} from '../src/metrics';
 import {NEXT_PAGE_LABEL} from '../src/controlsCopy';
 import {PAGED_LIST_ID} from '../src/PagedList';
@@ -28,6 +28,16 @@ import {MODULE_PROVIDERS} from '@ink-tools/sync-core/settings';
 import {copy as accountSyncCopy} from '../../../plugins/account-sync/src/copy';
 
 const SCREENS = [...KIT_SCREENS, ...PLUGIN_SCREENS];
+
+/** The plugin whose name a screen's band shows, by the start of the screen's name, as its `index.js` says it (#879). */
+const SPEAKERS: [string, string][] = [
+  ...['account-sync', 'device-link', 'ink-tools-probe', 'lasso-actions', 'puzzles', 'smart-pen'].map((plugin): [string, string] => [
+    plugin,
+    JSON.parse(fs.readFileSync(path.join(__dirname, '../../../plugins', plugin, 'app.json'), 'utf8')).displayName,
+  ]),
+  ['image-editing', 'Lasso Actions'],
+];
+const speakerOf = (screen: string) => SPEAKERS.find(([start]) => screen.startsWith(start))?.[1] ?? 'Sample Tool';
 
 /**
  * The services no Settings menu item names (#773): each adapter's display name, from Account
@@ -175,6 +185,7 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
       process.stdout.write(`renders: skip ${screen.name} at ${WINDOW_NAME}: ${screen.skip.reason}\n`);
       continue;
     }
+    setPluginName(speakerOf(screen.name));
     const tree = await screen.render();
     const json = await laidOut(tree);
     const keyboard = screen.keyboardFor !== undefined;

@@ -97,7 +97,7 @@ describe('TitleBar with Cancel and Done (#719)', () => {
     });
     expect(pressed).toEqual(['cancel', 'done']);
     // The title stays centred: the slot before it and the one after it have the same width.
-    const slots = tree.root.findAll(node => node.type === View && typeof StyleSheet.flatten(node.props.style)?.width === 'number');
+    const slots = tree.root.findAll(node => node.type === View && typeof StyleSheet.flatten(node.props.style)?.width === 'number' && StyleSheet.flatten(node.props.style)?.flexDirection === 'row');
     expect(slots.map(node => StyleSheet.flatten(node.props.style).width)).toEqual([expect.any(Number), StyleSheet.flatten(slots[0].props.style).width]);
     expect(StyleSheet.flatten(slots[0].props.style).width).toBeGreaterThan(0);
   });

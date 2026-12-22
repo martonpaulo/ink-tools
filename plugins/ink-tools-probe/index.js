@@ -4,7 +4,8 @@
 
 import {AppRegistry, Image} from 'react-native';
 import App from './App';
-import {name as appName} from './app.json';
+import {displayName, name as appName} from './app.json';
+import {setPluginName} from '@ink-tools/ui-kit/toast';
 import {registerProbe} from './src/register';
 import {createCommandRunner} from './src/command';
 import {noteApi} from './src/noteApi';
@@ -12,6 +13,8 @@ import {digestEntryAction, readActionFile, removeLegacyFiles, runProbeAction} fr
 import {nativeTimers, startActionChannel} from '@ink-tools/sn-adapter/actions';
 import {PluginManager} from 'sn-plugin-lib';
 
+// Each plugin says its name once; every toast and problem view then names it (#879).
+setPluginName(displayName);
 AppRegistry.registerComponent(appName, () => App);
 
 // One runner for the host process: it keeps the ids it ran and listens between presses (#286).

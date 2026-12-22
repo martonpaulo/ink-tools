@@ -3,10 +3,10 @@
  */
 
 import {AppRegistry, Image} from 'react-native';
-import {showToast} from '@ink-tools/ui-kit/toast';
+import {setPluginName, showToast} from '@ink-tools/ui-kit/toast';
 import App from './App';
 import {captureConsole} from '@ink-tools/plugin-files';
-import {name as appName} from './app.json';
+import {displayName, name as appName} from './app.json';
 import {
   BUTTON_TYPE_LASSO,
   BUTTON_TYPE_SIDEBAR,
@@ -74,6 +74,8 @@ import {saveNoteAction} from './src/editor/save';
 // Every console line also goes to the run log the Developer Tools show (#766).
 captureConsole();
 
+// Each plugin says its name once; every toast and problem view then names it (#879).
+setPluginName(displayName);
 AppRegistry.registerComponent(appName, () => App);
 
 function report(what, result) {

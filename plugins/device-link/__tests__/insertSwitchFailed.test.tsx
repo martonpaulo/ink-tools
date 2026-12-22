@@ -12,7 +12,7 @@ import {fakeRelay} from '../test-support/fakeRelay';
 
 // Every Settings section at once: the panes are ui-kit's, tested there (#710, #715).
 jest.mock('@ink-tools/ui-kit', () => require('../test-support/stackedSettings').withStackedSettings());
-jest.mock('@ink-tools/ui-kit/toast', () => ({showToast: jest.fn()}));
+jest.mock('@ink-tools/ui-kit/toast', () => ({...jest.requireActual('@ink-tools/ui-kit/toast'), showToast: jest.fn()}));
 
 const saved = {
   fingerprint: 'self',

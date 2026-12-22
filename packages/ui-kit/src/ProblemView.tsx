@@ -13,7 +13,8 @@ import {LoadingMark} from './marks';
 import {metrics} from './metrics';
 import {COMMAND_TEXT, numberedSteps, Problem, RETRY_TEXT} from './problem';
 import {shared} from './styles';
-import {TitleBar} from './TitleBar';
+import {leadSlot, TitleBar, useBandName} from './TitleBar';
+import {pluginName} from './toast';
 import {WORKING_TEXT} from './working';
 
 export type NeedsProps = {problem: Problem; onClose: () => void};
@@ -95,13 +96,22 @@ function ProblemView({
   // Back does what Close does (#204), unless the failure has a screen to go back to (#543).
   useBackKey(onBack ?? onClose);
   const fix = problem.fix;
+  const shown = title ?? problem.what;
+  const bandName = useBandName(shown, leadSlot(onClose, onBack));
+  const speaker = pluginName();
   return (
     <View
       style={shared.screen}
       testID={testID}
       accessibilityRole={alert ? 'alert' : undefined}
       accessibilityLiveRegion={alert ? 'assertive' : undefined}>
-      <TitleBar title={title ?? problem.what} onBack={onBack} onClose={onClose} />
+      <TitleBar title={shown} onBack={onBack} onClose={onClose} />
+      {/* Who speaks, where the band shows the mark alone (#879); the screen reader heard it with the mark. */}
+      {speaker !== undefined && bandName === undefined && !shown.includes(speaker) && (
+        <Text style={shared.hint} importantForAccessibility="no" testID="problem-speaker">
+          {speaker}
+        </Text>
+      )}
       {title !== undefined && (
         <Text style={shared.text} testID="problem-what">
           {problem.what}

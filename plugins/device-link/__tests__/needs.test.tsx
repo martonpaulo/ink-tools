@@ -11,7 +11,7 @@ import {checkReceiveNeeds, forgetRequests, grantedOrUnasked} from '../src/needs'
 import {ensurePermissions} from '../src/permissions';
 
 jest.mock('@ink-tools/ui-kit', () => require('../test-support/stackedSettings').withStackedSettings());
-jest.mock('@ink-tools/ui-kit/toast', () => ({showToast: jest.fn()}));
+jest.mock('@ink-tools/ui-kit/toast', () => ({...jest.requireActual('@ink-tools/ui-kit/toast'), showToast: jest.fn()}));
 // Turning the switch on saves and starts the receive: here it saves at once and starts nothing.
 jest.mock('../src/receive/background', () => ({setBackground: jest.fn(async () => true), onBackgroundSwitch: jest.fn(() => () => {})}));
 

@@ -97,7 +97,6 @@ export const metrics = {
   navItemPitch: mm(MM.navItemPitch.value),
   /** A row's leading icon box, as a plugin's icon in Settings › Apps › Plugins (#272, #773). */
   rowIcon: mm(MM.rowIcon.value),
-  paneTitleStart: mm(MM.paneTitleStart.value),
   /** A tool popup's box, its title band, its content's inset and its row action, as the pen popover's (#777). */
   popupWidth: mm(MM.popupWidth.value),
   popupRadius: mm(MM.popupRadius.value),
@@ -115,6 +114,8 @@ export const metrics = {
   markStroke: mm(MM.markStroke.value),
   closeMark: mm(MM.closeMark.value),
   closeCentre: mm(MM.closeCentre.value),
+  /** The Ink Tools mark in the title bar, the ×'s size (#879). */
+  inkMark: mm(MM.closeMark.value),
   backMarkHeight: mm(MM.backMarkHeight.value),
   chevronHeight: mm(MM.chevronHeight.value),
   /** Between a row's value and its ›, and between the switch's word and its track (#272). */

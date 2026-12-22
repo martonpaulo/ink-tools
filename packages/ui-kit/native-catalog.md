@@ -115,7 +115,8 @@ Crop: Language & Region, `0, 0, 1920, 133`.
   (`markStroke`), its centre 70 px from the leading edge (`closeCentre`), centred on the band's
   height.
 - Two levels («× Settings ‹ Language & Region»): the left pane's part is 552 px wide
-  (`navPaneWidth`), the × then the pane's title starting at 142 px (`paneTitleStart`); the page's part starts after
+  (`navPaneWidth`), the × then the pane's title starting at 142 px (Ink Tools puts its mark
+  and the plugin's name there, [#879](https://github.com/martonpaulo/ink-tools/issues/879)); the page's part starts after
   the 2 px pane divider, its ‹ (31 x 56 px, `backMarkHeight`) starting 51 px in, in line with the
   rows' text, and its title centred on that part, not on the screen.
 - One level, as an Ink Tools plugin's screen: the × at the leading edge and the title centred on
