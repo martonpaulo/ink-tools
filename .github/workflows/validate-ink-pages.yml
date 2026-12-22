@@ -29,7 +29,7 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}${{ inputs.proof }}
   cancel-in-progress: true
 
-# The Xcode pin: the app needs the macOS 27 SDK, which only the `xcode-27` image carries (a public
+# The Xcode pin: releases are built with the macOS 27 SDK, which only the `xcode-27` image carries (a public
 # preview, https://github.com/actions/runner-images/issues/14404), as martonpaulo/leve's Validate. The
 # job checks the version it got rather than a path. The SwiftLint pin is a release binary with a
 # verified checksum; swift-format comes from Xcode.
@@ -77,7 +77,98 @@ jobs:
         run: swift test
 
       - name: Check the app (build, lint, tests, invariants)
-        run: make check
+        run: make check CONFIGURATION=release
+
+  # The app runs on macOS 26 and later, on Apple silicon and Intel (#951): the whole suite, built there
+  # with that system's Xcode, so an API of macOS 27 alone does not compile.
+  macos-26:
+    name: test ink-pages on ${{ matrix.system }}
+    if: github.event_name != 'schedule'
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos-26, macos-26-intel]
+    defaults:
+      run:
+        working-directory: apps/ink-pages
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Report the system and the tool versions
+        run: |
+          sw_vers -productVersion | grep -q '^26\.'
+          uname -m
+          xcodebuild -version
+
+      - name: Test NoteFormat
+        working-directory: apps/ink-pages/NoteFormat
+        run: swift test
+
+      - name: Build and test the app
+        run: make test CONFIGURATION=release
+
+  # The packaged app: package-app.sh builds it for both processors and refuses one that asks for more
+  # than macOS 26 (verify-minimum-macos.sh). It is ad hoc signed; the release workflow signs its own.
+  package:
+    name: package ink-pages
+    if: github.event_name != 'schedule'
+    runs-on: xcode-27
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: apps/ink-pages
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Confirm the pinned Xcode
+        run: |
+          xcodebuild -version
+          xcodebuild -version | grep -qx "Xcode $XCODE_VERSION"
+
+      - name: Build and package the app
+        run: |
+          scripts/package-app.sh --archive artifacts/Ink-Pages.zip
+          du -h artifacts/Ink-Pages.zip
+
+      - name: Upload the packaged app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ink-pages-app
+          path: apps/ink-pages/artifacts/Ink-Pages.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  packaged:
+    name: open ink-pages on ${{ matrix.system }}
+    needs: package
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos-26, macos-26-intel]
+    defaults:
+      run:
+        working-directory: apps/ink-pages
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the packaged app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ink-pages-app
+          path: ${{ runner.temp }}/packaged
+
+      - name: Open it
+        run: |
+          sw_vers -productVersion | grep -q '^26\.'
+          ditto -x -k "$RUNNER_TEMP/packaged/Ink-Pages.zip" "$RUNNER_TEMP/packaged"
+          scripts/verify-minimum-macos.sh --app "$RUNNER_TEMP/packaged/Ink Pages.app" --launch
 
   # Only the app's views and resources change a render: a NoteFormat, test or script change skips the
   # renders jobs, about an hour of macOS runner time, and the nightly run renders every state (#794).

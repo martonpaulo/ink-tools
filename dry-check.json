@@ -110,6 +110,15 @@
    "apps/ink-pages/scripts/compare-snnote.sh": {
     "url": 1
    },
+   "apps/ink-pages/scripts/notarize.sh": {
+     "repeated": 1
+   },
+   "apps/ink-pages/scripts/package-app.sh": {
+     "repeated": 1
+   },
+   "apps/ink-pages/scripts/verify-minimum-macos.sh": {
+     "repeated": 1
+   },
    "packages/ink-core/scripts/build-pinyin-index.cjs": {
     "number": 4
    },

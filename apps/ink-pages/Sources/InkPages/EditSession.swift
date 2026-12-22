@@ -164,7 +164,9 @@ final class EditSession {
         }
     }
 
-    isolated deinit {
+    // Not `isolated`: Xcode 26 refuses that in the tests of a release build, and both calls are safe
+    // from any thread (#951).
+    deinit {
         outcomes?.finish()
         listener?.cancel()
     }

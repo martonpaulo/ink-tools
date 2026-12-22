@@ -34,7 +34,12 @@ enum ClosingQuestion {
 
     /// Returns true once `isDone` is, or false when its task is cancelled first.
     static func until(_ isDone: @escaping @MainActor () -> Bool) async -> Bool {
-        for await done in Observations({ @MainActor in isDone() }) where done { return true }
+        // `Observations` says this in one line, but it crashes the compiler of Xcode 26 (#951).
+        while !Task.isCancelled {
+            let (changes, change) = AsyncStream.makeStream(of: Void.self)
+            if withObservationTracking(isDone, onChange: { change.finish() }) { return true }
+            for await _ in changes {}
+        }
         return false
     }
 

@@ -36,10 +36,9 @@ PY
 name=${name//_/ }
 earlier_name='Note Editor'
 earlier_identifier='com.martonpaulo.inktools.noteeditor'
-# Homebrew names each macOS major version; these are the ones the app can require.
+# Homebrew names each macOS major version; this is the one the app requires.
 case $minimum in
   26) macos=':tahoe' ;;
-  27) macos=':golden_gate' ;;
   *) echo "error: no Homebrew name for macOS $minimum here: add it" >&2; exit 1 ;;
 esac
 
@@ -59,7 +58,6 @@ cask "ink-pages" do
     strategy :github_releases
   end
 
-  depends_on arch: :arm64
   depends_on macos: $macos
 
   app "$name.app"

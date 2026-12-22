@@ -1,4 +1,4 @@
-// swift-tools-version:6.4
+// swift-tools-version:6.3
 // Ink Pages: a macOS document app that opens a `.note` notebook read-only (#262). It draws
 // pages with the NoteFormat reader beside it (#261).
 import PackageDescription
@@ -61,7 +61,7 @@ let appTargets: [Target] = [
 let package = Package(
     name: "InkPages",
     platforms: [
-        .macOS(.v27)
+        .macOS(.v26)
     ],
     dependencies: [
         .package(path: "NoteFormat")

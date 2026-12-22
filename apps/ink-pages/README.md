@@ -2,7 +2,9 @@
 
 A macOS app to read and edit `.note` notebook files for Supernote tablets on the Mac, without
 breaking the format ([#48](https://github.com/martonpaulo/ink-tools/issues/48)). **Beta**:
-it opens a note and pages through it, and edits a note opened from the tablet. To install it, see
+it opens a note and pages through it, and edits a note opened from the tablet. It runs on macOS 26 or
+later, on Apple silicon or Intel, from the next version on; the version published today needs macOS 27
+and Apple silicon ([#951](https://github.com/martonpaulo/ink-tools/issues/951)). To install it, see
 [Install the Mac app](../../docs/install.md#install-the-mac-app).
 
 ## For developers
@@ -55,7 +57,7 @@ The cask has the app's earlier name until the next version, whose release rename
 - **Share.** The toolbar's Share button and File › Share Note and Share Page send the note's file,
   or the page in view as PNG or PDF, to another app with the Mac's share menu.
 
-Build and open it on a Mac with Xcode 27:
+Build and open it on a Mac with Xcode 26.6 or later:
 
 ```sh
 make app
@@ -67,6 +69,10 @@ only a CI test build may be ad hoc. `make install` replaces the app in `/Applica
 that signature.
 
 `make check` builds, lints and tests it; `make help` lists every target.
+
+`make app` builds one app for both processors, and stops when a part of it lacks one or needs more
+than macOS 26 (`scripts/verify-minimum-macos.sh`). The app has every feature on macOS 26 and on an
+Intel Mac: it uses no interface of macOS 27 alone.
 
 ## Editing
 

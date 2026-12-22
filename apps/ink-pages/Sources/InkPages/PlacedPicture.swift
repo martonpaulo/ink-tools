@@ -102,6 +102,7 @@ struct PlacedPicture: View {
                 focused = .bottomRight
                 AccessibilityNotification.Announcement(Copy.placedPictureKeys).post()
             }
+            .modifier(HandleKeys(viewer: viewer, focused: focused))
         }
     }
 

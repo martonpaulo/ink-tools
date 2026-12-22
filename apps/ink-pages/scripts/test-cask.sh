@@ -20,6 +20,7 @@ for line in \
   '  version "1.2.3"' \
   "  sha256 \"$SHA\"" \
   '  url "https://github.com/martonpaulo/ink-tools/releases/download/ink-pages-v#{version}/Ink-Pages-#{version}.zip"' \
+  '  depends_on macos: :tahoe' \
   '  app "Ink Pages.app"' \
   "  uninstall quit: \"$identifier\"" \
   "    \"~/Library/Preferences/$identifier.plist\"," \
@@ -27,6 +28,8 @@ for line in \
   '    regex(/^ink-pages-v(\d+(?:\.\d+)+(?:-beta\.\d+)?)$/i)'; do
   grep -qxF -- "$line" "$cask" || fail "missing line: $line"
 done
+# The app is universal: the cask names no processor (#951).
+! grep -q 'depends_on arch' "$cask" || fail "the cask asks for one processor"
 
 scripts/cask.sh --version 1.2 --sha256 "$SHA" > /dev/null 2>&1 && fail "a two-part version was accepted"
 scripts/cask.sh --version 1.2.3 --sha256 ABC > /dev/null 2>&1 && fail "a short sha256 was accepted"

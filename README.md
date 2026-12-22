@@ -9,7 +9,7 @@ Plugins and Mac tools for your Supernote: write, sync and play on your tablet, a
 **[Website](https://inktools.martonpaulo.com/)** · [Privacy](https://inktools.martonpaulo.com/privacy/)
 
 [![Supernote](https://img.shields.io/badge/Supernote-Manta%20%7C%20Nomad-0a66c8?style=flat&labelColor=30363d)](https://supernote.com/)
-[![macOS 27+](https://img.shields.io/badge/macOS-27%2B-0a66c8?style=flat&labelColor=30363d)](https://www.apple.com/macos/)
+[![macOS 26+](https://img.shields.io/badge/macOS-26%2B-0a66c8?style=flat&labelColor=30363d)](https://www.apple.com/macos/)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-0a66c8?style=flat&labelColor=30363d)](LICENSE)
 
 [![Smart Pen](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-smart-pen.yml?branch=main&style=flat&labelColor=30363d&label=Smart%20Pen)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-smart-pen.yml)

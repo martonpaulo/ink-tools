@@ -153,8 +153,8 @@ enum ShortcutList {
     /// A menu item's line; a Go item also shows the page keys that make the same move.
     private static func menuEntry(_ key: MenuKey) -> ShortcutEntry {
         let move = PageMove.allCases.first { goItem($0) == key }
-        let pageKeys = move.map { move in pageKeys(for: move).filter { $0 != ShortcutKeys(key.shortcut) } } ?? []
-        return ShortcutEntry(title: key.title, keys: [ShortcutKeys(key.shortcut)] + pageKeys)
+        let moveKeys = move.map { move in pageKeys(for: move).filter { $0 != ShortcutKeys(key.shortcut) } } ?? []
+        return ShortcutEntry(title: key.title, keys: [ShortcutKeys(key.shortcut)] + moveKeys)
     }
 
     private static func pageKeys(for move: PageMove) -> [ShortcutKeys] {

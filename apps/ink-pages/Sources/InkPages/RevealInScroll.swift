@@ -10,6 +10,8 @@ import SwiftUI
 struct RevealInScroll<Key: Equatable>: NSViewRepresentable {
     let key: Key
     let first: CGRect
+    /// Asked once the frame is laid out: false when an earlier view of the same key made the move.
+    var isDue: () -> Bool = { true }
     let reveal: (CGPoint) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -18,6 +20,7 @@ struct RevealInScroll<Key: Equatable>: NSViewRepresentable {
 
     func updateNSView(_ view: RevealView, context: Context) {
         view.reveal = reveal
+        view.isDue = isDue
         view.first = first
         guard context.coordinator.key != key else { return }
         context.coordinator.key = key
@@ -32,6 +35,7 @@ struct RevealInScroll<Key: Equatable>: NSViewRepresentable {
 
     final class RevealView: NSView {
         var reveal: (CGPoint) -> Void = { _ in }
+        var isDue: () -> Bool = { true }
         var pending = false
         var first = CGRect.zero
 
@@ -66,6 +70,7 @@ struct RevealInScroll<Key: Equatable>: NSViewRepresentable {
                 width: shown.width - insets.left - insets.right, height: shown.height - insets.top - insets.bottom)
             guard visible.width > 0, visible.height > 0 else { return }
             pending = false
+            guard isDue() else { return }
             let origin = ScrollReveal.origin(
                 showing: convert(bounds, to: document), first: convert(first, to: document), in: visible)
             if origin != visible.origin { reveal(origin) }
@@ -77,9 +82,10 @@ extension RevealInScroll {
     /// The reveal laid over `frame`, in its parent's coordinates, with `first` in the frame's own:
     /// it draws nothing and takes no click or VoiceOver focus.
     static func over(
-        _ frame: CGRect, key: Key, first: CGRect, reveal: @escaping (CGPoint) -> Void
+        _ frame: CGRect, key: Key, first: CGRect, isDue: @escaping () -> Bool = { true },
+        reveal: @escaping (CGPoint) -> Void
     ) -> some View {
-        RevealInScroll(key: key, first: first, reveal: reveal)
+        RevealInScroll(key: key, first: first, isDue: isDue, reveal: reveal)
             .frame(width: frame.width, height: frame.height)
             .offset(x: frame.minX, y: frame.minY)
             .allowsHitTesting(false)

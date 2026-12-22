@@ -208,7 +208,9 @@ struct NotebookView: View {
             pageFocused = true
             viewer.editor = editor
         }
-        .onChange(of: pageFocused, initial: true) { _, focused in viewer.pagesFocused = focused }
+        .onChange(of: pageFocused && !viewer.handleFocused, initial: true) { _, focused in
+            viewer.pagesFocused = focused
+        }
     }
 
     /// What Share offers: the note's file and the page in view, named as a copy of the page is.
@@ -256,7 +258,9 @@ struct NotebookView: View {
         if press.phase == .up { return nudges ? nudge(press) : .ignored }
         // The pages count as focused while the text box on them is typed. The grid turns its pages
         // with the focus on the page list too, where it goes when the grid opens.
-        guard plain, viewer.textDraft == nil, pageFocused || (listFocused && viewer.layout == .grid) else {
+        guard plain, viewer.textDraft == nil, !viewer.handleFocused,
+            pageFocused || (listFocused && viewer.layout == .grid)
+        else {
             return .ignored
         }
         if PageKeys.deletes.contains(press.key) { return deleteKey(press) }

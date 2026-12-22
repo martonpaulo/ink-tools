@@ -82,6 +82,7 @@ struct CropLayer: View {
                 focused = barTop(points(crop.box)) > points(crop.box).minY ? .bottomLeft : .topLeft
                 AccessibilityNotification.Announcement(Copy.cropHint).post()
             }
+            .modifier(HandleKeys(viewer: viewer, focused: focused))
         }
     }
 
@@ -195,5 +196,18 @@ struct CropLayer: View {
 
     private func points(_ rect: CGRect) -> CGRect {
         CGRect(x: rect.minX / pixels, y: rect.minY / pixels, width: rect.width / pixels, height: rect.height / pixels)
+    }
+}
+
+/// Says that a size handle has the keys, so the pages leave them to it. On macOS 27 the pages' own focus
+/// ends when a handle takes it; on macOS 26 it does not, and an arrow turned the page (#951).
+struct HandleKeys: ViewModifier {
+    let viewer: PageViewer
+    let focused: ResizeHandle?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: focused, initial: true) { _, focused in viewer.handleFocused = focused != nil }
+            .onDisappear { viewer.handleFocused = false }
     }
 }

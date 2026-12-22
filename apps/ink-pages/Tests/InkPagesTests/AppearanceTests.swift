@@ -47,7 +47,14 @@ import Testing
         }
     }
 
-    @Test(arguments: [false, true])
+    /// Only from macOS 27: on macOS 26 the sidebar is glass, which only a window on screen draws, so
+    /// there the packaged app's window was looked at instead (#951).
+    @Test(
+        .enabled(
+            if: ProcessInfo.processInfo.isOperatingSystemAtLeast(
+                OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0)),
+            "macOS 26 draws the glass sidebar only on screen"),
+        arguments: [false, true])
     func theSidebarTextContrastsWithItsBackgroundInEitherAppearance(dark: Bool) async throws {
         let pages = PageImages(note: try Fixtures.note("content.note"))
         let png = try await OffscreenWindow.png(

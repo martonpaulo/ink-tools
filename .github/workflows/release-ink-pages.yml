@@ -163,7 +163,7 @@ jobs:
           case "$VERSION" in *-beta.*) flags+=(--prerelease) ;; esac
           gh release create "$TAG" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Ink Pages $VERSION" "${flags[@]}" \
-            --notes "Ink Pages $VERSION for macOS 27 on Apple silicon, signed with Developer ID and notarized. Install it with \`brew install --cask martonpaulo/tap/ink-pages\`, or download Ink-Pages-$VERSION.zip below. SHA-256: $SHA256"
+            --notes "Ink Pages $VERSION for macOS 26 or later, on Apple silicon or Intel, signed with Developer ID and notarized. Install it with \`brew install --cask martonpaulo/tap/ink-pages\`, or download Ink-Pages-$VERSION.zip below. SHA-256: $SHA256"
 
       # The cask is the delivery, so a failed push fails the run; the release stays published. The
       # first Ink Pages release also renames the cask note-editor in the tap (#931).

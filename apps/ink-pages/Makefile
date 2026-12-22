@@ -35,9 +35,14 @@ build: ## Build (CONFIGURATION=debug|release); fails on any warning in a project
 # Alone they pass there. scripts/validate.sh checks each suite exists and every suite that waits so is here.
 SERIAL_TESTS ?= ScrollFitTests|ScrollTopTests
 
-test: ## Swift Testing suites, then SERIAL_TESTS alone; fail on any warning
-	@scripts/fail-on-warnings.sh -- swift test --scratch-path $(SWIFT_SCRATCH) --skip '$(SERIAL_TESTS)'
-	@scripts/fail-on-warnings.sh -- swift test --scratch-path $(SWIFT_SCRATCH) --filter '$(SERIAL_TESTS)'
+# CI tests with CONFIGURATION=release, as the app ships: a debug build draws the pages so slowly that every
+# push from 2026-12-16 passed the 40 minutes the job may take, and the same suite takes 2 minutes in a
+# release build on an Intel Mac (#951). A release build hides internal names from tests, so it asks for them.
+TEST_BUILD = -c $(CONFIGURATION) $(if $(filter release,$(CONFIGURATION)),-Xswiftc -enable-testing,)
+
+test: ## Swift Testing suites (CONFIGURATION=debug|release), then SERIAL_TESTS alone; fail on any warning
+	@scripts/fail-on-warnings.sh -- swift test $(TEST_BUILD) --scratch-path $(SWIFT_SCRATCH) --skip '$(SERIAL_TESTS)'
+	@scripts/fail-on-warnings.sh -- swift test $(TEST_BUILD) --scratch-path $(SWIFT_SCRATCH) --filter '$(SERIAL_TESTS)'
 
 core-test: ## The reader's tests and the rules', with neither the app nor a window; fail when either runs none (#905)
 	@scripts/core-test.sh $(CORE_SCRATCH)
@@ -105,7 +110,7 @@ renders: ## Every window state, light and dark, at three sizes, off screen, into
 	@mkdir -p "$(RENDER_EVIDENCE)"
 	@set -e; for test in $(RENDERS); do \
 		start=$$(date +%s); \
-		swift test --scratch-path $(SWIFT_SCRATCH) --filter "RenderTests/$$test"; \
+		swift test $(TEST_BUILD) --scratch-path $(SWIFT_SCRATCH) --filter "RenderTests/$$test"; \
 		echo "renders: $$test in $$(( $$(date +%s) - start )) s"; \
 	done
 

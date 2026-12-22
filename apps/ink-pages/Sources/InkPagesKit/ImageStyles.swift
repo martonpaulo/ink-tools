@@ -27,8 +27,8 @@ public struct ImagePixels: Equatable, Sendable {
     /// RGBA bytes (8 bits each, not premultiplied), as an image decoder gives them.
     public init(rgba: [UInt8], width: Int, height: Int) {
         let argb = stride(from: 0, to: width * height * 4, by: 4).map { index -> UInt32 in
-            UInt32(rgba[index + 3]) << 24 | UInt32(rgba[index]) << 16 | UInt32(rgba[index + 1]) << 8
-                | UInt32(rgba[index + 2])
+            let (red, green, blue) = (UInt32(rgba[index]), UInt32(rgba[index + 1]), UInt32(rgba[index + 2]))
+            return UInt32(rgba[index + 3]) << 24 | red << 16 | green << 8 | blue
         }
         self.init(argb: argb, width: width, height: height)
     }

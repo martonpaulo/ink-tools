@@ -257,9 +257,9 @@ struct KeywordReveal: View {
     var body: some View {
         if let reveal = viewer.reveal, reveal.page == page.index, page.pixels.width > 0 {
             let box = Self.points(reveal.box, scale: size.width / page.pixels.width)
-            RevealInScroll.over(box, key: reveal.serial, first: CGRect(origin: .zero, size: box.size)) {
-                viewer.scrollTarget = $0
-            }
+            RevealInScroll.over(
+                box, key: reveal.serial, first: CGRect(origin: .zero, size: box.size),
+                isDue: { viewer.takeReveal(reveal) }, reveal: { viewer.scrollTarget = $0 })
         }
     }
 

@@ -81,22 +81,25 @@ struct InkPagesApp: App {
             }
             // View › Show Toolbar and Customize Toolbar…, for the toolbar's own set (#460).
             ToolbarCommands()
-            // An Insert menu, as Pages holds one (#264).
-            CommandMenu(Copy.insertMenu) {
-                InsertCommands()
-            }
-            CommandMenu(Copy.formatMenu) {
-                HeadingCommands()
-            }
-            CommandMenu(Copy.goMenu) {
-                GoCommands()
-            }
-            CommandMenu(Copy.toolsMenu) {
-                ToolCommands()
-            }
-            CommandGroup(replacing: .help) {
-                KeyboardShortcutsCommand()
-                ReportBugCommand()
+            // The app's own menus and Help, in one Group: the macOS 26 SDK takes at most ten commands here (#951).
+            Group {
+                // An Insert menu, as Pages holds one (#264).
+                CommandMenu(Copy.insertMenu) {
+                    InsertCommands()
+                }
+                CommandMenu(Copy.formatMenu) {
+                    HeadingCommands()
+                }
+                CommandMenu(Copy.goMenu) {
+                    GoCommands()
+                }
+                CommandMenu(Copy.toolsMenu) {
+                    ToolCommands()
+                }
+                CommandGroup(replacing: .help) {
+                    KeyboardShortcutsCommand()
+                    ReportBugCommand()
+                }
             }
         }
 

@@ -147,6 +147,9 @@ final class PageViewer {
         let serial: Int
     }
     var reveal: Reveal?
+    /// The serial of the last reveal the scroll made: SwiftUI makes a page's view again once the page is
+    /// drawn, and that view must not take back a reader who scrolled on (#951).
+    @ObservationIgnored private var revealed = 0
     /// A reveal on another page, waiting for the scroll to turn there first.
     @ObservationIgnored private var waitingReveal: Reveal?
     /// The scroll's content offset, visible size and content size, as the scroll reports them.
@@ -161,6 +164,8 @@ final class PageViewer {
     /// the window gives it to them when it opens. The window sets it from its own focus state, which
     /// no other view can read, so a test waits on it before a key (#495).
     var pagesFocused = false
+    /// Whether a size handle of a crop or of a placed picture has the keys (`HandleKeys`).
+    var handleFocused = false
     /// Counts the presses on a page that ask for the focus, which only the window can move (#940).
     private(set) var keyRequests = 0
 
@@ -384,8 +389,16 @@ final class PageViewer {
     /// the move starts from that page's top. The grid shows whole pages, so there it does nothing.
     func reveal(_ box: CGRect, on page: Int, turning: Bool) {
         guard layout == .scroll else { return }
-        let next = Reveal(page: page, box: box, serial: max(reveal?.serial ?? 0, waitingReveal?.serial ?? 0) + 1)
+        let last = max(revealed, reveal?.serial ?? 0, waitingReveal?.serial ?? 0)
+        let next = Reveal(page: page, box: box, serial: last + 1)
         if turning { waitingReveal = next } else { reveal = next }
+    }
+
+    /// True once for each reveal, for the view that shows it.
+    func takeReveal(_ reveal: Reveal) -> Bool {
+        guard reveal.serial > revealed else { return false }
+        revealed = reveal.serial
+        return true
     }
 
     /// The scroll turned to `page`: a box waiting for that page shows now, and any other is dropped.
