@@ -33,28 +33,32 @@ function show(place, label, good, text) {
 
 /** Buttons in order: each passed step opens the next. A failed one can be pressed again. */
 function steps(list, prefix, items) {
-  const buttons = items.map(({ label, run, always }, index) => {
+  const buttons = items.map(({ label: text, run, always }, index) => {
+    const label = `${prefix === "cloud" ? "Nuvem" : "Cabo"} · ${text}`;
     const item = document.createElement("li");
-    const button = Object.assign(document.createElement("button"), { type: "button", textContent: label, disabled: true, id: `${prefix}-${index + 1}` });
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: text, disabled: true, id: `${prefix}-${index + 1}` });
     const place = Object.assign(document.createElement("p"), { className: "result", id: `${prefix}-${index + 1}-result` });
     place.setAttribute("role", "status");
     item.append(button, place);
     list.append(item);
-    button.addEventListener("click", async () => {
+    button.press = async () => {
       button.disabled = true;
       show(place, label, null, "Aguarde…");
       const start = performance.now();
       try {
-        const text = await run((message) => show(place, label, null, message));
-        show(place, label, true, `${text} (${Math.round(performance.now() - start)} ms)`);
+        const said = await run((message) => show(place, label, null, message));
+        show(place, label, true, `${said} (${Math.round(performance.now() - start)} ms)`);
         button.disabled = always !== "again";
         if (index + 1 < buttons.length) buttons[index + 1].disabled = false;
+        return true;
       } catch (error) {
         show(place, label, false, explain(error));
         button.disabled = always === "once";
         if (always === "once" && index + 1 < buttons.length) buttons[index + 1].disabled = false;
+        return false;
       }
-    });
+    };
+    button.addEventListener("click", () => button.press());
     return button;
   });
   return buttons;
@@ -119,6 +123,13 @@ function signedIn() {
   show(signInPlace, "Entrar", true, "a extensão entrou na conta");
   $("code-form").hidden = true;
   cloudButtons[0].disabled = false;
+  if (new URLSearchParams(location.search).has("manual")) return void (cloudButtons[5].disabled = false);
+  void everyCloudStep();
+}
+/** The steps run by themselves: the owner's first run ended the session before them (2026-12-22). */
+async function everyCloudStep() {
+  for (const button of cloudButtons.slice(0, 4)) if (!await button.press()) return void (cloudButtons[5].disabled = false);
+  await cloudButtons[4].press();
   cloudButtons[5].disabled = false;
 }
 $("sign-in").addEventListener("submit", async (event) => {

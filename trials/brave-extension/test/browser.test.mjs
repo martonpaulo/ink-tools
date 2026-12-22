@@ -65,7 +65,7 @@ test("every cloud step passes, and the profile holds no secret and is deleted", 
     await run.until("!document.getElementById('code-form').hidden");
     assert.equal(await run.evaluate("document.getElementById('password').value + document.getElementById('account').value"), "");
     await run.fill("code-form", { code: CODE });
-    for (const step of [1, 2, 3, 4, 5]) assert.match(await run.press(`cloud-${step}`), /^Passou/);
+    for (const step of [1, 2, 3, 4, 5]) await run.until(`/^Passou/.test(document.getElementById('cloud-${step}-result').textContent)`); // they run by themselves
     assert.match(service.origin, /^chrome-extension:/, "Brave sends Origin on a WebSocket whatever the rule says");
     if (process.env.SHOTS) fs.writeFileSync(path.join(process.env.SHOTS, "cloud.png"), await run.shot());
     assert.match(await run.press("cloud-6"), /^Passou/);
@@ -101,7 +101,7 @@ test("a tab closed in the middle signs out", async () => {
   const run = await drive({ args });
   try {
     await run.fill("sign-in", { account: ACCOUNT, password: PASSWORD });
-    await run.until("!document.getElementById('cloud-1').disabled");
+    await run.until("/^Passou/.test(document.getElementById('sign-in-result').textContent)");
     assert.equal(service.sessions.size, 1);
     await run.brave.send("Target.closeTarget", { targetId: run.targetId });
     await run.page.close;
