@@ -1,6 +1,6 @@
 {
   "about": "Written by scripts/site_figures.py fetch from the GitHub releases (#437): for each release prefix of docs/tools.json, the newest stable release, else the newest beta, and its file. The home page's Download buttons link these files. `downloads` and `stars` are the hero's counts (#443).",
-  "downloads": 55,
+  "downloads": 109,
   "stars": 2,
   "releases": {
     "account-sync": {
@@ -22,9 +22,9 @@
       "stable": false
     },
     "ink-pages": {
-      "tag": "note-editor-v0.1.0-beta.2",
-      "version": "0.1.0-beta.2",
-      "file": "Note-Editor-0.1.0-beta.2.zip",
+      "tag": "ink-pages-v0.1.0-beta.3",
+      "version": "0.1.0-beta.3",
+      "file": "Ink-Pages-0.1.0-beta.3.zip",
       "stable": false
     },
     "ink-tools-helper": {

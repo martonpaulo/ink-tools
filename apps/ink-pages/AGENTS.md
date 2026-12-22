@@ -139,7 +139,7 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
 Differences from the standard, each for a reason:
 
 - Not sandboxed: it starts `inkctl`, a program outside the bundle.
-- No changelog, Sparkle or disk image yet; the app takes the standard's disk image and updates in [#925](https://github.com/martonpaulo/ink-tools/issues/925). Until then each version is a notarized ZIP on its GitHub prerelease and the cask `martonpaulo/tap/ink-pages` (`note-editor` until the first Ink Pages release), both written by `release-ink-pages.yml` ([#445](https://github.com/martonpaulo/ink-tools/issues/445)); Homebrew is the developer route, so user pages show only the download.
+- No changelog, Sparkle or disk image yet; the app takes the standard's disk image and updates in [#925](https://github.com/martonpaulo/ink-tools/issues/925). Until then each version is a notarized ZIP on its GitHub prerelease and the cask `martonpaulo/tap/ink-pages` (`note-editor` before 0.1.0-beta.3), both written by `release-ink-pages.yml` ([#445](https://github.com/martonpaulo/ink-tools/issues/445)); Homebrew is the developer route, so user pages show only the download.
 
 ## Validation
 

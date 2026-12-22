@@ -3,8 +3,7 @@
 A macOS app to read and edit `.note` notebook files for Supernote tablets on the Mac, without
 breaking the format ([#48](https://github.com/martonpaulo/ink-tools/issues/48)). **Beta**:
 it opens a note and pages through it, and edits a note opened from the tablet. It runs on macOS 26 or
-later, on Apple silicon or Intel, from the next version on; the version published today needs macOS 27
-and Apple silicon ([#951](https://github.com/martonpaulo/ink-tools/issues/951)). To install it, see
+later, on Apple silicon or Intel ([#951](https://github.com/martonpaulo/ink-tools/issues/951)). To install it, see
 [Install the Mac app](../../docs/install.md#install-the-mac-app).
 
 ## For developers
@@ -13,11 +12,11 @@ Homebrew installs the same notarized beta, and `brew upgrade` follows each new v
 ([#445](https://github.com/martonpaulo/ink-tools/issues/445)):
 
 ```bash
-brew install --cask martonpaulo/tap/note-editor
+brew install --cask martonpaulo/tap/ink-pages
 ```
 
-The cask has the app's earlier name until the next version, whose release renames it to
-`martonpaulo/tap/ink-pages` ([#931](https://github.com/martonpaulo/ink-tools/issues/931)).
+The cask was `note-editor` before; the tap records the rename, so `brew upgrade` moves an install of
+the earlier name to Ink Pages ([#931](https://github.com/martonpaulo/ink-tools/issues/931)).
 
 ## The app
 

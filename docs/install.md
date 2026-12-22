@@ -59,7 +59,7 @@ Open **Settings** › **Apps** › **Plugins**, tap the plugin, then tap **Unins
 
 ## Install the Mac app
 
-Ink Pages is in beta. The version you download today needs a Mac with Apple silicon and macOS 27 or later. The next version needs macOS 26 or later, on Apple silicon or Intel. Until then, the downloaded app still has its earlier name. This beta cannot connect to a tablet yet: it opens `.note` files that are already on your Mac, to read them.
+Ink Pages is in beta. It needs a Mac with macOS 26 or later, on Apple silicon or Intel. This beta cannot connect to a tablet yet: it opens `.note` files that are already on your Mac, to read them.
 
 1. Download the ZIP from the Ink Pages card at inktools.martonpaulo.com.
 2. Open the ZIP and move the app to the Applications folder.
@@ -72,8 +72,8 @@ with one command, and `brew upgrade` installs each new version
 ([#445](https://github.com/martonpaulo/ink-tools/issues/445)):
 
 ```bash
-brew install --cask martonpaulo/tap/note-editor
+brew install --cask martonpaulo/tap/ink-pages
 ```
 
-The command has the app's earlier name until the next version; from then on it installs
-`martonpaulo/tap/ink-pages` ([#931](https://github.com/martonpaulo/ink-tools/issues/931)).
+Whoever installed the app under its earlier name, `note-editor`, gets Ink Pages with `brew upgrade`
+([#931](https://github.com/martonpaulo/ink-tools/issues/931)).
