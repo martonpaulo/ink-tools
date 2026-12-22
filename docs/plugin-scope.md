@@ -425,6 +425,7 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
 - **Pen and eraser** (owner, 2026-12-15) with the tablet's pens and tones, once writing is safe ([#514](https://github.com/martonpaulo/ink-tools/issues/514), [#513](https://github.com/martonpaulo/ink-tools/issues/513)).
 - **Open beta** (owner, 2026-12-15): reading works at once; editing turns on once, after a notice ([#927](https://github.com/martonpaulo/ink-tools/issues/927)). Tests run
   on the Manta only. On a Nomad an edit goes to a copy, with a notice, until an owner confirms it ([#923](https://github.com/martonpaulo/ink-tools/issues/923)).
+- **No server of ours, and no cloud other than Supernote Cloud** (owner, 2026-12-22, [#965](https://github.com/martonpaulo/ink-tools/issues/965)): no Google Drive and no Dropbox.
 - **No data is collected** (owner, 2026-12-15): the app speaks to the tablet, to the cloud the person signed in to, and to the site for updates.
 - **Wait until someone asks** (owner, 2026-12-15): layers ([#334](https://github.com/martonpaulo/ink-tools/issues/334)) and saved pieces ([#353](https://github.com/martonpaulo/ink-tools/issues/353)).
 - Screens, words and rules: [`design/ink-pages.md`](design/ink-pages.md).
