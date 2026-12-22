@@ -102,12 +102,13 @@ enum ClosingQuestion {
 
         var unsent: UnsentWork {
             guard !closed, let viewer else { return UnsentWork() }
-            // A Revert to Backup on its way is one edit more, which no copy holds.
-            let restores = editor?.restoring == true ? 1 : 0
+            // A Revert to Backup on its way, and a picture's change whose new file is still being made, are
+            // each one edit more, which no copy holds.
+            let unlisted = (editor?.restoring == true ? 1 : 0) + (editor?.preparing ?? 0)
             return UnsentWork(
-                edits: (editor?.pending.count ?? 0) + restores, inDoubt: editor?.doubt == nil ? 0 : 1,
+                edits: (editor?.pending.count ?? 0) + unlisted, inDoubt: editor?.doubt == nil ? 0 : 1,
                 onTheirWay: (editor?.sending ?? 0) > 0 ? 1 : 0,
-                leftOutOfCopy: (editor?.leftOutOfCopy ?? 0) + restores, textBox: viewer.textDraft,
+                leftOutOfCopy: (editor?.leftOutOfCopy ?? 0) + unlisted, textBox: viewer.textDraft,
                 picture: viewer.pictureDraft != nil)
         }
 

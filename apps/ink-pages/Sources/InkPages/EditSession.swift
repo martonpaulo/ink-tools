@@ -968,6 +968,11 @@ extension EditSession {
         guard canEdit, !pictures.isEmpty, pictures.count == items.count, change == .invert || items.count == 1,
             !pictureOnItsWay(page)
         else { return false }
+        return await prepare { await replaceFiles(of: pictures, page: page, change) }
+    }
+
+    /// Makes the new file of each of `pictures`, then draws and sends the change, as `edit` says.
+    private func replaceFiles(of pictures: [Selectable], page: Int, _ change: PictureChange) async -> Bool {
         let elements = chain(pictures, page: page).elements
         let original = baseElements(page, records: Set(pictures.map(\.record)))
         let before = ElementChain(original, page: page, after: drawnEdits.map(\.edit))

@@ -31,6 +31,21 @@ extension EditSessionTests {
         #expect(greys == before.inverted())
     }
 
+    /// Counted while its new file is made, so a window closed meanwhile asks about it (#886).
+    @Test func anImageChangeCountsWhileItsNewFileIsMade() async throws {
+        let (editor, folder) = try pictureEditor("counted-pictures")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var counted: [Int] = []
+        editor.pictureFolder = {
+            counted.append(editor.preparing)
+            return folder
+        }
+        #expect(await editor.edit([try picture().selectable], page: 0, .invert))
+        // Once for the change itself; a send that has its file already asks for no folder.
+        #expect(counted == [1] && editor.preparing == 0 && editor.pending.count == 1)
+        await settle(editor)
+    }
+
     @Test func aCropSendsTheKeptPartInPlaceAndOneKeepingAllSendsNothing() async throws {
         let (editor, folder) = try pictureEditor("cropped-pictures")
         defer { try? FileManager.default.removeItem(at: folder) }

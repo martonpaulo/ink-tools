@@ -142,6 +142,31 @@ import Testing
         #expect(note.owner.closed == 0 && note.viewer.pictureDraft != nil)
     }
 
+    /// A picture moved or resized just before: its new file is still being made, so no edit waits yet.
+    @Test func aChangeStillBeingMadeIsAskedAbout() async throws {
+        let note = try Note()
+        let (made, finish) = AsyncStream.makeStream(of: Never.self)
+        let change = Task {
+            await note.editor.prepare {
+                for await _ in made {}
+                return false
+            }
+        }
+        #expect(try await note.window.until { note.editor.preparing == 1 })
+        #expect(note.editor.pending.isEmpty)
+        try await note.close()
+        #expect(note.asked.map(\.edits) == [1] && note.asked.map(\.leftOutOfCopy) == [1])
+        #expect(note.owner.closed == 0)
+        let quit = ClosingQuestion.Quit()
+        quit.windows = { [note.window] }
+        quit.ask = { _, _, _ in .cancel }
+        #expect(!quit.mayQuit())
+        finish.finish()
+        _ = await change.value
+        try await note.close()
+        #expect(note.asked.count == 1 && note.owner.closed == 1)
+    }
+
     @Test func anEditInDoubtIsAskedAbout() async throws {
         let note = try Note()
         note.tablet.losesEdit = .done
@@ -172,6 +197,18 @@ import Testing
         let note = try Note()
         #expect(note.editor.movePage(from: 0, to: 1) && note.editor.movePage(from: 1, to: 2))
         note.editor.stopSending()
+        await note.editor.handOver?.value
+        #expect(note.tablet.calls.isEmpty)
+    }
+
+    /// Discard while an image change is still being made: the change is not sent once it is ready.
+    @Test func discardStopsAChangeStillBeingMade() async throws {
+        let note = try Note()
+        #expect(
+            await note.editor.prepare {
+                note.editor.stopSending()
+                return note.editor.movePage(from: 0, to: 1)
+            })
         await note.editor.handOver?.value
         #expect(note.tablet.calls.isEmpty)
     }
