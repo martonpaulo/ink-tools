@@ -153,7 +153,7 @@
       "releasedAs": "note-editor",
       "features": [
         {"name": "Open a note", "text": "open a `.note` notebook on the Mac and page through it."},
-        {"name": "Retired", "text": "the Mac app gets no new feature. A web version for macOS and Linux is in development. The last beta stays available."}
+        {"name": "Retired", "text": "the Mac app gets no new feature, and a web version for macOS and Linux is in development."}
       ],
       "map": {
         "sources": [

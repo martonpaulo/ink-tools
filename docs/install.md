@@ -59,7 +59,7 @@ Open **Settings** › **Apps** › **Plugins**, tap the plugin, then tap **Unins
 
 ## Install the Mac app
 
-The Ink Pages Mac app is retired and gets no new feature. A web version for macOS and Linux is in development. The last beta stays available. It needs a Mac with macOS 26 or later, on Apple silicon or Intel, and opens `.note` files that are already on your Mac, to read them.
+The Ink Pages Mac app is retired. Its last beta stays available. It needs a Mac with macOS 26 or later, on Apple silicon or Intel, and opens `.note` files that are already on your Mac, to read them.
 
 1. Download the ZIP from the Ink Pages card at inktools.martonpaulo.com.
 2. Open the ZIP and move the app to the Applications folder.
