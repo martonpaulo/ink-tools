@@ -1,43 +1,44 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teste do Supernote</title>
+<title>Supernote trial</title>
 <link rel="stylesheet" href="page.css">
 <script type="module" src="page.js"></script>
 </head>
 <body>
 <main>
-  <h1>Teste do Supernote no Brave</h1>
-  <p>Entre na conta: os passos da nuvem rodam sozinhos. Espere até «Encerrar a sessão» ficar disponível. O teste só grava notas que ele mesmo criou, em Note › Tests. Ao fechar esta aba, o Brave de teste é apagado.</p>
+  <h1>Supernote in Brave: trial</h1>
+  <p>It writes only the notes it makes, in Note › Tests. Closing this tab deletes this Brave.</p>
+
+  <section aria-labelledby="cable">
+    <h2 id="cable">Cable</h2>
+    <p>Connect the tablet to this computer, with its screen unlocked. Press one step at a time.</p>
+    <ol id="cable-steps"></ol>
+  </section>
 
   <section aria-labelledby="cloud">
-    <h2 id="cloud">Parte 1: nuvem</h2>
+    <h2 id="cloud">Supernote Cloud</h2>
+    <p>After the sign-in the steps run by themselves.</p>
     <form id="sign-in" autocomplete="off">
-      <label>E-mail da conta Supernote <input id="account" type="email" autocomplete="off" required></label>
-      <label>Senha <input id="password" type="password" autocomplete="off" required></label>
-      <button>Entrar</button>
+      <label>Email <input id="account" type="email" autocomplete="off" required></label>
+      <label>Password <input id="password" type="password" autocomplete="off" required></label>
+      <button>Sign in</button>
     </form>
     <form id="code-form" autocomplete="off" hidden>
-      <label>Código que chegou no e-mail <input id="code" inputmode="numeric" autocomplete="off" required></label>
-      <button>Confirmar código</button>
+      <label>Code from the email <input id="code" inputmode="numeric" autocomplete="off" required></label>
+      <button>Confirm the code</button>
     </form>
     <p class="result" id="sign-in-result" role="status"></p>
     <ol id="cloud-steps"></ol>
   </section>
 
-  <section aria-labelledby="cable">
-    <h2 id="cable">Parte 2: cabo</h2>
-    <p>Ligue o Manta neste computador, com a tela desbloqueada.</p>
-    <ol id="cable-steps"></ol>
-  </section>
-
   <section aria-labelledby="end">
-    <h2 id="end">No fim</h2>
-    <button id="copy" type="button">Copiar resultado</button>
+    <h2 id="end">Result</h2>
+    <button id="copy" type="button">Copy the result</button>
     <p class="result" id="copy-result" role="status"></p>
-    <p>Cole o resultado na conversa e feche esta aba. Ele não tem e-mail, senha, código nem nome de nota sua.</p>
+    <p>It holds no email, password, code or name of a note of yours.</p>
   </section>
 </main>
 </body>

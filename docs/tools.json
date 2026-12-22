@@ -235,6 +235,7 @@
       ]}
     ],
     "notCredited": [
+      "https://github.com/altessa-s/sncloud-swift",
       "https://github.com/hfg-gmuend/openmoji",
       "https://github.com/muan/emojilib",
       "https://github.com/philips/supernote-typescript",

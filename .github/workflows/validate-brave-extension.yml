@@ -1,0 +1,42 @@
+name: Validate Brave extension trial
+
+# Runs only when trials/brave-extension/ or this file changes; the gate is gates.json's `brave-extension`
+# command (#967). The runner has no Brave, so the browser tests are skipped by name there and run on the Mac.
+on:
+  push:
+    branches: [main]
+    paths: ['trials/brave-extension/**', '.github/workflows/validate-brave-extension.yml']
+  pull_request:
+    paths: ['trials/brave-extension/**', '.github/workflows/validate-brave-extension.yml']
+  workflow_dispatch:
+    inputs:
+      proof:
+        description: 'Proof run number, from gh_rest.py workflow run --proof N; empty for a plain run'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  # A push to main runs alone, by its SHA, so every commit gets its own run; a branch or pull request
+  # cancels its own older run.
+  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}${{ inputs.proof }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: validate brave-extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Run the gate
+        run: node --test trials/brave-extension/test/*.test.mjs

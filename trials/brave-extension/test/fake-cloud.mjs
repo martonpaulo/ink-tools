@@ -1,13 +1,12 @@
-// A stand-in for the Supernote Cloud: sign-in with an emailed code, one folder, storage, the change
-// channel. Every account, password and code here is made up.
-import { createHash, createHmac, randomUUID } from "node:crypto";
+// A stand-in for the Supernote Cloud: sign-in with an emailed code, one folder, storage. Every account, password and code here is made up.
+import { createHash, randomUUID } from "node:crypto";
 
 export const ACCOUNT = "test@example.com", PASSWORD = "Synthetic-Passw0rd!", CODE = "482913";
 const hash = (kind, value) => createHash(kind).update(value).digest("hex");
 const FOLDER = "/NOTE/Note/Tests";
 
 export class FakeCloud {
-  requests = []; files = new Map(); sessions = new Set(); sockets = new Set(); salts = new Set();
+  requests = []; files = new Map(); sessions = new Set(); salts = new Set();
   issued = []; nextId = 900719925474099301n; blobs = new Map(); revokeOnSignOut = true; wantCode = true;
 
   constructor() { this.add("someone-elses.note", Buffer.from("not ours")); }
@@ -75,22 +74,9 @@ export class FakeCloud {
       if (!bytes || hash("md5", bytes) !== input.content_hash || bytes.length !== input.size) return no("E0324");
       const old = this.files.get(input.fileName);
       this.files.set(input.fileName, { id: old?.id ?? this.nextId++, bytes });
-      if (!headers.channel) this.announce(input.fileName);
       return { success: true, ...entry(input.fileName) };
     }
     return no("E9999");
-  }
-
-  announce(originalName) {
-    const message = JSON.stringify({ code: "200", msgType: "FILE-SYN", data: [{ messageType: "MODIFYFILE", fileType: "FILE", originalName }] });
-    for (const send of this.sockets) send(`42${JSON.stringify(["ServerMessage", message])}`);
-  }
-
-  /** Whether a change channel with this address may open, by its token and signature. */
-  accepts(url) {
-    const q = new URL(url, "https://app-wss-file.supernote.com").searchParams;
-    const mac = createHmac("sha256", "K+5xFzxbnB1iSZWqmu3Etw==").update(`${q.get("token")}_${q.get("type")}_${q.get("random")}`);
-    return this.sessions.has(q.get("token")) && q.get("EIO") === "3" && q.get("sign") === mac.digest("base64").replace(/[^A-Za-z0-9]/g, "");
   }
 
   fetcher() {

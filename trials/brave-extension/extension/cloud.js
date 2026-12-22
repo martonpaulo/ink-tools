@@ -1,12 +1,11 @@
-// The Supernote Cloud calls this trial makes. The protocol (sign-in, device files, change channel) is
+// The Supernote Cloud calls this trial makes. The protocol (sign-in, device files) is
 // ported from altessa-s/sncloud-swift, at the commit in NOTICE.md, MIT License, Copyright (c) 2026 ALTESSA
 // SOLUTIONS INC. The full licence text is in NOTICE.md.
-import { channelSignature, md5, passwordDigest } from "./hash.js";
+import { md5, passwordDigest } from "./hash.js";
 import { CLOUD_FOLDER, Refused, checkContent, checkName } from "./guard.js";
 
 export const API = "https://viewer.supernote.com/api/";
-const SOCKET = "wss://app-wss-file.supernote.com/socket.io/";
-const TIMEOUT_MS = 30_000;
+const TIMEOUT_MS = 30_000, SERVER_ERROR = 500;
 const PLATFORM = "MACOS";
 const UPLOAD_FOLDER = `${CLOUD_FOLDER.slice(1)}/`;
 
@@ -28,9 +27,12 @@ const SESSION_GONE = new Set(["E0712", "E0085"]);
 
 /** A failure told by its code alone: the service's own sentence may carry personal data. */
 export class CloudError extends Error {
-  constructor(code, where) { super(`${code} em ${where}`); this.name = "CloudError"; this.code = code; }
+  constructor(code, where) { super(`${code} in ${where}`); this.name = "CloudError"; this.code = code; }
   get sessionGone() { return this.code === "HTTP 401" || SESSION_GONE.has(this.code); }
 }
+
+const httpError = (response, where) => new CloudError("HTTP " + response.status, where);
+const storage = (url) => `the storage ${url.host}`;
 
 /** JSON with the identifiers past 2^53 kept as text, digit by digit. */
 export function parse(text) {
@@ -49,10 +51,10 @@ export class Cloud {
   get madeName() { return this.#made?.name ?? null; }
 
   // The only door to the service. A write passes only for this trial's own note.
-  async post(path, body, { announce = false } = {}) {
-    if (!KNOWN.has(path)) throw new Refused("a página não conhece esta chamada");
+  async post(path, body) {
+    if (!KNOWN.has(path)) throw new Refused("the client does not know this call");
     if (path === PATHS.apply || path === PATHS.finish) {
-      if (body.path !== UPLOAD_FOLDER) throw new Refused("a pasta não é Note/Tests");
+      if (body.path !== UPLOAD_FOLDER) throw new Refused("the folder is not Note/Tests");
       checkName(body.fileName);
       if (path === PATHS.finish) checkContent(body.content_hash);
     }
@@ -61,16 +63,15 @@ export class Cloud {
     };
     if (this.#token) {
       headers["x-access-token"] = this.#token;
-      // The service hides a change from the device its `channel` names; without it, the change is announced to us too.
-      if (path.startsWith("file/") && !announce) headers.channel = `${this.#token}_${PLATFORM}${this.#device}_${this.#started}`;
+      if (path.startsWith("file/")) headers.channel = `${this.#token}_${PLATFORM}${this.#device}_${this.#started}`;
     }
     const response = await this.#send(API + path, { method: "POST", headers, body: JSON.stringify(body), redirect: "error" }, path);
     let answer = null;
     try { answer = parse(await response.text()); } catch { /* told below by the status */ }
     const code = answer?.errorCode?.trim?.() || "";
-    if (response.status >= 500 || (!response.ok && !code)) throw new CloudError(`HTTP ${response.status}`, path);
-    if (!answer) throw new CloudError("resposta que não é JSON", path);
-    if (!response.ok || !(answer.success ?? code === "")) throw new CloudError(code || "recusa sem código", path);
+    if (response.status >= SERVER_ERROR || (!response.ok && !code)) throw httpError(response, path);
+    if (!answer) throw new CloudError("an answer that is not JSON", path);
+    if (!response.ok || !(answer.success ?? code === "")) throw new CloudError(code || "a refusal with no code", path);
     return answer;
   }
 
@@ -78,7 +79,7 @@ export class Cloud {
     try {
       return await this.#fetch(url, { ...options, credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(TIMEOUT_MS) });
     } catch (error) {
-      throw new CloudError(error.name === "TimeoutError" ? "sem resposta em 30 s" : "sem conexão, ou bloqueado pelo navegador", where);
+      throw new CloudError(error.name === "TimeoutError" ? "no answer in time" : "no connection, or blocked by the browser", where);
     }
   }
 
@@ -86,7 +87,7 @@ export class Cloud {
   async signIn(account, password) {
     this.#token = null; this.#pending = null;
     const { randomCode, timestamp } = await this.post(PATHS.salt, { account, countryCode: null });
-    if (typeof randomCode !== "string") throw new CloudError("resposta sem o código da senha", PATHS.salt);
+    if (typeof randomCode !== "string") throw new CloudError("an answer with no salt", PATHS.salt);
     const digest = await passwordDigest(password, randomCode);
     try {
       const { token } = await this.post(PATHS.signIn, {
@@ -104,7 +105,7 @@ export class Cloud {
   }
 
   async enterCode(validCode) {
-    if (!this.#pending) throw new CloudError("nenhum código pedido", PATHS.checkCode);
+    if (!this.#pending) throw new CloudError("no code was asked for", PATHS.checkCode);
     const { email, validCodeKey } = this.#pending;
     await this.post(PATHS.checkCode, { validCode, validCodeKey });
     const { token } = await this.post(PATHS.codeSignIn, {
@@ -115,7 +116,7 @@ export class Cloud {
   }
 
   #keep(token, where) {
-    if (typeof token !== "string" || !token) throw new CloudError("resposta sem sessão", where);
+    if (typeof token !== "string" || !token) throw new CloudError("an answer with no session", where);
     this.#token = token;
   }
 
@@ -133,29 +134,29 @@ export class Cloud {
 
   async create(name, note) {
     checkName(name);
-    if (this.#made) throw new Refused("este teste já criou a sua nota");
-    if (await this.#find(name)) throw new Refused("já existe uma nota com esse nome");
+    if (this.#made) throw new Refused("this trial already made its note");
+    if (await this.#find(name)) throw new Refused("a note with that name exists");
     this.#made = { name, ...await this.#upload(name, note) };
   }
 
   /** Replaces the note this page made, and only while the cloud still holds the bytes it wrote. */
-  async replace(note, options) {
-    if (!this.#made) throw new Refused("este teste ainda não criou uma nota");
+  async replace(note) {
+    if (!this.#made) throw new Refused("this trial made no note yet");
     const { name, id, md5: hash } = this.#made;
     const now = await this.#find(name);
-    if (!now || String(now.id) !== id) throw new Refused("a nota na nuvem não é a que este teste criou");
+    if (!now || String(now.id) !== id) throw new Refused("the note in the cloud is not the one this trial made");
     const held = now.content_hash?.toLowerCase() || md5(await this.download());
-    if (held !== hash) throw new Refused("a nota mudou em outro lugar depois do último envio");
-    const stored = await this.#upload(name, note, options);
+    if (held !== hash) throw new Refused("the note changed elsewhere since the last send");
+    const stored = await this.#upload(name, note);
     this.#made = { name, id, md5: note.md5 };
     return { sameNote: stored.id === id };
   }
 
-  async #upload(name, note, options) {
+  async #upload(name, note) {
     checkName(name); checkContent(note.md5);
     const slot = await this.post(PATHS.apply, { ...this.#body, path: UPLOAD_FOLDER, fileName: name, size: note.bytes.length });
     const target = slot.url || slot.s3Url;
-    if (!target || !slot.s3Authorization) throw new CloudError("outro tipo de armazenamento", PATHS.apply);
+    if (!target || !slot.s3Authorization) throw new CloudError("another kind of storage", PATHS.apply);
     const url = storageAddress(target);
     const stored = await this.#send(url.href, {
       method: "PUT", redirect: "error", body: note.bytes,
@@ -163,31 +164,31 @@ export class Cloud {
         Authorization: slot.s3Authorization, "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
         ...((slot.xamzDate ?? slot.xAmzDate) && { "x-amz-date": slot.xamzDate ?? slot.xAmzDate }),
       },
-    }, `armazenamento ${url.host}`);
-    if (!stored.ok) throw new CloudError(`HTTP ${stored.status}`, `armazenamento ${url.host}`);
+    }, storage(url));
+    if (!stored.ok) throw httpError(stored, storage(url));
     const innerName = slot.innerName || decodeURIComponent(url.pathname.split("/").pop());
     const entry = await this.post(PATHS.finish, {
       ...this.#body, path: UPLOAD_FOLDER, fileName: name, content_hash: note.md5, innerName, size: note.bytes.length,
-    }, options);
-    if (entry.id == null) throw new CloudError("resposta sem identificador", PATHS.finish);
+    });
+    if (entry.id == null) throw new CloudError("an answer with no identifier", PATHS.finish);
     return { id: String(entry.id), md5: note.md5 };
   }
 
   /** The bytes of this trial's own note, checked against the hash the service declares. */
   async download() {
-    if (!this.#made) throw new Refused("este teste ainda não criou uma nota");
+    if (!this.#made) throw new Refused("this trial made no note yet");
     const link = await this.post(PATHS.download, { ...this.#body, id: this.#made.id });
     const url = storageAddress(link.url);
-    const response = await this.#send(url.href, { method: "GET" }, `armazenamento ${url.host}`);
-    if (!response.ok) throw new CloudError(`HTTP ${response.status}`, `armazenamento ${url.host}`);
+    const response = await this.#send(url.href, { method: "GET" }, storage(url));
+    if (!response.ok) throw httpError(response, storage(url));
     const bytes = new Uint8Array(await response.arrayBuffer());
-    if (link.content_hash && md5(bytes) !== link.content_hash.toLowerCase()) throw new CloudError("os bytes não conferem", "download");
+    if (link.content_hash && md5(bytes) !== link.content_hash.toLowerCase()) throw new CloudError("the bytes differ", "download");
     return bytes;
   }
 
   /** Signs out, then proves that the service refuses the old session. */
   async signOut() {
-    if (!this.#token) throw new CloudError("nenhuma sessão aberta", PATHS.signOut);
+    if (!this.#token) throw new CloudError("no open session", PATHS.signOut);
     try {
       await this.post(PATHS.signOut, {});
       try { await this.count(); } catch (error) { if (error.sessionGone) return true; throw error; }
@@ -207,46 +208,12 @@ export class Cloud {
   }
 
   forget() { this.#token = null; this.#pending = null; }
-
-  /** Opens the change channel. `on(kind, name)` gets "aberto", "conectado", "mudança" and "fechado". */
-  async watch(on, Socket = WebSocket) {
-    if (!this.#token) throw new CloudError("nenhuma sessão aberta", "aviso de mudança");
-    const type = `${PLATFORM}${this.#device}`;
-    const query = new URLSearchParams({
-      type, random: this.#started, EIO: "3", transport: "websocket",
-      sign: await channelSignature(`${this.#token}_${type}_${this.#started}`),
-    });
-    query.set("token", this.#token);
-    const socket = new Socket(`${SOCKET}?${query}`);
-    let beat;
-    const emit = (event, text) => socket.send(`42${JSON.stringify([event, text])}`);
-    socket.onopen = () => on("aberto");
-    socket.onclose = (event) => { clearInterval(beat); on("fechado", String(event.code)); };
-    socket.onmessage = ({ data }) => {
-      const text = String(data);
-      if (text[0] === "0") {
-        const every = Math.min(Math.max(JSON.parse(text.slice(1)).pingInterval ?? 25_000, 1_000), 60_000);
-        clearInterval(beat);
-        beat = setInterval(() => { socket.send("2"); emit("ratta_ping", "ping"); }, every);
-      } else if (text.startsWith("40")) {
-        on("conectado"); emit("ratta_ping", "ping");
-      } else if (text.startsWith("42")) {
-        const [event, argument] = JSON.parse(text.slice(text.indexOf("[")));
-        if (event !== "ServerMessage" || !String(argument).startsWith("{")) return;
-        const message = parse(argument);
-        if (String(message.code) !== "200") { on("recusado", String(message.code)); return; }
-        emit(event, "Received");
-        for (const change of message.data ?? []) on("mudança", change.originalName ?? "");
-      } else if (text.startsWith("44")) on("recusado", "44");
-    };
-    return () => { clearInterval(beat); socket.close(); };
-  }
 }
 
 function storageAddress(text) {
   const url = new URL(text);
   if (url.protocol !== "https:" || !/\.(amazonaws|supernote)\.com$/.test(url.hostname)) {
-    throw new CloudError("armazenamento fora do previsto", url.host);
+    throw new CloudError("an unexpected storage host", url.host);
   }
   return url;
 }

@@ -21,9 +21,9 @@ const run = await drive({ preferences: { profile: { content_settings: { exceptio
 let failed = false;
 try {
   for (const step of [1, 2, 3, 4, 5]) {
-    const said = await run.press(`cable-${step}`, 40_000).catch((error) => `Falhou: ${error.message.split(";")[0]}`);
+    const said = await run.press(`cable-${step}`, 40_000).catch((error) => `Failed: ${error.message.split(";")[0]}`);
     console.log(`${step}. ${said}`);
-    failed ||= !said.startsWith("Passou");
+    failed ||= !said.startsWith("Passed");
     if (failed && step < 5) { console.log(`5. ${await run.press("cable-5", 40_000).catch(() => "nothing to remove")}`); break; }
   }
   if (process.env.SHOTS) fs.writeFileSync(path.join(process.env.SHOTS, "cable.png"), await run.shot());

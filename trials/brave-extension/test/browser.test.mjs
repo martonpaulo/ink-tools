@@ -8,26 +8,13 @@ import https from "node:https";
 import os from "node:os";
 import path from "node:path";
 import test, { after, before } from "node:test";
-import { SIGN_OUT_MS } from "../open.mjs";
+import { BRAVE, WAIT } from "../open.mjs";
 import { drive } from "./driver.mjs";
 import { ACCOUNT, CODE, FakeCloud, PASSWORD } from "./fake-cloud.mjs";
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), "ink-tools-fake-cloud-"));
 let service, server, args;
-
-/** The server's half of a WebSocket, for short text frames. */
-function channel(socket, service) {
-  const send = (text) => {
-    const body = Buffer.from(text);
-    const head = body.length < 126 ? Buffer.from([0x81, body.length]) : Buffer.from([0x81, 126, body.length >> 8, body.length & 255]);
-    socket.write(Buffer.concat([head, body]));
-  };
-  socket.on("error", () => {});
-  socket.on("close", () => service.sockets.delete(send));
-  send('0{"sid":"1","pingInterval":1000,"pingTimeout":5000}');
-  send("40");
-  service.sockets.add(send);
-}
+const needsBrave = { skip: fs.existsSync(BRAVE) ? false : "no Brave on this computer; BRAVE=<path> names one" };
 
 before(async () => {
   const [key, cert] = [path.join(folder, "key.pem"), path.join(folder, "cert.pem")];
@@ -40,13 +27,6 @@ before(async () => {
       response.writeHead(status).end(body);
     });
   });
-  server.on("upgrade", (request, socket) => {
-    service.origin = request.headers.origin;
-    if (!service.accepts(request.url)) { socket.end("HTTP/1.1 404 Not Found\r\n\r\n"); return; }
-    const answer = createHash("sha1").update(`${request.headers["sec-websocket-key"]}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
-    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${answer}\r\n\r\n`);
-    channel(socket, service);
-  });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const at = `127.0.0.1:${server.address().port}`;
   args = [`--host-resolver-rules=MAP * ${at}`, "--ignore-certificate-errors"];
@@ -56,7 +36,7 @@ after(() => { server.closeAllConnections(); server.close(); fs.rmSync(folder, { 
 const filesOf = (profile) => fs.readdirSync(profile, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath, entry.name));
 
-test("every cloud step passes, and the profile holds no secret and is deleted", async () => {
+test("every cloud step passes, and the profile holds no secret and is deleted", needsBrave, async () => {
   service = new FakeCloud();
   const run = await drive({ args });
   const { profile } = run.brave;
@@ -65,10 +45,9 @@ test("every cloud step passes, and the profile holds no secret and is deleted", 
     await run.until("!document.getElementById('code-form').hidden");
     assert.equal(await run.evaluate("document.getElementById('password').value + document.getElementById('account').value"), "");
     await run.fill("code-form", { code: CODE });
-    for (const step of [1, 2, 3, 4, 5]) await run.until(`/^Passou/.test(document.getElementById('cloud-${step}-result').textContent)`); // they run by themselves
-    assert.match(service.origin, /^chrome-extension:/, "Brave sends Origin on a WebSocket whatever the rule says");
+    for (const step of [1, 2, 3, 4]) await run.until(`/^Passed/.test(document.getElementById('cloud-${step}-result').textContent)`); // they run by themselves
     if (process.env.SHOTS) fs.writeFileSync(path.join(process.env.SHOTS, "cloud.png"), await run.shot());
-    assert.match(await run.press("cloud-6"), /^Passou/);
+    assert.match(await run.press("cloud-5"), /^Passed/);
     assert.equal(service.sessions.size, 0);
     const shown = await run.evaluate("document.documentElement.outerHTML");
     const md5 = createHash("md5").update(PASSWORD).digest("hex");
@@ -85,27 +64,27 @@ test("every cloud step passes, and the profile holds no secret and is deleted", 
   assert.ok(!fs.existsSync(profile));
 });
 
-test("a wrong password is sent once and told plainly", async () => {
+test("a wrong password is sent once and told plainly", needsBrave, async () => {
   service = new FakeCloud();
   const run = await drive({ args });
   try {
     await run.fill("sign-in", { account: ACCOUNT, password: "wrong" });
-    await run.until("/^Falhou/.test(document.getElementById('sign-in-result').textContent)");
-    assert.match(await run.text("sign-in-result"), /e-mail ou senha errados/);
+    await run.until("/^Failed/.test(document.getElementById('sign-in-result').textContent)");
+    assert.match(await run.text("sign-in-result"), /wrong email or password/);
     assert.equal(service.requests.filter((r) => r.path.endsWith("login/new")).length, 1);
   } finally { await run.brave.finish(); }
 });
 
-test("a tab closed in the middle signs out", async () => {
+test("a tab closed in the middle signs out", needsBrave, async () => {
   service = new FakeCloud(); service.wantCode = false;
   const run = await drive({ args });
   try {
     await run.fill("sign-in", { account: ACCOUNT, password: PASSWORD });
-    await run.until("/^Passou/.test(document.getElementById('sign-in-result').textContent)");
+    await run.until("/^Passed/.test(document.getElementById('sign-in-result').textContent)");
     assert.equal(service.sessions.size, 1);
     await run.brave.send("Target.closeTarget", { targetId: run.targetId });
     await run.page.close;
-    for (const end = Date.now() + SIGN_OUT_MS; service.sessions.size && Date.now() < end;) await new Promise((r) => setTimeout(r, 50));
+    for (const end = Date.now() + WAIT.signOut; service.sessions.size && Date.now() < end;) await new Promise((r) => setTimeout(r, 50));
     assert.equal(service.sessions.size, 0);
   } finally { await run.brave.finish(); }
 });

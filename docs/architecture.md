@@ -410,6 +410,9 @@ which `DeveloperCopyTest` checks.
   [#173](https://github.com/martonpaulo/ink-tools/issues/173)).
 - **Ink Pages** (`apps/ink-pages/`, formerly the working name `desk`) — a macOS app that reads and edits Supernote `.note` files on the Mac ([#48](https://github.com/martonpaulo/ink-tools/issues/48)). It opens a note from a file or from the tablet through `inkctl` and pages through it ([#262](https://github.com/martonpaulo/ink-tools/issues/262)); a note from the tablet is edited through the tablet's file API ([#313](https://github.com/martonpaulo/ink-tools/issues/313)).
 
+`trials/brave-extension/` is a developer's trial, not a tool: it proves the connections of Ink Pages as an
+extension and goes when the extension has its own ([its README](../trials/brave-extension/README.md)).
+
 More tools may follow; this layout leaves room under `plugins/`, `cli/` and `apps/`.
 
 ## Device builds

@@ -25,7 +25,7 @@ async function connected(options) {
 }
 
 test("md5 equals the platform's, at every padding length and on a real note", () => {
-  for (const bytes of [...Array.from({ length: 130 }, (_, n) => new Uint8Array(n).fill(n)), notes[2].bytes]) {
+  for (const bytes of [...Array.from({ length: 130 }, (_, n) => new Uint8Array(n).fill(n)), notes[1].bytes]) {
     assert.equal(md5(bytes), createHash("md5").update(bytes).digest("hex"));
   }
 });

@@ -1,28 +1,30 @@
 # Ink Pages as a Brave extension
 
-Status: research of 2026-12-22 for [#965](https://github.com/martonpaulo/ink-tools/issues/965). The owner asked whether an extension can be the whole product, with no program installed. The trial code was thrown away.
+Status: research of 2026-12-22 for [#965](https://github.com/martonpaulo/ink-tools/issues/965). The owner asked whether an extension can be the whole product, with no program installed. The first trial's code was thrown away; the second is in [`trials/brave-extension`](../../trials/brave-extension/README.md).
 
 Marks: **[run]** done in this round, **[earlier]** done in the [December](2026-12-note-editor-proposal.md#connections) or [local page](2026-12-local-web-page.md) research, **[read]** in a named source, **[inference]**.
 
-Brave with Chromium 159, headless, in throwaway profiles, on a Mac with an M1 and macOS 27.3 and on a laptop with Fedora 45. Tablet: the Manta, on the Mac's cable, read only. No account was used.
+Brave with Chromium 159, headless, in throwaway profiles, on a Mac with an M1 and macOS 27.3 and on a laptop with Fedora 45. Tablet: the Manta, on the Mac's cable, read only. The first round used no account; the second, the same day, used the owner's, in a throwaway profile he signed in to by hand.
 
 ## Recommendation
 
-**Make the extension the product, and build no program now.** Two proofs come first: a sign-in to Supernote Cloud, and a note replaced over USB.
+**Ink Pages is the extension only, with no program.** Decided by the owner on 2026-12-22, after both proofs passed on macOS: a note replaced in Supernote Cloud with a real account, and one over USB.
+
+**It asks the cloud for changes** when it opens, when it gets the focus and before each save, since the cloud refuses the change notice to an extension.
 
 - The reader runs in the extension with the same result as the native one. Search and a PDF with words work too. The rules of `InkPagesKit` compile, except in two places.
-- The three connections decided on 2026-12-21 can each work from an extension: the cloud up to the sign-in, USB for reading, Wi-Fi after a change in our plugin.
+- The three connections decided on 2026-12-21 can each work from an extension: the cloud and USB as they are, Wi-Fi after a change in our plugin.
 - What an extension can never give is mostly about the computer's own files and about working with Brave closed. The list is [below](#every-feature).
 - A program can join later without changing the page: Brave can start it and talk to it with no open port **[run]**. That removes the need for the guard of the local page.
 
-**If the cloud proof fails, choose the small program.** It sends no `Origin`, so nothing has to be removed.
+The small program stays the way out if Ratta closes the cloud to the extension: it sends no `Origin`, so nothing has to be removed.
 
 | | Extension alone | Program alone | Extension, program optional |
 | :--- | :--- | :--- | :--- |
 | To install | one extension | one program for each system | the extension |
 | Open port on the computer | none | one, with a guard | none |
 | Same on both systems | yes | two builds | yes |
-| Supernote Cloud | fragile | proved | fragile, and the program is the way out |
+| Supernote Cloud | proved, fragile | proved | fragile, and the program is the way out |
 | Files on the computer | almost none | all | with the program |
 | Works with Brave closed | no | yes | with the program |
 | Who can stop it | the store, Ratta | Ratta | the store, Ratta |
@@ -31,8 +33,8 @@ Brave with Chromium 159, headless, in throwaway profiles, on a Mac with an M1 an
 
 | Connection | Extension | Program |
 | :--- | :--- | :--- |
-| Supernote Cloud | proved up to the sign-in; sign-in and files not tested | proved **[earlier]** |
-| Plain USB | reading proved on macOS; writing and Linux not tested | proved on macOS **[earlier]** |
+| Supernote Cloud | proved: sign-in, list, download, replace; the change notice refuted | proved **[earlier]** |
+| Plain USB | reading and writing proved on macOS; Linux not tested | proved on macOS **[earlier]** |
 | Plugin over Wi-Fi | requests proved against a stand-in; listening and finding the tablet refuted | not tested |
 | Synced folder | reading proved with a setting; saving refuted | proved for reading **[earlier]** |
 
@@ -48,8 +50,22 @@ The same calls, with no account, one after the other **[run]**:
 
 - 403 is the refusal of a foreign `Origin`. 401 only asks for a sign-in. So the extension gets exactly as far as a native program.
 - A rule of `declarativeNetRequest` removes the header, from a page and from the background worker. The trial had access to every site. The real one should need the two hosts and the one that stores the files **[inference]**. A rule for one session is gone after a restart of Brave, so the extension needs a permanent one.
-- The rule does not work on a WebSocket: Brave sends `Origin` there whatever the rule says. The cloud's change notice uses one. Its host answered 404 with and without `Origin` when no account was given, so this stays open.
+- The rule does not work on a WebSocket: Brave sends `Origin` there whatever the rule says. The cloud's change notice uses one. With an account, the connection was refused.
 - The extension shares Brave's cookies with the cloud's own web page. Signing in or out in one may change the other **[inference]**.
+
+With the owner's account and tablet, 2026-12-22 **[run]**:
+
+| Step | Result |
+| :--- | :--- |
+| Sign in | works; no emailed code was asked |
+| List `Note/Tests` | 189 ms |
+| Create a note and download it | the same bytes, 1.1 s |
+| Replace it | in place, with no copy, 0.9 s; the Manta then held the new note's exact bytes |
+| Change notice | the channel refused the connection. The likely reason is the `Origin` that Brave always sends there **[inference]** |
+| Sign out | the call answers with success, and the service still accepts the old token |
+
+- So a signed-out extension must delete its token: the service does not end the session. A token lasts about 30 days **[read]**.
+- How the service answers a session that ended by itself was not seen.
 
 **What the terms say [read].** The [user agreement](https://supernote.com/pages/supernote-user-agreement) (2024-07-23) names neither unofficial clients nor automated access. It forbids attempts at «unauthorized access to our systems» and lets Ratta end an account. The [terms of service](https://supernote.com/policies/terms-of-service) of the site and shop also forbid to «circumvent the security features of the Service» and to exploit it without written permission; whether they cover the cloud is not said.
 
@@ -64,8 +80,8 @@ A read-only trial through WebUSB, with a synthetic note in `Note/Tests` **[run]*
 - The Manta's file service opened from the extension's page while `adb` kept working on its own service. macOS's camera service was running and did not hold the tablet.
 - Connect 61 ms, start a session 75 ms, find the note 0.3 s, read 3.9 MB in 108 to 116 ms. The bytes were the same as those `adb` read.
 - The `adb` service could not be opened, because the `adb` server holds it. The product does not need it. `adb` was not stopped, so it is not tested without its server.
-- The permission was written into the throwaway profile. The question where the person picks the tablet needs a visible window, so it was not seen.
-- Writing works **[run]**, in a second trial of 2026-12-22 on macOS ([#968](https://github.com/martonpaulo/ink-tools/issues/968)): a synthetic note was written and read back in 0.17 s, replaced in 0.30 s (the new one written beside and compared, the old one deleted, the new one renamed) and deleted in 0.11 s. Nobody opened the note on the Manta. Not tested: the window that picks the tablet, a cable really pulled, and Linux.
+- The permission was written into the throwaway profile. The window where the person picks the tablet came in the second trial.
+- Writing works **[run]**, in a second trial of 2026-12-22 on macOS ([#968](https://github.com/martonpaulo/ink-tools/issues/968)): a synthetic note was written and read back in 0.17 s, replaced in 0.30 s (the new one written beside and compared, the old one deleted, the new one renamed) and deleted in 0.11 s. The owner then picked the tablet in Brave's own window, and every step took 66 to 226 ms. Not tested: a pick remembered after a restart, a cable really pulled, and Linux.
 
 On Linux the tablet was not connected. The laptop's own device rules (`70-uaccess.rules`, `69-libmtp.rules`) give the signed-in person access to media players and to `adb` devices **[read]**. The files app may open the tablet first and hold it: then the person ejects it there **[inference]**.
 
@@ -150,7 +166,7 @@ Sources: [`plugin-scope.md`](../plugin-scope.md#ink-pages), [`design/ink-pages.m
 | Library with first pages, also with many notes | [#333](https://github.com/martonpaulo/ink-tools/issues/333), [#523](https://github.com/martonpaulo/ink-tools/issues/523) | yes | Copies live in Brave's own storage, not in a folder the person sees | tested | an ordinary folder |
 | Several notes, side by side, open again at start | [#515](https://github.com/martonpaulo/ink-tools/issues/515), [#519](https://github.com/martonpaulo/ink-tools/issues/519), [#867](https://github.com/martonpaulo/ink-tools/issues/867) | yes | They are browser tabs | inference | nothing |
 | Follow the note open on the tablet | [#320](https://github.com/martonpaulo/ink-tools/issues/320) | partly | Asks the plugin again and again, only while the page is open | inference | nothing |
-| A note that updates by itself | [#315](https://github.com/martonpaulo/ink-tools/issues/315) | partly | The cloud's change notice uses a WebSocket, and Brave always sends `Origin` there; the page can ask at intervals instead | tested | the cloud's notice |
+| A note that updates by itself | [#315](https://github.com/martonpaulo/ink-tools/issues/315) | partly | The cloud refuses its change notice to an extension; the page asks when it opens, gets the focus and before a save | tested | the cloud's notice |
 | Show CPU, memory and disk use | [#523](https://github.com/martonpaulo/ink-tools/issues/523) | partly | Only the storage is known to the page | inference | all three |
 
 ### Find
@@ -209,9 +225,9 @@ Sources: [`plugin-scope.md`](../plugin-scope.md#ink-pages), [`design/ink-pages.m
 
 | Feature | Source | Extension alone | What limits it | Checked | A small program adds |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Supernote Cloud | [#363](https://github.com/martonpaulo/ink-tools/issues/363) | partly | `Origin` has to be removed. Proved up to the sign-in | tested | sends no `Origin`; signed in and replaced a note in December |
+| Supernote Cloud | [#363](https://github.com/martonpaulo/ink-tools/issues/363) | partly | `Origin` has to be removed, and no change notice comes. Signed in and replaced a note | tested | sends no `Origin`, and hears the notice |
 | Import & Export plugin over Wi-Fi | [#493](https://github.com/martonpaulo/ink-tools/issues/493) | partly | The plugin sends a note back to a listener, which an extension cannot be. Its certificate must be accepted by hand | tested (against a stand-in) | listens, and checks the certificate itself |
-| Plain USB cable | [#918](https://github.com/martonpaulo/ink-tools/issues/918) | partly | Reading proved on macOS. Writing and Linux not tested | tested | replaced notes in December |
+| Plain USB cable | [#918](https://github.com/martonpaulo/ink-tools/issues/918) | partly | Proved on macOS. Linux not tested | tested | replaced notes in December |
 | A synced folder: read | [#904](https://github.com/martonpaulo/ink-tools/issues/904) | partly | Only after the person allows access to file addresses in the extension's settings | tested | nothing to allow |
 | A synced folder: save into it | [#904](https://github.com/martonpaulo/ink-tools/issues/904), [#683](https://github.com/martonpaulo/ink-tools/issues/683) | no | No folder access in Brave; Downloads is the only place | tested | writes the file |
 | Watch a folder | [#432](https://github.com/martonpaulo/ink-tools/issues/432) | partly | Lists it again at intervals, only while Brave is open | tested (the listing) | hears each change |
@@ -236,13 +252,12 @@ Sources: [`plugin-scope.md`](../plugin-scope.md#ink-pages), [`design/ink-pages.m
 
 ## What needs the owner
 
-1. **The cloud.** His account, once, in a throwaway Brave with a visible window: sign in with the emailed code, list `Note/Tests`, download one synthetic note, replace it, and see it change on the Manta. The session stays in that profile and is deleted after.
-2. **USB.** One click to pick the tablet, on each computer, then a synthetic note replaced in `Note/Tests`. On the laptop, the cable moves to it.
-3. **Ratta.** A message that asks whether an extension on the person's own account is accepted. The owner sends it.
+1. **USB on Linux.** The cable moves to the laptop, then the [trial](../../trials/brave-extension/README.md) runs its cable steps there.
+2. **Ratta.** A message that asks whether an extension on the person's own account is accepted. The owner sends it: [draft](2026-12-ratta-question-draft.md).
 
 ## Still open
 
-- The cloud's change notice from an extension.
+- How the cloud answers a session that ended by itself.
 - Whether the Linux files app holds the tablet.
 - A handwriting model for Portuguese and Spanish.
 - Text written by the computer, with any shape.

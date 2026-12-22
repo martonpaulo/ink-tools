@@ -8,11 +8,12 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const BRAVE = process.env.BRAVE ?? (process.platform === "darwin"
+export const BRAVE = process.env.BRAVE ?? (process.platform === "darwin"
   ? "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" : "brave-browser");
 export const EXTENSION = path.join(path.dirname(fileURLToPath(import.meta.url)), "extension");
-/** What a closed tab gets to send its last sign-out before Brave quits. */
-export const SIGN_OUT_MS = 3_000;
+/** In ms: what a closed tab gets to send its last sign-out, then what Brave gets to quit. */
+export const WAIT = { signOut: 3_000, quit: 10_000 };
+const REMOVE = { recursive: true, force: true, maxRetries: 20, retryDelay: 250 };
 const PREFERENCES = {
   credentials_enable_service: false, credentials_enable_autosignin: false,
   profile: { password_manager_enabled: false }, autofill: { profile_enabled: false, credit_card_enabled: false },
@@ -54,13 +55,13 @@ export async function openBrave({ args = [], preferences = {}, extension = EXTEN
   });
   const quit = async () => {
     send("Browser.close").catch(() => {});
-    const timer = setTimeout(() => child.kill("SIGKILL"), 10_000);
+    const timer = setTimeout(() => child.kill("SIGKILL"), WAIT.quit);
     await ended;
     clearTimeout(timer);
   };
   const finish = async () => {
     await quit();
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    fs.rmSync(profile, REMOVE);
     if (fs.existsSync(profile)) throw new Error(`the test profile is still at ${profile}`);
   };
   return { profile, send, listen: (listener) => listeners.add(listener), ended, quit, finish };
@@ -82,18 +83,18 @@ export async function testPage(brave) {
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.platform === "darwin" && !fs.existsSync(BRAVE)) { console.error("Não achei o Brave em Aplicativos."); process.exit(1); }
+  if (process.platform === "darwin" && !fs.existsSync(BRAVE)) { console.error("Brave is not in Applications."); process.exit(1); }
   const brave = await openBrave();
   let done;
   const stop = () => (done ??= brave.finish().then(
-    () => { console.log("Brave de teste fechado e perfil apagado."); process.exit(0); },
-    (error) => { console.error(`O perfil de teste não foi apagado: ${brave.profile} (${error.message})`); process.exit(1); }));
+    () => { console.log("The trial Brave is closed and its profile deleted."); process.exit(0); },
+    (error) => { console.error(`The trial profile was not deleted: ${brave.profile} (${error.message})`); process.exit(1); }));
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, stop);
   try {
     const { open, close } = await testPage(brave);
-    if (await open) console.log("Brave de teste aberto. Siga a página; ao fechar a aba do teste, tudo é apagado.");
-    else console.error("O Brave de teste não abriu.");
+    if (await open) console.log("The trial Brave is open. Follow the page; closing its tab deletes everything.");
+    else console.error("The trial Brave did not open.");
     await close;
-    await new Promise((resolve) => setTimeout(resolve, SIGN_OUT_MS));
+    await new Promise((resolve) => setTimeout(resolve, WAIT.signOut));
   } finally { await stop(); }
 }

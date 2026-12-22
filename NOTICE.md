@@ -16,6 +16,7 @@ under. Each subproject keeps its own `NOTICE.md` for the third-party code it car
 | SuperFun word banks | MIT | as above | [puzzle-core](packages/puzzle-core/NOTICE.md#superfun-word-search-banks) |
 | Snap 0.9.0 | MIT | as above; its later versions are CC BY-NC-SA 4.0, which a GPL program cannot contain, and are not used | [Smart Pen](plugins/smart-pen/NOTICE.md) |
 | supernote-pic2note | MIT | as above | [native-build](packages/native-build/NOTICE.md#keplexsupernote-pic2note) |
+| sncloud-swift | MIT | as above | [Brave extension trial](trials/brave-extension/NOTICE.md) |
 | qrcode-generator | MIT | as above | [ui-kit](packages/ui-kit/NOTICE.md) |
 | React, React Native and sn-plugin-lib, inside every plugin | MIT | as above | [below](#mit-parts) |
 | Files copied from Workbench | MIT | as above | [below](#mit-parts) |

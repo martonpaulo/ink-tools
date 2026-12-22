@@ -2,8 +2,7 @@
 
 This trial is licensed under GPL-3.0-or-later, as the repository is ([LICENSE](../../LICENSE)). It contains ported code:
 
-`extension/cloud.js` and `extension/hash.js` port the sign-in, the device file calls, the upload and the change
-channel of [sncloud-swift](https://github.com/altessa-s/sncloud-swift) at commit
+`extension/cloud.js` and `extension/hash.js` port the sign-in, the device file calls and the upload of [sncloud-swift](https://github.com/altessa-s/sncloud-swift) at commit
 `2012f7d7a1c686a25a096379e6f5cb9f162290d1` to JavaScript. Changed: no retry, no stored session, and only the calls
 the trial needs.
 

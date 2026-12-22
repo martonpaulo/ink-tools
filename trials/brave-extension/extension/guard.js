@@ -3,22 +3,23 @@
 import { md5 } from "./hash.js";
 
 export const CLOUD_FOLDER = "/NOTE/Note/Tests";
-const NAME = /^ink-tools-teste-[0-9a-f]{8}(-nova)?\.note$/;
+const NAME = /^ink-tools-trial-[0-9a-f]{8}(-new)?\.note$/;
 const synthetic = new Set();
+const VERSIONS = [1, 2], NAME_BYTES = 4;
 
 export class Refused extends Error {
-  constructor(what) { super(`Recusado pela trava do teste: ${what}. Nada foi gravado.`); this.name = "Refused"; }
+  constructor(what) { super(`Refused by the trial's guard: ${what}. Nothing was written.`); this.name = "Refused"; }
 }
 
 export function newName() {
-  const bytes = crypto.getRandomValues(new Uint8Array(4));
-  return `ink-tools-teste-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}.note`;
+  const bytes = crypto.getRandomValues(new Uint8Array(NAME_BYTES));
+  return `ink-tools-trial-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}.note`;
 }
 
-/** The three notes in the extension's own folder; nothing else ever counts as synthetic. */
+/** The two notes in the extension's own folder; nothing else ever counts as synthetic. */
 export async function loadNotes(read) {
   const notes = [];
-  for (const version of [1, 2, 3]) {
+  for (const version of VERSIONS) {
     const bytes = await read(`synthetic/v${version}.note`);
     const hash = md5(bytes);
     synthetic.add(hash);
@@ -28,9 +29,9 @@ export async function loadNotes(read) {
 }
 
 export function checkName(name) {
-  if (typeof name !== "string" || !NAME.test(name)) throw new Refused("o nome não é de uma nota deste teste");
+  if (typeof name !== "string" || !NAME.test(name)) throw new Refused("the name is not one of this trial's notes");
 }
 
 export function checkContent(hash) {
-  if (!synthetic.has(hash)) throw new Refused("o conteúdo não é uma nota sintética deste teste");
+  if (!synthetic.has(hash)) throw new Refused("the content is not one of this trial's synthetic notes");
 }

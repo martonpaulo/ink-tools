@@ -20,7 +20,7 @@ export async function drive(options) {
     const press = async (id, ms) => {
       await until(`!document.getElementById("${id}").disabled`, 2_000);
       await evaluate(`document.getElementById("${id}").click()`);
-      await until(`/^(Passou|Falhou)/.test(document.getElementById("${id}-result").textContent)`, ms);
+      await until(`/^(Passed|Failed)/.test(document.getElementById("${id}-result").textContent)`, ms);
       return text(`${id}-result`);
     };
     const fill = async (form, values) => {

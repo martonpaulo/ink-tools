@@ -8,9 +8,13 @@ const OP = {
   remove: 0x100b, announce: 0x100c, write: 0x100d, setProperty: 0x9804,
 };
 const READS = new Set([OP.openSession, OP.closeSession, OP.storages, OP.handles, OP.info, OP.read]);
-const [COMMAND, DATA, RESPONSE] = [1, 2, 3];
+const COMMAND = 1, DATA = 2, RESPONSE = 3;
 const OK = 0x2001, ALREADY_OPEN = 0x201e;
 const HEADER = 12, CHUNK = 1 << 18, TIMEOUT_MS = 15_000;
+const WORD = 4;
+/** Where each field starts, in a block's header and in a file's description. */
+const BLOCK_AT = { length: 0, type: 4, code: 6, id: 8 };
+const INFO_AT = { storage: 0, format: 4, size: 8, parent: 38, name: 52 }, EMPTY_TEXTS = 3;
 const ROOT = 0xffffffff, FOLDER = 0x3001, UNDEFINED_FORMAT = 0x3000, FILE_NAME = 0xdc07;
 
 export class CableError extends Error {
@@ -32,18 +36,18 @@ const readText = (view, at) => {
 const viewOf = (bytes) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 const words = (bytes) => {
   const view = viewOf(bytes);
-  return Array.from({ length: view.getUint32(0, true) }, (_, i) => view.getUint32(4 + i * 4, true));
+  return Array.from({ length: view.getUint32(0, true) }, (_, i) => view.getUint32((i + 1) * WORD, true));
 };
 
 function fileInfo(storage, folder, name, size) {
   const label = text(name);
-  const out = new Uint8Array(52 + label.length + 3);
+  const out = new Uint8Array(INFO_AT.name + label.length + EMPTY_TEXTS);
   const view = viewOf(out);
-  view.setUint32(0, storage, true);
-  view.setUint16(4, UNDEFINED_FORMAT, true);
-  view.setUint32(8, size, true);
-  view.setUint32(38, folder, true);
-  out.set(label, 52); // the two dates and the keywords stay empty strings
+  view.setUint32(INFO_AT.storage, storage, true);
+  view.setUint16(INFO_AT.format, UNDEFINED_FORMAT, true);
+  view.setUint32(INFO_AT.size, size, true);
+  view.setUint32(INFO_AT.parent, folder, true);
+  out.set(label, INFO_AT.name); // the two dates and the keywords stay empty strings
   return out;
 }
 
@@ -64,7 +68,7 @@ export class Tablet {
     // two, only the file service has an endpoint for events.
     const found = device.configuration.interfaces.find(({ alternates: [a] }) =>
       a.endpoints.map((e) => e.type).sort().join() === "bulk,bulk,interrupt");
-    if (!found) throw new CableError("o tablet não mostra o serviço de arquivos");
+    if (!found) throw new CableError("the tablet does not show its file service");
     await device.claimInterface(found.interfaceNumber);
     this.#interface = found.interfaceNumber;
     const bulk = found.alternates[0].endpoints.filter((e) => e.type === "bulk");
@@ -90,7 +94,7 @@ export class Tablet {
       const tests = note && await this.#child(storage, note, "Tests");
       if (tests) { this.#storage = storage; this.#tests = tests; return; }
     }
-    throw new CableError("a pasta Note/Tests não existe no tablet");
+    throw new CableError("the tablet has no folder Note/Tests");
   }
 
   async #child(storage, parent, name) {
@@ -103,7 +107,7 @@ export class Tablet {
 
   async info(handle) {
     const view = viewOf((await this.call(OP.info, [handle])).data);
-    return { folder: view.getUint16(4, true) === FOLDER, size: view.getUint32(8, true), parent: view.getUint32(38, true), name: readText(view, 52) };
+    return { folder: view.getUint16(INFO_AT.format, true) === FOLDER, name: readText(view, INFO_AT.name) };
   }
 
   async #names() {
@@ -121,29 +125,29 @@ export class Tablet {
     if (READS.has(code)) return;
     if (code === OP.announce) {
       const view = viewOf(data);
-      if (!this.#tests || params[0] !== this.#storage || params[1] !== this.#tests || view.getUint32(38, true) !== this.#tests) {
-        throw new Refused("a pasta não é Note/Tests");
+      if (!this.#tests || params[0] !== this.#storage || params[1] !== this.#tests || view.getUint32(INFO_AT.parent, true) !== this.#tests) {
+        throw new Refused("the folder is not Note/Tests");
       }
-      checkName(readText(view, 52));
+      checkName(readText(view, INFO_AT.name));
     } else if (code === OP.write) {
-      if (this.#expected === null) throw new Refused("nenhuma nota foi anunciada");
+      if (this.#expected === null) throw new Refused("no note was announced");
       checkContent(md5(data));
     } else if (code === OP.remove || code === OP.setProperty) {
-      if (!this.#made.has(params[0])) throw new Refused("esta nota não foi criada por este teste");
-      if (code === OP.remove && params[1]) throw new Refused("a página apaga uma nota por vez");
+      if (!this.#made.has(params[0])) throw new Refused("this trial did not make this note");
+      if (code === OP.remove && params[1]) throw new Refused("one note is deleted at a time");
       if (code === OP.setProperty) {
-        if (params[1] !== FILE_NAME) throw new Refused("só o nome pode mudar");
+        if (params[1] !== FILE_NAME) throw new Refused("only the name may change");
         checkName(readText(viewOf(data), 0));
       }
-    } else throw new Refused("a página não conhece esta chamada");
+    } else throw new Refused("the client does not know this call");
   }
 
   /** One MTP operation: the command, the data either way, and the tablet's answer. */
   async call(code, params, data = null, accepted = [OK]) {
     this.#allow(code, params, data);
     const id = code === OP.openSession ? 0 : ++this.#transaction;
-    const head = new DataView(new ArrayBuffer(params.length * 4));
-    params.forEach((value, i) => head.setUint32(i * 4, value, true));
+    const head = new DataView(new ArrayBuffer(params.length * WORD));
+    params.forEach((value, i) => head.setUint32(i * WORD, value, true));
     await this.#send(COMMAND, code, id, new Uint8Array(head.buffer));
     if (data) await this.#send(DATA, code, id, data);
     let received = new Uint8Array(0);
@@ -151,33 +155,33 @@ export class Tablet {
       const block = await this.#receive();
       if (block.id !== id) continue; // an answer left over from an earlier session
       if (block.type === DATA) { received = block.payload; continue; }
-      if (block.type !== RESPONSE) throw new CableError("resposta que não é do serviço de arquivos");
-      if (!accepted.includes(block.code)) throw new CableError(`o tablet respondeu 0x${block.code.toString(16)}`);
+      if (block.type !== RESPONSE) throw new CableError("an answer that is not from the file service");
+      if (!accepted.includes(block.code)) throw new CableError(`the tablet answered 0x${block.code.toString(16)}`);
       const view = viewOf(block.payload);
-      return { data: received, values: Array.from({ length: block.payload.length >> 2 }, (_, i) => view.getUint32(i * 4, true)) };
+      return { data: received, values: Array.from({ length: block.payload.length / WORD }, (_, i) => view.getUint32(i * WORD, true)) };
     }
   }
 
   async #send(type, code, id, payload) {
     const block = new Uint8Array(HEADER + payload.length);
     const view = viewOf(block);
-    view.setUint32(0, block.length, true); view.setUint16(4, type, true);
-    view.setUint16(6, code, true); view.setUint32(8, id, true);
+    view.setUint32(BLOCK_AT.length, block.length, true); view.setUint16(BLOCK_AT.type, type, true);
+    view.setUint16(BLOCK_AT.code, code, true); view.setUint32(BLOCK_AT.id, id, true);
     block.set(payload, HEADER);
     const { status, bytesWritten } = await this.#bounded(this.#device.transferOut(this.#out, block));
-    if (status !== "ok" || bytesWritten !== block.length) throw new CableError("o envio parou no meio");
+    if (status !== "ok" || bytesWritten !== block.length) throw new CableError("the send stopped midway");
     if (type === DATA && block.length % this.#packet === 0) await this.#bounded(this.#device.transferOut(this.#out, new Uint8Array(0)));
   }
 
   async #receive() {
     await this.#fill(HEADER);
     const length = viewOf(this.#left).getUint32(0, true);
-    if (length < HEADER) throw new CableError("resposta com tamanho inválido");
+    if (length < HEADER) throw new CableError("an answer of an impossible size");
     await this.#fill(length);
     const block = this.#left.slice(0, length);
     this.#left = this.#left.slice(length);
     const view = viewOf(block);
-    return { type: view.getUint16(4, true), code: view.getUint16(6, true), id: view.getUint32(8, true), payload: block.slice(HEADER) };
+    return { type: view.getUint16(BLOCK_AT.type, true), code: view.getUint16(BLOCK_AT.code, true), id: view.getUint32(BLOCK_AT.id, true), payload: block.slice(HEADER) };
   }
 
   async #fill(length) {
@@ -185,7 +189,7 @@ export class Tablet {
     let size = this.#left.length;
     while (size < length) {
       const { status, data } = await this.#bounded(this.#device.transferIn(this.#in, CHUNK));
-      if (status !== "ok") throw new CableError("a leitura parou no meio");
+      if (status !== "ok") throw new CableError("the read stopped midway");
       const part = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
       parts.push(part); size += part.length;
     }
@@ -198,23 +202,23 @@ export class Tablet {
   async #bounded(transfer) {
     let timer;
     const late = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new CableError("o tablet não respondeu a tempo")), this.#timeout);
+      timer = setTimeout(() => reject(new CableError("the tablet did not answer in time")), this.#timeout);
     });
     try { return await Promise.race([transfer, late]); } catch (error) {
-      throw error instanceof CableError ? error : new CableError("o cabo foi desligado, ou o tablet parou de responder");
+      throw error instanceof CableError ? error : new CableError("the cable was pulled, or the tablet stopped answering");
     } finally { clearTimeout(timer); }
   }
 
   async #write(name, note) {
     checkName(name); checkContent(note.md5);
-    if ((await this.#names()).has(name)) throw new Refused("já existe uma nota com esse nome");
+    if ((await this.#names()).has(name)) throw new Refused("a note with that name exists");
     this.#madeNames.add(name);
     const answer = await this.call(OP.announce, [this.#storage, this.#tests], fileInfo(this.#storage, this.#tests, name, note.bytes.length));
     const handle = answer.values[2];
     this.#made.set(handle, { name, md5: note.md5 });
     this.#expected = handle;
     try { await this.call(OP.write, [], note.bytes); } finally { this.#expected = null; }
-    if (md5(await this.read(handle)) !== note.md5) throw new CableError("a nota lida de volta não tem os mesmos bytes");
+    if (md5(await this.read(handle)) !== note.md5) throw new CableError("the note read back has other bytes");
     return handle;
   }
 
@@ -224,8 +228,8 @@ export class Tablet {
   async #own(name) {
     const handle = (await this.#names()).get(name);
     const made = this.#made.get(handle);
-    if (!made || made.name !== name) throw new Refused("a nota no tablet não é a que este teste criou");
-    if (md5(await this.read(handle)) !== made.md5) throw new Refused("a nota mudou no tablet depois do último envio");
+    if (!made || made.name !== name) throw new Refused("the note on the tablet is not the one this trial made");
+    if (md5(await this.read(handle)) !== made.md5) throw new Refused("the note changed on the tablet since the last send");
     return handle;
   }
 
@@ -234,7 +238,7 @@ export class Tablet {
   /** The new note is written and read back beside the old one, which goes only then. */
   async replace(name, note) {
     const old = await this.#own(name);
-    const beside = name.replace(/\.note$/, "-nova.note");
+    const beside = name.replace(/\.note$/, "-new.note");
     const fresh = await this.#write(beside, note);
     await this.call(OP.remove, [old, 0]);
     this.#made.delete(old);
@@ -244,7 +248,7 @@ export class Tablet {
       if (!(error instanceof CableError)) throw error;
       clean = false;
     }
-    if ((await this.info(fresh)).name !== name) throw new CableError(`a troca de nome falhou; a nota nova está inteira como ${beside}`);
+    if ((await this.info(fresh)).name !== name) throw new CableError(`the rename failed; the new note is whole, as ${beside}`);
     this.#made.get(fresh).name = name;
     return { cleanRename: clean };
   }

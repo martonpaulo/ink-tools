@@ -435,7 +435,7 @@ definitions, summaries and AI writing; Real-Time Text, Smart Shapes and pen gest
 To-Do, Calendar or Digest (Quick capture only sends to them); sharing, collaboration, comments,
 publishing; the Partner app, its database, or any own sync server; writing to Supernote Cloud
 beyond the editor's own note files; PDFs, EPUBs and `.mark` files; math conversion,
-audio, typed documents; Windows and iPad for now (Linux comes with the local web page, [#965](https://github.com/martonpaulo/ink-tools/issues/965)); template generation (parked, [#141](https://github.com/martonpaulo/ink-tools/issues/141)).
+audio, typed documents; Windows and iPad for now (Linux comes with the browser extension, [#965](https://github.com/martonpaulo/ink-tools/issues/965)); template generation (parked, [#141](https://github.com/martonpaulo/ink-tools/issues/141)).
 
 The full editor is the goal from the start, not a viewer and exporter first on `supernotelib`
 (product audit, owner, [#141](https://github.com/martonpaulo/ink-tools/issues/141)). Reading and editing are separate, because the tablet
