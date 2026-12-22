@@ -9,7 +9,24 @@
  */
 import {ToastAndroid} from 'react-native';
 
-/** Shows `text` in the system's short toast. */
+let speaker: string | undefined;
+
+/**
+ * Says which plugin runs, once, when it starts (#879, D211 A). Every toast and every ProblemView
+ * then names it, so a screen or a toast is never taken for the tablet's own.
+ */
+export function setPluginName(name: string | undefined): void {
+  speaker = name;
+}
+
+/** The plugin's name, as it said it, or `undefined` before it did. */
+export function pluginName(): string | undefined {
+  return speaker;
+}
+
+/** Shows `text` in the system's short toast, led by the plugin's name unless the text names it. */
 export function showToast(text: string): void {
-  ToastAndroid.show(text, ToastAndroid.SHORT);
+  const name = pluginName();
+  const named = name === undefined || text.startsWith(name) ? text : `${name}: ${text}`;
+  ToastAndroid.show(named, ToastAndroid.SHORT);
 }

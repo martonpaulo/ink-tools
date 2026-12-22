@@ -9,11 +9,12 @@
  * below it, so every screen gets the native band with no layout of its own.
  */
 import React from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {LayoutChangeEvent, Pressable, StyleSheet, Text, View} from 'react-native';
 import {BACK_LABEL} from './controlsCopy';
-import {BackMark, CloseMark} from './marks';
+import {BackMark, CloseMark, InkToolsMark} from './marks';
 import {metrics} from './metrics';
 import {CLOSE_TEXT} from './problem';
+import {pluginName} from './toast';
 import {shared} from './styles';
 
 export type TitleBarProps = {
@@ -54,6 +55,33 @@ const CLOSE_SLOT = CLOSE_INSET + metrics.touchTarget;
 /** The action's slot: a row button's width and the side margin, so «Sync Now» fits on one line. */
 const ACTION_SLOT = metrics.rowButtonWidth + metrics.sideMargin;
 const BACK_SLOT = Math.max(metrics.touchTarget, metrics.sideMargin + metrics.backMarkHeight / 2);
+
+/** The word beside the mark (#879): the band names who speaks. */
+export const WORDMARK = 'Ink Tools';
+/** The wider gap that sets the mark off from the ×, wider than the × itself. */
+const IDENTITY_GAP = metrics.closeMark * 1.5;
+/** The wordmark's width, estimated from the caption size: the band reserves it so the title stays centred. */
+const WORDMARK_WIDTH = Math.ceil(WORDMARK.length * metrics.fontBody * 0.6);
+/**
+ * Below this band width only the mark stays (#879).
+ * shortcut: a fixed multiple of the left pane's width, not a text measure; upgrade when a screen needs it.
+ */
+const WORDMARK_MIN_BAND = metrics.navPaneWidth * 3;
+const MARK_SLOT = IDENTITY_GAP + metrics.inkMark;
+
+/** The Ink Tools mark, and the wordmark where `wordmark` allows; it takes no tap. */
+function Identity({wordmark}: {wordmark: boolean}): React.JSX.Element {
+  return (
+    <View
+      accessible
+      accessibilityLabel={pluginName() === undefined ? WORDMARK : `${WORDMARK}, ${pluginName()}`}
+      testID="title-bar-identity"
+      style={[styles.identity, {marginLeft: IDENTITY_GAP}]}>
+      <InkToolsMark />
+      {wordmark && <Text testID="wordmark" style={[shared.heading, styles.wordmark]}>{WORDMARK}</Text>}
+    </View>
+  );
+}
 
 function Close({onClose}: {onClose: () => void}): React.JSX.Element {
   return (
@@ -121,19 +149,26 @@ function Centred({
   slot,
   action,
   cancel,
+  identity,
+  wordmark,
 }: {
   title: string;
   lead: React.ReactNode;
   slot: number;
   action?: BarAction;
   cancel?: LeadAction;
+  identity?: boolean;
+  wordmark?: boolean;
 }): React.JSX.Element {
-  const width = action || cancel ? Math.max(slot, ACTION_SLOT) : slot;
+  const own = identity ? MARK_SLOT + (wordmark ? metrics.sideMargin + WORDMARK_WIDTH : 0) : 0;
+  const held = cancel ? Math.max(slot, ACTION_SLOT) : slot;
+  const width = Math.max(held + own, action ? ACTION_SLOT : 0);
   return (
     <View style={styles.level}>
       <View style={[styles.slot, {width}]}>
         {/* Cancel takes the place of the × and ‹, so the slot holds one way out (#719). */}
         {cancel ? <Action action={cancel} leading /> : lead}
+        {identity && <Identity wordmark={wordmark === true} />}
       </View>
       {/* Two lines at most, never cut short; the band grows with them (interface rule 9, #275). */}
       <Text accessibilityRole="header" numberOfLines={2} style={[shared.barTitle, styles.main]}>
@@ -145,15 +180,23 @@ function Centred({
 }
 
 export function TitleBar({title, onClose, onBack, paneTitle, action, cancel}: TitleBarProps): React.JSX.Element {
+  const [bandWidth, setBandWidth] = React.useState<number | undefined>(undefined);
+  // Until the band is measured the wordmark shows; below the set width only the mark stays (#879).
+  const wordmark = bandWidth === undefined || bandWidth >= WORDMARK_MIN_BAND;
+  const measure = (event: LayoutChangeEvent) => setBandWidth(event.nativeEvent.layout.width);
   if (paneTitle !== undefined) {
     return (
-      <View style={styles.band} testID={TITLE_BAR_ID}>
+      <View style={styles.band} testID={TITLE_BAR_ID} onLayout={measure}>
         {/* Cancel is the one way out, so the × is not drawn beside it (#719). */}
         <View style={[styles.pane, (!onClose || cancel) && {paddingLeft: metrics.sideMargin}]}>
           {onClose && !cancel && <Close onClose={onClose} />}
-          <Text numberOfLines={1} style={[shared.barTitle, styles.paneTitle]}>
-            {paneTitle}
-          </Text>
+          {/* «Ink Tools» takes the place of «Settings» over the left list (#879, D210 B). */}
+          <View accessible accessibilityLabel={`${WORDMARK}, ${paneTitle}`} style={[styles.identity, styles.paneTitle]}>
+            <InkToolsMark />
+            <Text testID="wordmark" numberOfLines={1} style={[shared.heading, styles.wordmark]}>
+              {WORDMARK}
+            </Text>
+          </View>
         </View>
         <Centred
           title={title}
@@ -173,8 +216,8 @@ export function TitleBar({title, onClose, onBack, paneTitle, action, cancel}: Ti
   );
   const slot = (onClose ? CLOSE_SLOT : 0) + (onBack ? BACK_SLOT : 0);
   return (
-    <View style={styles.band} testID={TITLE_BAR_ID}>
-      <Centred title={title} lead={lead} slot={slot} action={action} cancel={cancel} />
+    <View style={styles.band} testID={TITLE_BAR_ID} onLayout={measure}>
+      <Centred title={title} lead={lead} slot={slot} action={action} cancel={cancel} identity wordmark={wordmark} />
     </View>
   );
 }
@@ -193,6 +236,8 @@ const styles = StyleSheet.create({
   pane: {width: metrics.navPaneWidth, flexDirection: 'row', alignItems: 'center'},
   // The pane's title starts where the native one does, after the ×'s target.
   paneTitle: {flexShrink: 1, marginLeft: Math.max(0, metrics.paneTitleStart - CLOSE_SLOT)},
+  identity: {flexDirection: 'row', alignItems: 'center', gap: metrics.sideMargin},
+  wordmark: {color: metrics.paper},
   // The × and ‹ take the band's full height, as the native title bar's back target does (#287).
   close: {
     marginLeft: CLOSE_INSET,

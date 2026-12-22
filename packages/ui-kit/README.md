@@ -44,6 +44,10 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
   render line marks a screen that is no full view, such as the «Loading…» box, with its reason
   ([#311](https://github.com/martonpaulo/ink-tools/issues/311)); a setting is one `ListRow`: its
   name, an optional value or hint under it, and its control at the trailing edge.
+- The band names Ink Tools ([#879](https://github.com/martonpaulo/ink-tools/issues/879)): after the ×,
+  the Ink Tools mark and the word «Ink Tools» in the caption size, the mark alone below a set band
+  width; in the Settings band they replace «Settings» over the left list. A plugin calls
+  `setPluginName` once at start, and then every toast and `ProblemView` names it.
 - Where the native screens disagree, Ink Tools draws each kind of setting one way
   ([#274](https://github.com/martonpaulo/ink-tools/issues/274)): an on/off setting is a `SwitchRow`
   (a `ListRow` with a trailing `Switch`), several independent on/off items are a `RowGroup`

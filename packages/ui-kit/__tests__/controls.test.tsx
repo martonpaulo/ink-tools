@@ -49,7 +49,7 @@ const press = (tree: ReactTestRenderer, label: string) =>
       .props.onPress();
   });
 const texts = (tree: ReactTestRenderer) =>
-  tree.root.findAllByType(Text).map(n => n.props.children);
+  tree.root.findAllByType(Text).filter(n => n.props.testID !== 'wordmark').map(n => n.props.children);
 
 const EVERY_CONTROL: [string, React.JSX.Element][] = [
   ['TitleBar', <TitleBar title="Keyboard" paneTitle="Settings" onClose={noop} onBack={noop} />],
@@ -350,7 +350,8 @@ describe('the native controls (#273)', () => {
 
   it('draws the native two levels: × and the pane title over the left pane, ‹ and the page title over the rest (#272)', () => {
     const tree = render(<TitleBar paneTitle="Settings" title="Language & Region" onClose={noop} onBack={noop} />);
-    expect(texts(tree)).toEqual(['Settings', 'Language & Region']);
+    // «Ink Tools» takes the place of «Settings» over the left list (#879, D210 B).
+    expect(tree.root.findAllByType(Text).map(node => String(node.props.children))).toEqual(['Ink Tools', 'Language & Region']);
     const pane = tree.root.find(n => typeof n.type === 'string' && StyleSheet.flatten(n.props.style)?.width === metrics.navPaneWidth);
     expect(pane.findAll(n => n.props.accessibilityLabel === 'Close' && typeof n.type === 'string')).toHaveLength(1);
     expect(pane.findAll(n => n.props.accessibilityLabel === 'Back')).toHaveLength(0);
@@ -382,7 +383,7 @@ describe('the native controls (#273)', () => {
       </RowGroup>,
     );
     expect(texts(tree)).toEqual(['Smallest shape', '8 mm', 'A smaller figure stays handwriting.']);
-    const [caption, , note] = tree.root.findAllByType(Text).map(n => StyleSheet.flatten(n.props.style));
+    const [caption, , note] = tree.root.findAllByType(Text).filter(n => n.props.testID !== 'wordmark').map(n => StyleSheet.flatten(n.props.style));
     // Smaller than the rows and grey, so a caption never reads as one more row (owner, #275).
     expect(caption).toEqual({fontSize: metrics.fontSubtitle, color: metrics.context});
     expect(note).toMatchObject({fontSize: metrics.fontSubtitle, color: metrics.ink});

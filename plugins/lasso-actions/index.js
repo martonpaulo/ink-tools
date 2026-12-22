@@ -5,7 +5,8 @@
 import {AppRegistry} from 'react-native';
 import App from './App';
 import {captureConsole} from './src/profile';
-import {name as appName} from './app.json';
+import {displayName, name as appName} from './app.json';
+import {setPluginName} from '@ink-tools/ui-kit/toast';
 import {
   registerSettingsEntry,
   showPluginView,
@@ -40,6 +41,8 @@ import {leaveImageEditing, openEditor} from './src/image-editing/editor';
 captureConsole();
 DEVELOPER_TOOLS.read();
 
+// Each plugin says its name once; every toast and problem view then names it (#879).
+setPluginName(displayName);
 AppRegistry.registerComponent(appName, () => App);
 
 // The Settings entry always opens Settings, never a Choose, Headings or Image Editing screen left

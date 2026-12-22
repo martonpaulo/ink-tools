@@ -14,6 +14,7 @@ import {metrics} from './metrics';
 import {COMMAND_TEXT, numberedSteps, Problem, RETRY_TEXT} from './problem';
 import {shared} from './styles';
 import {TitleBar} from './TitleBar';
+import {pluginName} from './toast';
 import {WORKING_TEXT} from './working';
 
 export type NeedsProps = {problem: Problem; onClose: () => void};
@@ -102,6 +103,11 @@ function ProblemView({
       accessibilityRole={alert ? 'alert' : undefined}
       accessibilityLiveRegion={alert ? 'assertive' : undefined}>
       <TitleBar title={title ?? problem.what} onBack={onBack} onClose={onClose} />
+      {pluginName() !== undefined && (
+        <Text style={shared.hint} testID="problem-speaker">
+          {`${pluginName()} · Ink Tools`}
+        </Text>
+      )}
       {title !== undefined && (
         <Text style={shared.text} testID="problem-what">
           {problem.what}

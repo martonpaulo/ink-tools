@@ -7,7 +7,7 @@ export {Button, BUTTON_KINDS, buttonId} from './Button';
 export type {ButtonKind, ButtonProps} from './Button';
 export {createWorking, WORKING_TEXT, WORKING_TIMEOUT_MS} from './working';
 // The one native toast for a passing result (#775).
-export {showToast} from './toast';
+export {pluginName, setPluginName, showToast} from './toast';
 export type {HeldState, Working, WorkingPorts, WorkingRun} from './working';
 export {useWorking, WorkingStrip} from './WorkingStrip';
 // A long task's step and count, with a bar when the count has a total (#675).

@@ -18,7 +18,7 @@ function render(element: React.JSX.Element) {
   return tree;
 }
 const texts = (tree: ReactTestRenderer) =>
-  tree.root.findAllByType(Text).map(node => String(node.props.children));
+  tree.root.findAllByType(Text).filter(n => n.props.testID !== 'wordmark').map(node => String(node.props.children));
 /** The outermost node with that label or spoken name that acts: a Button, or the title bar's ×. */
 const button = (tree: ReactTestRenderer, label: string) =>
   tree.root.findAll(

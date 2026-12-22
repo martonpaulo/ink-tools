@@ -30,7 +30,7 @@ describe('SolvedView (#753)', () => {
     expect(tree.root.findAllByType(TitleBar)[0].props.title).toBe('Solved');
     expect(tree.root.findAll(node => node.props.testID === SOLVED_VIEW_ID && typeof node.type === 'string')).toHaveLength(1);
     expect(tree.root.findAll(node => node.props.testID === 'solved-mark' && typeof node.type === 'string')).toHaveLength(1);
-    expect(tree.root.findAllByType(Text).map(node => String(node.props.children))).toEqual(['Solved', 'Nothing is wrong.']);
+    expect(tree.root.findAllByType(Text).filter(n => n.props.testID !== 'wordmark').map(node => String(node.props.children))).toEqual(['Solved', 'Nothing is wrong.']);
     const {pictureLabel, ...picture} = PICTURE;
     // The note is read once, with the title; the picture is named as the page (#753 audit).
     expect(tree.root.findAllByType(MediaFrame)).toHaveLength(0); // nothing drawn before the room is known

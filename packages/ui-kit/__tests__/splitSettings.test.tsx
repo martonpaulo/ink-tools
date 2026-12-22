@@ -66,7 +66,7 @@ describe('SplitSettings on a wide window (#668)', () => {
     const tree = mount();
     expect(sectionsPane(tree)).toHaveLength(1);
     const shown = texts(tree);
-    expect(shown).toEqual(expect.arrayContaining(['Sample Tool', 'First sample', 'Second sample', 'Third sample', 'First body']));
+    expect(shown).toEqual(expect.arrayContaining(['Ink Tools', 'First sample', 'Second sample', 'Third sample', 'First body']));
     expect(shown).not.toContain('Second body');
     expect(pressable(tree, 'First sample').props.accessibilityState).toEqual({selected: true});
   });
@@ -119,7 +119,7 @@ describe('SplitSettings on a narrow window (#668)', () => {
     const tree = mount();
     expect(sectionsPane(tree)).toHaveLength(0);
     const shown = texts(tree);
-    expect(shown).toEqual(expect.arrayContaining(['Sample Tool', 'First sample', 'Second sample', 'Third sample']));
+    expect(shown).toEqual(expect.arrayContaining(['Ink Tools', 'First sample', 'Second sample', 'Third sample']));
     expect(shown).not.toContain('First body');
   });
 

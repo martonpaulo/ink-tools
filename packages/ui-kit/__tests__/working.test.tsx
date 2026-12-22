@@ -241,7 +241,7 @@ describe('WorkingStrip (#103)', () => {
     await act(async () => {
       await working.run(() => Promise.reject(new Error('1503'))).catch(() => undefined);
     });
-    const shown = tree.root.findAllByType(Text).map(node => node.props.children);
+    const shown = tree.root.findAllByType(Text).filter(n => n.props.testID !== 'wordmark').map(node => node.props.children);
     expect(shown).toEqual(['Failed.', '1503']);
     const [close] = tree.root.findAll(
       node => node.props.accessibilityLabel === CLOSE_TEXT && typeof node.props.onPress === 'function',
@@ -263,7 +263,7 @@ describe('WorkingStrip (#103)', () => {
       working.hold({what: 'Needs Network.', fix: {steps: ['Allow it.']}}, 'needs');
     });
     expect(tree.root.findAllByProps({testID: 'needs'}).length).toBeGreaterThan(0);
-    const shown = tree.root.findAllByType(Text).map(node => node.props.children);
+    const shown = tree.root.findAllByType(Text).filter(n => n.props.testID !== 'wordmark').map(node => node.props.children);
     expect(shown).toEqual(['Needs Network.', '1. Allow it.']);
     const closes = tree.root.findAll(
       node => node.props.accessibilityLabel === CLOSE_TEXT && typeof node.props.onPress === 'function',

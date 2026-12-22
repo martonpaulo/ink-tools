@@ -5,7 +5,8 @@
 import {AppRegistry} from 'react-native';
 import App from './App';
 import {captureConsole} from '@ink-tools/plugin-files';
-import {name as appName} from './app.json';
+import {displayName, name as appName} from './app.json';
+import {setPluginName} from '@ink-tools/ui-kit/toast';
 import {bridgePace, bridgeSync} from './src/service';
 import {deviceOnline, startAutoSync, todoInFront} from './src/autoSync';
 import {readForegroundFile} from './src/foreground';
@@ -25,6 +26,8 @@ import {readActionFile, settingsAction, syncAction} from './src/actions';
 // Every console line also goes to the run log the Developer Tools show (#766).
 captureConsole();
 
+// Each plugin says its name once; every toast and problem view then names it (#879).
+setPluginName(displayName);
 AppRegistry.registerComponent(appName, () => App);
 
 // Settings only: Bridge never shows inside a note (docs/architecture.md).

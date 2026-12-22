@@ -115,6 +115,8 @@ export const metrics = {
   markStroke: mm(MM.markStroke.value),
   closeMark: mm(MM.closeMark.value),
   closeCentre: mm(MM.closeCentre.value),
+  /** The Ink Tools mark in the title bar, the ×'s size (#879). */
+  inkMark: mm(MM.closeMark.value),
   backMarkHeight: mm(MM.backMarkHeight.value),
   chevronHeight: mm(MM.chevronHeight.value),
   /** Between a row's value and its ›, and between the switch's word and its track (#272). */
