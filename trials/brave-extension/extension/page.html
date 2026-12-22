@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste do Supernote</title>
+<link rel="stylesheet" href="page.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<main>
+  <h1>Teste do Supernote no Brave</h1>
+  <p>Faça um passo por vez, de cima para baixo. O teste só grava notas que ele mesmo criou, em Note › Tests. Ao fechar esta aba, o Brave de teste é apagado.</p>
+
+  <section aria-labelledby="cloud">
+    <h2 id="cloud">Parte 1: nuvem</h2>
+    <form id="sign-in" autocomplete="off">
+      <label>E-mail da conta Supernote <input id="account" type="email" autocomplete="off" required></label>
+      <label>Senha <input id="password" type="password" autocomplete="off" required></label>
+      <button>Entrar</button>
+    </form>
+    <form id="code-form" autocomplete="off" hidden>
+      <label>Código que chegou no e-mail <input id="code" inputmode="numeric" autocomplete="off" required></label>
+      <button>Confirmar código</button>
+    </form>
+    <p class="result" id="sign-in-result" role="status"></p>
+    <ol id="cloud-steps"></ol>
+  </section>
+
+  <section aria-labelledby="cable">
+    <h2 id="cable">Parte 2: cabo</h2>
+    <p>Ligue o Manta neste computador, com a tela desbloqueada.</p>
+    <ol id="cable-steps"></ol>
+  </section>
+
+  <section aria-labelledby="end">
+    <h2 id="end">No fim</h2>
+    <button id="copy" type="button">Copiar resultado</button>
+    <p class="result" id="copy-result" role="status"></p>
+    <p>Cole o resultado na conversa e feche esta aba. Ele não tem e-mail, senha, código nem nome de nota sua.</p>
+  </section>
+</main>
+</body>
+</html>

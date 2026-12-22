@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Ink Tools: teste do Supernote",
+  "version": "0.0.1",
+  "description": "Throwaway proof for ink-tools #967 and #968. Never published.",
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Abrir a página de teste" },
+  "permissions": ["declarativeNetRequestWithHostAccess"],
+  "host_permissions": ["https://*.supernote.com/*", "https://*.amazonaws.com/*"],
+  "declarative_net_request": {
+    "rule_resources": [{ "id": "origin", "enabled": true, "path": "rules.json" }]
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; connect-src 'self' https://*.supernote.com https://*.amazonaws.com wss://app-wss-file.supernote.com; form-action 'none'; frame-ancestors 'none'"
+  }
+}

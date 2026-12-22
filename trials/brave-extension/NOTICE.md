@@ -1,0 +1,32 @@
+# Notice
+
+This trial is licensed under GPL-3.0-or-later, as the repository is ([LICENSE](../../LICENSE)). It contains ported code:
+
+`extension/cloud.js` and `extension/hash.js` port the sign-in, the device file calls, the upload and the change
+channel of [sncloud-swift](https://github.com/altessa-s/sncloud-swift) at commit
+`2012f7d7a1c686a25a096379e6f5cb9f162290d1` to JavaScript. Changed: no retry, no stored session, and only the calls
+the trial needs.
+
+```text
+MIT License
+
+Copyright (c) 2026 ALTESSA SOLUTIONS INC.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

@@ -65,7 +65,7 @@ A read-only trial through WebUSB, with a synthetic note in `Note/Tests` **[run]*
 - Connect 61 ms, start a session 75 ms, find the note 0.3 s, read 3.9 MB in 108 to 116 ms. The bytes were the same as those `adb` read.
 - The `adb` service could not be opened, because the `adb` server holds it. The product does not need it. `adb` was not stopped, so it is not tested without its server.
 - The permission was written into the throwaway profile. The question where the person picks the tablet needs a visible window, so it was not seen.
-- Writing uses the same transfers in the other direction **[inference]**. Not tested.
+- Writing works **[run]**, in a second trial of 2026-12-22 on macOS ([#968](https://github.com/martonpaulo/ink-tools/issues/968)): a synthetic note was written and read back in 0.17 s, replaced in 0.30 s (the new one written beside and compared, the old one deleted, the new one renamed) and deleted in 0.11 s. Nobody opened the note on the Manta. Not tested: the window that picks the tablet, a cable really pulled, and Linux.
 
 On Linux the tablet was not connected. The laptop's own device rules (`70-uaccess.rules`, `69-libmtp.rules`) give the signed-in person access to media players and to `adb` devices **[read]**. The files app may open the tablet first and hold it: then the person ejects it there **[inference]**.
 
