@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Ink Pages</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="page.css">
+<script type="module" src="page.js"></script>
+</head>
+<body data-view="start">
+<svg class="symbols" aria-hidden="true">
+  <symbol id="icon-list" viewBox="0 0 16 16"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6.25 2.75v10.5"/></symbol>
+  <symbol id="icon-minus" viewBox="0 0 16 16"><path d="M3.5 8h9"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 16 16"><path d="M3.5 8h9M8 3.5v9"/></symbol>
+  <symbol id="icon-up" viewBox="0 0 16 16"><path d="m4 10 4-4 4 4"/></symbol>
+  <symbol id="icon-down" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
+</svg>
+
+<input id="file" type="file" accept=".note" hidden>
+
+<main id="start">
+  <img src="icons/128.png" alt="" width="80" height="80">
+  <h1>Open a note</h1>
+  <p>Choose a .note file, or drop it here. It stays on this computer and is only read.</p>
+  <p id="start-notice" class="notice" role="alert"></p>
+  <button type="button" class="primary" data-open>Open Note…</button>
+</main>
+
+<div id="reading">
+  <header>
+    <button type="button" id="toggle" class="icon" aria-expanded="true" aria-controls="side" aria-label="Page List" title="Page List"><svg aria-hidden="true"><use href="#icon-list"/></svg></button>
+    <div class="title">
+      <h1 id="name"></h1>
+      <p id="place"></p>
+    </div>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" id="smaller" class="icon" aria-label="Zoom Out" title="Zoom Out"><svg aria-hidden="true"><use href="#icon-minus"/></svg></button>
+      <select id="zoom" aria-label="Zoom">
+        <option value="fitWidth">Fit Width</option>
+        <option value="fitPage">Fit Page</option>
+      </select>
+      <button type="button" id="larger" class="icon" aria-label="Zoom In" title="Zoom In"><svg aria-hidden="true"><use href="#icon-plus"/></svg></button>
+    </div>
+    <button type="button" id="another" data-open>Open Note…</button>
+    <form class="find" role="search" aria-label="Find in Note">
+      <input id="query" type="search" placeholder="Find in Note" aria-label="Find in Note" aria-describedby="count" autocomplete="off" spellcheck="false">
+      <output id="count" for="query"></output>
+      <button type="button" id="previous" class="icon" aria-label="Previous Result" title="Previous Result"><svg aria-hidden="true"><use href="#icon-up"/></svg></button>
+      <button type="submit" id="next" class="icon" aria-label="Next Result" title="Next Result"><svg aria-hidden="true"><use href="#icon-down"/></svg></button>
+    </form>
+  </header>
+  <div id="bar" hidden>
+    <p id="bar-notice" class="notice" role="alert"></p>
+    <button type="button" id="dismiss" class="icon" aria-label="Close Message" title="Close Message"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
+  </div>
+  <main class="panes">
+    <nav id="side" aria-labelledby="side-title">
+      <h2 id="side-title">Pages</h2>
+      <p id="side-note" hidden></p>
+      <ol id="list"></ol>
+      <ol id="results" hidden></ol>
+    </nav>
+    <section id="pages" tabindex="0" aria-labelledby="name"></section>
+  </main>
+</div>
+<p id="opening" role="status"></p>
+</body>
+</html>

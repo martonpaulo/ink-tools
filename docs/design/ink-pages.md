@@ -37,6 +37,51 @@ A failure says what happened, what is safe and one action. The tablet's raw word
 - Handwriting is one stop per written line for the keyboard and assistive tools, not one per stroke ([#916](https://github.com/martonpaulo/ink-tools/issues/916)).
 - At 640 points the page list closes first, then items leave the toolbar in a stated order.
 
+## The extension page
+
+The screen of the browser extension ([#970](https://github.com/martonpaulo/ink-tools/issues/970)), for macOS and Linux. It opens one note, shows it and finds words in it.
+
+**What it should feel like**: a sheet of paper on a desk, with few controls around it. The person came to read their own handwriting.
+Preview is the reference for the reading view: a page list, a zoom, Find on the right, and one line under the name that says where you are.
+
+| Choice | Taken | Refused, with the reason |
+| :--- | :--- | :--- |
+| Where it opens | a tab of its own, from the toolbar button | the popup closes at a click outside; the side panel is too narrow for a page |
+| How many notes | one per tab | a list of notes inside the page would repeat the browser's tabs |
+| Results of Find | the page list becomes the list of results | a third column leaves too little paper at 768 pixels |
+| Pages | one column that scrolls | one page at a time hides where a result sits in the note |
+| Dark appearance | the desk and the controls turn dark, the paper stays white | dark paper changes the greys that the tablet shows |
+
+### Layout
+
+- **Start**: the icon, «Open a note», one sentence and one button, in the middle. The whole window takes a dropped file, with a dashed line around it.
+- **Reading**, from left to right: the page list button, the name over «Page 3 of 12 · Read-Only · On This Computer», the zoom, Open Note…, Find in Note with its count and two arrows. The page number comes first, so that a narrow window keeps it.
+- **At most 60 rem wide**: the bar takes a second row. **At most 40 rem**: a third one, for Find; the list closes, takes the whole width when it opens, and closes again when a page is chosen.
+- **Zoom**: Fit Width first, Fit Page, and steps from 25% to 400%. The place in the page stays when the size changes. At the last step the button stays in reach and its title says why it does nothing.
+
+### States
+
+| State | What the page shows |
+| :--- | :--- |
+| No note | Start, above |
+| Opening | nothing for 300 ms, then «Opening <name>…» |
+| A note | the pages; only those near the window are drawn |
+| No recognized words | the caption «Page 2 · No recognized words»; Find says «No recognized words» for a whole note |
+| No result | «No results», and the pages that have no words to look in |
+| A page that cannot be read | «This page is damaged and cannot be shown.» in its place; the other pages stay |
+| A page that needs text drawing ([#911](https://github.com/martonpaulo/ink-tools/issues/911)) | a sentence in its place, never a page with the text left out |
+| A template the reader does not draw | the page, with «Template not shown» in its caption |
+| A damaged, unknown or too large file | one sentence, and the note that was open stays open |
+| Two or more files dropped | «Drop one note at a time.» |
+| Saving, offline, signed out | they do not apply: the page only reads, from this computer, with no account |
+
+### Keyboard and screen reader
+
+- Tab goes through the bar, then the list (one stop), then the pages. Arrows, Home and End move in the list and show the page.
+- Command or Control with F goes to Find, with O opens a file. Enter goes to the next result, Shift-Enter to the one before, Escape clears.
+- Each page is a section with a heading. Its picture is named «Page 3», and its recognized lines follow as text that only a screen reader meets.
+- A result is spoken with its page and its line. The current result has an outline as well as a colour.
+
 ## Dates
 
 MacDatePicker is the control wherever a date is chosen:

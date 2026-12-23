@@ -18,6 +18,37 @@ brew install --cask martonpaulo/tap/ink-pages
 The cask was `note-editor` before; the tap records the rename, so `brew upgrade` moves an install of
 the earlier name to Ink Pages ([#931](https://github.com/martonpaulo/ink-tools/issues/931)).
 
+## The browser extension
+
+It opens, shows and searches a `.note` file in Brave, on macOS and Linux ([#970](https://github.com/martonpaulo/ink-tools/issues/970)). It only reads. It asks
+for no permission, reads no site and sends nothing. It is not published yet ([#974](https://github.com/martonpaulo/ink-tools/issues/974)).
+
+1. Build it on Linux x86_64 with Swift 6.4.4 and curl. The folder is `build/extension`:
+
+   ```sh
+   make extension
+   ```
+
+   With Podman instead of Swift, from the root of the repository:
+
+   ```sh
+   podman run --rm -v "$PWD:/src:z" -w /src/apps/ink-pages \
+     swift:6.4.4-noble@sha256:e07ac763adda3fdc4ab1ae864b81310cfb4774d08528a8f34b1a26b6072e107f \
+     bash -c "apt-get update && apt-get install -y make curl && make extension"
+   ```
+
+2. On a Mac, copy that folder over: the same one works on both.
+3. Open `brave://extensions`, turn on Developer mode, choose Load unpacked, and pick the folder.
+4. Choose the Ink Pages button in the toolbar, then Open Note… or drop a file on the page.
+
+A page that needs text drawn, which only Apple systems can do yet ([#911](https://github.com/martonpaulo/ink-tools/issues/911)), says so instead of showing the page without it.
+
+`make wasm-check`, which also needs Node 22 or later, compares its reader with the native one. The tests in Brave need a built folder, and open no window:
+
+```sh
+INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/browser.test.mjs
+```
+
 ## The app
 
 - **Open a note.** File › Open, Open Recent, a drop on the Dock icon or on a notebook window.

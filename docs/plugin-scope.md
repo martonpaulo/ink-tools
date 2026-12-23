@@ -345,6 +345,9 @@ computer editor for `.note` files, several at once ([#519](https://github.com/ma
 the chosen connection writes**. Through the tablet, the first one built, each edit is one request to a helper on the tablet, whose own file API applies it; the
 Mac pulls the saved file back and redraws it (owner, 2026-11-26, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
 
+The browser extension ([#965](https://github.com/martonpaulo/ink-tools/issues/965)) replaces it on macOS and Linux. Its first part only reads: open a `.note` file from this
+computer, see its pages and page list, zoom, and find recognized words ([#970](https://github.com/martonpaulo/ink-tools/issues/970)). It asks for no permission and no site.
+
 First release (30 features, each in a sub-issue of [#48](https://github.com/martonpaulo/ink-tools/issues/48)):
 
 - **View:** zoom and continuous scroll, thumbnails and a page grid, follow the note open on the tablet.

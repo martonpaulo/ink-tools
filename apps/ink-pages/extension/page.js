@@ -1,0 +1,505 @@
+// The page: opens one note, shows its pages and finds its words (#970). The note is read in worker.js;
+// every rule about notes, words and zoom is in the reader. Nothing is stored and nothing is sent.
+import { COPY } from './copy.js'
+import { NoteWorker } from './note-worker.js'
+
+/** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
+const MOST_BYTES = 512 * 1024 * 1024
+/** A wait shorter than this, in ms, shows nothing. */
+const QUIET_WAIT = 300
+/** How far outside the view a page is still drawn. */
+const NEAR = '50% 0%'
+/** Display pixels of a thumbnail for each CSS pixel, so that it stays sharp. */
+const THUMBNAIL_SCALE = 2
+/** Two scroll places closer than this are the same: the browser rounds them. */
+const SAME_PLACE = 2
+const FIT_WIDTH = 'fitWidth'
+const FITS = [FIT_WIDTH, 'fitPage']
+
+const $ = (id) => document.getElementById(id)
+const [view, side, list, results] = [$('pages'), $('side'), $('list'), $('results')]
+const [query, count, zoomMenu] = [$('query'), $('count'), $('zoom')]
+const narrow = matchMedia('(width <= 40rem)')
+
+let openings = 0
+let finds = 0
+/** The note on screen: its worker, its pages and what Find gave. */
+let note = null
+
+const module = WebAssembly.compileStreaming(fetch('page-reader.wasm'))
+module.catch((error) => {
+  console.error(error)
+  say(COPY.failure('start'))
+})
+
+function element(tag, properties = {}, ...children) {
+  const made = Object.assign(document.createElement(tag), properties)
+  made.append(...children)
+  return made
+}
+
+/** Says a sentence where the person looks: under the first screen's words, or in the bar over the note. */
+function say(sentence = '') {
+  $('start-notice').textContent = note ? '' : sentence
+  $('bar').hidden = !note || !sentence
+  $('bar-notice').textContent = note ? sentence : ''
+}
+
+// MARK: Open
+
+async function open(file) {
+  const opening = openings += 1
+  const wait = setTimeout(() => { $('opening').textContent = COPY.opening(file.name) }, QUIET_WAIT)
+  let worker = null
+  try {
+    if (file.size > MOST_BYTES) throw Object.assign(new Error('too large'), { kind: 'tooLarge' })
+    const compiled = await module.catch(() => { throw Object.assign(new Error('no reader'), { kind: 'start' }) })
+    worker = new NoteWorker(compiled)
+    const opened = await worker.call('open', file)
+    if (opening !== openings) worker.end()
+    else show(file.name, worker, opened)
+  } catch (error) {
+    worker?.end()
+    if (opening === openings) say(COPY.failure(error.kind, file.name))
+  } finally {
+    clearTimeout(wait)
+    if (opening === openings) $('opening').textContent = ''
+  }
+}
+
+function show(name, worker, { pages, words, steps }) {
+  note?.worker.end()
+  near.disconnect()
+  nearInList.disconnect()
+  note = { name, worker, steps, words, pages: [], places: [], at: -1, page: 0, drawing: false }
+  note.pages = pages.map(makePage)
+  document.body.dataset.view = 'reading'
+  document.title = COPY.title(name)
+  $('name').textContent = $('name').title = name
+  say()
+  view.replaceChildren(...note.pages.map(({ section }) => section))
+  list.replaceChildren(...note.pages.map(({ item }) => item))
+  zoomMenu.replaceChildren(...[...zoomMenu.options].filter(({ value }) => FITS.includes(value)),
+    ...steps.map((step) => element('option', { value: String(step), textContent: COPY.percent(step) })))
+  showList(!narrow.matches)
+  setZoom(FIT_WIDTH)
+  query.value = ''
+  clearFind()
+  scrollTo(0)
+  for (const { section, item } of note.pages) {
+    near.observe(section)
+    nearInList.observe(item)
+  }
+  view.focus()
+}
+
+function makePage({ width, height }, page) {
+  const lines = note.words[page]
+  const canvas = element('canvas', { width: 0, height: 0 })
+  canvas.setAttribute('role', 'img')
+  canvas.setAttribute('aria-label', COPY.page(page))
+  const marks = element('div')
+  marks.setAttribute('aria-hidden', 'true')
+  const text = element('div', { className: 'unseen' }, ...(lines ?? []).map((line) => element('p', { textContent: line })))
+  const sheet = element('div', { className: 'sheet' }, canvas, marks, text)
+  const caption = element('h2')
+  const section = element('section', { className: 'page' }, caption, sheet)
+  const thumbnail = element('canvas', { width: 0, height: 0 })
+  thumbnail.setAttribute('aria-hidden', 'true')
+  const button = element('button', { type: 'button', tabIndex: -1 }, thumbnail, element('span', { textContent: String(page + 1) }))
+  const remarks = lines === null ? [COPY.wordsNotRead] : lines.length === 0 ? [COPY.noWords] : []
+  const made = {
+    page, width, height, canvas, marks, sheet, section, caption, thumbnail, button, remarks,
+    item: element('li', {}, button), near: false, nearInList: false, drawn: false, pictured: false, failure: null,
+  }
+  for (const node of [section, button]) {
+    node.style.setProperty('--width', width)
+    node.style.setProperty('--height', height)
+  }
+  button.addEventListener('click', () => choose(page))
+  describe(made)
+  return made
+}
+
+/** A page's caption and its name in the list say the same. */
+function describe({ page, caption, button, remarks }) {
+  caption.textContent = [COPY.page(page), ...remarks].join(' · ')
+  button.setAttribute('aria-label', [COPY.page(page), ...remarks].join(', '))
+  button.title = remarks.join(', ')
+}
+
+// MARK: Draw
+
+/** Tells each page whether it is near the view of `root`; only those are drawn, and only those stay drawn. */
+function watch(root, node, change) {
+  return new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const page = note?.pages.find((one) => one[node] === target)
+      if (page) change(page, isIntersecting)
+    }
+    void draw()
+  }, { root, rootMargin: NEAR })
+}
+
+const near = watch(view, 'section', (page, isNear) => {
+  page.near = isNear
+  if (!isNear) release(page)
+  mark(page)
+})
+const nearInList = watch(side, 'item', (page, isNear) => { page.nearInList = isNear })
+
+function release(page) {
+  page.canvas.width = page.canvas.height = 0
+  page.drawn = false
+}
+
+/** The page to draw next: one in view, the nearest to the current page first, then a thumbnail. */
+function nextToDraw({ pages, page: current }) {
+  const nearest = (one, other) => Math.abs(one.page - current) - Math.abs(other.page - current)
+  const waiting = pages.filter(({ failure }) => !failure)
+  return waiting.filter((page) => page.near && !page.drawn).sort(nearest)[0]
+    ?? waiting.filter((page) => page.nearInList && !page.pictured).sort(nearest)[0]
+}
+
+/** Draws one page after another, so that the page in view never waits for the ones passed by. */
+async function draw() {
+  const drawing = note
+  if (!drawing || drawing.drawing) return
+  drawing.drawing = true
+  for (let page; drawing === note && (page = nextToDraw(drawing));) {
+    try {
+      const { rgba, templateMissing } = await drawing.worker.call('draw', page.page)
+      if (drawing === note) put(page, rgba, templateMissing)
+    } catch (error) {
+      page.failure = error.kind
+      page.sheet.append(element('p', { className: 'notice', textContent: COPY.pageFailure(error.kind) }))
+      page.canvas.remove()
+    }
+  }
+  drawing.drawing = false
+}
+
+function put(page, rgba, templateMissing) {
+  const { canvas, width, height } = page
+  Object.assign(canvas, { width, height })
+  canvas.getContext('2d', { alpha: false }).putImageData(new ImageData(rgba, width, height), 0, 0)
+  page.drawn = true
+  if (!page.pictured) {
+    const { thumbnail } = page
+    thumbnail.width = parseFloat(getComputedStyle(thumbnail).width) * THUMBNAIL_SCALE || 0
+    if (thumbnail.width > 0) {
+      thumbnail.height = Math.round(thumbnail.width * height / width)
+      const context = thumbnail.getContext('2d', { alpha: false })
+      context.imageSmoothingQuality = 'high'
+      context.drawImage(canvas, 0, 0, thumbnail.width, thumbnail.height)
+      page.pictured = true
+    }
+  }
+  if (templateMissing && !page.remarks.includes(COPY.templateMissing)) {
+    page.remarks.push(COPY.templateMissing)
+    describe(page)
+  }
+  if (!page.near) release(page)
+}
+
+// MARK: Move
+
+/** The scroll place this code set last: the page it chose stays the current one there. */
+let settled = null
+/** What the view shows, kept when the size changes: the page at its top and how far down it, and its middle across. */
+let anchor = { page: 0, part: 0, across: 1 / 2 }
+
+function scrollTo(top, left = view.scrollLeft) {
+  view.scrollTo({ top, left, behavior: 'instant' })
+  settled = view.scrollTop
+  keepAnchor()
+}
+
+function keepAnchor() {
+  const top = view.scrollTop
+  const page = note.pages.findLast(({ section }) => section.offsetTop <= top) ?? note.pages[0]
+  if (!page) return
+  const { offsetTop, offsetHeight } = page.section
+  anchor = {
+    page: page.page, part: (top - offsetTop) / Math.max(offsetHeight, 1),
+    across: (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth,
+  }
+}
+
+function restoreAnchor() {
+  const page = note?.pages[anchor.page]
+  if (!page || view.clientHeight === 0) return
+  scrollTo(page.section.offsetTop + anchor.part * page.section.offsetHeight,
+    anchor.across * view.scrollWidth - view.clientWidth / 2)
+}
+
+function setCurrent(page) {
+  note.page = page
+  $('place').textContent = $('place').title = COPY.place(page, note.pages.length)
+  select(list, page)
+}
+
+/** Makes item `index` of a list the current one, and the one the Tab key reaches. */
+function select(items, index) {
+  for (const button of items.querySelectorAll('[aria-current], [tabindex="0"]')) {
+    button.removeAttribute('aria-current')
+    button.tabIndex = -1
+  }
+  const button = items.children[index]?.firstElementChild
+  if (!button) return
+  button.tabIndex = 0
+  button.setAttribute('aria-current', 'true')
+  button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+function choose(page) {
+  closeNarrowList()
+  scrollTo(note.pages[page].section.offsetTop)
+  setCurrent(page)
+  void draw()
+}
+
+/** On a narrow window the list covers the pages, so a choice closes it. */
+function closeNarrowList() {
+  if (!narrow.matches || side.hidden) return
+  const hadFocus = side.contains(document.activeElement)
+  showList(false)
+  if (hadFocus) view.focus()
+}
+
+function showList(shown) {
+  side.hidden = !shown
+  $('toggle').setAttribute('aria-expanded', String(shown))
+}
+
+// A window made narrow keeps showing the page, not the list that would cover it.
+narrow.addEventListener('change', () => { if (note) showList(!narrow.matches) })
+
+view.addEventListener('scroll', () => {
+  if (!note || view.clientHeight === 0) return
+  if (settled !== null && Math.abs(view.scrollTop - settled) < SAME_PLACE) return
+  settled = null
+  keepAnchor()
+  const middle = view.scrollTop + view.clientHeight / 2
+  const page = note.pages.findLast(({ section }) => section.offsetTop <= middle)
+  if (page && page.page !== note.page) setCurrent(page.page)
+}, { passive: true })
+
+/** The arrows, Home and End move in a list and show what they reach; Tab leaves it. */
+function moveByKeys(items, go) {
+  items.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    const last = items.children.length - 1
+    const at = [...items.children].findIndex((item) => item.contains(document.activeElement))
+    const to = { ArrowDown: Math.min(at + 1, last), ArrowUp: Math.max(at - 1, 0), Home: 0, End: last }[event.key]
+    if (to === undefined) return
+    event.preventDefault()
+    items.children[to].firstElementChild.focus()
+    if (!narrow.matches) go(to)
+  })
+}
+moveByKeys(list, choose)
+moveByKeys(results, showResult)
+
+// MARK: Zoom
+
+function setZoom(value) {
+  const step = FITS.includes(value) ? null : Number(value)
+  zoomMenu.value = String(value)
+  view.dataset.zoom = step === null ? value : 'steps'
+  view.style.setProperty('--unit', `${(step ?? 1) / devicePixelRatio}px`)
+  const { steps } = note
+  const ends = [
+    [$('smaller'), step === steps[0], COPY.smallest(steps[0]), COPY.zoomOut],
+    [$('larger'), step === steps.at(-1), COPY.largest(steps.at(-1)), COPY.zoomIn],
+  ]
+  for (const [button, atEnd, why, title] of ends) {
+    button.setAttribute('aria-disabled', String(atEnd))
+    button.title = atEnd ? why : title
+    button.setAttribute('aria-label', button.title)
+  }
+  restoreAnchor()
+}
+
+async function stepZoom(larger) {
+  const { worker, pages, page } = note
+  const { sheet, width } = pages[page]
+  const shown = FITS.includes(zoomMenu.value)
+    ? sheet.clientWidth * devicePixelRatio / width : Number(zoomMenu.value)
+  const step = await worker.call('zoom', shown, larger)
+  if (note?.worker === worker && note.steps.includes(step)) setZoom(step)
+}
+
+new ResizeObserver(() => {
+  if (!note) return
+  if (!FITS.includes(zoomMenu.value)) view.style.setProperty('--unit', `${Number(zoomMenu.value) / devicePixelRatio}px`)
+  restoreAnchor()
+}).observe(view)
+
+// MARK: Find
+
+async function find() {
+  const [finding, searched, text] = [finds += 1, note, query.value]
+  if (!text.trim()) return clearFind()
+  const places = await searched.worker.call('find', text).catch(() => null)
+  // A later key or another note has its own answer.
+  if (finding !== finds || searched !== note) return
+  if (!places) return say(COPY.findFailed)
+  note.places = places
+  showSide(true)
+  results.replaceChildren(...places.map(makeResult))
+  for (const page of note.pages) mark(page)
+  const first = places.findIndex(({ page }) => page >= note.page)
+  showResult(places.length === 0 ? -1 : Math.max(first, 0))
+}
+
+function makeResult({ page, line }, index) {
+  const button = element('button', { type: 'button', tabIndex: -1 },
+    element('span', { className: 'line', textContent: line }),
+    element('span', { className: 'on', textContent: COPY.page(page) }))
+  button.addEventListener('click', () => {
+    closeNarrowList()
+    showResult(index)
+  })
+  return element('li', {}, button)
+}
+
+function clearFind() {
+  finds += 1
+  note.places = []
+  note.at = -1
+  results.replaceChildren()
+  count.replaceChildren()
+  for (const page of note.pages) mark(page)
+  showSide(false)
+  setCurrent(note.page)
+}
+
+/** The list beside the pages: the pages, or what Find gave. */
+function showSide(finding) {
+  list.hidden = finding
+  results.hidden = !finding
+  $('side-title').textContent = finding ? COPY.resultsTitle : COPY.pagesTitle
+  $('toggle').title = finding ? COPY.resultList : COPY.pageList
+  $('toggle').setAttribute('aria-label', $('toggle').title)
+  const pagesWhere = (test) => note.words.flatMap((lines, page) => (test(lines) ? [page] : []))
+  const [empty, failed] = [pagesWhere((lines) => lines?.length === 0), pagesWhere((lines) => lines === null)]
+  const sentences = empty.length === note.words.length ? [COPY.nothingToFind]
+    : [empty.length > 0 && COPY.without(empty), failed.length > 0 && COPY.wordsFailed(failed)]
+  $('side-note').textContent = sentences.filter(Boolean).join(' ')
+  $('side-note').hidden = !finding || !$('side-note').textContent
+}
+
+/** The boxes over the found words of a page near the view. */
+function mark(page) {
+  page.marks.replaceChildren()
+  if (!page.near) return
+  for (const [index, { page: on, box: [x, y, width, height] }] of note.places.entries()) {
+    if (on !== page.page) continue
+    const box = element('div', { className: index === note.at ? 'found current' : 'found' })
+    const part = (length, whole) => `${100 * length / whole}%`
+    Object.assign(box.style, {
+      left: part(x, page.width), top: part(y, page.height),
+      width: part(width, page.width), height: part(height, page.height),
+    })
+    page.marks.append(box)
+  }
+}
+
+function showResult(index) {
+  const { places, pages, words } = note
+  const failed = words.filter((lines) => lines === null).length
+  const place = places[index]
+  const spoken = place ? `, ${COPY.page(place.page)}: ${place.line}` : ''
+  count.replaceChildren(words.every((lines) => lines?.length === 0) ? COPY.noWords : COPY.count(index, places.length),
+    failed > 0 ? COPY.notRead(failed) : '', element('span', { className: 'unseen', textContent: spoken }))
+  count.title = $('side-note').textContent
+  const before = places[note.at]
+  note.at = index
+  if (before) mark(pages[before.page])
+  if (!place) return
+  const page = pages[place.page]
+  const [x, y, width, height] = place.box
+  const { sheet } = page
+  const scale = sheet.clientWidth / page.width
+  scrollTo(sheet.offsetTop + (y + height / 2) * scale - view.clientHeight / 2,
+    sheet.offsetLeft + (x + width / 2) * scale - view.clientWidth / 2)
+  setCurrent(place.page)
+  mark(page)
+  select(results, index)
+  void draw()
+}
+
+/** The next result, or with `by` -1 the one before; past an end, the other end. */
+function stepResult(by) {
+  const { length } = note.places
+  if (length > 0) showResult((note.at + by + length) % length)
+  else query.focus()
+}
+
+// MARK: Controls
+
+function chooseFile() {
+  $('file').value = ''
+  $('file').click()
+}
+
+for (const button of document.querySelectorAll('[data-open]')) button.addEventListener('click', chooseFile)
+$('file').addEventListener('change', ({ target }) => { if (target.files[0]) void open(target.files[0]) })
+$('dismiss').addEventListener('click', () => {
+  say()
+  view.focus()
+})
+$('toggle').addEventListener('click', () => {
+  showList(side.hidden)
+  if (!side.hidden) select(results.hidden ? list : results, results.hidden ? note.page : note.at)
+})
+$('smaller').addEventListener('click', () => void stepZoom(false))
+$('larger').addEventListener('click', () => void stepZoom(true))
+zoomMenu.addEventListener('change', () => setZoom(zoomMenu.value))
+query.addEventListener('input', () => void find())
+query.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    query.value = ''
+    clearFind()
+  } else if (event.key === 'Enter' && event.shiftKey) {
+    event.preventDefault()
+    stepResult(-1)
+  }
+})
+query.form.addEventListener('submit', (event) => {
+  event.preventDefault()
+  stepResult(1)
+})
+$('previous').addEventListener('click', () => stepResult(-1))
+
+addEventListener('keydown', (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
+  if (event.key === 'o') {
+    event.preventDefault()
+    chooseFile()
+  } else if (event.key === 'f' && note) {
+    event.preventDefault()
+    query.select()
+  }
+})
+
+// MARK: Drop
+
+const holdsFile = (event) => event.dataTransfer?.types.includes('Files')
+addEventListener('dragover', (event) => {
+  if (!holdsFile(event)) return
+  event.preventDefault()
+  document.body.dataset.dragging = ''
+})
+addEventListener('dragleave', (event) => { if (!event.relatedTarget) delete document.body.dataset.dragging })
+addEventListener('drop', (event) => {
+  if (!holdsFile(event)) return
+  event.preventDefault()
+  delete document.body.dataset.dragging
+  const { files } = event.dataTransfer
+  if (files.length === 1) void open(files[0])
+  else say(COPY.oneNote)
+})
+
+document.documentElement.dataset.ready = 'true'

@@ -1,0 +1,66 @@
+// The words the page writes by itself (#970); those that never change are in page.html. Their design:
+// docs/design/ink-pages.md, The extension page.
+
+const number = { format: (value) => String(value).replace(/\B(?=(\d{3})+$)/g, ',') }
+const percent = { format: (share) => `${number.format(Math.round(share * 100))}%` }
+const list = {
+  format: (items) => items.length <= 2 ? items.join(' and ') : `${items.slice(0, -1).join(', ')}, and ${items.at(-1)}`,
+}
+const UNCHANGED = 'The file was not changed.'
+
+/** «2», «2 and 5» or «2, 4 to 6, and 9», of page indexes in order. */
+function pageRanges(pages) {
+  const runs = []
+  for (const page of pages) {
+    const last = runs.at(-1)
+    if (last && page === last.end + 1) last.end = page
+    else runs.push({ start: page, end: page })
+  }
+  return list.format(runs.flatMap(({ start, end }) => {
+    const [first, last] = [number.format(start + 1), number.format(end + 1)]
+    if (end - start > 1) return [`${first} to ${last}`]
+    return start === end ? [first] : [first, last]
+  }))
+}
+
+const ofPages = (pages) => `${pages.length === 1 ? 'page' : 'pages'} ${pageRanges(pages)}`
+
+export const COPY = {
+  title: (name) => `${name} - Ink Pages`,
+  place: (page, pages) => `Page ${number.format(page + 1)} of ${number.format(pages)} · Read-Only · On This Computer`,
+  opening: (name) => `Opening “${name}”…`,
+  page: (page) => `Page ${number.format(page + 1)}`,
+  percent: (step) => percent.format(step),
+  smallest: (step) => `Zoom Out: ${percent.format(step)} is the smallest size`,
+  largest: (step) => `Zoom In: ${percent.format(step)} is the largest size`,
+  zoomOut: 'Zoom Out',
+  zoomIn: 'Zoom In',
+  pagesTitle: 'Pages',
+  resultsTitle: 'Results',
+  pageList: 'Page List',
+  resultList: 'Result List',
+
+  noWords: 'No recognized words',
+  wordsNotRead: 'Its words could not be read',
+  templateMissing: 'Template not shown',
+
+  oneNote: 'Drop one note at a time.',
+  failure: (kind, name) => ({
+    unsupported: `“${name}” is not a note that Ink Pages can read. ${UNCHANGED}`,
+    damaged: `“${name}” is damaged and cannot be opened. ${UNCHANGED}`,
+    unreadable: `“${name}” could not be read. Check that the file is still there, then open it again.`,
+    tooLarge: `“${name}” is larger than 512 MB, the most this page can open. ${UNCHANGED}`,
+    start: 'Ink Pages could not start. Reload this page and open the note again.',
+  })[kind] ?? `“${name}” could not be opened, because the reader stopped. ${UNCHANGED}`,
+  pageFailure: (kind) => ({
+    damaged: `This page is damaged and cannot be shown. ${UNCHANGED}`,
+    noDrawing: `This page has typed text, which Ink Pages cannot show in the browser yet. ${UNCHANGED}`,
+  })[kind] ?? `This page could not be shown, because the reader stopped. ${UNCHANGED}`,
+
+  findFailed: 'Find stopped. Open the note again to find words in it.',
+  count: (index, total) => (total === 0 ? 'No results' : `${number.format(index + 1)} of ${number.format(total)}`),
+  notRead: (pages) => `, ${number.format(pages)} ${pages === 1 ? 'page' : 'pages'} not read`,
+  nothingToFind: 'This note has no recognized words, so there is nothing to find.',
+  without: (pages) => `No recognized words on ${ofPages(pages)}.`,
+  wordsFailed: (pages) => `The words could not be read on ${ofPages(pages)}.`,
+}

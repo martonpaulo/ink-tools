@@ -47,8 +47,8 @@ alone, with its own `AGENTS.md`, versioning and releases. They come in four kind
   `apps/handwriting-language`) switches the handwriting recognition language of the whole tablet with one tap
   ([#157](https://github.com/martonpaulo/ink-tools/issues/157), [#160](https://github.com/martonpaulo/ink-tools/issues/160)).
 - **A Mac CLI**: **inkctl** drives the tablet over Wi-Fi ADB.
-- **A browser extension, planned**: **Ink Pages** is to read and edit Supernote `.note` files in Brave, on macOS
-  and Linux, with no program to install
+- **A browser extension, in development**: **Ink Pages** is to read and edit Supernote `.note` files in Brave, on macOS
+  and Linux, with no program to install. It opens, shows and searches a note today ([#970](https://github.com/martonpaulo/ink-tools/issues/970)); it is not published yet
   ([#965](https://github.com/martonpaulo/ink-tools/issues/965), [research](research/2026-12-browser-extension.md)). The macOS app that did this
   ([#48](https://github.com/martonpaulo/ink-tools/issues/48)) is retired: it gets no more features, fixes or releases. Its published beta stays
   up until the owner says otherwise (owner, 2026-12-22).

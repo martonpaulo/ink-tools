@@ -195,6 +195,10 @@ The app's own screen, titled «Handwriting Language»; settings live in its pref
 | :--- | :--- | :--- | :--- |
 | Open a note | opens on Zoom to Width, Continuous Scroll, the Pages sidebar | View › Zoom, page layout, Pages or Headings; not kept | - |
 | Retired | no new feature; the last beta stays available | fixed: a web version replaces the Mac app ([#966](https://github.com/martonpaulo/ink-tools/issues/966)) | - |
+| Browser extension › Open a note | Fit Width, the page list open, closed in a window of at most 40 rem ([#970](https://github.com/martonpaulo/ink-tools/issues/970)) | the page › the zoom list, the page list button; not kept | - |
+| Browser extension › Zoom steps | 25% to 400% | fixed: past them a page is a dot or a few strokes | - |
+| Browser extension › Largest file | 512 MB | fixed: the note is read whole into the tab's memory | - |
+| Browser extension › Find in Note | recognized words, in any case | fixed: the page only reads what the tablet recognized | - |
 | Edit › Where edits are saved | the tablet, after a backup on the Mac; a file on this Mac is read-only | fixed: a Settings › Tablet choice waits on [#496](https://github.com/martonpaulo/ink-tools/issues/496) | - |
 | Edit | the rectangle selection | Tools › Rectangle, Lasso | - |
 | Edit › New text box font size | 40 | Insert › the sheet of each box | - |
