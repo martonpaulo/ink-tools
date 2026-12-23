@@ -15,6 +15,7 @@ The tablet over Wi-Fi ([#972](https://github.com/martonpaulo/ink-tools/issues/97
 - The background worker holds nothing in memory: Brave stops it after 30 s. `storage.test.mjs` stops it in the middle of a save and of a send.
 
 - One permission, `unlimitedStorage`, and one place to call, port 53318 (`connect-src 'self' http://*:53318`): `browser.test.mjs` and `tablet.test.mjs` fail on any other. A new one needs its issue's decision. The manifest cannot name a private network, so `post` in `tablet.js` holds every request to one.
+- The store ([#974](https://github.com/martonpaulo/ink-tools/issues/974)): `store/listing.json` holds the store's text and one reason, with its issue, for each access of the manifest; `store/package.mjs` refuses any other, a site asked for at install, and code from outside the package. A connection's site goes in `optional_host_permissions` and is asked for when the person turns it on.
 - The page never parses a `.note` byte: a new fact comes from the reader. A page the reader cannot draw whole says so in its place, never a page with a part left out.
 - A note is swapped in only once it opened, so a damaged file leaves the open note as it was.
 - Design, states and keys: [`docs/design/ink-pages.md`](../../../docs/design/ink-pages.md#the-extension-page). Build and tests: [README](../README.md#the-browser-extension).

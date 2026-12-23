@@ -147,7 +147,8 @@ A plugin's beta ships a GitHub prerelease with its `.snplg`, a stable version a 
 publishes ([#373](https://github.com/martonpaulo/ink-tools/issues/373)). A device check installs a
 build of `main` ([Device builds](architecture.md#device-builds),
 [#310](https://github.com/martonpaulo/ink-tools/issues/310)). inkctl ships as source. The Lingo app
-ships prereleases signed with its own key. No monorepo-wide release.
+ships prereleases signed with its own key. `make package` in `apps/ink-pages/` checks and writes the
+browser extension's ZIP; the owner uploads and publishes it ([#974](https://github.com/martonpaulo/ink-tools/issues/974)). No monorepo-wide release.
 
 ## Landing page
 

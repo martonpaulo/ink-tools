@@ -3,7 +3,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help core-test wasm-check extension lint format validate check clean
+.PHONY: help core-test wasm-check extension package lint format validate check clean
 
 # NoteFormat/, the reader package, is linted with the rules; its nested .swiftlint.yml adds its own.
 SWIFT_SOURCES ?= Sources Tests NoteFormat
@@ -23,6 +23,9 @@ wasm-check: ## The reader and the rules as WebAssembly: same results as the nati
 
 extension: ## build/extension, the folder of the browser extension that Brave loads; Linux only (#970)
 	@scripts/extension.sh $(WASM_SCRATCH) build/extension
+
+package: extension ## The checked ZIP that the owner uploads to the store, in build/package; needs Node 22 (#974)
+	@node extension/store/package.mjs build/extension build/package
 
 lint: ## SwiftLint, then swift-format lint; read-only, fails on any finding
 	@swiftlint lint --strict --quiet $(SWIFT_SOURCES)

@@ -1,5 +1,6 @@
 // Draws the page's states off screen, in a headless Brave with an empty profile (#970, #971):
 //   RENDER_EVIDENCE=<folder> INK_PAGES_EXTENSION=<build> node extension/test/renders.mjs [state…]
+// With --store as the state: the screenshots of the store's page (#974), light, at the size it asks for.
 import fs from 'node:fs'
 import path from 'node:path'
 import { drive } from './driver.mjs'
@@ -9,6 +10,8 @@ const SIZES = [
   { size: 'small', width: 320, height: 640, scale: 2 }, { size: 'medium', width: 768, height: 900 },
   { size: 'default', width: 1200, height: 800 }, { size: 'large', width: 1600, height: 1000 },
 ]
+const STORE = { size: 'store', width: 1280, height: 800 }
+const STORE_STATES = ['reading', 'results', 'library']
 const drawn = "[...document.querySelectorAll('.sheet canvas')].some(({ width }) => width > 0)"
 // Every small page in view is drawn; none is in view while the list is closed.
 const listed = `[...document.querySelectorAll('#list canvas')].every((one) => {
@@ -66,7 +69,7 @@ const STATES = {
   library: async (page) => {
     for (const name of [WITH_WORDS, 'pages54-tablet']) await open(name)(page)
     await page.send('Page.reload')
-    await page.until("document.documentElement.dataset.ready === 'true' && !document.getElementById('library').hidden")
+    await page.until("document.documentElement?.dataset.ready === 'true' && !document.getElementById('library').hidden")
   },
   remove: async (page) => {
     await STATES.library(page)
@@ -77,8 +80,9 @@ const STATES = {
 
 const { RENDER_EVIDENCE: folder, INK_PAGES_EXTENSION: extension } = process.env
 if (!folder || !extension) throw new Error('set RENDER_EVIDENCE and INK_PAGES_EXTENSION')
-const wanted = process.argv.slice(2)
-for (const window of SIZES) {
+const forStore = process.argv.includes('--store')
+const wanted = forStore ? STORE_STATES : process.argv.slice(2)
+for (const window of forStore ? [STORE] : SIZES) {
   const page = await drive(extension, window)
   try {
     for (const [state, reach] of Object.entries(STATES)) {
@@ -86,7 +90,7 @@ for (const window of SIZES) {
       await page.send('Page.reload')
       await page.until("document.documentElement?.dataset.ready === 'true' && document.body.dataset.view === 'start'")
       await reach(page)
-      for (const dark of [false, true]) {
+      for (const dark of forStore ? [false] : [false, true]) {
         await page.appearance(dark)
         fs.writeFileSync(path.join(folder, `extension-${state}-${dark ? 'dark' : 'light'}-${window.size}.png`), await page.shot())
       }

@@ -40,7 +40,7 @@ export async function drive(extension, { width = 1200, height = 800, scale = 1, 
     await resize({ width, height })
     await appearance(dark)
     await page.send('Page.reload')
-    await page.until("document.documentElement.dataset.ready === 'true'")
+    await page.until("document.documentElement?.dataset.ready === 'true'")
     return {
       ...page, brave, url, requests, resize, appearance,
       choose: async (file) => {

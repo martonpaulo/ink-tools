@@ -303,7 +303,7 @@ test('an opened note is kept: the first screen lists it, with the space, and ope
   await page.until(`document.getElementById('name').textContent === '${WITH_WORDS}.note'`)
   await eventually(page, `return (await library.listNotes()).some(({ name }) => name === '${WITH_WORDS}.note')`, 'the note kept')
   await page.send('Page.reload')
-  await page.until("document.documentElement.dataset.ready === 'true'")
+  await page.until("document.documentElement?.dataset.ready === 'true'")
   const rows = await page.evaluate("[...document.querySelectorAll('#kept .name')].map(({ textContent }) => textContent)")
   assert.ok(rows.includes(`${WITH_WORDS}.note`), rows.join(', '))
   assert.match(await page.evaluate("document.getElementById('space').textContent"),
@@ -317,7 +317,7 @@ test('an opened note is kept: the first screen lists it, with the space, and ope
 
 test('Save Backups gives every backup as files in one ZIP', options, async () => {
   await page.send('Page.reload')
-  await page.until("document.documentElement.dataset.ready === 'true'")
+  await page.until("document.documentElement?.dataset.ready === 'true'")
   const downloads = path.join(folder, 'downloads')
   fs.mkdirSync(downloads)
   const done = new Promise((resolve) => page.brave.listen(({ method, params }) => {
@@ -364,13 +364,13 @@ test('removing a note asks first, and takes its copy, words and backups', option
 test('a full disk is named, and the note stays open', options, async () => {
   const note = sample(WITH_WORDS)
   await page.send('Page.reload')
-  await page.until("document.documentElement.dataset.ready === 'true'")
+  await page.until("document.documentElement?.dataset.ready === 'true'")
   for (const name of ['DataError', 'QuotaExceededError']) {
     await page.evaluate(`IDBObjectStore.prototype.put = () => { throw new DOMException('no space', '${name}') }`)
     await page.choose(note.file)
     await page.until("document.body.innerText.includes('there is no space left for it. The note is open.')")
     await page.send('Page.reload')
-    await page.until("document.documentElement.dataset.ready === 'true'")
+    await page.until("document.documentElement?.dataset.ready === 'true'")
   }
 })
 

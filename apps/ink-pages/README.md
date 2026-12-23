@@ -59,6 +59,17 @@ node --test extension/test/keep.test.mjs
 only its copy of the build holds, and opens Brave again on the same throwaway profile. Both search tests print the
 time of a search over 5,000 notes; `INK_PAGES_PERF_TESTS=1` also holds it under 0.1 s.
 
+### The store package
+
+`make package` builds the extension, checks it, and writes `build/package/ink-pages-<version>.zip`
+([#974](https://github.com/martonpaulo/ink-tools/issues/974)). It writes nothing when the manifest asks for an access that has no reason in
+[`extension/store/listing.json`](extension/store/listing.json), or when a file brings code from outside the package. That
+file also holds the text of the store's page. The screenshots, off screen:
+
+```sh
+RENDER_EVIDENCE="$(mktemp -d)" INK_PAGES_EXTENSION="$PWD/build/extension" node extension/test/renders.mjs --store
+```
+
 ## The core
 
 `Sources/InkPagesKit/` holds the rules: what an edit is, how it is sent and undone, search, shapes and pictures.

@@ -1,0 +1,32 @@
+{
+  "about": "What the Chrome Web Store is told about Ink Pages (#974). package.mjs reads `access`; the owner copies the rest into the store's form. The name, the version and the short description are the manifest's.",
+  "category": "Tools",
+  "language": "English",
+  "website": "https://inktools.martonpaulo.com/ink-pages/",
+  "support": "https://github.com/martonpaulo/ink-tools/issues",
+  "privacyPolicy": "https://inktools.martonpaulo.com/privacy/#ink-pages",
+  "purpose": "Read and search the .note files of a Supernote tablet on a computer.",
+  "description": [
+    "Ink Pages opens the .note files of your Supernote tablet in the browser and shows each page as the tablet drew it.",
+    "- Open a note from your computer, or drop it on the page.\n- Go through the pages from a list, and change the zoom.\n- Find a word that the tablet recognized.\n- Come back to the notes you opened: they stay in the browser's storage on your computer.\n- Save the backups of your notes as one file.",
+    "Ink Pages has no account, no ads and no analytics. Your notes are not sent to us. It only reads your files.",
+    "What it does not do yet: it does not edit a note, and it does not show a page that has typed text.",
+    "Ink Pages is tested in Brave, on macOS and Linux. It is free and open source. It is independent, and not affiliated with or endorsed by Ratta, the maker of Supernote."
+  ],
+  "remoteCode": "No. All code is in the package.",
+  "dataCollected": "None. Notes stay in the browser's storage on the person's computer.",
+  "access": {
+    "permissions unlimitedStorage": {
+      "issue": 971,
+      "reason": "Ink Pages keeps the notes a person opens, with their backups, on that person's computer. A set of notes can pass the browser's normal limit, and a full store could lose an edit that waits. The permission only lifts that limit."
+    },
+    "script-src 'wasm-unsafe-eval'": {
+      "issue": 970,
+      "reason": "The note reader is a WebAssembly file inside the package. The browser needs this word to start it. It allows no code from the network."
+    },
+    "connect-src http://*:53318": {
+      "issue": 972,
+      "reason": "An edit goes to the person's own tablet, on the same local network, after the person pairs the two. The address changes with each network, so the manifest names only the port. The code refuses any address outside a private network."
+    }
+  }
+}
