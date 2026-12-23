@@ -351,8 +351,7 @@ import Testing
     /// A page added next to the open page while the tablet saves that page again does not stop the
     /// send: the pages beside an added page are the edit's own (#512). It stopped before, calling
     /// the page the person was on «other».
-    @Test(.enabled(if: PageDrawing.isAvailable)) func aPageInsertWhileTheTabletSavesThePageBesideItDoesNotStop() throws
-    {
+    @Test(.enabled(if: PageDrawing.drawsText)) func aPageInsertWhileTheTabletSavesThePageBesideItDoesNotStop() throws {
         let note = try Fixtures.note("content.note")
         let saved = try NoteFile(
             bytes: NoteWriter.drawText(

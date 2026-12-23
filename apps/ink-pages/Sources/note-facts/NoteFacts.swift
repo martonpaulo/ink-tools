@@ -13,6 +13,9 @@ struct NoteFacts {
     private static let queryLength = 3
     /// Where the heading and the keyword go.
     private static let addedArea = PageRect(x: 100, y: 100, width: 800, height: 300)
+    /// The points of the written stroke, and the box of the written picture.
+    private static let wavePoints = 8
+    private static let pictureArea = PageRect(x: 300, y: 1000, width: 200, height: 150)
     /// What a failure calls a template's picture.
     private static let templatePicture = "the template"
 
@@ -136,6 +139,65 @@ struct NoteFacts {
             "heading and keyword added",
             { try NoteWriter.addElements(note, page: 0, elements: elements, now: Date(timeIntervalSince1970: 0)) },
             show: bytes)
+        writeDrawn(note, show: bytes)
+    }
+
+    /// A stroke, a shape and a picture, which the portable drawing writes the same on Linux and in
+    /// WebAssembly, and a text box, which it refuses (#973).
+    private func writeDrawn(_ note: NoteFile, show bytes: ([UInt8]) -> String) {
+        let stroke = Self.drawnStroke
+        fact("stroke added", { try NoteWriter.addStrokes(note, page: 0, strokes: [stroke]) }, show: bytes)
+        for shape in Self.drawnShapes {
+            let outline = Self.shapeStroke(shape)
+            fact("\(shape.kind) added", { try NoteWriter.addStrokes(note, page: 0, strokes: [outline]) }, show: bytes)
+        }
+        fact(
+            "picture added",
+            {
+                try NoteWriter.addElements(
+                    note, page: 0, elements: [try Self.drawnPicture()], now: Date(timeIntervalSince1970: 0))
+            }, show: bytes)
+        let text = NewElement.textBox(rect: Self.addedArea, text: "Ink", fontSize: Self.textSize)
+        fact(
+            "text box added",
+            { try NoteWriter.addElements(note, page: 0, elements: [text], now: Date(timeIntervalSince1970: 0)) },
+            show: bytes)
+    }
+
+    /// `note` with the stroke, the shapes and the picture of the written facts on page `page`, from 0:
+    /// the note of the tablet check of #973, which the tablet opens, lassoes and erases.
+    static func drawnNote(_ note: NoteFile, page: Int, now: Date) throws -> [UInt8] {
+        let strokes = [drawnStroke] + drawnShapes.map(shapeStroke)
+        let inked = try NoteFile(bytes: try NoteWriter.addStrokes(note, page: page, strokes: strokes))
+        return try NoteWriter.addElements(inked, page: page, elements: [try drawnPicture()], now: now)
+    }
+
+    /// A wave in dark grey, 5 pixels wide.
+    static let drawnStroke = PenStroke(
+        points: (0..<wavePoints).map { CGPoint(x: 300 + 60 * $0, y: 400 + $0 % 2 * 40) },
+        tone: PenTone.darkGrey.rawValue, thickness: 500)
+    /// Two shapes of Insert › Shape, each dragged across its own box of a Manta page.
+    static let drawnShapes: [(kind: ShapeKind, from: CGPoint, to: CGPoint)] = [
+        (.ellipse, CGPoint(x: 300, y: 600), CGPoint(x: 700, y: 900)),
+        (.arrow, CGPoint(x: 900, y: 600), CGPoint(x: 1400, y: 900)),
+    ]
+
+    private static let mantaPage = CGSize(width: 1920, height: 2560)
+    /// The written picture's own size, and the text box's font size.
+    private static let pictureSize = (width: 64, height: 48)
+    private static let textSize = 40.0
+
+    /// A shape of `drawnShapes` as one black stroke.
+    static func shapeStroke(_ drawn: (kind: ShapeKind, from: CGPoint, to: CGPoint)) -> PenStroke {
+        let shape = ShapeDrawing.shape(drawn.kind, from: drawn.from, to: drawn.to, constrained: false, page: mantaPage)
+        return PenStroke(points: shape.strokePoints, thickness: ShapeDrawing.penWidth)
+    }
+
+    /// A picture of every grey from black to white, again and again, drawn larger into its box.
+    static func drawnPicture() throws -> NewElement {
+        let (width, height) = pictureSize
+        let greys = (0..<(width * height)).map { UInt8(truncatingIfNeeded: $0) }
+        return .picture(rect: pictureArea, png: try PageBitmap(width: width, height: height, pixels: greys).pngData())
     }
 
     // MARK: - Help

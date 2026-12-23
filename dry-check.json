@@ -737,6 +737,22 @@
       "packages/picture-search/src/measures.ts",
       "packages/picture-search/native/com/inktools/files/EinkPixels.java"
      ]
+    },
+    {
+     "rule": "Numbers of RFC 1950 and RFC 1951 that two zlib writers name apart: Puzzles' PNG writer in TypeScript, for a page the tablet loads, and Ink Pages' portable drawing in Swift, which reads no TypeScript (#973). The standard owns them, so neither tool copies the other",
+     "pattern": "(?:adlerRun = 5552|adlerModulus: UInt32 = 65521|firstLengthCode = 257|maxMatch = 258|ADLER_BLOCK = 5552;|ADLER_MOD = 65521;|FIRST_LENGTH_CODE = 257;|MAX_MATCH = 258;)",
+     "paths": [
+      "packages/puzzle-core/src/page/png.ts",
+      "apps/ink-pages/NoteFormat/Sources/NoteFormat/Deflate.swift"
+     ]
+    },
+    {
+     "rule": "Two values that only match: Device Link's time to decide on a LocalSend offer, 10 s, and the scale of the Rec. 709 luma weights of Ink Pages' portable PNG reader, ten-thousandths (#973)",
+     "pattern": "(?:DECIDE_MS = 10000;|lumaScale = 10_000)",
+     "paths": [
+      "plugins/device-link/native/src/com/relay/localsend/Timeouts.java",
+      "apps/ink-pages/NoteFormat/Sources/NoteFormat/PortablePNG.swift"
+     ]
     }
    ],
    "counts": {

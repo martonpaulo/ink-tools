@@ -83,8 +83,15 @@ import Testing
         #expect(Registry.ImageEditingStyles.options == ["transparent", "thick"])
     }
 
+    /// Whether Apple's CryptoKit, whose hash the next test compares, is on this system.
+    #if canImport(CryptoKit)
+        static let hasCryptoKit = true
+    #else
+        static let hasCryptoKit = false
+    #endif
+
     /// Skipped on Linux, where only Apple's CryptoKit hash is missing (#905).
-    @Test(.enabled(if: PageDrawing.isAvailable)) func everyCaseGivesTheTabletsPixels() throws {
+    @Test(.enabled(if: ImageStylesTests.hasCryptoKit)) func everyCaseGivesTheTabletsPixels() throws {
         #if canImport(CryptoKit)
             for line in try Self.twinLines() {
                 let bytes = try Self.run(line[0], line[1]).argb.flatMap {

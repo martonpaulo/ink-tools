@@ -8,9 +8,11 @@ let usage = """
     usage: note-facts templates NOTE FOLDER
            note-facts read NOTE FOLDER
            note-facts damage NOTE COUNT
+           note-facts write NOTE OUT
     templates writes each page's custom template to FOLDER/<page>.png. read prints the note's facts, and
     takes that template's grey pixels, one byte each, from FOLDER/<page>.grey. damage reads COUNT damaged
-    copies of the note and prints what each gives. Pages count from 1.
+    copies of the note and prints what each gives. write writes to OUT the note with the stroke, the shapes
+    and the picture of the written facts on its page 1, for the tablet check of #973. Pages count from 1.
     Exit codes: 0 done, 2 usage, 3 unreadable file.
     """
 
@@ -46,6 +48,10 @@ do {
             print("damaged copy \(number + 1)")
             NoteFacts(templates: nil).readDamaged(Damage.copy(of: bytes, number: number))
         }
+    case ("write", _):
+        let written = try NoteFacts.drawnNote(try NoteFile(bytes: bytes), page: 0, now: Date())
+        try Data(written).write(to: URL(filePath: arguments[3]))
+        print("\(arguments[3]): \(written.count) bytes, page 1 with a stroke, an ellipse, an arrow and a picture")
     default: fail(usage, 2)
     }
 } catch {

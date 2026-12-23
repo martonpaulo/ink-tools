@@ -1,6 +1,7 @@
 // The only part of the module that draws: reading and writing a picture, scaling one, and the
-// pixels a text or a stroke covers. It needs CoreGraphics, CoreText and ImageIO, which only Apple's
-// systems have; elsewhere the same calls fail with `drawingUnavailable`, never with a blank page (#905).
+// pixels a text or a stroke covers. On Apple's systems it uses CoreGraphics, CoreText and ImageIO.
+// Elsewhere, on Linux and in WebAssembly, the portable drawing does the same in plain Swift (#973),
+// but for text, which fails with `textUnavailable`: no font there matches the tablet's (#905).
 import PortableFoundation
 
 #if canImport(CoreGraphics)
@@ -10,8 +11,8 @@ import PortableFoundation
 
     /// What draws a page's pictures, text and strokes on this system.
     public enum PageDrawing {
-        /// Whether this system can draw; a test that draws is skipped where it cannot.
-        public static let isAvailable = true
+        /// Whether this system draws text; a test that draws text is skipped where it does not.
+        public static let drawsText = true
 
         /// How much of each pixel `text` covers, 0 to 255, one line from the top left of a
         /// `width * height` box.
@@ -39,7 +40,7 @@ import PortableFoundation
                 context.scaleBy(x: 1, y: -1)
                 context.setShouldAntialias(false)
                 context.setStrokeColor(gray: 1, alpha: 1)
-                context.setLineWidth(max(CGFloat(Double(stroke.thickness) / StrokeRecord.pixelsPerWidth), 1))
+                context.setLineWidth(CGFloat(StrokeRecord.drawnWidth(stroke)))
                 context.setLineCap(.round)
                 context.setLineJoin(.round)
                 context.addLines(between: stroke.points.count == 1 ? stroke.points + stroke.points : stroke.points)
@@ -127,34 +128,52 @@ import PortableFoundation
         }
     }
 #else
-    /// Nothing draws on this system: each call fails with `NoteFormatError.drawingUnavailable`.
+    /// What draws a page's pictures and strokes on this system: the portable drawing (#973). Text
+    /// fails with `NoteFormatError.textUnavailable`, and a JPEG with `unsupportedPicture`: the
+    /// browser decodes one before it reaches the writer.
     public enum PageDrawing {
-        public static let isAvailable = false
+        public static let drawsText = false
 
         static func textCoverage(_ text: String, width: Int, height: Int, fontSize: Double) throws -> [UInt8] {
-            throw NoteFormatError.drawingUnavailable
+            throw NoteFormatError.textUnavailable
         }
 
         static func strokeCoverage(_ stroke: PenStroke, width: Int, height: Int) throws -> [UInt8] {
-            throw NoteFormatError.drawingUnavailable
+            try PortableDrawing.strokeCoverage(stroke, width: width, height: height)
         }
 
         static func pictureSize(_ data: Data) throws -> (width: Int, height: Int) {
-            throw NoteFormatError.drawingUnavailable
+            let header = try PortablePNG.header(try png(data), name: givenImage)
+            return (header.width, header.height)
+        }
+
+        /// What a failure calls a picture that has no name.
+        fileprivate static let givenImage = "the given image"
+        /// The first bytes of every JPEG file.
+        private static let jpegStart: [UInt8] = [0xff, 0xd8, 0xff]
+
+        /// The bytes of `data`, refused by name when they are a JPEG.
+        fileprivate static func png(_ data: Data) throws -> [UInt8] {
+            let bytes = [UInt8](data)
+            guard !bytes.starts(with: jpegStart) else { throw NoteFormatError.unsupportedPicture("JPEG") }
+            return bytes
         }
     }
 
     extension PageBitmap {
+        /// Reads a PNG into grey pixels, on white where it is transparent.
         public init(imageData: Data) throws {
-            throw NoteFormatError.drawingUnavailable
+            self = try PortablePNG.decode(try PageDrawing.png(imageData), name: PageDrawing.givenImage)
         }
 
+        /// The page as PNG bytes.
         public func pngData() throws -> Data {
-            throw NoteFormatError.drawingUnavailable
+            Data(try PortablePNG.encode(self))
         }
 
+        /// This picture drawn into `rect`'s size, as grey bytes.
         func scaled(to rect: PageRect) throws -> PageBitmap {
-            throw NoteFormatError.drawingUnavailable
+            try PortableDrawing.scaled(self, toWidth: rect.width, height: rect.height)
         }
     }
 #endif

@@ -10,6 +10,9 @@ enum NoteLimits {
     static let fontSize = StrokeRecord.mantaPage.1
     /// The most pixels a picture may hold; one byte each once read. A phone's largest photo fits.
     static let pixels = 1 << 28
+    /// The most bytes a picture's data may give once inflated, where the portable reader reads it
+    /// (#973): 128 MB, a picture of 33 million pixels in RGBA, well inside the memory of WebAssembly.
+    static let pictureBytes = 1 << 27
 
     /// Whether `value` is a coordinate near a page; an infinite one and `nan` are not.
     static func isCoordinate(_ value: Double) -> Bool {

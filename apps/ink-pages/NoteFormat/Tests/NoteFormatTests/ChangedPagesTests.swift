@@ -14,7 +14,7 @@ import Testing
         #expect(NoteDiff.changedPages(note, note) == [])
     }
 
-    @Test(.enabled(if: PageDrawing.isAvailable)) func inkWrittenOnOnePageChangesThatPageOnly() throws {
+    @Test(.enabled(if: PageDrawing.drawsText)) func inkWrittenOnOnePageChangesThatPageOnly() throws {
         let note = try Self.content()
         let written = try NoteFile(
             bytes: NoteWriter.drawText(
@@ -44,7 +44,7 @@ import Testing
     }
 
     // The write path's check of the pages an edit did not touch (#313).
-    @Test(.enabled(if: PageDrawing.isAvailable)) func anEditOnItsOwnPageLeavesEveryOtherPageKept() throws {
+    @Test(.enabled(if: PageDrawing.drawsText)) func anEditOnItsOwnPageLeavesEveryOtherPageKept() throws {
         let note = try Self.content()
         let written = try NoteFile(
             bytes: NoteWriter.drawText(

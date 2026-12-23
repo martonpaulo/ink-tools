@@ -433,6 +433,11 @@ enum StrokeRecord {
         withUnsafeBytes(of: value.bitPattern.littleEndian, Array.init)
     }
 
+    /// How wide the stroke is drawn, in page pixels: its own width, at least one pixel.
+    static func drawnWidth(_ stroke: PenStroke) -> Double {
+        max(Double(stroke.thickness) / pixelsPerWidth, 1)
+    }
+
     /// Half the stroke's width, rounded up, in page pixels.
     static func half(_ stroke: PenStroke) -> Int {
         Int((Double(stroke.thickness) / pixelsPerWidth / 2).rounded(.up))

@@ -60,7 +60,7 @@ import Testing
         #expect([UInt8](try FixtureTests.fixture("landscape.note")) == Self.note())
     }
 
-    @Test(.enabled(if: PageDrawing.isAvailable), arguments: [1, 2])
+    @Test(arguments: [1, 2])
     func testALandscapePageDrawsWideAndUprightAsSupernotelib(page: Int) throws {
         let file = try NoteFile(data: try FixtureTests.fixture("landscape.note"))
         #expect(file.pages[page - 1].metadata["ORIENTATION"] == Self.orientations[page - 1])

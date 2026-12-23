@@ -50,7 +50,7 @@ import Testing
 
     /// A page whose ink the Mac rewrites keeps no recognised words, which may no longer be on it;
     /// the other pages keep their blocks (#440).
-    @Test(.enabled(if: PageDrawing.isAvailable)) func testARewrittenPageKeepsNoStaleWords() throws {
+    @Test(.enabled(if: PageDrawing.drawsText)) func testARewrittenPageKeepsNoStaleWords() throws {
         let note = try Self.note(recognition: Array(Data(Self.json.utf8).base64EncodedData()), page: 1)
         #expect(try !note.recognizedWords(page: 1).isEmpty)
         let edited = try NoteFile(

@@ -479,8 +479,9 @@ Mac, not faked in the cloud.
 
 A cloud session may also change Ink Pages' core: the reader (`NoteFormat/`) and the rules
 (`InkPagesKit`), whose tests run on Linux with the app left out of the package. The app's own
-folders are Mac paths in `.github/cloud.json`. A test that draws is skipped there, by name, and a
-drawing call reached on Linux is an error, never a blank page ([#905](https://github.com/martonpaulo/ink-tools/issues/905)). The setup
+folders are Mac paths in `.github/cloud.json`. Outside Apple's systems a portable drawing in plain Swift draws strokes,
+shapes and pictures, the same on Linux and in WebAssembly ([#973](https://github.com/martonpaulo/ink-tools/issues/973)). A test that draws text is skipped there, by name, and a
+text reached there is an error, never a blank page ([#905](https://github.com/martonpaulo/ink-tools/issues/905)). The setup
 command installs the Swift release of CI's image for them, pinned in `scripts/cloud-swift.sh`; without it
 the session goes on and says that the gate `ink-pages-core` cannot run.
 

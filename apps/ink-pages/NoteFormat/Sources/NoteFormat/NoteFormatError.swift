@@ -33,8 +33,13 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
     case badStroke(String)
     /// A part of one page cannot be read: its page, counted from 0, and the failure below it (#895).
     indirect case onPage(Int, NoteFormatError)
-    /// This system cannot draw: Linux has no CoreGraphics, or the Mac gave no bitmap (#905).
+    /// This system cannot draw: the Mac gave no bitmap, or the host of the reader gave no picture
+    /// reader (#905, #969).
     case drawingUnavailable
+    /// A text cannot be drawn: no font on this system matches the tablet's (#973).
+    case textUnavailable
+    /// A picture in a format this system does not read, by the format's name (#973).
+    case unsupportedPicture(String)
 
     /// The sentence a caller shows through `localizedDescription`, never the system's «error 5» (#891).
     public var errorDescription: String? { description }
@@ -73,6 +78,10 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
             return "Page \(page + 1): \(failure)"
         case .drawingUnavailable:
             return "This system cannot draw a picture, a text or a stroke."
+        case .textUnavailable:
+            return "This system has no font that matches the tablet's, so it cannot draw a text."
+        case .unsupportedPicture(let format):
+            return "A \(format) picture cannot be read on this system; give it as a PNG."
         }
     }
 
@@ -83,7 +92,7 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
             return try read()
         } catch let error as NoteFormatError {
             switch error {
-            case .badPage, .badElement, .badRecognition, .onPage, .drawingUnavailable: throw error
+            case .badPage, .badElement, .badRecognition, .onPage, .drawingUnavailable, .textUnavailable: throw error
             default: throw NoteFormatError.onPage(page, error)
             }
         }

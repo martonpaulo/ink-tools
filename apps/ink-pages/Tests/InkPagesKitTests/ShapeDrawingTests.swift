@@ -95,8 +95,16 @@ import Testing
         }
     }
 
-    /// Skipped on Linux, which has no picture to draw the preview into (#905).
-    @Test(.enabled(if: PageDrawing.isAvailable)) func thePreviewCoversTheShapeAndItsLineInBlack() throws {
+    /// Whether Core Graphics, which draws the app's preview of a shape, is on this system.
+    #if canImport(CoreGraphics)
+        static let hasCoreGraphics = true
+    #else
+        static let hasCoreGraphics = false
+    #endif
+
+    /// Skipped on Linux, which has no picture to draw the preview into (#905): the browser draws
+    /// its own (#973).
+    @Test(.enabled(if: ShapeDrawingTests.hasCoreGraphics)) func thePreviewCoversTheShapeAndItsLineInBlack() throws {
         #if canImport(CoreGraphics)
             let shape = draw(.line, CGPoint(x: 100, y: 200), CGPoint(x: 300, y: 200))
             let preview = try #require(ShapeDrawing.preview(shape))

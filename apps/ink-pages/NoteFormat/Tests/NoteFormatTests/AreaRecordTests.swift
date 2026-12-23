@@ -91,7 +91,7 @@ import Testing
     /// A text box the Mac draws sits where the tablet draws it again, its insets and its letters'
     /// widths within 2 pixels; the Mac's drawing once moved by 20 pixels and grew by 5 % at the
     /// tablet's first redraw (#649).
-    @Test(.enabled(if: PageDrawing.isAvailable), arguments: [("First text box", 600), ("Second text box", 1300)])
+    @Test(.enabled(if: PageDrawing.drawsText), arguments: [("First text box", 600), ("Second text box", 1300)])
     func testATextBoxIsDrawnWhereTheTabletDrawsIt(text: String, top: Int) throws {
         let file = try NoteFile(data: try FixtureTests.fixture("elements-tablet.note"))
         let page = try file.render(page: 0, template: false)
