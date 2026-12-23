@@ -3,5 +3,5 @@
  "gates": {"command": ["python3", "scripts/gates.py", "-"],
            "cloud": ["docs", "license", "sleep", "dry", "boundaries", "registry", "packages",
                      "account-sync", "renders", "lasso-actions", "lab-tests", "device-link",
-                     "smart-pen", "puzzles", "ink-tools-probe", "inkctl", "ink-pages-core", "ink-pages",
+                     "smart-pen", "puzzles", "ink-tools-probe", "inkctl", "ink-pages-core", "ink-pages-wasm", "ink-pages",
                      "native", "audit", "versions", "case", "wording", "user-steps", "checker-tests", "icons", "quick", "setup", "design", "site", "device-build", "brave-extension"]}}

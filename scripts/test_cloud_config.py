@@ -36,7 +36,7 @@ class CloudConfigTest(unittest.TestCase):
     def test_the_mac_paths_hold_the_swift_app_and_not_its_core(self):
         # Every Swift file is the app's or a Mac script's, so a Mac path, or the core's (#905).
         core = ("apps/ink-pages/NoteFormat/", "apps/ink-pages/Sources/InkPagesKit/",
-                "apps/ink-pages/Tests/InkPagesKitTests/", "apps/ink-pages/Tests/InkPagesTestSupport/",
+                "apps/ink-pages/Sources/note-facts/", "apps/ink-pages/Tests/InkPagesKitTests/", "apps/ink-pages/Tests/InkPagesTestSupport/",
                 "apps/ink-pages/Package.swift")
         files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "*.swift"], check=True, capture_output=True,
                                text=True).stdout.splitlines()
@@ -79,9 +79,11 @@ class CloudSwiftTest(unittest.TestCase):
         return subprocess.run(["bash", str(ROOT / "scripts" / script)], env=env, capture_output=True, text=True)
 
     def test_the_image_is_the_one_ci_tests_in(self):
-        workflow = (ROOT / ".github/workflows/validate-ink-pages-core.yml").read_text()
         script = (ROOT / "scripts/cloud-swift.sh").read_text()
-        self.assertEqual(re.search(r'^IMAGE="(.+)"$', script, re.M)[1], re.search(r"^ +container: (\S+)$", workflow, re.M)[1])
+        image = re.search(r'^IMAGE="(.+)"$', script, re.M)[1]
+        for name in ("validate-ink-pages-core.yml", "validate-ink-pages-wasm.yml"):
+            workflow = (ROOT / ".github/workflows" / name).read_text()
+            self.assertEqual(image, re.search(r"^ +container: (\S+)$", workflow, re.M)[1], name)
 
     def test_a_download_with_another_checksum_installs_nothing(self):
         done = self.install()

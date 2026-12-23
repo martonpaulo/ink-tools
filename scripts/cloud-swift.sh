@@ -7,7 +7,8 @@
 # Usage: scripts/cloud-swift.sh
 set -euo pipefail
 
-# The same image as .github/workflows/validate-ink-pages-core.yml; scripts/test_cloud_config.py compares them.
+# The same image as validate-ink-pages-core.yml and validate-ink-pages-wasm.yml in .github/workflows/;
+# scripts/test_cloud_config.py compares them.
 IMAGE="swift:6.4.4-noble@sha256:e07ac763adda3fdc4ab1ae864b81310cfb4774d08528a8f34b1a26b6072e107f"
 # The toolchain's layer in that image's linux/amd64 manifest. A layer's digest is the SHA-256 of its
 # archive, so a new image needs a new one.

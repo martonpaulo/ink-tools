@@ -1,0 +1,52 @@
+name: Validate Ink Pages WebAssembly
+
+# The reader and the rules of Ink Pages as WebAssembly (#969): the same pixels, elements, words and
+# written bytes as the native build on every sample note, in a file of at most 10 MB. It runs when the
+# two modules, the command that writes the results, the check or this file changes (gates.json, #301).
+# The scripts download the Swift SDK and Binaryen by SHA-256.
+on:
+  push:
+    branches: [main]
+    paths: ['apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/InkPagesKit/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/Sources/note-facts/**', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
+  pull_request:
+    paths: ['apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/InkPagesKit/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/Sources/note-facts/**', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
+  workflow_dispatch:
+    inputs:
+      proof:
+        description: 'Proof run number, from gh_rest.py workflow run --proof N; empty for a plain run'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  # A push to main runs alone, by its SHA, so every commit gets its own run; a branch or pull request
+  # cancels its own older run.
+  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}${{ inputs.proof }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: validate ink-pages-wasm
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The official Swift image of the tools version of Package.swift, 6.4.4 on Ubuntu 24.04, by digest.
+    container: swift:6.4.4-noble@sha256:e07ac763adda3fdc4ab1ae864b81310cfb4774d08528a8f34b1a26b6072e107f
+    defaults:
+      run:
+        working-directory: apps/ink-pages
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install make and curl, which the image lacks
+        run: apt-get update && apt-get install -y make curl
+
+      - name: Compare the WebAssembly build with the native build
+        run: make wasm-check
