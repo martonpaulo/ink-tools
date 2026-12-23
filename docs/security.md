@@ -270,4 +270,5 @@ every byte and can send, drop and change packets.
 - **What it does not stop.** An attacker can block the route, as by jamming the Wi-Fi, and can lock
   pairing with three wrong codes. An edit whose answer he drops stays in doubt until the ledger of
   [#888](https://github.com/martonpaulo/ink-tools/issues/888) settles it. The extension's manifest
-  allows no request to the tablet until the owner decides on `connect-src`.
+  allows requests to port 53318 on any address, since `connect-src` cannot name a private network:
+  `tablet.js` refuses an address outside RFC 1918 and loopback before each request leaves.

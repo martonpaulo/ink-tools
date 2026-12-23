@@ -85,10 +85,9 @@ export const COPY = {
 
   kept: ({ size: bytes, opened, edits }) => [size(bytes), `Opened ${when.format(opened)}`,
     edits > 0 && `${counted(edits, 'edit')} waiting`].filter(Boolean).join(' · '),
-  space: ({ notes, backups, edits, usage, persisted }) => [
+  space: ({ notes, backups, edits, usage }) => [
     `${counted(notes, 'note')}, ${counted(backups, 'backup')} and ${counted(edits, 'edit')} waiting.`,
     usage === null ? '' : ` Brave counts ${size(usage)} for Ink Pages.`,
-    persisted ? '' : ' Brave may clear them when the disk is full.',
   ].join(''),
   noBackups: 'Save Backups: there is no backup yet',
   savingBackups: 'Saving Backups…',
@@ -99,7 +98,7 @@ export const COPY = {
   libraryFailure: (kind, name) => ({
     waiting: `“${name}” has edits waiting, so it stays until they are sent.`,
     gone: `“${name}” is no longer kept in Ink Pages.`,
-    full: `Ink Pages could not keep a copy of “${name}”: Brave's space for it is full. The note is open.`,
+    full: `Ink Pages could not keep a copy of “${name}”: there is no space left for it. The note is open.`,
   })[kind] ?? `Ink Pages could not keep a copy of “${name}”. The note is open.`,
   backupsFailed: 'The backups could not be saved. They are still kept in Ink Pages.',
   findFailed: 'Find stopped. Open the note again to find words in it.',

@@ -63,7 +63,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 ### Layout
 
 - **Start**: the icon, «Open a note», one sentence and one button, in the middle. The whole window takes a dropped file, with a dashed line around it.
-- **Kept in Ink Pages**, under Start once a note was opened ([#971](https://github.com/martonpaulo/ink-tools/issues/971)): one row for each kept note, the last opened first, with its size, when it was opened and its edits waiting; a click opens it, its × button removes it. Under the list: the counts and the space Brave counts, that Brave may clear them when the disk is full, that removing the extension removes them, and Save Backups….
+- **Kept in Ink Pages**, under Start once a note was opened ([#971](https://github.com/martonpaulo/ink-tools/issues/971)): one row for each kept note, the last opened first, with its size, when it was opened and its edits waiting; a click opens it, its × button removes it. Under the list: the counts and the space Brave counts, that removing the extension removes them, and Save Backups….
 - **Reading**, from left to right: the page list button, the name over «Page 3 of 12 · Read-Only · On This Computer», the zoom, Open Note…, Find in Note with its count and two arrows. The page number comes first, so that a narrow window keeps it.
 - **At most 60 rem wide**: the bar takes a second row. **At most 40 rem**: a third one, for Find; the list closes, takes the whole width when it opens, and closes again when a page is chosen.
 - **Zoom**: Fit Width first, Fit Page, and steps from 25% to 400%. The place in the page stays when the size changes. At the last step the button stays in reach and its title says why it does nothing.

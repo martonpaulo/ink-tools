@@ -1,8 +1,8 @@
 // The tablet over Wi-Fi (#972): the extension's `tablet.js` and `paired.js` against the real Java of
 // Device Link, `BrowserLink.java`, compiled here and run on 127.0.0.1 by `BrowserLinkStandIn.java`, so
 // both sides are proven to speak one protocol. First in Node, then in a headless Brave with a copy of
-// the extension whose manifest lets it reach 127.0.0.1: the shipped one allows no such request (REPORT
-// of #972). Runs where `javac` is: node --test extension/test/tablet.test.mjs
+// the extension whose manifest lets it reach the stand-in's port: the shipped one allows port 53318
+// only. Runs where `javac` is: node --test extension/test/tablet.test.mjs
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
@@ -12,7 +12,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test, { after, before } from 'node:test'
 import { BRAVE, openBrave } from '../../../../trials/brave-extension/open.mjs'
-import { callTablet, finishPairing, nextCounter, startPairing, tabletAddress, TabletError } from '../tablet.js'
+import { callTablet, finishPairing, nextCounter, PORT, startPairing, tabletAddress, TabletError } from '../tablet.js'
 
 const EXTENSION = path.join(import.meta.dirname, '..')
 const DEVICE_LINK = path.join(import.meta.dirname, '../../../../plugins/device-link/native')
@@ -200,9 +200,23 @@ test('an address off the home network is refused before any request', () => {
   assert.deepEqual(tabletAddress('192.168.1.20'), { host: '192.168.1.20', port: 53318 })
 })
 
+test('no request leaves for an address off the home network, also one a pairing kept', async (t) => {
+  const sent = t.mock.method(globalThis, 'fetch', async () => new Response(new Uint8Array(), { status: 400 }))
+  const request = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt'])
+  await assert.rejects(startPairing({ host: '8.8.8.8', port: 53318 }), { kind: 'bad-address' })
+  await assert.rejects(callTablet({ host: '8.8.8.8', port: 53318, id: new Uint8Array(16), request }, 1, { request: 'page' }), { kind: 'bad-address' })
+  assert.equal(sent.mock.callCount(), 0)
+})
+
+test('the manifest lets the page reach the tablet\'s port and nothing else', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(EXTENSION, 'manifest.json'), 'utf8'))
+  const connect = /connect-src ([^;]*);/.exec(manifest.content_security_policy.extension_pages)[1]
+  assert.equal(connect, `'self' http://*:${PORT}`)
+})
+
 // MARK: In Brave
 
-/** A copy of the extension that may reach 127.0.0.1, with an empty page to run modules in. */
+/** A copy of the extension that may reach the stand-in, with an empty page to run modules in. */
 function testBuild({ widened = true, worker = true } = {}) {
   const copy = path.join(work, `extension-${widened}-${worker}`)
   if (fs.existsSync(copy)) return copy
@@ -213,9 +227,10 @@ function testBuild({ widened = true, worker = true } = {}) {
   fs.cpSync(path.join(EXTENSION, 'icons'), path.join(copy, 'icons'), { recursive: true })
   const manifest = JSON.parse(fs.readFileSync(path.join(copy, 'manifest.json'), 'utf8'))
   const csp = manifest.content_security_policy.extension_pages
-  assert.match(csp, /connect-src 'self';/)
-  // The one change the extension needs to reach a tablet, here for this computer only.
-  if (widened) manifest.content_security_policy.extension_pages = csp.replace("connect-src 'self';", "connect-src 'self' http://127.0.0.1:*;")
+  const shipped = `connect-src 'self' http://*:${PORT};`
+  assert.ok(csp.includes(shipped))
+  // The stand-in takes any free port, so the copy may reach every port, of this computer only.
+  if (widened) manifest.content_security_policy.extension_pages = csp.replace(shipped, "connect-src 'self' http://127.0.0.1:*;")
   fs.writeFileSync(path.join(copy, 'manifest.json'), JSON.stringify(manifest))
   fs.writeFileSync(path.join(copy, 'probe.html'), '<!doctype html><title>probe</title>')
   // With no worker, only the test opens the database, at the version it chooses.
@@ -343,7 +358,7 @@ test('in Brave: pairs, pulls, reads the open page and sends a waiting edit throu
   })()`), 'refused')
 })
 
-test('in Brave: the shipped manifest lets no request reach the tablet', brave, async (t) => {
+test('in Brave: the shipped manifest lets no request reach another port', brave, async (t) => {
   const browser = await openBrave({ extension: testBuild({ widened: false }), args: ['--headless=new'] })
   t.after(() => browser.finish())
   const id = await workerId(browser)

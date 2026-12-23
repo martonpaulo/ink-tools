@@ -21,7 +21,7 @@ the earlier name to Ink Pages ([#931](https://github.com/martonpaulo/ink-tools/i
 ## The browser extension
 
 It opens, shows and searches a `.note` file in Brave, on macOS and Linux ([#970](https://github.com/martonpaulo/ink-tools/issues/970)). It only reads the file. It asks
-for no permission, reads no site and sends nothing. It is not published yet ([#974](https://github.com/martonpaulo/ink-tools/issues/974)).
+for one permission, `unlimitedStorage`, which shows no warning when it is installed, and reads no site. It is not published yet ([#974](https://github.com/martonpaulo/ink-tools/issues/974)).
 
 It keeps a copy of each note it opened in Brave's storage for the extension, on this computer, and lists them on its first
 screen with the space Brave counts ([#971](https://github.com/martonpaulo/ink-tools/issues/971)). There it keeps the words of each note for a search over all of them, the
@@ -29,8 +29,14 @@ edits that wait for a connection and the whole-note backups, within the limits o
 backup as files in one ZIP. Removing the extension from Brave removes all of it. Waiting edits leave when Brave starts or
 a page opens; no connection exists yet ([#972](https://github.com/martonpaulo/ink-tools/issues/972)), so they wait.
 
-Without the `unlimitedStorage` permission Brave gives the extension 2 GB and may clear it when the disk is full: the
-first screen says so. Measured in Brave 159 on 2026-12-23: `navigator.storage.persist()` answers `false`.
+The `unlimitedStorage` permission lets the copies grow with the disk. Measured in Brave 159 on Linux on 2026-12-23, on a
+throwaway disk of 1.5 GB: without it, writing stopped at 60% of the disk with `QuotaExceededError`; with it, writing went on
+until the disk was full. `navigator.storage` does not show this: `persisted()` answers `false` and `estimate()` a quota of
+2 GB with and without it. [Chrome's documentation](https://developer.chrome.com/docs/extensions/develop/concepts/storage-and-cookies) says that it also keeps the data from being cleared when the disk is full;
+that part was not measured.
+
+The page may also call port 53318, where a paired tablet answers ([#972](https://github.com/martonpaulo/ink-tools/issues/972)). The manifest cannot name a home network, so
+`tablet.js` refuses every other address before a request leaves. No screen pairs a tablet yet.
 
 1. Build it on Linux x86_64 with Swift 6.4.4 and curl. The folder is `build/extension`:
 

@@ -73,14 +73,15 @@ async function open(file) {
 }
 
 /** Keeps the opened note in the library; a failure says so over the note, which stays open. */
+// Measured in Brave 159: a full quota gives the first, a full disk the second.
+const FULL = ['QuotaExceededError', 'DataError']
+
 async function keep(file, { hash, words }) {
   try {
-    // Brave answers by its own rules; the page says what it answered (library section).
-    if (!await navigator.storage.persisted()) await navigator.storage.persist()
     await keepNote({ name: file.name, copy: file, hash, words })
   } catch (error) {
     console.error(error)
-    say(COPY.libraryFailure(error.name === 'QuotaExceededError' ? 'full' : error.kind, file.name))
+    say(COPY.libraryFailure(FULL.includes(error.name) ? 'full' : error.kind, file.name))
   }
   void showLibrary()
 }
@@ -463,11 +464,11 @@ let shownLibrary = 0
 /** The kept notes, the space they use and what removing the extension does, on the first screen. */
 async function showLibrary() {
   const showing = shownLibrary += 1
-  const [notes, used, persisted] = await Promise.all([listNotes(), space(), navigator.storage.persisted()])
+  const [notes, used] = await Promise.all([listNotes(), space()])
   if (showing !== shownLibrary) return
   $('library').hidden = notes.length === 0
   $('kept').replaceChildren(...notes.map(keptRow))
-  $('space').textContent = COPY.space({ ...used, persisted })
+  $('space').textContent = COPY.space(used)
   const button = $('save-backups')
   button.setAttribute('aria-disabled', String(used.backups === 0))
   button.title = used.backups === 0 ? COPY.noBackups : ''

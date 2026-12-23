@@ -77,7 +77,9 @@ export const nextCounter = (last, now = Date.now()) => Math.max(last + 1, now)
 // MARK: HTTP
 
 /** One POST to the tablet; resolves `{ status, bytes }`, rejects `unreachable` when no answer came. */
-async function post({ host, port }, path, body, wait) {
+async function post(address, path, body, wait) {
+  // The manifest can name the port only, so every request is held to a home network here (#972).
+  const { host, port } = tabletAddress(address.host, address.port)
   let reply
   try {
     reply = await fetch(`${SCHEME}${host}:${port}${path}`, {

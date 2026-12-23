@@ -346,7 +346,7 @@ the chosen connection writes**. Through the tablet, the first one built, each ed
 Mac pulls the saved file back and redraws it (owner, 2026-11-26, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
 
 The browser extension ([#965](https://github.com/martonpaulo/ink-tools/issues/965)) replaces it on macOS and Linux. Its first part only reads: open a `.note` file from this
-computer, see its pages and page list, zoom, and find recognized words ([#970](https://github.com/martonpaulo/ink-tools/issues/970)). It asks for no permission and no site.
+computer, see its pages and page list, zoom, and find recognized words ([#970](https://github.com/martonpaulo/ink-tools/issues/970)). It asks for no site and for one permission, room for its copies (`unlimitedStorage`, [#971](https://github.com/martonpaulo/ink-tools/issues/971)).
 
 First release (30 features, each in a sub-issue of [#48](https://github.com/martonpaulo/ink-tools/issues/48)):
 

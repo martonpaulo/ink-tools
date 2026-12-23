@@ -307,7 +307,7 @@ test('an opened note is kept: the first screen lists it, with the space, and ope
   const rows = await page.evaluate("[...document.querySelectorAll('#kept .name')].map(({ textContent }) => textContent)")
   assert.ok(rows.includes(`${WITH_WORDS}.note`), rows.join(', '))
   assert.match(await page.evaluate("document.getElementById('space').textContent"),
-    /^\d+ notes, \d+ backups and (no|\d+) edits? waiting\. Brave counts [\d.]+ (MB|GB) for Ink Pages\. Brave may clear them when the disk is full\.$/)
+    /^\d+ notes, \d+ backups and (no|\d+) edits? waiting\. Brave counts [\d.]+ (MB|GB) for Ink Pages\.$/)
   assert.match(await page.evaluate("document.getElementById('library').innerText"), /Removing Ink Pages from Brave removes these copies/)
   await page.evaluate(`[...document.querySelectorAll('#kept .kept-note')].find((one) => one.textContent.startsWith('${WITH_WORDS}.note')).click()`)
   await page.until(`document.body.dataset.view === 'reading' && document.getElementById('name').textContent === '${WITH_WORDS}.note'`)
@@ -361,6 +361,19 @@ test('removing a note asks first, and takes its copy, words and backups', option
   assert.deepEqual(left, { backups: 0 })
 })
 
+test('a full disk is named, and the note stays open', options, async () => {
+  const note = sample(WITH_WORDS)
+  await page.send('Page.reload')
+  await page.until("document.documentElement.dataset.ready === 'true'")
+  for (const name of ['DataError', 'QuotaExceededError']) {
+    await page.evaluate(`IDBObjectStore.prototype.put = () => { throw new DOMException('no space', '${name}') }`)
+    await page.choose(note.file)
+    await page.until("document.body.innerText.includes('there is no space left for it. The note is open.')")
+    await page.send('Page.reload')
+    await page.until("document.documentElement.dataset.ready === 'true'")
+  }
+})
+
 test('a note with edits waiting cannot be removed', options, async () => {
   const note = await keptNote(page, 'Waiting.note', 'computer')
   await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(note)}, base: 'base', change: {} })`)
@@ -368,8 +381,6 @@ test('a note with edits waiting cannot be removed', options, async () => {
   assert.equal(kind, 'waiting')
 })
 
-test('nothing left this computer, and the extension still asks for no permission', options, () => {
+test('nothing left this computer', options, () => {
   assert.deepEqual(page.requests.filter((url) => !url.startsWith('chrome-extension://')), [])
-  const manifest = JSON.parse(fs.readFileSync(path.join(extension, 'manifest.json'), 'utf8'))
-  assert.equal(manifest.permissions, undefined)
 })

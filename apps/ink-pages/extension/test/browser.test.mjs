@@ -45,9 +45,10 @@ after(async () => {
   if (folder) fs.rmSync(folder, { recursive: true })
 })
 
-test('the extension asks for no permission and no site', options, () => {
+test('the extension asks for its storage only, and for no site', options, () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(extension, 'manifest.json'), 'utf8'))
-  for (const key of ['permissions', 'optional_permissions', 'host_permissions', 'optional_host_permissions', 'content_scripts']) {
+  assert.deepEqual(manifest.permissions, ['unlimitedStorage'])
+  for (const key of ['optional_permissions', 'host_permissions', 'optional_host_permissions', 'content_scripts']) {
     assert.equal(manifest[key], undefined, key)
   }
 })

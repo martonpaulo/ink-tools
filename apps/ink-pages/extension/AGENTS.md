@@ -14,7 +14,7 @@ The tablet over Wi-Fi ([#972](https://github.com/martonpaulo/ink-tools/issues/97
 - An edit is kept, by its key, before anything is sent, and marked `sending` with its backup in one transaction; an edit in doubt is settled by `knows`, never sent again blindly ([#888](https://github.com/martonpaulo/ink-tools/issues/888)).
 - The background worker holds nothing in memory: Brave stops it after 30 s. `storage.test.mjs` stops it in the middle of a save and of a send.
 
-- No permission, host or request: `browser.test.mjs` fails on any of them. A new one needs its issue's decision. So the shipped `connect-src 'self'` still blocks the tablet: the widening it needs, `http://*:53318`, waits for the owner, and `tablet.test.mjs` proves the route on a copy that has it.
+- One permission, `unlimitedStorage`, and one place to call, port 53318 (`connect-src 'self' http://*:53318`): `browser.test.mjs` and `tablet.test.mjs` fail on any other. A new one needs its issue's decision. The manifest cannot name a private network, so `post` in `tablet.js` holds every request to one.
 - The page never parses a `.note` byte: a new fact comes from the reader. A page the reader cannot draw whole says so in its place, never a page with a part left out.
 - A note is swapped in only once it opened, so a damaged file leaves the open note as it was.
 - Design, states and keys: [`docs/design/ink-pages.md`](../../../docs/design/ink-pages.md#the-extension-page). Build and tests: [README](../README.md#the-browser-extension).
