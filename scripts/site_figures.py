@@ -76,8 +76,8 @@ MEGABYTE = 1000 * 1000  # a pack's size on the page, in decimal megabytes as a d
 CATALOG = "site/packs/catalog.json"
 # A tool card's height in pixels, measured on the page (#989): `balanced` compares columns with it.
 CARD_MEASURES = (38, 44, 50, 58)  # characters in a line of a card, from an 860 px window to a 1440 px one
-CARD_FRAME = 112  # the padding, the header and the space under the card
 CARD_LINE = 28
+CARD_FRAME = 4 * CARD_LINE  # the padding, the header and the space under the card
 CARD_ITEM_GAP = 4
 CARD_COMING = 46  # the «Coming» subheading
 MAX_COLUMNS = 3  # a flow's widest column count, on a desktop; the stylesheet narrows it on a tablet and a phone
