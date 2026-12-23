@@ -340,12 +340,14 @@ an image ([#130](https://github.com/martonpaulo/ink-tools/issues/130)).
 Named by the owner on 2026-11-16, a brand-free name; the working name was `desk` ([#175](https://github.com/martonpaulo/ink-tools/issues/175)).
 
 The editor any Supernote owner wants to use on a computer, with no programmer's step (owner, 2026-12-15, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
-A macOS app that **reads and edits** `.note` files **without breaking the format**: a
-computer editor for `.note` files, several at once ([#519](https://github.com/martonpaulo/ink-tools/issues/519)), with mouse and keyboard. **The Mac shows, and
+A browser extension for macOS and Linux ([#965](https://github.com/martonpaulo/ink-tools/issues/965)) that **reads and edits** `.note` files **without breaking the format**: a
+computer editor for `.note` files, several at once ([#519](https://github.com/martonpaulo/ink-tools/issues/519)), with mouse and keyboard. **The computer shows, and
 the chosen connection writes**. Through the tablet, the first one built, each edit is one request to a helper on the tablet, whose own file API applies it; the
-Mac pulls the saved file back and redraws it (owner, 2026-11-26, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
+computer pulls the saved file back and redraws it (owner, 2026-11-26, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
 
-The browser extension ([#965](https://github.com/martonpaulo/ink-tools/issues/965)) replaces it on macOS and Linux. Its first part only reads: open a `.note` file from this
+It took the place of the macOS app, which is retired ([#966](https://github.com/martonpaulo/ink-tools/issues/966), owner, 2026-12-23). The lists below were decided for that app
+and hold for the extension where a browser can do the same; [#965](https://github.com/martonpaulo/ink-tools/issues/965) settles each one, and «the Mac» in them is
+the computer. The extension's first part only reads: open a `.note` file from this
 computer, see its pages and page list, zoom, and find recognized words ([#970](https://github.com/martonpaulo/ink-tools/issues/970)). It asks for no site and for one permission, room for its copies (`unlimitedStorage`, [#971](https://github.com/martonpaulo/ink-tools/issues/971)).
 
 First release (30 features, each in a sub-issue of [#48](https://github.com/martonpaulo/ink-tools/issues/48)):

@@ -1,7 +1,7 @@
 # Install Ink Tools on a Supernote
 
 How a person outside the project installs, updates and removes an Ink Tools plugin on a Supernote
-tablet, and installs the other tools ([#373](https://github.com/martonpaulo/ink-tools/issues/373)). Read the notice first.
+tablet ([#373](https://github.com/martonpaulo/ink-tools/issues/373)). Read the notice first.
 
 ## Contents
 
@@ -10,8 +10,6 @@ tablet, and installs the other tools ([#373](https://github.com/martonpaulo/ink-
 - [Install a plugin](#install-a-plugin)
 - [Update a plugin](#update-a-plugin)
 - [Remove a plugin](#remove-a-plugin)
-- [Install the Mac app](#install-the-mac-app)
-- [For developers](#for-developers)
 
 ## Before you install
 
@@ -36,7 +34,7 @@ network service it sends data to.
 | Image Editing | not yet | | in progress |
 | Puzzles | not yet | | in progress: no game yet ([#376](https://github.com/martonpaulo/ink-tools/issues/376)) |
 | Handwriting Language | not yet | `lingo-app-<version>.apk` | test builds ship as prereleases signed with its release key ([#494](https://github.com/martonpaulo/ink-tools/issues/494)); it is a sideloaded app, not a plugin |
-| Ink Pages | no, retired | `Ink-Pages-<version>.zip` | the Mac app gets no new release; a web version is in development |
+| Ink Pages | not yet | | in development: a browser extension for a computer, not published yet ([#974](https://github.com/martonpaulo/ink-tools/issues/974)) |
 | Ink Tools Helper, Ink Tools Probe | no release | | developer tools for this project, never offered to others |
 
 Every other build on the [releases page](https://github.com/martonpaulo/ink-tools/releases) is a
@@ -56,24 +54,3 @@ Copy the new `.snplg` into `MyStyle` and install it the same way. Choose the fil
 ## Remove a plugin
 
 Open **Settings** › **Apps** › **Plugins**, tap the plugin, then tap **Uninstall**. Your notes stay as they are.
-
-## Install the Mac app
-
-The Ink Pages Mac app is retired. Its last beta stays available. It needs a Mac with macOS 26 or later, on Apple silicon or Intel, and opens `.note` files that are already on your Mac, to read them.
-
-1. Download the ZIP from the Ink Pages card at inktools.martonpaulo.com.
-2. Open the ZIP and move the app to the Applications folder.
-3. Open the app from the Applications folder.
-
-## For developers
-
-A developer with [Homebrew](https://brew.sh) can install the same signed last beta of the retired Ink Pages Mac app
-with one command, and `brew upgrade` installs each new version
-([#445](https://github.com/martonpaulo/ink-tools/issues/445)):
-
-```bash
-brew install --cask martonpaulo/tap/ink-pages
-```
-
-Whoever installed the app under its earlier name, `note-editor`, gets Ink Pages with `brew upgrade`
-([#931](https://github.com/martonpaulo/ink-tools/issues/931)).

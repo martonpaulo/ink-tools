@@ -122,14 +122,4 @@ import Testing
         pin.id = nil
         #expect(store.values[TabletRoutePin.key] == nil)
     }
-
-    @Test func theBytesOfFoldersAreTheirFilesAndAMissingFolderIsZero() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "folder-bytes-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        try FileManager.default.createDirectory(at: folder.appending(path: "inner"), withIntermediateDirectories: true)
-        try Data(count: 5000).write(to: folder.appending(path: "inner/a"))
-        try Data(count: 3000).write(to: folder.appending(path: "b"))
-        #expect((AppFolders.bytes(of: [folder]) ?? 0) >= 8000)
-        #expect(AppFolders.bytes(of: [folder.appending(path: "missing")]) == 0)
-    }
 }

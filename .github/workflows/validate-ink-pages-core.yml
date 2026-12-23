@@ -1,15 +1,16 @@
 name: Validate Ink Pages core
 
-# The NoteFormat and InkPagesKit tests on Linux, with the app left out of the package (#905): it runs
-# when the two modules, their tests, the files those tests read (the language registry, the bug form,
-# inkctl's word for unread, the fixture shared with Lasso Actions) or this file changes
-# (gates.json, #301). A test that draws is skipped by name; a run with no test in a module fails.
+# The core of Ink Pages on Linux (#905): SwiftLint and swift-format, the invariants of
+# scripts/validate.sh, then the NoteFormat and InkPagesKit tests. It runs when the two modules, their
+# tests, the build files, the files those tests read (the language registry, the bug form, inkctl's word
+# for unread, the fixture shared with Lasso Actions) or this file changes (gates.json, #301). A test
+# that draws text is skipped by name; a run with no test in a module fails.
 on:
   push:
     branches: [main]
-    paths: ['apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Sources/InkPagesKit/**', 'apps/ink-pages/Tests/InkPagesKitTests/**', 'apps/ink-pages/Tests/InkPagesTestSupport/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/scripts/core-test.sh', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'registry/languages/**', 'plugins/lasso-actions/native-tests/fixtures/twin-styles.txt', 'cli/inkctl/src/inkctl', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-ink-pages-core.yml']
+    paths: ['apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Sources/**', 'apps/ink-pages/Tests/**', 'apps/ink-pages/scripts/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/.swiftlint.yml', 'apps/ink-pages/.swift-format', 'registry/languages/**', 'plugins/lasso-actions/native-tests/fixtures/twin-styles.txt', 'cli/inkctl/src/inkctl', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-ink-pages-core.yml']
   pull_request:
-    paths: ['apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Sources/InkPagesKit/**', 'apps/ink-pages/Tests/InkPagesKitTests/**', 'apps/ink-pages/Tests/InkPagesTestSupport/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/scripts/core-test.sh', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'registry/languages/**', 'plugins/lasso-actions/native-tests/fixtures/twin-styles.txt', 'cli/inkctl/src/inkctl', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-ink-pages-core.yml']
+    paths: ['apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Sources/**', 'apps/ink-pages/Tests/**', 'apps/ink-pages/scripts/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/.swiftlint.yml', 'apps/ink-pages/.swift-format', 'registry/languages/**', 'plugins/lasso-actions/native-tests/fixtures/twin-styles.txt', 'cli/inkctl/src/inkctl', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-ink-pages-core.yml']
   workflow_dispatch:
     inputs:
       proof:
@@ -26,6 +27,11 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}${{ inputs.proof }}
   cancel-in-progress: true
 
+# The SwiftLint pin is a release binary with a verified checksum; swift-format is in the image.
+env:
+  SWIFTLINT_VERSION: "0.65.1"
+  SWIFTLINT_SHA256: caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d
+
 jobs:
   validate:
     name: validate ink-pages-core
@@ -40,8 +46,17 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install make, which the image lacks
-        run: apt-get update && apt-get install -y make
+      - name: Install make, curl and unzip, which the image lacks
+        run: apt-get update && apt-get install -y make curl unzip
 
-      - name: Test the reader and the rules
-        run: make core-test
+      - name: Install the pinned SwiftLint
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/swiftlint.zip" \
+            "https://github.com/realm/SwiftLint/releases/download/$SWIFTLINT_VERSION/swiftlint_linux_amd64.zip"
+          echo "$SWIFTLINT_SHA256  $RUNNER_TEMP/swiftlint.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/swiftlint"
+          unzip -q "$RUNNER_TEMP/swiftlint.zip" -d "$RUNNER_TEMP/swiftlint"
+          echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
+
+      - name: Check the core (lint, invariants, tests)
+        run: make check

@@ -9,9 +9,8 @@ plugin whose `plugins/<folder>/PluginConfig.json` declares the network permissio
 heading `<h2 id="<folder>">` in the privacy policy that names the plugin by its `name`, so a plugin
 that gains network access cannot ship without saying what it sends and where.
 
-Four more `<h2>` sections must exist, one for each network use or stored secret that is not a plugin
-(`SECTIONS`: language pack downloads, the Supernote Cloud password, Browse & Access, an Import & Export
-sign-in token, #505), so a page that drops one fails.
+Three more `<h2>` sections must exist, one for each network use or stored secret that is not a plugin
+(`SECTIONS`: language pack downloads, the Ink Pages extension, an Import & Export sign-in token, #505), so a page that drops one fails.
 
 The site runs no client script but one (#371, #770): a `<script>` that is not JSON-LD must load a
 file by `src` from `/callback/`, on a page under `site/callback/`, and every `.js` file of the site sits
@@ -36,8 +35,7 @@ PERMISSIONS = "packages/sn-adapter/src/official/plugin.ts"
 # Sections the page must keep whatever the plugins declare: id and heading text (#505).
 SECTIONS = {
     "language-packs": "Language pack downloads",
-    "supernote-cloud": "Supernote Cloud password",
-    "browse-and-access": "Browse & Access",
+    "ink-pages": "Ink Pages",
     "device-link-token": "Sign-in token sent through Import & Export",
 }
 

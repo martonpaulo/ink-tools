@@ -5,9 +5,8 @@ a gate outside its `cloud` list sends the issue back to the Mac. A gate renamed 
 `gates.json` without this file would silently move every issue that selects it off the cloud, so
 each gate is either a cloud gate or a Mac gate: the two Android app builds, whose toolchain download
 gets a 403 from dl.google.com in the cloud. Ink Pages' gates run in CI (`AGENTS.md`, `Gates on CI:`),
-so a cloud session may change its reader and its rules (#905); the app's own folders need a Mac to
-build and to look at, and are the Mac paths. `apps/note-editor/` is the app's folder before #931: open
-issues still name it, and a path the tree no longer has selects no app gate.
+so a cloud session may change its reader and its rules (#905). The Mac paths are the Swift scripts
+that need a Mac to run.
 """
 
 import fnmatch
@@ -33,8 +32,8 @@ class CloudConfigTest(unittest.TestCase):
         self.assertEqual(cloud - self.gates, set(), "cloud.json names a gate gates.json lacks")
         self.assertEqual(self.gates - cloud, MAC_GATES)
 
-    def test_the_mac_paths_hold_the_swift_app_and_not_its_core(self):
-        # Every Swift file is the app's or a Mac script's, so a Mac path, or the core's (#905).
+    def test_the_mac_paths_hold_the_mac_scripts_and_not_the_core(self):
+        # Every Swift file is a Mac script's, so a Mac path, or the core's (#905).
         core = ("apps/ink-pages/NoteFormat/", "apps/ink-pages/Sources/InkPagesKit/",
                 "apps/ink-pages/Sources/note-facts/", "apps/ink-pages/Sources/page-reader/",
                 "apps/ink-pages/Tests/InkPagesKitTests/", "apps/ink-pages/Tests/InkPagesTestSupport/",

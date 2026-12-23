@@ -59,7 +59,7 @@ REPOSITORY = re.compile(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)
 OWN_OWNER = "martonpaulo/"
 FACTS = "docs/tool-facts.json"
 GROUPS = (("plugins", "Tablet plugins", ("plugin",)), ("apps", "Tablet apps", ("app",)),
-          ("mac", "Mac", ("Mac app", "CLI")))
+          ("computer", "Computer", ("browser extension", "CLI")))
 
 def esc(text):
     return html.escape(text, quote=True)
@@ -188,7 +188,7 @@ REPO_URL = f"https://github.com/{REPO_NAME}"
 # schedule when a release leaves the README behind.
 RELEASES = "docs/releases.json"
 # The kind under a tool's name, the same words on both pages (#816).
-KINDS = {"plugin": "plugin", "app": "tablet app", "Mac app": "Mac app", "CLI": "Mac command line"}
+KINDS = {"plugin": "plugin", "app": "tablet app", "browser extension": "browser extension", "CLI": "Mac command line"}
 
 
 def prefix_of(tool):
@@ -505,7 +505,7 @@ def map_block(data, registry_tools):
     out = [MAP_START, "", "```mermaid", "flowchart TB",
            "  accTitle: Tool map: where each tool's data comes from and where it lands",
            "  accDescr: Top to bottom: the outside services, the service adapters they enter through, the tools "
-           "grouped by where they run (tablet plugins, tablet apps, Mac), the Supernote adapter of each runtime, "
+           "grouped by where they run (tablet plugins, tablet apps, computer), the Supernote adapter of each runtime, "
            f"the one registry of device dependencies they all read, and the tablet. Tools: {names}."]
     out += ['  subgraph outside["Outside world"]'] + outside + ["  end"]
     out += ['  subgraph services["Service adapters"]'] + list(services.values()) + ["  end"]

@@ -1,7 +1,7 @@
 # Ink Pages browser extension: agent guidance
 
-Scoped guidance for `apps/ink-pages/extension/`. Inherits the repository root `../../../AGENTS.md`; the rest of
-[`../AGENTS.md`](../AGENTS.md) is about the retired macOS app. A `CLAUDE.md` symlink points at this file.
+Scoped guidance for `apps/ink-pages/extension/`. Inherits the repository root `../../../AGENTS.md`; [`../AGENTS.md`](../AGENTS.md)
+holds the rules of the core it runs. A `CLAUDE.md` symlink points at this file.
 
 The parts ([#970](https://github.com/martonpaulo/ink-tools/issues/970)): the page (`page.html`, `page.css`, `page.js`), its words (`copy.js`), and the reader in a worker for each note
 (`note-worker.js` in the page; `worker.js` and `reader.js` over `page-reader.wasm`, from `Sources/page-reader/`). No dependency and no build step but the WebAssembly.

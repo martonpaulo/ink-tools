@@ -57,7 +57,6 @@ Copyright (c) Mu-An Chiou
 `scripts/live_build_check.py`, `scripts/sleep_guard.py`, `scripts/validate-site.sh`,
 `scripts/version-site-assets.sh`, `scripts/lib/cli.sh`, `scripts/skd/`, `cli/inkctl/scripts/run_suites.sh`,
 `cli/inkctl/.editorconfig`, `packages/ui-kit/renders/contrast-check.mjs`,
-`apps/ink-pages/scripts/notarize.sh`, `apps/ink-pages/scripts/package-app.sh`,
 `apps/ink-pages/scripts/fail-on-warnings.sh`, `apps/ink-pages/scripts/lib/cli.sh`,
 `apps/ink-pages/.swift-format` and `apps/ink-pages/.swiftlint.yml`:
 

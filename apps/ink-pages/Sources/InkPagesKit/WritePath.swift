@@ -83,7 +83,7 @@ public enum OpenNote: Sendable, Equatable {
     case asleep
 }
 
-/// The tablet calls of the write path; `Inkctl` is the real one.
+/// The tablet calls of the write path, which one adapter answers.
 public protocol TabletWriting: NoteDestination {
     /// The note on the tablet's screen; with `waking` false a sleeping tablet stays asleep (#316).
     func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote

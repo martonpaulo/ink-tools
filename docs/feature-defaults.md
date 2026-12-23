@@ -85,7 +85,7 @@ Settings live in the private folder's `settings.json`, version 2. The Image Edit
 | Headings | on | Lasso Actions › Modules › Headings | `modules.headings` |
 | Headings › Heading Size | Own Size | Lasso Actions › Heading Size | `headings.size` |
 | Headings › Typed Text or Ink | Typed Text | Make Heading… › Typed Text or Ink, kept from the last heading | `headings.form` |
-| Merge ([#712](https://github.com/martonpaulo/ink-tools/issues/712)) | on, as every module starts on ([#252](https://github.com/martonpaulo/ink-tools/issues/252)) | Lasso Actions › Modules › Merge | `modules.merge` |
+| Merge into Picture | on ([#712](https://github.com/martonpaulo/ink-tools/issues/712)), as every module starts on ([#252](https://github.com/martonpaulo/ink-tools/issues/252)) | Lasso Actions › Modules › Merge | `modules.merge` |
 | Image Editing | on, as every module starts on ([#252](https://github.com/martonpaulo/ink-tools/issues/252)); a settings file with no switch for it reads it on | Lasso Actions › Modules › Image Editing | `modules.imageEditing` |
 | Image Editing › Adjust | Enhance, Lighter, Darker and Invert Colors all on | Lasso Actions › Image Editing › Adjust › *edit* | - |
 | Image Editing › Enhance › Lighter and Darker step | one fixed gamma step | fixed: no setting yet; the owner decides whether one is needed | - |
@@ -107,6 +107,8 @@ Settings live in the private folder's `settings.json`.
 | Send Page | lists the device picked last first | Import & Export › Show First When Sending | `last` |
 | Send Selection | lists the device picked last first | Import & Export › Show First When Sending | - |
 | Send Note | sends the open note's own file, saved first, to the device picked; the last one is listed first | Import & Export › Show First When Sending | - |
+| Send File | sends the file picked, whole, to the device picked; the last one is listed first | Import & Export › Show First When Sending | - |
+| Send File › Largest file | 30 MB | fixed: the native sender's limit | - |
 | Send Page › Saved Devices | each receiver that took an item, listed on each send with no search, the last used first; «Other Devices…» searches for the rest ([#670](https://github.com/martonpaulo/ink-tools/issues/670)) | Import & Export › Saved Devices › Remove | `saved` |
 | Send Page › Trusted receivers | each receiver pinned on the first send | Import & Export › Show First When Sending: picking the device again trusts a changed identity | `pins` |
 | Send Page › Own identity | random, made once | fixed: a receiver knows this tablet by it | `fingerprint` |
@@ -116,7 +118,7 @@ Settings live in the private folder's `settings.json`.
 | Receive › Most pages of a PDF | 50 | fixed: more pages than a scan of study cards needs, few enough to render in seconds | - |
 | Receive › Font size of a received text | 32 | fixed: no setting yet; the owner decides whether one is needed | - |
 | Receive › Delete the text copy | tried while Delete Files is allowed; after one refusal, never tried again | fixed: set by the tablet's answer to «Unable to Delete Files» ([#593](https://github.com/martonpaulo/ink-tools/issues/593)) | `deleteRefused` |
-| Editor helper | applies edits only when the Mac's Ink Pages sends them | fixed: the Mac decides each edit | - |
+| Editor helper | applies edits only when `inkctl` or a paired Ink Pages sends them | fixed: the computer decides each edit | - |
 | Insert Picture | on: the note toolbar's «Insert Picture…» ([#710](https://github.com/martonpaulo/ink-tools/issues/710)) | Import & Export › Toolbar Buttons › Insert Picture… | `insertPicture` |
 | Insert PDF Page | on: the note toolbar's «Insert PDF Page…» ([#710](https://github.com/martonpaulo/ink-tools/issues/710)) | Import & Export › Toolbar Buttons › Insert PDF Page… | `insertPage` |
 | Add Page to Note | on: the Document toolbar's «Add Page to Note» ([#710](https://github.com/martonpaulo/ink-tools/issues/710)) | Import & Export › Toolbar Buttons › Add Page to Note | `addPageToNote` |
@@ -193,8 +195,6 @@ The app's own screen, titled «Handwriting Language»; settings live in its pref
 
 | Feature | Default | Change | Key |
 | :--- | :--- | :--- | :--- |
-| Open a note | opens on Zoom to Width, Continuous Scroll, the Pages sidebar | View › Zoom, page layout, Pages or Headings; not kept | - |
-| Retired | no new feature; the last beta stays available | fixed: a web version replaces the Mac app ([#966](https://github.com/martonpaulo/ink-tools/issues/966)) | - |
 | Browser extension › Open a note | Fit Width, the page list open, closed in a window of at most 40 rem ([#970](https://github.com/martonpaulo/ink-tools/issues/970)) | the page › the zoom list, the page list button; not kept | - |
 | Browser extension › Zoom steps | 25% to 400% | fixed: past them a page is a dot or a few strokes | - |
 | Browser extension › Largest file | 512 MB | fixed: the note is read whole into the tab's memory | - |

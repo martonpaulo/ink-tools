@@ -1,7 +1,6 @@
-{"mac_paths": ["apps/ink-pages/Sources/InkPages/", "apps/ink-pages/Tests/InkPagesTests/", "apps/ink-pages/Support/",
-               "apps/ink-pages/scripts/", "apps/note-editor/", "packages/puzzle-core/scripts/*.swift"],
+{"mac_paths": ["apps/ink-pages/scripts/snnote-compare/", "packages/puzzle-core/scripts/*.swift"],
  "gates": {"command": ["python3", "scripts/gates.py", "-"],
            "cloud": ["docs", "license", "sleep", "dry", "boundaries", "registry", "packages",
                      "account-sync", "renders", "lasso-actions", "lab-tests", "device-link",
-                     "smart-pen", "puzzles", "ink-tools-probe", "inkctl", "ink-pages-core", "ink-pages-wasm", "ink-pages",
+                     "smart-pen", "puzzles", "ink-tools-probe", "inkctl", "ink-pages-core", "ink-pages-wasm",
                      "native", "audit", "versions", "case", "wording", "user-steps", "checker-tests", "icons", "quick", "setup", "design", "site", "device-build", "brave-extension"]}}

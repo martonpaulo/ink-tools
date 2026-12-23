@@ -64,7 +64,7 @@
       "radius": 0.2246,
       "padding": 0.14,
       "dir": "site/icons",
-      "note": "the landing page shows every tool's icon, plugin, app, Mac app or command line, drawn as a plugin icon is (stroke and margin) on this warm rounded tile; the padding is under the README tile's 0.2, so the glyph is a little larger in its tile (#439)"
+      "note": "the landing page shows every tool's icon, plugin, app, browser extension or command line, drawn as a plugin icon is (stroke and margin) on this warm rounded tile; the padding is under the README tile's 0.2, so the glyph is a little larger in its tile (#439)"
     }
   }
 }

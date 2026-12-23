@@ -1,6 +1,5 @@
 """Tests of license_check.py (#276, #913): GPL-3.0-or-later everywhere, the site's words and pictures apart."""
 import json
-import plistlib
 import subprocess
 import sys
 import tempfile
@@ -22,10 +21,6 @@ def page(licence):
     return f'<p>Words</p>\n<footer class="site-footer">\n<a href="https://example.com/blob/main/LICENSE" rel="noopener">{licence}</a></footer>\n'
 
 
-def copyright_line(licence):
-    return plistlib.dumps({"NSHumanReadableCopyright": f"© 2026 A. Licensed under {licence}."})
-
-
 # One tree that passes: every kind of place the gate reads.
 GOOD = {
     "LICENSE": GPL,
@@ -39,10 +34,6 @@ GOOD = {
                  f"```text\nMIT License\n```\n\n| Snap | {OLD} |\n",
     "apps/ink-pages/NOTICE.md": APP_NOTICE,
     "apps/ink-pages/NoteFormat/LICENSE-supernote-tool.txt": APACHE,
-    "apps/ink-pages/Support/Info.plist": copyright_line("GPL-3.0-or-later"),
-    "apps/ink-pages/Support/Resources/LICENSE": GPL,
-    "apps/ink-pages/Support/Resources/NOTICE.txt": APP_NOTICE,
-    "apps/ink-pages/Support/Resources/LICENSE-supernote-tool.txt": APACHE,
     "site/index.html": page("GPL-3.0-or-later"),
     "plugins/one/package.json": json.dumps({"name": "one"}),
     "data/sources.json": json.dumps({"words": {"licence": "CC BY-SA 4.0"}}),
@@ -75,8 +66,7 @@ class LicenseCheck(unittest.TestCase):
     def test_a_changed_byte_or_an_added_copyright_line_in_a_licence_is_named(self):
         for text in (GPL[:-1], b"Copyright (c) 2026 A\n\n" + GPL, f"{OLD}\n".encode(), None):
             if text is None:
-                self.assert_names("LICENSE:1", {"LICENSE": None, "apps/ink-pages/Support/Resources/LICENSE": None,
-                                                "apps/ink-pages/NOTICE.md": None})
+                self.assert_names("LICENSE:1", {"LICENSE": None})
             else:
                 with self.subTest(text=text[:20]):
                     self.assert_names("plugins/one/LICENSE:1", {"plugins/one/LICENSE": text})
@@ -89,7 +79,6 @@ class LicenseCheck(unittest.TestCase):
             "README.md:3": {"README.md": GOOD["README.md"].replace("[GPL-3.0-or-later]", f"[{OLD}]")},
             "CONTRIBUTING.md:1": {"CONTRIBUTING.md": f"Released under [{OLD}](LICENSE).\n"},
             "NOTICE.md:3": {"NOTICE.md": f"# Notice\n\nUnder {OLD}.\n\nA part is GPL-3.0-or-later.\n"},
-            "apps/ink-pages/Support/Info.plist:6": {"apps/ink-pages/Support/Info.plist": copyright_line(OLD)},
             "plugins/one/package.json:1": {"plugins/one/package.json": json.dumps({"license": "MIT"})},
             "plugins/one/PluginConfig.json:1": {"plugins/one/PluginConfig.json": json.dumps({"license": "MIT"})},
         }.items():
@@ -115,11 +104,6 @@ class LicenseCheck(unittest.TestCase):
         for term in license_check.SITE_TERMS:
             with self.subTest(term=term):
                 self.assert_names("site/LICENSE:1", {"site/LICENSE": said.replace(term, "")})
-
-    def test_a_shipped_text_that_differs_from_its_source_is_named(self):
-        shipped = "apps/ink-pages/Support/Resources/NOTICE.txt"
-        self.assert_names(shipped + ":1", {shipped: "old"})
-        self.assert_names(shipped + ":1", {shipped: None})
 
     def test_ignored_scratch_clone_is_not_read(self):
         # A lane cloned third-party code into an ignored scratch folder (2026-11-25).

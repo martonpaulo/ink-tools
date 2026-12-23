@@ -23,8 +23,6 @@
    "plugins/ink-tools-probe/native/src/com/probe/providers/Registry.java",
    "packages/sn-adapter/native/com/inktools/registry/Registry.java",
    "apps/ink-pages/NoteFormat/Sources/NoteFormat/Registry.swift",
-   "apps/ink-pages/scripts/cask.sh",
-   "apps/ink-pages/scripts/test-cask.sh",
    "apps/ink-pages/Sources/InkPagesKit/ImageStyles.swift"
   ],
   "counts": {
@@ -55,42 +53,8 @@
    "apps/ink-pages/NoteFormat/Sources/note-tool/main.swift": {
     "number": 26
    },
-   "apps/ink-pages/Sources/InkPages/App.swift": {
-    "number": 2
-   },
-   "apps/ink-pages/Sources/InkPages/FindBar.swift": {
-    "number": 4
-   },
-   "apps/ink-pages/Sources/InkPages/MacWriterOff.swift": {
-    "number": 1
-   },
-   "apps/ink-pages/Sources/InkPages/NotebookView.swift": {
-    "number": 5
-   },
-   "apps/ink-pages/Sources/InkPages/OpenFromTablet.swift": {
-    "number": 6
-   },
-   "apps/ink-pages/Sources/InkPages/PageScrollView.swift": {
-    "number": 1
-   },
-   "apps/ink-pages/Sources/InkPages/PictureImport.swift": {
-    "number": 1
-   },
-   "apps/ink-pages/Sources/InkPages/StateViews.swift": {
-    "number": 1
-   },
-   "apps/ink-pages/Sources/InkPagesKit/Inkctl.swift": {
-    "path": 4,
-    "repeated": 2
-   },
-   "apps/ink-pages/Sources/InkPagesKit/IssueReport.swift": {
-    "url": 1
-   },
    "apps/ink-pages/Sources/InkPagesKit/MarkdownBlocks.swift": {
     "number": 1
-   },
-   "apps/ink-pages/Sources/InkPagesKit/NoteDestination.swift": {
-    "repeated": 1
    },
    "apps/ink-pages/Sources/InkPagesKit/NoteMarkdown.swift": {
     "number": 1
@@ -109,15 +73,6 @@
    },
    "apps/ink-pages/scripts/compare-snnote.sh": {
     "url": 1
-   },
-   "apps/ink-pages/scripts/notarize.sh": {
-    "repeated": 1
-   },
-   "apps/ink-pages/scripts/package-app.sh": {
-    "repeated": 1
-   },
-   "apps/ink-pages/scripts/verify-minimum-macos.sh": {
-    "repeated": 1
    },
    "packages/ink-core/scripts/build-pinyin-index.cjs": {
     "number": 4
@@ -684,28 +639,12 @@
      ]
     },
     {
-     "rule": "Two values that only match: Ink Pages' find field widths in the toolbar (200 and 110 points, as Preview's) and inkctl's Helper listen time of 110 s (#460)",
-     "pattern": "(?:toolbarWidth: CGFloat = 200|toolbarMinWidth: CGFloat = 110|HELPER_LISTEN_SECONDS = 110\\.0)\\b",
-     "paths": [
-      "apps/ink-pages/Sources/InkPages/FindBar.swift",
-      "cli/inkctl/src/inkctl"
-     ]
-    },
-    {
      "rule": "Values that only match: sync-core's HTTP status 400 for a Todoist request refused whole, picture-search's thumbnail width and the probe's pen thickness (#765)",
      "pattern": "(?:HTTP_BAD_REQUEST = 400;|THUMB_WIDTH = 400;|THICKNESS = 400;)",
      "paths": [
       "packages/sync-core/src/todoist.ts",
       "packages/picture-search/src/adapters/openclipart.ts",
       "plugins/ink-tools-probe/src/noteApi.ts"
-     ]
-    },
-    {
-     "rule": "Two values that only match: Smart Pen's Table button id (#876) and Ink Pages' Find bar width of 110 points",
-     "pattern": "(?:TABLE_BUTTON_ID = 110;|toolbarMinWidth: CGFloat = 110)",
-     "paths": [
-      "plugins/smart-pen/src/modules/table/button.ts",
-      "apps/ink-pages/Sources/InkPages/FindBar.swift"
      ]
     },
     {
@@ -752,6 +691,14 @@
      "paths": [
       "plugins/device-link/native/src/com/relay/localsend/Timeouts.java",
       "apps/ink-pages/NoteFormat/Sources/NoteFormat/PortablePNG.swift"
+     ]
+    },
+    {
+     "rule": "Two values that only match: Smart Pen's Table button id (#876) and inkctl's Helper listen time of 110 s (#460)",
+     "pattern": "(?:TABLE_BUTTON_ID = 110;|HELPER_LISTEN_SECONDS = 110\\.0)",
+     "paths": [
+      "plugins/smart-pen/src/modules/table/button.ts",
+      "cli/inkctl/src/inkctl"
      ]
     }
    ],

@@ -294,7 +294,7 @@ class Pieces(unittest.TestCase):
              "map": {"sources": [{"outside": ["Todoist"], "via": "TaskProvider"},
                                  {"outside": ["Chat app"], "via": "Digest source", "planned": True}],
                      "logic": ["compare"], "supernote": "ts", "tablet": ["To-Do", "Calendar"], "registry": []}},
-            {"name": "Editor", "kind": "Mac app", "status": "Coming soon",
+            {"name": "Editor", "kind": "browser extension", "status": "Coming soon",
              "map": {"sources": [{"outside": ["files", "on the Mac"]}], "logic": ["read"], "supernote": "swift",
                      "tablet": ["notes"], "registry": []}},
             {"name": "Control", "kind": "CLI", "status": "Stable",
@@ -407,7 +407,7 @@ class Pieces(unittest.TestCase):
 
     def test_a_renamed_tool_keeps_its_earlier_releases_until_its_first_new_one(self):
         # Ink Pages was released as note-editor-v... before its rename (#931).
-        tool = {"name": "Pages", "kind": "Mac app", "status": "Beta", "features": [], "releasedAs": "note-editor",
+        tool = {"name": "Pages", "kind": "browser extension", "status": "Beta", "features": [], "releasedAs": "note-editor",
                 "link": "https://x/releases?q=ink-pages&expanded=true"}
         row = lambda tag: {"ink-pages": {"tag": tag, "version": "0.1.0-beta.2", "file": "a.zip", "stable": False}}
         url = lambda releases: readme_figures.tool_view(tool, releases).kind_url

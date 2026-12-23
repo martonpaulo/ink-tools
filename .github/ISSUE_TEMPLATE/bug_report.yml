@@ -16,7 +16,7 @@ body:
         - Puzzles (puzzles)
         - Smart Pen (smart-pen)
         - Handwriting Language (app)
-        - Ink Pages (Mac app)
+        - Ink Pages (browser extension)
         - Other
     validations:
       required: true

@@ -324,16 +324,6 @@ class SiteCaptureTest(Fixture):
         with self.assertRaisesRegex(site_capture.CaptureError, "screen capture failed"):
             failing.join()
 
-    def test_a_render_is_cropped_to_the_art_box(self) -> None:
-        self.shots.append({"id": "editor", "slot": "pen", "kind": "picture", "source": "mac-render",
-                           "render": "notebook-light-default.png", "crop": {"left": 0, "top": 0, "width": 0.96},
-                           "alt": "The editor window."})
-        self.save()
-        code, out = self.dry_run("--only", "editor")
-        self.assertEqual(code, 0, out)
-        magick = next(line for line in out.splitlines() if line.startswith("run magick"))
-        self.assertIn(" -resize 750x -crop 720x540+0+0 +repage ", magick)
-
     def test_network_send_needs_the_tablet_address(self) -> None:
         self.shots[1]["record"] = [{"inkctl": ["localsend", "send", "a.png", "--ip", site_capture.TABLET_IP]}]
         self.save()

@@ -4,6 +4,8 @@ Type: reference
 
 The approved design of Ink Pages (owner, 2026-12-15, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
 The study behind it (people, tasks, six structures, the critique and its ratings) is a comment on that issue.
+It was drawn for the macOS app, which is retired ([#966](https://github.com/martonpaulo/ink-tools/issues/966), owner, 2026-12-23). [The extension page](#the-extension-page) is
+what exists now; the other sections are what the extension grows towards, where a browser can do it.
 
 ## Contents
 
@@ -87,7 +89,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | Removing a kept note | a dialog: «Remove “<name>” from Ink Pages?», what leaves and that the file stays; Cancel is the default, Escape cancels |
 | A kept note with edits waiting | it is not removed, and one sentence says so |
 | A copy not kept, Brave's space full | the note opens; one sentence over it says that no copy was kept |
-| Offline, signed out | they do not apply yet: no connection exists ([#972](https://github.com/martonpaulo/ink-tools/issues/972)) |
+| Offline, signed out | they do not apply yet: no screen pairs a tablet ([#972](https://github.com/martonpaulo/ink-tools/issues/972)) |
 
 ### Keyboard and screen reader
 

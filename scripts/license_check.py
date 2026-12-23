@@ -9,9 +9,8 @@ every file Git does not ignore, outside node_modules, and refuses:
 - a `LICENSE` that is not the official GPL text byte for byte, so GitHub and a reader both know it;
 - a `site/LICENSE` that does not name CC BY-NC-SA 4.0 and what it covers and leaves out;
 - an `AGENTS.md` `- License:` line, a README or CONTRIBUTING.md `(LICENSE)` link or licence badge, the
-  first paragraph of a `NOTICE.md`, an `Info.plist` copyright, a site page's footer or a manifest's
-  `license` field that names another licence;
-- a file an app ships that differs from its source (COPIES).
+  first paragraph of a `NOTICE.md`, a site page's footer or a manifest's
+  `license` field that names another licence.
 
 Third-party rows and licence texts further down a NOTICE.md are not read: they keep their own.
 Prints one `path:line: text` per bad place. Exit 0 pass, 1 a bad place.
@@ -19,7 +18,6 @@ Prints one `path:line: text` per bad place. Exit 0 pass, 1 a bad place.
 import argparse
 import hashlib
 import json
-import plistlib
 import re
 import subprocess
 import sys
@@ -35,13 +33,6 @@ SITE_LICENSE = "site/LICENSE"
 SITE_TERMS = ("CC BY-NC-SA 4.0", "https://creativecommons.org/licenses/by-nc-sa/4.0/", "words",
               "`media/`", "`social-card.jpg`", NAME)
 FOOTER_LINK = re.compile(r'/blob/main/LICENSE"[^>]*>([^<]*)</a>')
-# A text an app ships in its package -> the file it copies.
-COPIES = {
-    "apps/ink-pages/Support/Resources/LICENSE": "LICENSE",
-    "apps/ink-pages/Support/Resources/NOTICE.txt": "apps/ink-pages/NOTICE.md",
-    "apps/ink-pages/Support/Resources/LICENSE-supernote-tool.txt":
-        "apps/ink-pages/NoteFormat/LICENSE-supernote-tool.txt",
-}
 # The places that must exist, so a deleted file or line is not a pass.
 REQUIRED = ("LICENSE", SITE_LICENSE, "AGENTS.md", "README.md", "CONTRIBUTING.md", "NOTICE.md")
 SHOWN_CHARS = 80  # how much of a bad line is printed
@@ -112,14 +103,6 @@ def notice(_path, data):
     return [paragraph[0] if paragraph else (1, "no opening paragraph")]
 
 
-def info_plist(_path, data):
-    said = plistlib.loads(data).get("NSHumanReadableCopyright")
-    if said is None or NAME in said:
-        return []
-    line = next((n for n, text in enumerate(data.decode("utf-8").splitlines(), 1) if said in text), 1)
-    return [(line, said)]
-
-
 def footer(_path, data):
     """A site page with a footer links LICENSE there by the licence's name, whatever the page."""
     text = data.decode("utf-8")
@@ -146,7 +129,6 @@ CHECKS = (
     ("*README.md", linked),
     ("CONTRIBUTING.md", linked),
     ("*NOTICE.md", notice),
-    ("*Info.plist", info_plist),
     ("site/*.html", footer),
     ("*package.json", manifest),
     ("*PluginConfig.json", manifest),
@@ -160,9 +142,6 @@ def check(root):
         for pattern, rule in CHECKS:
             if fnmatch(path, pattern):
                 bad += [f"{path}:{n}: {text.strip()[:SHOWN_CHARS]}" for n, text in rule(path, (root / path).read_bytes())]
-    for copy, source in COPIES.items():
-        if source in paths and (copy not in paths or (root / copy).read_bytes() != (root / source).read_bytes()):
-            bad.append(f"{copy}:1: not a copy of {source}")
     return bad
 
 

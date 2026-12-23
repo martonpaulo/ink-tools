@@ -4,8 +4,7 @@ import InkPagesTestSupport
 import Testing
 
 // A refusal after Device Link wrote some of the request's operations (#470): the Mac keeps what the
-// tablet kept. An extension of WritePathTests, whose body is at its length limit; the editor's half
-// is PartlyWrittenTests in InkPagesTests.
+// tablet kept. An extension of WritePathTests, whose body is at its length limit.
 
 extension WritePathTests {
     /// The loss #470 closes: a refusal naming the operations written leaves them on the tablet, so

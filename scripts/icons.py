@@ -36,6 +36,7 @@ SET = ROOT / "design" / "icons" / "icons.json"
 NATIVE = ROOT / "design" / "icons" / "native.json"
 TABLER = ROOT / "design" / "icons" / "tabler.json"
 PLUGIN_PX = 96
+EXTENSION_ICON = "apps/ink-pages/extension/icons/icon.svg"
 SVG_NS = "http://www.w3.org/2000/svg"
 SVG_OPEN = f'<svg xmlns="{SVG_NS}"'
 PNG_CHUNK_FRAME = 12  # a PNG chunk's length, type and checksum around its data
@@ -434,20 +435,6 @@ def render_png(svg, png, px):
     )
 
 
-def mac_icon_svg(root=ROOT):
-    """The Mac app's `AppIcon.icon` as one SVG: its page layer on a rounded square of its fill colour."""
-    folder = root / "apps/ink-pages/Support/AppIcon.icon"
-    fill = json.loads((folder / "icon.json").read_text())["fill"]["automatic-gradient"]
-    channels = fill.split(":")[1].split(",")[:RGB_CHANNELS]
-    colour = "rgb(" + ",".join(f"{float(v):.0%}" for v in channels) + ")"
-    page = (folder / "Assets/page.svg").read_text()
-    inner = re.sub(r"</?svg[^>]*>", "", page)
-    return (
-        f"{SVG_OPEN} viewBox=\"0 0 1024 1024\" width=\"1024\" height=\"1024\">"
-        f'<rect width="1024" height="1024" rx="230" fill="{colour}"/>{inner}</svg>\n'
-    )
-
-
 TILES = "design/icons/readme/tiles.json"  # {tile name: {"svg": sha256 of its source, "png": sha256 of its file}}
 
 
@@ -458,7 +445,7 @@ def sha(data):
 def tile_sources(root=ROOT):
     """({tile name: tile SVG}, [problems]) for every plugin and app the repository holds (#304): each
     `plugins/*/PluginConfig.json`'s icon (its SVG beside the PNG), each `apps/*/res/drawable/ic_launcher.xml`
-    (drawn from icons.json), and each planned tool icons.json marks `readme`; the Mac app has its own tile."""
+    (drawn from icons.json), and each planned tool icons.json marks `readme`; Ink Pages shows its extension's icon."""
     icons, native = load(root)
     store = glyphs(root)
     by_out = {i["out"]: i for i in icons}
@@ -534,7 +521,7 @@ def write_readme_pngs(root=ROOT):
 
 def site_sources(root=ROOT):
     """{tool name: SVG} of the landing page's tool icons (#439): each tool's own icon, a plugin's, an
-    app's launcher, a planned tool's or the command line's (icons.json `readme`) and the Mac app's
+    app's launcher, a planned tool's or the command line's (icons.json `readme`) and Ink Pages'
     (`site.icons`), every one drawn as a plugin icon is, with its stroke and margin, on native.json's `site`
     tile, so the page shows one style and never an app's own artwork."""
     icons, native = load(root)
@@ -578,7 +565,7 @@ def write_site_icons(root=ROOT):
 
 # A Tools row: its tile, then its kind link, to the piece's releases (?q=name) or its folder (#268).
 ROW = (r'<tr><td[^>]*><br><p align="center"><img src="([^"]+)"[^\n]*?'
-       r'<a href="(?:[^"]*releases\?q=([a-z-]+)[^"]*|((?:plugins|apps)/[^"/]+)/)">(?:plugin|app|Mac app)</a>')
+       r'<a href="(?:[^"]*releases\?q=([a-z-]+)[^"]*|((?:plugins|apps)/[^"/]+)/)">(?:plugin|app|browser extension)</a>')
 
 
 def tile_problems(root=ROOT):
@@ -612,8 +599,8 @@ def tile_problems(root=ROOT):
 
 
 def write_app_pngs(root=ROOT):
-    """A picture of each app's launcher icon: design/icons/apps/<app folder>.png at PLUGIN_PX; the Mac
-    app's is its own tile, which the README shows."""
+    """A picture of each app's launcher icon: design/icons/apps/<app folder>.png at PLUGIN_PX; Ink
+    Pages' is its extension's icon, which the README shows."""
     icons, native = load(root)
     store = glyphs(root)
     out = root / "design/icons/apps"
@@ -623,7 +610,7 @@ def write_app_pngs(root=ROOT):
         for i in icons
         if i["kind"] == "app"
     }
-    sources["ink-pages"] = mac_icon_svg(root)
+    sources["ink-pages"] = (root / EXTENSION_ICON).read_text()
     with tempfile.TemporaryDirectory() as tmp:
         for name, text in sources.items():
             svg = Path(tmp) / f"{name}.svg"

@@ -400,7 +400,7 @@ class Pngs(unittest.TestCase):
             self.assertTrue(any("row of account-sync" in p for p in icons.tile_problems(root)))
 
     def test_every_tool_shows_one_icon_style_on_the_landing_page(self):
-        # #439: plugins, apps, the Mac app and the command line, each drawn as a plugin icon on the site tile.
+        # #439: plugins, apps, Ink Pages and the command line, each drawn as a plugin icon on the site tile.
         sources = icons.site_sources()
         tile = NATIVE["site"]["tile"]
         self.assertEqual(sorted(sources), sorted(p.stem for p in (ROOT / tile["dir"]).glob("*")))

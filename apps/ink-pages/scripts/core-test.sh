@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs the NoteFormat tests, then the rule tests of InkPagesKit, with the app left out of the package
-# (INK_PAGES_CORE_ONLY, Package.swift): no window, no macOS framework, on the Mac and on Linux (#905).
+# Runs the NoteFormat tests, then the rule tests of InkPagesKit: no window, on the Mac and on Linux
+# (#905).
 # A run in which no test ran fails: an empty or renamed test target would otherwise pass. A skipped
 # test, as a drawing on Linux, counts apart and is named in the run's own lines.
 #
@@ -16,7 +16,6 @@ usage() {
 [[ ${1:-} != --help ]] || { usage; exit 0; }
 (( $# == 1 )) && [[ -n $1 ]] || fail_usage "name the build folder"
 scratch=$1
-export INK_PAGES_CORE_ONLY=1
 
 log=$(mktemp "${TMPDIR:-/tmp}/core-test.XXXXXX")
 trap 'rm -f "$log"' EXIT

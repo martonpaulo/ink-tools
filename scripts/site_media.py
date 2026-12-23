@@ -46,7 +46,7 @@ MEDIA = Path("site/media")
 MEDIA_URL = "/media/"
 WRITER = f"written by scripts/site_media.py from {SHOTS}"
 KINDS = ("picture", "video")
-SOURCES = ("tablet", "mac-render")
+SOURCES = ("tablet",)
 POSTER_SUFFIX = "-poster.jpg"
 CARD = Path("design/social-card/social-card.jpg")
 SITE_CARD = Path("site/social-card.jpg")
@@ -146,8 +146,6 @@ def load(root: Path) -> tuple[dict, list[str], list[Shot]]:
                 raise MediaError(f"video {shot_id} needs seconds, at most {budget['videoSeconds']}")
             if not 0 <= raw.get("posterAt", -1) < seconds:
                 raise MediaError(f"video {shot_id} needs a posterAt second inside its length")
-        if raw["source"] == "mac-render" and not raw.get("render"):
-            raise MediaError(f"shot {shot_id} comes from a Mac render and needs its render file name")
         shots.append(Shot(shot_id, raw["slot"], tools[raw["slot"]], raw["kind"], art["width"], art["height"], alt, caption, seconds, crop))
     return budget, slots, shots
 

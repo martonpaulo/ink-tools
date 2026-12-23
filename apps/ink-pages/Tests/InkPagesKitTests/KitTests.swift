@@ -128,28 +128,6 @@ import Testing
     }
 }
 
-@Suite struct TabletListingTests {
-    @Test func keepsFoldersAndNotesFoldersFirstByName() throws {
-        let json = """
-            {"path": "/storage/emulated/0/Note", "entries": [
-              {"name": "Zeta.note", "type": "file", "bytes": 10, "modified": "2026-11-10T00:13:47+01:00"},
-              {"name": "Sub Folder", "type": "dir", "bytes": 3452, "modified": "2026-11-10T00:13:47+01:00"},
-              {"name": "Ação 2.NOTE", "type": "file", "bytes": 20, "modified": "2026-11-10T00:13:47+01:00"},
-              {"name": "cover.png", "type": "file", "bytes": 30, "modified": "2026-11-10T00:13:47+01:00"},
-              {"name": "A note.note", "type": "file", "bytes": 40, "modified": "2026-11-10T00:13:47+01:00"}
-            ]}
-            """
-        let listing = try TabletListing.parse(Data(json.utf8))
-        #expect(listing.entries.map(\.name) == ["Sub Folder", "A note.note", "Ação 2.NOTE", "Zeta.note"])
-        #expect(listing.entries[0].isFolder)
-    }
-
-    @Test func anAnswerThatIsNotAListingThrows() {
-        #expect(throws: (any Error).self) { try TabletListing.parse(Data("pulled: x".utf8)) }
-        #expect(throws: (any Error).self) { try TabletListing.parse(Data()) }
-    }
-}
-
 @Suite struct TabletCopyLocationTests {
     let location = TabletCopyLocation(root: URL(filePath: "/copies", directoryHint: .isDirectory))
 
@@ -162,36 +140,6 @@ import Testing
     @Test(arguments: ["", "/", "Note/../../etc/passwd", "./Note/a.note", "/etc/passwd", "/storage/emulated/0"])
     func aPathOutsideTheSharedStorageIsRefused(path: String) {
         #expect(location.localURL(for: path) == nil)
-    }
-}
-
-@Suite struct InkctlFailureTests {
-    @Test func inkctlsJSONErrorNamesTheState() {
-        let json = Data(
-            #"{"error": "unreachable", "message": "SN1: no device. Connect it", "next": "adb devices"}"#.utf8)
-        #expect(
-            InkctlFailure.from(exitCode: 3, stdout: json, stderr: Data()) == .notConnected("SN1: no device. Connect it")
-        )
-        let missing = Data(#"{"error": "not_found", "message": "not found: /x"}"#.utf8)
-        #expect(InkctlFailure.from(exitCode: 4, stdout: missing, stderr: Data()) == .notFound("not found: /x"))
-    }
-
-    @Test func noJSONFallsBackToStandardErrorAndNeverToNothing() {
-        let failure = InkctlFailure.from(
-            exitCode: 1, stdout: Data("garbage".utf8), stderr: Data("inkctl: adb is not installed\n".utf8))
-        #expect(failure == .failed("adb is not installed"))
-        let silent = InkctlFailure.from(exitCode: 1, stdout: Data(), stderr: Data())
-        guard case .failed(let message) = silent else {
-            Issue.record("a silent failure must still fail")
-            return
-        }
-        #expect(message.contains("exit code 1"))
-    }
-
-    @Test func anExitCodeAloneStillNamesAnUnreachableTablet() {
-        #expect(
-            InkctlFailure.from(exitCode: 3, stdout: Data(), stderr: Data("inkctl: no tablet".utf8))
-                == .notConnected("no tablet"))
     }
 }
 

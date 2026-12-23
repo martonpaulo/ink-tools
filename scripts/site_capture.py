@@ -15,9 +15,7 @@ Each shot of design/site-media/shots.json runs its `steps` through inkctl, then:
   saved as site/media/ID.mp4 with a poster frame site/media/ID-poster.jpg. Not `adb shell
   screenrecord`: on the Manta its MP4 output fails (the muxer crashes, exit 240 or 134) and its
   raw H.264 output has no timing (tablet shift 35). A capture takes about 1.4 s, so a video shows
-  the screen's states, not smooth motion, which suits e-ink;
-- a Mac render is Ink Pages' off-screen render (`make renders`), cropped and scaled the
-  same way.
+  the screen's states, not smooth motion, which suits e-ink.
 
 A `hand` step is the owner's: the script prints it and waits for Enter, so the owner does only
 the pen and the taps no command reaches; a step that waits for the tablet uses `inkctl wait`, such
@@ -35,7 +33,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -49,7 +46,6 @@ import site_media  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 INKCTL = ROOT / "cli/inkctl/src/inkctl"
-EDITOR = Path("apps/ink-pages")
 TEST_NOTES = "Note/Tests/"
 NOTE_OPENERS = (("note", "open"), ("note", "new"))
 REFUSED_FLAG = "--allow-notes"
@@ -128,12 +124,12 @@ class Runner:
     def fill(self, args: list[str]) -> list[str]:
         return [self.value(arg) for arg in args]
 
-    def run(self, command: list[str], env: dict | None = None) -> None:
+    def run(self, command: list[str]) -> None:
         self.log.append(command)
         if self.dry_run:
             print("run", " ".join(command))
             return
-        done = subprocess.run(command, cwd=self.root, env=env)
+        done = subprocess.run(command, cwd=self.root)
         if done.returncode != 0:
             raise CaptureError(f"{' '.join(command)} failed with exit code {done.returncode}")
 
@@ -165,10 +161,8 @@ def fit(shot: dict) -> tuple[list[str], str]:
             f"scale={scaled}:-2,crop={width}:{height}:{left}:{top}")
 
 
-def picture(runner: Runner, raw: Path, out: Path, shot: dict, gray: bool) -> None:
-    command = ["magick", str(raw), *fit(shot)[0], "+repage", "-strip"]
-    if gray:
-        command += ["-colorspace", "Gray"]
+def picture(runner: Runner, raw: Path, out: Path, shot: dict) -> None:
+    command = ["magick", str(raw), *fit(shot)[0], "+repage", "-strip", "-colorspace", "Gray"]
     runner.run([*command, "-quality", JPEG_QUALITY, "-interlace", "Plane", str(out)])
 
 
@@ -251,19 +245,14 @@ def take(runner: Runner, shot: dict, scratch: Path) -> None:
     names = site_media.files_of(shot["id"], shot["kind"])
     made = scratch / "out"
     made.mkdir()
-    if shot["source"] == "mac-render":
-        renders = scratch / "renders"
-        runner.run(["make", "-C", str(EDITOR), "renders"], env={**os.environ, "RENDER_EVIDENCE": str(renders)})
-        picture(runner, renders / shot["render"], made / names[0], shot, gray=False)
+    runner.begin(shot["id"])
+    runner.steps(shot.get("steps", []))
+    if shot["kind"] == "picture":
+        raw = scratch / "screen.png"
+        runner.tool("screen", str(raw))
+        picture(runner, raw, made / names[0], shot)
     else:
-        runner.begin(shot["id"])
-        runner.steps(shot.get("steps", []))
-        if shot["kind"] == "picture":
-            raw = scratch / "screen.png"
-            runner.tool("screen", str(raw))
-            picture(runner, raw, made / names[0], shot, gray=True)
-        else:
-            video(runner, scratch, made / names[0], made / names[1], shot)
+        video(runner, scratch, made / names[0], made / names[1], shot)
     if runner.dry_run:
         return
     media = runner.root / site_media.MEDIA
@@ -277,8 +266,6 @@ def needs(shots: list[dict]) -> list[str]:
         tools.append("magick")
     if any(shot["kind"] == "video" for shot in shots):
         tools.append("ffmpeg")
-    if any(shot["source"] == "mac-render" for shot in shots):
-        tools.append("swift")
     return tools
 
 
