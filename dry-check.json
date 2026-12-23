@@ -283,6 +283,13 @@
     "golden": "plugins/lasso-actions/src/userAgent.ts"
    },
    {
+    "rule": "The least height of the lasso the tablet holds, 180 px: ink-core's TABLET_LASSO and inkctl's check of the held lasso (#684, #973)",
+    "owner": "packages/ink-core/src/place.ts",
+    "other": "cli/inkctl/src/inkctl",
+    "pattern": "(?:TABLET_LASSO = \\{minHeight: |LASSO_HOLD_MIN_HEIGHT = )180",
+    "golden": "packages/ink-core/src/place.ts"
+   },
+   {
     "rule": "Probe's listen window after a command (LISTEN_MS) and inkctl's no-press wait, which ends inside it (HELPER_LISTEN_SECONDS)",
     "owner": "plugins/ink-tools-probe/src/command.ts",
     "other": "cli/inkctl/src/inkctl",
@@ -617,6 +624,14 @@
   },
   "constants": {
    "unrelated": [
+    {
+     "rule": "Two values that only match: half a turn in degrees in picture-search's strokes and the least height in px of the tablet's lasso in inkctl (#973)",
+     "pattern": "(?:HALF_TURN|LASSO_HOLD_MIN_HEIGHT) = 180",
+     "paths": [
+      "packages/picture-search/src/insert/strokes.ts",
+      "cli/inkctl/src/inkctl"
+     ]
+    },
     {
      "rule": "Values that only match: plugin-files' run log cap of 2000 lines and Detailed Logs answer cap of 2000 characters (#766), Image Editing's strip delay, sn-adapter's default pen pressure and picture-search's later-measure limit, each 2000",
      "pattern": "(?:LOG_MAX_LINES|BRIEF_DETAILED_MAX|STRIP_AFTER_MS|DEFAULT_PRESSURE|LATER_MEASURE_LIMIT_MS) = 2000;",

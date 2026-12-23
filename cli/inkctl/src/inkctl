@@ -3430,6 +3430,8 @@ PEN_TOOL = (58, 212)
 # How far the host's lasso box reaches past the asked rect: the box is the lassoed ink's bounds
 # with NOTE's own padding, about 5 px a side (docs/supernote.md), never the asked rect itself.
 LASSO_HOLD_SLACK = 32
+# The host holds a lasso at least this tall, centred on the ink it took: TABLET_LASSO of ink-core (#684).
+LASSO_HOLD_MIN_HEIGHT = 180
 
 
 def held_lasso(device: Device, args: argparse.Namespace) -> dict | None:
@@ -3444,12 +3446,16 @@ def held_lasso(device: Device, args: argparse.Namespace) -> dict | None:
 
 
 def holds(asked: dict, held) -> bool:
-    """Whether the held lasso box lies within the asked rect, grown by LASSO_HOLD_SLACK."""
+    """Whether the held lasso box lies within the asked rect, grown by LASSO_HOLD_SLACK. A box at the
+    host's least height is taller than its ink, so its middle, the ink's own, must lie in the rect (#973)."""
     edges = ("left", "top", "right", "bottom")
     if not isinstance(held, dict) or not all(isinstance(held.get(edge), (int, float)) for edge in edges):
         return False
-    return (held["left"] >= asked["left"] - LASSO_HOLD_SLACK and held["top"] >= asked["top"] - LASSO_HOLD_SLACK
-            and held["right"] <= asked["right"] + LASSO_HOLD_SLACK and held["bottom"] <= asked["bottom"] + LASSO_HOLD_SLACK)
+    top, bottom = held["top"], held["bottom"]
+    if abs(bottom - top - LASSO_HOLD_MIN_HEIGHT) <= 1:  # 1: a rounded edge
+        top = bottom = (top + bottom) / 2
+    return (held["left"] >= asked["left"] - LASSO_HOLD_SLACK and top >= asked["top"] - LASSO_HOLD_SLACK
+            and held["right"] <= asked["right"] + LASSO_HOLD_SLACK and bottom <= asked["bottom"] + LASSO_HOLD_SLACK)
 
 
 def command_lasso_rect(device: Device, args: argparse.Namespace):

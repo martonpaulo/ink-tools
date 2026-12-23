@@ -1870,6 +1870,14 @@ check "with an old lasso held, lasso rect taps the pen tool before it lassoes (#
 lasso_case "$old_lasso" "$old_lasso"
 run lasso rect 10 20 300 40 >/dev/null 2>"$work/err"
 check "a tablet that kept the old lasso fails lasso rect, naming both rects (#646)" "$?$(grep -c "holds the lasso {'left': 800" "$work/err")" "11"
+# Measured on the Manta (#973): a 46 px tall wave is held in a box 180 px tall, the host's least height.
+tall_lasso='{"ok":true,"op":"readLassoRect","ms":23,"rect":{"left":292,"top":330,"right":726,"bottom":510}}'
+lasso_case "$no_lasso" "$tall_lasso"
+run lasso rect 290 390 440 60 >/dev/null 2>&1
+check "a thin rect passes when the box at the tablet's least height is centred in it (#973)" "$?" "0"
+lasso_case "$no_lasso" "$tall_lasso"
+run lasso rect 290 600 440 60 >/dev/null 2>"$work/err"
+check "a box at the tablet's least height centred outside the asked rect still fails (#973)" "$?$(grep -c "holds the lasso {'left': 292" "$work/err")" "11"
 rm -f "$files"/pushes-* "$files"/helper-answer-* "$files"/command-*.json "$files/probe-ops"
 answer_line '11-16 23:00:01.000' 'COMMAND_ID 1/1 {"ok":false,"code":1501,"message":"insertPageElements: no permission"}' > "$files/helper-answer"
 run ink write "a" --at 100 200 >/dev/null 2>"$work/err"
