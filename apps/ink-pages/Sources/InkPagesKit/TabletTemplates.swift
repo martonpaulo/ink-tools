@@ -1,7 +1,7 @@
 // The tablet's page templates for Edit › Insert Page… (#451), as `inkctl --json note templates`
 // answers them from Device Link's helper: the system templates by name, the custom ones, the PNGs
 // straight in `MyStyle/`, by full path. Each is the value the helper's `insertPage` takes.
-import Foundation
+import PortableFoundation
 
 /// A template an added page may take.
 public struct PageTemplateChoice: Sendable, Hashable, Identifiable {
@@ -24,7 +24,7 @@ public struct PageTemplateChoice: Sendable, Hashable, Identifiable {
     /// The choice an edit's template value names: a full path is a custom template's.
     public static func of(value: String) -> PageTemplateChoice {
         value.hasPrefix("/")
-            ? .custom(name: ((value as NSString).lastPathComponent as NSString).deletingPathExtension, path: value)
+            ? .custom(name: FileName.withoutExtension(FileName.last(value)), path: value)
             : .system(value)
     }
 
@@ -33,8 +33,8 @@ public struct PageTemplateChoice: Sendable, Hashable, Identifiable {
     /// that name keeps the `.png` is not measured, so both forms match; keep one once a round reads it.
     public func matches(style: String) -> Bool {
         guard isCustom else { return PageTemplate.systemName(ofStyle: style) == value }
-        let file = (value as NSString).lastPathComponent
-        return style == "user_\(file)" || style == "user_\((file as NSString).deletingPathExtension)"
+        let file = FileName.last(value)
+        return style == "user_\(file)" || style == "user_\(FileName.withoutExtension(file))"
     }
 }
 

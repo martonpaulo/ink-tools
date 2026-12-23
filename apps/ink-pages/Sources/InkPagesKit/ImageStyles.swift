@@ -8,7 +8,7 @@
 // rounding (`Math.round` is half up) and its seeded random pairs, so a change here is a change there.
 // The Java owns every value this file repeats, so the DRY checks leave it out (`dry-check.json` ›
 // `magicValues.exclude`) and a twins row names the owner, with `twin-styles.txt` as its golden.
-import Foundation
+import PortableFoundation
 
 /// A picture as unpremultiplied ARGB pixels, alpha in the top byte, row after row, as the Java's
 /// `Retouch.Picture`.

@@ -1,7 +1,7 @@
 // How one edit reaches the note once (#888). An answer can be lost on the way back, by a cable or a
 // time limit, so a lost answer is never read as a refusal: the tablet's ledger is asked, then the
 // note's bytes, and only an edit the note does not have is sent again.
-import Foundation
+import PortableFoundation
 
 extension WritePath {
     /// What became of a request whose answer was lost.

@@ -1,7 +1,7 @@
 // The layer composition is ported from supernote-tool (supernotelib/converter.py
 // `ImageConverter`, commit c1019f1), Copyright (c) 2020 jya, Apache License 2.0; see
 // ../../../NOTICE.md (#261).
-import Foundation
+import PortableFoundation
 
 /// A page template whose stored background the reader could not draw: its `PAGESTYLE` and why.
 /// The page is drawn without it, and the caller shows a marker and logs the style (#308).
@@ -36,6 +36,26 @@ public struct PageBitmap: Sendable, Equatable {
     }
 }
 
+/// Reads the picture a custom template is stored as. A system with no picture reader of its own takes
+/// the one its host gives: a browser decodes the PNG itself (#969).
+public struct TemplatePictureReader: Sendable {
+    /// The size the picture declares, asked before any memory is taken for its pixels (#895).
+    let size: @Sendable (Data) throws -> (width: Int, height: Int)
+    let bitmap: @Sendable (Data) throws -> PageBitmap
+
+    public init(
+        size: @escaping @Sendable (Data) throws -> (width: Int, height: Int),
+        bitmap: @escaping @Sendable (Data) throws -> PageBitmap
+    ) {
+        self.size = size
+        self.bitmap = bitmap
+    }
+
+    /// What this system reads a picture with; where it has nothing, each call fails with `drawingUnavailable`.
+    public static let system = TemplatePictureReader(
+        size: { try PageDrawing.pictureSize($0) }, bitmap: { try PageBitmap(imageData: $0) })
+}
+
 extension NoteFile {
     static let rleEncoding = "RATTA_RLE"
     static let backgroundLayer = "BGLAYER"
@@ -50,8 +70,11 @@ extension NoteFile {
     /// background, on white. A background that cannot be decoded leaves the ink drawn and sets
     /// `templateFailure`; any other layer that cannot be decoded fails the page. Without
     /// `template`, the background layer is left out: the ink alone, on white (#323). Without
-    /// `ink`, only the background: what a lifted selection leaves behind (#325).
-    public func render(page index: Int, template: Bool = true, ink: Bool = true) throws -> PageBitmap {
+    /// `ink`, only the background: what a lifted selection leaves behind (#325). `reader` reads a
+    /// custom template's picture.
+    public func render(
+        page index: Int, template: Bool = true, ink: Bool = true, reader: TemplatePictureReader = .system
+    ) throws -> PageBitmap {
         guard pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
         let page = pages[index]
         guard !page.layers.isEmpty else {
@@ -78,7 +101,7 @@ extension NoteFile {
             do {
                 pixels = try layerPixels(
                     layer, of: page, width: width, height: height,
-                    pictures: name == Self.backgroundLayer ? [] : pictures)
+                    pictures: name == Self.backgroundLayer ? [] : pictures, reader: reader)
             } catch let error as NoteFormatError where name == Self.backgroundLayer && error != .drawingUnavailable {
                 templateFailure = TemplateFailure(style: page.style ?? "none", reason: error)
                 continue
@@ -101,19 +124,36 @@ extension NoteFile {
         return ((try? readElements(page: index).elements) ?? []).filter { $0.kind != .stroke }.map(\.bounds)
     }
 
+    /// The picture file of page `index`'s custom template; nil when the page has none.
+    public func customTemplate(page index: Int) throws -> Data? {
+        guard pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
+        let page = pages[index]
+        guard let layer = page.layers.first(where: { $0.name == Self.backgroundLayer }) else { return nil }
+        return try NoteFormatError.naming(page: index) { try customTemplate(layer, of: page) }
+    }
+
+    private func customTemplate(_ layer: Layer, of page: Page) throws -> Data? {
+        guard layer.name == Self.backgroundLayer, layer.bitmapAddress != 0,
+            page.style?.hasPrefix(Self.customStylePrefix) == true
+        else { return nil }
+        return Data(try block(at: layer.bitmapAddress))
+    }
+
     func layerPixels(
-        _ layer: Layer, of page: Page, width: Int, height: Int, pictures: [CGRect] = []
+        _ layer: Layer, of page: Page, width: Int, height: Int, pictures: [CGRect] = [],
+        reader: TemplatePictureReader = .system
     ) throws -> [UInt8] {
-        let data = try block(at: layer.bitmapAddress)
-        let isBackground = layer.name == Self.backgroundLayer
-        if isBackground, page.style?.hasPrefix(Self.customStylePrefix) == true {
-            let picture = Data(data)
-            // The size it declares, before any memory is taken for its pixels (#895).
-            guard try PageDrawing.pictureSize(picture) == (width, height) else {
+        if let picture = try customTemplate(layer, of: page) {
+            guard try reader.size(picture) == (width, height) else { throw NoteFormatError.badPicture(layer.name) }
+            let bitmap = try reader.bitmap(picture)
+            // A reader from outside is not trusted to give what it declared.
+            guard (bitmap.width, bitmap.height) == (width, height), bitmap.pixels.count == width * height else {
                 throw NoteFormatError.badPicture(layer.name)
             }
-            return try PageBitmap(imageData: picture).pixels
+            return bitmap.pixels
         }
+        let data = try block(at: layer.bitmapAddress)
+        let isBackground = layer.name == Self.backgroundLayer
         guard layer.encoding == Self.rleEncoding else {
             throw NoteFormatError.unknownProtocol(layer.encoding ?? "none")
         }

@@ -1,6 +1,6 @@
 // An edit whose answer was lost while the tablet is out of reach (#888): what was sent, so the write
 // path can ask what became of it once the tablet is back, before anything else is sent.
-import Foundation
+import PortableFoundation
 
 /// What the write path keeps of an edit the tablet may have.
 public struct EditInDoubt: Sendable, Equatable {

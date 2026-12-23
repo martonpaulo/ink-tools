@@ -1,5 +1,5 @@
 // The note's keywords, made with the tablet's lasso «K» or typed in its keyword dialog (#346).
-import Foundation
+import PortableFoundation
 
 /// One keyword: its page, its text, and the box of the ink it was made from, if any.
 public struct Keyword: Sendable, Equatable {
@@ -27,7 +27,7 @@ extension NoteFile {
         let found = try footer.pairs.compactMap { pair -> Keyword? in
             guard pair.key.hasPrefix(Self.keywordKeyPrefix) else { return nil }
             let digits = pair.key.dropFirst(Self.keywordKeyPrefix.count).prefix(NoteWriter.pageNumberDigits)
-            guard let number = Int(digits), number >= 1, let address = Int(pair.value) else {
+            guard let number = Int(digits), number >= 1, let address = Metadata.address(text: pair.value) else {
                 throw NoteFormatError.badKeyword("its footer key \(pair.key) names no page")
             }
             return try NoteFormatError.naming(page: number - 1) { try keyword(page: number - 1, at: address) }

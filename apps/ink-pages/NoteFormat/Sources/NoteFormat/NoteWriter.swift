@@ -1,6 +1,6 @@
 // The Mac route of writing a note back (#263): edits that keep every byte they do not change.
 // A measurement tool, not the editor's writer: the route the editor uses is decided by #263.
-import Foundation
+import PortableFoundation
 
 /// A rectangle on the page, in page pixels from the top left.
 public struct PageRect: Sendable, Hashable {
@@ -166,7 +166,7 @@ public enum NoteWriter {
     /// `pair`, the footer's `DIRTY`, with `saves` more page saves. The tablet counts with it, so a
     /// count no tablet reaches fails the edit before anything is written (#895).
     static func dirty(_ pair: Metadata.Pair, adding saves: Int) throws -> Metadata.Pair {
-        guard let count = Int(pair.value) else { return pair }
+        guard let count = Metadata.address(text: pair.value) else { return pair }
         let (sum, overflow) = count.addingReportingOverflow(saves)
         guard !overflow else { throw NoteFormatError.badFooter("its count of page saves is \(count)") }
         return Metadata.Pair(key: pair.key, value: String(sum))
@@ -492,8 +492,7 @@ extension ElementRecord {
                 throw reader.failure("element \(number + 1) runs past the block")
             }
             let record = Reader(bytes: Array(block[offset..<(offset + word + length)]), page: page)
-            let areas = try record.word(at: disabledAreas)
-            let pointsAt = disabledAreas + word + areas * disabledAreaLength
+            let pointsAt = try record.pointsStart(number: number)
             let points = try record.word(at: pointsAt)
             highest = max(highest, try record.trail(after: pointsAt + word + points * pointLength).number)
             offset += word + length

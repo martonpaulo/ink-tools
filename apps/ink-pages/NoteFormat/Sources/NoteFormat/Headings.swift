@@ -1,5 +1,5 @@
 // The note's Headings, made with the tablet's lasso (#331).
-import Foundation
+import PortableFoundation
 
 /// One Heading: its page, its level, and its box in page pixels from the top left.
 public struct Heading: Sendable, Equatable {
@@ -34,7 +34,7 @@ extension NoteFile {
         try footer.pairs.compactMap { pair -> Heading? in
             guard pair.key.hasPrefix(Self.headingKeyPrefix) else { return nil }
             let digits = pair.key.dropFirst(Self.headingKeyPrefix.count).prefix(NoteWriter.pageNumberDigits)
-            guard let number = Int(digits), number >= 1, let address = Int(pair.value) else {
+            guard let number = Int(digits), number >= 1, let address = Metadata.address(text: pair.value) else {
                 throw NoteFormatError.badHeading("its footer key \(pair.key) names no page")
             }
             return try NoteFormatError.naming(page: number - 1) { try heading(page: number - 1, at: address) }

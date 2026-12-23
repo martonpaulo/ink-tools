@@ -1,7 +1,7 @@
 // The backups of the write path (#313): before each send, a copy of the tablet's file as the Mac
 // last pulled it, in the app's support folder; the newest `limit` per note are kept, so the owner
 // can always go back (File › Revert to Backup).
-import Foundation
+import PortableFoundation
 
 public struct NoteBackups: Sendable {
     /// The owner's number: the 10 newest backups per note (#313).
@@ -15,11 +15,6 @@ public struct NoteBackups: Sendable {
         self.folder = folder
         self.limit = limit
         self.now = now
-    }
-
-    /// The app's own backups folder: Application Support/Ink Pages/Backups.
-    public static func standard(files: FileManager = .default) throws -> NoteBackups {
-        NoteBackups(folder: AppFolders.backups(in: try AppFolders.support(files: files)))
     }
 
     /// One folder per tablet note, named by its path with every `/` made `_`, so two notes of the

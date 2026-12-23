@@ -1,4 +1,4 @@
-import Foundation
+import PortableFoundation
 
 /// The one failure value of the Swift adapter for a Supernote internal (#294, docs/architecture.md ›
 /// Layer rules, «A failure reads as a sentence»), as sn-adapter's src/failure.ts defines it: the

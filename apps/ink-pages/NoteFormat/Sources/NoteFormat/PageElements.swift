@@ -3,7 +3,7 @@
 // layout follows the public description in walnut356's post «Inspecting the Supernote .note
 // format» and was measured on the fixtures `content.note` and `landscape-tablet.note`
 // (docs/supernote.md › Note file format); no code is copied.
-import Foundation
+import PortableFoundation
 
 /// One element of a page, in the page's own pixels, upright, as the page is drawn.
 public struct PageElement: Sendable, Equatable {
@@ -199,15 +199,35 @@ enum ElementRecord {
         }
 
         func word(at offset: Int) throws -> Int {
+            try requireWord(at: offset)
+            return NoteFile.word(bytes, at: offset)
+        }
+
+        func signed(at offset: Int) throws -> Int32 {
+            try requireWord(at: offset)
+            return Int32(bitPattern: NoteFile.bits(bytes, at: offset))
+        }
+
+        private func requireWord(at offset: Int) throws {
             guard offset >= 0, offset + ElementRecord.word <= bytes.count else {
                 throw failure("a record ends before byte \(offset + ElementRecord.word)")
             }
-            return NoteFile.word(bytes, at: offset)
+        }
+
+        /// Where the record's points start, after its disabled areas. Their count is checked before it
+        /// is multiplied: a damaged one has no product where `Int` has 32 bits (#969).
+        func pointsStart(number: Int) throws -> Int {
+            let areas = try word(at: disabledAreas)
+            let start = disabledAreas + ElementRecord.word
+            guard areas <= (bytes.count - start) / disabledAreaLength else {
+                throw failure("element \(number + 1) has more disabled areas than bytes")
+            }
+            return start + areas * disabledAreaLength
         }
 
         /// The signed word at `offset`: a place, which is negative just outside the page's left or top.
         func place(at offset: Int) throws -> Int {
-            Int(Int32(bitPattern: UInt32(truncatingIfNeeded: try word(at: offset))))
+            Int(try signed(at: offset))
         }
 
         func name(at offset: Int) throws -> String {
@@ -229,7 +249,7 @@ enum ElementRecord {
                 }
                 at += ElementRecord.word + items * itemLength
             }
-            let status = Int32(bitPattern: UInt32(truncatingIfNeeded: try word(at: at)))
+            let status = try signed(at: at)
             return (status, try word(at: at + numberAfterTrail), at)
         }
 
@@ -259,7 +279,7 @@ enum ElementRecord {
 
         /// The little-endian float32 at `offset`, which the caller has checked lies in the record.
         func float(at offset: Int) -> Float {
-            Float(bitPattern: UInt32(truncatingIfNeeded: NoteFile.word(bytes, at: offset)))
+            Float(bitPattern: NoteFile.bits(bytes, at: offset))
         }
 
         static func isNearAPage(_ point: CGPoint) -> Bool {
@@ -277,8 +297,7 @@ enum ElementRecord {
             let width = try word(at: physicalWidth)
             guard height > 0 else { throw failure("element \(number + 1) has no page height") }
             let scale = CGFloat(pageHeight) / CGFloat(height)
-            let areas = try word(at: disabledAreas)
-            let pointsAt = disabledAreas + ElementRecord.word + areas * disabledAreaLength
+            let pointsAt = try pointsStart(number: number)
             let count = try word(at: pointsAt)
             guard count <= (bytes.count - pointsAt - ElementRecord.word) / pointLength else {
                 throw failure("element \(number + 1) has more points than bytes")
@@ -288,7 +307,7 @@ enum ElementRecord {
                 let at = pointsAt + ElementRecord.word + index * pointLength
                 let down = try place(at: at)
                 let inFromRight = try place(at: at + ElementRecord.word)
-                return CGPoint(x: CGFloat(width - inFromRight) * scale, y: CGFloat(down) * scale)
+                return CGPoint(x: (CGFloat(width) - CGFloat(inFromRight)) * scale, y: CGFloat(down) * scale)
             }
             // A negative trail status means the tablet no longer draws the record: erased,
             // deleted by the lasso, moved (the moved copy is a later record) or replaced by

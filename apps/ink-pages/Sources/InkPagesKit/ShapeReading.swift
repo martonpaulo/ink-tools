@@ -1,7 +1,7 @@
 // A shape read back from the points the note stores for it (#884). The tablet writes an ellipse as
 // its whole outline, a point about every 0.15 pixel (6091 for one of 180 by 110), so a copy that sent
 // the points was too large for one request, and it landed as ink. Pure geometry in page pixels.
-import Foundation
+import PortableFoundation
 
 extension GeometryShape {
     /// How far a stored point may lie from the shape it reads as, in page pixels: past the whole

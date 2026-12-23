@@ -1,6 +1,6 @@
 // What a window still holds that the tablet does not have for certain (#886): the one rule the
 // question before closing a window and the one before quitting both read.
-import Foundation
+import PortableFoundation
 
 /// The work of one note, or of several added together, that closing would lose.
 public struct UnsentWork: Sendable, Equatable {

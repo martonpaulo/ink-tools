@@ -1,5 +1,5 @@
 // One run of the inkctl command: its start, its output, its time limit and its stop (#325, #888).
-import Foundation
+import PortableFoundation
 
 /// What a call to inkctl does, which sets how long it may take.
 enum InkctlCall: Sendable {

@@ -1,6 +1,6 @@
 // Where a point of the continuous scroll falls among its pages, so a zoom keeps the place being
 // read (#319).
-import Foundation
+import PortableFoundation
 
 /// The pages of the continuous scroll, one below the other: each page's height in points, with a
 /// `margin` between two pages and half a margin before the first and after the last, on top of

@@ -1,7 +1,7 @@
 // What each Undo and Redo is aimed at (#889): the note its own edit left, never the Mac's newest copy,
 // which may hold ink written on the tablet since. The write path then decides as for any edit: the
 // same note takes the undo as it is, a newer one takes it at its new place or keeps both copies (#317).
-import Foundation
+import PortableFoundation
 
 /// What the note was before and after each edit that a later Undo or Redo may take back, by the edit's
 /// place in the queue (`Undo`); pure, so its rules are tested alone.

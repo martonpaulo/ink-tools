@@ -1,7 +1,7 @@
 // Crop, Trim Margins and Invert (#355), Remove Background and Straighten (#357) of an image on a
 // page: pure operations on its grey pixels, which the app sends as an image replacement through
 // `ElementTransform`, as Rotate and Flip are sent (#326). Only Manta tones: every pixel stays one of the 16 greys (`MantaGreys`).
-import Foundation
+import PortableFoundation
 
 /// An image's grey pixels, one byte each, row by row from the top left.
 public struct PictureEdit: Sendable, Equatable {

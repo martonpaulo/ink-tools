@@ -1,4 +1,4 @@
-import Foundation
+import PortableFoundation
 
 /// The Swift reader of the language registry (#500), over `LanguageData`, which
 /// `scripts/language_registry.py` generates from Unicode CLDR. It gives the same answers as the

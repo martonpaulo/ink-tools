@@ -1,7 +1,7 @@
 // What the Style panel shows of a selection and the restyle it sends (#510). Our own model: the
 // lists it offers (pen tones, widths, patterns, densities) come from the registry through the app
 // layer, never from here.
-import Foundation
+import PortableFoundation
 
 /// A value every selected stroke shares, «Mixed» when they differ, or none when no stroke is selected.
 public enum Shared<Value: Sendable & Equatable>: Sendable, Equatable {

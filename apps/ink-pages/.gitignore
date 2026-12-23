@@ -1,6 +1,7 @@
 # Build output of the app (Makefile, scripts/package-app.sh) and its machine-local signing settings.
 .build.noindex/
 .build-core.noindex/
+.build-wasm.noindex/
 /build/
 /artifacts/
 /.env

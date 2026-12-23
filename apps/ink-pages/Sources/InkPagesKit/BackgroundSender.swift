@@ -3,7 +3,7 @@
 // when the run ends; a refused edit gives back what the editor draws to take it back, with a plain
 // message; after a send only the edited page is drawn again. Operations carry element numbers and
 // rects from the Mac's own copy, never a read of a page on the tablet.
-import Foundation
+import PortableFoundation
 
 /// A queued edit: its operation, and what the editor draws to take it back when the tablet refuses.
 public struct QueuedEdit<Undo: Sendable & Equatable>: Sendable, Equatable {

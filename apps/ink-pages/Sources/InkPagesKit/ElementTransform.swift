@@ -2,7 +2,7 @@
 // helper's `transformElements` with one matrix, which maps its points, outline and box on the
 // tablet; a picture is a new picture file at its new box, and a text box its new rect, through
 // `modifyElements`. The Mac computes every place from its own copy and sends only the selection.
-import Foundation
+import PortableFoundation
 
 /// An affine map of page pixels, as CoreGraphics orders it: x' = a x + c y + tx, y' = b x + d y + ty.
 /// Page pixels count down from the top, so a positive angle turns clockwise on the page.

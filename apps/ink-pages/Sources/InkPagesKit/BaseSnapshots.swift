@@ -1,6 +1,6 @@
 // The Mac's copy as each queued edit saw it (#317): when the tablet's note moved on before the
 // edit is sent, the edit is re-targeted from this copy, or this copy becomes the conflict note.
-import Foundation
+import PortableFoundation
 
 /// Copies of the Mac's copy, one per base hash, in a temporary folder the sender removes.
 public struct BaseSnapshots: Sendable {

@@ -1,6 +1,6 @@
 // Undo and redo of the editor's edits, kept on the Mac per note (#328). Our own model: it names
 // no tablet call; the write path (#313) sends what it gives and reports back.
-import Foundation
+import PortableFoundation
 
 /// One edit of a note. Each kind keeps its inverse; a later edit kind adds its case with its own.
 public enum NoteEdit: Sendable, Equatable {

@@ -1,7 +1,7 @@
 // The name an edit keeps from the Mac to the tablet's ledger (#888), so an edit whose answer is lost
 // is asked about, or sent again, and is applied once. The tablet's side is
 // `plugins/device-link/src/editor/ledger.ts`.
-import Foundation
+import PortableFoundation
 
 /// An edit's key, made with the edit and kept until the tablet answers for it: 32 lowercase hex
 /// characters, the only form Device Link takes.

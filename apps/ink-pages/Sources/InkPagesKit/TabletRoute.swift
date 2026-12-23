@@ -1,4 +1,4 @@
-import Foundation
+import PortableFoundation
 
 /// What a route can do with a note (owner, 2026-11-27, #496). Reading and editing are separate,
 /// since the tablet writes: a note is made on either side and sent whole either way, and an edit
@@ -153,8 +153,6 @@ public protocol RoutePinStore: AnyObject {
     func removeObject(forKey key: String)
 }
 
-extension UserDefaults: RoutePinStore {}
-
 public final class TabletRoutePin {
     /// Stable after a release.
     public static let key = "tabletRoutePin"
@@ -162,7 +160,7 @@ public final class TabletRoutePin {
 
     private let store: RoutePinStore
 
-    public init(store: RoutePinStore = UserDefaults.standard) {
+    public init(store: RoutePinStore) {
         self.store = store
     }
 

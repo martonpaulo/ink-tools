@@ -1,6 +1,6 @@
 // Insert › Date and Time (#354): the moment as text, in the Mac's date and time format, for a
 // typed text box.
-import Foundation
+import PortableFoundation
 
 public enum DateText {
     /// `date` as the Mac writes a long date and a short time for `locale` and `timeZone`, with

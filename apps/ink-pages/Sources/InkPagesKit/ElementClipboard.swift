@@ -3,7 +3,7 @@
 // the Mac's copy of the note. Our own model: the helper inserts the pasted elements as new
 // elements, through the write path; a stroke stays a stroke, never a picture of its ink, and a
 // shape stays a shape (#884).
-import Foundation
+import PortableFoundation
 
 /// One element on the clipboard, in page pixels of the page it was copied from.
 public enum ClipElement: Sendable, Equatable, Codable {

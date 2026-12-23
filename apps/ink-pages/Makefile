@@ -4,7 +4,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build test core-test lint format validate check app install icon strings renders clean
+.PHONY: help build test core-test wasm-check lint format validate check app install icon strings renders clean
 
 CONFIGURATION ?= debug
 # NoteFormat/, the reader package, is linted with the app; its nested .swiftlint.yml adds its own rules.
@@ -14,6 +14,8 @@ SWIFT_SCRATCH ?= .build.noindex
 # core-test leaves the app out of the package, so it keeps its own folder: one folder for both would
 # build everything again at each change between them.
 CORE_SCRATCH ?= .build-core.noindex
+# wasm-check keeps its two builds and its downloaded tools in a third.
+WASM_SCRATCH ?= .build-wasm.noindex
 # Icon Composer's renderer, run from its real path: it finds icrtool beside itself.
 ICTOOL ?= $(shell xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool
 
@@ -46,6 +48,9 @@ test: ## Swift Testing suites (CONFIGURATION=debug|release), then SERIAL_TESTS a
 
 core-test: ## The reader's tests and the rules', with neither the app nor a window; fail when either runs none (#905)
 	@scripts/core-test.sh $(CORE_SCRATCH)
+
+wasm-check: ## The reader and the rules as WebAssembly: same results as the native build, at most 10 MB; Linux only (#969)
+	@scripts/wasm-check.sh $(WASM_SCRATCH)
 
 lint: ## SwiftLint, then swift-format lint; read-only, fails on any finding
 	@swiftlint lint --strict --quiet $(SWIFT_SOURCES)
@@ -115,4 +120,4 @@ renders: ## Every window state, light and dark, at three sizes, off screen, into
 	done
 
 clean: ## Remove the build output
-	@rm -rf $(SWIFT_SCRATCH) $(CORE_SCRATCH) .build build artifacts
+	@rm -rf $(SWIFT_SCRATCH) $(CORE_SCRATCH) $(WASM_SCRATCH) .build build artifacts

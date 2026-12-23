@@ -111,13 +111,13 @@
     "url": 1
    },
    "apps/ink-pages/scripts/notarize.sh": {
-     "repeated": 1
+    "repeated": 1
    },
    "apps/ink-pages/scripts/package-app.sh": {
-     "repeated": 1
+    "repeated": 1
    },
    "apps/ink-pages/scripts/verify-minimum-macos.sh": {
-     "repeated": 1
+    "repeated": 1
    },
    "packages/ink-core/scripts/build-pinyin-index.cjs": {
     "number": 4
@@ -347,7 +347,7 @@
    {
     "rule": "Device Link's refusal edit-unknown, the one that does not say what was written: inkctl's, read again by Ink Pages from inkctl's JSON (#888)",
     "owner": "cli/inkctl/src/inkctl",
-    "other": "apps/ink-pages/Sources/InkPagesKit/Inkctl.swift",
+    "other": "apps/ink-pages/Sources/InkPagesKit/InkctlFailure.swift",
     "pattern": "(?:EDIT_UNKNOWN_REFUSAL|editUnknown) = \"edit-unknown\"",
     "golden": "cli/inkctl/src/inkctl"
    },
@@ -708,6 +708,22 @@
       "packages/ink-core/src/table.ts",
       "packages/picture-search/native/com/inktools/files/EinkPixels.java"
      ]
+    },
+    {
+     "rule": "Values that only match, in Ink Pages' WebAssembly check and gaps (#969): a text buffer of 512 bytes and ink-core's tar block; a damaged word's reach of 1200 bytes and sn-adapter's poll of 1200 ms; a download's 600 seconds, inkctl's transfer limit and picture-search's sticker points; the share of 0.005 differing pixels and picture-search's blank object; white as 255",
+     "pattern": "(?:formattedRoom = 512|TAR_BLOCK = 512;|reach = 1200|ACTION_POLL_MS = 1_200;|DOWNLOAD_SECONDS=600|TRANSFER_TIMEOUT = 600|MAX_STICKER_POINTS = 600;|DIFFERING_SHARE = 0\\.005|BLANK_OBJECT = 0\\.005;|WHITE = 255)",
+     "paths": [
+      "apps/ink-pages/NoteFormat/Sources/FoundationGaps/Text.swift",
+      "apps/ink-pages/Sources/note-facts/Damage.swift",
+      "apps/ink-pages/scripts/wasm-check.sh",
+      "apps/ink-pages/scripts/wasm-compare.mjs",
+      "packages/ink-core/scripts/build-pinyin-index.cjs",
+      "packages/sn-adapter/src/official/actions.ts",
+      "cli/inkctl/src/inkctl",
+      "packages/picture-search/src/insert/strokes.ts",
+      "packages/picture-search/src/measures.ts",
+      "packages/picture-search/native/com/inktools/files/EinkPixels.java"
+     ]
     }
    ],
    "counts": {
@@ -715,7 +731,7 @@
     "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriter.swift": 1,
     "apps/ink-pages/Sources/InkPagesKit/Tablet.swift": 1,
     "apps/ink-tools-helper/scripts/build.cjs": 4,
-    "cli/inkctl/src/inkctl": 12,
+    "cli/inkctl/src/inkctl": 11,
     "packages/ink-core/src/conversion/shapes.ts": 2,
     "packages/ink-core/src/conversion/typed.ts": 1,
     "packages/ink-core/src/lasso.ts": 1,
@@ -724,14 +740,14 @@
     "packages/native-build/native-build.cjs": 1,
     "packages/picture-search/native/com/inktools/files/Contour.java": 3,
     "packages/picture-search/native/com/inktools/files/Decolor.java": 1,
-    "packages/picture-search/native/com/inktools/files/EinkPixels.java": 4,
+    "packages/picture-search/native/com/inktools/files/EinkPixels.java": 3,
     "packages/picture-search/native/com/inktools/files/Ink2PicImageModule.java": 2,
     "packages/picture-search/native/com/inktools/files/ThumbMeasures.java": 2,
     "packages/picture-search/src/adapters/commons.ts": 1,
     "packages/picture-search/src/adapters/openclipart.ts": 2,
     "packages/picture-search/src/fetcher.ts": 3,
     "packages/picture-search/src/insert/measure.ts": 1,
-    "packages/picture-search/src/insert/strokes.ts": 2,
+    "packages/picture-search/src/insert/strokes.ts": 1,
     "packages/picture-search/src/insert/thumbs.ts": 1,
     "packages/picture-search/src/measures.ts": 3,
     "packages/picture-search/src/picks.ts": 1,

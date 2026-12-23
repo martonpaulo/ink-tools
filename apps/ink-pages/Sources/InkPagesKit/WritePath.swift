@@ -4,7 +4,7 @@
 // and the pages the edit did not touch are compared. A failure at any step leaves the Mac's copy as
 // it was and keeps the backup; a lost answer is settled first (`WritePathDelivery.swift`, #888). When the tablet's note moved on since the edit was
 // drawn, the edit is re-targeted at it, or kept in a conflict note beside it (#317).
-import Foundation
+import PortableFoundation
 
 /// Why a send stopped, each with a plain message.
 public enum WriteFailure: Error, Sendable, Equatable {

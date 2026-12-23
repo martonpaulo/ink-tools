@@ -1,7 +1,7 @@
 // The editor's one sync record (#448): what was sent to the tablet and received from it, newest
 // first, and the one status the window shows. The live pull (#315) and the write path (#313,
 // #314) report into it; the view derives its status and its list from it and stores nothing.
-import Foundation
+import PortableFoundation
 
 /// Which way a sync went.
 public enum SyncDirection: Sendable, Equatable {

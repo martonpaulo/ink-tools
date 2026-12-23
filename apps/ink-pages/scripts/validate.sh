@@ -39,12 +39,13 @@ sys.exit(0 if ranks == ["Default"] and wanted <= declared else 1)
 PY
 
 # The rules build and are tested on Linux, which has no CoreGraphics (#905): only a `+Apple` file may
-# import it.
+# import it. PortableFoundation is Foundation there, and what stands for it in WebAssembly (#969); a
+# file with the whole Foundation is one Package.swift leaves out of that build.
 for file in Sources/InkPagesKit/*.swift; do
   while IFS= read -r module; do
     case $file:$module in
-      *:Foundation | *+Apple.swift:CoreGraphics) ;;
-      *) fail "$file imports $module; InkPagesKit may import only Foundation, and CoreGraphics in a file named +Apple.swift" ;;
+      *:Foundation | *:PortableFoundation | *+Apple.swift:CoreGraphics) ;;
+      *) fail "$file imports $module; InkPagesKit may import only PortableFoundation or Foundation, and CoreGraphics in a file named +Apple.swift" ;;
     esac
   done < <(sed -n 's/^import \([A-Za-z]*\).*/\1/p' "$file")
 done

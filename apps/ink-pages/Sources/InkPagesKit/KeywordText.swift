@@ -1,6 +1,6 @@
 // A keyword's text as the tablet helper takes it (#346): 1 to 100 characters on one line, checked
 // on the Mac before any send, as `plugins/device-link/src/editor/operations.ts` checks it again.
-import Foundation
+import PortableFoundation
 
 /// Why a keyword's text is refused before it is sent.
 public enum KeywordRefusal: Sendable, Equatable {

@@ -1,7 +1,7 @@
 // The only part of the module that draws: reading and writing a picture, scaling one, and the
 // pixels a text or a stroke covers. It needs CoreGraphics, CoreText and ImageIO, which only Apple's
 // systems have; elsewhere the same calls fail with `drawingUnavailable`, never with a blank page (#905).
-import Foundation
+import PortableFoundation
 
 #if canImport(CoreGraphics)
     import CoreGraphics
@@ -47,13 +47,16 @@ import Foundation
             }
         }
 
+        /// What a failure calls a picture that has no name.
+        fileprivate static let givenImage = "the given image"
+
         /// The size the picture in `data` declares, read without its pixels.
         static func pictureSize(_ data: Data) throws -> (width: Int, height: Int) {
             guard let source = CGImageSourceCreateWithData(data as CFData, nil),
                 let values = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
                 let width = values[kCGImagePropertyPixelWidth] as? Int,
                 let height = values[kCGImagePropertyPixelHeight] as? Int
-            else { throw NoteFormatError.badPicture("the given image") }
+            else { throw NoteFormatError.badPicture(PageDrawing.givenImage) }
             return (width, height)
         }
 
@@ -82,7 +85,7 @@ import Foundation
             guard NoteLimits.pixelCount(width: width, height: height) != nil,
                 let source = CGImageSourceCreateWithData(imageData as CFData, nil),
                 let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-            else { throw NoteFormatError.badPicture("the given image") }
+            else { throw NoteFormatError.badPicture(PageDrawing.givenImage) }
             let pixels = try PageDrawing.greyPixels(width: width, height: height, ground: 255) {
                 $0.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             }

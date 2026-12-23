@@ -1,6 +1,6 @@
 // Whether one edit fits one request to the tablet's helper (#884), asked before the edit is drawn, so
 // an edit the tablet cannot take is refused in plain words instead of failing on its way.
-import Foundation
+import PortableFoundation
 
 /// The size of one request to the tablet helper, as inkctl counts it.
 public enum RequestSize {

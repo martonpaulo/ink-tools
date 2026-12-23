@@ -1,5 +1,5 @@
 // The tablet's own handwriting recognition of a page, as the note stores it (#321).
-import Foundation
+import PortableFoundation
 
 /// One word the tablet recognised on a page, with its box in page pixels from the top left.
 public struct RecognizedWord: Sendable, Equatable {

@@ -1,4 +1,4 @@
-import Foundation
+import PortableFoundation
 
 /// The app's own folders inside Application Support, named once (#461).
 public enum AppFolders {
@@ -193,5 +193,21 @@ public enum LegacyNames {
         if let current = defaults.persistentDomain(forName: new), !current.isEmpty { return .keptBoth }
         defaults.setPersistentDomain(values, forName: new)
         return .moved
+    }
+}
+
+extension NoteBackups {
+    /// The app's own backups folder: Application Support/Ink Pages/Backups.
+    public static func standard(files: FileManager = .default) throws -> NoteBackups {
+        NoteBackups(folder: AppFolders.backups(in: try AppFolders.support(files: files)))
+    }
+}
+
+extension UserDefaults: RoutePinStore {}
+
+extension TabletRoutePin {
+    /// The pin kept in the app's own settings.
+    public convenience init() {
+        self.init(store: UserDefaults.standard)
     }
 }

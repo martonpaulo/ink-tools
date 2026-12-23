@@ -1,6 +1,6 @@
 // The shapes Insert › Shape draws by drag (#350), as the tablet's own geometry elements (#463).
 // Pure geometry in page pixels: the gesture and the drawing on screen live in the app.
-import Foundation
+import PortableFoundation
 
 /// A shape of Insert › Shape, in the order Pages and Keynote list theirs.
 public enum ShapeKind: String, CaseIterable, Sendable {

@@ -1,5 +1,5 @@
 // Find and Replace inside typed text boxes, and the spelling language of a box (#344). Pure.
-import Foundation
+import PortableFoundation
 
 public enum TextReplacement {
     /// Where `query` is in `text`, left to right with no overlap, case ignored, as TextEdit's

@@ -1,5 +1,5 @@
 // The byte comparison of #263: which blocks of each page an edit kept, for `note-tool diff`.
-import Foundation
+import PortableFoundation
 
 /// Compares two notes page by page. Each page of `before` is found in `after` by its `PAGEID`;
 /// a line says which of its blocks kept their bytes. It never prints block content.

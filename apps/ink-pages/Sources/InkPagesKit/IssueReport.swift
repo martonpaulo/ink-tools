@@ -2,7 +2,7 @@
 // form, prefilled through the shared form's field ids (martonpaulo/workbench#2406) as each plugin's
 // «Report a bug» row fills it: the title prefix, the app, its version, build and release date, and
 // the macOS version; nothing personal. The person reviews the form before sending.
-import Foundation
+import PortableFoundation
 
 public enum IssueReport {
     /// The repository's new-issue form for a bug (`.github/ISSUE_TEMPLATE/bug_report.yml`); its field

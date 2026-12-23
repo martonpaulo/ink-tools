@@ -1,7 +1,7 @@
 // What the editor draws while an add or a delete of a page is on its way to the tablet (#329).
 // Each call returns an in-memory copy for drawing only: it is never written to a file or sent,
 // as the tablet applies those edits itself.
-import Foundation
+import PortableFoundation
 
 public enum NotePreview {
     /// The page blocks an added page starts without: its strokes, elements, text and text boxes.

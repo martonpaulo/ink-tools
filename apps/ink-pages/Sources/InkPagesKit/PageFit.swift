@@ -1,6 +1,6 @@
 // The size a page's raster is drawn at, for the thumbnails of the page list (#262), on the rule of
 // swift-apps.md › Runtime images: never a constant scale, and a fit size rounded down.
-import Foundation
+import PortableFoundation
 
 public enum PageFit {
     /// The largest size with the page's aspect that fits in `box`, in whole points, rounded down

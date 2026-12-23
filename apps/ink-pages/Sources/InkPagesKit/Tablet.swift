@@ -1,6 +1,6 @@
 // What the tablet's shared storage holds, as `inkctl --json files ls` prints it, and where a copy
 // pulled from it lives on the Mac (#262).
-import Foundation
+import PortableFoundation
 
 /// One folder or note in a listing of the tablet's shared storage.
 public struct TabletEntry: Sendable, Equatable, Identifiable, Decodable {
@@ -38,20 +38,8 @@ public struct TabletListing: Sendable, Equatable, Decodable {
         self.entries = entries
     }
 
-    /// Decodes inkctl's JSON, keeping only folders and `.note` files: folders first, then notes,
-    /// each by name as Finder sorts it. Anything that is not that JSON throws.
-    public static func parse(_ data: Data) throws -> TabletListing {
-        let raw = try JSONDecoder().decode(TabletListing.self, from: data)
-        let kept = raw.entries.filter { $0.isFolder || isNote($0.name) }
-        let sorted = kept.sorted { left, right in
-            if left.isFolder != right.isFolder { return left.isFolder }
-            return left.name.localizedStandardCompare(right.name) == .orderedAscending
-        }
-        return TabletListing(path: raw.path, entries: sorted)
-    }
-
     public static func isNote(_ name: String) -> Bool {
-        (name as NSString).pathExtension.caseInsensitiveCompare(noteExtension) == .orderedSame
+        FileName.pathExtension(name).lowercased() == noteExtension
     }
 }
 

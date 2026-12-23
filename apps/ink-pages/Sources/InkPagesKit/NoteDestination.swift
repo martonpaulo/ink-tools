@@ -1,7 +1,7 @@
 // The one way a whole note the Mac wrote replaces the one at its destination (#891): written beside
 // it, read back, compared, and only then put in its place, while the note is still the one the Mac
 // read. A cut connection leaves the old note or the new one, and ink the owner added in between stays.
-import Foundation
+import PortableFoundation
 
 /// A place that keeps a note. A new destination conforms to this and takes `WritePath.replaceNote` as
 /// it is; none has a way to write straight over a note.

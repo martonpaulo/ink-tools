@@ -1,6 +1,6 @@
 // The time of each send, step by step (#530): how long the edit waited in the queue, each tablet
 // call, and the rest on the Mac, so a slow send names its slow step in the app's log.
-import Foundation
+import PortableFoundation
 
 /// One send's time.
 public struct SendTiming: Sendable, Equatable {
@@ -53,7 +53,9 @@ public struct SendTiming: Sendable, Equatable {
 /// For an app started by `open` that line reaches only stderr (measured on the owner's Mac,
 /// 2026-11-27, #530), so the app passes its own unified-log writer, `SendLog.write`.
 public func logSendTiming(_ timing: SendTiming) {
-    NSLog("Ink Pages send: %@", timing.line)
+    #if !os(WASI)
+        NSLog("Ink Pages send: %@", timing.line)
+    #endif
 }
 
 /// The tablet calls of a write path, each timed (#530): the sender takes the steps of one send.

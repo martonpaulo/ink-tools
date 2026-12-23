@@ -2,7 +2,7 @@
 // and elements by their numbers on the page, both of which shift when the owner writes on the
 // tablet after the Mac's copy was read. Pure: the outlines come from the app layer, which reads
 // the notes.
-import Foundation
+import PortableFoundation
 
 /// A note's pages as a re-target reads them: each page's `PAGEID` and the box of each element by
 /// its number on the page, from 1: the tablet's number, which the record stores (`PageElement.record`, #471).
@@ -157,11 +157,12 @@ public enum ConflictName {
     /// `<folder>/<name> conflict <yyyy-MM-dd HH.mm.ss>.note`, in the Mac's time zone; ` <copy>` after the
     /// time when the names before it are taken.
     public static func path(for note: String, at date: Date, copy: Int = 1, timeZone: TimeZone = .current) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
+        let moment = date.formatted(
+            Date.ISO8601FormatStyle(dateTimeSeparator: .space, timeZone: timeZone)
+                .year().month().day().time(includingFractionalSeconds: false)
+        )
+        .replacingOccurrences(of: ":", with: ".")
         let stem = note.hasSuffix(".note") ? String(note.dropLast(".note".count)) : note
-        return "\(stem) conflict \(formatter.string(from: date))\(copy > 1 ? " \(copy)" : "").note"
+        return "\(stem) conflict \(moment)\(copy > 1 ? " \(copy)" : "").note"
     }
 }

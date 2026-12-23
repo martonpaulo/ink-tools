@@ -1,6 +1,6 @@
 // Whether the app can write a note back without losing anything, and whether it wrote what was asked
 // (#891). Every note is checked when it opens, and every file the Mac writes before it is sent.
-import Foundation
+import PortableFoundation
 
 /// Why a note does not survive being read and written again unchanged, so it stays read-only.
 public enum NoteProblem: Error, Sendable, Equatable, CustomStringConvertible {
@@ -119,7 +119,9 @@ public enum NoteCheck {
     /// unknown key is a plain value, which every edit keeps as it is.
     private static func unknownBlock(in metadata: Metadata, known: [String], of file: NoteFile) -> String? {
         metadata.pairs.first { pair in
-            guard !known.contains(pair.key), let address = Int(pair.value), address != 0 else { return false }
+            guard !known.contains(pair.key), let address = Metadata.address(text: pair.value), address != 0 else {
+                return false
+            }
             return (try? file.block(at: address))?.isEmpty == false
         }?.key
     }

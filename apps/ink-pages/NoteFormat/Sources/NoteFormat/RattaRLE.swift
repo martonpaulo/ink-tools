@@ -1,7 +1,7 @@
 // Ported from supernote-tool (supernotelib/decoder.py and color.py, commit c1019f1),
 // Copyright (c) 2020 jya, Apache License 2.0; see ../../../NOTICE.md (#261).
 
-import Foundation
+import PortableFoundation
 
 /// The run-length encoding of a layer bitmap (`LAYERPROTOCOL` `RATTA_RLE`), decoded to one
 /// grey byte per pixel, with `Grey.transparent` where the layer shows what is under it.

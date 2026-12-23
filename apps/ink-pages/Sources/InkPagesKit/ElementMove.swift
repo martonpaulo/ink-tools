@@ -1,6 +1,6 @@
 // A selection moved on its page (#325): by a drag or a run of arrow keys. Our own model: the
 // tablet's `modifyElements` places each element at its moved box, through the write path.
-import Foundation
+import PortableFoundation
 
 /// One element of a move: its tablet number less one (`PageElement.record`), its box and its path before the
 /// move (a picture's or a text box's corners), so the Mac can draw it lifted off the page.

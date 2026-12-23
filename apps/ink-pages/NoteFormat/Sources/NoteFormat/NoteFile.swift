@@ -1,6 +1,6 @@
 // Ported from supernote-tool (supernotelib/parser.py and fileformat.py, commit c1019f1),
 // Copyright (c) 2020 jya, Apache License 2.0; see ../../../NOTICE.md (#261).
-import Foundation
+import PortableFoundation
 
 /// The `<KEY:VALUE>` pairs of one metadata block, in file order. A key can repeat.
 public struct Metadata: Sendable, Equatable {
@@ -28,7 +28,13 @@ public struct Metadata: Sendable, Equatable {
 
     /// The first value of `key` read as a byte address; nil when absent or not a number.
     public func address(_ key: String) -> Int? {
-        self[key].flatMap { Int($0) }
+        self[key].flatMap(Self.address(text:))
+    }
+
+    /// The number an address field holds. One too large for this system's `Int` reads as the largest,
+    /// which is outside every file, so it is damage here as it is elsewhere, never a missing part (#969).
+    static func address(text: String) -> Int? {
+        Int64(text).map { Int(clamping: $0) }
     }
 }
 
@@ -67,24 +73,44 @@ public struct Page: Sendable, Equatable {
     public var visibility: [String: Bool] {
         guard var info = metadata["LAYERINFO"], info != "none" else { return [:] }
         info = info.replacingOccurrences(of: "#", with: ":")
-        let json = Data(info.utf8)
-        let decoded =
-            (try? JSONSerialization.jsonObject(with: json))
-            ?? Data(base64Encoded: info).flatMap { try? JSONSerialization.jsonObject(with: $0) }
-        guard let entries = decoded as? [[String: Any]] else { return [:] }
+        let decoder = JSONDecoder()
+        let entries =
+            (try? decoder.decode([LayerInfo].self, from: Data(info.utf8)))
+            ?? Data(base64Encoded: info).flatMap { try? decoder.decode([LayerInfo].self, from: $0) }
         var shown: [String: Bool] = [:]
-        for entry in entries {
-            let visible = entry["isVisible"] as? Bool ?? true
-            let id = entry["layerId"] as? Int ?? 0
-            if entry["isBackgroundLayer"] as? Bool == true {
-                shown["BGLAYER"] = visible
-            } else if id == 0 {
-                shown["MAINLAYER"] = visible
+        for entry in entries ?? [] {
+            if entry.isBackground {
+                shown["BGLAYER"] = entry.isVisible
+            } else if entry.id == 0 {
+                shown["MAINLAYER"] = entry.isVisible
             } else {
-                shown["LAYER\(id)"] = visible
+                shown["LAYER\(entry.id)"] = entry.isVisible
             }
         }
         return shown
+    }
+}
+
+/// One layer of a page's `LAYERINFO`: a value it lacks, or of another type, is the tablet's default.
+private struct LayerInfo: Decodable {
+    let id: Int
+    let isVisible: Bool
+    let isBackground: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id = "layerId"
+        case isVisible
+        case isBackground = "isBackgroundLayer"
+    }
+
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        func flag(_ key: CodingKeys) -> Bool? {
+            (try? values.decode(Bool.self, forKey: key)) ?? (try? values.decode(Int.self, forKey: key)).map { $0 != 0 }
+        }
+        id = (try? values.decode(Int.self, forKey: .id)) ?? 0
+        isVisible = flag(.isVisible) ?? true
+        isBackground = flag(.isBackground) ?? false
     }
 }
 
@@ -176,7 +202,7 @@ public struct NoteFile: Sendable {
     static func pageAddresses(_ footer: Metadata) throws -> [Int] {
         try footer.pairs.compactMap { pair -> (Int, Int)? in
             guard let number = NoteWriter.pageNumber(of: pair.key) else { return nil }
-            guard let address = Int(pair.value) else {
+            guard let address = Metadata.address(text: pair.value) else {
                 throw NoteFormatError.badFooter("page \(number) has no readable address")
             }
             return (number, address)
@@ -185,8 +211,15 @@ public struct NoteFile: Sendable {
         .map(\.1)
     }
 
+    /// The unsigned word at `offset`. Where `Int` has 32 bits, as in WebAssembly, a larger one reads as
+    /// the largest `Int`: past the end of any file, so the check that follows refuses it (#969).
     static func word(_ bytes: [UInt8], at offset: Int) -> Int {
-        (0..<wordSize).reduce(0) { $0 | Int(bytes[offset + $1]) << (8 * $1) }
+        Int(clamping: bits(bytes, at: offset))
+    }
+
+    /// The 32 bits at `offset`, for a signed word or a float.
+    static func bits(_ bytes: [UInt8], at offset: Int) -> UInt32 {
+        (0..<wordSize).reduce(0) { $0 | UInt32(bytes[offset + $1]) << (8 * $1) }
     }
 
     static func block(_ bytes: [UInt8], at address: Int) throws -> ArraySlice<UInt8> {

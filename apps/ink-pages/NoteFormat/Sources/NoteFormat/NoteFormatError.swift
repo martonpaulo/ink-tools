@@ -1,4 +1,4 @@
-import Foundation
+import PortableFoundation
 
 /// Why a `.note` file could not be read. A file the reader cannot read fails with one of these,
 /// never a blank page (#261).

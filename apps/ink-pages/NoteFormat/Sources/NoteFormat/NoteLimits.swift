@@ -1,7 +1,7 @@
 // The largest values the reader takes from a file (#895). A number past them is damage: it is
 // refused where it is read, so no later code adds to it or takes memory by it. They are the Mac's own
 // safety, far past what a tablet stores, not a fact about the tablet.
-import Foundation
+import PortableFoundation
 
 enum NoteLimits {
     /// How far from the page's top left corner a coordinate may lie, in page pixels.

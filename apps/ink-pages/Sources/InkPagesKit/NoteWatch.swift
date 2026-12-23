@@ -1,7 +1,7 @@
 // A note opened from the tablet stays live (#315): the Mac reads the note's size and time over
 // the cable and pulls it again when either changed. Read path only: nothing is written to the
 // tablet.
-import Foundation
+import PortableFoundation
 
 /// The note on the tablet as a listing shows it: its size and its time.
 public struct NoteStamp: Sendable, Equatable {

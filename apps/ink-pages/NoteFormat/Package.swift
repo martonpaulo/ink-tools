@@ -7,15 +7,22 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [
         .library(name: "NoteFormat", targets: ["NoteFormat"]),
+        .library(name: "PortableFoundation", targets: ["PortableFoundation"]),
         .executable(name: "note-render", targets: ["note-render"]),
         .executable(name: "note-tool", targets: ["note-tool"]),
     ],
     targets: [
-        .target(name: "NoteFormat"),
+        // One source for macOS, Linux and WebAssembly (#969): Foundation, or its small part and what
+        // that part lacks. The tests compare the second with the first.
+        .target(name: "FoundationGaps"),
+        .target(
+            name: "PortableFoundation",
+            dependencies: [.target(name: "FoundationGaps", condition: .when(platforms: [.wasi]))]),
+        .target(name: "NoteFormat", dependencies: ["PortableFoundation"]),
         .executableTarget(name: "note-render", dependencies: ["NoteFormat"]),
         .executableTarget(name: "note-tool", dependencies: ["NoteFormat"]),
         .testTarget(
-            name: "NoteFormatTests", dependencies: ["NoteFormat"],
+            name: "NoteFormatTests", dependencies: ["NoteFormat", "FoundationGaps"],
             resources: [.copy("Fixtures")]),
     ]
 )

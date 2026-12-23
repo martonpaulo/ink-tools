@@ -468,6 +468,17 @@ import Testing
         #expect(stamp.count == 20 && stamp.allSatisfy(\.isNumber))
         #expect(stamp.hasSuffix("250000"))
     }
+
+    /// The stamp is the computer's own time, as a formatter writes it (#969).
+    @Test func testTheCreationStampIsTheFormattersTime() {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMddHHmmss"
+        for seconds in [0, 951_782_400, 1_700_000_000, 1_735_689_599, 4_102_444_799] {
+            let date = Date(timeIntervalSince1970: TimeInterval(seconds))
+            #expect(NoteWriter.creationStamp(date) == formatter.string(from: date) + "000000")
+        }
+    }
 }
 
 /// The last area record of page 1, read for what `ElementRecord` does not expose.

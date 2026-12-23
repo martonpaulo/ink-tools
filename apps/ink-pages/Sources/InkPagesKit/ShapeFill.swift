@@ -2,7 +2,7 @@
 // solid fill is close lines that touch and a hatch is spaced diagonal lines, each clipped to the
 // outline by the even-odd rule and kept half a line's width inside it, as the Palette plugin draws
 // a fill. Back and forth lines of one run join into one stroke, so a large fill stays a few strokes.
-import Foundation
+import PortableFoundation
 
 /// The way a hatch's lines lean: `forward` as «/», `backward` as «\».
 public enum HatchDirection: String, Sendable, Equatable, CaseIterable {

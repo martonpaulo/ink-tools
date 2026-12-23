@@ -1,4 +1,4 @@
-import Foundation
+import PortableFoundation
 
 // The adapters of `TabletRoute`, one per route of Settings › Tablet (owner, 2026-11-27, #496). A
 // route not built yet declares what it will need and allow, and reads off; its issue fills it in.

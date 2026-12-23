@@ -1,6 +1,6 @@
 // What a click, a rectangle or a lasso selects on a page, and the selection it builds (#324).
 // Read-only: a selection names elements; the edits built on it come later.
-import Foundation
+import PortableFoundation
 
 /// One element a selection can hold, in page pixels.
 public struct Selectable: Sendable, Equatable {

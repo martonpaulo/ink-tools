@@ -1,6 +1,6 @@
 // The area elements the Mac adds to a page as real records (#649): a text box, a picture, a
 // Heading and a keyword, which the tablet lassoes, moves and deletes like its own.
-import Foundation
+import PortableFoundation
 
 /// One element for `NoteWriter.addElements`, its rectangle in page pixels from the top left.
 public enum NewElement: Sendable, Equatable {
@@ -151,11 +151,12 @@ extension NoteWriter {
 
     /// The tablet's creation stamp: the local time to the microsecond, `yyyyMMddHHmmss` and six digits.
     static func creationStamp(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyyMMddHHmmss"
-        let micro = Int((date.timeIntervalSince1970 * 1_000_000).rounded(.down)) % 1_000_000
-        return formatter.string(from: date) + String(format: "%06d", micro)
+        let parts = Calendar(identifier: .gregorian)
+            .dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        let digits = [parts.month, parts.day, parts.hour, parts.minute, parts.second]
+            .map { String(format: "%02d", $0 ?? 0) }.joined()
+        let micro = Int64((date.timeIntervalSince1970 * 1_000_000).rounded(.down)) % 1_000_000
+        return String(format: "%04d", parts.year ?? 0) + digits + String(format: "%06d", Int(micro))
     }
 
     /// `picture` with each grey rounded to the nearest of the screen's 16, evenly spaced from black
