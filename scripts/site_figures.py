@@ -355,7 +355,7 @@ def balanced(tools, releases):
     in page order, so the left column's come first. The first tool stays first, each column keeps the
     record's order, and of two equal splits the first one wins, so the same data gives the same page.
     shortcut: it tries every split, 2^(n-1); past about 16 cards in one section use a partition algorithm."""
-    if len(tools) < 3:
+    if not tools[1:]:
         return tools
     views = [readme_figures.tool_view(t, releases) for t in tools]
     heights = [[card_height(view, measure) for measure in CARD_MEASURES] for view in views]
