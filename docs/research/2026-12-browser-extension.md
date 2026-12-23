@@ -34,7 +34,7 @@ The small program stays the way out if Ratta closes the cloud to the extension: 
 | Connection | Extension | Program |
 | :--- | :--- | :--- |
 | Supernote Cloud | proved: sign-in, list, download, replace; the change notice refuted | proved **[earlier]** |
-| Plain USB | reading and writing proved on macOS; Linux not tested | proved on macOS **[earlier]** |
+| Plain USB | reading and writing proved on macOS and Linux | proved on macOS **[earlier]** |
 | Plugin over Wi-Fi | requests proved against a stand-in; listening and finding the tablet refuted; the answer in the same request, encrypted, proved on the Manta from Brave: pairing, a pull and an edit ([#972](https://github.com/martonpaulo/ink-tools/issues/972), 2026-12-23) | not tested |
 | Synced folder | reading proved with a setting; saving refuted | proved for reading **[earlier]** |
 
@@ -81,9 +81,9 @@ A read-only trial through WebUSB, with a synthetic note in `Note/Tests` **[run]*
 - Connect 61 ms, start a session 75 ms, find the note 0.3 s, read 3.9 MB in 108 to 116 ms. The bytes were the same as those `adb` read.
 - The `adb` service could not be opened, because the `adb` server holds it. The product does not need it. `adb` was not stopped, so it is not tested without its server.
 - The permission was written into the throwaway profile. The window where the person picks the tablet came in the second trial.
-- Writing works **[run]**, in a second trial of 2026-12-22 on macOS ([#968](https://github.com/martonpaulo/ink-tools/issues/968)): a synthetic note was written and read back in 0.17 s, replaced in 0.30 s (the new one written beside and compared, the old one deleted, the new one renamed) and deleted in 0.11 s. The owner then picked the tablet in Brave's own window, and every step took 66 to 226 ms. On 2026-12-23 a replaced note was opened on the Manta, and its screen showed the new content. Not tested: a pick remembered after a restart, a cable really pulled, and Linux.
+- Writing works **[run]**, in a second trial of 2026-12-22 on macOS ([#968](https://github.com/martonpaulo/ink-tools/issues/968)): a synthetic note was written and read back in 0.17 s, replaced in 0.30 s (the new one written beside and compared, the old one deleted, the new one renamed) and deleted in 0.11 s. The owner then picked the tablet in Brave's own window, and every step took 66 to 226 ms. On 2026-12-23 a replaced note was opened on the Manta, and its screen showed the new content. Not tested: a pick remembered after a restart, and a cable really pulled.
 
-On Linux the tablet was not connected. The laptop's own device rules (`70-uaccess.rules`, `69-libmtp.rules`) give the signed-in person access to media players and to `adb` devices **[read]**. The files app may open the tablet first and hold it: then the person ejects it there **[inference]**.
+On Linux the same trial passed on 2026-12-23 **[run]**: the owner picked the tablet in Brave's window, every step passed, and the Manta showed the replaced note. The system's own device rules (`70-uaccess.rules`, `69-libmtp.rules`) were enough, with no rule added. The files app (GNOME's `gvfs`) mounts the tablet each time it is plugged in. It was unmounted before the trial, so whether the pick fails while it is mounted was not tested; [#918](https://github.com/martonpaulo/ink-tools/issues/918) has to answer it.
 
 ### The plugin over Wi-Fi
 
@@ -227,7 +227,7 @@ Sources: [`plugin-scope.md`](../plugin-scope.md#ink-pages), [`design/ink-pages.m
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Supernote Cloud | [#363](https://github.com/martonpaulo/ink-tools/issues/363) | partly | `Origin` has to be removed, and no change notice comes. Signed in and replaced a note | tested | sends no `Origin`, and hears the notice |
 | Import & Export plugin over Wi-Fi | [#493](https://github.com/martonpaulo/ink-tools/issues/493) | partly | The plugin sends a note back to a listener, which an extension cannot be. Its certificate must be accepted by hand | tested (against a stand-in) | listens, and checks the certificate itself |
-| Plain USB cable | [#918](https://github.com/martonpaulo/ink-tools/issues/918) | partly | Proved on macOS. Linux not tested | tested | replaced notes in December |
+| Plain USB cable | [#918](https://github.com/martonpaulo/ink-tools/issues/918) | partly | Proved on macOS and Linux. On Linux the files app mounts the tablet first | tested | replaced notes in December |
 | A synced folder: read | [#904](https://github.com/martonpaulo/ink-tools/issues/904) | partly | Only after the person allows access to file addresses in the extension's settings | tested | nothing to allow |
 | A synced folder: save into it | [#904](https://github.com/martonpaulo/ink-tools/issues/904), [#683](https://github.com/martonpaulo/ink-tools/issues/683) | no | No folder access in Brave; Downloads is the only place | tested | writes the file |
 | Watch a folder | [#432](https://github.com/martonpaulo/ink-tools/issues/432) | partly | Lists it again at intervals, only while Brave is open | tested (the listing) | hears each change |
@@ -252,12 +252,11 @@ Sources: [`plugin-scope.md`](../plugin-scope.md#ink-pages), [`design/ink-pages.m
 
 ## What needs the owner
 
-1. **USB on Linux.** The cable moves to the laptop, then the [trial](../../trials/brave-extension/README.md) runs its cable steps there.
-2. **Ratta.** A message that asks whether an extension on the person's own account is accepted. The owner sends it: [draft](2026-12-ratta-question-draft.md).
+1. **Ratta.** A message that asks whether an extension on the person's own account is accepted. The owner sends it: [draft](2026-12-ratta-question-draft.md).
 
 ## Still open
 
 - How the cloud answers a session that ended by itself.
-- Whether the Linux files app holds the tablet.
+- Whether the pick fails on Linux while the files app has the tablet mounted.
 - A handwriting model for Portuguese and Spanish.
 - Text written by the computer, with any shape.
