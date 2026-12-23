@@ -1,99 +1,115 @@
 <!doctype html>
 <!--
-  Ink Tools social card, 1200x630 (#462, first card #371; Workbench public-pages.md section 5).
+  Ink Tools social card, 1200x630 (#985; earlier cards #462 and #371).
   Render: bash scripts/social-card.sh, which writes design/social-card/social-card.jpg and its copy
   site/social-card.jpg, the og:image and twitter:image of every page.
-  Model: the retired picture plugin's card (its archived repository, design/social-card/): warm paper, a pill,
-  the name, a two-line benefit, the icon and address; on the right a plain dark bezel (no brand
-  marks) cropped at the bottom edge.
-  Colours: the tokens in :root, the e-ink palette (near-black ink on warm paper with greys, no
-  other colour and no gradient).
-  The visual: a handwritten «soup» in a lasso, the Lasso Actions buttons under it, and the picture
-  Insert Sticker put in. tureen.svg: Openclipart 185227 «tureen» by johnny_automatic, CC0, from
-  Dorothy Daly's «Italian Cooking» (not in copyright); unchanged. See NOTICE.md.
-  The icon is design/icon.svg as an image, since a file:// page loads an SVG only as an image.
+  Model: the drawing the owner approved on 2026-12-23 (martonpaulo/workbench#3127, rules S1 to S4), a
+  dark 135° ground because the product is black ink on paper. On the left the icon and the name, the
+  promise as the largest text and the store line; on the right one tablet page, tilted 7°, with the
+  handwritten «soup» in a lasso, the picture Insert Sticker put in, and a pen.
+  Fonts: Literata (the promise and every other text) and Caveat (the handwriting), each beside its
+  OFL file in fonts/. tureen.svg: Openclipart 185227 «tureen» by johnny_automatic, CC0, unchanged.
+  See NOTICE.md. The icon is design/icon.svg as an image, since a file:// page loads an SVG only as
+  an image.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Ink Tools social card</title>
 <style>
-  @font-face { font-family: "Gabarito"; src: url("../fonts/Gabarito[wght].ttf"); font-weight: 400 900; }
-  @font-face { font-family: "Figtree"; src: url("../fonts/Figtree[wght].ttf"); font-weight: 300 900; }
-  @font-face { font-family: "Caveat"; font-weight: 600; src: url("fonts/caveat-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Literata"; src: url("fonts/literata-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+  /* No weight descriptor, as in the approved drawing: the 600 file is drawn at weight 600 with the
+     browser's added bold, which gives the handwriting its thick pen line. */
+  @font-face { font-family: "Caveat"; src: url("fonts/caveat-latin-600-normal.woff2") format("woff2"); }
   :root {
-    --ink: #1c1c1a;
-    --ink-soft: #4a4945;
-    --paper: #ece8df;
-    --screen: #f8f6f1;
-    --rule: #dcd8cf;
-    --bezel: #262624;
-    --shadow-far: rgba(28, 28, 26, .22);
-    --shadow-near: rgba(28, 28, 26, .14);
+    --ground: linear-gradient(135deg, #14110d 0%, #211d18 55%, #3a342c 100%);
+    --text: #fbf6ea;
+    --ink: #14110d;
+    --bezel: #4a443b;
+    --paper: #fbfaf5;
+    --rule: #e4dfd2;
+    --pen-tip: #b9b0a0;
+    --pen-body: #5a5349;
+    --pen-light: #8d8474;
   }
-  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
-  body { position: relative; font-family: "Figtree", sans-serif; color: var(--ink); background: var(--paper); }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  .card {
+    position: relative; width: 1200px; height: 630px; overflow: hidden;
+    background: var(--ground); color: var(--text);
+    font: 600 24px/1.3 "Literata", serif;
+  }
   .copy {
-    position: absolute; left: 96px; top: 0; bottom: 0; width: 480px;
-    display: flex; flex-direction: column; justify-content: center;
+    position: absolute; left: 64px; top: 60px; width: 490px; height: 510px; z-index: 5;
+    display: flex; flex-direction: column;
   }
-  .eyebrow {
-    align-self: flex-start;
-    font-size: 19px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
-    padding: 9px 16px; border-radius: 999px; border: 2px solid var(--ink);
+  .name { display: flex; align-items: center; gap: 14px; font: 600 34px/1 "Literata", serif; }
+  .name img { width: 56px; height: 56px; }
+  h1 { margin: auto 0; font: 600 74px/.98 "Literata", serif; letter-spacing: -.03em; }
+  .stores { display: flex; align-items: center; gap: 30px; height: 46px; font-size: 26px; white-space: nowrap; }
+  .stores span { display: flex; align-items: center; gap: 12px; }
+  .stores b { font-weight: inherit; line-height: 1; text-box: trim-both cap alphabetic; }
+  .scene { position: absolute; inset: 0; }
+  .scene > * { position: absolute; }
+  .bezel {
+    left: 650px; top: -60px; width: 560px; height: 800px; border-radius: 44px;
+    background: var(--bezel); transform: rotate(7deg); box-shadow: 0 40px 90px #000a;
   }
-  h1 { font-family: "Gabarito", sans-serif; font-weight: 700; font-size: 88px; line-height: 1; margin: 28px 0 20px; letter-spacing: -.01em; }
-  .promise { font-size: 38px; font-weight: 500; line-height: 1.2; margin: 0; }
-  .domain { display: flex; align-items: center; gap: 14px; margin-top: 36px; font-size: 24px; font-weight: 500; color: var(--ink-soft); }
-  .domain img { width: 40px; height: 40px; flex: none; }
-  .device {
-    position: absolute; left: 660px; top: 52px; width: 452px; height: 640px;
-    box-sizing: border-box; padding: 20px 20px 0;
-    background: var(--bezel); border-radius: 30px 30px 0 0;
-    box-shadow: 0 30px 60px var(--shadow-far), 0 6px 16px var(--shadow-near);
+  .page {
+    left: 684px; top: -28px; width: 492px; height: 740px; border-radius: 16px;
+    background: var(--paper); transform: rotate(7deg); overflow: hidden;
   }
-  .screen {
-    position: relative; height: 100%; overflow: hidden;
-    background-color: var(--screen);
-    background-image: repeating-linear-gradient(to bottom, transparent 0 47px, var(--rule) 47px 48px);
-    background-position: 0 30px;
-    border-radius: 10px 10px 0 0;
-  }
+  .page svg { position: absolute; inset: 0; }
   .word {
-    position: absolute; left: 0; right: 0; top: 30px; text-align: center;
-    font-family: "Caveat", cursive; font-weight: 600; font-size: 104px; line-height: 1;
-    transform: rotate(-3deg);
+    position: absolute; left: 0; top: 70px; width: 492px; text-align: center;
+    font: 600 138px/1.05 "Caveat", cursive; color: var(--ink);
   }
-  .lasso { position: absolute; left: 88px; top: 26px; width: 236px; height: 124px; stroke: var(--ink-soft); }
-  .toolbar {
-    position: absolute; left: 50%; top: 164px; transform: translateX(-50%); display: flex;
-    background: var(--screen); border: 2px solid var(--ink); border-radius: 10px; overflow: hidden;
-    font-size: 18px; font-weight: 600; white-space: nowrap;
+  .tureen {
+    position: absolute; left: 66px; top: 290px; width: 360px;
+    clip-path: polygon(0 0, 100% 0, 100% 56%, 95% 60%, 95% 100%, 0 100%);
   }
-  .toolbar span { padding: 11px 14px; border-right: 2px solid var(--ink); }
-  .toolbar span:first-child { background: var(--ink); color: var(--screen); }
-  .toolbar span:last-child { border-right: 0; }
-  .picture { position: absolute; left: 76px; top: 240px; width: 248px; padding: 6px; background: var(--screen); }
+  .rules { stroke: var(--rule); stroke-width: 2; }
+  .lasso { fill: none; stroke: var(--ink); stroke-width: 5; stroke-dasharray: 16 13; stroke-linecap: round; }
+  .pen { left: 940px; top: 60px; overflow: visible; }
+  .pen .nib { fill: var(--ink); }
+  .pen .tip { fill: var(--pen-tip); }
+  .pen .body { fill: var(--pen-body); }
+  .pen .light { fill: var(--pen-light); }
 </style>
 </head>
 <body>
-  <div class="copy">
-    <span class="eyebrow">Supernote tools · Open source</span>
-    <h1>Ink Tools</h1>
-    <p class="promise">Plugins and Mac tools<br>for your Supernote.</p>
-    <div class="domain">
-      <img src="../icon.svg" alt="">
-      inktools.martonpaulo.com
-    </div>
-  </div>
-  <div class="device" aria-hidden="true">
-    <div class="screen">
-      <div class="word">soup</div>
-      <svg class="lasso" viewBox="0 0 236 124" fill="none" stroke-width="2.5" stroke-dasharray="9 7" stroke-linecap="round">
-        <path d="M30 22C70 4 170 2 212 20c24 12 22 62 2 82-34 22-150 22-190 2C2 90 0 40 30 22z"/>
+  <div class="card">
+    <div class="scene" aria-hidden="true">
+      <div class="bezel"></div>
+      <div class="page">
+        <svg width="492" height="740">
+          <g class="rules">
+            <path d="M0 70H492"/><path d="M0 132H492"/><path d="M0 194H492"/><path d="M0 256H492"/>
+            <path d="M0 318H492"/><path d="M0 380H492"/><path d="M0 442H492"/><path d="M0 504H492"/>
+            <path d="M0 566H492"/><path d="M0 628H492"/><path d="M0 690H492"/><path d="M0 752H492"/>
+          </g>
+          <path d="M92 170C70 84 180 62 268 66C372 70 420 112 398 172C378 226 250 244 166 230C112 220 88 200 96 158" class="lasso"/>
+        </svg>
+        <div class="word">soup</div>
+        <img class="tureen" src="tureen.svg" alt="">
+      </div>
+      <svg class="pen" width="300" height="300">
+        <g transform="translate(150 118) rotate(58)">
+          <path class="nib" d="M-9 -34L0 0L9 -34Z"/>
+          <path class="tip" d="M-20 -78L-9 -34H9L20 -78Z"/>
+          <rect class="body" x="-21" y="-420" width="42" height="344" rx="8"/>
+          <rect class="light" x="-21" y="-420" width="13" height="344" rx="6"/>
+        </g>
       </svg>
-      <div class="toolbar"><span>Insert Sticker</span><span>Translate</span><span>Definition</span></div>
-      <img class="picture" src="tureen.svg" alt="">
+    </div>
+    <div class="copy">
+      <div class="name"><img src="../icon.svg" alt="">Ink Tools</div>
+      <h1>Tools for your Supernote tablet</h1>
+      <!-- Store line (#985, rule S2 of martonpaulo/workbench#3127). It names a store only when the
+           product's page there is public, else it holds the offer of today. Checked 2026-12-23: Ink
+           Pages is not public on the Chrome Web Store, and Ink Tools Control is not on PyPI.
+           A script of martonpaulo/workbench#3127 will own this element from the product's record. -->
+      <p class="stores" id="store-line"><span><b>Free and open source</b></span></p>
     </div>
   </div>
 </body>

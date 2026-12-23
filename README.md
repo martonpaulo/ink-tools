@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="site/social-card.jpg" width="720" alt="Ink Tools: plugins and Mac tools for your Supernote. A tablet shows the handwritten word «soup», lassoed, with the buttons Insert Sticker, Translate and Definition, and an engraved soup tureen inserted below.">
+<img src="site/social-card.jpg" width="720" alt="Ink Tools: Tools for your Supernote tablet. A tablet page shows the handwritten word «soup» in a lasso and an engraved soup tureen below it, with a pen at its side.">
 
 # Ink Tools
 

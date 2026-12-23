@@ -13,6 +13,7 @@ Every change follows [`docs/architecture.md` › Layer rules](docs/architecture.
 - Public identifiers: GitHub repository and the `inkctl` CLI; the Bridge plugin. Not a package or registry product.
 - Display names ([#176](https://github.com/martonpaulo/ink-tools/issues/176), [#194](https://github.com/martonpaulo/ink-tools/issues/194)): a feature name in Supernote's wording per tool, never in an identifier; [`docs/product.md` › Display names](docs/product.md#display-names) lists them.
 - Landing page: `https://inktools.martonpaulo.com/`, privacy policy at `/privacy/`; how it is built and deployed: [`docs/product.md` › Landing page](docs/product.md#landing-page).
+- Asset folders: `design/social-card/social-card.jpg`, `site/social-card.jpg`: the picture a shared link shows, drawn by `scripts/social-card.sh`.
 - Icon: `site/favicon.svg`
 - License: `GPL-3.0-or-later`; the words and pictures of `site/` `CC BY-NC-SA 4.0` ([#913](https://github.com/martonpaulo/ink-tools/issues/913))
 - Copyright: 2026 Marton Paulo
@@ -80,7 +81,6 @@ Long-running work follows `bench-project-standards`'s `references/long-running-o
 ## Scope, reuse, and implementation
 
 - Ink Tools features use only public services and the user's own accounts, never one of the owner's private apps (Panoram, for one); every account connection is off until the person connects it in Settings, its row showing «Connect» ([`docs/plugin-scope.md`](docs/plugin-scope.md#rules-for-every-feature), owner, 2026-11-26).
-
 - **Research before building**: search for existing tools first (device plugins, Supernote apps, GitHub, CLIs, services), study how the device and third-party software behave, and build new only for a named gap, as `bench-code-reuse` and `bench-code-third-party` define.
 - **Public wording**: write device facts as [`docs/supernote.md` › Public wording](docs/supernote.md#public-wording) says; `scripts/public_wording.py` fails on the forbidden terms ([#408](https://github.com/martonpaulo/ink-tools/issues/408)).
 - Preserve behavior outside the task and unrelated or uncommitted user changes.

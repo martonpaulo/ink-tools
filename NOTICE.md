@@ -23,7 +23,7 @@ under. Each subproject keeps its own `NOTICE.md` for the third-party code it car
 | supernote-tool, and the supernote-typescript sample notes (tests only) | Apache-2.0 | compatible with version 3 of the GPL, not with version 2 | [Ink Pages](apps/ink-pages/NOTICE.md#supernote-tool) |
 | Unicode CLDR | Unicode-3.0 | permissive, while its notice stays | [sn-adapter](packages/sn-adapter/NOTICE.md#unicode-cldr) |
 | SCOWL | its own permissive terms | permissive, while its notice stays | [puzzle-core](packages/puzzle-core/NOTICE.md#scowl-20201207) |
-| Caveat, Figtree, Gabarito and EMS Readability | OFL-1.1 | a font may be bundled with any program and stays under its own license | `design/social-card/fonts/OFL-Caveat.txt`, `design/fonts/OFL-Figtree.txt`, `design/fonts/OFL-Gabarito.txt`, [picture-search](packages/picture-search/NOTICE.md#stroke-font) |
+| Caveat, Literata, Figtree, Gabarito and EMS Readability | OFL-1.1 | a font may be bundled with any program and stays under its own license | `design/social-card/fonts/OFL-Caveat.txt`, `design/social-card/fonts/OFL-Literata.txt`, `design/fonts/OFL-Figtree.txt`, `design/fonts/OFL-Gabarito.txt`, [picture-search](packages/picture-search/NOTICE.md#stroke-font) |
 | Openclipart drawing | CC0-1.0 | no condition | [below](#social-card) |
 | CC-CEDICT, OpenMoji, and the Wiktionary samples (tests only) | CC-BY-SA-4.0 | Creative Commons lists version 3 of the GPL as [compatible, one way](https://creativecommons.org/compatible-licenses/) | [ink-core](packages/ink-core/NOTICE.md), [picture-search](packages/picture-search/NOTICE.md#openmoji-and-keyword-data) |
 | Tatoeba word counts | CC-BY-2.0-FR | a data file beside the program, not combined with its code; it keeps its license and credit | [puzzle-core](packages/puzzle-core/NOTICE.md#tatoeba-sentences) |
@@ -122,12 +122,14 @@ SOFTWARE.
 ## Social card
 
 The social card (`design/social-card/`, [#462](https://github.com/martonpaulo/ink-tools/issues/462))
-carries two third-party files, both unchanged:
+carries three third-party files, all unchanged:
 
 - `tureen.svg`: [Openclipart 185227 «tureen»](https://openclipart.org/detail/185227) by
   johnny_automatic, from Dorothy Daly's *Italian Cooking* (not in copyright), CC0 1.0.
 - `fonts/caveat-latin-600-normal.woff2`: Caveat, copyright 2014 The Caveat Project Authors, SIL Open
   Font License 1.1 (`fonts/OFL-Caveat.txt`).
+- `fonts/literata-latin-wght-normal.woff2`: Literata, variable weight, Latin letters, copyright 2017
+  The Literata Project Authors, SIL Open Font License 1.1 (`fonts/OFL-Literata.txt`).
 
 ## Language packs
 
