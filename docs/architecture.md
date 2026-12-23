@@ -412,7 +412,10 @@ which `DeveloperCopyTest` checks.
 
 The browser extension of Ink Pages (`apps/ink-pages/extension/`, [#970](https://github.com/martonpaulo/ink-tools/issues/970)) is plain HTML, CSS and JavaScript with no
 dependency. It reads a note through `page-reader.wasm`, built from the app's own `NoteFormat` and `InkPagesKit`, in a
-worker for each note: the page never parses a `.note` byte itself.
+worker for each note: the page never parses a `.note` byte itself. The notes it opened, their words, the waiting
+edits and the backups are in the extension's own IndexedDB database, which the page and the background worker share
+([#971](https://github.com/martonpaulo/ink-tools/issues/971)); the queue sends through a destination of each
+connection, and none exists yet.
 
 `trials/brave-extension/` is a developer's trial, not a tool: it proves the connections of Ink Pages as an
 extension and goes when the extension has its own ([its README](../trials/brave-extension/README.md)).

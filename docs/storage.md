@@ -58,6 +58,14 @@ plugin bundles included (`dumpsys diskstats`).
 | inkctl's cache, `~/.cache/inkctl/` (snapshot, history, firmware watch) | inkctl | `cli/inkctl/src/inkctl` | the history keeps its newest half past 1 MB (`HISTORY_MAX_BYTES`) | 836 KB, of it the history 800 KB for 880 runs (about 0.9 KB a run) | not needed: a developer tool, bounded |
 | Ink Pages' preferences (`UserDefaults`: the pinned tablet route, the settings copied from the old app name) | Ink Pages | `apps/ink-pages/Sources/InkPagesKit/TabletRoute.swift`, `apps/ink-pages/Sources/InkPagesKit/AppFolders.swift` | a few keys | not measured: a few keys in one property list | not needed: a few settings |
 
+## In Brave
+
+The browser extension of Ink Pages, on macOS and Linux ([#971](https://github.com/martonpaulo/ink-tools/issues/971)). Brave keeps an extension's storage when browsing data is cleared, and removes it with the extension.
+
+| Place | Owner tool | Code | Bound | Typical / largest size | Disclosed today |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| The extension's IndexedDB database `ink-pages`: a copy of each note opened, its words, the waiting edits and the whole-note backups | Ink Pages' extension | `apps/ink-pages/extension/store.js`, `apps/ink-pages/extension/library.js`, `apps/ink-pages/extension/queue.js` | the backups: at most 500 MB and 10 per note, never one an edit in the queue names ([#890](https://github.com/martonpaulo/ink-tools/issues/890)); the notes: none but Brave's 2 GB for an extension without `unlimitedStorage` | not measured on a person's notes: the test profiles held 0.6 to 715 MB | yes: the first screen lists each note with its size, the counts and the space Brave counts; × removes a note, Save Backups… downloads every backup |
+
 ## Data traffic
 
 What each online action downloads or sends, from the code ([#486](https://github.com/martonpaulo/ink-tools/issues/486)).

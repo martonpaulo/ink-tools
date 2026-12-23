@@ -1,0 +1,70 @@
+// The extension's own database (#971): the kept notes, their words, the waiting edits and the backups.
+// The page and the background worker open it alike. A transaction is atomic, so a stopped worker or a
+// closed tab leaves the whole change or none of it. A new version needs an upgrade step here and its test.
+
+const NAME = 'ink-pages'
+const VERSION = 1
+
+/** The stores of version 1 and their indexes. */
+function upgrade(database) {
+  database.createObjectStore('notes', { keyPath: 'id' }).createIndex('hash', 'hash')
+  database.createObjectStore('words', { keyPath: 'id' })
+  const edits = database.createObjectStore('edits', { keyPath: 'seq', autoIncrement: true })
+  edits.createIndex('key', 'key', { unique: true })
+  edits.createIndex('note', 'note')
+  database.createObjectStore('backups', { keyPath: 'id' }).createIndex('note', 'note')
+}
+
+let opened = null
+
+/** The database, opened once for this page or worker. */
+export function database() {
+  opened ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open(NAME, VERSION)
+    request.addEventListener('upgradeneeded', () => upgrade(request.result))
+    request.addEventListener('success', () => {
+      // Another page that opens a newer version closes this one, which opens again on the next call.
+      request.result.addEventListener('versionchange', () => {
+        request.result.close()
+        opened = null
+      })
+      resolve(request.result)
+    })
+    request.addEventListener('error', () => {
+      opened = null
+      reject(request.error)
+    })
+  })
+  return opened
+}
+
+/** The answer of one request. */
+export const answer = (request) => new Promise((resolve, reject) => {
+  request.addEventListener('success', () => resolve(request.result))
+  request.addEventListener('error', () => reject(request.error))
+})
+
+/**
+ * Runs `work(stores)` in one transaction over `names` and resolves its value once the transaction is
+ * written. `work` may await only requests of this transaction, else the transaction ends early.
+ */
+export async function transaction(names, mode, work) {
+  const run = (await database()).transaction(names, mode, { durability: 'strict' })
+  const done = new Promise((resolve, reject) => {
+    run.addEventListener('complete', resolve)
+    run.addEventListener('abort', () => reject(run.error ?? new Error('the transaction was abandoned')))
+    run.addEventListener('error', () => reject(run.error))
+  })
+  const stores = Object.fromEntries(names.map((name) => [name, run.objectStore(name)]))
+  let value
+  try {
+    value = await work(stores)
+  } catch (error) {
+    // A failed step leaves nothing written.
+    try { run.abort() } catch { /* the transaction had already ended */ }
+    await done.catch(() => {})
+    throw error
+  }
+  await done
+  return value
+}

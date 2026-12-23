@@ -54,3 +54,30 @@ export async function damagedPage(reader, greys) {
   }
   throw new Error('no damage of the sample stops one page alone')
 }
+
+/** Notes with no real words in them: `count` notes of ten pages of six lines of ten made-up words. */
+export const SYNTHETIC = { notes: 5000, pages: 10, lines: 6, words: 10, rare: 'quorvex', rareIn: [17, 2500, 4999] }
+
+/**
+ * The words of `SYNTHETIC` notes, `[{ id, name, pages }]`, the same on every run. Self-contained, so a
+ * test can send its source to a page and make them there.
+ */
+export function syntheticNotes({ notes, pages, lines, words, rare, rareIn }) {
+  const syllables = ['kal', 'lom', 'mir', 'nev', 'rup', 'tas', 'vol', 'zin', 'pex', 'sud', 'dak', 'fon']
+  let seed = 7
+  const next = (below) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    // The low bits of this generator repeat in short cycles; the high ones do not.
+    return Math.floor(seed / 65536) % below
+  }
+  const word = () => Array.from({ length: 1 + next(2) }, () => syllables[next(syllables.length)]).join('')
+  return Array.from({ length: notes }, (_, note) => ({
+    id: `synthetic-${note}`,
+    name: `Synthetic ${note + 1}.note`,
+    pages: Array.from({ length: pages }, (_, page) => Array.from({ length: lines }, (_, line) => {
+      const made = Array.from({ length: words }, word)
+      if (rareIn.includes(note) && page === note % pages && line === 0) made[3] = rare
+      return made.join(' ')
+    })),
+  }))
+}

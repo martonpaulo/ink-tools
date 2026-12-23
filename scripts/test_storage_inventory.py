@@ -53,6 +53,14 @@ class StorageInventory(unittest.TestCase):
             ("apps/b/Sources/B/Other.swift", "stores data but docs/storage.md does not list it; add its row (#485)"),
         ])
 
+    def test_a_browser_database_fails_until_listed(self):
+        """An extension's IndexedDB database is a store too (#971); a test folder's stand-in is not."""
+        files = {"docs/storage.md": "| Ink Pages' extension | `apps/b/extension/store.js` |\n"}
+        for name in ("store", "other", "test/fake"):
+            files[f"apps/b/extension/{name}.js"] = f"const request = indexedDB.open('{name}', 1)\n"
+        unlisted = [path for path, _ in self.tree(files)]
+        self.assertEqual(unlisted, ["apps/b/extension/other.js"])
+
     def test_no_inventory_fails(self):
         self.assertEqual(self.tree({}), [("docs/storage.md", "the storage inventory is missing")])
 

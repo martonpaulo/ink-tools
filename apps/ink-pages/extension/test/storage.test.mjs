@@ -1,0 +1,375 @@
+// The library, the waiting edits and the backups in a real, headless Brave with throwaway profiles (#971).
+// The extension under test is a copy of the build whose destinations.js is test/fake-destination.js, a
+// stand-in tablet; nothing connects anywhere.
+//   INK_PAGES_EXTENSION=<folder> node --test extension/test/storage.test.mjs
+// The time of a search over 5,000 notes is printed; INK_PAGES_PERF_TESTS=1 also holds it to its bound.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test, { after, before } from 'node:test'
+import { BRAVE, openBrave } from '../../../../trials/brave-extension/open.mjs'
+import { drive } from './driver.mjs'
+import { sample, SYNTHETIC, syntheticNotes, WITH_WORDS } from './samples.mjs'
+
+const extension = process.env.INK_PAGES_EXTENSION
+const braveIsHere = ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, BRAVE)))
+/** A test that waits longer than this has failed: one waits on a stopped worker. */
+const TEST_LIMIT = 120_000
+const options = { skip: !extension ? 'no build: make extension' : !braveIsHere && 'no Brave on this computer', timeout: TEST_LIMIT }
+const MB = 1024 * 1024
+/** The bound of #971 on one search over 5,000 loaded notes, in ms. */
+const SEARCH_BOUND = 100
+const measured = process.env.INK_PAGES_PERF_TESTS === '1'
+const WAIT = 20_000
+const LOOK_AGAIN = 20
+const REMOVE = { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }
+
+let folder, copy, page
+
+before(async () => {
+  if (options.skip) return
+  folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-pages-storage-'))
+  copy = path.join(folder, 'extension')
+  fs.cpSync(extension, copy, { recursive: true })
+  fs.copyFileSync(path.join(import.meta.dirname, 'fake-destination.js'), path.join(copy, 'destinations.js'))
+  page = await drive(copy)
+})
+after(async () => {
+  await page?.brave.finish()
+  if (folder) fs.rmSync(folder, REMOVE)
+})
+
+/** Runs `body` in the page with the extension's modules at hand, and gives back its value. */
+const inPage = (on, body) => on.evaluate(`(async () => {
+  const [library, queue, store, fake] = await Promise.all(['library', 'queue', 'store', 'destinations'].map((name) => import(\`./\${name}.js\`)))
+  ${body}
+})()`)
+
+/** Waits, in the page, until `body` resolves true. */
+async function eventually(on, body, what) {
+  const held = await inPage(on, `
+    for (const end = Date.now() + ${WAIT}; Date.now() < end; await new Promise((r) => setTimeout(r, ${LOOK_AGAIN}))) {
+      if (await (async () => { ${body} })()) return true
+    }
+    return false`)
+  assert.ok(held, `never: ${what}`)
+}
+
+/** A small kept note whose edits go through `route`; resolves its id. */
+const keptNote = (on, name, route) => inPage(on, `return library.keepNote({
+  name: ${JSON.stringify(name)}, copy: new Blob([new Uint8Array([1, 2, 3])]), hash: ${JSON.stringify(`hash of ${name}`)},
+  words: [[]], route: ${JSON.stringify(route)} })`)
+
+const editsWith = (on, key) => inPage(on, `return (await queue.waitingEdits()).filter((edit) => edit.key === ${JSON.stringify(key)})`)
+
+async function serviceWorker(brave) {
+  for (const end = Date.now() + WAIT; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN))) {
+    const { targetInfos } = await brave.send('Target.getTargets')
+    const found = targetInfos.find(({ type, url }) => type === 'service_worker' && url.endsWith('/background.js'))
+    if (found) {
+      const { sessionId } = await brave.send('Target.attachToTarget', { targetId: found.targetId, flatten: true })
+      return { ...found, sessionId, send: (method, params) => brave.send(method, params, sessionId) }
+    }
+  }
+  throw new Error('no background worker')
+}
+
+/**
+ * Stops the background worker as Brave does after 30 s with nothing to do, from `on`, a page of the
+ * extension, and resolves once the worker stopped: then nothing it was doing can still be written.
+ */
+async function stopWorker(on) {
+  const versions = new Map()
+  on.brave.listen(({ method, params, sessionId }) => {
+    if (method !== 'ServiceWorker.workerVersionUpdated' || sessionId !== on.id) return
+    for (const version of params.versions) versions.set(version.versionId, version)
+  })
+  await on.send('ServiceWorker.enable')
+  const running = () => [...versions.values()].find(({ runningStatus, scriptURL }) => runningStatus === 'running' && scriptURL.endsWith('/background.js'))
+  await waitFor(running, 'no running background worker')
+  const { versionId } = running()
+  await on.send('ServiceWorker.stopWorker', { versionId })
+  await waitFor(() => versions.get(versionId).runningStatus === 'stopped', 'the worker did not stop')
+  await on.send('ServiceWorker.disable')
+}
+
+async function waitFor(condition, what) {
+  for (const end = Date.now() + WAIT; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN))) {
+    if (condition()) return
+  }
+  throw new Error(what)
+}
+
+/** The 0-based line of `file` that holds `code`, once. */
+function lineOf(file, code) {
+  const lines = fs.readFileSync(path.join(extension, file), 'utf8').split('\n')
+  const found = lines.flatMap((line, at) => (line.includes(code) ? [at] : []))
+  assert.equal(found.length, 1, `${file}: «${code}» on ${found.length} lines`)
+  return found[0]
+}
+
+/**
+ * Pauses the worker at a line. Resolves `paused`, which resolves when the worker stands there, and
+ * `clear`, which removes the line's stop while the worker still stands, so that a worker started again on
+ * the same target runs through, and `detach`, once the worker stopped.
+ */
+async function pauseAt(brave, worker, file, line) {
+  const paused = new Promise((resolve) => brave.listen(({ method, sessionId }) => {
+    if (method === 'Debugger.paused' && sessionId === worker.sessionId) resolve()
+  }))
+  await worker.send('Debugger.enable')
+  const { breakpointId } = await worker.send('Debugger.setBreakpointByUrl', { urlRegex: `/${file.replace('.', '\\.')}$`, lineNumber: line })
+  return {
+    paused,
+    clear: () => worker.send('Debugger.removeBreakpoint', { breakpointId }),
+    detach: () => brave.send('Target.detachFromTarget', { sessionId: worker.sessionId }).catch(() => {}),
+  }
+}
+
+test('a worker stopped in the middle of a save keeps the edit once', options, async () => {
+  const note = await keptNote(page, 'Saved.note', 'computer')
+  // Inside the transaction that keeps the edit, before it is written; then after it, before the answer.
+  const stops = [
+    { file: 'queue.js', line: lineOf('queue.js', 'await answer(edits.add(') + 1, before: 0 },
+    { file: 'background.js', line: lineOf('background.js', 'return { kept }'), before: 1 },
+  ]
+  for (const [at, { file, line, before: kept }] of stops.entries()) {
+    const key = `save-${at}`
+    const worker = await serviceWorker(page.brave)
+    const { paused, clear, detach } = await pauseAt(page.brave, worker, file, line)
+    await inPage(page, `globalThis.saving = queue.saveEdit({ note: ${JSON.stringify(note)}, base: 'base', change: { at: ${at} } }, ${JSON.stringify(key)})`)
+    await paused
+    await clear()
+    await stopWorker(page)
+    // Read before the page's next try, which waits a moment after a stopped worker.
+    const left = (await editsWith(page, key)).length
+    await detach()
+    assert.equal(left, kept, `${file}:${line + 1}: what the stop left`)
+    assert.equal(await inPage(page, 'return globalThis.saving'), key)
+    const edits = await editsWith(page, key)
+    assert.equal(edits.length, 1, `${file}:${line + 1}`)
+    assert.deepEqual(edits[0].change, { at })
+    assert.equal(edits[0].state, 'waiting')
+  }
+})
+
+test('a worker stopped in the middle of a send, then Brave closed and opened again, sends each edit once', options, async () => {
+  let profile = null
+  let running = null
+  try {
+    for (const hang of ['before', 'after']) {
+      const opened = await drive(copy, { profile })
+      running = opened.brave
+      profile = opened.brave.profile
+      const note = await keptNote(opened, `Sent ${hang}.note`, 'fake')
+      const keys = [1, 2, 3].map((at) => `${hang}-${at}`)
+      await inPage(opened, `await fake.plan({ at: ${JSON.stringify(keys[1])}, hang: ${JSON.stringify(hang)} })`)
+      for (const [at, key] of keys.entries()) {
+        await inPage(opened, `await queue.saveEdit({ note: ${JSON.stringify(note)}, base: 'base', change: { at: ${at} } }, ${JSON.stringify(key)})`)
+      }
+      // The send of the second edit stands still, before or after the stand-in tablet applied it.
+      await eventually(opened, `const [edit] = (await queue.waitingEdits()).filter(({ key }) => key === ${JSON.stringify(keys[1])})
+        return edit?.state === 'sending' && (${hang === 'before'} || (await fake.applied())[${JSON.stringify(keys[1])}] === 1)`, `${keys[1]} in its send`)
+      await stopWorker(opened)
+      const waiting = await inPage(opened, `return (await queue.waitingEdits()).filter(({ note }) => note === ${JSON.stringify(note)})
+        .map(({ key, state }) => [key, state])`)
+      assert.deepEqual(waiting, [[keys[1], 'sending'], [keys[2], 'waiting']], hang)
+      await opened.brave.quit()
+      running = null
+
+      // Brave opens again with no page: the worker sends what waits.
+      running = await openBrave({ extension: copy, args: ['--headless=new'], profile })
+      const left = await countInWorker(await serviceWorker(running), note)
+      assert.equal(left.edits, 0, `${hang}: edits still waiting: ${JSON.stringify(left.states)}`)
+      for (const key of keys) assert.equal(left.applied[key], 1, `${hang}: ${key} applied ${left.applied[key] ?? 0} times`)
+      await running.quit()
+      running = null
+    }
+  } finally {
+    await running?.quit()
+    if (profile) fs.rmSync(profile, REMOVE)
+  }
+})
+
+/** In the worker, which cannot import a module: waits until the note has no edit, then reads the stand-in's ledger. */
+async function countInWorker(worker, note) {
+  const { result, exceptionDetails } = await worker.send('Runtime.evaluate', {
+    awaitPromise: true, returnByValue: true, expression: `(async () => {
+      const open = (name) => new Promise((resolve, reject) => {
+        const request = indexedDB.open(name)
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+      const read = (base, store, call) => new Promise((resolve, reject) => {
+        const request = base.transaction(store).objectStore(store)[call]()
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+      const [base, fake] = [await open('ink-pages'), await open('fake-destination')]
+      let edits
+      for (const end = Date.now() + ${WAIT}; Date.now() < end; await new Promise((r) => setTimeout(r, ${LOOK_AGAIN}))) {
+        const all = (await read(base, 'edits', 'getAll')).filter((edit) => edit.note === ${JSON.stringify(note)})
+        edits = all.length
+        globalThis.lastEdits = all.map(({ key, state, reason }) => [key, state, reason])
+        if (edits === 0) break
+      }
+      const [keys, counts] = [await read(fake, 'applied', 'getAllKeys'), await read(fake, 'applied', 'getAll')]
+      return { edits, states: globalThis.lastEdits, applied: Object.fromEntries(keys.map((key, at) => [key, counts[at]])) }
+    })()`,
+  })
+  if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+  return result.value
+}
+
+test('backups keep the limits of #890 in the store', options, async () => {
+  const result = await inPage(page, `
+    // An edit that reached the note: its copy changes.
+    const change = (id, fill, size) => store.transaction(['notes'], 'readwrite', async ({ notes }) => {
+      const note = await store.answer(notes.get(id))
+      await store.answer(notes.put({ ...note, copy: new Blob([new Uint8Array(size).fill(fill)]), hash: id + '#' + fill, size }))
+    })
+    const setCopy = (id, fill, size, now) => change(id, fill, size).then(() => library.backUpNote(id, new Set(), now))
+    const first = async (id) => new Uint8Array(await (await library.noteOf(id)).copy.slice(0, 1).arrayBuffer())[0]
+    const keep = (name) => library.keepNote({ name, copy: new Blob([new Uint8Array([0])]), hash: 'start of ' + name, words: [[]] })
+
+    // Two notes whose names one folder per name would mix.
+    const [slash, under] = [await keep('A/B.note'), await keep('A_B.note')]
+    await library.backUpNote(slash)
+    await library.backUpNote(under)
+    const apart = [(await library.backupsOf(slash)).length, (await library.backupsOf(under)).length]
+
+    // A note at its limit of ten reverts to its oldest backup.
+    const full = await keep('Full.note')
+    for (let at = 1; at <= 10; at += 1) await setCopy(full, at, 16, at)
+    const oldest = (await library.backupsOf(full)).at(-1)
+    // The copy reverted from is backed up first, the eleventh, which the limit of ten would make the chosen one leave.
+    await change(full, 11, 16)
+    await library.revert(full, oldest.id, 11)
+    const reverted = { first: await first(full), kept: (await library.backupsOf(full)).some(({ id }) => id === oldest.id) }
+
+    // 594 MB of backups over three notes: the oldest leaves, and each note keeps its newest.
+    const big = await Promise.all(['X.note', 'Y.note', 'Z.note'].map(keep))
+    const plan = [[big[0], 1], [big[0], 2], [big[0], 3], [big[1], 4], [big[1], 5], [big[2], 6]]
+    for (const [id, at] of plan) await setCopy(id, 100 + at, ${99 * MB}, 100 + at)
+    const left = await Promise.all(big.map(async (id) => (await library.backupsOf(id)).map(({ made }) => made - 100)))
+    const zipped = await library.backupsZip()
+    return { apart, reverted, left, zipped: zipped.count }
+  `)
+  assert.deepEqual(result.apart, [1, 1])
+  assert.deepEqual(result.reverted, { first: 1, kept: true })
+  // X lost its backup of time 1; the others stay: 495 MB and the small ones, under the limit.
+  assert.deepEqual(result.left, [[3, 2], [5, 4], [6]])
+})
+
+test('a search over 5,000 notes answers in under 0.1 s once loaded', options, async () => {
+  const times = await inPage(page, `
+    const notes = (${syntheticNotes.toString()})(${JSON.stringify(SYNTHETIC)})
+    await store.transaction(['notes', 'words'], 'readwrite', async (stores) => {
+      for (const [at, { id, name, pages }] of notes.entries()) {
+        stores.notes.put({ id, name, size: 1, hash: id, route: 'computer', kept: at, opened: at, copy: new Blob([]) })
+        stores.words.put({ id, pages })
+      }
+    })
+    const loading = performance.now()
+    const index = await library.loadIndex()
+    const loaded = performance.now() - loading
+    return ${JSON.stringify([SYNTHETIC.rare, 'zinpex dak', 'kallom', 'kal'])}.map((query) => {
+      const start = performance.now()
+      const { places, complete } = index.find(query)
+      return { query, took: performance.now() - start, lines: places.length, complete, loaded,
+        rare: places.filter(({ note }) => note.startsWith('synthetic-')).map(({ note }) => note) }
+    })
+  `)
+  for (const { query, took, lines, complete, loaded, rare } of times) {
+    console.log(`Brave: «${query}» over ${SYNTHETIC.notes} notes: ${lines}${complete ? '' : '+'} lines in ${took.toFixed(1)} ms; loaded in ${loaded.toFixed(0)} ms`)
+    if (query === SYNTHETIC.rare) assert.deepEqual(rare.toSorted(), SYNTHETIC.rareIn.map((note) => `synthetic-${note}`).toSorted())
+    if (measured) assert.ok(took < SEARCH_BOUND, `${query}: ${took} ms`)
+  }
+  await inPage(page, `await store.transaction(['notes', 'words'], 'readwrite', async (stores) => {
+    for (const id of await store.answer(stores.notes.getAllKeys())) {
+      if (id.startsWith('synthetic-')) {
+        stores.notes.delete(id)
+        stores.words.delete(id)
+      }
+    }
+  })`)
+})
+
+test('an opened note is kept: the first screen lists it, with the space, and opens it again', options, async () => {
+  const note = sample(WITH_WORDS)
+  await page.choose(note.file)
+  await page.until(`document.getElementById('name').textContent === '${WITH_WORDS}.note'`)
+  await eventually(page, `return (await library.listNotes()).some(({ name }) => name === '${WITH_WORDS}.note')`, 'the note kept')
+  await page.send('Page.reload')
+  await page.until("document.documentElement.dataset.ready === 'true'")
+  const rows = await page.evaluate("[...document.querySelectorAll('#kept .name')].map(({ textContent }) => textContent)")
+  assert.ok(rows.includes(`${WITH_WORDS}.note`), rows.join(', '))
+  assert.match(await page.evaluate("document.getElementById('space').textContent"),
+    /^\d+ notes, \d+ backups and (no|\d+) edits? waiting\. Brave counts [\d.]+ (MB|GB) for Ink Pages\. Brave may clear them when the disk is full\.$/)
+  assert.match(await page.evaluate("document.getElementById('library').innerText"), /Removing Ink Pages from Brave removes these copies/)
+  await page.evaluate(`[...document.querySelectorAll('#kept .kept-note')].find((one) => one.textContent.startsWith('${WITH_WORDS}.note')).click()`)
+  await page.until(`document.body.dataset.view === 'reading' && document.getElementById('name').textContent === '${WITH_WORDS}.note'`)
+  const kept = await inPage(page, `return (await library.listNotes()).filter(({ name }) => name === '${WITH_WORDS}.note').length`)
+  assert.equal(kept, 1, 'the same bytes are one note')
+})
+
+test('Save Backups gives every backup as files in one ZIP', options, async () => {
+  await page.send('Page.reload')
+  await page.until("document.documentElement.dataset.ready === 'true'")
+  const downloads = path.join(folder, 'downloads')
+  fs.mkdirSync(downloads)
+  const done = new Promise((resolve) => page.brave.listen(({ method, params }) => {
+    if (method === 'Browser.downloadProgress' && params.state === 'completed') resolve(params)
+  }))
+  await page.brave.send('Browser.setDownloadBehavior', { behavior: 'allowAndName', downloadPath: downloads, eventsEnabled: true })
+  const count = await inPage(page, 'return (await library.space()).backups')
+  await page.evaluate("document.getElementById('save-backups').click()")
+  const { guid } = await done
+  const read = spawnSync('python3', ['-I', '-c', `import json, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    assert z.testzip() is None
+    print(json.dumps(sorted(z.namelist())))`, path.join(downloads, guid)], { encoding: 'utf8' })
+  assert.equal(read.status, 0, read.stderr)
+  const names = JSON.parse(read.stdout)
+  assert.equal(names.length, count)
+  // Two backups of one note made in the same second are two files.
+  assert.equal(new Set(names).size, count, names.join(', '))
+  const folders = new Set(names.map((name) => name.split('/')[0]))
+  assert.equal([...folders].filter((name) => name.startsWith('A_B (')).length, 2, [...folders].join(', '))
+})
+
+test('removing a note asks first, and takes its copy, words and backups', options, async () => {
+  const name = 'Full.note'
+  await page.evaluate(`[...document.querySelectorAll('#kept li')].find((one) => one.textContent.startsWith('${name}'))
+    .querySelector('.icon').click()`)
+  assert.equal(await page.evaluate("document.getElementById('remove').open"), true)
+  assert.equal(await page.evaluate("document.getElementById('remove-title').textContent"), `Remove “${name}” from Ink Pages?`)
+  await page.press('Escape')
+  assert.equal(await page.evaluate("document.getElementById('remove').open"), false)
+  assert.equal(await inPage(page, `return (await library.listNotes()).filter(({ name }) => name === '${name}').length`), 1, 'Escape keeps it')
+  await page.evaluate(`[...document.querySelectorAll('#kept li')].find((one) => one.textContent.startsWith('${name}'))
+    .querySelector('.icon').click()`)
+  await page.evaluate("document.querySelector('#remove .destructive').click()")
+  await eventually(page, `return (await library.listNotes()).every(({ name }) => name !== '${name}')`, 'the note removed')
+  await page.until(`![...document.querySelectorAll('#kept .name')].some(({ textContent }) => textContent === '${name}')`)
+  const left = await inPage(page, `return store.transaction(['backups', 'words'], 'readonly', async ({ backups, words }) => {
+    const names = (await store.answer(backups.getAll())).map(({ name }) => name)
+    return { backups: names.filter((one) => one === '${name}').length }
+  })`)
+  assert.deepEqual(left, { backups: 0 })
+})
+
+test('a note with edits waiting cannot be removed', options, async () => {
+  const note = await keptNote(page, 'Waiting.note', 'computer')
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(note)}, base: 'base', change: {} })`)
+  const kind = await inPage(page, `return library.removeNote(${JSON.stringify(note)}).then(() => 'removed', (error) => error.kind)`)
+  assert.equal(kind, 'waiting')
+})
+
+test('nothing left this computer, and the extension still asks for no permission', options, () => {
+  assert.deepEqual(page.requests.filter((url) => !url.startsWith('chrome-extension://')), [])
+  const manifest = JSON.parse(fs.readFileSync(path.join(extension, 'manifest.json'), 'utf8'))
+  assert.equal(manifest.permissions, undefined)
+})

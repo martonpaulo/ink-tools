@@ -20,12 +20,17 @@ const PREFERENCES = {
   signin: { allowed: false }, session: { restore_on_startup: 5 },
 };
 
-/** Starts Brave on a new profile. `finish()` quits it and deletes the profile. */
-export async function openBrave({ args = [], preferences = {}, extension = EXTENSION } = {}) {
-  const profile = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "ink-tools-brave-test-"));
-  fs.mkdirSync(path.join(profile, "Default"));
-  fs.writeFileSync(path.join(profile, "Default", "Preferences"),
-    JSON.stringify({ ...PREFERENCES, ...preferences, profile: { ...PREFERENCES.profile, ...preferences.profile } }));
+/**
+ * Starts Brave on a new profile, or again on `profile`, one an earlier `quit()` left. `finish()` quits it
+ * and deletes the profile.
+ */
+export async function openBrave({ args = [], preferences = {}, extension = EXTENSION, profile: again = null } = {}) {
+  const profile = again ?? fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "ink-tools-brave-test-"));
+  if (!again) {
+    fs.mkdirSync(path.join(profile, "Default"));
+    fs.writeFileSync(path.join(profile, "Default", "Preferences"),
+      JSON.stringify({ ...PREFERENCES, ...preferences, profile: { ...PREFERENCES.profile, ...preferences.profile } }));
+  }
   const child = spawn(BRAVE, [
     `--user-data-dir=${profile}`, "--remote-debugging-pipe", `--load-extension=${extension}`, "--no-first-run",
     "--no-default-browser-check", "--use-mock-keychain", "--password-store=basic", "--disable-sync",

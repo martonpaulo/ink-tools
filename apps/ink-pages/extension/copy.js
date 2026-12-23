@@ -7,6 +7,32 @@ const list = {
   format: (items) => items.length <= 2 ? items.join(' and ') : `${items.slice(0, -1).join(', ')}, and ${items.at(-1)}`,
 }
 const UNCHANGED = 'The file was not changed.'
+const KB = 1024
+const SIZES = ['bytes', 'KB', 'MB', 'GB']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const NOON = 12
+/** «Dec 23, 2026, 9:11 AM», in this computer's time zone. */
+const when = {
+  format: (time) => {
+    const date = new Date(time)
+    const hours = date.getHours()
+    const minutes = String(date.getMinutes()).padStart(2, '0')
+    return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}, ${hours % NOON || NOON}:${minutes} ${hours < NOON ? 'AM' : 'PM'}`
+  },
+}
+const counted = (count, one, many = `${one}s`) => `${count === 0 ? 'no' : number.format(count)} ${count === 1 ? one : many}`
+
+/** «512 bytes», «1.4 MB»: one decimal from a kilobyte up, in units of 1,024. */
+function size(bytes) {
+  let unit = 0
+  let value = bytes
+  while (value >= KB && unit < SIZES.length - 1) {
+    value /= KB
+    unit += 1
+  }
+  if (unit > 0) return `${value.toFixed(1)} ${SIZES[unit]}`
+  return `${number.format(value)} ${value === 1 ? 'byte' : 'bytes'}`
+}
 
 /** «2», «2 and 5» or «2, 4 to 6, and 9», of page indexes in order. */
 function pageRanges(pages) {
@@ -57,6 +83,25 @@ export const COPY = {
     noDrawing: `This page has typed text, which Ink Pages cannot show in the browser yet. ${UNCHANGED}`,
   })[kind] ?? `This page could not be shown, because the reader stopped. ${UNCHANGED}`,
 
+  kept: ({ size: bytes, opened, edits }) => [size(bytes), `Opened ${when.format(opened)}`,
+    edits > 0 && `${counted(edits, 'edit')} waiting`].filter(Boolean).join(' · '),
+  space: ({ notes, backups, edits, usage, persisted }) => [
+    `${counted(notes, 'note')}, ${counted(backups, 'backup')} and ${counted(edits, 'edit')} waiting.`,
+    usage === null ? '' : ` Brave counts ${size(usage)} for Ink Pages.`,
+    persisted ? '' : ' Brave may clear them when the disk is full.',
+  ].join(''),
+  noBackups: 'Save Backups: there is no backup yet',
+  savingBackups: 'Saving Backups…',
+  backupsName: (date) => `Ink Pages backups ${date.toISOString().slice(0, 10)}.zip`,
+  removeNote: (name) => `Remove “${name}”…`,
+  removeTitle: (name) => `Remove “${name}” from Ink Pages?`,
+  removeDetail: (backups) => `${backups === 0 ? 'Its copy and its words leave' : `Its copy, its words and its ${counted(backups, 'backup')} leave`} Brave. The file on this computer stays.`,
+  libraryFailure: (kind, name) => ({
+    waiting: `“${name}” has edits waiting, so it stays until they are sent.`,
+    gone: `“${name}” is no longer kept in Ink Pages.`,
+    full: `Ink Pages could not keep a copy of “${name}”: Brave's space for it is full. The note is open.`,
+  })[kind] ?? `Ink Pages could not keep a copy of “${name}”. The note is open.`,
+  backupsFailed: 'The backups could not be saved. They are still kept in Ink Pages.',
   findFailed: 'Find stopped. Open the note again to find words in it.',
   count: (index, total) => (total === 0 ? 'No results' : `${number.format(index + 1)} of ${number.format(total)}`),
   notRead: (pages) => `, ${number.format(pages)} ${pages === 1 ? 'page' : 'pages'} not read`,

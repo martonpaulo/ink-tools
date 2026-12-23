@@ -1,4 +1,4 @@
-// Draws the page's states off screen, in a headless Brave with an empty profile (#970):
+// Draws the page's states off screen, in a headless Brave with an empty profile (#970, #971):
 //   RENDER_EVIDENCE=<folder> INK_PAGES_EXTENSION=<build> node extension/test/renders.mjs [state…]
 import fs from 'node:fs'
 import path from 'node:path'
@@ -61,6 +61,17 @@ const STATES = {
   notice: async (page) => {
     await open(WITH_WORDS)(page)
     await fail(page)
+  },
+  // The first screen with kept notes (#971): each sample opened is kept, then the page opens again.
+  library: async (page) => {
+    for (const name of [WITH_WORDS, 'pages54-tablet']) await open(name)(page)
+    await page.send('Page.reload')
+    await page.until("document.documentElement.dataset.ready === 'true' && !document.getElementById('library').hidden")
+  },
+  remove: async (page) => {
+    await STATES.library(page)
+    await page.evaluate("document.querySelector('#kept li .icon').click()")
+    await page.until("document.getElementById('remove').open")
   },
 }
 

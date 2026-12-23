@@ -1,6 +1,8 @@
 // The page: opens one note, shows its pages and finds its words (#970). The note is read in worker.js;
-// every rule about notes, words and zoom is in the reader. Nothing is stored and nothing is sent.
+// every rule about notes, words and zoom is in the reader. An opened note is kept in the extension's
+// own storage, which the first screen lists (#971); nothing is sent.
 import { COPY } from './copy.js'
+import { backupsZip, keepNote, listNotes, noteOf, removeNote, space } from './library.js'
 import { NoteWorker } from './note-worker.js'
 
 /** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
@@ -13,6 +15,8 @@ const NEAR = '50% 0%'
 const THUMBNAIL_SCALE = 2
 /** Two scroll places closer than this are the same: the browser rounds them. */
 const SAME_PLACE = 2
+/** How long a saved file's address stays valid, in ms: the download reads it at once. */
+const LINK_LIFE = 60_000
 const FIT_WIDTH = 'fitWidth'
 const FITS = [FIT_WIDTH, 'fitPage']
 
@@ -56,8 +60,9 @@ async function open(file) {
     const compiled = await module.catch(() => { throw Object.assign(new Error('no reader'), { kind: 'start' }) })
     worker = new NoteWorker(compiled)
     const opened = await worker.call('open', file)
-    if (opening !== openings) worker.end()
-    else show(file.name, worker, opened)
+    if (opening !== openings) return worker.end()
+    show(file.name, worker, opened)
+    void keep(file, opened)
   } catch (error) {
     worker?.end()
     if (opening === openings) say(COPY.failure(error.kind, file.name))
@@ -65,6 +70,19 @@ async function open(file) {
     clearTimeout(wait)
     if (opening === openings) $('opening').textContent = ''
   }
+}
+
+/** Keeps the opened note in the library; a failure says so over the note, which stays open. */
+async function keep(file, { hash, words }) {
+  try {
+    // Brave answers by its own rules; the page says what it answered (library section).
+    if (!await navigator.storage.persisted()) await navigator.storage.persist()
+    await keepNote({ name: file.name, copy: file, hash, words })
+  } catch (error) {
+    console.error(error)
+    say(COPY.libraryFailure(error.name === 'QuotaExceededError' ? 'full' : error.kind, file.name))
+  }
+  void showLibrary()
 }
 
 function show(name, worker, { pages, words, steps }) {
@@ -437,6 +455,86 @@ function stepResult(by) {
   else query.focus()
 }
 
+// MARK: Library
+
+const removing = $('remove')
+let shownLibrary = 0
+
+/** The kept notes, the space they use and what removing the extension does, on the first screen. */
+async function showLibrary() {
+  const showing = shownLibrary += 1
+  const [notes, used, persisted] = await Promise.all([listNotes(), space(), navigator.storage.persisted()])
+  if (showing !== shownLibrary) return
+  $('library').hidden = notes.length === 0
+  $('kept').replaceChildren(...notes.map(keptRow))
+  $('space').textContent = COPY.space({ ...used, persisted })
+  const button = $('save-backups')
+  button.setAttribute('aria-disabled', String(used.backups === 0))
+  button.title = used.backups === 0 ? COPY.noBackups : ''
+}
+
+function keptRow(note) {
+  const open = element('button', { type: 'button', className: 'kept-note' },
+    element('span', { className: 'name', textContent: note.name }),
+    element('span', { className: 'detail', textContent: COPY.kept(note) }))
+  open.addEventListener('click', () => void openKept(note))
+  // The same × as the message bar's Close.
+  const remove = element('button', { type: 'button', className: 'icon' }, $('dismiss').querySelector('svg').cloneNode(true))
+  remove.title = COPY.removeNote(note.name)
+  remove.setAttribute('aria-label', remove.title)
+  remove.addEventListener('click', () => askRemove(note))
+  return element('li', {}, open, remove)
+}
+
+async function openKept({ id, name }) {
+  try {
+    const { copy } = await noteOf(id)
+    await open(new File([copy], name))
+  } catch (error) {
+    say(COPY.libraryFailure(error.kind, name))
+    void showLibrary()
+  }
+}
+
+/** Asks in a dialog; Cancel is the default and Escape cancels. */
+function askRemove(note) {
+  $('remove-title').textContent = COPY.removeTitle(note.name)
+  $('remove-detail').textContent = COPY.removeDetail(note.backups)
+  removing.returnValue = 'cancel'
+  removing.onclose = async () => {
+    if (removing.returnValue !== 'remove') return
+    await removeNote(note.id).catch((error) => say(COPY.libraryFailure(error.kind, note.name)))
+    await showLibrary()
+  }
+  removing.showModal()
+}
+
+async function saveBackups() {
+  const button = $('save-backups')
+  if (button.getAttribute('aria-disabled') === 'true') return
+  // Every backup is read once for the ZIP: some seconds for 500 MB.
+  const label = button.textContent
+  button.setAttribute('aria-disabled', 'true')
+  button.textContent = COPY.savingBackups
+  try {
+    const { file } = await backupsZip()
+    const address = URL.createObjectURL(file)
+    element('a', { href: address, download: COPY.backupsName(new Date()) }).click()
+    // The download has its own copy once it started.
+    setTimeout(() => URL.revokeObjectURL(address), LINK_LIFE)
+  } catch (error) {
+    console.error(error)
+    say(COPY.backupsFailed)
+  } finally {
+    button.textContent = label
+    await showLibrary()
+  }
+}
+
+$('save-backups').addEventListener('click', () => void saveBackups())
+// Another tab may have kept or removed a note meanwhile.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) void showLibrary() })
+
 // MARK: Controls
 
 function chooseFile() {
@@ -502,4 +600,6 @@ addEventListener('drop', (event) => {
   else say(COPY.oneNote)
 })
 
-document.documentElement.dataset.ready = 'true'
+// Edits waiting since Brave was closed leave when a page opens, as at Brave's start (#971).
+chrome.runtime.sendMessage({ call: 'send' }).catch(() => {})
+showLibrary().catch(console.error).finally(() => { document.documentElement.dataset.ready = 'true' })

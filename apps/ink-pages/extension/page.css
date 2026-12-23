@@ -16,6 +16,8 @@
   --on-accent: light-dark(#ffffff, #141b3d);
   --accent-hover: light-dark(#1b2a6b, #c9d5ff);
   --accent-tint: light-dark(#e4e9ff, #2b3157);
+  --danger: light-dark(#a3271d, #ffb4a8);
+  --danger-hover: light-dark(#7c1c14, #ffcfc7);
   /* On the paper, which stays white in both appearances. */
   --paper: #ffffff;
   --on-paper: #231916;
@@ -35,6 +37,8 @@
   --side: 14rem;
   --thumb: 7rem;
   --field: 11rem;
+  --library: 32rem;
+  --dialog: 28rem;
   --title: 1.75rem;
   --text-sm: 0.8125rem;
   --text-md: 0.9375rem;
@@ -109,6 +113,45 @@ button svg {
 #start h1 { font-size: var(--title); line-height: 1.2; }
 #start p { color: var(--secondary); text-wrap: balance; }
 #start .notice { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+#library {
+  display: grid;
+  gap: var(--space-2xs);
+  width: min(100%, var(--library));
+  margin-top: var(--space-m);
+  text-align: start;
+}
+#library h2 { font-size: var(--text-md); }
+#library ul { display: grid; margin: 0; padding: 0; list-style: none; border-top: var(--hairline) solid var(--line); }
+#library li { display: flex; align-items: center; gap: var(--space-3xs); border-bottom: var(--hairline) solid var(--line); }
+#library p { font-size: var(--text-sm); text-wrap: pretty; }
+#library #save-backups { justify-self: start; }
+.kept-note {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  padding: var(--space-2xs);
+  border-color: transparent;
+  background: transparent;
+  text-align: start;
+}
+.kept-note span { overflow: hidden; text-overflow: ellipsis; }
+.kept-note .detail { color: var(--secondary); font-size: var(--text-sm); }
+dialog {
+  max-width: min(calc(100% - 2 * var(--space-s)), var(--dialog));
+  padding: var(--space-m);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+dialog::backdrop { background: rgb(0 0 0 / 40%); }
+dialog h2 { font-size: var(--text-md); overflow-wrap: anywhere; }
+dialog p { margin-top: var(--space-2xs); color: var(--secondary); }
+dialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2xs); margin-top: var(--space-m); }
+button.destructive { border-color: var(--danger); background: var(--danger); color: var(--on-accent); font-weight: 600; }
+button.destructive:hover { border-color: var(--danger-hover); background: var(--danger-hover); }
 #opening {
   position: fixed;
   inset: auto var(--space-s) var(--space-s) auto;

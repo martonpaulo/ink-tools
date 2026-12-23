@@ -25,14 +25,14 @@ from pathlib import Path
 INVENTORY = "docs/storage.md"
 FOLDERS = ("plugins", "packages", "apps", "cli")
 SKIP = {"node_modules", ".git", ".scratch", ".claude", "build", "android", ".toolchain", ".build",
-        "__tests__", "__mocks__", "tests", "Tests", "native-tests", "testing", "lab", "renders"}
+        "__tests__", "__mocks__", "test", "tests", "Tests", "native-tests", "testing", "lab", "renders"}
 CODE = {".ts", ".tsx", ".js", ".jsx", ".cjs", ".mjs", ".java", ".kt", ".swift", ".py"}
 MARKERS = re.compile(
     r"pluginDataFolder\(|\bSHARED_FOLDER\b|\bPACK_STORE_FOLDER\b|downloadToFile\(|downloadThumbToFile\("
     r"|FileOutputStream\(|getFilesDir\(|getCacheDir\(|getExternalFilesDir\(|applicationSupportDirectory"
     r"|cachesDirectory|\.cache/inkctl|FileUtils\.(?:writeFile|copyFile|makeDir)\b|Files\.write\("
     r"|createFile\(|writeText\(|appendText\(|writeBytes\(|FileWriter\(|\bwrite\(to:|createDirectory\("
-    r"|getSharedPreferences\(|\bUserDefaults\b")
+    r"|getSharedPreferences\(|\bUserDefaults\b|indexedDB\.open\(")
 COMMENT = re.compile(r"^\s*(?://|\*|/\*|#)")
 TICKED = re.compile(r"`([^`\s]+)`")
 

@@ -20,8 +20,17 @@ the earlier name to Ink Pages ([#931](https://github.com/martonpaulo/ink-tools/i
 
 ## The browser extension
 
-It opens, shows and searches a `.note` file in Brave, on macOS and Linux ([#970](https://github.com/martonpaulo/ink-tools/issues/970)). It only reads. It asks
+It opens, shows and searches a `.note` file in Brave, on macOS and Linux ([#970](https://github.com/martonpaulo/ink-tools/issues/970)). It only reads the file. It asks
 for no permission, reads no site and sends nothing. It is not published yet ([#974](https://github.com/martonpaulo/ink-tools/issues/974)).
+
+It keeps a copy of each note it opened in Brave's storage for the extension, on this computer, and lists them on its first
+screen with the space Brave counts ([#971](https://github.com/martonpaulo/ink-tools/issues/971)). There it keeps the words of each note for a search over all of them, the
+edits that wait for a connection and the whole-note backups, within the limits of [#890](https://github.com/martonpaulo/ink-tools/issues/890). Save Backups… gives every
+backup as files in one ZIP. Removing the extension from Brave removes all of it. Waiting edits leave when Brave starts or
+a page opens; no connection exists yet ([#972](https://github.com/martonpaulo/ink-tools/issues/972)), so they wait.
+
+Without the `unlimitedStorage` permission Brave gives the extension 2 GB and may clear it when the disk is full: the
+first screen says so. Measured in Brave 159 on 2026-12-23: `navigator.storage.persist()` answers `false`.
 
 1. Build it on Linux x86_64 with Swift 6.4.4 and curl. The folder is `build/extension`:
 
@@ -47,7 +56,13 @@ A page that needs text drawn, which only Apple systems can do yet ([#911](https:
 
 ```sh
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/browser.test.mjs
+INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/storage.test.mjs
+node --test extension/test/keep.test.mjs
 ```
+
+`storage.test.mjs` stops the background worker in the middle of a save and of a send, against a stand-in tablet that
+only its copy of the build holds, and opens Brave again on the same throwaway profile. Both search tests print the
+time of a search over 5,000 notes; `INK_PAGES_PERF_TESTS=1` also holds it under 0.1 s.
 
 ## The app
 

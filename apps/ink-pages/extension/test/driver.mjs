@@ -7,9 +7,12 @@ const KEY_CODE = { Enter: 13, Escape: 27, Tab: 9, Home: 36, End: 35, ArrowUp: 38
 const WAIT = 20_000
 const LOOK_AGAIN = 20
 
-/** Opens the page as the toolbar button does. `width` and `height` are the view's, in CSS pixels. */
-export async function drive(extension, { width = 1200, height = 800, scale = 1, dark = false } = {}) {
-  const brave = await openBrave({ extension, args: ['--headless=new'] })
+/**
+ * Opens the page as the toolbar button does. `width` and `height` are the view's, in CSS pixels; `profile`
+ * is one an earlier Brave left with `quit()`, else a new one.
+ */
+export async function drive(extension, { width = 1200, height = 800, scale = 1, dark = false, profile = null } = {}) {
+  const brave = await openBrave({ extension, args: ['--headless=new'], profile })
   try {
     const worker = await target(brave, ({ type, url }) => type === 'service_worker' && url.endsWith('/background.js'))
     const inWorker = await session(brave, worker.targetId)

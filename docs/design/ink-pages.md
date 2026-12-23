@@ -5,6 +5,14 @@ Type: reference
 The approved design of Ink Pages (owner, 2026-12-15, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
 The study behind it (people, tasks, six structures, the critique and its ratings) is a comment on that issue.
 
+## Contents
+
+- [Structure](#structure)
+- [Words of the states](#words-of-the-states)
+- [Rules](#rules)
+- [The extension page](#the-extension-page)
+- [Dates](#dates)
+
 ## Structure
 
 - **Library**: the first window when there is no last note. Folders of the tablet and of the Mac, each note's first page, search, order, and a filter by date, keyword or star ([#333](https://github.com/martonpaulo/ink-tools/issues/333)).
@@ -39,7 +47,7 @@ A failure says what happened, what is safe and one action. The tablet's raw word
 
 ## The extension page
 
-The screen of the browser extension ([#970](https://github.com/martonpaulo/ink-tools/issues/970)), for macOS and Linux. It opens one note, shows it and finds words in it.
+The screen of the browser extension ([#970](https://github.com/martonpaulo/ink-tools/issues/970)), for macOS and Linux. It opens one note, shows it and finds words in it, and keeps a copy of each note it opened ([#971](https://github.com/martonpaulo/ink-tools/issues/971)).
 
 **What it should feel like**: a sheet of paper on a desk, with few controls around it. The person came to read their own handwriting.
 Preview is the reference for the reading view: a page list, a zoom, Find on the right, and one line under the name that says where you are.
@@ -55,6 +63,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 ### Layout
 
 - **Start**: the icon, «Open a note», one sentence and one button, in the middle. The whole window takes a dropped file, with a dashed line around it.
+- **Kept in Ink Pages**, under Start once a note was opened ([#971](https://github.com/martonpaulo/ink-tools/issues/971)): one row for each kept note, the last opened first, with its size, when it was opened and its edits waiting; a click opens it, its × button removes it. Under the list: the counts and the space Brave counts, that Brave may clear them when the disk is full, that removing the extension removes them, and Save Backups….
 - **Reading**, from left to right: the page list button, the name over «Page 3 of 12 · Read-Only · On This Computer», the zoom, Open Note…, Find in Note with its count and two arrows. The page number comes first, so that a narrow window keeps it.
 - **At most 60 rem wide**: the bar takes a second row. **At most 40 rem**: a third one, for Find; the list closes, takes the whole width when it opens, and closes again when a page is chosen.
 - **Zoom**: Fit Width first, Fit Page, and steps from 25% to 400%. The place in the page stays when the size changes. At the last step the button stays in reach and its title says why it does nothing.
@@ -73,7 +82,12 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | A template the reader does not draw | the page, with «Template not shown» in its caption |
 | A damaged, unknown or too large file | one sentence, and the note that was open stays open |
 | Two or more files dropped | «Drop one note at a time.» |
-| Saving, offline, signed out | they do not apply: the page only reads, from this computer, with no account |
+| Kept notes | the list under Start, with the space; Save Backups… is dimmed, with its reason in its title, while there is no backup |
+| Saving backups | the button reads «Saving Backups…» until the ZIP is downloaded |
+| Removing a kept note | a dialog: «Remove “<name>” from Ink Pages?», what leaves and that the file stays; Cancel is the default, Escape cancels |
+| A kept note with edits waiting | it is not removed, and one sentence says so |
+| A copy not kept, Brave's space full | the note opens; one sentence over it says that no copy was kept |
+| Offline, signed out | they do not apply yet: no connection exists ([#972](https://github.com/martonpaulo/ink-tools/issues/972)) |
 
 ### Keyboard and screen reader
 

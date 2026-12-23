@@ -4,6 +4,7 @@ import { Reader, greysOf } from './reader.js'
 const RGBA = 4
 const ALPHA = 3
 const OPAQUE = 255
+const HEX = 16
 let reader
 
 const calls = {
@@ -14,7 +15,11 @@ const calls = {
     const bytes = await file.arrayBuffer().catch(() => {
       throw Object.assign(new Error('the file could not be read'), { kind: 'unreadable' })
     })
-    return reader.open(new Uint8Array(bytes))
+    const opened = reader.open(new Uint8Array(bytes))
+    // The library knows a copy by its bytes (#971); they are read here once.
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+      .map((byte) => byte.toString(HEX).padStart(2, '0')).join('')
+    return { ...opened, hash }
   },
   draw: async (page) => {
     const { pixels, templateMissing } = await reader.draw(page, greysOfPicture)

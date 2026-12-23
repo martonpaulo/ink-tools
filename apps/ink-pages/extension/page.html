@@ -24,10 +24,27 @@
 <main id="start">
   <img src="icons/128.png" alt="" width="80" height="80">
   <h1>Open a note</h1>
-  <p>Choose a .note file, or drop it here. It stays on this computer and is only read.</p>
+  <p>Choose a .note file, or drop it here. Ink Pages only reads it, and keeps a copy in Brave on this computer.</p>
   <p id="start-notice" class="notice" role="alert"></p>
   <button type="button" class="primary" data-open>Open Note…</button>
+  <section id="library" aria-labelledby="library-title" hidden>
+    <h2 id="library-title">Kept in Ink Pages</h2>
+    <ul id="kept"></ul>
+    <p id="space" role="status"></p>
+    <p>Removing Ink Pages from Brave removes these copies and their backups. Save Backups… keeps the backups as files.</p>
+    <button type="button" id="save-backups">Save Backups…</button>
+  </section>
 </main>
+<dialog id="remove" aria-labelledby="remove-title" aria-describedby="remove-detail">
+  <form method="dialog">
+    <h2 id="remove-title"></h2>
+    <p id="remove-detail"></p>
+    <div class="actions">
+      <button type="submit" value="cancel" autofocus>Cancel</button>
+      <button type="submit" value="remove" class="destructive">Remove</button>
+    </div>
+  </form>
+</dialog>
 
 <div id="reading">
   <header>
