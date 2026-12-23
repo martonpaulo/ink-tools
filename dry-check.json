@@ -167,6 +167,7 @@
    "**/android/**",
    "**/buildPlugin.sh",
    "**/buildPlugin.ps1",
+   "scripts/render-download-count.sh",
    "scripts/skd/**"
   ],
   "counts": {
