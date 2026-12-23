@@ -35,7 +35,7 @@ The small program stays the way out if Ratta closes the cloud to the extension: 
 | :--- | :--- | :--- |
 | Supernote Cloud | proved: sign-in, list, download, replace; the change notice refuted | proved **[earlier]** |
 | Plain USB | reading and writing proved on macOS; Linux not tested | proved on macOS **[earlier]** |
-| Plugin over Wi-Fi | requests proved against a stand-in; listening and finding the tablet refuted; the answer in the same request, encrypted, built and proved against the plugin's Java on one computer ([#972](https://github.com/martonpaulo/ink-tools/issues/972)), not yet on the tablet | not tested |
+| Plugin over Wi-Fi | requests proved against a stand-in; listening and finding the tablet refuted; the answer in the same request, encrypted, proved on the Manta from Brave: pairing, a pull and an edit ([#972](https://github.com/martonpaulo/ink-tools/issues/972), 2026-12-23) | not tested |
 | Synced folder | reading proved with a setting; saving refuted | proved for reading **[earlier]** |
 
 ### Supernote Cloud
@@ -60,7 +60,7 @@ With the owner's account and tablet, 2026-12-22 **[run]**:
 | Sign in | works; no emailed code was asked |
 | List `Note/Tests` | 189 ms |
 | Create a note and download it | the same bytes, 1.1 s |
-| Replace it | in place, with no copy, 0.9 s; the Manta then held the new note's exact bytes |
+| Replace it | in place, with no copy, 0.9 s; the Manta then held the new note's exact bytes, and its screen showed the new note on 2026-12-23 |
 | Change notice | the channel refused the connection. The likely reason is the `Origin` that Brave always sends there **[inference]** |
 | Sign out | the call answers with success, and the service still accepts the old token |
 
@@ -81,7 +81,7 @@ A read-only trial through WebUSB, with a synthetic note in `Note/Tests` **[run]*
 - Connect 61 ms, start a session 75 ms, find the note 0.3 s, read 3.9 MB in 108 to 116 ms. The bytes were the same as those `adb` read.
 - The `adb` service could not be opened, because the `adb` server holds it. The product does not need it. `adb` was not stopped, so it is not tested without its server.
 - The permission was written into the throwaway profile. The window where the person picks the tablet came in the second trial.
-- Writing works **[run]**, in a second trial of 2026-12-22 on macOS ([#968](https://github.com/martonpaulo/ink-tools/issues/968)): a synthetic note was written and read back in 0.17 s, replaced in 0.30 s (the new one written beside and compared, the old one deleted, the new one renamed) and deleted in 0.11 s. The owner then picked the tablet in Brave's own window, and every step took 66 to 226 ms. Not tested: a pick remembered after a restart, a cable really pulled, and Linux.
+- Writing works **[run]**, in a second trial of 2026-12-22 on macOS ([#968](https://github.com/martonpaulo/ink-tools/issues/968)): a synthetic note was written and read back in 0.17 s, replaced in 0.30 s (the new one written beside and compared, the old one deleted, the new one renamed) and deleted in 0.11 s. The owner then picked the tablet in Brave's own window, and every step took 66 to 226 ms. On 2026-12-23 a replaced note was opened on the Manta, and its screen showed the new content. Not tested: a pick remembered after a restart, a cable really pulled, and Linux.
 
 On Linux the tablet was not connected. The laptop's own device rules (`70-uaccess.rules`, `69-libmtp.rules`) give the signed-in person access to media players and to `adb` devices **[read]**. The files app may open the tablet first and hold it: then the person ejects it there **[inference]**.
 

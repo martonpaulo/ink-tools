@@ -74,7 +74,7 @@
         {"name": "Insert Picture", "text": "put a PNG or JPEG picture stored on the tablet onto the open page."},
         {"name": "Insert PDF Page", "text": "put one page of a PDF stored on the tablet onto the open page."},
         {"name": "Add Page to Note", "text": "add the PDF or EPUB page open in the Document app to a note."},
-        {"name": "Editor helper", "text": "writes the changes you make in Ink Pages on a computer into the note on the tablet.", "status": "Coming soon", "issue": 972},
+        {"name": "Editor helper", "text": "writes the changes you make in Ink Pages on a computer into the note on the tablet.", "status": "Coming soon", "issue": 493},
         {"name": "Share Sheet", "text": "send any file to the tablet from the Share menu of an iPhone or a Mac.", "status": "Coming soon", "issue": 752}
       ],
       "map": {
@@ -150,7 +150,7 @@
       "link": "apps/ink-pages/",
       "features": [
         {"name": "Read Notes", "text": "open `.note` notebooks in Brave on a computer, page through them and search them.", "status": "Coming soon", "issue": 965},
-        {"name": "Edit Notes", "text": "change a note in the browser and send the change to the tablet over Wi-Fi.", "status": "Coming soon", "issue": 972},
+        {"name": "Edit Notes", "text": "change a note in the browser and send the change to the tablet over Wi-Fi.", "status": "Coming soon", "issue": 493},
         {"name": "Install from a Page", "text": "install the extension without building it yourself.", "status": "Coming soon", "issue": 974}
       ],
       "map": {
