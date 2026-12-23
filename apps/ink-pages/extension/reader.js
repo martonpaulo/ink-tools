@@ -1,0 +1,146 @@
+// The reader and the rules, page-reader.wasm, as calls (#970). It runs in the page's worker and in
+// Node, so it uses nothing of the page. The calls are in Sources/page-reader/Exports.swift.
+
+/** Every call of the system the reader does not need answers «not supported» (WASI preview 1, `errno`). */
+const NOT_SUPPORTED = 58
+const NANOSECONDS = 1_000_000n
+const WORD = 4
+const LONG = 8
+/** The weights of red, green and blue in a grey (ITU-R BT.601), as the tablet's own pictures have. */
+const LUMA = [0.299, 0.587, 0.114]
+const RGBA = 4
+
+/** A call that failed: `kind` is `damaged`, `unsupported`, `noDrawing` or `stopped`. */
+export class ReaderError extends Error {
+  constructor(kind) {
+    super(`the reader failed: ${kind}`)
+    this.kind = kind
+  }
+}
+
+export class Reader {
+  #module
+  #calls
+  #bytes = null
+
+  constructor(module) {
+    this.#module = module
+    this.#start()
+  }
+
+  /** Opens a note: its pages, each page's recognized lines (null when they cannot be read), the zoom steps. */
+  open(bytes) {
+    this.#bytes = bytes
+    const pages = this.#json('open', bytes)
+    return { pages, words: this.#json('words').map(({ lines }) => lines ?? null), steps: this.#json('zoomSteps') }
+  }
+
+  /** Draws page `page`: its grey pixels. `greys` turns a PNG into `{ width, height, pixels }`. */
+  async draw(page, greys) {
+    const png = this.#bytesOf('template', undefined, page)
+    const template = png.length > 0 ? await greys(png).catch(() => null) : null
+    const pixels = this.#bytesOf('draw', template?.pixels, page, template?.width ?? 0, template?.height ?? 0)
+    return { pixels, templateMissing: this.#calls.templateMissing() === 1 }
+  }
+
+  /** The places of `text`, in reading order: page, box in page pixels, written line. */
+  find(text) {
+    return this.#json('find', new TextEncoder().encode(text))
+  }
+
+  /** The next zoom step above or below the magnification `shown`; the same one at the end. */
+  zoom(shown, larger) {
+    return this.#calls.zoom(shown, larger ? 1 : 0)
+  }
+
+  #json(name, input) {
+    return JSON.parse(new TextDecoder().decode(this.#bytesOf(name, input)))
+  }
+
+  /** Calls `name` with `input` in the reader's memory, and copies its answer out. */
+  #bytesOf(name, input, ...numbers) {
+    let length
+    try {
+      if (input) {
+        const start = this.#calls.reserve(input.length)
+        new Uint8Array(this.#calls.memory.buffer, start, input.length).set(input)
+      }
+      length = this.#calls[name](...numbers)
+    } catch (error) {
+      this.#recover(error)
+    }
+    const failed = length < 0
+    const answer = new Uint8Array(this.#calls.memory.buffer, this.#calls.resultStart(), failed ? this.#calls.resultCount() : length)
+    if (failed) throw new ReaderError(new TextDecoder().decode(answer))
+    return answer.slice()
+  }
+
+  /** A stopped reader answers nothing more: a new one opens the note again, so the other pages still show. */
+  #recover(error) {
+    if (!(error instanceof WebAssembly.RuntimeError)) throw error
+    this.#start()
+    const bytes = this.#bytes
+    this.#bytes = null
+    if (bytes) {
+      this.#bytesOf('open', bytes)
+      this.#bytes = bytes
+    }
+    throw new ReaderError('stopped')
+  }
+
+  #start() {
+    const instance = new WebAssembly.Instance(this.#module, imports(this.#module, () => this.#calls.memory))
+    this.#calls = instance.exports
+    this.#calls._initialize()
+  }
+}
+
+/** The greys of RGBA pixels, on white where they are transparent. */
+export function greysOf(rgba) {
+  const greys = new Uint8Array(rgba.length / RGBA)
+  for (let at = 0; at < greys.length; at += 1) {
+    const [red, green, blue] = [rgba[at * RGBA], rgba[at * RGBA + 1], rgba[at * RGBA + 2]]
+    greys[at] = Math.round(LUMA[0] * red + LUMA[1] * green + LUMA[2] * blue)
+  }
+  return greys
+}
+
+/** The system calls the Swift runtime makes: a clock and random numbers, with no file, name or network. */
+function imports(module, memory) {
+  const view = () => new DataView(memory().buffer)
+  const none = (count, size) => {
+    view().setUint32(count, 0, true)
+    view().setUint32(size, 0, true)
+    return 0
+  }
+  const given = {
+    args_get: () => 0,
+    args_sizes_get: none,
+    environ_get: () => 0,
+    environ_sizes_get: none,
+    clock_time_get: (_clock, _precision, time) => {
+      view().setBigUint64(time, BigInt(Date.now()) * NANOSECONDS, true)
+      return 0
+    },
+    random_get: (start, length) => {
+      crypto.getRandomValues(new Uint8Array(memory().buffer, start, length))
+      return 0
+    },
+    // What the runtime writes before it stops, thrown away: it may name a note's content.
+    fd_write: (_file, parts, count, written) => {
+      let length = 0
+      for (let part = 0; part < count; part += 1) length += view().getUint32(parts + part * LONG + WORD, true)
+      view().setUint32(written, length, true)
+      return 0
+    },
+    proc_exit: (code) => {
+      throw new WebAssembly.RuntimeError(`the reader ended with ${code}`)
+    },
+  }
+  const all = {}
+  for (const { module: from, name } of WebAssembly.Module.imports(module)) {
+    all[from] ??= {}
+    all[from][name] = given[name] ?? (() => NOT_SUPPORTED)
+  }
+  return all
+}

@@ -1,0 +1,58 @@
+// One note's reader, away from the page's thread (#970). A message is one call; the answer has its number.
+import { Reader, greysOf } from './reader.js'
+
+const RGBA = 4
+const ALPHA = 3
+const OPAQUE = 255
+let reader
+
+const calls = {
+  start: (module) => {
+    reader = new Reader(module)
+  },
+  open: async (file) => {
+    const bytes = await file.arrayBuffer().catch(() => {
+      throw Object.assign(new Error('the file could not be read'), { kind: 'unreadable' })
+    })
+    return reader.open(new Uint8Array(bytes))
+  },
+  draw: async (page) => {
+    const { pixels, templateMissing } = await reader.draw(page, greysOfPicture)
+    return { rgba: rgbaOf(pixels), templateMissing }
+  },
+  find: (text) => reader.find(text),
+  zoom: (shown, larger) => reader.zoom(shown, larger),
+}
+
+self.addEventListener('message', async ({ data: { id, call, args } }) => {
+  try {
+    const value = await calls[call](...args)
+    self.postMessage({ id, value }, value?.rgba ? [value.rgba.buffer] : [])
+  } catch (error) {
+    if (!error.kind) console.error(error)
+    self.postMessage({ id, failure: error.kind ?? 'stopped' })
+  }
+})
+
+/** The browser reads a template's PNG, its numbers as they are, on white paper. */
+async function greysOfPicture(png) {
+  const picture = await createImageBitmap(new Blob([png], { type: 'image/png' }), { colorSpaceConversion: 'none' })
+  const { width, height } = picture
+  const canvas = new OffscreenCanvas(width, height)
+  const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true })
+  context.fillStyle = 'white'
+  context.fillRect(0, 0, width, height)
+  context.drawImage(picture, 0, 0)
+  picture.close()
+  return { width, height, pixels: greysOf(context.getImageData(0, 0, width, height).data) }
+}
+
+function rgbaOf(greys) {
+  const rgba = new Uint8ClampedArray(greys.length * RGBA)
+  for (let at = 0; at < greys.length; at += 1) {
+    const start = at * RGBA
+    rgba[start] = rgba[start + 1] = rgba[start + 2] = greys[at]
+    rgba[start + ALPHA] = OPAQUE
+  }
+  return rgba
+}

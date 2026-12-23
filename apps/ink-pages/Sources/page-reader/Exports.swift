@@ -1,0 +1,113 @@
+// What extension/reader.js calls (#970). Bytes go in through `reserve`; each answer stays in the result
+// buffer until the next call. A call gives how many bytes it answered, or -1 with a failure's name there.
+// WebAssembly has one thread here, so the state needs no lock.
+
+private nonisolated(unsafe) var input = UnsafeMutableRawBufferPointer(start: nil, count: 0)
+private nonisolated(unsafe) var result = UnsafeMutableRawBufferPointer(start: nil, count: 0)
+private nonisolated(unsafe) var note: OpenNote?
+
+/// The input's bytes, taken once: a note of many megabytes is not kept twice.
+private func takeInput() -> [UInt8] {
+    defer { replace(&input, count: 0) }
+    return [UInt8](input)
+}
+
+private func replace(_ buffer: inout UnsafeMutableRawBufferPointer, count: Int) {
+    buffer.deallocate()
+    buffer = .allocate(byteCount: count, alignment: 1)
+}
+
+private func write(_ bytes: [UInt8]) {
+    replace(&result, count: bytes.count)
+    result.copyBytes(from: bytes)
+}
+
+private func answer(_ call: () throws -> [UInt8]) -> Int32 {
+    do {
+        let bytes = try call()
+        write(bytes)
+        return Int32(bytes.count)
+    } catch {
+        write([UInt8](PageFailure(error).rawValue.utf8))
+        return -1
+    }
+}
+
+private func opened() throws -> OpenNote {
+    guard let note else { throw PageFailure.damaged }
+    return note
+}
+
+/// Room for `count` bytes the page writes before `open`, `find` or `useTemplate`.
+@_expose(wasm, "reserve")
+@_cdecl("page_reader_reserve")
+func reserve(count: Int32) -> UnsafeMutableRawPointer? {
+    replace(&input, count: Int(max(count, 0)))
+    return input.baseAddress
+}
+
+@_expose(wasm, "resultStart")
+@_cdecl("page_reader_result_start")
+func resultStart() -> UnsafeRawPointer? { UnsafeRawPointer(result.baseAddress) }
+
+@_expose(wasm, "resultCount")
+@_cdecl("page_reader_result_count")
+func resultCount() -> Int32 { Int32(result.count) }
+
+/// Opens the note in the input: its pages, as JSON.
+@_expose(wasm, "open")
+@_cdecl("page_reader_open")
+func open() -> Int32 {
+    answer {
+        let opened = try OpenNote(bytes: takeInput())
+        note = opened
+        return try json(opened.pages)
+    }
+}
+
+/// The lines of recognized words of each page, as JSON.
+@_expose(wasm, "words")
+@_cdecl("page_reader_words")
+func words() -> Int32 { answer { try json(opened().lines) } }
+
+/// The PNG of a page's custom template; none when the page has no such template.
+@_expose(wasm, "template")
+@_cdecl("page_reader_template")
+func template(page: Int32) -> Int32 { answer { try opened().template(page: Int(page)) } }
+
+/// Draws a page: its grey pixels. The input holds the template's grey pixels, `width` by `height`; both are
+/// 0 for a page that has none, or one whose picture the browser could not read.
+@_expose(wasm, "draw")
+@_cdecl("page_reader_draw")
+func draw(page: Int32, width: Int32, height: Int32) -> Int32 {
+    answer {
+        let template = (grey: takeInput(), width: Int(width), height: Int(height))
+        guard let pixels = try note?.draw(page: Int(page), template: template) else { throw PageFailure.damaged }
+        return pixels
+    }
+}
+
+/// 1 when the page `draw` gave last is without its template.
+@_expose(wasm, "templateMissing")
+@_cdecl("page_reader_template_missing")
+func templateMissing() -> Int32 { note?.templateMissing == true ? 1 : 0 }
+
+/// Finds the text in the input: the places in reading order, as JSON.
+@_expose(wasm, "find")
+@_cdecl("page_reader_find")
+func find() -> Int32 {
+    answer {
+        guard let text = String(bytes: takeInput(), encoding: .utf8) else { throw PageFailure.damaged }
+        return try json(opened().find(text))
+    }
+}
+
+/// The next zoom step above (`larger` 1) or below the magnification shown; the same one at the end.
+@_expose(wasm, "zoom")
+@_cdecl("page_reader_zoom")
+func zoom(shown: Double, larger: Int32) -> Double { nextZoom(from: shown, larger: larger == 1) }
+
+/// The zoom steps, as JSON.
+@_expose(wasm, "zoomSteps")
+@_cdecl("page_reader_zoom_steps")
+func zoomSteps() -> Int32 { answer { try json(PageSteps.all) } }

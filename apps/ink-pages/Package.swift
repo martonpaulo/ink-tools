@@ -76,6 +76,18 @@ let appTargets: [Target] = [
     ),
 ]
 
+// The same reader and rules as calls for the browser extension (#970): a library with no `main`, so its
+// functions stay callable after it starts.
+let pageTargets: [Target] = [
+    .executableTarget(
+        name: "page-reader",
+        dependencies: ["InkPagesKit", noteFormat],
+        path: "Sources/page-reader",
+        swiftSettings: swiftSettings,
+        linkerSettings: [.unsafeFlags(["-Xclang-linker", "-mexec-model=reactor"])]
+    )
+]
+
 let package = Package(
     name: "InkPages",
     platforms: [
@@ -84,5 +96,5 @@ let package = Package(
     dependencies: [
         .package(path: "NoteFormat")
     ],
-    targets: coreOnly ? coreTargets : coreTargets + appTargets
+    targets: coreTargets + (webAssembly ? pageTargets : []) + (coreOnly ? [] : appTargets)
 )

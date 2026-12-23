@@ -4,7 +4,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build test core-test wasm-check lint format validate check app install icon strings renders clean
+.PHONY: help build test core-test wasm-check extension lint format validate check app install icon strings renders clean
 
 CONFIGURATION ?= debug
 # NoteFormat/, the reader package, is linted with the app; its nested .swiftlint.yml adds its own rules.
@@ -14,7 +14,7 @@ SWIFT_SCRATCH ?= .build.noindex
 # core-test leaves the app out of the package, so it keeps its own folder: one folder for both would
 # build everything again at each change between them.
 CORE_SCRATCH ?= .build-core.noindex
-# wasm-check keeps its two builds and its downloaded tools in a third.
+# wasm-check and extension keep their builds and their downloaded tools in a third.
 WASM_SCRATCH ?= .build-wasm.noindex
 # Icon Composer's renderer, run from its real path: it finds icrtool beside itself.
 ICTOOL ?= $(shell xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool
@@ -51,6 +51,9 @@ core-test: ## The reader's tests and the rules', with neither the app nor a wind
 
 wasm-check: ## The reader and the rules as WebAssembly: same results as the native build, at most 10 MB; Linux only (#969)
 	@scripts/wasm-check.sh $(WASM_SCRATCH)
+
+extension: ## build/extension, the folder of the browser extension that Brave loads; Linux only (#970)
+	@scripts/extension.sh $(WASM_SCRATCH) build/extension
 
 lint: ## SwiftLint, then swift-format lint; read-only, fails on any finding
 	@swiftlint lint --strict --quiet $(SWIFT_SOURCES)
