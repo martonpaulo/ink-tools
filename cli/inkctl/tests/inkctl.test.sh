@@ -365,6 +365,20 @@ run() {
     INKCTL_POLL_SECONDS="${INKCTL_POLL_SECONDS:-0.05}" INKCTL_BROWSER="$work/bin/browser" PYTHONPATH="$work/guard" HOME="$work/home" PATH="$work/bin:$PATH" ADB_LOG="$log" ADB_FILES="$files" python3 -B "$script" "$@"
 }
 
+# The plugin list with every plugin a command asks, turned on, but the one named (#982).
+plugins_but() {
+    printf 'Row: 0 name=Snap, pluginID=def, enable=1\n'
+    while IFS='|' read -r plugin shown key; do
+        [ "$plugin" = "${1:-}" ] || printf 'Row: 1 name={"en":"%s"}, pluginID=id-%s, pluginKey=%s, enable=1\n' "$shown" "$plugin" "$key"
+    done <<'PLUGINS'
+account-sync|Account Sync|Bridge
+ink-tools-probe|Ink Tools Probe|Probe
+device-link|Import & Export|Relay
+lasso-actions|Lasso Actions|Lookup
+smart-pen|Smart Pen|RealTimeConversion
+PLUGINS
+}
+
 last_call() { grep -v 'dumpsys activity' "$log" | tail -1; }
 called() { grep -cF -- "$1" "$log"; }
 # The exit code of a run, then how many pushes it made: a refusal before any copy reads "<code>0".
@@ -956,8 +970,11 @@ run click desc:Save --screen "$work/local/after.png" >/dev/null
 check "click can save what it changed" "$(wc -c < "$work/local/after.png" | tr -d ' ')" "12"
 
 # A pen stroke in Image Editing's editor view, by stylus motion events (#298).
+cp "$files/rows" "$work/rows-saved"
+plugins_but > "$files/rows"
 run stroke 600,1000 700,1010 >/dev/null 2>&1
 check "with no editor canvas on the screen a stroke sends nothing" "$?$(called 'motionevent')" "40"
+cp "$work/rows-saved" "$files/rows"
 cp "$files/tree.xml" "$work/tree-before"
 python3 -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("</node></hierarchy>", "<node resource-id=\"editor-canvas\" text=\"\" content-desc=\"\" class=\"android.view.ViewGroup\" bounds=\"[500,900][1400,1600]\" /></node></hierarchy>"))' "$files/tree.xml"
 run stroke 600,1000 700,1010 800,1020 900,1030 >/dev/null
@@ -1775,6 +1792,7 @@ helper_ready() {
 }
 command_field() { python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2], {'d': d}))" "$files/command.json" "$1"; }
 cp "$files/tree.xml" "$work/tree-before-helper"
+plugins_but > "$files/rows"  # from here on, the plugins the commands ask are installed
 helper_ready
 result=$(run ink write "maçã" --at 100 200 --json)
 check "ink write pushes the strokes of each letter and accent" "$?$(command_field "d['op'], len(d['strokes'])")" "0('insertStrokes', 8)"
@@ -2812,7 +2830,7 @@ check "the exchange proves the PKCE verifier" "$(python3 -c 'import sys,hashlib,
 check "the success page names the product and the state" "$(grep -c -e 'Ink Tools</span>' -e '<span>Signed in to Google</span>' "$KEYCHAIN/page.html")" "2"
 check "the page is light only, as the site is (#437)" "$(grep -c -e 'content="light"' -e 'prefers-color-scheme: dark' "$KEYCHAIN/page.html")" "1"
 # #413: the page wears the site's look, from the site's own files, and loads nothing from the network.
-check "the page inlines the site's stylesheet whole, tokens and font stack included" "$(python3 -c 'import sys; page=open(sys.argv[1]).read(); css=open(sys.argv[2]).read(); print(css in page, "--accent:" in page, "font-family: -apple-system" in page)' "$KEYCHAIN/page.html" "$repo_root/../../site/styles/main.css")" "True True True"
+check "the page inlines the site's stylesheet whole, tokens and font stack included" "$(python3 -c 'import sys; page=open(sys.argv[1]).read(); css=open(sys.argv[2]).read(); print(css in page, "--accent:" in page, "font-family: var(--font-text)" in page and "--font-text:" in page)' "$KEYCHAIN/page.html" "$repo_root/../../site/styles/main.css")" "True True True"
 check "the success page says it is done and links the site's privacy policy" "$(grep -c -e 'You are done. Close this tab' -e '<a href="https://inktools.martonpaulo.com/privacy/">Privacy policy</a>' "$KEYCHAIN/page.html")" "2"
 check "the page loads nothing: no stylesheet, script, image or other address" "$(grep -c -e '<link' -e '<script' -e '<img' -e 'src=' -e 'url(' "$KEYCHAIN/page.html")$(grep -o 'href="[^"]*"' "$KEYCHAIN/page.html" | sort -u | tr '\n' ' ')" "0href=\"https://inktools.martonpaulo.com/privacy/\" "
 
@@ -3196,6 +3214,114 @@ ours = ast.literal_eval(re.search(r"^LANGUAGE_CYCLE = (\(.*?\))", inkctl, re.M).
 print(len(lingo) > 0 and tuple(lingo) == ours)
 PY
 check "inkctl's language cycle is the Lingo app's LanguageCycle.DEFAULT" "$(python3 "$work/language_cycle.py" "$repo_root/../../apps/handwriting-language/src/com/supernotetools/lingo/LanguageCycle.java" "$repo_root/src/inkctl")" "True"
+
+# Every command that needs a plugin, run on a tablet without it (#982): one exit code, the plugin's
+# name and where to get it, in text and in --json. The README lists the same commands.
+needs_plugin() {  # PLUGIN, the command as the README names it, then its arguments
+    local plugin=$1 command=$2 code
+    shift 2
+    printf '%s %s\n' "$plugin" "$command" >> "$work/needs"
+    printf 'synthetic' | run "$@" --json >"$work/out" 2>"$work/err"
+    code=$?
+    check "$command without $plugin exits 16 and says which plugin and how to get it" \
+        "$code $(field "['error'],d['plugin'],d['download'],d['next'],d['plugin_name'] in d['message'],d['download'] in d['message']" < "$work/out")$(grep -c "($plugin), which is not installed on the tablet: download" "$work/err")" \
+        "16 ('plugin_missing', '$plugin', 'https://github.com/martonpaulo/ink-tools/releases?q=$plugin&expanded=true', 'inkctl plugin install FILE.snplg', True, True)1"
+}
+without() {  # an open test note on a tablet with every plugin but this one
+    helper_ready
+    printf 'f %s\n' "$root/Note/Tests/Fixtures.note" "$root/Note/Tests/Move.note" "$root/Note/Tests/Round one.note" >> "$files/paths"
+    plugins_but "$1" > "$files/rows"
+}
+needs_file() { printf "$2" > "$work/local/needs$1"; }  # NAME, CONTENT: a file a command below reads
+needs_file -sample.json '{"strokes":[[[0,0],[20,40]]]}'
+needs_file -batch.json '{"steps":[{"do":"lasso last-insert"}]}'
+needs_file -ops.json '[{"op":"deleteElements","page":0,"nums":[2]}]'
+needs_file .png '\211PNG\r\n\032\nDATA'
+needs_file -tape.json '{"version":1,"events":[[0,1,2,3]]}'
+: > "$work/needs"
+without ink-tools-probe
+helper_panel P1 P2 > "$files/tree.xml"
+rm -f "$files/helper-answer"
+needs_plugin ink-tools-probe "note open --page" note open Note/Tests/Move.note --page 2
+needs_plugin ink-tools-probe "fixture" fixture casa
+needs_plugin ink-tools-probe "note png" note png 1 "$work/local/needs-page.png"
+needs_plugin ink-tools-probe "note insert-picture" note insert-picture "$work/local/needs.png"
+needs_plugin ink-tools-probe "note insert-text" note insert-text a --at 100 200 --size 300 100
+needs_plugin ink-tools-probe "note insert-page" note insert-page style_white --page 2
+needs_plugin ink-tools-probe "note move-page" note move-page Note/Tests/Move.note 1 3
+needs_plugin ink-tools-probe "note digest" note digest Note/Tests/Move.note
+needs_plugin ink-tools-probe "lasso rect" lasso rect 10 20 300 40
+needs_plugin ink-tools-probe "lasso last-insert" lasso last-insert
+needs_plugin ink-tools-probe "ink write" ink write a --at 100 200
+needs_plugin ink-tools-probe "ink strokes" ink strokes "$work/local/needs-sample.json" --at 100 200
+needs_plugin ink-tools-probe "ink save" ink save "$work/local/needs-saved.json"
+needs_plugin ink-tools-probe "batch" batch "$work/local/needs-batch.json"
+check "a request to a missing Probe is taken back" "$(called "rm -f $root/.data/plugin/inktools-probe/command.json")" "1"
+needs_plugin ink-tools-probe "plugin action ink-tools-probe" plugin action ink-tools-probe run-probe --timeout 0.1
+helper_screen > "$files/tree.xml"
+run lasso last-insert --timeout 0 >/dev/null 2>&1
+check "a missing Probe is found after a wait with no answer too" "$?" "16"
+echo 'Error while accessing provider' > "$files/rows"
+run lasso last-insert --timeout 0 >/dev/null 2>&1
+check "a plugin list that cannot be read never calls a plugin missing" "$?" "6"
+plugins_but | sed 's/pluginKey=Probe, enable=1/pluginKey=Probe, enable=0/' > "$files/rows"
+check "a Probe turned off is named" "$(run lasso last-insert --timeout 0 --json 2>/dev/null | field "['error'],d['message']")" "('plugin_off', 'Ink Tools Probe is turned off on the tablet')"
+
+without device-link
+rm -f "$files/action-answer"
+needs_plugin device-link "note open" note open Note/Tests/Move.note --timeout 0.1
+needs_plugin device-link "note new" note new Note/Tests/New.note --timeout 0.1
+needs_plugin device-link "fixture" fixture casa --timeout 0.1
+needs_plugin device-link "ink write" ink write a --at 100 200 --timeout 0.1
+check "ink write without Import & Export says the strokes went in unsaved" "$(field "['message'].startswith('inserted: ')" < "$work/out")" "True"
+needs_plugin device-link "ink strokes" ink strokes "$work/local/needs-sample.json" --at 100 200 --timeout 0.1
+needs_plugin device-link "note edit" note edit Note/Tests/Move.note "$work/local/needs-ops.json" --timeout 0.1
+check "an edit to a missing plugin was not sent" "$(field "['outcome']" < "$work/out")$(called "rm -f $helper_folder/action.json")" "not-sent1"
+needs_plugin device-link "note edit-result" note edit-result 0123456789abcdef0123456789abcdef --timeout 0.1
+needs_plugin device-link "note element" note element Note/Tests/Move.note --page 1 --num 1 --timeout 0.1
+needs_plugin device-link "note templates" note templates --timeout 0.1
+needs_plugin device-link "note current" note current --timeout 0.1
+needs_plugin device-link "plugin action device-link" plugin action device-link save-note --timeout 0.1
+
+without account-sync
+rm -f "$files/secret-written"
+needs_plugin account-sync "secret set" secret set todoist
+check "no secret is left on a tablet without Account Sync" "$([ -f "$files/secret-written" ] && echo written || echo none)$(grep -c synthetic "$work/out" "$work/err" | grep -vc ':0$')" "none0"
+needs_plugin account-sync "plugin action account-sync" plugin action account-sync sync --timeout 0.1
+without smart-pen
+needs_plugin smart-pen "ink record" ink record start --plugin smart-pen --timeout 0.1
+needs_plugin smart-pen "ink replay" ink replay "$work/local/needs-tape.json" --plugin smart-pen --timeout 0.1
+needs_plugin smart-pen "plugin action smart-pen" plugin action smart-pen fail-next-convert --timeout 0.1
+without lasso-actions
+needs_plugin lasso-actions "stroke" stroke 600,1000 700,1010
+needs_plugin lasso-actions "plugin action lasso-actions" plugin action lasso-actions settings --set headings.moveFirstWaitMs=250 --timeout 0.1
+plugins_but > "$files/rows"
+
+# -I below: the stub token.py beside this script would hide the standard library's token.
+cat > "$work/plugin_needs.py" <<'PY'
+import importlib.machinery, importlib.util, json, re, sys
+from pathlib import Path
+root, needs = Path(sys.argv[1]), Path(sys.argv[2])
+sys.dont_write_bytecode = True
+loader = importlib.machinery.SourceFileLoader("inkctl", str(root / "cli/inkctl/src/inkctl"))
+inkctl = importlib.util.module_from_spec(importlib.util.spec_from_loader("inkctl", loader))
+loader.exec_module(inkctl)
+plugins = inkctl.ACTION_PLUGINS
+configs = {name: json.loads((root / "plugins" / name / "PluginConfig.json").read_text()) for name in plugins}
+def shown(name):
+    return json.loads(name)["en"] if isinstance(name, str) and name.startswith("{") else name["en"] if isinstance(name, dict) else name
+print(all((entry["shown"], entry["pluginKey"]) == (shown(configs[name]["name"]), configs[name]["pluginKey"]) for name, entry in plugins.items()))
+links = (root / "docs/tools.json").read_text()
+print(all(f'"{inkctl.release_page(name)}"' in links for name in [*plugins, "ink-tools-helper"]))
+section = (root / "cli/inkctl/README.md").read_text().split("### Commands that need a plugin", 1)[1].split("\n<br />", 1)[0]
+rows = re.findall(r"^\| [^|]*\(\[`([a-z-]+)`\]\([^)]*\)\) \| ([^|]*) \|$", section, re.M)
+listed = {f"{name} {command}" for name, commands in rows for command in re.findall(r"`([^`]+)`", commands)}
+print(sorted(listed ^ set(needs.read_text().splitlines())))
+PY
+check "each plugin's name, key and download address are the repository's, and the README lists the same commands" \
+    "$(python3 -I -B "$work/plugin_needs.py" "$repo_root/../.." "$work/needs" | tr '\n' ' ')" "True True [] "
+reset_device
+cp "$work/tree-before-helper" "$files/tree.xml"
 
 check "no test reached the real browser opener" "$([ -f "$work/real-browser-reached" ] && echo reached || echo never)" "never"
 

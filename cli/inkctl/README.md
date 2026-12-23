@@ -26,11 +26,25 @@ The other commands that change the tablet are covered by contract tests and stil
 
 ## 🌱 Quick Start
 
-Needs Python 3.9 or later, `adb` on your `PATH`, and Sideloading turned on in the tablet's settings ([how](docs/research/2026-11-adb-on-supernote.md#steps)).
+Needs macOS or Linux, Python 3.9 or later, `adb` on your `PATH`, and Sideloading turned on in the tablet's settings ([how](docs/research/2026-11-adb-on-supernote.md#steps)). Windows is not supported.
+
+Install the package with [pipx](https://pipx.pypa.io/). Its first version on PyPI is 0.1.0; until that version is out, use the clone below ([#982](https://github.com/martonpaulo/ink-tools/issues/982)):
+
+```bash
+pipx install inkctl
+inkctl --version
+```
+
+For development, use a clone and one link instead; the link runs the clone's own `src/inkctl`:
 
 ```bash
 git clone https://github.com/martonpaulo/ink-tools
 ln -s "$PWD/ink-tools/cli/inkctl/src/inkctl" ~/.local/bin/inkctl
+```
+
+Then connect the tablet:
+
+```bash
 export SUPERNOTE_ADDRESS=192.0.2.10
 inkctl wifi on     # over USB; a restart of the tablet turns it off
 inkctl status
@@ -110,7 +124,7 @@ The command was called `snadb` until 2026-11-16 ([#173](https://github.com/marto
 | `inkctl secret remove PROVIDER` | Takes back a drop file Account Sync has not taken yet. A secret already moved in is signed out in Account Sync Settings. |
 | `inkctl secret status` | Says which providers have a drop file waiting, never any part of the secret. |
 | `inkctl sandbox todoist \| google \| icloud create \| list \| clean` | Makes, lists or deletes the test project in Todoist or the test calendar in Google or iCloud, named «teste ink-tools», with the token or sign-in in the login Keychain. It finds the object by that exact name and touches nothing else; each write is read back. `--read-only` allows only `list`. Google needs `calendar.app.created`: a token from before that scope fails with `api_refused` and the next step `inkctl google login` ([#297](https://github.com/martonpaulo/ink-tools/issues/297)). |
-| `inkctl localsend receive\|send\|stop` | A headless LocalSend peer on this Mac, with no window, through [LocalGo](https://github.com/bethropolis/localgo) (MIT, LocalSend v2.2; the command that installs it is below this table). `receive` starts it as «teste ink-tools», auto-accepting into `.scratch/localsend-received/` (or `--folder`), over https or, with `--http`, plain http as LocalSend with Encryption off; it fails when the port already answers, such as with the LocalSend app open. `send FILE... --to ALIAS` or `--ip HOST[:PORT]` sends to another device; `send --text TEXT` sends one LocalSend text message, with its preview, as a phone does (a `.txt` file has no preview, so Device Link refuses it, [#289](https://github.com/martonpaulo/ink-tools/issues/289)). `stop` ends the peer by its recorded process and lists what came in. LocalGo was chosen over the official `localsend-cli`, which asks a key for each sender that is not paired over https, and `localsnd`, which has no https. With the macOS firewall on, macOS asks once whether `localgo` may accept incoming connections ([#297](https://github.com/martonpaulo/ink-tools/issues/297)). |
+| `inkctl localsend receive\|send\|stop` | A headless LocalSend peer on this Mac, with no window, through [LocalGo](https://github.com/bethropolis/localgo) (MIT, LocalSend v2.2; the command that installs it is below this table). `receive` starts it as «teste ink-tools», auto-accepting into `~/Downloads/inkctl/`, or `.scratch/localsend-received/` when it runs from a clone (or `--folder`), over https or, with `--http`, plain http as LocalSend with Encryption off; it fails when the port already answers, such as with the LocalSend app open. `send FILE... --to ALIAS` or `--ip HOST[:PORT]` sends to another device; `send --text TEXT` sends one LocalSend text message, with its preview, as a phone does (a `.txt` file has no preview, so Device Link refuses it, [#289](https://github.com/martonpaulo/ink-tools/issues/289)). `stop` ends the peer by its recorded process and lists what came in. LocalGo was chosen over the official `localsend-cli`, which asks a key for each sender that is not paired over https, and `localsnd`, which has no https. With the macOS firewall on, macOS asks once whether `localgo` may accept incoming connections ([#297](https://github.com/martonpaulo/ink-tools/issues/297)). |
 | `inkctl google login` | Signs Account Sync in to Google Calendar in this Mac's browser, with Google's installed-app flow: a redirect to `127.0.0.1`, `state` and PKCE, scopes `calendar.readonly` and `calendar.events`, and `calendar.app.created` for `sandbox google`, which it asks but does not require. It reads the «Desktop app» client from the login Keychain and stores the refresh token there, and prints only the token's length and the command that sends it to the tablet through `inkctl secret set google`. The browser then shows a success or failure page ([#124](https://github.com/martonpaulo/ink-tools/issues/124)) in the Ink Tools site's look: it inlines `site/styles/main.css` and the icon, links the privacy policy at the host `site/CNAME` names, and loads nothing from the network, since the page stays on `127.0.0.1` ([#413](https://github.com/martonpaulo/ink-tools/issues/413)). |
 | `inkctl shell COMMAND...` | Runs a command on the tablet. |
 
@@ -123,6 +137,28 @@ go install github.com/bethropolis/localgo/cmd/localgo@v0.6.9
 `--read-only` or `SUPERNOTE_READ_ONLY` refuses every command that changes the tablet. `files pull` refuses the notes folder, and `screen` refuses a note on the screen. Pass `--allow-notes` to allow both. Test notes under `Note/Tests/` need no flag: a pull of a path inside that folder, and a capture when the title the note shows names a note there and no note outside it.
 
 Every command takes `--json`. A failure in JSON has `cause` and `next`, the next command to try. `--trace` prints each ADB call to stderr as it runs. `--time` prints the run's own time on stderr at its end, the same time `inkctl history` keeps ([#286](https://github.com/martonpaulo/ink-tools/issues/286)).
+
+### Commands that need a plugin
+
+Most commands need nothing on the tablet. These need one of the Ink Tools plugins:
+
+| Plugin | Commands |
+| :--- | :--- |
+| Ink Tools Probe ([`ink-tools-probe`](https://github.com/martonpaulo/ink-tools/releases?q=ink-tools-probe&expanded=true)) | `note open --page`, `fixture`, `note png`, `note insert-picture`, `note insert-text`, `note insert-page`, `note move-page`, `note digest`, `lasso rect`, `lasso last-insert`, `ink write`, `ink strokes`, `ink save`, `batch`, `plugin action ink-tools-probe` |
+| Import & Export ([`device-link`](https://github.com/martonpaulo/ink-tools/releases?q=device-link&expanded=true)) | `note edit`, `note edit-result`, `note element`, `note templates`, `note current`, `ink write`, `ink strokes`, `plugin action device-link`; and `note open`, `note new`, `fixture` when a note is already open, to save it first |
+| Account Sync ([`account-sync`](https://github.com/martonpaulo/ink-tools/releases?q=account-sync&expanded=true)) | `secret set`, `plugin action account-sync` |
+| Smart Pen ([`smart-pen`](https://github.com/martonpaulo/ink-tools/releases?q=smart-pen&expanded=true)) | `ink record`, `ink replay`, `plugin action smart-pen` |
+| Lasso Actions ([`lasso-actions`](https://github.com/martonpaulo/ink-tools/releases?q=lasso-actions&expanded=true)) | `stroke`, `plugin action lasso-actions` |
+
+Download the plugin's `.snplg` file from its link, then install it:
+
+```bash
+inkctl plugin install FILE.snplg
+```
+
+Without the plugin, the command stops with exit code 16 and says which plugin it needs and where to get it. With `--json`, the error is `plugin_missing`. Three more fields hold the plugin's folder name, its name on the tablet and its download page. The command asks the tablet for its plugin list only after the plugin gave no answer, so an installed plugin costs no extra time. `secret set` asks first, so no secret waits on a tablet that has no Account Sync.
+
+`sidebar press` needs the plugin whose button it presses, and exits 4 when the button is not there.
 
 <br />
 

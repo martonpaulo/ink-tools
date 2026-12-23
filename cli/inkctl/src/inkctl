@@ -67,7 +67,7 @@ snapshot, and coordinates only as the last resort. Every command takes --json.
                                  «teste ink-tools»: make it, list what it holds, or delete it;
                                  nothing else in the account is read or changed
   localsend receive|send|stop    a headless LocalSend peer on this Mac (LocalGo): receive
-                                 auto-accepts into .scratch/localsend-received over https, or
+                                 auto-accepts into --folder over https, or
                                  --http; send FILE...|--text TEXT --to ALIAS|--ip HOST; stop ends it
   wait toast TEXT                catch a short on-screen message that holds TEXT, from the moment
                                  the wait starts: start it, then do what shows the message
@@ -153,6 +153,28 @@ import xml.etree.ElementTree as ElementTree
 import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+# The package version (#982): `inkctl --version` prints it, and a release tag `inkctl-v<version>`
+# must name it, or the release workflow stops.
+__version__ = "0.1.0"
+# A clone runs src/inkctl, three folders below the repository's root.
+CLONE_ROOT = Path(__file__).resolve().parents[3]
+# The installed package keeps a copy of each repository file below in data/ beside this file, at
+# the same repository path; a clone reads the repository's own, the one source (#982).
+PACKAGE_DATA = Path(__file__).resolve().parent / "data"
+INSTALLED = PACKAGE_DATA.is_dir()
+PACKAGED_FILES = (
+    "packages/sync-core/src/services.json",
+    "design/icon.svg",
+    "site/styles/main.css",
+    "site/CNAME",
+)
+
+
+def repository_file(path: str) -> Path:
+    """A file of PACKAGED_FILES: the package's copy when installed, else the repository's own."""
+    return (PACKAGE_DATA if INSTALLED else CLONE_ROOT) / path
+
 
 # The Supernote internals inkctl reads, from the registry (docs/architecture.md › Layer rules).
 # BEGIN registry: Written by scripts/registry.py from registry/ (#294); never edit it by hand.
@@ -375,6 +397,7 @@ EXIT_PROTECTED = 12
 EXIT_FIRMWARE_REFUSED = 13
 EXIT_NO_BRIDGE = 14
 EXIT_NO_EFFECT = 15
+EXIT_NO_PLUGIN = 16
 EXIT_CODES = """exit codes:
   0  done
   1  the device refused or the call failed
@@ -390,10 +413,12 @@ EXIT_CODES = """exit codes:
   11 read-only mode refused a command that changes the device
   12 the notes folder or a note on the screen is protected: pass --allow-notes
   13 the firmware was refused: not newer, not from Ratta, or the battery is too low
-  14 the Ink Tools Helper app is not on the device: install its APK (apps/ink-tools-helper)
+  14 the Ink Tools Helper app is not on the device: install its APK, from the address the message names
   15 a press changed nothing on the screen: the row may be disabled
+  16 a plugin this command needs is not installed on the device: the message names it and where to get it
 
 a failure in --json has the fields: error, message, cause, next
+(a plugin_missing adds plugin, its folder name, plugin_name, as the tablet shows it, and download)
 (an internal_failure adds registry, the item, and log, every detail for an agent)
 
 each run adds one JSON line to ~/.cache/inkctl/history.jsonl, with the fields:
@@ -567,13 +592,14 @@ EDIT_STATES = (*EDIT_ENDED, "started", "none", "no-ledger")
 EDIT_UNKNOWN_REFUSAL = "edit-unknown"  # the one refusal that does not say what was written
 # What a plugin's refusal says beside its message, passed on in the error's JSON (#888).
 REFUSAL_DETAIL = ("refusal", "step", "written", "partial", "edit")
-# The plugins with actions, by folder name: where each reads its request, and the actions it runs.
+# The plugins with actions, by folder name: where each reads its request, the actions it runs, and the
+# name and pluginKey its PluginConfig.json gives it, which the plugin list is searched by.
 ACTION_PLUGINS = {
     # `settings` sets the settings a device round needs and restores them (#29): plugins/account-sync/src/actions.ts.
-    "account-sync": {"folder": SIGN_IN_DROP_FOLDER, "actions": ("sync", "settings"), "restores": True},
+    "account-sync": {"shown": "Account Sync", "pluginKey": "Bridge", "folder": SIGN_IN_DROP_FOLDER, "actions": ("sync", "settings"), "restores": True},
     # `digest-entry` counts, then inserts or updates the Digest round's one test entry (#42):
     # plugins/ink-tools-probe/src/actions.ts.
-    "ink-tools-probe": {"folder": HELPER_FOLDER, "actions": ("run-probe", "digest-entry")},
+    "ink-tools-probe": {"shown": "Ink Tools Probe", "pluginKey": "Probe", "folder": HELPER_FOLDER, "actions": ("run-probe", "digest-entry")},
     # Device Link's folder in the hidden .data/plugin/, where the editor helper reads its request and
     # the pictures an edit inserts (plugins/device-link/src/editor/operations.ts EDITOR_FOLDER, #312).
     # Its native reader refuses a request file over 64 KB (plugins/device-link/native TextFiles.MAX_BYTES)
@@ -583,8 +609,7 @@ ACTION_PLUGINS = {
         "folder": f"{SHARED_ROOT}/{REGISTRY['pluginhost.file-sandbox']['hiddenFolder']}/inktools-device-link",
         "actions": ("edit", "edit-result", "save-note", "templates", "current"),
         "max_request_bytes": 64 * 1024,
-        # Its PluginConfig.json pluginKey: a request to it is refused at once while the plugin list
-        # says it is off, never left to time out (#579).
+        "shown": "Import & Export",
         "pluginKey": "Relay",
     },
     # Smart Pen's folder in the hidden .data/plugin/ (its src/actions.ts ACTION_HOME, #298);
@@ -593,10 +618,14 @@ ACTION_PLUGINS = {
     # `settings --set` sets what has no Settings row, such as headings.moveFirstWaitMs, in the
     # settings file of the plugin host's private folder, which adb cannot write.
     "lasso-actions": {
+        "shown": "Lasso Actions",
+        "pluginKey": "Lookup",
         "folder": f"{SHARED_ROOT}/{REGISTRY['pluginhost.file-sandbox']['hiddenFolder']}/inktools-lasso-actions",
         "actions": ("settings",),
     },
     "smart-pen": {
+        "shown": "Smart Pen",
+        "pluginKey": "RealTimeConversion",
         "folder": f"{SHARED_ROOT}/{REGISTRY['pluginhost.file-sandbox']['hiddenFolder']}/inktools-smart-pen",
         "actions": ("record-pen", "replay-pen", "fail-next-convert"),
     },
@@ -694,6 +723,15 @@ FONT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]*$")
 FONT_NEXT_STEP = f"The text-box font menu lists it after it is closed once, or after: inkctl shell am force-stop {NOTE_PACKAGE}"
 PLUGIN_CONFIG_FILE = "PluginConfig.json"
 PLUGIN_LIST_STEP = "inkctl plugin list"  # the next step that shows which plugins are installed
+PLUGIN_INSTALL_STEP = f"inkctl plugin install FILE{PLUGIN_SUFFIX}"
+RELEASES_PAGE = "https://github.com/martonpaulo/ink-tools/releases"
+
+
+def release_page(name: str) -> str:
+    """Where a plugin or app of this repository is downloaded, by folder name, as docs/tools.json links it."""
+    return f"{RELEASES_PAGE}?q={name}&expanded=true"
+
+
 SETTINGS_PACKAGE = REGISTRY["settings.language-page"]["package"]
 SETTINGS_ACTIVITY = component(SETTINGS_PACKAGE, REGISTRY["settings.language-page"]["activity"])
 PLUGIN_PATH_STEPS = REGISTRY["settings.plugin-install-screens"]["path"]
@@ -723,7 +761,7 @@ BRIDGE_TIMEOUT_RESULT = 5
 BRIDGE_ANSWER = re.compile(r'Broadcast completed: result=(-?\d+)(?:, data="(.*)")?')
 BRIDGE_CALL_TIMEOUT = 75  # the app waits up to 50 s for PluginHost's callback, under Android's 60 s
 BRIDGE_PROBE_PREFIX = "ink-tools-helper"  # a registry probe the Helper runs, by its name's first word
-BRIDGE_NEXT_STEP = "adb install the Ink Tools Helper APK (apps/ink-tools-helper), or use the screen route for an install"
+BRIDGE_NEXT_STEP = f"adb install the Ink Tools Helper APK from {release_page('ink-tools-helper')}, or use the screen route for an install"
 BRIDGE_LOG_STEP = "inkctl logs --tag InkToolsBridge"
 ACTIVITY_OP = "activity"  # the Helper's op for the start and end signal of each command on the tablet (#430)
 ACTIVITY_START = "start"
@@ -888,6 +926,7 @@ FAILURE_ADVICE = {
     "missing_call": ("a firmware update may have changed this call", "inkctl doctor"),
     "unexpected_screen": ("the screen is not the one this step expects", "inkctl snapshot"),
     "plugin_off": ("the plugin is turned off on the tablet, so it reads no request", "inkctl plugin list"),
+    "plugin_missing": ("a plugin this command needs is not installed on the tablet", PLUGIN_INSTALL_STEP),
     "no_effect": ("the press changed nothing on the screen; a disabled row looks like an active one in the screen tree", "inkctl lasso rows"),
     "log_error": ("the command's own log could not be read", "inkctl status"),
     "google_client": ("the login Keychain holds no «Desktop app» Google client for Account Sync", f'security add-generic-password -s {KEYCHAIN_SERVICE} -a {GOOGLE_CLIENT_ACCOUNT} -j "{GOOGLE_CLIENT_COMMENT}" -w'),
@@ -913,6 +952,10 @@ class Failure(Exception):
         self.extra = extra or {}
         self.text = text  # what a plain reader sees on stdout alongside the error
         self.sent = False  # a plugin's request may have reached the tablet before the failure (#888)
+
+    def within(self, message: str) -> "Failure":
+        """The same failure, with a message that also says what it stopped."""
+        return Failure(self.code, self.kind, message, self.next_step, self.cause, self.extra)
 
 
 USB_RESTORE = f"connect the USB cable and run: adb tcpip {ADB_PORT}"
@@ -1558,7 +1601,7 @@ def save_open_note(device: Device, args: argparse.Namespace) -> dict:
     try:
         return run_action(device, "device-link", "save-note", {}, args.timeout)
     except Failure as failure:
-        raise Failure(failure.code, failure.kind, f"the open note did not save, so no other note was opened: {failure.message}", failure.next_step) from failure
+        raise failure.within(f"the open note did not save, so no other note was opened: {failure.message}") from failure
 
 
 def start_note(device: Device, args: argparse.Namespace, path: str, extras: list[str], page: int | None = None) -> tuple[dict, str]:
@@ -3071,10 +3114,16 @@ def locked_helper_call(device: Device, args: argparse.Namespace, command: dict, 
     # ids run once, so a press after a late answer only logs that answer again.
     answer = read_helper_answer(device, command_id, since, HELPER_LISTEN_WAIT) if helper_listening() else None
     if answer is None:
-        press_helper(device, args.step_timeout)
-        answer = read_helper_answer(device, command_id, since, args.timeout)
-    if answer is None:
-        raise Failure(EXIT_TIMEOUT, "timeout", f"Probe gave no answer in {args.timeout:g} s; is Probe installed with its permissions on Always Allow?", HELPER_LOG_STEP)
+        try:
+            press_helper(device, args.step_timeout)
+            answer = read_helper_answer(device, command_id, since, args.timeout)
+            if answer is None:
+                raise Failure(EXIT_TIMEOUT, "timeout", f"Probe gave no answer in {args.timeout:g} s; are its permissions on Always Allow?", HELPER_LOG_STEP)
+        except Failure as failure:
+            # Only a command with no answer pays the plugin list's 1 s (#286).
+            if failure.code != EXIT_UNREACHABLE:
+                refuse_unready_plugin(device, "ink-tools-probe", HELPER_COMMAND_PATH)
+            raise
     note_helper_answered()
     if guard:
         answer = unguarded_answer(answer, command)
@@ -3110,7 +3159,7 @@ def insert_ink(device: Device, args: argparse.Namespace, strokes: list) -> tuple
     try:
         saved = run_action(device, "device-link", "save-note", {}, args.timeout)
     except Failure as failure:
-        raise Failure(failure.code, failure.kind, f"{text}, but the note did not save, so Back would drop them: {failure.message}", failure.next_step) from failure
+        raise failure.within(f"{text}, but the note did not save, so Back would drop them: {failure.message}") from failure
     return {**data, "saved": saved.get("openNote")}, f"{text}; saved {saved.get('openNote')}"
 
 
@@ -3536,7 +3585,7 @@ def command_batch(device: Device, args: argparse.Namespace):
         try:
             planned.append((step["do"], *batch_step(step, folder)))
         except Failure as failure:
-            raise Failure(failure.code, failure.kind, f"step {index}: {failure.message}", failure.next_step) from failure
+            raise failure.within(f"step {index}: {failure.message}") from failure
     guard = need_test_note(device, args.allow_notes, helper=True) if any(strokes is not None for _, _, strokes in planned) else None
     if args.timeout is None:
         args.timeout = HELPER_TIMEOUT + BATCH_STEP_SECONDS * len(planned)
@@ -3605,7 +3654,12 @@ def command_stroke(device: Device, args: argparse.Namespace):
     starts inside it, so a path that starts outside the canvas is refused, and with no canvas on
     the screen nothing is sent: on a note page the same events would write on the page."""
     points = stroke_points(args.points)
-    canvas = resolve_target(device, EDITOR_CANVAS)
+    try:
+        canvas = resolve_target(device, EDITOR_CANVAS)
+    except Failure as failure:
+        if failure.code == EXIT_NOT_FOUND:
+            refuse_missing_plugin(device, "lasso-actions")
+        raise
     left, top, right, bottom = canvas["bounds"]
     x, y = points[0]
     if not (left <= x < right and top <= y < bottom):
@@ -4297,22 +4351,37 @@ def run_action(device: Device, name: str, action: str, request_args: dict, timeo
         return locked_action(device, name, action, request_args, timeout)
 
 
-def refuse_when_turned_off(device: Device, plugin: dict) -> None:
-    """Refuse a request to a plugin the plugin list shows turned off, which would read no request and
-    leave the caller waiting its whole limit (#579: 63.8 s on a Manta). Only a row that says off
-    refuses: a list that cannot be read, or holds no row of the plugin, leaves the request to its wait."""
-    key = plugin.get("pluginKey")
-    if not key:
-        return
+def refuse_missing_plugin(device: Device, name: str) -> list[dict]:
+    """The plugin list's rows of one of ACTION_PLUGINS; a list without it refuses the command (#982). A
+    list that cannot be read, as while PluginHost restarts, proves nothing and gives no row."""
+    plugin = ACTION_PLUGINS[name]
     try:
-        rows = find_plugins(plugin_rows(device), key)
+        rows = find_plugins(plugin_rows(device), plugin["pluginKey"])
     except Failure:
-        return
-    if not rows or any(str(row.get("enable", "")).strip().lower() in PLUGIN_ON_VALUES for row in rows):
-        return
-    shown = (shown_plugin_names(rows[0]) or [key])[0]
-    raise Failure(EXIT_FAILED, "plugin_off", f"{shown} is turned off on the tablet",
-                  f"inkctl plugin enable {shlex.quote(shown)}", f"the plugin list shows {shown} turned off")
+        return []
+    if not rows:
+        page = release_page(name)
+        raise Failure(EXIT_NO_PLUGIN, "plugin_missing",
+                      f"this command needs the plugin {plugin['shown']} ({name}), which is not installed on the tablet: "
+                      f"download its {PLUGIN_SUFFIX} file from {page}, then run: {PLUGIN_INSTALL_STEP}",
+                      extra={"plugin": name, "plugin_name": plugin["shown"], "download": page})
+    return rows
+
+
+def refuse_unready_plugin(device: Device, name: str, request: str) -> None:
+    """Refuse a request to a plugin that is not installed, or that the plugin list shows turned off,
+    which would read no request and leave the caller waiting its whole limit (#579: 63.8 s on a
+    Manta). The request file is taken back first, so a plugin installed or turned on later never runs it."""
+    try:
+        rows = refuse_missing_plugin(device, name)
+        if not rows or any(str(row.get("enable", "")).strip().lower() in PLUGIN_ON_VALUES for row in rows):
+            return
+        shown = (shown_plugin_names(rows[0]) or [name])[0]
+        raise Failure(EXIT_FAILED, "plugin_off", f"{shown} is turned off on the tablet",
+                      f"inkctl plugin enable {shlex.quote(shown)}", f"the plugin list shows {shown} turned off")
+    except Failure:
+        device.shell(f"rm -f {shlex.quote(request)}")
+        raise
 
 
 def locked_action(device: Device, name: str, action: str, request_args: dict, timeout: float) -> dict:
@@ -4339,9 +4408,9 @@ def locked_action(device: Device, name: str, action: str, request_args: dict, ti
             push_file(device, local, f"{plugin['folder']}/{ACTION_FILE}", overwrite=True)
             return wait_for_action(device, name, action, request_id, since, timeout)
         except Failure as failure:
-            # From the copy on, only a plugin shown turned off proves the request was not run: a copy
-            # that failed may have arrived whole, and an answer may be lost (#888).
-            failure.sent = failure.kind != "plugin_off"
+            # From the copy on, only a plugin shown missing or turned off proves the request was not
+            # run: a copy that failed may have arrived whole, and an answer may be lost (#888).
+            failure.sent = failure.kind not in ("plugin_missing", "plugin_off")
             raise
 
 
@@ -4357,16 +4426,11 @@ def wait_for_action(device: Device, name: str, action: str, request_id: str, sin
             break
         waited = time.monotonic() - started
         if not checked_off and waited >= min(OFF_CHECK_AFTER, timeout):
-            # Only a request still unanswered pays the plugin list's 1 s (#286). A plugin turned off
-            # never reads its request, so it is taken back before the refusal.
+            # Only a request still unanswered pays the plugin list's 1 s (#286).
             checked_off = True
-            try:
-                refuse_when_turned_off(device, plugin)
-            except Failure:
-                device.shell(f"rm -f {shlex.quote(plugin['folder'] + '/' + ACTION_FILE)}")
-                raise
+            refuse_unready_plugin(device, name, f"{plugin['folder']}/{ACTION_FILE}")
         if waited >= timeout:
-            raise Failure(EXIT_TIMEOUT, "timeout", f"{name} gave no answer in {timeout:g} s; is it installed and on?", logs_step(name))
+            raise Failure(EXIT_TIMEOUT, "timeout", f"{name} gave no answer in {timeout:g} s", logs_step(name))
         time.sleep(ANSWER_INTERVAL)
     if not answer.get("ok"):
         raise action_failure(name, action, answer)
@@ -4928,6 +4992,7 @@ def command_secret_set(device: Device, args: argparse.Namespace):
         raw = sys.stdin.read()
     value = parse_secret(raw)
     device.log.secrets.append(value)
+    refuse_missing_plugin(device, "account-sync")  # nothing would take the secret out of the shared folder
     path = shlex.quote(secret_path(args.provider))
     partial = shlex.quote(f"{secret_path(args.provider)}.partial")
     # The value goes on stdin: argv reaches `ps` and the history file. A temp name, then a rename, so a
@@ -4980,7 +5045,7 @@ GOOGLE_TOKEN_COMMENT = (
 )
 # One owner for every Todoist and Google address and scope, and the test objects' name (#295, #297):
 # sync-core reads the same file. $INKCTL_SERVICES points the tests at a fake server.
-SERVICES = json.loads(Path(os.environ.get("INKCTL_SERVICES") or Path(__file__).resolve().parents[3] / "packages/sync-core/src/services.json").read_text())
+SERVICES = json.loads(Path(os.environ.get("INKCTL_SERVICES") or repository_file("packages/sync-core/src/services.json")).read_text())
 GOOGLE_SCOPES = (SERVICES["googleScopes"]["read"], SERVICES["googleScopes"]["write"])
 # Asked at sign-in but not required: it lets `inkctl sandbox google` make and delete only the
 # calendars it made itself. https://developers.google.com/workspace/calendar/api/auth
@@ -4994,12 +5059,11 @@ VERIFIER_BYTES = 64  # 86 characters, inside PKCE's 43 to 128
 # Google's refresh tokens are URL-safe text, such as `1//0g…`; anything else is refused before it
 # reaches the Keychain line, so that line needs no quoting.
 REFRESH_TOKEN_SHAPE = re.compile(r"[A-Za-z0-9._/~+-]+")
-PROJECT_ICON = Path(__file__).resolve().parents[3] / "design/icon.svg"  # the one copy of the icon (#97)
+PROJECT_ICON = repository_file("design/icon.svg")  # the one copy of the icon (#97)
 # The Ink Tools site (#371) owns the page's look and its address: its stylesheet is inlined as it
 # is, and its CNAME names the host, so the page copies no value (#413).
-SITE_FOLDER = Path(__file__).resolve().parents[3] / "site"
-SITE_STYLES = SITE_FOLDER / "styles/main.css"
-SITE_HOST = SITE_FOLDER / "CNAME"
+SITE_STYLES = repository_file("site/styles/main.css")
+SITE_HOST = repository_file("site/CNAME")
 PRIVACY_PATH = "/privacy/"
 GOOGLE_PUSH_STEP = f"security find-generic-password -s {KEYCHAIN_SERVICE} -a {GOOGLE_TOKEN_ACCOUNT} -w | inkctl secret set google"
 # The page the browser shows after the consent, in the Ink Tools site's look (#413): the site's
@@ -5545,7 +5609,9 @@ def command_sandbox(device, args: argparse.Namespace):
 # process id it recorded. https (LocalSend's default, with certificates) or plain http (`--http`),
 # as the iPhone answers with Encryption off.
 LOCALGO_INSTALL = "go install github.com/bethropolis/localgo/cmd/localgo@v0.6.9"
-LOCALSEND_FOLDER = Path(__file__).resolve().parents[3] / ".scratch/localsend-received"
+# A clone keeps received files in its ignored .scratch/; an installed package, on another person's
+# computer, in their Downloads folder (#982).
+LOCALSEND_FOLDER = Path.home() / "Downloads/inkctl" if INSTALLED else CLONE_ROOT / ".scratch/localsend-received"
 LOCALSEND_STATE = Path.home() / ".cache/inkctl/localsend.json"
 LOCALSEND_ALIAS = SERVICES["testObjectName"]
 LOCALSEND_PORT = 53317  # LocalSend's own default port; plugins/device-link/src/localsend/localsend-golden.json is its golden (#295)
@@ -5759,6 +5825,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=EXIT_CODES,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
+    parser.add_argument("--version", action="version", version=f"inkctl {__version__}")
     parser.add_argument("--json", action="store_true", default=False, help="answer in JSON")
     parser.add_argument("--read-only", action="store_true", default=False, help="refuse every change on the device")
     parser.add_argument("--trace", action="store_true", default=False, help="print each ADB call to stderr")

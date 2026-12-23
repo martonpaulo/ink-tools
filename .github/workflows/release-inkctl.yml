@@ -1,0 +1,75 @@
+name: Release inkctl
+
+# Publishes inkctl to PyPI (#982) when the owner pushes a tag `inkctl-v<version>`; nothing else runs it.
+# The build job runs the inkctl gate, stops when the tag does not name the version of src/inkctl,
+# and builds the sdist and the wheel from `scripts/package.py stage`. The publish job uses PyPI's
+# trusted publishing (https://docs.pypi.org/trusted-publishers/): an OIDC token for the `pypi`
+# environment, so no PyPI token is stored here.
+on:
+  push:
+    tags: ['inkctl-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-inkctl-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build inkctl
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: cli/inkctl
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check the tag against the version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(python3 scripts/package.py version)
+          if [ "$TAG" != "inkctl-v$version" ]; then
+            echo "::error::tag $TAG does not name the version of src/inkctl, $version"
+            exit 1
+          fi
+
+      - name: Validate
+        run: make validate
+
+      - name: Build
+        run: |
+          python3 -m pip install --quiet build==1.6.1
+          python3 scripts/package.py stage "$RUNNER_TEMP/stage"
+          python3 -m build --outdir dist "$RUNNER_TEMP/stage"
+
+      - name: Keep the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: inkctl-dist
+          path: cli/inkctl/dist/
+          if-no-files-found: error
+
+  publish:
+    name: publish inkctl on PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/inkctl/
+    permissions:
+      id-token: write
+    steps:
+      - name: Get the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: inkctl-dist
+          path: dist/
+
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
