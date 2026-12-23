@@ -16,6 +16,7 @@ Type: product definition. Current rules only; decision history lives in `docs/de
 - [Product versioning](#product-versioning)
 - [Release channels](#release-channels)
 - [Landing page](#landing-page)
+- [README header](#readme-header)
 - [README tables](#readme-tables)
 
 ## What it is
@@ -159,6 +160,16 @@ runs two client scripts and no other. The Todoist and Google sign-ins' forwardin
 `/scripts/` has the other, which stores and sends nothing
 ([#986](https://github.com/martonpaulo/ink-tools/issues/986)). `/ink-pages/` opens the Ink Pages card
 of the home page ([#931](https://github.com/martonpaulo/ink-tools/issues/931)).
+
+## README header
+
+`product.json` holds the header's colors, sentence, store listings, ways to install and facts ([#984](https://github.com/martonpaulo/ink-tools/issues/984)).
+
+- Never edit by hand the part of `README.md` between its two `header:` markers, `docs/readme/header/` or the last line of `design/social-card/social-card.html`. Change the record, then run Workbench's `readme_header.py write --root .` and `readme_header.py check --root .`.
+- CI has no copy of that script, so its check runs on the maintainer's computer.
+- A store shows in the header and on the social card only when its listing's `state` is `published`: a person with no account can open its page.
+- When the card's last line changes, run `scripts/social-card.sh`, then `readme_header.py write --card-drawn --root .`.
+- The download count is a picture the site's deploy writes with `scripts/render-download-count.sh`, from the same releases as the home page's count.
 
 ## README tables
 

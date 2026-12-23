@@ -1,31 +1,25 @@
+<!-- header:start: written by readme_header.py from product.json; never edit by hand -->
+
 <div align="center">
 
-<img src="site/social-card.jpg" width="720" alt="Ink Tools: Tools for your Supernote tablet. A tablet page shows the handwritten word «soup» in a lasso and an engraved soup tureen below it, with a pen at its side.">
+<a href="https://inktools.martonpaulo.com/"><img src="site/social-card.jpg" width="100%" alt="Ink Tools: Tools for your Supernote tablet. A tablet page shows the handwritten word «soup» in a lasso and an engraved soup tureen below it, with a pen at its side."></a>
 
 # Ink Tools
 
 Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser.
 
-**[Website](https://inktools.martonpaulo.com/)** · [Privacy](https://inktools.martonpaulo.com/privacy/)
+<a href="https://inktools.martonpaulo.com/#install"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/header/install-on-your-supernote-dark.svg"><img src="docs/readme/header/install-on-your-supernote-light.svg" height="66" align="middle" alt="Install on your Supernote"></picture></a> &nbsp; <a href="https://inktools.martonpaulo.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/header/website-dark.svg"><img src="docs/readme/header/website-light.svg" height="56" align="middle" alt="Visit the Website"></picture></a>
 
-[![Supernote](https://img.shields.io/badge/Supernote-Manta%20%7C%20Nomad-0a66c8?style=flat&labelColor=30363d)](https://supernote.com/)
-[![macOS 26+](https://img.shields.io/badge/macOS-26%2B-0a66c8?style=flat&labelColor=30363d)](https://www.apple.com/macos/)
-[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-0a66c8?style=flat&labelColor=30363d)](LICENSE)
+<a href="https://github.com/martonpaulo/ink-tools/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://inktools.martonpaulo.com/readme/downloads-dark.svg"><img src="https://inktools.martonpaulo.com/readme/downloads-light.svg" height="36" align="middle" alt="See the downloads on GitHub"></picture></a>
 
-[![Smart Pen](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-smart-pen.yml?branch=main&style=flat&labelColor=30363d&label=Smart%20Pen)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-smart-pen.yml)
-[![Lasso Actions](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-lasso-actions.yml?branch=main&style=flat&labelColor=30363d&label=Lasso%20Actions)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-lasso-actions.yml)
-[![Send & Insert](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-device-link.yml?branch=main&style=flat&labelColor=30363d&label=Send%20%26%20Insert)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-device-link.yml)
-[![Account Sync](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-account-sync.yml?branch=main&style=flat&labelColor=30363d&label=Account%20Sync)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-account-sync.yml)
-[![Puzzles](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-puzzles.yml?branch=main&style=flat&labelColor=30363d&label=Puzzles)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-puzzles.yml)
+<a href="https://www.apple.com/macos/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/macOS-26%2B-faf8f2?style=flat&amp;labelColor=30363d"><img src="https://img.shields.io/badge/macOS-26%2B-14110d?style=flat&amp;labelColor=30363d" height="20" alt="macOS 26+"></picture></a>
+<a href="https://supernote.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/Supernote-Manta%20%7C%20Nomad-faf8f2?style=flat&amp;labelColor=30363d"><img src="https://img.shields.io/badge/Supernote-Manta%20%7C%20Nomad-14110d?style=flat&amp;labelColor=30363d" height="20" alt="Supernote Manta | Nomad"></picture></a>
 
-[![Handwriting Language](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-handwriting-language.yml?branch=main&style=flat&labelColor=30363d&label=Handwriting%20Language)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-handwriting-language.yml)
-[![Ink Pages](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-ink-pages-core.yml?branch=main&style=flat&labelColor=30363d&label=Ink%20Pages)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-ink-pages-core.yml)
-
-[![Ink Tools Helper](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-ink-tools-helper.yml?branch=main&style=flat&labelColor=30363d&label=Ink%20Tools%20Helper)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-ink-tools-helper.yml)
-[![Ink Tools Probe](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-ink-tools-probe.yml?branch=main&style=flat&labelColor=30363d&label=Ink%20Tools%20Probe)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-ink-tools-probe.yml)
-[![Ink Tools Control](https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-inkctl.yml?branch=main&style=flat&labelColor=30363d&label=Ink%20Tools%20Control)](https://github.com/martonpaulo/ink-tools/actions/workflows/validate-inkctl.yml)
+<a href="https://github.com/martonpaulo/ink-tools/actions/workflows/validate-site.yml"><img src="https://img.shields.io/github/actions/workflow/status/martonpaulo/ink-tools/validate-site.yml?branch=main&amp;style=flat&amp;labelColor=30363d&amp;label=deploy" height="20" alt="deploy"></a>
 
 </div>
+
+<!-- header:end -->
 
 <!-- tools:start: written by scripts/readme_figures.py from docs/tools.json -->
 

@@ -254,6 +254,8 @@
     {"path": "scripts/validate-site.sh", "gates": ["site"]},
     {"path": "scripts/text_width_check.py", "gates": ["site"]},
     {"path": "scripts/version-site-assets.sh", "gates": ["site"]},
+    {"path": "scripts/render-download-count.sh", "gates": ["site"]},
+    {"path": "docs/readme/header/count.json", "gates": ["site"]},
     {"path": "scripts/social-card.sh", "gates": ["site"]},
     {"path": "scripts/lib/", "gates": ["site"]},
     {"path": "scripts/site_privacy.py", "gates": ["site"]},
@@ -278,6 +280,7 @@
     {"path": "docs/packs.json", "gates": ["site", "docs"]},
     {"path": "docs/install.md", "gates": ["site"]},
     {"path": "README.md", "gates": ["site"]},
+    {"path": "product.json", "gates": ["docs", "site"]},
     {"path": "design/icons/readme/", "gates": ["site"]},
     {"path": "design/icons/apps/", "gates": ["site"]},
     {"path": ".github/workflows/validate-site.yml", "gates": ["site"]}

@@ -10,6 +10,7 @@
    "scripts/skd/**",
    "scripts/validate-site.sh",
    "scripts/version-site-assets.sh",
+   "scripts/render-download-count.sh",
    "scripts/social-card.sh",
    "scripts/lib/cli.sh",
    "packages/sn-adapter/src/registry.generated.ts",

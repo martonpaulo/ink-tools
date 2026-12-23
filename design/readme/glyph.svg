@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="140 107 306 306">
+  <!-- Ink Tools mark for a piece: the pen nib and its stroke only, in one color, with no page behind them. -->
+  <mask id="gap"><rect x="0" y="0" width="512" height="512" fill="#fff"/><path transform="translate(306 300) rotate(40)" d="M-32 -170H32V-42L0 22L-32 -42Z" fill="#000" stroke="#000" stroke-width="26" stroke-linejoin="round"/></mask>
+  <mask id="cut"><rect x="0" y="0" width="512" height="512" fill="#fff"/><g transform="translate(306 300) rotate(40)"><circle cx="0" cy="-50" r="11" fill="#000"/><path d="M0 -40V12" stroke="#000" stroke-width="7" stroke-linecap="round"/></g></mask>
+  <path mask="url(#gap)" d="M160 352C192 296 220 296 238 330C254 360 278 358 300 318" fill="none" stroke="#000" stroke-width="28" stroke-linecap="round"/>
+  <g mask="url(#cut)"><path transform="translate(306 300) rotate(40)" d="M-32 -170H32V-42L0 22L-32 -42Z" fill="#000"/></g>
+</svg>

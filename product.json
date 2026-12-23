@@ -1,0 +1,38 @@
+{
+  "id": "inktools",
+  "model": "family",
+  "colors": {"action": {"fill": "#14110d", "text": "#faf8f2"}, "brand": "#14110d"},
+  "sentence": "Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser.",
+  "cover": {
+    "path": "site/social-card.jpg",
+    "alt": "Ink Tools: Tools for your Supernote tablet. A tablet page shows the handwritten word «soup» in a lasso and an engraved soup tureen below it, with a pen at its side.",
+    "offer": "Free and open source"
+  },
+  "site": "https://inktools.martonpaulo.com/",
+  "glyph": {"path": "design/readme/glyph.svg"},
+  "products": [
+    {"name": "Ink Pages", "icon": "site/icons/ink-pages.svg"},
+    {"name": "Ink Tools Control", "icon": "site/icons/inkctl.svg"}
+  ],
+  "listings": [
+    {
+      "store": "chrome-web-store",
+      "state": "in-review",
+      "issue": "https://github.com/martonpaulo/ink-tools/issues/974",
+      "product": "Ink Pages"
+    },
+    {
+      "store": "pypi",
+      "state": "planned",
+      "issue": "https://github.com/martonpaulo/ink-tools/issues/982",
+      "product": "Ink Tools Control"
+    }
+  ],
+  "ways": [{"words": "Install on your Supernote", "url": "https://inktools.martonpaulo.com/#install"}],
+  "counts": ["downloads"],
+  "facts": [
+    {"label": "Supernote", "value": "Manta | Nomad", "url": "https://supernote.com/"},
+    {"label": "macOS", "value": "26+", "url": "https://www.apple.com/macos/"}
+  ],
+  "states": [{"label": "deploy", "workflow": "validate-site.yml"}]
+}

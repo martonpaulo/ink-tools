@@ -47,8 +47,7 @@
   .name img { width: 56px; height: 56px; }
   h1 { margin: auto 0; font: 600 74px/.98 "Literata", serif; letter-spacing: -.03em; }
   .stores { display: flex; align-items: center; gap: 30px; height: 46px; font-size: 26px; white-space: nowrap; }
-  .stores span { display: flex; align-items: center; gap: 12px; }
-  .stores b { font-weight: inherit; line-height: 1; text-box: trim-both cap alphabetic; }
+  .stores span { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
   .scene { position: absolute; inset: 0; }
   .scene > * { position: absolute; }
   .bezel {
@@ -105,11 +104,9 @@
     <div class="copy">
       <div class="name"><img src="../icon.svg" alt="">Ink Tools</div>
       <h1>Tools for your Supernote tablet</h1>
-      <!-- Store line (#985, rule S2 of martonpaulo/workbench#3127). It names a store only when the
-           product's page there is public, else it holds the offer of today. Checked 2026-12-23: Ink
-           Pages is not public on the Chrome Web Store, and Ink Tools Control is not on PyPI.
-           A script of martonpaulo/workbench#3127 will own this element from the product's record. -->
-      <p class="stores" id="store-line"><span><b>Free and open source</b></span></p>
+      <!-- The last line: readme_header.py of martonpaulo/workbench writes it from product.json (#984), the
+           names of the public stores or else the offer. Change the record, never this line. -->
+      <p class="stores" id="last-line"><span>Free and open source</span></p>
     </div>
   </div>
 </body>

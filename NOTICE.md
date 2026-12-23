@@ -56,7 +56,7 @@ Copyright (c) Mu-An Chiou
 (`bench-setup` compares them with their source, so they carry no note of their own):
 `scripts/text_check.py`, `scripts/text_width_check.py`, `scripts/issue_links.py`, `scripts/dry_check.py`,
 `scripts/live_build_check.py`, `scripts/sleep_guard.py`, `scripts/validate-site.sh`,
-`scripts/version-site-assets.sh`, `scripts/lib/cli.sh`, `scripts/skd/`, `cli/inkctl/scripts/run_suites.sh`,
+`scripts/version-site-assets.sh`, `scripts/render-download-count.sh`, `scripts/lib/cli.sh`, `scripts/skd/`, `cli/inkctl/scripts/run_suites.sh`,
 `cli/inkctl/.editorconfig`, `packages/ui-kit/renders/contrast-check.mjs`,
 `apps/ink-pages/scripts/fail-on-warnings.sh`, `apps/ink-pages/scripts/lib/cli.sh`,
 `apps/ink-pages/.swift-format` and `apps/ink-pages/.swiftlint.yml`:
