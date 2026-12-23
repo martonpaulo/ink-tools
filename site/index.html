@@ -62,9 +62,11 @@
           </div>
         </div>
         <div class="demo-task">
-          <p class="demo-ask">Draw a square, then hold still</p>
+          <div class="demo-say">
+            <p class="demo-ask">Draw a square, then hold still</p>
+            <div class="demo-status" data-longest="That line stays as you drew it. Try a square, a circle or a triangle"><p id="demo-status" aria-live="polite">Smart Pen makes the shape clean</p></div>
+          </div>
           <div class="demo-row">
-            <p class="demo-status" id="demo-status" aria-live="polite">Smart Pen makes the shape clean</p>
             <button class="button secondary" type="button" id="demo-draw" data-demo-control hidden>Draw one for me</button>
             <button class="button secondary" type="button" id="demo-clear" data-demo-control hidden>Clear the page</button>
           </div>

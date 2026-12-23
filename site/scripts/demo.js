@@ -42,7 +42,7 @@
   const SAY = {
     ready: 'Smart Pen makes the shape clean',
     empty: 'The page is empty. Draw a square, a circle or a triangle',
-    kept: 'This line stays as you drew it. Here, Smart Pen knows squares, rectangles, circles and triangles',
+    kept: 'That line stays as you drew it. Try a square, a circle or a triangle',
     clean: (kind) => `Smart Pen drew a clean ${kind}`,
   };
   const LABEL = {

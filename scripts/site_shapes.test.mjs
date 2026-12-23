@@ -1,7 +1,8 @@
 // The home page demonstration's shape recognizer, site/scripts/shapes.js (#986), with no browser.
 // The 19 drawn lines come from the approved drawing's shape test (martonpaulo/workbench#3127): a tilted
 // square is a square and a star is nothing. The last tests hold what the page draws to Smart Pen's
-// rules: a level square, an equilateral triangle, and no clean oval.
+// rules: a level square, an equilateral triangle, and no clean oval. One more test keeps the page still
+// while its message changes (#990).
 //
 //   node scripts/site_shapes.test.mjs
 import assert from 'node:assert/strict';
@@ -125,4 +126,13 @@ test('a tilted triangle becomes an equilateral one that points the same way', ()
 test('a circle is round, and an oval, a star or an open line keep the line as drawn', () => {
   assert.equal(cleanShape(ell(110, 110)).kind, 'circle');
   for (const line of [ell(150, 80), poly(star, 6), poly(sq).slice(0, 30)]) assert.equal(cleanShape(line), null);
+});
+
+test('the page reserves the room of the longest message, so nothing moves while a visitor draws (#990)', () => {
+  const site = path.join(path.dirname(source), '..');
+  const script = fs.readFileSync(path.join(site, 'scripts', 'demo.js'), 'utf8');
+  const messages = [...script.split('const SAY = {')[1].split('};')[0].matchAll(/['`]([^'`]+)['`]/g)].map((found) => found[1]);
+  const longest = messages.reduce((a, b) => (b.length > a.length ? b : a));
+  const reserved = fs.readFileSync(path.join(site, 'index.html'), 'utf8').match(/data-longest="([^"]+)"/)[1];
+  assert.equal(reserved, longest);
 });

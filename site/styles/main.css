@@ -892,8 +892,31 @@ a.version:focus-visible::after {
   align-items: center;
 }
 
+/* The message changes while the visitor draws. Its box always holds the longest message, unseen, and the
+   buttons keep their place before the script shows them, so nothing below ever moves (#990). */
+.demo-say {
+  flex: 1 1 18rem;
+}
+
 .demo-status {
+  display: grid;
+  margin-top: var(--space-2xs);
+}
+
+.demo-status > p,
+.demo-status::after {
+  grid-area: 1 / 1;
   margin: 0;
+}
+
+.demo-status::after {
+  content: attr(data-longest) / "";
+  visibility: hidden;
+}
+
+[data-demo-control][hidden] {
+  display: inline-flex;
+  visibility: hidden;
 }
 
 /* The tablet: a dark frame around one ruled page, which takes the pointer and never scrolls the page. */
@@ -1029,8 +1052,12 @@ a.version:focus-visible::after {
   stroke-linecap: round;
 }
 
+/* The three results share one place, so the page keeps the height of the tallest (#990). */
 .lookup-result {
-  display: none;
+  grid-area: 2 / 1;
+  display: grid;
+  visibility: hidden;
+  align-content: center;
   place-items: center;
   min-height: 250px;
   text-align: center;
@@ -1039,12 +1066,12 @@ a.version:focus-visible::after {
 .lookup-result[data-result="sticker"],
 .lookup:has(input[value="definition"]:checked) .lookup-result[data-result="definition"],
 .lookup:has(input[value="translation"]:checked) .lookup-result[data-result="translation"] {
-  display: grid;
+  visibility: visible;
 }
 
 .lookup:has(input[value="definition"]:checked) .lookup-result[data-result="sticker"],
 .lookup:has(input[value="translation"]:checked) .lookup-result[data-result="sticker"] {
-  display: none;
+  visibility: hidden;
 }
 
 /* The drawing's own crop leaves out a stray mark at its right edge. */
