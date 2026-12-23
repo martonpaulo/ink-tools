@@ -58,7 +58,6 @@
     "bench-issue-implement": "name-only",
     "bench-issue-plan": "name-only",
     "bench-owner-inbox": "name-only",
-    "bench-project-standards": "name-only",
-    "bench-spend": "name-only"
+    "bench-project-standards": "name-only"
   }
 }
