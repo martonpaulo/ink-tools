@@ -332,6 +332,38 @@ class Layout(unittest.TestCase):
             with self.subTest(count=count):
                 self.assertEqual(site_figures.flow_class(count, "cards"), classes)
 
+    def test_the_tool_columns_end_at_about_the_same_height(self):
+        # #989: in the order of docs/tools.json, the left column ended 592 px or more above the right one.
+        data = json.loads((ROOT / "docs/tools.json").read_text(encoding="utf-8"))
+        releases = json.loads((ROOT / site_figures.RELEASES).read_text(encoding="utf-8"))["releases"]
+        page = (ROOT / site_figures.PAGE).read_text(encoding="utf-8")
+
+        def heights(tool):
+            view = site_figures.readme_figures.tool_view(tool, releases)
+            return [site_figures.card_height(view, measure) for measure in site_figures.CARD_MEASURES]
+
+        def gap(tools):  # the best place to break the list into two columns
+            cards = [heights(tool) for tool in tools]
+            return min(site_figures.column_gap(cards[:i], cards[i:]) for i in range(1, len(cards)))
+
+        for section in data["sections"]:
+            tools = [t for t in data["tools"] if t["section"] == section["id"]]
+            with self.subTest(section=section["id"]):
+                shown = sorted(tools, key=lambda t: page.index(f'id="{site_figures.slug(t["name"])}"'))
+                self.assertEqual(shown[0], tools[0])
+                self.assertLess(gap(shown), max(max(heights(t)) for t in tools) / 2)
+
+    def test_the_order_of_the_cards_is_computed_and_repeatable(self):
+        def tool(name, features):
+            return {**base, "name": name, "features": [{"name": "One", "text": "word " * 12}] * features}
+
+        base = next(t for t in json.loads((ROOT / "docs/tools.json").read_text(encoding="utf-8"))["tools"] if t["name"] == "Puzzles")
+        tools = [tool("A", 2), tool("B", 6), tool("C", 2), tool("D", 2)]
+        names = [t["name"] for t in site_figures.balanced(tools, {})]
+        self.assertEqual(names, ["A", "C", "D", "B"])
+        self.assertEqual(names, [t["name"] for t in site_figures.balanced(tools, {})])
+        self.assertEqual(site_figures.balanced(tools[:2], {}), tools[:2])
+
     def test_box_rules(self):
         good = (".card { padding: var(--box-padding); } .install { padding: var(--box-padding); }"
                 ".card h3 { margin: 0 0 1rem; } .flow { columns: 3; } .flow > * { break-inside: avoid; }"

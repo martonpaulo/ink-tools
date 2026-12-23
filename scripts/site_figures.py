@@ -38,6 +38,10 @@ Cards and install boxes flow in balanced columns, each box as tall as its conten
 generator marks a list `flow` and, with fewer boxes than the widest column count, `flow-N`, so no
 column stays empty; `.flow` is CSS multi-column, never a grid, whose rows stretch a box to the
 tallest one beside it and leave an empty slot in a short last row.
+
+The two columns of tool cards end at about the same height (#989): `balanced` orders the cards of a
+section from their text, so a new tool or feature never needs an order by hand. docs/tools.json keeps
+the order of the README.
 """
 import argparse
 import html
@@ -47,6 +51,7 @@ import posixpath
 import re
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ beside the root scripts, which no gate rule names
@@ -69,6 +74,12 @@ PACKS_TAG = "packs-"  # the packs workflow's releases (#802), never a tool's Dow
 PACKS_INDEX = "index.json"
 MEGABYTE = 1000 * 1000  # a pack's size on the page, in decimal megabytes as a download shows it
 CATALOG = "site/packs/catalog.json"
+# A tool card's height in pixels, measured on the page (#989): `balanced` compares columns with it.
+CARD_MEASURES = (38, 44, 50, 58)  # characters in a line of a card, from an 860 px window to a 1440 px one
+CARD_FRAME = 112  # the padding, the header and the space under the card
+CARD_LINE = 28
+CARD_ITEM_GAP = 4
+CARD_COMING = 46  # the «Coming» subheading
 MAX_COLUMNS = 3  # a flow's widest column count, on a desktop; the stylesheet narrows it on a tablet and a phone
 INSTALL_HEADING = re.compile(r"^## (Install .+)$", re.M)
 STEP_HEADING = re.compile(r"^## ((?:Install|Update|Remove) .+)$", re.M)
@@ -325,6 +336,37 @@ def card(tool, releases, classes="card", broken=None):
     return out + features_block(view) + ["    </li>"]
 
 
+def card_height(view, measure):
+    """The height of a tool's card whose lines hold `measure` characters."""
+    height = CARD_FRAME + (CARD_COMING if view.features and view.coming else 0)
+    for features in filter(None, (view.features, view.coming)):
+        lines = [len(textwrap.wrap(f"{f['name']}: {f['text']}", measure)) for f in features]
+        height += sum(lines) * CARD_LINE + (len(lines) - 1) * CARD_ITEM_GAP
+    return height
+
+
+def column_gap(left, right):
+    """The largest empty space, over CARD_MEASURES, under the shorter of two columns of card heights."""
+    return max(abs(sum(a) - sum(b)) for a, b in zip(zip(*left), zip(*right)))
+
+
+def balanced(tools, releases):
+    """The tools in the order that fills two columns evenly (#989): the stylesheet's columns take the cards
+    in page order, so the left column's come first. The first tool stays first, each column keeps the
+    record's order, and of two equal splits the first one wins, so the same data gives the same page.
+    shortcut: it tries every split, 2^(n-1); past about 16 cards in one section use a partition algorithm."""
+    if len(tools) < 3:
+        return tools
+    views = [readme_figures.tool_view(t, releases) for t in tools]
+    heights = [[card_height(view, measure) for measure in CARD_MEASURES] for view in views]
+    splits = []
+    for mask in range(1, 2 ** (len(tools) - 1)):  # a bit puts a later tool in the right column
+        right = [i for i in range(1, len(tools)) if mask >> (len(tools) - 1 - i) & 1]
+        left = [i for i in range(len(tools)) if i not in right]
+        splits.append((column_gap([heights[i] for i in left], [heights[i] for i in right]), left + right))
+    return [tools[i] for i in min(splits)[1]]
+
+
 def section_head(name, title_html):
     """The opening lines every generated section shares: the section, its one container and its heading."""
     return [f'<section class="section" id="{name}" aria-labelledby="{name}-title">', '  <div class="container">',
@@ -349,7 +391,7 @@ def tools_block(data, releases, media, broken=None):
             out.append(f'  <p class="lead">{inline(section["intro"])}</p>')
         tools = [t for t in data["tools"] if t["section"] == section["id"]]
         out.append('  <ul class="tools">')
-        for tool in tools:
+        for tool in balanced(tools, releases):
             out += card(tool, releases, "card tool", broken.get(tool["name"]))
         out += ["  </ul>", "  </div>", "</section>"]
         if section["id"] == GALLERY_AFTER:
