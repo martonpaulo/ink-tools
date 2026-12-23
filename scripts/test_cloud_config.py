@@ -36,7 +36,8 @@ class CloudConfigTest(unittest.TestCase):
     def test_the_mac_paths_hold_the_swift_app_and_not_its_core(self):
         # Every Swift file is the app's or a Mac script's, so a Mac path, or the core's (#905).
         core = ("apps/ink-pages/NoteFormat/", "apps/ink-pages/Sources/InkPagesKit/",
-                "apps/ink-pages/Sources/note-facts/", "apps/ink-pages/Tests/InkPagesKitTests/", "apps/ink-pages/Tests/InkPagesTestSupport/",
+                "apps/ink-pages/Sources/note-facts/", "apps/ink-pages/Sources/page-reader/",
+                "apps/ink-pages/Tests/InkPagesKitTests/", "apps/ink-pages/Tests/InkPagesTestSupport/",
                 "apps/ink-pages/Package.swift")
         files = subprocess.run(["git", "-C", str(ROOT), "ls-files", "*.swift"], check=True, capture_output=True,
                                text=True).stdout.splitlines()
