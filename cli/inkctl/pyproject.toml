@@ -1,0 +1,42 @@
+# The inkctl package (#982). Build it from `scripts/package.py stage DIR`, which copies src/inkctl,
+# this file, the README and every file of PACKAGED_FILES into DIR; this folder itself is no package.
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inkctl"
+dynamic = ["version"]
+description = "Let an agent control a Supernote e-ink tablet over ADB with direct calls, JSON answers and stable exit codes, without root."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Marton Paulo" }]
+requires-python = ">=3.9"
+keywords = ["supernote", "e-ink", "adb", "agent", "cli"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://github.com/martonpaulo/ink-tools/tree/main/cli/inkctl"
+Source = "https://github.com/martonpaulo/ink-tools"
+Issues = "https://github.com/martonpaulo/ink-tools/issues"
+
+[project.scripts]
+inkctl = "inkctl:main"
+
+# The data folders are namespace packages, so setuptools finds them and packs their files.
+[tool.setuptools.packages.find]
+include = ["inkctl*"]
+
+[tool.setuptools.package-data]
+inkctl = ["data/**/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "inkctl.__version__" }

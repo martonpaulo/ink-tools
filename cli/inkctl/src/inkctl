@@ -67,7 +67,7 @@ snapshot, and coordinates only as the last resort. Every command takes --json.
                                  «teste ink-tools»: make it, list what it holds, or delete it;
                                  nothing else in the account is read or changed
   localsend receive|send|stop    a headless LocalSend peer on this Mac (LocalGo): receive
-                                 auto-accepts into .scratch/localsend-received over https, or
+                                 auto-accepts into --folder over https, or
                                  --http; send FILE...|--text TEXT --to ALIAS|--ip HOST; stop ends it
   wait toast TEXT                catch a short on-screen message that holds TEXT, from the moment
                                  the wait starts: start it, then do what shows the message
@@ -153,6 +153,28 @@ import xml.etree.ElementTree as ElementTree
 import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+# The package version (#982): `inkctl --version` prints it, and a release tag `inkctl-v<version>`
+# must name it, or the release workflow stops.
+__version__ = "0.1.0"
+# A clone runs src/inkctl, three folders below the repository's root.
+CLONE_ROOT = Path(__file__).resolve().parents[3]
+# The installed package keeps a copy of each repository file below in data/ beside this file, at
+# the same repository path; a clone reads the repository's own, the one source (#982).
+PACKAGE_DATA = Path(__file__).resolve().parent / "data"
+INSTALLED = PACKAGE_DATA.is_dir()
+PACKAGED_FILES = (
+    "packages/sync-core/src/services.json",
+    "design/icon.svg",
+    "site/styles/main.css",
+    "site/CNAME",
+)
+
+
+def repository_file(path: str) -> Path:
+    """A file of PACKAGED_FILES: the package's copy when installed, else the repository's own."""
+    return (PACKAGE_DATA if INSTALLED else CLONE_ROOT) / path
+
 
 # The Supernote internals inkctl reads, from the registry (docs/architecture.md › Layer rules).
 # BEGIN registry: Written by scripts/registry.py from registry/ (#294); never edit it by hand.
@@ -4980,7 +5002,7 @@ GOOGLE_TOKEN_COMMENT = (
 )
 # One owner for every Todoist and Google address and scope, and the test objects' name (#295, #297):
 # sync-core reads the same file. $INKCTL_SERVICES points the tests at a fake server.
-SERVICES = json.loads(Path(os.environ.get("INKCTL_SERVICES") or Path(__file__).resolve().parents[3] / "packages/sync-core/src/services.json").read_text())
+SERVICES = json.loads(Path(os.environ.get("INKCTL_SERVICES") or repository_file("packages/sync-core/src/services.json")).read_text())
 GOOGLE_SCOPES = (SERVICES["googleScopes"]["read"], SERVICES["googleScopes"]["write"])
 # Asked at sign-in but not required: it lets `inkctl sandbox google` make and delete only the
 # calendars it made itself. https://developers.google.com/workspace/calendar/api/auth
@@ -4994,12 +5016,11 @@ VERIFIER_BYTES = 64  # 86 characters, inside PKCE's 43 to 128
 # Google's refresh tokens are URL-safe text, such as `1//0g…`; anything else is refused before it
 # reaches the Keychain line, so that line needs no quoting.
 REFRESH_TOKEN_SHAPE = re.compile(r"[A-Za-z0-9._/~+-]+")
-PROJECT_ICON = Path(__file__).resolve().parents[3] / "design/icon.svg"  # the one copy of the icon (#97)
+PROJECT_ICON = repository_file("design/icon.svg")  # the one copy of the icon (#97)
 # The Ink Tools site (#371) owns the page's look and its address: its stylesheet is inlined as it
 # is, and its CNAME names the host, so the page copies no value (#413).
-SITE_FOLDER = Path(__file__).resolve().parents[3] / "site"
-SITE_STYLES = SITE_FOLDER / "styles/main.css"
-SITE_HOST = SITE_FOLDER / "CNAME"
+SITE_STYLES = repository_file("site/styles/main.css")
+SITE_HOST = repository_file("site/CNAME")
 PRIVACY_PATH = "/privacy/"
 GOOGLE_PUSH_STEP = f"security find-generic-password -s {KEYCHAIN_SERVICE} -a {GOOGLE_TOKEN_ACCOUNT} -w | inkctl secret set google"
 # The page the browser shows after the consent, in the Ink Tools site's look (#413): the site's
@@ -5545,7 +5566,9 @@ def command_sandbox(device, args: argparse.Namespace):
 # process id it recorded. https (LocalSend's default, with certificates) or plain http (`--http`),
 # as the iPhone answers with Encryption off.
 LOCALGO_INSTALL = "go install github.com/bethropolis/localgo/cmd/localgo@v0.6.9"
-LOCALSEND_FOLDER = Path(__file__).resolve().parents[3] / ".scratch/localsend-received"
+# A clone keeps received files in its ignored .scratch/; an installed package, on another person's
+# computer, in their Downloads folder (#982).
+LOCALSEND_FOLDER = Path.home() / "Downloads/inkctl" if INSTALLED else CLONE_ROOT / ".scratch/localsend-received"
 LOCALSEND_STATE = Path.home() / ".cache/inkctl/localsend.json"
 LOCALSEND_ALIAS = SERVICES["testObjectName"]
 LOCALSEND_PORT = 53317  # LocalSend's own default port; plugins/device-link/src/localsend/localsend-golden.json is its golden (#295)
@@ -5759,6 +5782,7 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=EXIT_CODES,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
+    parser.add_argument("--version", action="version", version=f"inkctl {__version__}")
     parser.add_argument("--json", action="store_true", default=False, help="answer in JSON")
     parser.add_argument("--read-only", action="store_true", default=False, help="refuse every change on the device")
     parser.add_argument("--trace", action="store_true", default=False, help="print each ADB call to stderr")

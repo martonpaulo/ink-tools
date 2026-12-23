@@ -26,11 +26,25 @@ The other commands that change the tablet are covered by contract tests and stil
 
 ## 🌱 Quick Start
 
-Needs Python 3.9 or later, `adb` on your `PATH`, and Sideloading turned on in the tablet's settings ([how](docs/research/2026-11-adb-on-supernote.md#steps)).
+Needs macOS or Linux, Python 3.9 or later, `adb` on your `PATH`, and Sideloading turned on in the tablet's settings ([how](docs/research/2026-11-adb-on-supernote.md#steps)). Windows is not supported.
+
+Install the package with [pipx](https://pipx.pypa.io/) once it is on PyPI ([#982](https://github.com/martonpaulo/ink-tools/issues/982)):
+
+```bash
+pipx install inkctl
+inkctl --version
+```
+
+For development, use a clone and one link instead; the link runs the clone's own `src/inkctl`:
 
 ```bash
 git clone https://github.com/martonpaulo/ink-tools
 ln -s "$PWD/ink-tools/cli/inkctl/src/inkctl" ~/.local/bin/inkctl
+```
+
+Then connect the tablet:
+
+```bash
 export SUPERNOTE_ADDRESS=192.0.2.10
 inkctl wifi on     # over USB; a restart of the tablet turns it off
 inkctl status

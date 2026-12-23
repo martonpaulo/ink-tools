@@ -8,7 +8,7 @@
 - Identifier name: `inkctl`
 - Benefit-first description: Let an agent control a Supernote e-ink tablet over Wi-Fi ADB with direct calls, JSON answers and stable exit codes, without root.
 - Repository: `martonpaulo/ink-tools` (public), subproject `cli/inkctl/`; `martonpaulo/supernote-adb` is archived
-- Public identifiers: GitHub repository and the `inkctl` command; this project is not a package or registry product.
+- Public identifiers: GitHub repository, the `inkctl` command and the PyPI package `inkctl` (owner, 2026-12-23, [#982](https://github.com/martonpaulo/ink-tools/issues/982)).
 - Landing page: None. The repository README is the canonical project surface.
 - License: `GPL-3.0-or-later`
 - Copyright: 2026 Marton Paulo
@@ -17,15 +17,15 @@
 - Branch policy: commit and push to `main`, with no branch protection; a branch stays available for exploratory work.
 - Commit policy: Commit each coherent task automatically only after it is complete and validated; issue commits end with `(#<issue number>)`.
 - Push policy: Push completed, validated commits straight to `origin/main`.
-- Product versioning: unversioned; Git commits are not releases.
+- Product versioning: SemVer in `__version__` of `src/inkctl`, the one source that `pyproject.toml` and `--version` read; the tag `inkctl-v<version>` releases it and must name it, and each version has a `CHANGELOG.md` entry ([#982](https://github.com/martonpaulo/ink-tools/issues/982)).
 - Merge policy: merge commits, so every branch commit reaches `main`.
 - Commit subject: a commit made for an issue ends with `(#<issue number>)`, never the pull request's.
 - Delete branches after merge: enabled
-- Release, signing, and secret-storage policy: Distributed as source through a GitHub clone and one symbolic link; no release artifacts, tags, signing, or release secrets.
+- Release, signing, and secret-storage policy: the owner pushes each tag `inkctl-v<version>`; `.github/workflows/release-inkctl.yml` gates, builds and publishes it on PyPI with trusted publishing, so no token is stored. A clone and one symbolic link stay the development install ([#982](https://github.com/martonpaulo/ink-tools/issues/982)).
 - Skills baseline revision: `cbcec4900930f50f4efb35c839866c96a1ede724`
 - Skills baseline applied: `2026-11-10`
 - Skills baseline divergence `command-name` at `cbcec4900930f50f4efb35c839866c96a1ede724`: replaced on 2026-11-14 ([#72](https://github.com/martonpaulo/supernote-tools/issues/72)); the command now equals the slug, `inkctl`.
-- Skills baseline divergence `single-file-source` at `cbcec4900930f50f4efb35c839866c96a1ede724`: the source is one executable, `src/inkctl`, because a clone and one link are the whole install and no package is published; `src/snadb` is only a shim for the old name, which prints one deprecation line and runs `src/inkctl` ([#173](https://github.com/martonpaulo/supernote-tools/issues/173)).
+- Skills baseline divergence `single-file-source` at `cbcec4900930f50f4efb35c839866c96a1ede724`: the source is one executable, `src/inkctl`, which a clone and one link run as it is, and which `scripts/package.py stage` copies into the PyPI package as `inkctl/__init__.py`, with the repository files of its `PACKAGED_FILES` in `inkctl/data/` ([#982](https://github.com/martonpaulo/ink-tools/issues/982)); `src/snadb` is only a shim for the old name, which prints one deprecation line and runs `src/inkctl` ([#173](https://github.com/martonpaulo/supernote-tools/issues/173)).
 
 Change an identifier or policy recorded above only through an explicit task describing the migration and its effects.
 
@@ -103,7 +103,7 @@ Before editing under a path, read the file its row names. A module with rules of
 - Ignore secrets, local environments, logs, caches, and build output. Keep `.env.example` with every variable and a safe placeholder, and secrets only in the platform's secure store. Nothing new in `~` (`project-layout.md`).
 - Add CI, dependency updates, release workflows, and signing only when distribution or risk requires them.
 - The Validate workflow has no `pull_request_target` trigger and reads no stored secret, so it runs on a fork; the `validate-trust` check of `check_repository_conventions.py` fails either ([martonpaulo/skill-deck#801](https://github.com/martonpaulo/skill-deck/issues/801)).
-- Workflows: `Validate inkctl`, in `.github/workflows/validate-inkctl.yml` at the repository root, as the root `AGENTS.md` divergence `ci-pipelines` records. A workflow added outside the `project-setup` skill's `references/ci-pipelines.md` is a recorded exception. A Node repository's `validate` script runs exactly what CI runs. Do not add an image-optimisation bot.
+- Workflows: `Validate inkctl`, in `.github/workflows/validate-inkctl.yml` at the repository root, as the root `AGENTS.md` divergence `ci-pipelines` records, and `Release inkctl`, `release-inkctl.yml`, run only by a tag `inkctl-v*` ([#982](https://github.com/martonpaulo/ink-tools/issues/982)). A workflow added outside the `project-setup` skill's `references/ci-pipelines.md` is a recorded exception. A Node repository's `validate` script runs exactly what CI runs. Do not add an image-optimisation bot.
 - The agent rules live in `AGENTS.md`, the one real file; `CLAUDE.md` is a symlink to it. Do not create `GEMINI.md`, `.gemini/rules/agents.md`, or any other alias, and never commit `.claude/settings.local.json`.
 - Change the repository `homepage` only as the `project-setup` skill's `references/github-settings.md` describes.
 

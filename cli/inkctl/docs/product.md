@@ -55,7 +55,7 @@ An agent completes a task on the tablet by calling only `inkctl`, with no raw `a
 ## Constraints
 
 - Works with Android 11 tools that a `shell` user may run, and no others.
-- Needs Python and `adb` only, so a clone and one link are the whole install.
+- Needs Python's standard library and `adb` only: the PyPI package `inkctl` or a clone and one link are the whole install ([#982](https://github.com/martonpaulo/ink-tools/issues/982)). macOS and Linux only, since the command uses `fcntl`.
 - A change on the tablet happens only on an explicit call.
 - The tablet's address, serial number, account and note names never enter this repository. Tests use `device-a.test`.
 
