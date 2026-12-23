@@ -94,7 +94,7 @@ final class BrowserClient {
     }
   }
 
-  private static Reply read(InputStream in) throws IOException {
+  static Reply read(InputStream in) throws IOException {
     ByteArrayOutputStream all = new ByteArrayOutputStream();
     byte[] buffer = new byte[8192];
     for (int read = in.read(buffer); read >= 0; read = in.read(buffer)) {

@@ -2,6 +2,7 @@ package com.relay.localsend;
 
 import java.io.File;
 import java.net.InetAddress;
+import java.net.Socket;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.util.Arrays;
@@ -68,6 +69,7 @@ public final class BrowserLinkTest {
       notPaired();
       replayed();
       changedByte();
+      refusalOutlivesTheBody();
       webPageOrigin();
       reboundHost();
       answerBelongsToItsRequest();
@@ -283,6 +285,23 @@ public final class BrowserLinkTest {
       check(preflight.status == 204, "the extension's preflight is answered");
       check(BrowserClient.EXTENSION.equals(preflight.headers.get("access-control-allow-origin")), "for its origin alone");
       check(client.call("{\"request\":\"page\"}", status) != null && status[0] == 200, "the paired extension still runs");
+    } finally {
+      link.close();
+    }
+  }
+
+  /** A refusal reaches a browser that reads it late, with its body still unread by the tablet. */
+  private static void refusalOutlivesTheBody() throws Exception {
+    Side side = new Side();
+    BrowserLink link = listen(side);
+    try (Socket late = new Socket(InetAddress.getLoopbackAddress(), link.port())) {
+      late.setSoTimeout(20000);
+      String head =
+          "POST /nowhere HTTP/1.1\r\nHost: 127.0.0.1:" + link.port() + "\r\nContent-Length: 4096\r\n\r\n";
+      late.getOutputStream().write(BrowserLink.join(head.getBytes(UTF_8), new byte[4096]));
+      // The listener serves one connection at a time: this answer means that the first one is closed.
+      check(new BrowserClient(link.port()).send("GET", "/nowhere", new byte[0]).status == 404, "the next one is served");
+      check(BrowserClient.read(late.getInputStream()).status == 404, "the refusal is there to read to its end");
     } finally {
       link.close();
     }

@@ -70,6 +70,8 @@ public final class BrowserLink {
   static final int CODES = (int) Math.pow(10, CODE_DIGITS);
   /** A request's whole time on the connection, past which it is dropped. */
   static final long REQUEST_MS = Timeouts.BROWSER_REQUEST_MS;
+  /** How long a refused request's unread body is dropped. */
+  private static final long DROP_MS = 1000;
   /** The largest call body: the queue's largest change (`queue.js`, 1 MiB) and the framing. */
   public static final int MAX_CALL_BYTES = 1024 * 1024 + 1024;
   /** The largest JSON in an answer, as the receiver's. */
@@ -257,13 +259,13 @@ public final class BrowserLink {
     String origin = request.headers.get("origin");
     // Before any body: a web page in the person's browser, or a name that rebinds to the tablet.
     if (!originTaken(origin) || !hostTaken(request.headers.get("host"), socket)) {
-      respond(out, HttpURLConnection.HTTP_FORBIDDEN, null, null);
+      refuseUnread(socket, HttpURLConnection.HTTP_FORBIDDEN, null);
       return;
     }
     String allowed = origin == null ? null : origin;
     boolean known = request.path.equals(PAIR_PATH) || request.path.equals(CALL_PATH);
     if (!known) {
-      respond(out, HttpURLConnection.HTTP_NOT_FOUND, null, allowed);
+      refuseUnread(socket, HttpURLConnection.HTTP_NOT_FOUND, allowed);
       return;
     }
     if (request.method.equals("OPTIONS")) {
@@ -271,14 +273,14 @@ public final class BrowserLink {
       return;
     }
     if (!request.method.equals("POST")) {
-      respond(out, HttpURLConnection.HTTP_BAD_METHOD, null, allowed);
+      refuseUnread(socket, HttpURLConnection.HTTP_BAD_METHOD, allowed);
       return;
     }
     byte[] body =
         readBody(
             in, request, request.path.equals(PAIR_PATH) ? Math.max(START_BYTES, ROUND_BYTES) : MAX_CALL_BYTES);
     if (body == null) {
-      respond(out, HttpURLConnection.HTTP_ENTITY_TOO_LARGE, null, allowed);
+      refuseUnread(socket, HttpURLConnection.HTTP_ENTITY_TOO_LARGE, allowed);
       return;
     }
     byte[] answer;
@@ -687,6 +689,21 @@ public final class BrowserLink {
             + "Access-Control-Max-Age: 600" + CRLF
             + "Content-Length: 0" + CRLF + CLOSE + CRLF + CRLF;
     write(out, head.getBytes(UTF_8), new byte[0]);
+  }
+
+  /**
+   * Refuses a request whose body was not read. Closing with bytes unread resets the connection, which can
+   * take the answer from the browser, so what still arrives is dropped first, for at most {@link #DROP_MS}.
+   */
+  private static void refuseUnread(Socket socket, int status, String origin) throws IOException {
+    respond(socket.getOutputStream(), status, null, origin);
+    socket.shutdownOutput();
+    InputStream rest = new Deadline(socket, System.currentTimeMillis() + DROP_MS);
+    byte[] dropped = new byte[PlainHttp.BUFFER_BYTES];
+    int read = 0;
+    while (read >= 0) {
+      read = rest.read(dropped, 0, dropped.length);
+    }
   }
 
   private static void respond(OutputStream out, int status, byte[] body, String origin)

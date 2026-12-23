@@ -34,7 +34,7 @@ final class PlainHttp {
   private static final int DEFAULT_PORT = 80;
 
   /** The send buffer, as large as {@link PinnedClient}'s file chunks. */
-  private static final int BUFFER_BYTES = 64 * 1024;
+  static final int BUFFER_BYTES = 64 * 1024;
 
   /** A status code's digits; the status line's parts: version, code, an optional reason. */
   private static final int STATUS_DIGITS = 3;
