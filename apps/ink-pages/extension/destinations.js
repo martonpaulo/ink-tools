@@ -1,5 +1,6 @@
-// Where waiting edits go, by the route of their note (#971). No connection exists yet: Supernote Cloud,
-// the cable and the plugin over Wi-Fi each add theirs here (#363, #918, #493, #972), so every edit waits.
+// Where waiting edits go, by the route of their note (#971). The tablet over Wi-Fi is the first (#972,
+// `paired.js`); Supernote Cloud and the cable add theirs here (#363, #918). A note of another route keeps
+// its edits waiting.
 //
 // A destination is the smallest thing the queue (queue.js) needs:
 //
@@ -9,6 +10,7 @@
 //               destination's own ledger of keys, then the note's bytes (#888).
 //
 //   edit is { key, note: { id, name, route }, base, change }: `key` stays the same until the edit ends.
+import { ROUTE, tabletDestination } from './paired.js'
 
 /** @type {Record<string, { send(edit: object): Promise<object>, knows(edit: object): Promise<string> }>} */
-export const destinations = {}
+export const destinations = { [ROUTE]: tabletDestination }

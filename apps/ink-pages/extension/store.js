@@ -1,12 +1,20 @@
-// The extension's own database (#971): the kept notes, their words, the waiting edits and the backups.
+// The extension's own database (#971): the kept notes, their words, the waiting edits and the backups;
+// since version 2 the paired tablet too (#972).
 // The page and the background worker open it alike. A transaction is atomic, so a stopped worker or a
 // closed tab leaves the whole change or none of it. A new version needs an upgrade step here and its test.
 
 const NAME = 'ink-pages'
-const VERSION = 1
+const VERSION = 2
 
-/** The stores of version 1 and their indexes. */
-function upgrade(database) {
+/** Each version's stores and their indexes, from the version the database had, `from`. */
+function upgrade(database, from) {
+  if (from < 1) version1(database)
+  // The tablet paired over Wi-Fi (#972), by its route: the address, the pairing's id, its two keys that
+  // cannot be exported, and the counter of the last request.
+  if (from < 2) database.createObjectStore('tablets', { keyPath: 'route' })
+}
+
+function version1(database) {
   database.createObjectStore('notes', { keyPath: 'id' }).createIndex('hash', 'hash')
   database.createObjectStore('words', { keyPath: 'id' })
   const edits = database.createObjectStore('edits', { keyPath: 'seq', autoIncrement: true })
@@ -21,7 +29,7 @@ let opened = null
 export function database() {
   opened ??= new Promise((resolve, reject) => {
     const request = indexedDB.open(NAME, VERSION)
-    request.addEventListener('upgradeneeded', () => upgrade(request.result))
+    request.addEventListener('upgradeneeded', (event) => upgrade(request.result, event.oldVersion))
     request.addEventListener('success', () => {
       // Another page that opens a newer version closes this one, which opens again on the next call.
       request.result.addEventListener('versionchange', () => {
