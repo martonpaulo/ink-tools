@@ -423,10 +423,11 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
 - **Order of the first release:** the write-path tablet round ([#263](https://github.com/martonpaulo/ink-tools/issues/263)) first; then what only reads
   (view, find, copy), which does not wait on it; then the helper and the live session; then the edits.
 
-- **Four connections** (owner, 2026-12-15): Supernote Cloud with sign-in inside the app ([#363](https://github.com/martonpaulo/ink-tools/issues/363)), a synced
-  folder on the Mac ([#904](https://github.com/martonpaulo/ink-tools/issues/904)), the Import & Export plugin over Wi-Fi ([#493](https://github.com/martonpaulo/ink-tools/issues/493)) and plain USB ([#918](https://github.com/martonpaulo/ink-tools/issues/918)).
+- **Three connections**, each an adapter that can be off (owner, 2026-12-15; the synced folder left on 2026-12-21,
+  [#904](https://github.com/martonpaulo/ink-tools/issues/904)): Supernote Cloud with sign-in inside the extension ([#363](https://github.com/martonpaulo/ink-tools/issues/363)),
+  the Import & Export plugin over Wi-Fi ([#493](https://github.com/martonpaulo/ink-tools/issues/493)) and plain USB ([#918](https://github.com/martonpaulo/ink-tools/issues/918)).
   Sideloading stays only in `inkctl`. A note is saved back to where it was opened from ([#903](https://github.com/martonpaulo/ink-tools/issues/903)).
-  The own mirror of `~/Supernote` is paused ([#432](https://github.com/martonpaulo/ink-tools/issues/432)).
+  The own mirror of the tablet's folder is paused ([#432](https://github.com/martonpaulo/ink-tools/issues/432)).
 - **Pen and eraser** (owner, 2026-12-15) with the tablet's pens and tones, once writing is safe ([#514](https://github.com/martonpaulo/ink-tools/issues/514), [#513](https://github.com/martonpaulo/ink-tools/issues/513)).
 - **Open beta** (owner, 2026-12-15): reading works at once; editing turns on once, after a notice ([#927](https://github.com/martonpaulo/ink-tools/issues/927)). Tests run
   on the Manta only. On a Nomad an edit goes to a copy, with a notice, until an owner confirms it ([#923](https://github.com/martonpaulo/ink-tools/issues/923)).
@@ -443,12 +444,8 @@ beyond the editor's own note files; PDFs, EPUBs and `.mark` files; math conversi
 audio, typed documents; Windows and iPad for now (Linux comes with the browser extension, [#965](https://github.com/martonpaulo/ink-tools/issues/965)); template generation (parked, [#141](https://github.com/martonpaulo/ink-tools/issues/141)).
 
 The full editor is the goal from the start, not a viewer and exporter first on `supernotelib`
-(product audit, owner, [#141](https://github.com/martonpaulo/ink-tools/issues/141)). Reading and editing are separate, because the tablet
-writes: it reads a note by file, through Browse & Access ([#497](https://github.com/martonpaulo/ink-tools/issues/497)) or through Supernote Cloud
-([#363](https://github.com/martonpaulo/ink-tools/issues/363)), and edits through Device Link, where the tablet writes ([#493](https://github.com/martonpaulo/ink-tools/issues/493)). Each route is an
-adapter behind one note-transport interface, and Settings › Tablet lists the modes the adapters
-declare ([#496](https://github.com/martonpaulo/ink-tools/issues/496)). Advanced mode runs adb inside the app on a private server port
-(`ADB_SERVER_SOCKET`), so it never clashes with a developer's adb ([#498](https://github.com/martonpaulo/ink-tools/issues/498)); `inkctl` stays a
+(product audit, owner, [#141](https://github.com/martonpaulo/ink-tools/issues/141)). The core holds
+the rules of reading and writing, and a connection only carries a note or an edit ([#965](https://github.com/martonpaulo/ink-tools/issues/965)); `inkctl` stays a
 developer tool (owner, 2026-11-27, [decision index](decisions.md#decision-index)).
 
 ## bridge

@@ -199,16 +199,7 @@ The app's own screen, titled «Handwriting Language»; settings live in its pref
 | Browser extension › Zoom steps | 25% to 400% | fixed: past them a page is a dot or a few strokes | - |
 | Browser extension › Largest file | 512 MB | fixed: the note is read whole into the tab's memory | - |
 | Browser extension › Find in Note | recognized words, in any case | fixed: the page only reads what the tablet recognized | - |
-| Edit › Where edits are saved | the tablet, after a backup on the Mac; a file on this Mac is read-only | fixed: a Settings › Tablet choice waits on [#496](https://github.com/martonpaulo/ink-tools/issues/496) | - |
-| Edit | the rectangle selection | Tools › Rectangle, Lasso | - |
-| Edit › New text box font size | 40 | Insert › the sheet of each box | - |
-| Edit › Shape line width | 3 px, black | fixed: one width for every shape | - |
 | Edit › Backups per note | the 10 newest | fixed: the owner's number | - |
-| File › Export as PDF…, Export as Markdown… | the PDF with the recognised words as invisible text, or without them on the person's yes while the handwriting is read; the Markdown with Headings, text boxes and handwriting, page by page, once the handwriting is read ([#364](https://github.com/martonpaulo/ink-tools/issues/364)) | File › Export as Markdown… › the save panel's File Format menu (`.md` or `.txt`) | - |
-| Find in Note › Look In | All Text, kept while the window is open ([#359](https://github.com/martonpaulo/ink-tools/issues/359)) | Edit › Find › the find bar's filter button, Look In (All Text, Keywords, Headings, Stars) | - |
-| Get Info | its popover closed; the toolbar's Get Info button off, so the find field fits the default window ([#698](https://github.com/martonpaulo/ink-tools/issues/698)) | View › Customize Toolbar adds the button; Tools › Show Inspector (Command-I) opens it ([#468](https://github.com/martonpaulo/ink-tools/issues/468)) | - |
-| Tools › Replace Image… | the new image fills the old image's frame, cut to its aspect around the middle, never stretched ([#358](https://github.com/martonpaulo/ink-tools/issues/358)) | fixed: the frame stays where the page's layout put it, as Keynote's Replace Image keeps it | - |
-| Tools › Remove Image Background…, Straighten Image… | a preview of the one selected image before Apply; the removed background becomes white | fixed: Apply or Cancel in the preview | - |
 
 ## Ink Tools Control
 
