@@ -8,7 +8,7 @@ Every change follows [`docs/architecture.md` › Layer rules](docs/architecture.
 - Code name: `InkTools`
 - Slug: `ink-tools`
 - Identifier name: `inktools`
-- Benefit-first description: Plugins and Mac tools for your Supernote: write, sync and play on your tablet, and edit your notes on your Mac. (owner, 2026-12-10) «Supernote» names the device only, as compatibility.
+- Benefit-first description: Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser. (owner, 2026-12-23, [#981](https://github.com/martonpaulo/ink-tools/issues/981)) «Supernote» names the device only, as compatibility.
 - Repository: `martonpaulo/ink-tools` (public; GitHub redirects the old `martonpaulo/supernote-tools`)
 - Public identifiers: GitHub repository and the `inkctl` CLI; the Bridge plugin. Not a package or registry product.
 - Display names ([#176](https://github.com/martonpaulo/ink-tools/issues/176), [#194](https://github.com/martonpaulo/ink-tools/issues/194)): a feature name in Supernote's wording per tool, never in an identifier; [`docs/product.md` › Display names](docs/product.md#display-names) lists them.

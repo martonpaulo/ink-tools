@@ -4,7 +4,7 @@
 
 # Ink Tools
 
-Plugins and Mac tools for your Supernote: write, sync and play on your tablet, and edit your notes on your Mac.
+Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser.
 
 **[Website](https://inktools.martonpaulo.com/)** · [Privacy](https://inktools.martonpaulo.com/privacy/)
 
