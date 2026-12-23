@@ -14,6 +14,7 @@ each item of the application-security standard is archived in
 - [Account Sync sign-in secrets](#account-sync-sign-in-secrets)
 - [Tokens sent from the phone](#tokens-sent-from-the-phone)
 - [The app in front](#the-app-in-front)
+- [Ink Pages over Wi-Fi](#ink-pages-over-wi-fi)
 
 ## Dependency audit
 
@@ -232,3 +233,41 @@ sync faster while To-Do is open.
 - **Off.** Turning the service off writes `off`, and plugins fall back to their slower defaults;
   uninstalling Helper while the service is on leaves its last file in place, which plugins read as
   on until a new Helper replaces it (a `shortcut:` in `foreground.ts`).
+
+## Ink Pages over Wi-Fi
+
+Ink Pages' browser extension reaches the tablet through Device Link with no cable and no `adb`
+([#972](https://github.com/martonpaulo/ink-tools/issues/972)). An extension cannot listen on a port
+and Brave refuses the tablet's self-signed certificate, so the answer is the body of the same
+request, over plain HTTP, and the content is encrypted with a key the pairing makes. Code:
+`plugins/device-link/native/src/com/relay/localsend/BrowserLink.java` and
+`apps/ink-pages/extension/tablet.js`; the attacker in each line below is on the same Wi-Fi, records
+every byte and can send, drop and change packets.
+
+- **The listener.** Port 53318, open only while Device Link receives, for private IPv4 and loopback
+  peers. Before a body is read, it refuses an `Origin` other than none or `chrome-extension://`
+  followed by 32 letters a to p, so a web page in the person's Brave is refused, and a `Host` other
+  than the address and port the connection reached, so a name that rebinds to the tablet is refused.
+  One connection at a time; each read within 15 s and each request within 30 s; a pairing body of
+  fixed length, a request of at most 1 MiB, a pulled note of at most 30 MiB.
+- **Pairing.** ECDH on P-256, then the six-digit code the tablet shows is proven one bit at a time
+  with commitments, the passkey method of Bluetooth's Secure Simple Pairing (Core Specification,
+  Vol 3, Part H, 2.3.5.6.3) with HMAC-SHA256. A recording gives the code only after it is used up,
+  and never the key, which comes from ECDH. A plain hash or a stretched key of six digits would be
+  guessed offline in seconds. Someone who answers for one side must commit to each bit before he
+  sees it, so he wins with probability 2^-20 per pairing, and the tablet shows a code nobody asked
+  for. A code lives 2 minutes; three wrong codes stop pairing until Receive starts again.
+- **Requests.** AES-256-GCM both ways, with keys from HKDF-SHA256 of the pairing's key. Each request
+  carries a counter, which moves only once the request decrypts, and is on disk before it runs: a
+  replay is refused with 409 and a forged counter changes nothing. The answer's additional data
+  names the request's counter, so a recorded answer never fits another request, and the extension
+  takes an answer that does not decrypt as an answer lost, never as data.
+- **The keys.** The tablet keeps each pairing in `browser-pairings.txt` in Device Link's private
+  folder, at most 4, beside its TLS identity; anyone who reads that folder reads the notes too. The
+  extension keeps two Web Crypto keys that cannot be exported, in its own database.
+- **The end of a pairing.** «Forget» from the extension deletes both keys; a fifth pairing replaces
+  the one used longest ago; removing Device Link or the extension deletes its side.
+- **What it does not stop.** An attacker can block the route, as by jamming the Wi-Fi, and can lock
+  pairing with three wrong codes. An edit whose answer he drops stays in doubt until the ledger of
+  [#888](https://github.com/martonpaulo/ink-tools/issues/888) settles it. The extension's manifest
+  allows no request to the tablet until the owner decides on `connect-src`.

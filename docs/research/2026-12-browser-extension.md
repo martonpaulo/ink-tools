@@ -35,7 +35,7 @@ The small program stays the way out if Ratta closes the cloud to the extension: 
 | :--- | :--- | :--- |
 | Supernote Cloud | proved: sign-in, list, download, replace; the change notice refuted | proved **[earlier]** |
 | Plain USB | reading and writing proved on macOS; Linux not tested | proved on macOS **[earlier]** |
-| Plugin over Wi-Fi | requests proved against a stand-in; listening and finding the tablet refuted | not tested |
+| Plugin over Wi-Fi | requests proved against a stand-in; listening and finding the tablet refuted; the answer in the same request, encrypted, built and proved against the plugin's Java on one computer ([#972](https://github.com/martonpaulo/ink-tools/issues/972)), not yet on the tablet | not tested |
 | Synced folder | reading proved with a setting; saving refuted | proved for reading **[earlier]** |
 
 ### Supernote Cloud
@@ -94,7 +94,7 @@ A stand-in server on the local network, called from both systems **[run]**:
 - An extension cannot listen and cannot search the network: no such call exists in it.
 - macOS may ask once whether Brave may use the local network **[inference]**.
 
-So the plugin must change in one point: today it sends a note back to a listener on the computer. For an extension it must answer in the same request. The six-digit pairing stays. To avoid the certificate, the content can be encrypted with a key from the pairing, over plain HTTP **[inference]**.
+So the plugin must change in one point: today it sends a note back to a listener on the computer. For an extension it must answer in the same request. The six-digit pairing stays. To avoid the certificate, the content can be encrypted with a key from the pairing, over plain HTTP **[inference]**. Built in [#972](https://github.com/martonpaulo/ink-tools/issues/972): [`security.md` › Ink Pages over Wi-Fi](../security.md#ink-pages-over-wi-fi) has the protocol. The extension's `connect-src 'self'` blocks the request until it allows the tablet's port **[run]**.
 
 ### A synced folder
 

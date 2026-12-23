@@ -395,6 +395,13 @@
     "other": "packages/plugin-files/native/com/inktools/files/NotePictures.java",
     "pattern": "(?:key|ELEMENTS_KEY) = \"TOTALPATH\"|(?:physicalWidth|PHYSICAL_WIDTH) = 136|(?:disabledAreas|DISABLED_AREAS) = 212",
     "golden": "apps/ink-pages/NoteFormat/Tests/NoteFormatTests/Fixtures/picture-tablet.note"
+   },
+   {
+    "rule": "The protocol of Ink Pages over Wi-Fi, its port, paths and label: Device Link's BrowserLink.java, copied into the extension's tablet.js, whose test reads the Java's own values and runs against it (#972)",
+    "owner": "plugins/device-link/native/src/com/relay/localsend/BrowserLink.java",
+    "other": "apps/ink-pages/extension/tablet.js",
+    "pattern": "(?:PORT = 53318|(?:PAIR|CALL)(?:_PATH)? = ['\"]/inktools/v1/(?:pair|call)['\"]|LABEL = ['\"]inktools-browser/1 ['\"])",
+    "golden": "plugins/device-link/native/src/com/relay/localsend/BrowserLink.java"
    }
   ]
  },
