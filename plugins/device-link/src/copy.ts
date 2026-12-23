@@ -150,6 +150,11 @@ export const copy = {
   pairCode: (alias: string, code: string) => `Pair with ${alias}: type ${code} in Ink Pages.`,
   paired: (alias: string) => `${alias} is paired with this tablet.`,
   pairRefused: 'Pairing refused: the code did not match. Ask Ink Pages for a new code.',
+  /** Ink Pages in the browser over Wi-Fi (#972): the code to type there, and how the pairing ended. */
+  browserCode: (code: string) => `Pair with Ink Pages in the browser: type ${code} there.`,
+  browserPaired: 'Ink Pages in the browser is paired with this tablet.',
+  browserPairFailed: 'Pairing with the browser ended: the code did not match or came too late.',
+  browserPairLocked: 'Pairing with the browser is off after three wrong codes. Stop and start Receive to try again.',
   receivedImage: 'Image added to the note.',
   /** «Insert Picture…» (#710): the picker's title, and why a pick did not land. */
   insertPictureButton: 'Insert Picture…',

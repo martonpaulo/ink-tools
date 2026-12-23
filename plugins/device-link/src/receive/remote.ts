@@ -44,6 +44,10 @@ export const STATUS = {
   badRequest: 400,
   refused: 403,
   editRefused: 422,
+  /** The browser route (#972): a note that is not there, one too large, one changed since its copy. */
+  missing: 404,
+  tooLarge: 413,
+  changed: 409,
   failed: 500,
   noEditor: 503,
 } as const;

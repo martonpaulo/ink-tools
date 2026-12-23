@@ -31,12 +31,13 @@ import {
   receiverInfo,
   Taken,
 } from '../localsend/protocol';
-import {Relay} from '../native';
+import {type Arrival, Relay} from '../native';
 import {refusedProblem} from '../permissions';
 import {tempDir} from '../send/sendPng';
 import {openNotePath, placeNote} from './noteFile';
 import {NoteFiles, pdfToNote} from './pdfNote';
 import {addPending, loadPending, PendingItem, savePending} from './pending';
+import {handleBrowser} from './browser';
 import {handleRemote} from './remote';
 
 /** How long one tap on «Receive» keeps the tablet visible. */
@@ -612,6 +613,14 @@ function refusedLine(taken: Taken | null): string {
   }
 }
 
+/** The line of a browser pairing's code or end (#972). */
+function browserLine(arrival: Extract<Arrival, {kind: 'browser-code' | 'browser-ended'}>): string {
+  if (arrival.kind === 'browser-code') {
+    return copy.browserCode(arrival.code);
+  }
+  return arrival.paired ? copy.browserPaired : arrival.locked ? copy.browserPairLocked : copy.browserPairFailed;
+}
+
 /** A receive that failed: the view holds it in ui-kit's Error or Needs state (#438). */
 export type ReceiveHeld = {problem: Problem; state: HeldState};
 
@@ -720,6 +729,20 @@ export async function receiveOne(
           landed(await pdfToNote(native, host, arrival.path));
         } else {
           await placeOrKeep({kind: 'image', path: arrival.path});
+        }
+        continue;
+      }
+      if (arrival.kind === 'browser') {
+        // Ink Pages' extension over Wi-Fi (#972): Java decrypted it and encrypts the answer.
+        const answered = await handleBrowser(native, arrival.body, line => host.log(line));
+        await native.answerBrowser(arrival.seq, answered.body, answered.file, answered.forget);
+        continue;
+      }
+      if (arrival.kind === 'browser-code' || arrival.kind === 'browser-ended' || arrival.kind === 'browser-off') {
+        if (arrival.kind === 'browser-off') {
+          host.log('browser: the listener did not start; its port is taken');
+        } else {
+          onItem(browserLine(arrival));
         }
         continue;
       }

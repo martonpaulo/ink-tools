@@ -23,7 +23,13 @@ export type Arrival =
   | {kind: 'offer'; body: string; sessionId: string; token: string}
   | {kind: 'file'; path: string}
   | {kind: 'cancel'}
-  | {kind: 'stopped'};
+  | {kind: 'stopped'}
+  // Ink Pages' extension over Wi-Fi (#972): a code to show, a pairing's end, one decrypted request
+  // that waits for `answerBrowser`, and a listener that could not start.
+  | {kind: 'browser-code'; code: string}
+  | {kind: 'browser-ended'; paired: boolean; locked: boolean}
+  | {kind: 'browser'; seq: string; body: string}
+  | {kind: 'browser-off'};
 
 export type RelayNative = {
   /**
@@ -71,6 +77,8 @@ export type RelayNative = {
     extension: string | null,
   ): Promise<boolean>;
   stopReceive(): Promise<boolean>;
+  /** The answer of the browser request `seq` (#972): its JSON, a note to send after it, and whether the pairing ends. */
+  answerBrowser(seq: string, body: string, filePath: string | null, forget: boolean): Promise<boolean>;
   exists(path: string): Promise<boolean>;
   /** Each file straight in a folder with its bytes, or null when it does not exist (#645). */
   listSizes(path: string): Promise<{name: string; bytes: number}[] | null>;
@@ -144,6 +152,7 @@ export function relay(modules: Record<string, unknown> = NativeModules): Relay {
     nextReceived: call('nextReceived'),
     answer: call('answer'),
     stopReceive: call('stopReceive'),
+    answerBrowser: call('answerBrowser'),
     exists: call('exists'),
     listSizes: call('listSizes'),
     imageSize: call('imageSize'),

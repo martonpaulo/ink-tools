@@ -6,6 +6,7 @@ export type Calls = {
   removed: string[];
   written: string[];
   answers: unknown[][];
+  browserAnswers: unknown[][];
   started: unknown[][];
   stopped: number;
 };
@@ -20,6 +21,7 @@ export function fakeRelay(
     removed: [],
     written: [],
     answers: [],
+    browserAnswers: [],
     started: [],
     stopped: 0,
   };
@@ -52,6 +54,10 @@ export function fakeRelay(
     ),
     answer: jest.fn(async (...args: unknown[]) => {
       calls.answers.push(args);
+      return true;
+    }),
+    answerBrowser: jest.fn(async (...args: unknown[]) => {
+      calls.browserAnswers.push(args);
       return true;
     }),
     stopReceive: jest.fn(async () => {
