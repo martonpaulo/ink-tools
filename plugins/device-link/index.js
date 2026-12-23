@@ -68,6 +68,7 @@ import {templatesAction} from './src/editor/templates';
 import {currentAction} from './src/editor/current';
 import {deviceEditHost, deviceEditLedger, readEditorRequest} from './src/editor/device';
 import {PenGate} from './src/editor/penGate';
+import {serveBrowser} from './src/receive/browser';
 import {EDIT_PEN_MS, serveEdits} from './src/receive/remote';
 import {saveNoteAction} from './src/editor/save';
 
@@ -323,7 +324,10 @@ const editHost = deviceEditHost(pen);
 // Ink Pages' edits over Device Link (#493): the same action, with a pen wait the receiver's
 // answer window holds. Both routes share one ledger, so an edit's id runs once by either (#888).
 const editLedger = deviceEditLedger(relay());
-serveEdits(editAction({...editHost, penIdle: () => pen.idle(EDIT_PEN_MS)}, Date.now, editLedger));
+const remoteEdit = editAction({...editHost, penIdle: () => pen.idle(EDIT_PEN_MS)}, Date.now, editLedger);
+serveEdits(remoteEdit);
+// Ink Pages' extension over Wi-Fi (#972): the same edit, its ledger and the open page.
+serveBrowser({edit: remoteEdit, editResult: editResultAction(editLedger), current: currentAction(editHost)});
 startActionChannel({
   plugin: 'device-link',
   read: () => readEditorRequest(relay()),

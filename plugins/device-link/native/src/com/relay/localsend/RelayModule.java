@@ -42,7 +42,10 @@ public final class RelayModule extends ReactContextBaseJavaModule {
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private final LinkedBlockingQueue<WritableMap> arrivals = new LinkedBlockingQueue<>();
   private final LinkedBlockingQueue<Receiver.Decision> decisions = new LinkedBlockingQueue<>();
+  private final LinkedBlockingQueue<Object[]> browserAnswers = new LinkedBlockingQueue<>();
+  private final java.util.concurrent.atomic.AtomicLong browserSeq = new java.util.concurrent.atomic.AtomicLong();
   private Receiver receiver;
+  private BrowserLink browser;
   private Handover handover;
   private MulticastSocket multicast;
   private WifiManager.MulticastLock multicastLock;
@@ -444,6 +447,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
               closeReceiver();
               arrivals.clear();
               decisions.clear();
+              browserAnswers.clear();
               Identity identity = Identity.load(new File(identityFolder));
               receiver =
                   new Receiver(
@@ -485,6 +489,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
                         }
                       });
               startMulticast(group, (int) port, announce, answer, identity.fingerprint);
+              startBrowser(new File(identityFolder));
               promise.resolve(identity.fingerprint);
             } catch (Throwable error) {
               closeReceiver();
@@ -522,6 +527,26 @@ public final class RelayModule extends ReactContextBaseJavaModule {
       final String extension,
       final Promise promise) {
     decisions.add(new Receiver.Decision((int) status, body, fileId, extension));
+    promise.resolve(true);
+  }
+
+  /**
+   * The answer to the browser request `seq` (#972): the inner JSON, with its `status`, the note to send
+   * after it, or null, and whether the pairing ends. A note outside Device Link's folders is refused.
+   */
+  @ReactMethod
+  public void answerBrowser(
+      final String seq, final String body, final String filePath, final boolean forget, final Promise promise) {
+    File file = null;
+    String json = body;
+    if (filePath != null) {
+      try {
+        file = RelayPaths.check(filePath);
+      } catch (RelayPaths.Refused refused) {
+        json = "{\"status\":403,\"refusal\":\"outside-roots\"}";
+      }
+    }
+    browserAnswers.add(new Object[] {seq, new BrowserLink.Answer(json, file, forget)});
     promise.resolve(true);
   }
 
@@ -701,7 +726,66 @@ public final class RelayModule extends ReactContextBaseJavaModule {
         .start();
   }
 
+  /**
+   * Ink Pages' extension over Wi-Fi (#972), with the receiver's lifetime: each code, pairing end and
+   * decrypted request goes to the arrivals, and a request waits {@link Timeouts#DECIDE_MS} for its
+   * answer. A port already taken leaves the receiver running and says `browser-off`.
+   */
+  private void startBrowser(File folder) {
+    try {
+      browser =
+          new BrowserLink(
+              Handover.plainSocket(null, BrowserLink.PORT),
+              folder,
+              new BrowserLink.Handler() {
+                @Override
+                public void code(String code) {
+                  WritableMap event = Arguments.createMap();
+                  event.putString("kind", "browser-code");
+                  event.putString("code", code);
+                  arrivals.add(event);
+                }
+
+                @Override
+                public void ended(boolean paired, boolean locked) {
+                  WritableMap event = Arguments.createMap();
+                  event.putString("kind", "browser-ended");
+                  event.putBoolean("paired", paired);
+                  event.putBoolean("locked", locked);
+                  arrivals.add(event);
+                }
+
+                @Override
+                public BrowserLink.Answer call(String json) throws InterruptedException {
+                  String seq = Long.toString(browserSeq.incrementAndGet());
+                  WritableMap request = Arguments.createMap();
+                  request.putString("kind", "browser");
+                  request.putString("seq", seq);
+                  request.putString("body", json);
+                  arrivals.add(request);
+                  long until = System.currentTimeMillis() + Timeouts.DECIDE_MS;
+                  for (long left = Timeouts.DECIDE_MS; left > 0; left = until - System.currentTimeMillis()) {
+                    Object[] answer = browserAnswers.poll(left, TimeUnit.MILLISECONDS);
+                    // An answer to a request that already timed out is dropped, never given to the next.
+                    if (answer != null && seq.equals(answer[0])) {
+                      return (BrowserLink.Answer) answer[1];
+                    }
+                  }
+                  return null;
+                }
+              });
+    } catch (java.io.IOException taken) {
+      WritableMap off = Arguments.createMap();
+      off.putString("kind", "browser-off");
+      arrivals.add(off);
+    }
+  }
+
   private void closeReceiver() {
+    if (browser != null) {
+      browser.close();
+      browser = null;
+    }
     if (receiver != null) {
       receiver.close();
       receiver = null;

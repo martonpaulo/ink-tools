@@ -9,7 +9,7 @@ const hostTools = require('./host-tools.cjs');
 
 const root = path.resolve(__dirname, '..');
 const snAdapter = require('../../../packages/sn-adapter/plugin-config');
-const TESTED = ['Discovery', 'Handover', 'Identity', 'PinnedClient', 'Protocol', 'Receiver', 'RelayPaths', 'TextFiles'];
+const TESTED = ['BrowserLink', 'Discovery', 'Handover', 'Identity', 'PinnedClient', 'Protocol', 'Receiver', 'RelayPaths', 'TextFiles'];
 
 module.exports = defineBuild(
   {
