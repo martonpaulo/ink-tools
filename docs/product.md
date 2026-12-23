@@ -152,11 +152,13 @@ browser extension's ZIP; the owner uploads and publishes it ([#974](https://gith
 
 ## Landing page
 
-Static pages in `site/`, with the privacy policy at `/privacy/`: no client script but the Todoist
-sign-in's forwarding page under `/callback/`
-([#770](https://github.com/martonpaulo/ink-tools/issues/770)), checked and deployed to GitHub Pages
-by `validate-site.yml` ([#371](https://github.com/martonpaulo/ink-tools/issues/371)). `/ink-pages/`
-opens the Ink Pages card of the home page ([#931](https://github.com/martonpaulo/ink-tools/issues/931)).
+Static pages in `site/`, with the privacy policy at `/privacy/`. `validate-site.yml` checks them and
+deploys them to GitHub Pages ([#371](https://github.com/martonpaulo/ink-tools/issues/371)). The site
+runs two client scripts and no other. The Todoist and Google sign-ins' forwarding pages under `/callback/` share one
+([#770](https://github.com/martonpaulo/ink-tools/issues/770)). The home page's demonstration under
+`/scripts/` has the other, which stores and sends nothing
+([#986](https://github.com/martonpaulo/ink-tools/issues/986)). `/ink-pages/` opens the Ink Pages card
+of the home page ([#931](https://github.com/martonpaulo/ink-tools/issues/931)).
 
 ## README tables
 

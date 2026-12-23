@@ -12,9 +12,11 @@ that gains network access cannot ship without saying what it sends and where.
 Three more `<h2>` sections must exist, one for each network use or stored secret that is not a plugin
 (`SECTIONS`: language pack downloads, the Ink Pages extension, an Import & Export sign-in token, #505), so a page that drops one fails.
 
-The site runs no client script but one (#371, #770): a `<script>` that is not JSON-LD must load a
-file by `src` from `/callback/`, on a page under `site/callback/`, and every `.js` file of the site sits
-under `site/callback/` (`SCRIPT_FOLDER`), the static page that forwards an OAuth redirect to the tablet.
+The site runs two client scripts and no other (#371, #770, #986): a `<script>` that is not JSON-LD loads
+a file by `src`, never inline, and that file is either under `/callback/` (`SCRIPT_FOLDER`), loaded by a
+page under `site/callback/`, the static page that forwards an OAuth redirect to the tablet, or under
+`/scripts/` (`DEMO_FOLDER`), loaded by the home page only, its demonstration. Every `.js` file of the site
+sits in one of the two folders.
 
 Prints one `missing<TAB>what` line per problem. Exit 0 with none, 1 with problems, 2 on a bad root.
 Python's standard library only.
@@ -59,21 +61,33 @@ def networked_plugins(root: pathlib.Path) -> list[tuple[str, str]]:
     return found
 
 
-# The one place a client script may live: the sign-in forwarding page (#770).
+# The two places a client script may live, each with the pages that may load it: the sign-in forwarding
+# page (#770), and the home page's demonstration (#986).
 SCRIPT_FOLDER = "callback/"
+DEMO_FOLDER = "scripts/"
+DEMO_PAGE = "index.html"
 SCRIPT_TAG = re.compile(r"<script\b([^>]*)>", re.IGNORECASE)
 SCRIPT_SRC = re.compile(r"""\bsrc\s*=\s*["']([^"']*)["']""", re.IGNORECASE)
 JSON_LD = re.compile(r"""\btype\s*=\s*["']application/ld\+json["']""", re.IGNORECASE)
 
 
+def allowed_script(page: str, source: str) -> bool:
+    """True when the page at `page` (relative to site/) may load the script at `source`."""
+    if source.startswith(f"/{SCRIPT_FOLDER}"):
+        return page.startswith(SCRIPT_FOLDER)
+    if source.startswith(f"/{DEMO_FOLDER}"):
+        return page == DEMO_PAGE
+    return False
+
+
 def script_problems(root: pathlib.Path) -> list[str]:
-    """Each client script outside `site/callback/`, and each inline one, by page and source (#770)."""
+    """Each client script outside the two folders, each inline one, and each a page may not load (#770, #986)."""
     site = root / "site"
     problems = []
     for path in sorted(site.rglob("*")):
         relative = path.relative_to(site).as_posix()
-        if path.suffix == ".js" and not relative.startswith(SCRIPT_FOLDER):
-            problems.append(f"site/{relative}: a script file outside site/{SCRIPT_FOLDER}")
+        if path.suffix == ".js" and not relative.startswith((SCRIPT_FOLDER, DEMO_FOLDER)):
+            problems.append(f"site/{relative}: a script file outside site/{SCRIPT_FOLDER} and site/{DEMO_FOLDER}")
         if path.suffix != ".html":
             continue
         for match in SCRIPT_TAG.finditer(path.read_text(encoding="utf-8")):
@@ -82,9 +96,10 @@ def script_problems(root: pathlib.Path) -> list[str]:
                 continue
             source = SCRIPT_SRC.search(attributes)
             if not source:
-                problems.append(f"site/{relative}: an inline script; only a file under /{SCRIPT_FOLDER} may run")
-            elif not relative.startswith(SCRIPT_FOLDER) or not source.group(1).startswith(f"/{SCRIPT_FOLDER}"):
-                problems.append(f"site/{relative}: the script {source.group(1)}; only a page under site/{SCRIPT_FOLDER} may load one from /{SCRIPT_FOLDER}")
+                problems.append(f"site/{relative}: an inline script; only a file under /{SCRIPT_FOLDER} or /{DEMO_FOLDER} may run")
+            elif not allowed_script(relative, source.group(1)):
+                problems.append(f"site/{relative}: the script {source.group(1)}; a page under site/{SCRIPT_FOLDER} "
+                                f"may load one from /{SCRIPT_FOLDER}, and site/{DEMO_PAGE} one from /{DEMO_FOLDER}")
     return problems
 
 

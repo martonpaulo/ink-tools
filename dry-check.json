@@ -712,6 +712,14 @@
       "plugins/smart-pen/src/modules/table/button.ts",
       "cli/inkctl/src/inkctl"
      ]
+    },
+    {
+     "rule": "Two values that only match: the wobble of a line drawn by hand in the home page demonstration (#986) and the linear-light offset of Handwriting Language's look, each 0.055",
+     "pattern": "(?:WOBBLE = 0\\.055;|LIN_OFFSET = 0\\.055;)",
+     "paths": [
+      "site/scripts/demo.js",
+      "apps/handwriting-language/look/Look.java"
+     ]
     }
    ],
    "counts": {

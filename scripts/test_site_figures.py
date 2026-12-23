@@ -147,6 +147,8 @@ class Page(unittest.TestCase):
         values = ["Stable", "Beta", "Coming soon"]
         readme = readme_figures.readme_block(data, values, releases=releases)
         page = site_figures.generate(self.tmp)
+        # The cards only: another block of the home page may name a tool too (#986).
+        page = page[page.index(site_figures.start_marker("tools")):page.index(site_figures.end_marker("tools"))]
         kinds = "|".join(readme_figures.KINDS.values())
         fields = re.compile(rf'<img src="/?([^"]+)"|<(?:b|h3)>([^<]+)</(?:b|h3)>|class="kind">([^<]+)<|<a [^>]*>({kinds})</a>|'
                             r'<a[^>]*href="([^"]+)"[^>]*>(?:v[^<]+|Stable|Beta|Download|Download Beta)<|'

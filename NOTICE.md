@@ -28,6 +28,7 @@ under. Each subproject keeps its own `NOTICE.md` for the third-party code it car
 | CC-CEDICT, OpenMoji, and the Wiktionary samples (tests only) | CC-BY-SA-4.0 | Creative Commons lists version 3 of the GPL as [compatible, one way](https://creativecommons.org/compatible-licenses/) | [ink-core](packages/ink-core/NOTICE.md), [picture-search](packages/picture-search/NOTICE.md#openmoji-and-keyword-data) |
 | Tatoeba word counts | CC-BY-2.0-FR | a data file beside the program, not combined with its code; it keeps its license and credit | [puzzle-core](packages/puzzle-core/NOTICE.md#tatoeba-sentences) |
 | LDNOOBW word lists | CC-BY-4.0 | as Tatoeba | [puzzle-core](packages/puzzle-core/NOTICE.md#list-of-dirty-naughty-obscene-and-otherwise-bad-words) |
+| Literata, Caveat and the Openclipart drawing on the website | OFL-1.1 and CC0-1.0 | as the fonts and the drawing above | [below](#website) |
 
 adb and libusb are only named as tools; no package contains them.
 
@@ -130,6 +131,17 @@ carries three third-party files, all unchanged:
   Font License 1.1 (`fonts/OFL-Caveat.txt`).
 - `fonts/literata-latin-wght-normal.woff2`: Literata, variable weight, Latin letters, copyright 2017
   The Literata Project Authors, SIL Open Font License 1.1 (`fonts/OFL-Literata.txt`).
+
+## Website
+
+The home page ([#986](https://github.com/martonpaulo/ink-tools/issues/986)) serves three third-party
+files from `site/`, all unchanged:
+
+- `fonts/literata-latin-wght-normal.woff2`: Literata, variable weight, Latin letters, copyright 2017
+  The Literata Project Authors, SIL Open Font License 1.1 (`fonts/OFL-Literata.txt`).
+- `fonts/caveat-latin-600-normal.woff2`: Caveat, copyright 2014 The Caveat Project Authors, SIL Open
+  Font License 1.1 (`fonts/OFL-Caveat.txt`).
+- `pictures/tureen.svg`: the same Openclipart drawing as the social card's, CC0 1.0.
 
 ## Language packs
 

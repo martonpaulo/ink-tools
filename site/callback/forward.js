@@ -1,5 +1,5 @@
 /*
- * The one script of this site (#770): it forwards a sign-in's answer from the service to the tablet.
+ * The sign-in script of this site (#770): it forwards a sign-in's answer from the service to the tablet.
  *
  * The service redirects the phone to `/callback/<service>/` with `code` (or `error`) and `state`.
  * Device Link wrote the state as `<IPv4>.<port>.<secret>`: the tablet's listener on the Wi-Fi and the

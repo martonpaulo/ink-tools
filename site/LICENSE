@@ -3,6 +3,9 @@ copyright 2026 Marton Paulo and licensed under CC BY-NC-SA 4.0, the Creative Com
 Attribution-NonCommercial-ShareAlike 4.0 International license:
 https://creativecommons.org/licenses/by-nc-sa/4.0/
 
+The fonts in `fonts/` keep their own SIL Open Font License 1.1, in the licence file beside each one,
+and `pictures/tureen.svg` is an Openclipart drawing under CC0 1.0 (NOTICE.md › Website).
+
 Everything else of the website (its HTML, CSS, scripts, icons and logo, with the header and the footer of
 each page) is licensed under GPL-3.0-or-later, as the rest of Ink Tools:
 https://github.com/martonpaulo/ink-tools/blob/main/LICENSE

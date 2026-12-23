@@ -1,0 +1,22 @@
+/*
+ * The site's two faces (#986), in their own sheet: every page loads it but the three under a policy that
+ * loads no font, the two sign-in pages under /callback/ (and the tablet's copy of them) and /ink-pages/,
+ * which only forwards to the home page. Those take main.css alone and show its serif fallback.
+ * Literata (text and titles) and Caveat (the handwriting of the demonstrations), each under the SIL Open
+ * Font License 1.1 in the file beside it (NOTICE.md › Website).
+ */
+@font-face {
+  font-family: Literata;
+  src: url("/fonts/literata-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Caveat;
+  src: url("/fonts/caveat-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}

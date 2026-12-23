@@ -22,7 +22,10 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles/fonts.css">
   <link rel="stylesheet" href="/styles/main.css">
+  <script src="/scripts/shapes.js" defer></script>
+  <script src="/scripts/demo.js" defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Ink Tools", "url": "https://inktools.martonpaulo.com/", "description": "Free, open-source plugins, a tablet app and Mac tools for Supernote e-ink tablets: sync calendars and to-dos, look up words and send pages.", "author": {"@type": "Person", "@id": "https://martonpaulo.com/#person", "name": "Marton Paulo", "url": "https://martonpaulo.com"}}</script>
 </head>
 <body>
@@ -45,17 +48,76 @@
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="container">
-        <p class="eyebrow">Free and open source</p>
-        <h1 id="hero-title">Tools for your Supernote tablet</h1>
-        <p class="hero-summary">Plugins and a tablet app turn handwriting into shapes, text and images, sync calendars and to-dos, and send pages to your phone. Mac tools are included too.</p>
-        <p class="actions">
-          <a class="button primary" href="#install">How to install, step by step</a>
-        </p>
+        <div class="hero-head">
+          <h1 id="hero-title">Tools for your Supernote tablet</h1>
+          <div class="hero-get">
+            <a class="piece" href="#install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span class="piece-text"><small>Install on your</small> <b>Supernote</b></span></a>
+            <!-- stores: an official store's own button goes here, after the main piece, only once its page for
+                 this product is public: Ink Pages in the Chrome Web Store (#974), then Ink Tools Control on PyPI
+                 (#982), in the order of the README header (martonpaulo/workbench#3127, P2 and P6). -->
+            <p class="hero-note">Free, for Manta and Nomad</p>
         <!-- site-stats:start: written by scripts/site_figures.py -->
         <p class="hero-stats"><a href="https://github.com/martonpaulo/ink-tools/releases" target="_blank" rel="noopener">109 downloads</a></p>
         <!-- site-stats:end -->
+          </div>
+        </div>
+        <div class="demo-task">
+          <p class="demo-ask">Draw a square, then hold still</p>
+          <div class="demo-row">
+            <p class="demo-status" id="demo-status" aria-live="polite">Smart Pen makes the shape clean</p>
+            <button class="button secondary" type="button" id="demo-draw" data-demo-control hidden>Draw one for me</button>
+            <button class="button secondary" type="button" id="demo-clear" data-demo-control hidden>Clear the page</button>
+          </div>
+        </div>
+        <div class="tablet">
+          <div class="sheet" id="demo-sheet">
+            <svg id="demo-svg" role="img" aria-label="A page with a triangle and a circle drawn by hand, and the clean shapes that Smart Pen made from them."><svg viewBox="0 0 1108 517"><path class="rough" d="M188.4 126.6L206.0 138.9L204.5 153.4L228.4 184.6L237.5 209.3L241.0 219.0L266.8 239.1L268.5 271.5L279.9 290.3L302.5 300.3L300.5 326.2L320.2 356.8L335.5 370.3L299.3 362.5L288.7 372.0L260.0 377.3L229.8 366.5L219.7 363.9L184.3 375.4L162.5 375.0L147.8 363.7L110.1 367.0L96.0 377.5L73.4 371.5L38.5 362.5L64.1 349.9L68.9 335.8L76.4 304.7L101.1 279.6L100.2 269.8L116.3 250.2L135.3 217.8L133.4 198.5L156.5 188.6L167.2 163.2L169.4 132.3Z"/><path d="M188.4 118.9L330.7 370.2L46.0 370.2Z"/><path class="rough" d="M638.2 266.2L645.4 277.0L630.0 289.6L636.1 318.2L623.6 339.1L601.8 343.5L599.7 356.4L571.7 379.6L552.4 386.9L544.0 382.7L511.1 391.8L499.9 402.9L484.4 394.1L452.9 382.1L446.9 384.7L423.0 380.8L398.7 358.2L396.2 341.9L371.3 337.7L363.4 320.2L366.5 290.5L350.5 274.8L361.5 265.8L367.0 240.3L362.2 212.3L384.0 202.4L386.1 192.1L392.4 166.3L417.3 148.3L418.6 147.8L438.9 139.8L464.2 121.4L470.3 118.9L502.3 128.6L521.9 125.5L532.1 119.7L564.3 133.6L571.4 151.1L583.4 153.6L607.2 161.6L604.2 187.9L619.9 208.1L632.9 214.9L626.2 233.9Z"/><path d="M359.01 258.5a139.59 139.59 0 1 0 279.18 0a139.59 139.59 0 1 0 -279.18 0"/></svg></svg>
+            <span class="demo-hint" id="demo-hint" aria-hidden="true">draw here</span>
+          </div>
+        </div>
       </div>
     </section>
+
+    <section class="section" id="lookup" aria-labelledby="lookup-title">
+      <div class="container">
+        <h2 id="lookup-title">Circle a word, and choose what you need</h2>
+        <div class="lookup">
+          <fieldset class="lookup-pick">
+            <legend>Lasso Actions puts the result on your page</legend>
+            <label><input type="radio" name="lookup" value="sticker" checked>A sticker</label>
+            <label><input type="radio" name="lookup" value="definition">A definition</label>
+            <label><input type="radio" name="lookup" value="translation">A translation</label>
+          </fieldset>
+          <div class="lookup-page">
+            <p class="lookup-word" lang="es">sopera<svg viewBox="0 0 260 136" preserveAspectRatio="none" aria-hidden="true"><path d="M20 78C6 24 74 8 132 9C196 10 250 26 246 70C242 112 178 128 122 126C64 124 14 112 22 66"/></svg></p>
+            <div class="lookup-result" data-result="sticker"><img src="/pictures/tureen.svg" width="188" height="164" alt="An ink drawing of a soup tureen" loading="lazy"></div>
+            <div class="lookup-result" data-result="definition"><p lang="es"><b>sopera</b>, <i>nombre femenino</i><br>Recipiente hondo en el que se sirve la sopa.</p></div>
+            <div class="lookup-result" data-result="translation"><p class="lookup-big" lang="pt">sopeira</p><p class="lookup-way">Translate Español → Português</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="computer" aria-labelledby="computer-title">
+      <div class="container">
+        <h2 id="computer-title">Your notes, on your computer</h2>
+        <div class="computer">
+          <div>
+            <img src="/icons/ink-pages.svg" width="64" height="64" alt="">
+            <h3>Ink Pages</h3>
+            <p>Opens the notebooks of your tablet in the browser, and finds a word in them. It is coming soon.</p>
+            <!-- stores: the Chrome Web Store's own button, once the listing of Ink Pages is public (#974). -->
+          </div>
+          <div>
+            <img src="/icons/inkctl.svg" width="64" height="64" alt="">
+            <h3>Ink Tools Control</h3>
+            <p>Controls the tablet from the command line, to test plugins or to automate your own work.</p>
+            <!-- stores: the PyPI piece, once Ink Tools Control is public on PyPI (#982). -->
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- site-tools:start: written by scripts/site_figures.py -->
     <section class="section" id="tools" aria-labelledby="tools-title">
       <div class="container">
@@ -267,6 +329,16 @@
       </div>
     </section>
     <!-- site-packs:end -->
+
+    <section class="section" id="know" aria-labelledby="know-title">
+      <div class="container">
+        <h2 id="know-title">Good to know</h2>
+        <dl class="facts">
+          <div><dt>Is it free?</dt><dd>Yes. There is no paid version, and anyone can read the code.</dd></div>
+          <div><dt>Is it private?</dt><dd>Yes. A tool connects to an account only when you connect it yourself in its Settings.</dd></div>
+        </dl>
+      </div>
+    </section>
 
     <section class="section" id="credits" aria-labelledby="credits-title">
       <div class="container">
