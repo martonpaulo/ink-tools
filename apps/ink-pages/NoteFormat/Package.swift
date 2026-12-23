@@ -15,9 +15,9 @@ let package = Package(
         // One source for macOS, Linux and WebAssembly (#969): Foundation, or its small part and what
         // that part lacks. The tests compare the second with the first.
         .target(name: "FoundationGaps"),
-        .target(
-            name: "PortableFoundation",
-            dependencies: [.target(name: "FoundationGaps", condition: .when(platforms: [.wasi]))]),
+        // Only the WebAssembly build imports FoundationGaps, yet the dependency has no platform condition:
+        // SwiftPM of Xcode 27.1 applies one to the tests' own dependency too, and never builds the module.
+        .target(name: "PortableFoundation", dependencies: ["FoundationGaps"]),
         .target(name: "NoteFormat", dependencies: ["PortableFoundation"]),
         .executableTarget(name: "note-render", dependencies: ["NoteFormat"]),
         .executableTarget(name: "note-tool", dependencies: ["NoteFormat"]),
