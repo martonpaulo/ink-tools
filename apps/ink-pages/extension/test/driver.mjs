@@ -6,7 +6,7 @@ import path from 'node:path'
 import { openBrave } from '../../../../trials/brave-extension/open.mjs'
 
 const MODIFIER = { alt: 1, control: 2, meta: 4, shift: 8 }
-const KEY_CODE = { Enter: 13, Escape: 27, Tab: 9, Home: 36, End: 35, ArrowUp: 38, ArrowDown: 40, PageDown: 34, ContextMenu: 93, F10: 121 }
+const KEY_CODE = { Enter: 13, Escape: 27, Tab: 9, Home: 36, End: 35, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, PageDown: 34, ContextMenu: 93, F10: 121 }
 const WAIT = 20_000
 const LOOK_AGAIN = 20
 

@@ -318,9 +318,12 @@ export const COPY = {
   findFailed: 'Find stopped. Open the note again to find words in it.',
   // Selecting and moving what is on a page (#898). The commands are in the order of the menu, by their names
   // in `COMMANDS` of page.js; each one's keys as the menu shows them, on a Mac or elsewhere.
-  commands: { cut: 'Cut', delete: 'Delete', selectAll: 'Select All', deselect: 'Deselect' },
+  commands: {
+    cut: 'Cut', delete: 'Delete', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', selectAll: 'Select All', deselect: 'Deselect',
+  },
   commandKeys: {
     cut: (mac) => (mac ? '⌘X' : 'Ctrl+X'), delete: (mac) => (mac ? '⌫' : 'Del'),
+    moveLeft: () => '←', moveRight: () => '→', moveUp: () => '↑', moveDown: () => '↓',
     selectAll: (mac) => (mac ? '⌘A' : 'Ctrl+A'), deselect: () => 'Esc',
   },
   // Delete, Backspace and Cut (#883): what a screen reader hears once the elements are gone, and the two

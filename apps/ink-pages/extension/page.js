@@ -913,6 +913,69 @@ async function moveSelection(shown, drag) {
   if (shown === note) await showSelection()
 }
 
+// MARK: Arrow keys
+
+/** The quiet that ends a run of arrow presses, in milliseconds: the run is then one edit (#996). */
+const ARROW_RUN_QUIET = 650
+/** What is open over the page: a dialog or a menu, which keep their own keys. */
+const OVERLAY = 'dialog[open], :popover-open'
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+
+/**
+ * Moves the selection one step by an arrow key or its menu entry (#996), as a drag that needs no pointer: the
+ * core's step (the reader's `step`) adds up while presses follow each other, the lifted ink shows it, and one
+ * edit is made once they stop, through the same `moveSelection` as a drag. Escape before that sends nothing.
+ */
+async function nudge(arrow, shift) {
+  const shown = note
+  if (!shown || shown.selection.page === null || (shown.drag && !shown.drag.nudged)) return
+  if (!shown.editable) return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyHere)
+  const page = shown.pages[shown.selection.page]
+  let drag = shown.drag
+  if (!drag) {
+    const press = { shown, up: true, click: null }
+    drag = { press, page, selection: shown.selection, moving: true, wanted: null, moved: null, pending: null, done: false, nudged: { dx: 0, dy: 0, timer: null } }
+    drag.ready = whereSelected(shown, drag.selection)
+    drag.ready.catch(() => {})
+    shown.drag = drag
+    void lift(drag)
+  }
+  const size = await shown.worker.call('step', { perPixel: perPixel(page), shift })
+  if (shown.drag !== drag || drag.done) return
+  const run = drag.nudged
+  run.dx += ARROWS[arrow][0] * size
+  run.dy += ARROWS[arrow][1] * size
+  drag.wanted = { dx: run.dx, dy: run.dy }
+  void follow(drag).catch(console.error)
+  clearTimeout(run.timer)
+  run.timer = setTimeout(() => void endNudge(drag, false), ARROW_RUN_QUIET)
+}
+
+/** Ends a run of arrow presses: one edit, or none when Escape came first. */
+async function endNudge(drag, cancelled) {
+  if (drag.ending) return
+  drag.ending = true
+  clearTimeout(drag.nudged.timer)
+  const { shown } = drag.press
+  if (!cancelled) await follow(drag).catch(console.error)
+  drag.done = true
+  if (shown.drag === drag) shown.drag = null
+  if (shown !== note) return
+  if (!cancelled && drag.moved) return moveSelection(shown, drag)
+  await showSelection()
+}
+
+/** The arrow keys move a selection; a field, a list, a menu and a dialog keep theirs, and so does a page with nothing selected. */
+addEventListener('keydown', (event) => {
+  const arrow = ARROWS[event.key]
+  if (!arrow || !note || event.defaultPrevented || document.body.dataset.view !== 'reading') return
+  if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || note.selection.page === null) return
+  if (!event.target.closest || event.target.closest('input, select, textarea, [contenteditable], ol, ul, [role=menu]')
+    || document.querySelector(OVERLAY) || (note.drag && !note.drag.nudged)) return
+  event.preventDefault()
+  void nudge(event.key, event.shiftKey)
+})
+
 /** Makes `made` through `edit`, saying why when it is not kept; the selection is not drawn again while it is made. */
 async function makeEdit(shown, facts, made) {
   shown.saving = true
@@ -1008,7 +1071,7 @@ addEventListener('keydown', (event) => {
   const cutting = (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'x'
   if (!cutting && !(plain && (event.key === 'Delete' || event.key === 'Backspace'))) return
   if (!event.target.closest || event.target.closest('input, select, textarea, [contenteditable], ol, ul, [role=menu]')
-    || document.querySelector('dialog[open], :popover-open') || note.selection.page === null) return
+    || document.querySelector(OVERLAY) || note.selection.page === null) return
   event.preventDefault()
   void removeSelection(cutting)
 })
@@ -1025,6 +1088,9 @@ const menu = $('edit-menu')
 const COMMANDS = [
   { name: 'cut', keys: 'Control+X Meta+X', can: () => note.selection.ids.length > 0, run: () => removeSelection(true) },
   { name: 'delete', keys: 'Delete Backspace', can: () => note.selection.ids.length > 0, run: () => removeSelection(false) },
+  ...Object.keys(ARROWS).map((arrow) => ({
+    name: `move${arrow.slice(5)}`, keys: `${arrow} Shift+${arrow}`, can: () => note.selection.ids.length > 0, run: () => nudge(arrow, false),
+  })),
   { name: 'selectAll', keys: 'Control+A Meta+A', can: () => true, run: (page) => selectAll(page) },
   { name: 'deselect', keys: 'Escape', can: () => note.selection.ids.length > 0, run: () => setSelection(NONE) },
 ]
@@ -1152,12 +1218,16 @@ view.addEventListener('contextmenu', (event) => {
 // keep their own Escape.
 addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !note || document.body.dataset.view !== 'reading') return
+  if (note.drag?.nudged) {
+    event.preventDefault()
+    return void endNudge(note.drag, true)
+  }
   if (note.drag) {
     event.preventDefault()
     press = null
     return void endDrag(note.drag, true)
   }
-  if (isField(event.target) || document.querySelector('dialog[open], :popover-open') || note.selection.page === null) return
+  if (isField(event.target) || document.querySelector(OVERLAY) || note.selection.page === null) return
   event.preventDefault()
   void setSelection(NONE)
 })

@@ -259,6 +259,18 @@ struct OpenNote {
         return Moved(dx: move.dx, dy: move.dy, boxes: move.placements.map(\.rect))
     }
 
+    /// One arrow key's step (#996): the page's pixels for each CSS pixel of the view, and whether Shift is held.
+    struct Nudge: Decodable {
+        let perPixel: Double
+        let shift: Bool
+    }
+
+    /// The size of one arrow-key step in page pixels, from the core's `ElementMove.nudge`: one point of the view,
+    /// or ten with Shift. The view is at Actual Size for it, as the page's pixels per CSS pixel say the scale.
+    func step(_ asked: Nudge) -> Int {
+        ElementMove.nudge(magnification: 1, scale: CGFloat(asked.perPixel), shift: asked.shift)
+    }
+
     /// The shape of an element for drawing it lifted while it moves (#898): its number and frame, as
     /// `elements` gives them, and a stroke's path in page pixels; `area` for a picture or a text box, whose
     /// frame is its shape.

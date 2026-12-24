@@ -108,6 +108,14 @@ export class Reader {
     return this.#json('move', encoded(asked))
   }
 
+  /**
+   * One arrow key's step in page pixels (#996): `{ perPixel, shift }`, the page's pixels for each CSS pixel of the
+   * view and whether Shift is held; the core's `ElementMove.nudge`.
+   */
+  step(asked) {
+    return this.#json('step', encoded(asked))
+  }
+
   /** The places of `text`, in reading order: page, box in page pixels, written line. */
   find(text) {
     return this.#json('find', new TextEncoder().encode(text))

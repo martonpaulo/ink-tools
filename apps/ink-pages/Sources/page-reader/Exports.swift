@@ -135,6 +135,12 @@ func selectAll(page: Int32) -> Int32 { answer { try json(opened().selectAll(page
 @_cdecl("page_reader_move")
 func move() -> Int32 { answer { try json(opened().move(decoded(takeInput()))) } }
 
+/// One arrow-key step of a selection (#996): the input is JSON, `{"perPixel", "shift"}`; the answer the step in
+/// page pixels, as JSON, from the core's `ElementMove.nudge`.
+@_expose(wasm, "step")
+@_cdecl("page_reader_step")
+func step() -> Int32 { answer { try json(opened().step(decoded(takeInput()))) } }
+
 /// Whether the shared writer may write the open note only as a copy, as JSON (#923).
 @_expose(wasm, "copyOnly")
 @_cdecl("page_reader_copy_only")
