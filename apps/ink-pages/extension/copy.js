@@ -246,11 +246,13 @@ export const COPY = {
 
   // A note changed on both sides is two kept notes, and an ended session keeps the edits waiting (#360):
   // that comes first, so a narrow row still shows it.
-  kept: ({ size: bytes, opened, edits, signIn, conflict, route }) => [
+  kept: ({ size: bytes, opened, edits, signIn, conflict, route, notDownloaded }) => [
     signIn && `${CONNECTIONS[route]?.signIn ?? 'Sign in again'} to send ${counted(edits, 'edit')}`,
+    // A note only on this computer keeps its edits until a downloaded copy holds them (#683).
+    notDownloaded && `${capital(counted(edits, 'edit'))} not downloaded`,
     conflict?.side === 'edited' && 'Two copies: changed on both sides',
     conflict?.side === 'place' && `Two copies: the newer one from ${placeTitle(route)}`,
-    size(bytes), `Opened ${when.format(opened)}`, !signIn && edits > 0 && `${counted(edits, 'edit')} waiting`,
+    size(bytes), `Opened ${when.format(opened)}`, !signIn && edits > 0 && (route === 'computer' ? !notDownloaded && `${capital(counted(edits, 'edit'))} downloaded` : `${counted(edits, 'edit')} waiting`),
   ].filter(Boolean).join(' · '),
   space: ({ notes, backups, edits, usage }) => [
     `${capital(counted(notes, 'note'))}, ${counted(backups, 'backup')} and ${counted(edits, 'edit')} waiting.`,
@@ -268,6 +270,7 @@ export const COPY = {
   // Download a Copy (#887): the file's name, and the dialog that names each edit the copy cannot hold.
   copyName: (name) => `${name.replace(/\.note$/i, '')} copy.note`,
   copyFailure: (kind, name) => said('copy', kind, 'stopped', { name }),
+  downloadedNotKept: (name) => `The copy of “${name}” was downloaded, but Ink Pages could not keep that it was, so the note still says Not Downloaded. Download a Copy again.`,
   unwrittenTitle: (name, count) => `Download a copy of “${name}” without ${count === 1 ? 'one edit' : `${number.format(count)} edits`}?`,
   unwrittenDetail: (count) => `Ink Pages cannot write ${count === 1 ? 'this edit' : 'these edits'} into a file yet. ${count === 1 ? 'It stays' : 'They stay'} waiting, and the note does not change.`,
   /** An edit the copy does not hold, by the reader's `kind`, on `page` from 0, or null when no page is known. */
@@ -318,7 +321,7 @@ export const COPY = {
   selected: (count, page) => (count === 0 ? 'Nothing selected.'
     : `${capital(counted(count, 'element'))} selected on page ${number.format(page + 1)}.`),
   selectFailed: 'Ink Pages could not read what is on this page, so nothing on it can be selected. You can still read it.',
-  readOnlyHere: 'This note is read-only. It is a file on this computer. To edit it, open it from the tablet.',
+  readOnlyHere: 'This note is read-only, as Ink Pages has no connection to its place. Open its file again from this computer.',
   count: (index, total) => (total === 0 ? 'No results' : `${number.format(index + 1)} of ${number.format(total)}`),
   notRead: (pages) => `, ${number.format(pages)} ${pages === 1 ? 'page' : 'pages'} not read`,
   nothingToFind: 'This note has no recognized words, so there is nothing to find.',
@@ -357,10 +360,14 @@ export const COPY = {
   },
   // The open note's sync state and its recent sends (#448): a word on the status line, a sentence for a
   // screen reader, and one line for each event, with its place and time.
-  sync: ({ is, count }) => ({
+  // A note only on this computer (#683) leaves only as a downloaded copy: Not Downloaded, then Downloaded.
+  sync: ({ is, count, download }) => (download ? { synced: 'Downloaded', waiting: 'Not Downloaded' } : {
     synced: 'Synced', sending: `Sending ${counted(count, 'Edit')}`, waiting: `${capital(counted(count, 'Edit'))} Waiting`, cannot: 'Cannot Sync',
   })[is],
-  syncSaid: ({ is, count }, route, failure) => ({
+  syncSaid: ({ is, count, download }, route, failure) => (download ? {
+    synced: 'Downloaded: the last copy downloaded holds every edit.',
+    waiting: `${capital(counted(count, 'edit'))} not downloaded yet. Download a Copy saves them in a new file, and the note's own file does not change.`,
+  } : {
     synced: `Synced: every edit reached ${placeTitle(route)}.`,
     sending: `Sending ${counted(count, 'edit')} to ${placeTitle(route)}.`,
     waiting: `${capital(counted(count, 'edit'))} waiting for ${placeTitle(route)}.${failure ? ` ${failure}` : ''}`,
