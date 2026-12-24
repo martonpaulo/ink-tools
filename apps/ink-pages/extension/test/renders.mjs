@@ -251,6 +251,40 @@ const STATES = {
   'sync-sending': syncing({ edits: [['sending', null], ['waiting', null]], events: ['sent'] }),
   'sync-waiting': syncing({ edits: [['waiting', null], ['waiting', null], ['waiting', null]], events: [] }),
   'sync-cannot': syncing({ edits: [['refused', 'changed']], events: ['sent', 'refused'], list: true }),
+  // An edit drawn at once, Undo ready with its focus, and a move the writer does not draw yet named on its page (#314).
+  'edit-waiting': async (page) => {
+    await openTabletNote(INK)(page)
+    const [deleted, moved] = inkTargets()
+    await page.evaluate(`(async () => {
+      await (await import('./editing.js')).turnOnEditing()
+      const [view, library] = await Promise.all([import('./page.js'), import('./library.js')])
+      const [note] = await library.listNotes()
+      await view.edit({ note: note.id, base: note.hash, target: ${JSON.stringify(deleted)}, effect: 'removed', change: {} })
+      await view.edit({ note: note.id, base: note.hash, target: ${JSON.stringify(moved)}, effect: [1, 0, 0, 1, 30, 40], change: {} })
+    })()`)
+    await page.until("document.getElementById('undo').getAttribute('aria-disabled') === 'false' && document.querySelector('#pages .page h2').textContent.includes('shows once')")
+    await page.evaluate("document.getElementById('undo').focus()")
+  },
+  // A refused edit taken back: its sentence and Try Again over the foot of the pages (#314).
+  'edit-refused': async (page) => {
+    await openTabletNote(WITH_WORDS)(page)
+    await page.evaluate(`(async () => {
+      const [library, { answer, transaction }, sync] = await Promise.all([import('./library.js'), import('./store.js'), import('./sync.js')])
+      const [note] = await library.listNotes()
+      await transaction(['edits'], 'readwrite', ({ edits }) => answer(edits.add({ key: crypto.randomUUID(), note: note.id,
+        base: note.hash, target: null, change: {}, made: Date.now(), state: 'refused', backup: null, reason: 'invalid', why: 'pen-down' })))
+      sync.announce()
+    })()`)
+    await page.until("!document.getElementById('refused').hidden")
+  },
+}
+
+/** The public Manta sample whose ink strokes the writer can delete, and the targets of two of its strokes. */
+const INK = 'erase-n5-20260016-all-mechanisms'
+function inkTargets() {
+  const reader = new Reader(new WebAssembly.Module(fs.readFileSync(path.join(extension, 'page-reader.wasm'))))
+  reader.open(sample(INK).bytes)
+  return [reader.target(0, [12]), reader.target(0, [9])]
 }
 
 /** Opens a sample as a note of the tablet, which Ink Pages can edit: from the list, as CLOCK forgets the note read last. */

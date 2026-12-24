@@ -186,6 +186,31 @@ func copy() -> Int32 {
     }
 }
 
+/// Sets the edits ahead that `draw` draws (#314): the input is the JSON list `copy` takes. The answer is JSON,
+/// `{"pages", "unwritten"}`: the pages to draw again, from 0, and the edits the page cannot show yet, as
+/// `unwritten` names them.
+@_expose(wasm, "ahead")
+@_cdecl("page_reader_ahead")
+func ahead() -> Int32 {
+    answer {
+        let edits: [OpenNote.CopiedEdit] = try decoded(takeInput())
+        guard var opened = note else { throw PageFailure.damaged }
+        let drawn = try opened.ahead(edits)
+        note = opened
+        return try json(drawn)
+    }
+}
+
+/// One step of a note's history of edits, as JSON (#314); needs no open note.
+@_expose(wasm, "history")
+@_cdecl("page_reader_history")
+func history() -> Int32 { answer { try historyStep(takeInput()) } }
+
+/// What an Undo or a Redo does to its target, as JSON (#314); needs no open note.
+@_expose(wasm, "undoChoice")
+@_cdecl("page_reader_undo_choice")
+func undoChoice() -> Int32 { answer { try undoStep(takeInput()) } }
+
 /// The edits the copy `copy` gave last does not hold, as JSON: each `{"edit", "page", "kind"}`.
 @_expose(wasm, "unwritten")
 @_cdecl("page_reader_unwritten")

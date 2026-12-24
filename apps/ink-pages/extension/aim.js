@@ -1,8 +1,8 @@
 // The aim of a waiting edit (#892): where its target is on its note's kept copy now, found by the reader,
 // for the queue (`queue.js`) in the background worker; the note with that edit made by the shared writer, for a
-// connection with no note open (#878); and the words of the other copy of a note that changed on both sides,
-// which the queue keeps beside it (#360). Nothing is kept between calls but the compiled reader, which a
-// stopped worker compiles again.
+// connection with no note open (#878); where a waiting edit's elements are once an edit before it reached the
+// note (#314); and the words of the other copy of a note that changed on both sides, which the queue keeps
+// beside it (#360). Nothing is kept between calls but the compiled reader, which a stopped worker compiles again.
 import { Reader, ReaderError } from './reader.js'
 
 let compiled = null
@@ -46,4 +46,9 @@ export async function writeOnCopy(note, target, change) {
 /** The recognized words of a note's bytes, each page's lines, for the other copy of a conflict (#360). */
 export async function wordsOfCopy(bytes) {
   return (await reader()).open(bytes).words
+}
+
+/** Where each element of `target` is after `edits`, as the reader's `placed` answers: a box, or null (#314). */
+export async function placedAfter(target, edits) {
+  return (await reader()).placed(target, edits)
 }

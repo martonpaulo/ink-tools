@@ -35,6 +35,16 @@ public enum ElementEffect: Sendable, Equatable, Codable {
         case .removed: try container.encode("removed")
         }
     }
+
+    /// The effect that takes this one back exactly (#314): the opposite shift of a move. Nil for any other
+    /// map, whose inverse would drift by the tablet's whole-pixel rounding, and for a deletion: those are
+    /// taken back from the backup, as `NoteEdit.inverse` takes back a transform and a delete.
+    public var inverse: ElementEffect? {
+        guard case .mapped(let matrix) = self, matrix.a == 1, matrix.b == 0, matrix.c == 0, matrix.d == 1 else {
+            return nil
+        }
+        return .mapped(PageMatrix(a: 1, b: 0, c: 0, d: 1, tx: -matrix.tx, ty: -matrix.ty))
+    }
 }
 
 /// An edit still on its way, as a later command reads it: its target, and what it does there; nil for an

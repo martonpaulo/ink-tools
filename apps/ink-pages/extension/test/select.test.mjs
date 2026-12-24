@@ -78,6 +78,32 @@ test('a click takes the topmost element under it, Shift adds or takes out, empty
   assert.deepEqual(reader.selectAll(1), { page: null, ids: [] }, 'a page with nothing on it')
 })
 
+test('a click finds an element where the edits ahead draw it, and never one they delete (#314)', needsBuild, () => {
+  reader.open(sample(AREAS).bytes)
+  const [text, picture] = reader.elements(0)
+  const middle = ({ left, top, right, bottom }) => ({ x: (left + right) / 2, y: (top + bottom) / 2 })
+  const hit = (point) => reader.click({ page: 0, ...point, tolerance: 8, adding: false, selection: { page: null, ids: [] } }).hit
+  const by = 300
+  const from = middle(text.frame)
+  const to = { x: from.x, y: from.y + by }
+  const { unwritten } = reader.ahead([{ target: reader.target(0, [text.number]), effect: [1, 0, 0, 1, 0, by] }])
+  assert.deepEqual(unwritten, [])
+  assert.equal(hit(from), null, 'nothing is drawn there any more')
+  assert.equal(hit(to), text.number)
+  // A move the page cannot draw leaves the picture where it is seen.
+  const undrawn = reader.ahead([{ target: reader.target(0, [picture.number]), effect: [1, 0, 0, 1, 0, by] }])
+  assert.equal(undrawn.unwritten.length, 1)
+  assert.equal(hit(middle(picture.frame)), picture.number)
+  reader.ahead([])
+  assert.equal(hit(from), text.number)
+  // Ink deleted ahead is not there to select.
+  reader.open(sample(STROKES).bytes)
+  const [stroke, ...others] = reader.elements(0)
+  assert.deepEqual(reader.ahead([{ target: reader.target(0, [stroke.number]), effect: 'removed' }]).unwritten, [])
+  assert.deepEqual(reader.selectAll(0).ids, others.map(({ number }) => number))
+  reader.ahead([])
+})
+
 test('a move stops at each edge of its page and gives each new box', needsBuild, () => {
   const { pages } = reader.open(sample(AREAS).bytes)
   const [, picture] = reader.elements(0)
@@ -105,11 +131,15 @@ test('the tablet writes a move made on a page as one modifyElements for each ele
   ])
   assert.equal(asked[0].args.path, note.where)
   assert.equal(asked[0].base, base)
+  // The Undo of a move already sent is one more move, as the queue sends it (#314).
+  const undone = await connection.send({ key: 'u', base, note, aimed: { page: 2, elements: [9, 4] }, effect: [1, 0, 0, 1, -5, 0], change: { undoes: 'k', move: boxes } })
+  assert.deepEqual(undone, { applied: true })
+  assert.deepEqual(asked[1].args.ops, asked[0].args.ops)
   // A move with no aim, or a box for each element it does not have, is refused and nothing leaves.
   for (const aimed of [undefined, { page: 2, elements: [9] }]) {
     assert.deepEqual(await connection.send({ key: 'k', base, note, aimed, change: { move: boxes } }), { refused: 'invalid' })
   }
-  assert.equal(asked.length, 1)
+  assert.equal(asked.length, 2)
 })
 
 // MARK: The page, in Brave
@@ -133,15 +163,18 @@ const inPage = (body) => page.evaluate(`(async () => {
 
 /**
  * Opens `name` as a note of the stand-in connection, so it can be edited, with editing turned on or not, and
- * nothing waiting or applied from an earlier test.
+ * nothing waiting or applied from an earlier test. `held` makes the stand-in hold the note at an address and
+ * write each move into it, as the tablet does, so the page reads the note again after each send (#992).
  */
-async function openEditable(name, { on = true } = {}) {
+async function openEditable(name, { on = true, held = false } = {}) {
   await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
   await page.reload("document.body.dataset.view === 'start'")
   await inPage(`
     ${on ? 'await editing.turnOnEditing()' : ''}
     const bytes = new Uint8Array(await (await fetch('${name}.note')).arrayBuffer())
-    await library.keepNote({ name: '${name}.note', copy: new Blob([bytes]), hash: '${sha256(sample(name).bytes)}', words: [], route: 'fake' })`)
+    await library.keepNote({ name: '${name}.note', copy: new Blob([bytes]), hash: '${sha256(sample(name).bytes)}', words: [], route: 'fake'${held ? ", where: '/Note/Tests/Moved.note'" : ''} })
+    await fake.plan({ writes: ${held} })
+    ${held ? 'await fake.hold(bytes)' : ''}`)
   await page.reload("document.querySelector('#kept .kept-note')")
   await page.evaluate("document.querySelector('#kept .kept-note').click()")
   await page.until(`document.getElementById('name').textContent === '${name}.note'
@@ -243,12 +276,80 @@ test('a drag shows the element moving and makes one edit when it ends, which the
   const sent = await inPage(`return fake.sentOf('${key}')`)
   assert.deepEqual(sent, {
     base: sha256(sample(AREAS).bytes), aimed: { page: 0, elements: [picture.number] },
+    effect: [1, 0, 0, 1, dx, dy],
     change: { move: [{ left: picture.frame.left + dx, top: picture.frame.top + dy, right: picture.frame.right + dx, bottom: picture.frame.bottom + dy }] },
   })
   assert.equal(await page.evaluate("'moving' in document.body.dataset"), false)
   // Still one: the drag made one edit, not one for each step of the pointer.
   await new Promise((resolve) => setTimeout(resolve, 300))
   assert.equal((await applied()).length, 1)
+})
+
+/** Waits until the stand-in applied `count` edits and the page shows the copy they left; resolves the last one's key, the copy's hash and its bytes. */
+async function delivered(count) {
+  await eventually(`const [note] = await library.listNotes()
+    const waits = (await queue.waitingEdits()).length
+    return waits === 0 && (await fake.order()).length === ${count} && !note.stale && document.getElementById('pages').dataset.copy === note.hash`, `${count} edits applied and read again`)
+  const bytes = new Uint8Array(await inPage('return fake.held()'))
+  return { key: (await applied()).at(-1), hash: sha256(bytes), bytes }
+}
+const moveOf = ({ left, top, right, bottom }, [, , , , dx, dy]) => ({ left: left + dx, top: top + dy, right: right + dx, bottom: bottom + dy })
+const textBox = (bytes) => {
+  reader.open(bytes)
+  return reader.elements(0).find(({ kind }) => kind === 'textBox')
+}
+
+test('the element just moved is moved again from the same open page, and Undo moves it back on the tablet (#314)', inBrave, async () => {
+  const start = textBox(sample(AREAS).bytes)
+  await openEditable(AREAS, { held: true })
+  const from = await pointOf(0, start.frame)
+  await page.mouse(from, { through: through(from, DRAG) })
+  const one = await delivered(1)
+  const first = await inPage(`return fake.sentOf('${one.key}')`)
+  const once = moveOf(start.frame, first.effect)
+  assert.deepEqual(first.change, { move: [once] })
+  assert.deepEqual(textBox(one.bytes).frame, once, 'the stand-in wrote the move')
+  assert.equal(await boxes(0), 1, 'the element stays selected, whatever its number is now')
+
+  const again = await pointOf(0, once)
+  await page.mouse(again, { through: through(again, DRAG) })
+  const two = await delivered(2)
+  const second = await inPage(`return fake.sentOf('${two.key}')`)
+  const twice = moveOf(once, second.effect)
+  assert.equal(second.base, one.hash, 'made on the copy the first move left')
+  assert.deepEqual(second.aimed, { page: 0, elements: [textBox(one.bytes).number] })
+  assert.deepEqual(second.change, { move: [twice] })
+  assert.deepEqual(textBox(two.bytes).frame, twice)
+
+  // Undo of each sent move is a move back, never the whole note.
+  for (const [at, place, undoes] of [[3, once, two.key], [4, start.frame, one.key]]) {
+    await page.until("document.getElementById('undo').getAttribute('aria-label') === 'Undo Move'")
+    await page.evaluate("document.getElementById('undo').click()")
+    const back = await delivered(at)
+    assert.deepEqual((await inPage(`return fake.sentOf('${back.key}')`)).change, { undoes, move: [place] })
+    assert.deepEqual(textBox(back.bytes).frame, place)
+  }
+  assert.equal(await inPage('return fake.saves()'), 0)
+  // Redo of a sent Undo is a move too.
+  await page.evaluate("document.getElementById('redo').click()")
+  assert.deepEqual(textBox((await delivered(5)).bytes).frame, once)
+})
+
+test('an element moved twice before anything is sent ends where the second drag left it (#314)', inBrave, async () => {
+  const start = textBox(sample(AREAS).bytes)
+  await openEditable(AREAS, { held: true })
+  await inPage('await fake.plan({ off: true, writes: true })')
+  const from = await pointOf(0, start.frame)
+  await page.mouse(from, { through: through(from, DRAG) })
+  await eventually('return (await queue.waitingEdits()).length === 1', 'the first move waits')
+  const [{ effect }] = await inPage('return queue.waitingEdits()')
+  const again = await pointOf(0, moveOf(start.frame, effect))
+  await page.mouse(again, { through: through(again, DRAG) })
+  await eventually('return (await queue.waitingEdits()).length === 2', 'the second move waits')
+  const [, { effect: next }] = await inPage('return queue.waitingEdits()')
+  await inPage("await fake.plan({ writes: true }); await chrome.runtime.sendMessage({ call: 'send' })")
+  const { bytes } = await delivered(2)
+  assert.deepEqual(textBox(bytes).frame, moveOf(moveOf(start.frame, effect), next))
 })
 
 test('a stroke is taken along its path and moved the same way', inBrave, async () => {

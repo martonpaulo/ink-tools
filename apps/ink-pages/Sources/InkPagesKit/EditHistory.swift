@@ -198,20 +198,38 @@ public enum NoteEdit: Sendable, Equatable {
 }
 
 /// An edit's place in one note's history: a later edit is the greater one.
-public struct EditID: Sendable, Hashable, Comparable {
+public struct EditID: Sendable, Hashable, Comparable, Codable {
     let value: Int
 
     public static func < (first: EditID, second: EditID) -> Bool { first.value < second.value }
+
+    public init(from decoder: any Decoder) throws {
+        value = try decoder.singleValueContainer().decode(Int.self)
+    }
+
+    init(value: Int) {
+        self.value = value
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(value)
+    }
 }
 
 /// The edits of one open note that Undo takes back, newest last, and the edits undone, the one Redo
 /// does again last. An edit keeps its id through every Undo and Redo, so the tablet's answer to any of
-/// them finds it (#889).
-public struct EditHistory: Sendable, Equatable {
+/// them finds it (#889). `Edit` is what the editor keeps of each: a `NoteEdit`, or the key of the
+/// extension's first edit of it (#314).
+public struct EditHistory<Edit: Sendable & Equatable>: Sendable, Equatable {
     struct Entry: Sendable, Equatable {
         let id: EditID
-        let edit: NoteEdit
+        let edit: Edit
     }
+
+    /// How many edits Undo can take back: as many as the backups kept per note, which an Undo may need,
+    /// and as many as `UndoLineage` keeps snapshots for. An older edit leaves the history.
+    public static var limit: Int { NoteBackups.standardLimit }
 
     private(set) var done: [Entry] = []
     private(set) var undone: [Entry] = []
@@ -219,25 +237,27 @@ public struct EditHistory: Sendable, Equatable {
 
     public init() {}
 
-    /// Records a new edit; a new edit empties the redo list, as every Mac app's Undo does.
+    /// Records a new edit; a new edit empties the redo list, as every Mac app's Undo does. Past `limit`,
+    /// the oldest edit leaves.
     @discardableResult
-    public mutating func record(_ edit: NoteEdit) -> EditID {
+    public mutating func record(_ edit: Edit) -> EditID {
         undone = []
         let id = EditID(value: next)
         next += 1
         done.append(Entry(id: id, edit: edit))
+        done.removeFirst(max(done.count - Self.limit, 0))
         return id
     }
 
     /// Undoes the newest edit: nil with nothing to undo.
-    public mutating func undo() -> (id: EditID, edit: NoteEdit)? {
+    public mutating func undo() -> (id: EditID, edit: Edit)? {
         guard let last = done.popLast() else { return nil }
         undone.append(last)
         return (last.id, last.edit)
     }
 
     /// Redoes the edit undone last: nil with nothing to redo.
-    public mutating func redo() -> (id: EditID, edit: NoteEdit)? {
+    public mutating func redo() -> (id: EditID, edit: Edit)? {
         guard let last = undone.last else { return nil }
         restore(last.id)
         return (last.id, last.edit)
@@ -266,13 +286,34 @@ public struct EditHistory: Sendable, Equatable {
         undone.removeAll { $0.id == id }
     }
 
+    /// The note refused what gave edit `id` its present state (#314). Its first send, `first`, refused
+    /// or kept in part, is forgotten. A refused Undo leaves the edit in the note, so Undo offers it again;
+    /// a refused Redo leaves it out, so Redo offers it again.
+    public mutating func refused(_ id: EditID, first: Bool) {
+        if first {
+            forget(id)
+        } else if isUndone(id) {
+            restore(id)
+        } else {
+            takeBack(id)
+        }
+    }
+
     /// Whether this edit is undone, for Redo to do again.
     public func isUndone(_ id: EditID) -> Bool { undone.contains { $0.id == id } }
+
+    /// The id of `edit` in the history; nil once it left.
+    public func id(of edit: Edit) -> EditID? { (done + undone).first { $0.edit == edit }?.id }
 
     /// The edit Undo would take back, by its place in the history.
     public var undoID: EditID? { done.last?.id }
 
     /// The kind of edit Undo would take back, and Redo would do again, for the menu's name.
-    public var undoKind: NoteEdit? { done.last?.edit }
-    public var redoKind: NoteEdit? { undone.last?.edit }
+    public var undoKind: Edit? { done.last?.edit }
+    public var redoKind: Edit? { undone.last?.edit }
 }
+
+/// The extension keeps a note's history in its database between pages (#314, #890).
+extension EditHistory: Codable where Edit: Codable {}
+
+extension EditHistory.Entry: Codable where Edit: Codable {}

@@ -57,6 +57,7 @@ INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/aim.test.m
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/editing.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/download.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/select.test.mjs
+INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/drawn.test.mjs
 node --test extension/test/keep.test.mjs
 node --test extension/test/connection.test.mjs
 node --test extension/test/sync.test.mjs
@@ -89,6 +90,11 @@ keyboard ([#898](https://github.com/martonpaulo/ink-tools/issues/898)).
 
 `aim.test.mjs` aims every page and element of every sample note back at itself, and keeps an edit's target in the
 queue until it is sent: the edit reaches its own page, and one whose page or element is gone is not sent ([#892](https://github.com/martonpaulo/ink-tools/issues/892)).
+
+`drawn.test.mjs` makes edits on a sample note against a stand-in tablet that writes them with the core's writer: each is
+drawn within 100 ms, with the time printed; a refused one leaves the page as it was, with its sentence and Try Again; the
+drawing is the same before and after the send; Undo and Redo work on a waiting and on a sent edit, and an Undo after a
+change on the tablet keeps that change; the backups a history needs stay when the space fills ([#314](https://github.com/martonpaulo/ink-tools/issues/314), [#890](https://github.com/martonpaulo/ink-tools/issues/890)).
 
 `download.test.mjs` writes the edits waiting into a copy of a sample note, names those the writer cannot make, and
 clicks Download a Copy in Brave: the file, the kept copy and the queue stay as they were ([#887](https://github.com/martonpaulo/ink-tools/issues/887)).

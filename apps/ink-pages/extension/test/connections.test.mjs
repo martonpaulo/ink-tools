@@ -165,7 +165,8 @@ test('a note changed on both sides keeps two whole copies, never a merged one, a
     await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     await page.until("document.getElementById('kept').querySelectorAll('li').length === 2")
     const rows = await page.evaluate("[...document.getElementById('kept').querySelectorAll('.detail')].map(({ textContent }) => textContent)")
-    assert.ok(rows.some((row) => row.startsWith('Two copies: changed on both sides') && row.includes('1 edit waiting')), rows.join(' | '))
+    // Its refused edit stays with its copy, and counts as waiting nowhere (#314).
+    assert.ok(rows.some((row) => row.startsWith('Two copies: changed on both sides') && !row.includes('waiting')), rows.join(' | '))
     assert.ok(rows.some((row) => row.startsWith('Two copies: the newer one from')), rows.join(' | '))
   } finally {
     await page.brave.finish()

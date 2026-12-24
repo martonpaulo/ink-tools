@@ -34,8 +34,14 @@
 //
 // No edit is kept before the person turned editing on (#927): `keep` is the one door every edit passes,
 // and it refuses one as EDITING_OFF until the choice of `editing.js` is made. The page shows the notice then.
+//
+// A refused edit stays, for its message and Try Again (#314), but counts nowhere as waiting and stops no later
+// edit of its note: an edit of the same elements went with it, and any other is aimed again when it leaves.
+// Only a note that changed on the other side stops its later edits. After an applied edit, each waiting edit
+// made on the old copy keeps its target where the applied edit put its elements (the reader's `placed`).
 import { KNOWS, REFUSED, SIGNED_OUT } from './connection.js'
 import { editingIsOn } from './editing.js'
+import { applied as historyApplied } from './history.js'
 import { backUp, keepBeside, renewCopy } from './library.js'
 import { replaceNote, sha256 } from './save.js'
 import { answer, transaction } from './store.js'
@@ -49,6 +55,8 @@ export const MISSING = { page: 'missing-page', element: 'missing-element' }
 export const REFUSED_BEFORE = 'refused-before'
 /** Why an edit was not kept: the person has not turned editing on yet (#927). */
 export const EDITING_OFF = 'editingOff'
+/** Why an edit was refused after part of it reached the note: the connection wrote some of it (#314). */
+export const PARTLY = 'partly'
 /** How many times the page asks the worker to keep an edit, and how long it waits between, in ms. */
 const TRIES = 5
 const PAUSE = 150
@@ -89,8 +97,15 @@ export async function saveEdit({ note, base, target, effect, change }, key = cry
 /** The waiting edits, oldest first. */
 export const waitingEdits = () => transaction(['edits'], 'readonly', ({ edits }) => answer(edits.getAll()))
 
-/** The edits of `note` that will still happen: every one but a refused one, oldest first. */
-const unsent = async (note) => (await waitingEdits()).filter((edit) => edit.note === note && edit.state !== STATE.refused)
+/**
+ * The edits of `note` that its kept copy does not hold yet, oldest first: every one that will still happen, so
+ * never a refused one, after the one the connection applied while the copy it left is not read again (#992).
+ */
+const unsent = (note) => transaction(['notes', 'edits'], 'readonly', async ({ notes, edits }) => {
+  const kept = await answer(notes.get(note))
+  const own = (await answer(edits.index('note').getAll(note))).filter(({ state }) => state !== STATE.refused)
+  return kept?.stale && kept.applied ? [kept.applied, ...own] : own
+})
 
 /**
  * The edits of `note` that a command reads with its kept copy (#893): every one still to be sent or in
@@ -118,6 +133,8 @@ const isTarget = (target) => target === undefined || ((target?.page === null || 
   && Array.isArray(target.elements) && target.elements.every(isBox) && Object.keys(target).length === 2)
 /** How many values a map has: a, b, c, d, tx, ty, in the helper's order (`PageMatrix.values`). */
 const MAP_VALUES = 6
+/** A map that only shifts: a move. */
+const isShift = (effect) => Array.isArray(effect) && effect.length === MAP_VALUES && [1, 0, 0, 1].every((value, at) => effect[at] === value)
 /** An effect as `ElementEffect` reads it, on an edit with a target: a map's values, or `'removed'`. */
 const isEffect = (effect, target) => effect === undefined || effect === null || (target !== undefined
   && (effect === 'removed' || (Array.isArray(effect) && effect.length === MAP_VALUES && effect.every(Number.isFinite))))
@@ -153,9 +170,10 @@ let again = false
  * each note's in the order they were made. A note whose connection is missing or off keeps its edits
  * waiting. Calls made while it runs make it run once more at the end. `aim(note, target)` resolves where
  * a target is on a kept note's copy now, as the reader's `aim` answers, `words(bytes)` a copy's words, and
- * `write(note, target, change)` the whole note with an edit made by the shared writer, or null (`aim.js`).
+ * `write(note, target, change)` the whole note with an edit made by the shared writer, or null, and
+ * `placed(target, edits)` where a target's elements are after edits, as the reader's `placed` (`aim.js`).
  */
-export function sendWaiting(destinations, aim, words, write) {
+export function sendWaiting(destinations, aim, words, write, placed) {
   if (running) {
     again = true
     return running
@@ -164,7 +182,7 @@ export function sendWaiting(destinations, aim, words, write) {
     try {
       do {
         again = false
-        await sendRound(destinations, aim, words, write)
+        await sendRound(destinations, aim, words, write, placed)
       } while (again)
     } finally {
       running = null
@@ -173,33 +191,37 @@ export function sendWaiting(destinations, aim, words, write) {
   return running
 }
 
-async function sendRound(destinations, aim, words, write) {
+async function sendRound(destinations, aim, words, write, placed) {
   const edits = await waitingEdits()
   const notes = [...new Set(edits.map(({ note }) => note))]
   for (const id of notes) {
     const note = await transaction(['notes'], 'readonly', ({ notes: kept }) => answer(kept.get(id)))
     const destination = note && Object.hasOwn(destinations, note.route) ? destinations[note.route] : null
     // An edit sent through a connection that is off would only fall in doubt.
-    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note, aim, words, write)
+    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note, aim, words, write, placed)
   }
 }
 
-/** Sends one note's edits until one stops the others: a refusal, an answer lost, an edit nobody can tell. */
-async function sendNote(destination, note, aim, words, write) {
+/**
+ * Sends one note's edits until one stops the others: a note changed on the other side, an answer lost, an edit
+ * nobody can tell, one that has to wait. A refused edit stops none (#314): the next one goes.
+ */
+async function sendNote(destination, note, aim, words, write, placed) {
   const subject = { id: note.id, name: note.name, route: note.route, where: note.where }
   const { route } = note
   for (;;) {
-    const [edit] = (await waitingEdits()).filter((one) => one.note === note.id)
+    const edit = (await waitingEdits()).find((one) => one.note === note.id && (one.state !== STATE.refused || one.reason === REFUSED.changed))
     if (edit?.state === STATE.unknown) return
     // The other copy waits to be kept while it cannot be read; each round tries again.
-    if (edit?.state === STATE.refused) return edit.reason === REFUSED.changed ? keepBoth(destination, note.id, words) : undefined
+    if (edit?.state === STATE.refused) return keepBoth(destination, note.id, words)
     // The copy an applied edit left is read first, after the last edit too, so the page shows it; one that
     // cannot be read keeps the next edit waiting.
-    const renewed = await renew(destination, note.id, words)
+    const renewed = await renew(destination, note.id, words, placed)
     if (renewed === false || !edit) return
     // The waiting edits were moved onto the new copy: read them again.
     if (renewed === RENEWED) continue
-    const sent = { key: edit.key, note: subject, base: edit.base, change: edit.change }
+    // `effect` says what an edit of elements does, so a connection can make it of `aimed` (#314).
+    const sent = { key: edit.key, note: subject, base: edit.base, change: edit.change, ...(edit.effect && { effect: edit.effect }) }
     if (edit.state === STATE.sending) {
       // A worker stopped in the middle of this send: the connection says whether it has the edit. One
       // that cannot be asked now leaves it in doubt for the next round; only its answer makes it unknown.
@@ -224,11 +246,15 @@ async function sendNote(destination, note, aim, words, write) {
       // The copy cannot be read now: the edit waits for the next round, never sent unaimed.
       return
     }
-    if (at.missing) return refuse(edit, route, at.missing)
-    if (edit.state !== STATE.sending) await startSending(edit)
+    if (at.missing) {
+      await refuse(edit, route, at.missing)
+      continue
+    }
+    // An Undo took it off the queue meanwhile (#314): nothing leaves.
+    if (edit.state !== STATE.sending && !await startSending(edit)) continue
     let result
     try {
-      result = await destination.send({ ...sent, ...at })
+      result = await destination.send({ ...sent, ...at, change: changeOf(edit) })
       if (result?.waits) result = await saveWhole(destination, edit, at, write) ?? result
     } catch (error) {
       // A lost answer is never a refusal: the edit stays in doubt for `knows` on the next round.
@@ -239,11 +265,12 @@ async function sendNote(destination, note, aim, words, write) {
       continue
     }
     if (result?.waits) return backToWaiting(edit, String(result.waits))
-    const reason = String(result?.refused ?? REFUSED.invalid)
+    // Part of the edit reached the note (#314): it is refused as PARTLY, and the note's copy is read again.
+    const partly = result?.partly === true
+    const reason = partly ? PARTLY : String(result?.refused ?? REFUSED.invalid)
     // `why` is the connection's own name of the refusal, which the page says in its words (#897).
-    await refuse(edit, route, reason, result?.why)
-    if (reason === REFUSED.changed) await keepBoth(destination, note.id, words)
-    return
+    await refuse(edit, route, reason, result?.why, partly)
+    if (reason === REFUSED.changed) return keepBoth(destination, note.id, words)
   }
 }
 
@@ -313,20 +340,32 @@ const RENEWED = 'renewed'
 
 /**
  * Reads again, through the connection, the copy of a note marked `stale` after an applied edit, and keeps
- * it in place of the old one (`renewCopy`). Resolves RENEWED once it did, true when the kept copy already
+ * it in place of the old one (`renewCopy`), with each waiting edit made on the old copy aimed where the applied
+ * edit put its elements (#314). Resolves RENEWED once it did, true when the kept copy already
  * was the one to send from, and false while it cannot be read or kept, so the note's next edit waits for
  * the next round (#992).
  * shortcut: the copy is read just after the answer, so a change the person makes on the tablet in that
  * moment is taken in as the far side's copy, as `browser.ts` reads `base` just before the edit; a hash in
  * the connection's answer to `send` would close it, once the tablet's helper gives one.
  */
-async function renew(destination, id, words) {
+async function renew(destination, id, words, placed) {
   const note = await transaction(['notes'], 'readonly', ({ notes }) => answer(notes.get(id)))
   if (!note?.stale) return true
   try {
     const bytes = new Uint8Array((await destination.read(note.where)).bytes)
     const pages = await words(bytes).catch(() => [])
-    const kept = await renewCopy(id, { from: note.hash, copy: new Blob([bytes]), hash: await sha256(bytes), words: pages })
+    const targets = {}
+    if (note.applied?.target && note.applied.effect) {
+      const made = (await waitingEdits()).filter((one) => one.note === id && one.base === note.hash && one.target)
+      for (const { key, target } of made) {
+        const boxes = await placed(target, [note.applied])
+        // An element the applied edit deleted is not there: the edit keeps its target and is refused when aimed.
+        targets[key] = boxes.every(Boolean) ? { page: target.page, elements: boxes } : target
+      }
+    }
+    const kept = await renewCopy(id, { from: note.hash, copy: new Blob([bytes]), hash: await sha256(bytes), words: pages, targets })
+    // The open page draws the new copy (#314).
+    if (kept) announce()
     return kept ? RENEWED : false
   } catch {
     return false
@@ -371,25 +410,45 @@ const amend = (edit, fields) => transaction(['edits'], 'readwrite', async ({ edi
 /** The connection wrote nothing and can take the edit later: it waits as before, with the reason (#878). */
 const backToWaiting = (edit, reason) => amend(edit, { state: STATE.waiting, reason, lost: null, whole: null })
 
-/** Backs up the note's copy, names that backup in the edit and marks it being sent, in one step. */
+/**
+ * The change of an edit as it leaves: the Undo or Redo of a move already sent (`undoes`, #314) names no place
+ * when it is made, so each element's new box is worked out here, from where its target was just aimed.
+ */
+function changeOf({ change, effect, target }) {
+  if (change?.undoes === undefined || !target || !isShift(effect)) return change
+  const [, , , , dx, dy] = effect
+  return { ...change, move: target.elements.map(({ left, top, right, bottom }) => ({ left: left + dx, top: top + dy, right: right + dx, bottom: bottom + dy })) }
+}
+
+/**
+ * Backs up the note's copy, names that backup in the edit and marks it being sent, in one step. Resolves false,
+ * changing nothing, when the edit no longer waits: an Undo took it off the queue meanwhile (#314).
+ */
 function startSending(edit) {
-  return transaction(['notes', 'backups', 'edits'], 'readwrite', async (stores) => {
+  return transaction(['notes', 'backups', 'edits', 'history'], 'readwrite', async (stores) => {
+    const current = await answer(stores.edits.get(edit.seq))
+    if (current?.state !== STATE.waiting) return false
     const note = await answer(stores.notes.get(edit.note))
     const backup = await backUp(stores, note)
-    const current = await answer(stores.edits.get(edit.seq))
-    await answer(stores.edits.put({ ...current, state: STATE.sending, backup, reason: null }))
+    // An earlier send's reason and whole save (#878) say nothing about this one.
+    await answer(stores.edits.put({ ...current, state: STATE.sending, backup, reason: null, whole: null }))
+    return true
   }).finally(announce)
 }
 
 /**
- * The connection applied the edit: it leaves the queue, the note's list says it arrived, and a note the
- * connection can be asked for is marked `stale` until its new copy is read (#992).
+ * The connection applied the edit: it leaves the queue, the note's list says it arrived, its history keeps the
+ * backup that takes it back (#314), and a note the connection can be asked for is marked `stale`, with what
+ * the edit did, until its new copy is read (#992).
  */
-const finish = (edit, route) => transaction(['notes', 'edits', 'events'], 'readwrite', async (stores) => {
+const finish = (edit, route) => transaction(['notes', 'edits', 'events', 'history'], 'readwrite', async (stores) => {
+  const current = await answer(stores.edits.get(edit.seq))
   await answer(stores.edits.delete(edit.seq))
   await record(stores, { note: edit.note, route, kind: EVENTS.sent })
+  await historyApplied(stores, current ?? edit)
   const note = await answer(stores.notes.get(edit.note))
-  if (typeof note?.where === 'string') await answer(stores.notes.put({ ...note, stale: true }))
+  const applied = edit.target && edit.effect ? { target: edit.target, effect: edit.effect } : null
+  if (typeof note?.where === 'string') await answer(stores.notes.put({ ...note, stale: true, applied }))
 }).finally(announce)
 
 /** Nobody can say whether the edit arrived: it stays in the list as unknown, never sent again by itself. */
@@ -409,12 +468,15 @@ const share = (one, other) => Boolean(one && other) && one.page === other.page
  * Refuses an edit and, in the same step, each waiting edit of its note made after it on one of the same
  * elements, and so on down the queue (#893): that edit was made where the refused one would have put the
  * elements, so it is refused as REFUSED_BEFORE, never sent from a place they never reached. An edit of other
- * elements keeps waiting, and is aimed again when it is sent. Taking them back on the page is #314's.
+ * elements keeps waiting, and is aimed again when it is sent. The page draws them taken back (#314). `stale`
+ * says part of the edit reached the note, whose copy is then read again.
  */
-const refuse = (edit, route, reason, why) => transaction(['edits', 'events'], 'readwrite', async (stores) => {
+const refuse = (edit, route, reason, why, stale = false) => transaction(['notes', 'edits', 'events'], 'readwrite', async (stores) => {
   const { edits } = stores
   const current = await answer(edits.get(edit.seq))
   if (!current) return
+  const note = stale && await answer(stores.notes.get(edit.note))
+  if (typeof note?.where === 'string') await answer(stores.notes.put({ ...note, stale: true, applied: null }))
   await answer(edits.put({ ...current, state: STATE.refused, reason, ...(typeof why === 'string' && { why }) }))
   await record(stores, { note: edit.note, route, kind: EVENTS.refused, reason })
   const refused = [current.target]
@@ -424,4 +486,52 @@ const refuse = (edit, route, reason, why) => transaction(['edits', 'events'], 'r
     await answer(edits.put({ ...later, state: STATE.refused, reason: REFUSED_BEFORE }))
     await record(stores, { note: edit.note, route, kind: EVENTS.refused, reason: REFUSED_BEFORE })
   }
+}).finally(announce)
+
+// MARK: Undo and Try Again (#314)
+
+/** The edit of key `key` in the queue, with its place there, inside a transaction over `edits`. */
+async function byKey(edits, key) {
+  const seq = await answer(edits.index('key').getKey(key))
+  return seq === undefined ? undefined : answer(edits.get(seq))
+}
+
+/** A refused edit and each one refused with it after it, as REFUSED_BEFORE, of the same note, in order. */
+async function refusedWith(edits, current) {
+  const own = await answer(edits.index('note').getAll(current.note))
+  return own.filter((one) => one.seq === current.seq
+    || (one.seq > current.seq && one.state === STATE.refused && one.reason === REFUSED_BEFORE))
+}
+
+/**
+ * Takes the waiting edit `key` off the queue, so it is never sent: an Undo of an edit that has not left.
+ * Resolves false, changing nothing, once it left or is gone.
+ */
+export const drop = (key) => transaction(['edits'], 'readwrite', async ({ edits }) => {
+  const current = await byKey(edits, key)
+  if (current?.state !== STATE.waiting) return false
+  await answer(edits.delete(current.seq))
+  return true
+}).finally(announce)
+
+/**
+ * Try Again: the refused edit `key`, and each one refused with it, wait to be sent again, aimed again when they
+ * leave. Resolves false when it is not refused. The page asks the background worker to send.
+ */
+export const retry = (key) => transaction(['edits'], 'readwrite', async ({ edits }) => {
+  const current = await byKey(edits, key)
+  if (current?.state !== STATE.refused) return false
+  for (const { why, ...one } of await refusedWith(edits, current)) await answer(edits.put({ ...one, state: STATE.waiting, reason: null, whole: null }))
+  return true
+}).finally(announce)
+
+/**
+ * The person closed the message of the refused edit `key`: it and each one refused with it leave the queue.
+ * A note that changed on the other side keeps its refused edit with its copy (#360). Resolves whether they left.
+ */
+export const discard = (key) => transaction(['edits'], 'readwrite', async ({ edits }) => {
+  const current = await byKey(edits, key)
+  if (current?.state !== STATE.refused || current.reason === REFUSED.changed) return false
+  for (const { seq } of await refusedWith(edits, current)) await answer(edits.delete(seq))
+  return true
 }).finally(announce)

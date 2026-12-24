@@ -2,6 +2,7 @@
 // their whole-note backups (#890). The page and the background worker use it alike, over store.js.
 import { toRemove } from './backups.js'
 import { SIGNED_OUT } from './connection.js'
+import { forgetHistory, heldIn } from './history.js'
 import { answer, transaction } from './store.js'
 import { Index } from './search.js'
 import { zip } from './zip.js'
@@ -10,6 +11,11 @@ import { zip } from './zip.js'
 export const COMPUTER = 'computer'
 /** The states of a waiting edit whose backup stays held. */
 const IN_QUEUE = new Set(['waiting', 'sending', 'unknown', 'refused'])
+/**
+ * Whether an edit still waits to reach its note (#314): a refused one will not, so it counts nowhere as
+ * waiting; it stays only for its message and Try Again.
+ */
+const waits = ({ state }) => state !== 'refused'
 
 const failure = (kind) => Object.assign(new Error(`the library refused: ${kind}`), { kind })
 /** The errors of a write that found no space: a full quota, then a full disk (measured in Brave 159). */
@@ -62,20 +68,22 @@ export function keepBeside(id, { copy, hash, words }, now = Date.now()) {
 /**
  * Makes the connection's copy of a note the kept one after it applied an edit (#992): its bytes, hash
  * and words, and `stale` taken away. Each waiting edit of the note made on the copy before, as its `base`, is
- * then made on the new one: only the applied edit lies between them. Resolves false and changes nothing
- * when the kept copy is no longer that copy before, as another change made it something else meanwhile.
+ * then made on the new one: only the applied edit lies between them, and `targets`, by key, is where the applied
+ * edit put each one's elements on the new copy (#314). Resolves false and changes nothing
+ * when the kept copy is no longer that copy before, as another change made it something else meanwhile, or when
+ * an edit of elements was kept after `targets` was worked out: the next round takes it in.
  */
-export function renewCopy(id, { from, copy, hash, words }) {
+export function renewCopy(id, { from, copy, hash, words, targets = {} }) {
   return transaction(['notes', 'words', 'edits'], 'readwrite', async ({ notes, words: pages, edits }) => {
     const note = await answer(notes.get(id))
     if (!note) throw failure('gone')
     if (note.hash !== from) return false
-    const { stale, ...rest } = note
+    const own = (await answer(edits.index('note').getAll(id))).filter(({ base }) => base === from)
+    const { stale, applied, ...rest } = note
+    if (applied && own.some(({ key, target }) => target && !Object.hasOwn(targets, key))) return false
     await answer(notes.put({ ...rest, copy, hash, size: copy.size }))
     await answer(pages.put({ id, pages: words }))
-    for (const edit of await answer(edits.index('note').getAll(id))) {
-      if (edit.base === from) await answer(edits.put({ ...edit, base: hash }))
-    }
+    for (const edit of own) await answer(edits.put({ ...edit, base: hash, ...(targets[edit.key] && { target: targets[edit.key] }) }))
     return true
   })
 }
@@ -86,7 +94,8 @@ export function renewCopy(id, { from, copy, hash, words }) {
  */
 export function listNotes() {
   return transaction(['notes', 'backups', 'edits'], 'readonly', async ({ notes, backups, edits }) => {
-    const [all, saved, waiting] = await Promise.all([notes, backups, edits].map((store) => answer(store.getAll())))
+    const [all, saved, queued] = await Promise.all([notes, backups, edits].map((store) => answer(store.getAll())))
+    const waiting = queued.filter(waits)
     const count = (records, id) => records.filter(({ note }) => note === id).length
     return all.map(({ copy, ...note }) => ({
       ...note, starred: note.starred === true, backups: count(saved, note.id), edits: count(waiting, note.id),
@@ -112,10 +121,17 @@ export async function noteOf(id) {
   return note
 }
 
-/** Removes a note, its words and its backups. Refused while it has edits waiting, which would be lost. */
+/**
+ * Removes a note, its words, its backups and its history. Refused while it has edits waiting, which would be
+ * lost; its refused edits go with it.
+ */
 export function removeNote(id) {
-  return transaction(['notes', 'words', 'backups', 'edits', 'events'], 'readwrite', async ({ notes, words, backups, edits, events }) => {
-    if (await answer(edits.index('note').count(id)) > 0) throw failure('waiting')
+  return transaction(['notes', 'words', 'backups', 'edits', 'events', 'history'], 'readwrite', async (stores) => {
+    const { notes, words, backups, edits, events } = stores
+    const own = await answer(edits.index('note').getAll(id))
+    if (own.some(waits)) throw failure('waiting')
+    for (const { seq } of own) await answer(edits.delete(seq))
+    await forgetHistory(stores, id)
     for (const key of await answer(backups.index('note').getAllKeys(id))) await answer(backups.delete(key))
     for (const key of await answer(events.index('note').getAllKeys(id))) await answer(events.delete(key))
     await answer(words.delete(id))
@@ -124,11 +140,11 @@ export function removeNote(id) {
 }
 
 /**
- * Inside a transaction over `notes`, `backups` and `edits`: backs up `note`'s copy unless its newest
- * backup has the same bytes, then removes what the limits of #890 choose, never a backup in `held` or
- * one a waiting edit names. Resolves the id of the backup that holds the copy.
+ * Inside a transaction over `notes`, `backups`, `edits` and `history`: backs up `note`'s copy unless its newest
+ * backup has the same bytes, then removes what the limits of #890 choose, never a backup in `held`, one a
+ * waiting edit names, or one a history names for an Undo (#314). Resolves the id of the backup that holds the copy.
  */
-export async function backUp({ backups, edits }, note, held = new Set(), now = Date.now()) {
+export async function backUp({ backups, edits, history }, note, held = new Set(), now = Date.now()) {
   const own = await answer(backups.index('note').getAll(note.id))
   const newest = own.sort((one, other) => other.made - one.made)[0]
   let id = newest?.hash === note.hash ? newest.id : null
@@ -138,16 +154,26 @@ export async function backUp({ backups, edits }, note, held = new Set(), now = D
   }
   const waiting = (await answer(edits.getAll())).filter(({ state }) => IN_QUEUE.has(state)).map(({ backup }) => backup)
   const all = (await answer(backups.getAll())).map(({ id: one, note: of, made, size }) => ({ id: one, note: of, made, size }))
-  for (const leaving of toRemove(all, new Set([...held, ...waiting, id]))) await answer(backups.delete(leaving))
+  const undoing = await heldIn({ history })
+  for (const leaving of toRemove(all, new Set([...held, ...waiting, ...undoing, id]))) await answer(backups.delete(leaving))
   return id
 }
 
-/** Backs up a kept note's copy now; `held` are backups an open history still names. */
+/** Backs up a kept note's copy now; `held` are other backups that must stay. Resolves the backup's id. */
 export function backUpNote(id, held = new Set(), now = Date.now()) {
-  return transaction(['notes', 'backups', 'edits'], 'readwrite', async (stores) => {
+  return transaction(['notes', 'backups', 'edits', 'history'], 'readwrite', async (stores) => {
     const note = await answer(stores.notes.get(id))
     if (!note) throw failure('gone')
     return backUp(stores, note, held, now)
+  })
+}
+
+/** One backup with its bytes, as `copy`, a Blob; rejects `gone` when it is not kept (#314). */
+export function backupOf(id) {
+  return transaction(['backups'], 'readonly', async ({ backups }) => {
+    const backup = await answer(backups.get(id))
+    if (!backup) throw failure('gone')
+    return backup
   })
 }
 
@@ -163,10 +189,10 @@ export function backupsOf(id) {
  * backup is held while the limits apply, so this revert never removes the version it restores (#890).
  */
 export function revert(id, backupId, now = Date.now()) {
-  return transaction(['notes', 'backups', 'edits'], 'readwrite', async (stores) => {
+  return transaction(['notes', 'backups', 'edits', 'history'], 'readwrite', async (stores) => {
     const [note, chosen] = await Promise.all([answer(stores.notes.get(id)), answer(stores.backups.get(backupId))])
     if (!note || chosen?.note !== id) throw failure('gone')
-    if (await answer(stores.edits.index('note').count(id)) > 0) throw failure('waiting')
+    if ((await answer(stores.edits.index('note').getAll(id))).some(waits)) throw failure('waiting')
     await backUp(stores, note, new Set([backupId]), now)
     await answer(stores.notes.put({ ...note, copy: chosen.copy, hash: chosen.hash, size: chosen.size }))
   })
@@ -178,7 +204,7 @@ export async function space() {
     // Each record's `size`: its copy, a Blob, is not read.
     const [kept, saved] = await Promise.all([notes, backups].map((store) => answer(store.getAll())))
     const bytes = (records) => records.reduce((sum, { size }) => sum + size, 0)
-    const waiting = await answer(edits.count())
+    const waiting = (await answer(edits.getAll())).filter(waits).length
     return { notes: kept.length, backups: saved.length, edits: waiting, notesBytes: bytes(kept), backupsBytes: bytes(saved) }
   })
   const { usage = null, quota = null } = await navigator.storage.estimate()

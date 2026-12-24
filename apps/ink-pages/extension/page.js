@@ -16,6 +16,7 @@ import { editsAhead, EDITING_OFF, editsToCopy, MISSING, saveEdit } from './queue
 import { PARTS } from './reader.js'
 import { showSettings, startSettings } from './settings.js'
 import { CHANNEL, syncOf, syncState } from './sync.js'
+import { follow as followQueue, followEdits, made } from './undo.js'
 
 /** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
 const MOST_BYTES = 512 * 1024 * 1024
@@ -95,6 +96,7 @@ async function keep(file, { hash, words }, { route, where }) {
       note.id = id
       localStorage.setItem(LAST_NOTE, JSON.stringify({ id, name: file.name }))
       void showSync()
+      void followQueue()
     }
   } catch (error) {
     console.error(error)
@@ -112,7 +114,7 @@ function show(name, worker, { pages, words, steps, check, hash }, route) {
   const editable = Object.hasOwn(destinations, route) && !check.problem
   note = {
     name, worker, steps, words, check, route, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
-    selection: NONE, elements: new Map(), lifted: null, drag: null,
+    selection: NONE, elements: new Map(), painted: null, saving: false, lifted: null, drag: null,
   }
   $('selection-said').textContent = ''
   note.pages = pages.map(makePage)
@@ -566,7 +568,51 @@ async function showSelection() {
     console.error(error)
     return say(COPY.selectFailed)
   }
-  if (shown === note && sameSelection(selection, shown.selection)) paint(shown.pages[selection.page], where, shown.lifted)
+  if (shown !== note || !sameSelection(selection, shown.selection)) return
+  shown.painted = { selection, target: where.target, boxes: where.boxes }
+  paint(shown.pages[selection.page], where, shown.lifted)
+}
+
+const sameBox = (one, other) => ['left', 'top', 'right', 'bottom'].every((side) => one[side] === other[side])
+
+/**
+ * The reader holds another copy of the open note, of SHA-256 `hash`, after a send or an Undo (#314): the next
+ * edit is made on it. An element can have another number there, so the selection is found again by the boxes it
+ * was drawn at, and cleared when one is gone.
+ */
+async function renewed(hash) {
+  const shown = note
+  const { selection, painted } = shown
+  Object.assign(shown, { hash, lifted: null })
+  shown.elements.clear()
+  if (selection.page === null) return
+  let ids = []
+  if (painted && sameSelection(painted.selection, selection)) {
+    const elements = await elementsOf(shown, selection.page)
+    const frames = elements.map(({ frame }) => frame)
+    const boxes = painted.target
+      ? await shown.worker.call('placed', { page: painted.target.page, elements: frames }, await editsAhead(shown.id)) : frames
+    ids = painted.boxes.map((box) => box && elements[boxes.findIndex((one) => one && sameBox(one, box))]?.number)
+  }
+  if (shown !== note || !sameSelection(shown.selection, selection)) return
+  if (ids.length === 0 || !ids.every(Boolean)) return setSelection(NONE)
+  shown.selection = { page: selection.page, ids: ids.sort((one, other) => one - other) }
+  const { drag } = shown
+  if (drag) {
+    drag.selection = shown.selection
+    drag.ready = whereSelected(shown, drag.selection)
+    drag.ready.catch(() => {})
+  }
+  await showSelection()
+  if (drag?.moving) void lift(drag)
+}
+
+/** Draws the selection where the edits ahead put it now, a drag still under the pointer. */
+async function selectionMoved() {
+  // The end of a move draws it itself, once its edit is kept.
+  if (!note || note.saving) return
+  await showSelection()
+  if (note?.drag) showMoved(note.drag)
 }
 
 const share = (length, whole) => `${100 * length / whole}%`
@@ -595,7 +641,7 @@ function paint(page, { frames, boxes }, lifted) {
   const under = []
   if (lifted && shown.length > 0 && frames.every(Boolean)) {
     const [from, to] = [around(frames), around(shown)]
-    under.push(placeBox(lifted.hole, lifted.crop, page))
+    under.push(...lifted.holes.map(({ node, crop }) => placeBox(node, crop, page)))
     lift.prepend(placeBox(lifted.ink, shifted(lifted.crop, to.left - from.left, to.top - from.top), page))
   }
   page.chosen.replaceChildren(...under, lift)
@@ -729,15 +775,22 @@ function showMoved({ moved, page, done }) {
 
 /**
  * Lifts the selection off its page while it moves: its ink alone, cut along each element's shape, follows the
- * pointer, and the page's template covers where it was.
+ * pointer, and the page's template covers where it was: on the kept copy and, once an edit ahead moved it, where
+ * the page draws it now (#314).
  * shortcut: a stroke's shape is its path at the width its box leaves around it, as the Mac lifted it, so a
- * neighbour's ink that close lifts too; drawing the page as the edits ahead leave it is #314.
+ * neighbour's ink that close lifts too; a reader that draws a page without some elements would close it.
  */
 async function lift(drag) {
   const { page, selection, press: { shown } } = drag
-  if (shown.lifted && sameSelection(shown.lifted.selection, selection)) return
   let parts
+  let by
   try {
+    const { frames, boxes } = await drag.ready
+    if (!frames.every(Boolean) || !boxes.every(Boolean)) return
+    const [from, to] = [around(frames), around(boxes)]
+    by = { dx: to.left - from.left, dy: to.top - from.top }
+    const { lifted } = shown
+    if (lifted && sameSelection(lifted.selection, selection) && lifted.dx === by.dx && lifted.dy === by.dy) return
     parts = await Promise.all([
       shown.worker.call('outlines', page.page, selection.ids),
       shown.worker.call('draw', page.page, PARTS.ink), shown.worker.call('draw', page.page, PARTS.paper),
@@ -747,14 +800,17 @@ async function lift(drag) {
     return console.error(error)
   }
   if (shown !== note || !sameSelection(shown.selection, selection)) return
-  shown.lifted = { selection, ...cut(page, ...parts) }
+  shown.lifted = { selection, ...by, ...cut(page, ...parts, by) }
   if (drag.done) return void showSelection()
   paint(page, await drag.ready, shown.lifted)
   showMoved(drag)
 }
 
-/** The ink and the template of `page` inside the shapes of `outlines`, as two pictures of the box around them. */
-function cut(page, outlines, ink, paper) {
+/**
+ * The ink of `page` inside the shapes of `outlines`, as a picture of the box around them, and its template in
+ * the same shapes, there and where the edits ahead put them, `by` further.
+ */
+function cut(page, outlines, ink, paper, by) {
   const box = around(outlines.map(({ frame }) => frame))
   const room = EDGE + THINNEST
   const crop = {
@@ -780,15 +836,16 @@ function cut(page, outlines, ink, paper) {
     for (const point of points.slice(1)) drawn.lineTo(...point)
     drawn.stroke()
   }
-  const picture = ({ rgba }, className) => {
+  const picture = ({ rgba }, className, { left, top }) => {
     const canvas = element('canvas', { width, height, className })
     const context = canvas.getContext('2d')
-    context.putImageData(new ImageData(rgba, page.width, page.height), -crop.left, -crop.top, crop.left, crop.top, width, height)
+    context.putImageData(new ImageData(rgba, page.width, page.height), -left, -top, left, top, width, height)
     context.globalCompositeOperation = 'destination-in'
     context.drawImage(shapes, 0, 0)
     return canvas
   }
-  return { crop, ink: picture(ink, 'ink'), hole: picture(paper, 'hole') }
+  const places = by.dx === 0 && by.dy === 0 ? [crop] : [crop, shifted(crop, by.dx, by.dy)]
+  return { crop, ink: picture(ink, 'ink', crop), holes: places.map((place) => ({ node: picture(paper, 'hole', place), crop: place })) }
 }
 
 /** Ends a drag: one edit once it moved the selection, none when Escape or the browser cancelled it. */
@@ -812,13 +869,18 @@ async function endDrag(drag, cancelled) {
  * Makes the one edit of a drag, through `edit` (#927): the target, the move's map as its effect (#893), and
  * the new boxes as the change, which the note's connection writes in its own form (`connection.js`).
  */
-async function moveSelection(shown, { moved, ready }) {
+async function moveSelection(shown, drag) {
   const facts = { name: shown.name, route: shown.route }
-  const where = await ready.catch(() => null)
-  if (!where || !moved) {
-    if (where?.boxes.some((box) => box === null)) say(COPY.editFailure({ reason: MISSING.element }, facts))
-    return showSelection()
-  }
+  // A send since the press may have left another copy (#314): the edit is made on the one kept now.
+  if (shown.id && (await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(console.error)
+  const { selection } = shown
+  if (selection.page === null) return showSelection()
+  const where = await whereSelected(shown, selection).catch(() => null)
+  const gone = where?.boxes.some((box) => box === null)
+  if (gone) say(COPY.editFailure({ reason: MISSING.element }, facts))
+  if (!where || gone || !drag.moved) return showSelection()
+  const { dx, dy } = drag.moved
+  const moved = await shown.worker.call('move', { page: selection.page, boxes: where.boxes, dx, dy })
   if (moved.dx === 0 && moved.dy === 0) return showSelection()
   if (!where.target) {
     say(COPY.editFailure({ reason: NO_TARGET }, facts))
@@ -828,6 +890,8 @@ async function moveSelection(shown, { moved, ready }) {
     say(COPY.libraryFailure('notKept', shown.name))
     return showSelection()
   }
+  shown.saving = true
+  shown.painted = { selection, target: where.target, boxes: moved.boxes }
   try {
     await edit({
       note: shown.id, base: shown.hash, target: where.target, effect: [1, 0, 0, 1, moved.dx, moved.dy],
@@ -835,6 +899,8 @@ async function moveSelection(shown, { moved, ready }) {
     })
   } catch (error) {
     if (error.kind !== EDITING_OFF) say(COPY.editFailure({ reason: error.kind }, facts))
+  } finally {
+    shown.saving = false
   }
   if (shown === note) await showSelection()
 }
@@ -846,7 +912,8 @@ const menu = $('edit-menu')
  * The commands of what is selected (#898), in the order of the menu: one list feeds the bar's Edit and the
  * context menu, so the two never differ. Each one is one entry: its name in `COPY.commands`, its keys,
  * whether it can run now, and what it does on `page`, the page of the selection, else the page pointed at
- * or in view. Insert (#919), Delete and Cut (#883) and Undo (#314, #890) are each one more entry once they work.
+ * or in view. Insert (#919), Delete and Cut (#883) are each one more entry once they work; Undo and Redo are in
+ * the bar (`undo.js`).
  */
 const COMMANDS = [
   { name: 'selectAll', keys: 'Control+A Meta+A', can: () => true, run: (page) => selectAll(page) },
@@ -1324,7 +1391,9 @@ function askEditing() {
  * background worker keeps no edit: the notice opens then, and the edit is kept once they turn it on. Rejects
  * EDITING_OFF when they do not; reading goes on either way.
  */
-export async function edit(change, key = crypto.randomUUID()) {
+export const edit = (change, key = crypto.randomUUID()) => made(change, key, () => keepEdit(change, key))
+
+async function keepEdit(change, key) {
   try {
     return await saveEdit(change, key)
   } catch (error) {
@@ -1332,6 +1401,27 @@ export async function edit(change, key = crypto.randomUUID()) {
     return saveEdit(change, key)
   }
 }
+
+// Each edit drawn at once, a refused one taken back, and Undo and Redo (#314): undo.js, over this page's parts.
+followEdits({
+  current: () => note,
+  redraw: (pages) => {
+    for (const one of note?.pages ?? []) {
+      if (pages === null || pages.includes(one.page)) Object.assign(one, { drawn: false, pictured: false })
+    }
+    void draw()
+  },
+  remark: (page, words, on) => {
+    const shown = note?.pages[page]
+    if (!shown || shown.remarks.includes(words) === on) return
+    shown.remarks = on ? [...shown.remarks, words] : shown.remarks.filter((one) => one !== words)
+    describe(shown)
+  },
+  show: (page) => choose(page),
+  renewed,
+  moved: () => void selectionMoved(),
+  reopen: ({ copy, route, where }) => open(new File([copy], note.name), { route, where }),
+})
 
 // MARK: Download a Copy
 

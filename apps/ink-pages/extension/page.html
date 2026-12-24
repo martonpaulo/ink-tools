@@ -21,6 +21,8 @@
   <symbol id="icon-sending" viewBox="0 0 16 16"><path d="M8 13V3.5M4.25 7.25 8 3.5l3.75 3.75"/></symbol>
   <symbol id="icon-waiting" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/></symbol>
   <symbol id="icon-cannot" viewBox="0 0 16 16"><path d="M8 1.75 14.75 13.5H1.25Z"/><path d="M8 6.25v3.25M8 11.5v.01"/></symbol>
+  <symbol id="icon-undo" viewBox="0 0 16 16"><path d="M5.5 3.75 2.75 6.5 5.5 9.25"/><path d="M3 6.5h6.5a3.75 3.75 0 0 1 0 7.5H7.5"/></symbol>
+  <symbol id="icon-redo" viewBox="0 0 16 16"><path d="m10.5 3.75 2.75 2.75-2.75 2.75"/><path d="M13 6.5H6.5a3.75 3.75 0 0 0 0 7.5h2"/></symbol>
   <symbol id="icon-star" viewBox="0 0 16 16"><path d="m8 1.9 1.85 3.8 4.15.6-3 2.95.7 4.15L8 11.45 4.3 13.4 5 9.25 2 6.3l4.15-.6Z"/></symbol>
 </svg>
 
@@ -145,6 +147,10 @@
       <h1 id="name"></h1>
       <p id="place"></p>
     </div>
+    <div class="history" role="group" aria-label="Undo and Redo">
+      <button type="button" id="undo" class="icon" aria-disabled="true" aria-keyshortcuts="Control+Z Meta+Z" aria-label="Nothing to Undo" title="Nothing to Undo"><svg aria-hidden="true"><use href="#icon-undo"/></svg></button>
+      <button type="button" id="redo" class="icon" aria-disabled="true" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" aria-label="Nothing to Redo" title="Nothing to Redo"><svg aria-hidden="true"><use href="#icon-redo"/></svg></button>
+    </div>
     <div class="zoom" role="group" aria-label="Zoom">
       <button type="button" id="smaller" class="icon" aria-label="Zoom Out" title="Zoom Out"><svg aria-hidden="true"><use href="#icon-minus"/></svg></button>
       <select id="zoom" aria-label="Zoom">
@@ -176,7 +182,13 @@
       <ol id="results" hidden></ol>
     </nav>
     <section id="pages" tabindex="0" aria-labelledby="name"></section>
+    <div id="refused" hidden>
+      <p id="refused-notice" role="alert"></p>
+      <button type="button" id="retry"></button>
+      <button type="button" id="refused-close" class="icon" aria-label="Close Message" title="Close Message"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </div>
   </main>
+  <p id="undo-said" class="unseen" role="status"></p>
   <footer id="sync" hidden>
     <button type="button" id="sync-state" popovertarget="sync-events" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#icon-synced"/></svg><span id="sync-word"></span></button>
     <p id="sync-said" class="unseen" role="status"></p>

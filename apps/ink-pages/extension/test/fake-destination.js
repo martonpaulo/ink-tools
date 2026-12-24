@@ -18,9 +18,14 @@
 // changes the note's bytes. `held()` is those bytes; `plan({ unread: true })` makes `read` out of reach.
 // For #878: `plan({ closed: true })` is a tablet with no note open: `send` writes nothing and answers that the
 // edit waits, and `sends()` counts the edits it was asked to save. `stage`, `swap` and `discard` replace the
-// note of `hold` whole, as `save.js` asks, a note open or not; `saves()` counts those, `plan({ swapLost: true })`
+// note of `hold` whole, as `save.js` asks, a note open or not, and only while it is the one replaced, so an Undo
+// (#314) puts a backup back only on the note the edit left; `saves()` counts those, `plan({ swapLost: true })`
 // loses the answer of the next swap after it was made, with the note out of reach until the next plan.
+// For #314: `plan({ writes: true })` writes an applied edit of elements into the note it holds with the
+// reader's own writer, as the tablet's helper writes it; an edit the writer cannot make changes the bytes as
+// above.
 import { ConnectionError, connected, WAITS } from './connection.js'
+import { Reader } from './reader.js'
 
 const NAME = 'fake-destination'
 
@@ -63,6 +68,8 @@ export const applied = () => run('applied', (store) => store.getAll()).then(asyn
 export const sentOf = (key) => run('sent', (store) => store.get(key))
 
 export const plan = (value) => run('plan', (store) => store.put(value, 'plan'))
+/** Whether the send the plan hangs stands still now: a worker stopped sooner would hang again when it sends once more. */
+export const hanging = async () => (await run('plan', (store) => store.get('plan')))?.done === true
 
 const never = () => new Promise(() => {})
 
@@ -127,16 +134,17 @@ export const fakeConnection = {
   async stage(_note, bytes) {
     await planned()
     await run('plan', (store) => store.put([...bytes], 'part'))
-    return sha256(bytes)
+    return sha256(new Uint8Array(bytes))
   },
   async swap(_note, part, replacing) {
-    const own = await held()
-    if (await sha256(new Uint8Array(own)) !== replacing) return false
-    const staged = await run('plan', (store) => store.get('part'))
-    if (await sha256(new Uint8Array(staged)) !== part) throw new ConnectionError('unreachable')
-    await hold(staged)
-    await countOne('saves')
     const value = await planned()
+    const own = await held()
+    if ((own ? await sha256(new Uint8Array(own)) : null) !== (replacing ?? null)) return false
+    const staged = await run('plan', (store) => store.get('part'))
+    if (!staged || await sha256(new Uint8Array(staged)) !== part) throw new ConnectionError('unreachable')
+    await hold(staged)
+    await run('plan', (store) => store.delete('part'))
+    await countOne('saves')
     if (value?.swapLost) {
       await plan({ ...value, unread: true })
       throw new ConnectionError('unreachable')
@@ -144,7 +152,7 @@ export const fakeConnection = {
     return true
   },
   discard: async () => run('plan', (store) => store.delete('part')),
-  async send({ key, base, aimed, change }) {
+  async send({ key, base, aimed, effect, change }) {
     await countOne('sends')
     const planned = await run('plan', (store) => store.get('plan'))
     if (planned?.signedOut) throw new ConnectionError('signedOut')
@@ -156,10 +164,10 @@ export const fakeConnection = {
     if (hang === 'before') return never()
     const own = await held()
     if (own && base !== await sha256(new Uint8Array(own))) return { refused: 'changed' }
-    await run('sent', (store) => store.put({ base, aimed: aimed ?? null, change }, key))
+    await run('sent', (store) => store.put({ base, aimed: aimed ?? null, ...(effect && { effect }), change }, key))
     await apply(key)
     // The note an applied edit leaves is another copy, with another hash.
-    if (own) await hold([...own, own.length % 256])
+    if (own) await hold(planned?.writes ? await written(own, aimed, effect) : [...own, own.length % 256])
     if (hang === 'after') return never()
     return { applied: true }
   },
@@ -169,6 +177,21 @@ export const fakeConnection = {
     if (planned?.at === key && planned.lost) throw new ConnectionError('unreachable')
     return (await run('applied', (store) => store.get(key))) ? 'applied' : 'absent'
   },
+}
+
+let compiled = null
+
+/** `own` with the edit aimed at `aimed` written in by the reader's writer, or one more byte when it cannot be. */
+async function written(own, aimed, effect) {
+  const bytes = new Uint8Array(own)
+  if (aimed && effect) {
+    compiled ??= WebAssembly.compileStreaming(fetch('page-reader.wasm'))
+    const reader = new Reader(await compiled)
+    reader.open(bytes)
+    const { bytes: copy, refused } = reader.copy([{ target: reader.target(aimed.page, aimed.elements), effect }])
+    if (refused.length === 0) return [...copy]
+  }
+  return [...own, own.length % 256]
 }
 
 export const destinations = connected([fakeConnection])

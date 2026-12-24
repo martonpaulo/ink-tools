@@ -257,18 +257,19 @@ for (const kind of Object.keys(SECOND)) {
       assert.deepEqual(await placedNow(note, target), [second.change.to ?? null], 'both edits add up before they are sent')
 
       if (first === 'refused') {
-        // An edit of another element, made before the refusal: the refused move never touched it.
+        // An edit of another element, made before the refusal: the refused move never touched it, so it leaves (#314).
         const apart = await saveWith(note, untouched, FIRST(untouched.elements[0]))
         await inPage(`
           await fake.plan({ at: '${key}', refuse: 'invalid' })
           await chrome.runtime.sendMessage({ call: 'send' })`)
         await eventually(`return (await editOf('${next}'))?.state === 'refused'`, 'the second edit went with the first')
-        const [refused, withIt, waiting] = await inPage(`return Promise.all(['${key}', '${next}', '${apart}'].map(editOf))`)
+        await eventually(`return (await fake.applied())['${apart}'] === 1`, 'the edit of another element was sent')
+        const [refused, withIt, gone] = await inPage(`return Promise.all(['${key}', '${next}', '${apart}'].map(editOf))`)
         assert.deepEqual([refused.state, refused.reason], ['refused', 'invalid'])
         assert.deepEqual([withIt.state, withIt.reason], ['refused', 'refused-before'], 'it says it went with the refused one')
-        assert.deepEqual([waiting.state, waiting.reason], ['waiting', null], 'an edit of another element is not refused')
+        assert.equal(gone, null, 'an edit of another element is not refused, and a refusal stops it not')
         const sent = await inPage(`return fake.applied()`)
-        assert.deepEqual([key, next, apart].filter((one) => sent[one]), [], 'nothing was sent')
+        assert.deepEqual([key, next].filter((one) => sent[one]), [], 'neither refused edit was sent')
         assert.deepEqual(await placedNow(note, target), [box], 'a command made now starts from where the element still is')
         return
       }

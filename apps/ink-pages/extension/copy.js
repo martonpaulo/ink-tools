@@ -122,7 +122,7 @@ export const CONNECTIONS = {
       'no-element': 'What this edit changes is no longer on its page on the tablet, so nothing changed. Make the edit again.',
       'pen-down': 'The pen stayed on the tablet’s page, so nothing changed. Lift the pen, then try again.',
       'save-failed': 'The tablet did not save the note after the edit. Check the note on the tablet, and make the edit again if it is missing.',
-      'tablet-refused': 'The tablet refused this edit, so nothing changed. Make the edit again.',
+      'tablet-refused': 'The tablet refused this edit, so nothing changed. Try again.',
       'not-open': 'This edit needs the note open on the tablet. Open the note there, then try again.',
       'no-note-open': 'No note is open on the tablet, so the edits wait here. Open the note there, then come back to Ink Pages.',
       'page-not-shown': 'This edit needs its page on the tablet’s screen. Go to that page on the tablet, then try again.',
@@ -130,9 +130,6 @@ export const CONNECTIONS = {
       offset: 'The new copy of the note stopped partway, so nothing changed. Try again.',
       'no-copy': 'The new copy of the note is no longer on the tablet, so nothing changed. Try again.',
       'ledger-failed': 'The tablet could not record this edit, so nothing changed. Try again.',
-      'no-copy': 'The tablet has no copy of this note waiting, so nothing changed. Save the note again.',
-      offset: 'The tablet got a part of the note out of order, so nothing changed. Save the note again.',
-      open: 'This note is open on the tablet, so it was not replaced. Close the note on the tablet, then save again.',
       'edit-unknown': 'The tablet began this edit before and does not know how it ended. Check the note on the tablet, and make the edit again if it is missing.',
     },
   },
@@ -181,13 +178,14 @@ export const FAILURES = {
   edit: {
     changed: ({ name, place }) => `“${name}” changed on ${place} too, so Ink Pages kept both copies and sent nothing. Open the newer copy and make the edit again there.`,
     gone: ({ name, place }) => `${capital(place)} no longer has “${name}”, so the edit was not sent. Its copy stays here; choose Save Backups… to keep it as a file.`,
-    invalid: ({ name, place }) => `${capital(place)} could not apply this edit to “${name}”, so nothing changed there. Make the edit again.`,
+    invalid: ({ name, place }) => `${capital(place)} could not apply this edit to “${name}”, so nothing changed there. Try again.`,
     unknown: ({ name, place }) => `${capital(place)} did not say whether this edit reached “${name}”. Check the note on ${place}, and make the edit again if it is missing.`,
     'missing-page': ({ name }) => `The page of this edit is no longer in “${name}”, so it was not sent. Make the edit again on the page you want.`,
     'missing-element': ({ name }) => `What this edit changes is no longer on its page of “${name}”, so it was not sent. Make the edit again.`,
     // A move made on a page with no lasting name, or of an element that shares its box with another (#892).
     noTarget: ({ name, place }) => `Ink Pages cannot tell ${place} what you moved in “${name}”, so nothing changed. Move it on ${place}.`,
     'refused-before': ({ name }) => `An earlier edit of the same part of “${name}” was not applied, so this one was not sent. Make both edits again.`,
+    partly: ({ name, place }) => `Only part of this edit reached “${name}” on ${place}, so the page shows the note as ${place} has it now. Make the rest of the edit again.`,
     signedOut: ({ place }) => `${capital(place)} ended the session, so the edits wait here. Sign in again in Settings.`,
     'no-note-open': ({ name, place }) => `No note is open on ${place}, so the edits wait here. Open “${name}” there, then come back to Ink Pages.`,
     notSaved: () => 'Ink Pages could not keep this edit, so it was not sent. Reload this page and make the edit again.',
@@ -381,4 +379,21 @@ export const COPY = {
   moreThere: 'Only the first notes are listed.',
   reload: 'Reload',
   reading: (route, name) => `Opening “${name}” from ${placeTitle(route)}…`,
+
+  // Each edit drawn at once, a refused one taken back, and Undo and Redo (#314).
+  retry: 'Try Again',
+  notShownYet: 'An edit here shows once it is sent',
+  /** An edit's name, by what it does to its elements: a deletion, a shift, any other map, or none. */
+  editName: (effect) => (effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
+    : effect[0] === 1 && effect[1] === 0 && effect[2] === 0 && effect[3] === 1 ? 'Move' : 'Resize'),
+  undo: (name) => (name ? `Undo ${name}` : 'Nothing to Undo'),
+  redo: (name) => (name ? `Redo ${name}` : 'Nothing to Redo'),
+  undone: (name, page) => `${name} undone.${page === null ? '' : ` ${COPY.page(page)}.`}`,
+  redone: (name, page) => `${name} done again.${page === null ? '' : ` ${COPY.page(page)}.`}`,
+  // Why a step changed nothing: `step` is its name, Undo or Redo.
+  step: (redo) => (redo ? 'Redo' : 'Undo'),
+  undoUnknown: ({ name, route, step }) => `Ink Pages does not know whether “${name}” on ${placeTitle(route)} has this edit, so ${step} changed nothing. Check the note on ${placeTitle(route)}.`,
+  undoNeedsBackup: ({ name, route, step }) => `${capital(placeTitle(route))} cannot replace “${name}” yet, so ${step} changed nothing. Its backup stays here. To keep it as a file, choose Save Backups… on the first screen.`,
+  undoWaits: ({ step }) => `${step} works on this edit once the edits waiting are sent. Try again then.`,
+  undoFailed: ({ step }) => `${step} could not be kept. Reload this page and try again.`,
 }

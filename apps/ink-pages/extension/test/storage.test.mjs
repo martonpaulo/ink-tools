@@ -165,7 +165,7 @@ test('a worker stopped in the middle of a send, then Brave closed and opened aga
       }
       // The send of the second edit stands still, before or after the stand-in tablet applied it.
       await eventually(opened, `const [edit] = (await queue.waitingEdits()).filter(({ key }) => key === ${JSON.stringify(keys[1])})
-        return edit?.state === 'sending' && (${hang === 'before'} || (await fake.applied())[${JSON.stringify(keys[1])}] === 1)`, `${keys[1]} in its send`)
+        return edit?.state === 'sending' && await fake.hanging() && (${hang === 'before'} || (await fake.applied())[${JSON.stringify(keys[1])}] === 1)`, `${keys[1]} in its send`)
       await stopWorker(opened)
       const waiting = await inPage(opened, `return (await queue.waitingEdits()).filter(({ note }) => note === ${JSON.stringify(note)})
         .map(({ key, state }) => [key, state])`)
@@ -551,7 +551,7 @@ test('the status line says Synced only once the connection applied the edit, and
   await page.until("document.getElementById('sync').dataset.state === 'cannot'")
   const [, word, sentence] = await line()
   assert.equal(word, 'Cannot Sync')
-  assert.match(sentence, /^Cannot sync\. .*Make the edit again\.$/)
+  assert.match(sentence, /^Cannot sync\. .*Try again\.$/)
   assert.equal(await page.evaluate("document.getElementById('sync-failure').textContent"), sentence.replace('Cannot sync. ', ''))
 
   // The list keeps the newest ten, and holds no text of the note: only its id, place, outcome and time.

@@ -40,6 +40,8 @@
   --thumb: 7rem;
   --field: 11rem;
   --library: 36rem;
+  /* The foot after the last page: the height of a refused edit's notice (#314). */
+  --clear: 6rem;
   --cover: 2.25rem;
   --row: 4rem;
   --dialog: 28rem;
@@ -93,6 +95,9 @@ button.primary:hover { border-color: var(--accent-hover); background: var(--acce
 button.icon { display: inline-grid; place-items: center; flex: none; width: var(--control); padding: 0; border-color: transparent; background: transparent; }
 button.icon:hover { background: var(--hover); }
 button[aria-disabled="true"] { color: var(--secondary); }
+button.icon[aria-disabled="true"] { cursor: not-allowed; }
+button.icon[aria-disabled="true"]:hover { background: transparent; }
+button.icon[aria-disabled="true"] svg { opacity: 0.45; }
 button svg {
   width: var(--icon);
   height: var(--icon);
@@ -266,7 +271,7 @@ header {
 #bar p { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 
 /* 6 Side list */
-.panes { display: flex; flex: 1; min-height: 0; }
+.panes { position: relative; display: flex; flex: 1; min-height: 0; }
 #side {
   flex: none;
   width: var(--side);
@@ -416,11 +421,39 @@ header {
 #sync-list time, #sync-none { color: var(--secondary); font-variant-numeric: tabular-nums; }
 #sync-none { margin-top: var(--space-2xs); font-size: var(--text-sm); }
 
-/* 8 Narrow: the toolbar takes two rows, and an open list takes the whole width. */
-@media (width <= 60rem) {
+/* 7c Undo, Redo and a refused edit (#314): the notice covers the pages' foot, so nothing moves when it comes or goes,
+   and the space after the last page, always there, lets that page scroll clear of it. */
+.page:last-child { padding-bottom: var(--clear); }
+.history { display: flex; align-items: center; gap: var(--space-3xs); }
+#refused {
+  position: absolute;
+  inset: auto var(--space-s) var(--space-2xs);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2xs) var(--space-s);
+  max-width: var(--library);
+  max-height: calc(100% - 2 * var(--space-2xs));
+  margin-inline: auto;
+  overflow: auto;
+  padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-s);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+#refused[hidden] { display: none; }
+#side:not([hidden]) ~ #refused { left: calc(var(--side) + var(--space-s)); }
+#refused p { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+#retry { flex: none; }
+
+/* 8 Narrow: the toolbar wraps where one row would crush Find and cut the note's name (its controls need
+   1364 px with the longest count), and an open list takes the whole width. */
+@media (width <= 86rem) {
   header { flex-wrap: wrap; }
   .title { flex-basis: calc(100% - 14rem); }
-  .find { flex: 1 1 20rem; }
+  .find { flex: 1 1 14rem; min-width: 14rem; }
   .find input { flex: 1; }
 }
 @media (width <= 40rem) {
@@ -430,6 +463,8 @@ header {
   .find { flex-basis: 100%; }
   #side { width: 100%; border-right: 0; }
   #side:not([hidden]) + #pages { display: none; }
+  #side:not([hidden]) ~ #refused { left: var(--space-s); }
+  .page:last-child { padding-bottom: calc(2 * var(--clear)); }
   .page { padding-inline: var(--space-2xs); }
   .page h2 { left: var(--space-2xs); }
   .sheet { width: calc(100cqw - 2 * var(--space-2xs)); }

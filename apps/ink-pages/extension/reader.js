@@ -146,6 +146,34 @@ export class Reader {
     return this.#bytesOf('written', encoded({ target, change }))
   }
 
+  /**
+   * Sets the edits ahead that `draw` draws from now on (#314), the edits still on their way as `editsAhead` of
+   * `queue.js` gives them, in order: the note with them written in by the writer of `copy`, so a page shows an
+   * edit as a copy holds it. Resolves `{ pages, unwritten }`: the pages to draw again, from 0, and the edits the
+   * page cannot show yet, as `copy` names them.
+   */
+  ahead(edits) {
+    return this.#json('ahead', encoded(edits))
+  }
+
+  /**
+   * One step of a note's history of edits (#314), the core's `EditHistory`: `{ state, action, key, first }` in,
+   * `{ state, key, undo, redo }` out. `action` is `record`, `undo`, `redo`, `refused` or `look`; `state` is what
+   * the call gave last, or null. Needs no open note.
+   */
+  history(step) {
+    return this.#json('history', encoded({ state: null, key: null, first: false, ...step }))
+  }
+
+  /**
+   * What an Undo or a Redo does to its target (#314), the core's `UndoChoice`: `target` one of `waiting`,
+   * `dropped`, `onItsWay`, `applied` or `missed`, and `effect` that of the edit it takes back.
+   * Resolves `{ choice }`, `drop`, `again`, `reverse` with `effect`, `backup` or `nothing`. Needs no open note.
+   */
+  undoChoice(target, effect) {
+    return this.#json('undoChoice', encoded({ target, effect: effect ?? null }))
+  }
+
   /** The next zoom step above or below the magnification `shown`; the same one at the end. */
   zoom(shown, larger) {
     return this.#calls.zoom(shown, larger ? 1 : 0)

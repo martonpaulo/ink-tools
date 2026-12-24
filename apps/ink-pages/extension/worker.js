@@ -52,7 +52,12 @@ const calls = {
   outlines: (page, numbers) => reader.outlines(page, numbers),
   move: (asked) => reader.move(asked),
   target: (page, numbers) => reader.target(page, numbers),
+  aim: (target) => reader.aim(target),
   placed: (target, edits) => reader.placed(target, edits),
+  // The edits ahead that each page is drawn with, and Undo's rules (#314).
+  ahead: (edits) => reader.ahead(edits),
+  history: (step) => reader.history(step),
+  undoChoice: (target, effect) => reader.undoChoice(target, effect),
   zoom: (shown, larger) => reader.zoom(shown, larger),
 }
 
@@ -79,12 +84,13 @@ async function greysOfPicture(png) {
   return { width, height, pixels: greysOf(context.getImageData(0, 0, width, height).data) }
 }
 
+/** Each grey as an opaque RGBA pixel, written one 32-bit word at a time: a page in a few ms, so an edit shows at once (#314). */
 function rgbaOf(greys) {
   const rgba = new Uint8ClampedArray(greys.length * RGBA)
-  for (let at = 0; at < greys.length; at += 1) {
-    const start = at * RGBA
-    rgba[start] = rgba[start + 1] = rgba[start + 2] = greys[at]
-    rgba[start + ALPHA] = OPAQUE
-  }
+  const words = new Uint32Array(rgba.buffer)
+  // The word of each grey a byte holds, 0 to 255, by its value: the same bytes red, green, blue and alpha, in the
+  // machine's order.
+  const word = new Uint32Array(new Uint8ClampedArray((OPAQUE + 1) * RGBA).map((_, at) => (at % RGBA === ALPHA ? OPAQUE : Math.floor(at / RGBA))).buffer)
+  for (let at = 0; at < greys.length; at += 1) words[at] = word[greys[at]]
   return rgba
 }

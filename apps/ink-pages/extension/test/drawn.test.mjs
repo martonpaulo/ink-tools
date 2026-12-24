@@ -1,0 +1,361 @@
+// Each edit drawn at once and sent in the background, a refused one taken back with its reason and Try Again,
+// and Undo and Redo on waiting and on sent edits (#314), with the backups Undo needs kept (#890). In a real,
+// headless Brave with a throwaway profile; the extension under test is a copy of the build whose destinations.js
+// is test/fake-destination.js, a stand-in tablet that holds a copy of a public sample note and writes each
+// applied edit with the core's own writer.
+//   INK_PAGES_EXTENSION=<folder> node --test extension/test/drawn.test.mjs
+// The time from an edit to its drawing is printed; INK_PAGES_PERF_TESTS=1 also holds it under 100 ms, as the
+// search tests do: other tests in other Braves at the same time slow it down.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test, { after, before } from 'node:test'
+import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
+import { REFUSED } from '../connection.js'
+import { connectionOver } from '../paired.js'
+import { Reader } from '../reader.js'
+import { drive } from './driver.mjs'
+import { sample } from './samples.mjs'
+
+const extension = process.env.INK_PAGES_EXTENSION
+const braveIsHere = ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, BRAVE)))
+const options = { skip: !extension ? 'no build: make extension' : !braveIsHere && 'no Brave on this computer', timeout: 120_000 }
+const REMOVE = { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }
+const MB = 1024 * 1024
+/** The bound of #314's first criterion, in ms. */
+const AT_ONCE = 100
+const measured = process.env.INK_PAGES_PERF_TESTS === '1'
+/** The public Manta sample whose ink strokes the writer can delete (ElementChangeTests), and two of its strokes. */
+const INK = 'erase-n5-20260016-all-mechanisms'
+const [FIRST, SECOND] = [12, 9]
+/** Another sample, to open instead of the first. */
+const OTHER = 'pages54-tablet'
+const WHERE = '/storage/emulated/0/Note/Tests/Drawn.note'
+const shift = (dx, dy) => [1, 0, 0, 1, dx, dy]
+
+const reader = extension && new Reader(new WebAssembly.Module(fs.readFileSync(path.join(extension, 'page-reader.wasm'))))
+/** The targets of strokes FIRST and SECOND on page 0 of the sample, as an edit made on the page keeps them. */
+const targets = () => {
+  reader.open(sample(INK).bytes)
+  return { first: reader.target(0, [FIRST]), second: reader.target(0, [SECOND]) }
+}
+
+let folder, page
+
+/** A copy of the build in a folder of its own, with the stand-in in place of destinations.js, open in Brave. */
+async function standIn() {
+  folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-pages-drawn-'))
+  const copy = path.join(folder, 'extension')
+  fs.cpSync(extension, copy, { recursive: true })
+  fs.copyFileSync(path.join(import.meta.dirname, 'fake-destination.js'), path.join(copy, 'destinations.js'))
+  return drive(copy)
+}
+
+before(async () => {
+  if (!options.skip) page = await standIn()
+})
+after(() => Promise.resolve(page?.brave.finish()).finally(() => folder && fs.rmSync(folder, REMOVE)))
+
+/** Runs `body` in the page with the extension's modules at hand, the page's own as `view`, and gives back its value. */
+const inPage = (body) => page.evaluate(`(async () => {
+  const [library, queue, store, fake, view, copy] = await Promise.all(['library', 'queue', 'store', 'destinations', 'page', 'copy']
+    .map((name) => import(\`./\${name}.js\`)))
+  ${body}
+})()`)
+
+/** A checksum of the first page's pixels as the page shows them, in `box` or whole. */
+const PIXELS = `((box) => {
+  const canvas = document.querySelector('#pages .page canvas')
+  if (!canvas || canvas.width === 0) return null
+  const { left = 0, top = 0, right = canvas.width, bottom = canvas.height } = box ?? {}
+  const data = canvas.getContext('2d').getImageData(left, top, right - left, bottom - top).data
+  let sum = 2166136261
+  for (let at = 0; at < data.length; at += 4) sum = Math.imul(sum ^ data[at], 16777619)
+  return sum >>> 0
+})`
+const pixels = (box) => page.evaluate(`${PIXELS}(${JSON.stringify(box ?? null)})`)
+
+/** Waits until the first page shows pixels other than `than`, whole. */
+async function changed(than) {
+  await page.until(`${PIXELS}() !== null && ${PIXELS}() !== ${than}`)
+  return pixels()
+}
+
+/**
+ * A fresh profile's data, editing on, and the sample opened on the stand-in, which holds its bytes: as a note
+ * opened from the tablet. Resolves the kept note's id and hash.
+ */
+async function opened(plan = {}) {
+  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+  await page.reload("document.body.dataset.view === 'start'")
+  await page.choose(sample(INK).file)
+  await page.until(`document.getElementById('name').textContent === '${INK}.note' && Boolean(localStorage.lastNote)`)
+  const note = await inPage(`
+    await (await import('./editing.js')).turnOnEditing()
+    const { id } = JSON.parse(localStorage.lastNote)
+    const kept = await library.noteOf(id)
+    await store.transaction(['notes'], 'readwrite', ({ notes }) => store.answer(notes.put({ ...kept, route: 'fake', where: ${JSON.stringify(WHERE)} })))
+    await fake.plan(${JSON.stringify(plan)})
+    await fake.hold(new Uint8Array(await kept.copy.arrayBuffer()))
+    return { id, hash: kept.hash }`)
+  await page.reload(`document.getElementById('name').textContent === '${INK}.note'`)
+  await page.until(`${PIXELS}() !== null`)
+  return note
+}
+
+/** Makes an edit through the page's one door, and resolves once it is kept: its key, or the kind of its failure. */
+const edit = (made, key) => inPage(`globalThis.made = view.edit(${JSON.stringify(made)}, ${JSON.stringify(key)})
+  .then((kept) => kept, (error) => error.kind ?? error.message)
+  return globalThis.made`)
+const sendNow = () => inPage("await chrome.runtime.sendMessage({ call: 'send' })")
+const queued = () => inPage('return (await queue.waitingEdits()).map(({ key, state, reason }) => ({ key, state, reason }))')
+const held = () => inPage('return fake.held()')
+const sha256 = (bytes) => crypto.subtle.digest('SHA-256', new Uint8Array(bytes))
+  .then((digest) => Buffer.from(digest).toString('hex'))
+
+/** Waits until the queue holds no edit and the open note's copy is read again after its last send. */
+const delivered = () => inPage(`for (const end = Date.now() + 20_000; Date.now() < end; await new Promise((wake) => setTimeout(wake, 20))) {
+    const { id } = JSON.parse(localStorage.lastNote)
+    if ((await queue.waitingEdits()).length === 0 && !(await library.noteOf(id)).stale) return
+  }
+  throw new Error('the edits were not sent')`)
+
+/** Waits until the page shows the note's kept copy whose SHA-256 is `hash`, read again after a send (#992). */
+const showing = (hash) => page.until(`document.getElementById('pages').dataset.copy === '${hash}'`)
+
+/** Deletes `target` of the note as `opened` left it, and waits until the page shows the copy the send left: its hash. */
+async function deleteAndSend(note, target, key) {
+  const untouched = await pixels()
+  await edit({ note: note.id, base: note.hash, target, effect: 'removed', change: { kind: 'delete' } }, key)
+  await changed(untouched)
+  await delivered()
+  const now = await sha256(await held())
+  await showing(now)
+  return now
+}
+
+test('an edit is drawn within 100 ms, before any connection answers (#314)', options, async () => {
+  const { first } = targets()
+  // The stand-in is away: nothing it could answer reaches the page.
+  const note = await opened({ off: true })
+  const before = await pixels(first.elements[0])
+  const took = await page.evaluate(`(async () => {
+    const view = await import('./page.js')
+    const sum = ${PIXELS}
+    const start = performance.now()
+    globalThis.made = view.edit(${JSON.stringify({ note: note.id, base: note.hash, target: first, effect: 'removed', change: { kind: 'delete' } })}, 'at-once')
+    for (; performance.now() - start < 5000; await new Promise((wake) => setTimeout(wake, 1))) {
+      if (sum(${JSON.stringify(first.elements[0])}) !== ${before}) return performance.now() - start
+    }
+    return null
+  })()`)
+  assert.ok(took !== null, 'the edit was never drawn')
+  console.log(`Brave: a deleted stroke drawn in ${took.toFixed(1)} ms, with the connection away`)
+  if (measured) assert.ok(took < AT_ONCE, `drawn in ${took.toFixed(1)} ms`)
+  assert.equal(await page.evaluate('globalThis.made'), 'at-once')
+  assert.deepEqual(await queued(), [{ key: 'at-once', state: 'waiting', reason: null }])
+})
+
+test('a refused edit leaves the page as it was, with its reason and Try Again (#314)', options, async () => {
+  const { first } = targets()
+  const note = await opened({ writes: true, at: 'refused', refuse: REFUSED.invalid, why: 'pen-down' })
+  const before = await pixels()
+  await edit({ note: note.id, base: note.hash, target: first, effect: 'removed', change: { kind: 'delete' } }, 'refused')
+  await page.until("!document.getElementById('refused').hidden")
+  await page.until(`${PIXELS}() === ${before}`)
+  const said = await inPage(`const [edit] = await queue.waitingEdits()
+    return { sentence: copy.COPY.editFailure(edit, { name: '${INK}.note', route: 'fake' }), shown: document.getElementById('refused-notice').textContent,
+      button: document.getElementById('retry').textContent, role: document.getElementById('refused-notice').getAttribute('role') }`)
+  assert.equal(said.shown, said.sentence)
+  assert.match(said.shown, /pen|nothing changed/i)
+  assert.equal(said.button, 'Try Again')
+  assert.equal(said.role, 'alert')
+
+  // Try Again sends the same edit again, and the page draws it once more.
+  await inPage(`await fake.plan({ writes: true })`)
+  await page.evaluate("document.getElementById('retry').focus(); document.getElementById('retry').click()")
+  await page.until("document.getElementById('refused').hidden")
+  assert.equal(await page.evaluate('document.activeElement.id'), 'pages', 'the keyboard goes on from the pages')
+  const after = await changed(before)
+  assert.notEqual(after, before)
+  await delivered()
+  await showing(await sha256(await held()))
+  assert.deepEqual(await queued(), [])
+})
+
+test('the drawing before and after the send is the same, for each kind of edit (#314)', options, async () => {
+  const { first, second } = targets()
+  const note = await opened({ off: true, writes: true })
+  const untouched = await pixels()
+
+  // A deletion of ink: drawn from the writer before the send, then from the tablet's copy after it.
+  await edit({ note: note.id, base: note.hash, target: first, effect: 'removed', change: { kind: 'delete' } }, 'delete')
+  const drawn = await changed(untouched)
+  await inPage(`await fake.plan({ writes: true })`)
+  await sendNow()
+  const sent = await sha256(await held())
+  assert.notEqual(sent, note.hash, 'the stand-in wrote the edit')
+  await showing(sent)
+  assert.equal(await pixels(), drawn, 'the same drawing after the send')
+
+  // A move, which the writer does not make yet (#911): the page says so on that page instead of drawing it.
+  await inPage(`await fake.plan({ off: true, writes: true })`)
+  const now = await inPage(`return (await library.noteOf(${JSON.stringify(note.id)})).hash`)
+  await edit({ note: note.id, base: now, target: second, effect: shift(30, 40), change: { kind: 'move' } }, 'move')
+  await page.until(`document.querySelector('#pages .page h2').textContent.includes(${JSON.stringify((await import('../copy.js')).COPY.notShownYet)})`)
+  assert.equal(await pixels(), drawn)
+})
+
+test('Undo and Redo work on a waiting edit and on a sent one, by key and by button (#314)', options, async () => {
+  const { first } = targets()
+  const note = await opened({ off: true, writes: true })
+  const untouched = await pixels()
+  const buttons = () => page.evaluate("['undo', 'redo'].map((id) => [document.getElementById(id).getAttribute('aria-disabled'), document.getElementById(id).getAttribute('aria-label')])")
+  assert.deepEqual((await buttons()).map(([disabled]) => disabled), ['true', 'true'])
+
+  // Waiting: Undo takes it off the queue, Redo keeps it again; neither is sent.
+  await edit({ note: note.id, base: note.hash, target: first, effect: 'removed', change: { kind: 'delete' } }, 'waiting')
+  const drawn = await changed(untouched)
+  await page.until("document.getElementById('undo').getAttribute('aria-disabled') === 'false'")
+  await page.evaluate("document.getElementById('pages').focus()")
+  await page.press('z', 'control')
+  await page.until(`${PIXELS}() === ${untouched}`)
+  assert.deepEqual(await queued(), [])
+  assert.match(await page.evaluate("document.getElementById('undo-said').textContent"), /undone/)
+  await page.press('z', 'control', 'shift')
+  await page.until(`${PIXELS}() === ${drawn}`)
+  assert.equal((await queued()).length, 1)
+
+  // Sent: Undo puts back the backup kept before the send, on the note the edit left, and Redo the edit again.
+  await inPage(`await fake.plan({ writes: true })`)
+  await sendNow()
+  const sent = await sha256(await held())
+  await showing(sent)
+  await page.evaluate("document.getElementById('undo').click()")
+  await page.until(`${PIXELS}() === ${untouched}`)
+  assert.equal(await sha256(await held()), note.hash, 'the tablet has the note as it was before the edit')
+  await page.evaluate("document.getElementById('redo').click()")
+  await page.until(`${PIXELS}() === ${drawn}`)
+  assert.equal(await sha256(await held()), sent)
+  const [undo, redo] = await buttons()
+  assert.deepEqual(undo, ['false', 'Undo Delete'])
+  assert.equal(redo[0], 'true')
+})
+
+test('Undo after a change made on the tablet never removes what was written there (#314)', options, async () => {
+  const { first, second } = targets()
+  const note = await opened({ writes: true })
+  await deleteAndSend(note, first, 'edit')
+
+  // On the tablet, the person erases another stroke after the edit arrived.
+  reader.open(new Uint8Array(await held()))
+  const theirs = [...reader.copy([{ target: second, effect: 'removed' }]).bytes]
+  await inPage(`await fake.hold(${JSON.stringify(theirs)})`)
+  await page.evaluate("document.getElementById('undo').click()")
+  await page.until("!document.getElementById('refused').hidden")
+  assert.deepEqual(await held(), theirs, 'the tablet keeps its own stroke erased, and the edit')
+  // Both copies stay: the edited one and the tablet's newer one, beside it (#360, #889).
+  const notes = await inPage('return (await library.listNotes()).map(({ conflict }) => conflict?.side ?? null)')
+  assert.equal(notes.length, 2, await page.evaluate("document.getElementById('refused-notice').textContent"))
+  // Undo offers the edit again: the note still has it.
+  assert.equal(await page.evaluate("document.getElementById('undo').getAttribute('aria-disabled')"), 'false')
+})
+
+test('why Undo changed nothing stays over an older refusal, and leaves with its note (#314)', options, async () => {
+  const { first, second } = targets()
+  const note = await opened({ writes: true })
+  const now = await deleteAndSend(note, first, 'sent')
+  // A later edit is refused, so its reason shows; then a waiting edit of the note keeps Undo from a sent one.
+  await inPage(`await fake.plan({ writes: true, at: 'refused', refuse: REFUSED, why: 'pen-down' })`.replace('REFUSED', `'${REFUSED.invalid}'`))
+  await edit({ note: note.id, base: now, target: second, effect: 'removed', change: { kind: 'delete' } }, 'refused')
+  await page.until("!document.getElementById('refused').hidden")
+  await inPage(`await fake.plan({ off: true })
+    await queue.saveEdit({ note: ${JSON.stringify(note.id)}, base: ${JSON.stringify(now)}, change: {} }, 'ahead')`)
+  const notice = "document.getElementById('refused-notice').textContent"
+  const refusal = await page.evaluate(notice)
+  await page.until("document.getElementById('undo').getAttribute('aria-disabled') === 'false'")
+  await page.evaluate("document.getElementById('undo').click()")
+  const said = (await import('../copy.js')).COPY.undoWaits({ step: 'Undo' })
+  await page.until(`${notice} === ${JSON.stringify(said)}`)
+  // Anything that reads the queue again leaves it there: closing it is what brings the refusal back.
+  await inPage(`await queue.saveEdit({ note: ${JSON.stringify(note.id)}, base: ${JSON.stringify(now)}, change: {} }, 'later')
+    await new Promise((wake) => setTimeout(wake, 500))`)
+  assert.equal(await page.evaluate(notice), said)
+  await page.evaluate("document.getElementById('refused-close').click()")
+  await page.until(`${notice} === ${JSON.stringify(refusal)}`)
+
+  // Said again, it leaves when another note opens.
+  await page.evaluate("document.getElementById('undo').click()")
+  await page.until(`${notice} === ${JSON.stringify(said)}`)
+  await page.choose(sample(OTHER).file)
+  await page.until(`document.getElementById('name').textContent === '${OTHER}.note'`)
+  await page.until("document.getElementById('refused').hidden")
+})
+
+test('a refused edit counts as waiting nowhere and stops no later edit of the note (#314)', options, async () => {
+  const { first, second } = targets()
+  const note = await opened({ writes: true, at: 'first', refuse: REFUSED.invalid, why: 'pen-down' })
+  await edit({ note: note.id, base: note.hash, target: first, effect: 'removed', change: { kind: 'delete' } }, 'first')
+  await page.until("!document.getElementById('refused').hidden")
+  const counts = await inPage(`return { row: (await library.listNotes())[0].edits, settings: (await library.space()).edits }`)
+  assert.deepEqual(counts, { row: 0, settings: 0 })
+  const now = await inPage(`return (await library.noteOf(${JSON.stringify(note.id)})).hash`)
+  await edit({ note: note.id, base: now, target: second, effect: 'removed', change: { kind: 'delete' } }, 'second')
+  assert.equal(await page.evaluate('globalThis.made'), 'second')
+  for (const end = Date.now() + 20_000; Date.now() < end; await new Promise((wake) => setTimeout(wake, 50))) {
+    if (!(await queued()).some(({ key }) => key === 'second')) break
+  }
+  assert.deepEqual((await queued()).map(({ key, state }) => [key, state]), [['first', 'refused']])
+  assert.equal((await inPage("return fake.applied()")).second, 1)
+})
+
+test('the backups an open history needs stay when the space fills (#890)', options, async () => {
+  const { first, second } = targets()
+  const note = await opened({ writes: true })
+  const now = await deleteAndSend(note, first, 'one')
+  await edit({ note: note.id, base: now, target: second, effect: 'removed', change: { kind: 'delete' } }, 'two')
+  await delivered()
+  await delivered()
+  await showing(await sha256(await held()))
+  const result = await inPage(`
+    const history = await import('./history.js')
+    const needed = [...await history.heldBackups()]
+    // 594 MB of backups of three other notes, over the 500 MB of all backups together.
+    const keep = (name) => library.keepNote({ name, copy: new Blob([new Uint8Array([0])]), hash: 'start of ' + name, words: [[]] })
+    const others = await Promise.all(['X.note', 'Y.note', 'Z.note'].map(keep))
+    for (const [at, id] of [others[0], others[0], others[0], others[1], others[1], others[2]].entries()) {
+      await store.transaction(['notes'], 'readwrite', async ({ notes }) => {
+        const kept = await store.answer(notes.get(id))
+        await store.answer(notes.put({ ...kept, copy: new Blob([new Uint8Array(${99 * MB}).fill(at + 1)]), hash: id + '#' + at, size: ${99 * MB} }))
+      })
+      await library.backUpNote(id)
+    }
+    const left = new Set((await library.backupsOf(${JSON.stringify(note.id)})).map(({ id }) => id))
+    const total = (await library.space()).backupsBytes
+    return { needed, kept: needed.filter((id) => left.has(id)), total }`)
+  assert.equal(result.needed.length, 2, 'one backup for each edit Undo can take back')
+  assert.deepEqual(result.kept, result.needed)
+  assert.ok(result.total <= 500 * MB + 2 * sample(INK).bytes.length, `the rest keeps the limit: ${result.total}`)
+})
+
+test('every backup of a note is in one place, whatever connection made it (#890)', options, async () => {
+  const { first } = targets()
+  const note = await opened({ writes: true })
+  await inPage(`await library.backUpNote(${JSON.stringify(note.id)})`)
+  await edit({ note: note.id, base: note.hash, target: first, effect: 'removed', change: { kind: 'delete' } }, 'sent')
+  await delivered()
+  await showing(await sha256(await held()))
+  const all = await inPage(`return { of: (await library.backupsOf(${JSON.stringify(note.id)})).length,
+    folders: new Set((await store.transaction(['backups'], 'readonly', ({ backups }) => store.answer(backups.getAll()))).map(({ note }) => note)).size }`)
+  assert.deepEqual(all, { of: 1, folders: 1 }, 'the page and the send kept the same copy once, under the note')
+})
+
+test('a refusal that wrote part of an edit is not read as one that wrote nothing (#314)', async () => {
+  const answer = { status: 422, ok: false, refusal: 'save-failed', written: 1 }
+  const tablet = connectionOver(async () => ({ json: answer }), { get: async () => ({ host: '127.0.0.1', port: 53318 }) })
+  const change = { path: '/storage/emulated/0/Note/Tests/A.note', ops: [] }
+  assert.deepEqual(await tablet.send({ key: 'k', base: 'b'.repeat(64), change }), { refused: REFUSED.invalid, why: 'save-failed', partly: true })
+  answer.written = 0
+  assert.deepEqual(await tablet.send({ key: 'k', base: 'b'.repeat(64), change }), { refused: REFUSED.invalid, why: 'save-failed' })
+})

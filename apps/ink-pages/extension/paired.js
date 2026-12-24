@@ -144,7 +144,7 @@ async function editId(key) {
 
 /**
  * The editor helper's request, `{ path, ops }`, for a change: a move made on a page (#898, `connection.js`)
- * places each element where the queue aimed it at its new box, by `modifyElements` at the note's path on the
+ * or the Undo of one (#314) places each element where the queue aimed it at its new box, by `modifyElements` at the note's path on the
  * tablet; any other change already is one. Null for a move that cannot be one: no aim, no path, or a box
  * for each element it does not have.
  */
@@ -223,8 +223,10 @@ export function connectionOver(askAny, kept, steps = PAIRING_STEPS) {
       if (STATUS.refused.includes(json.status)) {
         // No note is open on the tablet, so its helper wrote nothing: the edit waits for one (#878).
         if (json.refusal === WAITS.noNote) return { waits: WAITS.noNote }
-        if (Object.hasOwn(REFUSAL, json.refusal)) return { refused: REFUSAL[json.refusal] }
-        return { refused: REFUSED.invalid, ...(typeof json.refusal === 'string' && { why: json.refusal }) }
+        // A refusal after the helper wrote some of the edit's operations changed the note (#314): `partly`.
+        const partly = Number.isInteger(json.written) && json.written > 0 && { partly: true }
+        if (Object.hasOwn(REFUSAL, json.refusal)) return { refused: REFUSAL[json.refusal], ...partly }
+        return { refused: REFUSED.invalid, ...(typeof json.refusal === 'string' && { why: json.refusal }), ...partly }
       }
       throw new TabletError('in-doubt', json.status)
     },

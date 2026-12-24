@@ -17,6 +17,7 @@
 //   send(edit)    saves one edit: resolves { applied: true }, or { refused } with one of REFUSED when it
 //                 wrote nothing, `why`, the connection's own name of the refusal, which `copy.js` says in
 //                 its words by route (#897), and `reason`, a sentence, when the edit is over a limit (#894).
+//                 A refusal after part of the edit was written adds `partly: true` (#314).
 //                 A rejection is an answer lost, never a refusal (#888). { waits } with one of WAITS
 //                 says it wrote nothing and can take the same edit, by the same key, later (#878).
 //   knows(edit)   resolves one of KNOWS, for an edit whose answer was lost: its own ledger of keys, then
@@ -35,13 +36,15 @@
 //   steps         the setup, in order: [{ ask, go(value) }]. Settings asks for `ask` (its words in
 //                 `copy.js`, by route) and gives the answer to `go`; the last step ends the setup.
 //
-// `edit` is { key, note: { id, name, route, where }, base, change, aimed }: `key` stays the same until the edit
-// ends, `where` is the note's own address at the connection, `base` is the SHA-256 of the copy it was made on,
+// `edit` is { key, note: { id, name, route, where }, base, change, aimed, effect }: `key` stays the same until the
+// edit ends, `where` is the note's own address at the connection, `base` is the SHA-256 of the copy it was made on,
 // and `change` is in the connection's own form. An edit made on a page also has `aimed`, { page, elements }:
 // where its target is on the copy `base` names, the page's place from 0 and each element's number from 1,
-// found by the queue just before the send (#892). The page makes one change of its own so far, the same on
-// every connection: a move (#898), { move: [box] }, each element's new box in page pixels, in the order of
-// `aimed.elements`, which the connection writes in its own form.
+// found by the queue just before the send (#892), and `effect`, what it does to them: the six values of a map,
+// or `'removed'` (#893, #314). The page makes one change of its own so far, the same on every connection: a
+// move (#898), { move: [box] }, each element's new box in page pixels, in the order of `aimed.elements`, which
+// the connection writes in its own form. The Undo or Redo of a move already sent (#314) is one more move, with
+// `undoes`, the key of the edit it takes back, beside `move`.
 // A call that cannot answer rejects with an error whose `kind` names why. `gone` is the kind every
 // connection gives alike, for a note that is not there, and `signedOut` for a session that ended, so the
 // person signs in again (#360; the paired tablet's 403, a pairing it forgot, #897); any other rejection is a connection out of reach or failing, never a

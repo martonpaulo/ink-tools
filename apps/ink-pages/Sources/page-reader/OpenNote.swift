@@ -78,10 +78,19 @@ struct OpenNote {
     /// By page; nil where the recognition cannot be read.
     private let recognized: [[[IndexedWord]]?]
     private(set) var templateMissing = false
+    /// Why the note stays read-only, read once: `ahead` asks at each edit (#314).
+    private let problem: NoteProblem?
+    /// The note with the edits ahead written in, which `draw` draws; nil with none written (#314).
+    private var edited: NoteFile?
+    /// The pages `edited` changed, from 0.
+    private var editedPages = Set<Int>()
+    /// The edits `edited` holds, in order: where a click finds the elements they moved or deleted (#314).
+    private var shownEdits: [WaitingEdit] = []
 
     init(bytes: [UInt8]) throws {
         let note = try NoteFile(bytes: bytes)
         self.note = note
+        problem = NoteCheck.problem(in: note)
         recognized = note.pages.indices.map { page in
             guard let words = try? note.recognizedWords(page: page) else { return nil }
             return ReadingOrder.lines(
@@ -99,7 +108,7 @@ struct OpenNote {
         }
     }
 
-    var check: Check { Check(NoteCheck.problem(in: note)) }
+    var check: Check { Check(problem) }
 
     var lines: [Lines] { recognized.map { Lines(lines: $0?.map(Self.text)) } }
 
@@ -123,7 +132,11 @@ struct OpenNote {
                 guard given else { throw NoteFormatError.badPicture("BGLAYER") }
                 return (width, height)
             }, bitmap: { _ in PageBitmap(width: width, height: height, pixels: grey) })
-        let drawn = try note.render(page: page, template: paper, ink: ink, reader: reader)
+        // A whole page is drawn as the edits ahead leave it (#314), by the same writer as a copy. A part of one is
+        // the note as it is: a selection is cut along its elements' shapes there, then put where the edits ahead
+        // place it.
+        let shown = ink && paper ? edited ?? note : note
+        let drawn = try shown.render(page: page, template: paper, ink: ink, reader: reader)
         templateMissing = drawn.templateFailure != nil
         return drawn.pixels
     }
@@ -190,8 +203,8 @@ struct OpenNote {
     /// What a click selects, by the core's rules (`HitTest.click`, `PageSelection.click`): the topmost
     /// element under the pointer alone, or with Shift added or taken out; empty paper clears.
     func click(_ asked: Click) throws -> Clicked {
-        let hit = HitTest.click(
-            CGPoint(x: asked.x, y: asked.y), in: try selectable(page: asked.page), tolerance: CGFloat(asked.tolerance))
+        let items = try shownElements(page: asked.page)
+        let hit = HitTest.click(CGPoint(x: asked.x, y: asked.y), in: items, tolerance: CGFloat(asked.tolerance))
         var selection = asked.selection.selection
         selection.click(hit, page: asked.page, adding: asked.adding)
         return Clicked(selection: Selected(selection), hit: hit)
@@ -200,7 +213,7 @@ struct OpenNote {
     /// Select All: every element of page `page`.
     func selectAll(page: Int) throws -> Selected {
         var selection = PageSelection()
-        selection.selectAll(Set(try selectable(page: page).map(\.id)), page: page)
+        selection.selectAll(Set(try shownElements(page: page).map(\.id)), page: page)
         return Selected(selection)
     }
 
@@ -314,6 +327,30 @@ struct OpenNote {
 
     // MARK: A copy with the edits waiting (#887)
 
+    /// The elements of page `page` where `draw` draws them, for a pointer: one that an edit ahead moved is at
+    /// its new place, and a deleted one is gone (#314). An edit the page cannot draw leaves its elements where they
+    /// are seen.
+    /// shortcut: a moved element keeps its place in the order, as the writer moves none over another one; take the
+    /// writer's order once it does (#911).
+    private func shownElements(page: Int) throws -> [Selectable] {
+        let items = try selectable(page: page)
+        guard editedPages.contains(page), let target = try target(page: page, elements: items.map(\.id)) else {
+            return items
+        }
+        return zip(items, target.placed(after: shownEdits)).compactMap { item, box in
+            guard let box else { return nil }
+            // Only a shift is written, so the path moves with its box.
+            let from = EditRect(item.bounds)
+            let (dx, dy) = (CGFloat(box.left - from.left), CGFloat(box.top - from.top))
+            let bounds = item.bounds
+            return Selectable(
+                id: item.id,
+                bounds: CGRect(x: bounds.minX + dx, y: bounds.minY + dy, width: bounds.width, height: bounds.height),
+                points: item.points.map { CGPoint(x: $0.x + dx, y: $0.y + dy) }, isArea: item.isArea,
+                isPicture: item.isPicture, record: item.record)
+        }
+    }
+
     /// An edit still on its way, as the extension keeps it: its target and its effect, either one absent.
     struct CopiedEdit: Decodable {
         let target: EditTarget?
@@ -350,13 +387,45 @@ struct OpenNote {
     /// edit; the edits it cannot write are `unwritten`. The copy is read back and checked before it is given:
     /// it opens, it survives being written again (`NoteCheck`), and only the pages written differ. A copy
     /// that fails is never given: `damaged`.
-    /// shortcut: a deletion of ink only, the one change the writer makes; a move, a resize and a text change
-    /// are named until the writer makes them (#911).
     mutating func copy(_ edits: [CopiedEdit]) throws -> [UInt8] {
+        let (file, unwritten, written) = try Self.written(edits, into: note, readOnly: problem != nil)
+        if !written.isEmpty { try Self.prove(file.bytes, from: note, written: written) }
+        self.unwritten = unwritten
+        return file.bytes
+    }
+
+    /// What `ahead` answers: the pages to draw again, from 0, and the edits that the page cannot show yet.
+    struct Ahead: Encodable {
+        let pages: [Int]
+        let unwritten: [Unwritten]
+    }
+
+    /// Sets the edits ahead that `draw` draws (#314): the note with `edits` written in by the same writer as
+    /// `copy`, so a page shows an edit as a copy holds it. The pages to draw again are those the edits
+    /// ahead change now or changed before. No check reads the result back: it is only drawn, and the tablet
+    /// writes the note.
+    mutating func ahead(_ edits: [CopiedEdit]) throws -> Ahead {
+        let (file, unwritten, written) = try Self.written(edits, into: note, readOnly: problem != nil)
+        let pages = written.union(editedPages).sorted()
+        (edited, editedPages) = written.isEmpty ? (nil, []) : (file, written)
+        let left = Set(unwritten.map(\.edit))
+        shownEdits = edits.enumerated().compactMap { index, edit in
+            guard !left.contains(index), let target = edit.target else { return nil }
+            return WaitingEdit(target: target, effect: edit.effect)
+        }
+        return Ahead(pages: pages, unwritten: unwritten)
+    }
+
+    /// `note` with `edits` written in, in order, the edits the writer cannot write, and the pages written; a
+    /// `readOnly` note has none written.
+    /// shortcut: a deletion of ink and a move of one text box, the changes the writer makes; any other one is
+    /// named until the writer makes it (#911).
+    private static func written(
+        _ edits: [CopiedEdit], into note: NoteFile, readOnly: Bool
+    ) throws -> (NoteFile, [Unwritten], Set<Int>) {
         var file = note
         var written = Set<Int>()
         var unwritten: [Unwritten] = []
-        let readOnly = NoteCheck.problem(in: note) != nil
         for (index, edit) in edits.enumerated() {
             guard let target = edit.target else {
                 unwritten.append(Unwritten(edit: index, page: nil, kind: readOnly ? .readOnly : .change))
@@ -383,9 +452,7 @@ struct OpenNote {
                 unwritten.append(Unwritten(edit: index, page: page, kind: effect == .removed ? .delete : .move))
             }
         }
-        if !written.isEmpty { try Self.prove(file.bytes, from: note, written: written) }
-        self.unwritten = unwritten
-        return file.bytes
+        return (file, unwritten, written)
     }
 
     /// This note with one waiting edit written in, as `copy` writes it, for a note that is closed on the tablet
@@ -475,4 +542,50 @@ func decoded<Value: Decodable>(_ bytes: [UInt8]) throws -> Value {
     } catch {
         throw PageFailure.damaged
     }
+}
+
+/// One step of a note's history (#314), on the JSON `{"state", "action", "key", "first"}`: `state` the history
+/// as this call gave it last, or null for a new one; `action` `record` (with `key`), `undo`, `redo`, `refused`
+/// (with `key` and `first`) or `look`. The answer is `{"state", "key", "undo", "redo"}`: the new state, the key
+/// the action reached, and the keys Undo and Redo would take now.
+func historyStep(_ input: [UInt8]) throws -> [UInt8] {
+    struct Step: Decodable {
+        let state: EditHistory<String>?
+        let action: String
+        let key: String?
+        let first: Bool?
+    }
+    struct Answer: Encodable {
+        let state: EditHistory<String>
+        @OrNull var key: String?
+        @OrNull var undo: String?
+        @OrNull var redo: String?
+    }
+    let step: Step = try decoded(input)
+    var history = step.state ?? EditHistory()
+    var reached: String?
+    switch (step.action, step.key) {
+    case ("record", let key?):
+        history.record(key)
+        reached = key
+    case ("undo", _): reached = history.undo()?.edit
+    case ("redo", _): reached = history.redo()?.edit
+    case ("refused", let key?):
+        if let id = history.id(of: key) { history.refused(id, first: step.first == true) }
+        reached = key
+    case ("look", _): break
+    default: throw PageFailure.damaged
+    }
+    return try json(Answer(state: history, key: reached, undo: history.undoKind, redo: history.redoKind))
+}
+
+/// What an Undo or a Redo does (#314), on the JSON `{"target", "effect"}`: `target` one of `UndoTarget`, and
+/// `effect` that of the edit it takes back, or null.
+func undoStep(_ input: [UInt8]) throws -> [UInt8] {
+    struct Asked: Decodable {
+        let target: UndoTarget
+        let effect: ElementEffect?
+    }
+    let asked: Asked = try decoded(input)
+    return try json(UndoChoice.of(asked.target, effect: asked.effect))
 }

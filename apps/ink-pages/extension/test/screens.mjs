@@ -13,6 +13,7 @@ export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'read-only', 'checked', 'download',
   'notice', 'library', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'menu', 'edit-menu', 'settings', 'settings-details', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
+  'edit-waiting', 'edit-refused',
 ]
 /** The main screens: only these have approved pictures, light and dark, at the default size (owner, 2026-12-15). */
 export const MAIN = ['start', 'reading', 'results', 'library']
@@ -30,6 +31,8 @@ const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'setti
 const SELECT = ['selected', 'moving', 'menu', 'edit-menu']
 /** The status line of an open note and its recent sends (#448). */
 const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot']
+/** An edit drawn at once with Undo, and a refused one with Try Again (#314). */
+const EDITS = ['edit-waiting', 'edit-refused']
 /**
  * Each input of the screens, by path from the repository root, with the screens it can change and why. The
  * longest path that starts a file wins. A part that the page or its worker loads draws the first screen at
@@ -54,7 +57,7 @@ const RULES = [
   { paths: [`${APP}/NoteFormat/Tests/NoteFormatTests/Fixtures/`], screens: OPENS, why: 'the sample notes the screens open' },
   {
     paths: [`${EXTENSION}/library.js`, `${EXTENSION}/store.js`, `${EXTENSION}/backups.js`],
-    screens: ['start', 'reading', 'library', 'library-filters', 'library-copies', 'remove', ...SYNC], why: 'keeps each note opened, which the first screen lists, and its sends',
+    screens: ['start', 'reading', 'library', 'library-filters', 'library-copies', 'remove', ...SYNC, ...EDITS], why: 'keeps each note opened, which the first screen lists, its sends and its history',
   },
   {
     paths: [`${EXTENSION}/covers.js`, `${EXTENSION}/filters.js`],
@@ -67,7 +70,11 @@ const RULES = [
     ],
     screens: START, why: 'loaded with the extension, and no screen shows what it does yet',
   },
-  { paths: [`${EXTENSION}/queue.js`], screens: ['start', 'download', 'editing', ...SELECT, ...SYNC], why: 'the waiting edits, which Download a Copy names, the sends the status line shows, the refusal that opens the notice, and where the edits ahead put a selection' },
+  { paths: [`${EXTENSION}/queue.js`], screens: ['start', 'download', 'editing', ...SELECT, ...SYNC, ...EDITS], why: 'the waiting edits, which Download a Copy names, the sends the status line shows, the refusal that opens the notice, and where the edits ahead put a selection' },
+  {
+    paths: [`${EXTENSION}/undo.js`, `${EXTENSION}/history.js`],
+    screens: ['start', 'reading', ...SELECT, ...EDITS], why: 'the edits drawn at once with the selection over them, the refusal over the pages, and Undo and Redo',
+  },
   { paths: [`${EXTENSION}/editing.js`], screens: ['start', 'editing'], why: 'the choice to edit, which the notice before the first edit turns on' },
   { paths: [`${EXTENSION}/settings.js`], screens: ['start', ...CONNECTED], why: 'the code of Settings' },
   { paths: [`${EXTENSION}/sync.js`], screens: ['start', ...SYNC], why: 'the state of the status line and its recent sends' },
