@@ -178,6 +178,7 @@ export const FAILURES = {
     unknown: ({ name, place }) => `${capital(place)} did not say whether this edit reached “${name}”. Check the note on ${place}, and make the edit again if it is missing.`,
     'missing-page': ({ name }) => `The page of this edit is no longer in “${name}”, so it was not sent. Make the edit again on the page you want.`,
     'missing-element': ({ name }) => `What this edit changes is no longer on its page of “${name}”, so it was not sent. Make the edit again.`,
+    'refused-before': ({ name }) => `An earlier edit of the same part of “${name}” was not applied, so this one was not sent. Make both edits again.`,
     signedOut: ({ place }) => `${capital(place)} ended the session, so the edits wait here. Sign in again in Settings.`,
     notSaved: () => 'Ink Pages could not keep this edit, so it was not sent. Reload this page and make the edit again.',
     backup: ({ name }) => `Ink Pages could not keep a backup of “${name}”, so nothing was sent. Free some space, then try again.`,

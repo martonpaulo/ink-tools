@@ -173,6 +173,16 @@ func nextZoom(from shown: Double, larger: Bool) -> Double {
 
 func json(_ value: some Encodable) throws -> [UInt8] { [UInt8](try JSONEncoder().encode(value)) }
 
+/// Each element's box of the target in the JSON `{"target", "edits"}` after those edits, as JSON (#893).
+func placing(_ input: [UInt8]) throws -> [UInt8] {
+    struct Placing: Decodable {
+        let target: EditTarget
+        let edits: [WaitingEdit]
+    }
+    let asked: Placing = try decoded(input)
+    return try json(asked.target.placed(after: asked.edits))
+}
+
 /// The JSON input of a call; input that is not one is a failure, never a default.
 func decoded<Value: Decodable>(_ bytes: [UInt8]) throws -> Value {
     do {

@@ -7,6 +7,11 @@
 // so pages added, removed or moved meanwhile never move it to another page; a target that is gone is never
 // sent, and the edit stays, refused with the part that is missing.
 //
+// A second edit of the same selection starts from where the first one left it (#893): each edit keeps its
+// `effect`, and a command reads the kept copy with the edits ahead applied (`editsAhead`, the reader's
+// `placed`). Its target stays the boxes on the kept copy. When an edit is refused, each later one made on the
+// same elements goes with it, as REFUSED_BEFORE.
+//
 // A note that changed on both sides (#360) keeps two whole copies, never a merged one: its edit is refused
 // as `changed` and stays, with its own copy, and the other side's copy is read through the connection and
 // kept beside it (`keepBeside`). Comparing the two is #909. A connection whose session ended keeps its
@@ -23,6 +28,8 @@ import { announce, EVENTS, record } from './sync.js'
 export const STATE = { waiting: 'waiting', sending: 'sending', unknown: 'unknown', refused: 'refused' }
 /** Why an edit was refused before it left: its page, or one of its elements, is no longer on the note. */
 export const MISSING = { page: 'missing-page', element: 'missing-element' }
+/** Why an edit was refused before it left: it was made on an element where a refused edit before it put it (#893). */
+export const REFUSED_BEFORE = 'refused-before'
 /** How many times the page asks the worker to keep an edit, and how long it waits between, in ms. */
 const TRIES = 5
 const PAUSE = 150
@@ -33,15 +40,18 @@ const PAUSE = 150
  * Saves an edit of a kept note made on the copy whose SHA-256 is `base`, and resolves its key once the
  * worker kept it. A worker stopped meanwhile is asked again with the same key, so the edit is kept once.
  * `target` is what an edit made on a page is aimed at, as the reader's `target` gives it; an edit of the
- * whole note has none.
+ * whole note has none. `effect` is what the edit does to its target's elements, as the core's `ElementEffect`
+ * reads it (#893): the map's six values, or `'removed'`; none for an edit that leaves them where they are. A
+ * later command reads the elements where it puts them (`editsAhead`), while the target keeps their boxes on
+ * the kept copy.
  * shortcut: one page per target; an edit of several pages (a move, a removal, a template) names its pages
  * in `change` until the first such command lands with its own target (#898).
  */
-export async function saveEdit({ note, base, target, change }, key = crypto.randomUUID()) {
+export async function saveEdit({ note, base, target, effect, change }, key = crypto.randomUUID()) {
   let last
   for (let attempt = 0; attempt < TRIES; attempt += 1) {
     try {
-      const reply = await chrome.runtime.sendMessage({ call: 'keep', edit: { key, note, base, target, change } })
+      const reply = await chrome.runtime.sendMessage({ call: 'keep', edit: { key, note, base, target, effect, change } })
       if (reply?.kept === key) return key
       last = new Error(reply?.failure ?? 'the worker gave no answer')
     } catch (error) {
@@ -55,6 +65,15 @@ export async function saveEdit({ note, base, target, change }, key = crypto.rand
 /** The waiting edits, oldest first. */
 export const waitingEdits = () => transaction(['edits'], 'readonly', ({ edits }) => answer(edits.getAll()))
 
+/**
+ * The edits of `note` that a command reads with its kept copy (#893): every one still to be sent or in
+ * doubt, oldest first, as `{ target, effect }`, for the reader's `placed`. A refused one is left out: it will
+ * not happen. Drawing an edit at once and Undo (#314) read the same list.
+ */
+export const editsAhead = async (note) => (await waitingEdits())
+  .filter((edit) => edit.note === note && edit.target && edit.state !== STATE.refused)
+  .map(({ target, effect }) => ({ target, effect }))
+
 // MARK: The worker's side
 
 const isText = (value) => typeof value === 'string' && value.length > 0
@@ -63,20 +82,27 @@ const isBox = (box) => SIDES.every((side) => Number.isInteger(box?.[side])) && O
 /** A target as `EditTarget` encodes it: a page id, or null for the place after the last page, and boxes. */
 const isTarget = (target) => target === undefined || ((target?.page === null || isText(target?.page))
   && Array.isArray(target.elements) && target.elements.every(isBox) && Object.keys(target).length === 2)
+/** How many values a map has: a, b, c, d, tx, ty, in the helper's order (`PageMatrix.values`). */
+const MAP_VALUES = 6
+/** An effect as `ElementEffect` reads it, on an edit with a target: a map's values, or `'removed'`. */
+const isEffect = (effect, target) => effect === undefined || effect === null || (target !== undefined
+  && (effect === 'removed' || (Array.isArray(effect) && effect.length === MAP_VALUES && effect.every(Number.isFinite))))
 /** The most a change may hold, as JSON: an edit carries targets, never a page. */
 const MOST_CHANGE = 1024 * 1024
 
 /** Keeps an edit once by its key: a second call with the same key keeps nothing more. */
 export function keep(edit, now = Date.now()) {
-  const { key, note, base, target, change } = edit ?? {}
-  if (![key, note, base].every(isText) || !isTarget(target) || change === undefined
+  const { key, note, base, target, effect, change } = edit ?? {}
+  if (![key, note, base].every(isText) || !isTarget(target) || !isEffect(effect, target) || change === undefined
     || JSON.stringify({ target, change }).length > MOST_CHANGE) {
     return Promise.reject(Object.assign(new Error('not an edit'), { kind: 'invalid' }))
   }
   return transaction(['notes', 'edits'], 'readwrite', async ({ notes, edits }) => {
     if (await answer(edits.index('key').getKey(key)) !== undefined) return key
     if (!await answer(notes.getKey(note))) throw Object.assign(new Error('no such note'), { kind: 'gone' })
-    await answer(edits.add({ key, note, base, target: target ?? null, change, made: now, state: STATE.waiting, backup: null, reason: null }))
+    await answer(edits.add({
+      key, note, base, target: target ?? null, effect: effect ?? null, change, made: now, state: STATE.waiting, backup: null, reason: null,
+    }))
     return key
   }).finally(announce)
 }
@@ -143,7 +169,7 @@ async function sendNote(destination, note, aim, words) {
         await finish(edit, route)
         continue
       }
-      if (known !== 'absent') return mark(edit, route, STATE.unknown, 'unknown')
+      if (known !== 'absent') return markUnknown(edit, route)
     }
     let at
     try {
@@ -152,7 +178,7 @@ async function sendNote(destination, note, aim, words) {
       // The copy cannot be read now: the edit waits for the next round, never sent unaimed.
       return
     }
-    if (at.missing) return mark(edit, route, STATE.refused, at.missing)
+    if (at.missing) return refuse(edit, route, at.missing)
     if (edit.state !== STATE.sending) await startSending(edit)
     let result
     try {
@@ -167,7 +193,7 @@ async function sendNote(destination, note, aim, words) {
     }
     const reason = String(result?.refused ?? REFUSED.invalid)
     // `why` is the connection's own name of the refusal, which the page says in its words (#897).
-    await mark(edit, route, STATE.refused, reason, result?.why)
+    await refuse(edit, route, reason, result?.why)
     if (reason === REFUSED.changed) await keepBoth(destination, note.id, words)
     return
   }
@@ -242,9 +268,36 @@ const finish = (edit, route) => transaction(['edits', 'events'], 'readwrite', as
   await record(stores, { note: edit.note, route, kind: EVENTS.sent })
 }).finally(announce)
 
-const mark = (edit, route, state, reason, why) => transaction(['edits', 'events'], 'readwrite', async (stores) => {
+/** Nobody can say whether the edit arrived: it stays in the list as unknown, never sent again by itself. */
+const markUnknown = (edit, route) => transaction(['edits', 'events'], 'readwrite', async (stores) => {
   const current = await answer(stores.edits.get(edit.seq))
   if (!current) return
-  await answer(stores.edits.put({ ...current, state, reason, ...(typeof why === 'string' && { why }) }))
-  await record(stores, { note: edit.note, route, kind: state === STATE.unknown ? EVENTS.unknown : EVENTS.refused, reason })
+  await answer(stores.edits.put({ ...current, state: STATE.unknown, reason: 'unknown' }))
+  await record(stores, { note: edit.note, route, kind: EVENTS.unknown, reason: 'unknown' })
+}).finally(announce)
+
+const sameBox = (one, other) => SIDES.every((side) => one[side] === other[side])
+/** Whether two targets name one element: the same page, and a box they both hold. */
+const share = (one, other) => Boolean(one && other) && one.page === other.page
+  && one.elements.some((box) => other.elements.some((it) => sameBox(box, it)))
+
+/**
+ * Refuses an edit and, in the same step, each waiting edit of its note made after it on one of the same
+ * elements, and so on down the queue (#893): that edit was made where the refused one would have put the
+ * elements, so it is refused as REFUSED_BEFORE, never sent from a place they never reached. An edit of other
+ * elements keeps waiting, and is aimed again when it is sent. Taking them back on the page is #314's.
+ */
+const refuse = (edit, route, reason, why) => transaction(['edits', 'events'], 'readwrite', async (stores) => {
+  const { edits } = stores
+  const current = await answer(edits.get(edit.seq))
+  if (!current) return
+  await answer(edits.put({ ...current, state: STATE.refused, reason, ...(typeof why === 'string' && { why }) }))
+  await record(stores, { note: edit.note, route, kind: EVENTS.refused, reason })
+  const refused = [current.target]
+  for (const later of await answer(edits.index('note').getAll(edit.note))) {
+    if (later.seq <= edit.seq || later.state !== STATE.waiting || !refused.some((one) => share(one, later.target))) continue
+    refused.push(later.target)
+    await answer(edits.put({ ...later, state: STATE.refused, reason: REFUSED_BEFORE }))
+    await record(stores, { note: edit.note, route, kind: EVENTS.refused, reason: REFUSED_BEFORE })
+  }
 }).finally(announce)

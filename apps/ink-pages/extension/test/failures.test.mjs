@@ -13,7 +13,7 @@ import { REFUSED, SIGNED_OUT } from '../connection.js'
 import { CONNECTIONS, COPY, FAILURES } from '../copy.js'
 import { destinations } from '../destinations.js'
 import { REFUSAL as CONTRACT_WORDS } from '../paired.js'
-import { MISSING, STATE } from '../queue.js'
+import { MISSING, REFUSED_BEFORE, STATE } from '../queue.js'
 
 const EXTENSION = path.join(import.meta.dirname, '..')
 const ROOT = path.join(EXTENSION, '../../..')
@@ -96,7 +96,7 @@ test('every failure of the tablet over Wi-Fi has its row: its protocol, its conn
 })
 
 test('every reason the queue keeps for an edit that was not sent has its row', () => {
-  const kinds = unique([...Object.values(REFUSED), ...Object.values(MISSING), STATE.unknown, SIGNED_OUT, ...thrown('queue.js'), ...thrown('save.js')])
+  const kinds = unique([...Object.values(REFUSED), ...Object.values(MISSING), REFUSED_BEFORE, STATE.unknown, SIGNED_OUT, ...thrown('queue.js'), ...thrown('save.js')])
   assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.edit, kind)), [])
 })
 

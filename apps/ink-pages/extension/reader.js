@@ -72,6 +72,14 @@ export class Reader {
     return this.#json('aim', encoded(target))
   }
 
+  /**
+   * Where each element of `target` is after `edits`, the edits still on their way that a command reads
+   * (`editsAhead` of `queue.js`), in order (#893): its box, or null once one deleted it. Needs no open note.
+   */
+  placed(target, edits) {
+    return this.#json('placed', encoded({ target, edits }))
+  }
+
   /** The next zoom step above or below the magnification `shown`; the same one at the end. */
   zoom(shown, larger) {
     return this.#calls.zoom(shown, larger ? 1 : 0)

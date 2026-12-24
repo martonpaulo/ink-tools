@@ -7,8 +7,8 @@
 // once: the test then stops the worker in the middle of that send. `plan({ at, refuse, why })` refuses it with
 // that reason instead, as a note that changed meanwhile is refused, and `why` its own name of the refusal (#897), and `plan({ at, lost: true })` makes
 // its send and its ledger out of reach until the next plan. `plan({ unlisted: true })` makes its list of notes
-// out of reach, as a tablet that is away (#333). `sentOf(key)` is the base and
-// the aim an applied edit came with (#892).
+// out of reach, as a tablet that is away (#333). `sentOf(key)` is the base, the
+// aim (#892) and the change (#893) an applied edit came with.
 // For #360: `plan({ off: true })` turns it off, as a connection that is away; `plan({ signedOut: true })`
 // ends its session, so every call rejects with the kind `signedOut` until the next plan; `theirs`, an array
 // of bytes, is the note `read` gives, as the other side changed it. `order()` is the keys in the order
@@ -52,7 +52,7 @@ export const applied = () => run('applied', (store) => store.getAll()).then(asyn
   return Object.fromEntries(keys.map((key, at) => [key, counts[at]]))
 })
 
-/** The base and the aim the applied edit `key` came with; undefined for one never applied. */
+/** The base, the aim and the change the applied edit `key` came with; undefined for one never applied. */
 export const sentOf = (key) => run('sent', (store) => store.get(key))
 
 export const plan = (value) => run('plan', (store) => store.put(value, 'plan'))
@@ -100,7 +100,7 @@ export const fakeConnection = {
   async look(where) {
     return (await this.read(where)).hash
   },
-  async send({ key, base, aimed }) {
+  async send({ key, base, aimed, change }) {
     const planned = await run('plan', (store) => store.get('plan'))
     if (planned?.signedOut) throw new ConnectionError('signedOut')
     if (planned?.at === key && planned.refuse) return { refused: planned.refuse, ...(planned.why && { why: planned.why }) }
@@ -108,7 +108,7 @@ export const fakeConnection = {
     const hang = planned?.at === key && !planned.done ? planned.hang : null
     if (hang) await plan({ ...planned, done: true })
     if (hang === 'before') return never()
-    await run('sent', (store) => store.put({ base, aimed: aimed ?? null }, key))
+    await run('sent', (store) => store.put({ base, aimed: aimed ?? null, change }, key))
     await apply(key)
     if (hang === 'after') return never()
     return { applied: true }

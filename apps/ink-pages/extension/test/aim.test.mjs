@@ -4,6 +4,8 @@
 // place of destinations.js, as storage.test.mjs runs it; nothing connects anywhere.
 //   INK_PAGES_EXTENSION=<folder> node --test extension/test/aim.test.mjs
 // Pages added, removed and moved between the edit and the send are in Tests/InkPagesKitTests/EditTargetTests.swift.
+// Last, a second edit of the same selection (#893): it starts from where the first left it, with the first
+// waiting, being sent and refused; the sum itself is in Tests/InkPagesKitTests/EditPlaceTests.swift.
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -127,7 +129,7 @@ test('an edit keeps its target until it is sent, and reaches its own page and el
   const target = reader.target(0, numbers)
   const key = await saveOn('Aimed.note', target)
   await eventually(`return (await fake.applied())['${key}'] === 1`, 'the edit was sent')
-  assert.deepEqual(await inPage(`return fake.sentOf('${key}')`), { base: hashes()[MADE], aimed: { page: 0, elements: numbers } })
+  assert.deepEqual(await inPage(`return fake.sentOf('${key}')`), { base: hashes()[MADE], aimed: { page: 0, elements: numbers }, change: { kind: 'test' } })
 })
 
 test('an edit whose page is gone by the send is not sent, and says the page is missing', inBrave, async () => {
@@ -167,6 +169,97 @@ test('a target that is not one is never kept', inBrave, async () => {
       .then((reply) => reply.failure ?? 'kept')))`)
   assert.deepEqual(kinds, ['invalid', 'invalid', 'invalid', 'invalid'])
 })
+
+test('an effect that is not one, or one with no target, is never kept', inBrave, async () => {
+  reader.open(sample(MADE).bytes)
+  const target = reader.target(0, [])
+  const kinds = await inPage(`
+    const note = await keepCopy('${MADE}', 'Effect.note')
+    const tries = [[${JSON.stringify(target)}, [1, 0, 0, 1, 5]], [${JSON.stringify(target)}, 'moved'], [${JSON.stringify(target)}, [1, 0, 0, 1, 5, 'x']], [undefined, 'removed']]
+    return Promise.all(tries.map(([target, effect]) => chrome.runtime.sendMessage({ call: 'keep', edit: { key: crypto.randomUUID(), note, base: 'base', target, effect, change: {} } })
+      .then((reply) => reply.failure ?? 'kept')))`)
+  assert.deepEqual(kinds, ['invalid', 'invalid', 'invalid', 'invalid'])
+})
+
+// MARK: A second edit of the same selection (#893)
+
+/** A map in the helper's order that only shifts by `dx`, `dy`, and a box shifted so. */
+const shift = (dx, dy) => [1, 0, 0, 1, dx, dy]
+const shifted = ({ left, top, right, bottom }, dx, dy) => ({ left: left + dx, top: top + dy, right: right + dx, bottom: bottom + dy })
+/** The first edit: a move of 30, 40 pixels. The change is in the stand-in's own form. */
+const FIRST = (box) => ({ effect: shift(30, 40), change: { kind: 'move', to: shifted(box, 30, 40) } })
+/** The second edit of each kind, made from `now`, the box where the edits ahead left the element, as a command makes it. */
+const SECOND = {
+  move: (now) => ({ effect: shift(5, -7), change: { kind: 'move', to: shifted(now, 5, -7) } }),
+  // Twice as large, from the top left corner, which stays.
+  resize: (now) => ({
+    effect: [2, 0, 0, 2, -now.left, -now.top],
+    change: { kind: 'resize', to: { ...now, right: 2 * now.right - now.left, bottom: 2 * now.bottom - now.top } },
+  }),
+  delete: () => ({ effect: 'removed', change: { kind: 'delete' } }),
+}
+/** How the first edit stands when the second is made: kept and waiting, being sent, or refused once sent. */
+const FIRST_STATES = ['waiting', 'sending', 'refused']
+
+/** Keeps an edit of `note` on `target` with its effect and change; resolves its key. */
+const saveWith = (note, target, { effect, change }) => inPage(`return queue.saveEdit(${JSON.stringify({ note, base: hashes()[MADE], target, effect, change })})`)
+
+/** Where the element of `target` is now, as a command reads it: the kept copy with the note's edits ahead applied. */
+const placedNow = async (note, target) => reader.placed(target, await inPage(`return queue.editsAhead(${JSON.stringify(note)})`))
+
+for (const kind of Object.keys(SECOND)) {
+  for (const first of FIRST_STATES) {
+    test(`a ${kind} after a move ${first} starts from where the move left the element`, inBrave, async () => {
+      reader.open(sample(MADE).bytes)
+      const [number, other] = numbersOn(0)
+      const [target, untouched] = [reader.target(0, [number]), reader.target(0, [other])]
+      const [box] = target.elements
+      // A note of its own, with no edit of an earlier test ahead of these.
+      const note = await inPage(`
+        await store.transaction(['edits'], 'readwrite', ({ edits }) => store.answer(edits.clear()))
+        await fake.plan({ off: true })
+        return keepCopy('${MADE}', 'Second ${kind} ${first}.note')`)
+      const key = 'first-' + crypto.randomUUID()
+      if (first === 'sending') await inPage(`await fake.plan({ at: '${key}', lost: true })`)
+      await inPage(`return queue.saveEdit(${JSON.stringify({ note, base: hashes()[MADE], target, ...FIRST(box) })}, '${key}')`)
+      if (first === 'sending') {
+        await inPage(`await chrome.runtime.sendMessage({ call: 'send' })`)
+        await eventually(`return (await editOf('${key}'))?.state === 'sending'`, 'the first edit is being sent')
+      }
+      // The command reads the element where the first edit, still on its way, puts it.
+      const [now] = await placedNow(note, target)
+      assert.deepEqual(now, shifted(box, 30, 40), 'the second edit starts from the moved box')
+      const second = SECOND[kind](now)
+      const next = await saveWith(note, target, second)
+      assert.deepEqual(await placedNow(note, target), [second.change.to ?? null], 'both edits add up before they are sent')
+
+      if (first === 'refused') {
+        // An edit of another element, made before the refusal: the refused move never touched it.
+        const apart = await saveWith(note, untouched, FIRST(untouched.elements[0]))
+        await inPage(`
+          await fake.plan({ at: '${key}', refuse: 'invalid' })
+          await chrome.runtime.sendMessage({ call: 'send' })`)
+        await eventually(`return (await editOf('${next}'))?.state === 'refused'`, 'the second edit went with the first')
+        const [refused, withIt, waiting] = await inPage(`return Promise.all(['${key}', '${next}', '${apart}'].map(editOf))`)
+        assert.deepEqual([refused.state, refused.reason], ['refused', 'invalid'])
+        assert.deepEqual([withIt.state, withIt.reason], ['refused', 'refused-before'], 'it says it went with the refused one')
+        assert.deepEqual([waiting.state, waiting.reason], ['waiting', null], 'an edit of another element is not refused')
+        const sent = await inPage(`return fake.applied()`)
+        assert.deepEqual([key, next, apart].filter((one) => sent[one]), [], 'nothing was sent')
+        assert.deepEqual(await placedNow(note, target), [box], 'a command made now starts from where the element still is')
+        return
+      }
+      await inPage(`
+        await fake.plan({})
+        await chrome.runtime.sendMessage({ call: 'send' })`)
+      await eventually(`return (await fake.applied())['${next}'] === 1`, 'the second edit was sent')
+      const [one, two] = await inPage(`return Promise.all(['${key}', '${next}'].map(fake.sentOf))`)
+      assert.deepEqual(await inPage(`return (await fake.order()).slice(-2)`), [key, next], 'in the order they were made')
+      assert.deepEqual(two.aimed, one.aimed, 'both are aimed at the same element of the kept copy')
+      assert.deepEqual(two.change, second.change, 'the second one carries the place the first one left')
+    })
+  }
+}
 
 test('nothing left this computer', inBrave, () => {
   assert.deepEqual(page.requests.filter((url) => !url.startsWith('chrome-extension://')), [])

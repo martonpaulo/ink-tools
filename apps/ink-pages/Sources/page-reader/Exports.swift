@@ -127,6 +127,15 @@ func aim() -> Int32 {
     }
 }
 
+/// Where each element of a target is after the edits still on their way (#893): the input is JSON,
+/// `{"target", "edits"}`, each edit `{"target", "effect"}`; the answer each element's box, or `null` once one
+/// deleted it. Needs no open note.
+@_expose(wasm, "placed")
+@_cdecl("page_reader_placed")
+func placed() -> Int32 {
+    answer { try placing(takeInput()) }
+}
+
 /// The next zoom step above (`larger` 1) or below the magnification shown; the same one at the end.
 @_expose(wasm, "zoom")
 @_cdecl("page_reader_zoom")
