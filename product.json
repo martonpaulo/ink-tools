@@ -23,8 +23,8 @@
     },
     {
       "store": "pypi",
-      "state": "planned",
-      "issue": "https://github.com/martonpaulo/ink-tools/issues/982",
+      "state": "published",
+      "url": "https://pypi.org/project/inkctl/",
       "product": "Ink Tools Control"
     }
   ],

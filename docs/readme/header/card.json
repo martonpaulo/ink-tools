@@ -1,4 +1,6 @@
 {
- "stores": [],
- "picture": "10412257ab6694d0d23ad64e5f8584a0da66bdcf71a1d90444efed247908c4df"
+ "stores": [
+  "pypi"
+ ],
+ "picture": "c7b09fc7b3ac2172d64919da1aee25c88f00b45423d41f3ed54d101c96d84b82"
 }

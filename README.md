@@ -8,9 +8,13 @@
 
 Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser.
 
-<a href="https://inktools.martonpaulo.com/#install"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/header/install-on-your-supernote-dark.svg"><img src="docs/readme/header/install-on-your-supernote-light.svg" height="66" align="middle" alt="Install on your Supernote"></picture></a> &nbsp; <a href="https://inktools.martonpaulo.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/header/website-dark.svg"><img src="docs/readme/header/website-light.svg" height="56" align="middle" alt="Visit the Website"></picture></a>
+<img src="site/icons/inkctl.svg" height="28" align="absmiddle" alt=""> &nbsp; <b>Ink Tools Control</b>
 
-<a href="https://github.com/martonpaulo/ink-tools/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://inktools.martonpaulo.com/readme/downloads-dark.svg"><img src="https://inktools.martonpaulo.com/readme/downloads-light.svg" height="36" align="middle" alt="See the downloads on GitHub"></picture></a>
+<a href="https://pypi.org/project/inkctl/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/header/pypi-dark.svg"><img src="docs/readme/header/pypi-light.svg" height="66" align="middle" alt="Ink Tools Control: Install from PyPI"></picture></a>
+
+<a href="https://inktools.martonpaulo.com/#install"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/header/install-on-your-supernote-dark.svg"><img src="docs/readme/header/install-on-your-supernote-light.svg" height="56" align="middle" alt="Install on your Supernote"></picture></a> &nbsp; <a href="https://inktools.martonpaulo.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/header/website-dark.svg"><img src="docs/readme/header/website-light.svg" height="56" align="middle" alt="Visit the Website"></picture></a>
+
+<a href="https://github.com/martonpaulo/ink-tools/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://inktools.martonpaulo.com/readme/downloads-dark.svg"><img src="https://inktools.martonpaulo.com/readme/downloads-light.svg" height="36" align="middle" alt="The number of downloads on GitHub"></picture></a>
 
 <a href="https://www.apple.com/macos/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/macOS-26%2B-faf8f2?style=flat&amp;labelColor=30363d"><img src="https://img.shields.io/badge/macOS-26%2B-14110d?style=flat&amp;labelColor=30363d" height="20" alt="macOS 26+"></picture></a>
 <a href="https://supernote.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/Supernote-Manta%20%7C%20Nomad-faf8f2?style=flat&amp;labelColor=30363d"><img src="https://img.shields.io/badge/Supernote-Manta%20%7C%20Nomad-14110d?style=flat&amp;labelColor=30363d" height="20" alt="Supernote Manta | Nomad"></picture></a>
