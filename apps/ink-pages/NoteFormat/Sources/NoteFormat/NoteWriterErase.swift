@@ -76,12 +76,12 @@ extension NoteWriter {
         let reach = areaBox(area, width: width)
         for (trail, parent) in zip(trails, parents) where !gone.contains(trail.number) {
             guard let parent else { continue }
-            // The reader skips a shape's pieces (kind `others` with a shape's document name), so they
-            // are not checked as strokes are; the tablet's eraser would cut one under it.
+            // A piece the reader does not read is not checked as a stroke is; the tablet's eraser
+            // would cut one under it. A shape's pieces are read since #993.
             if !read.contains(trail.number),
                 try RecordLayout.box(Array(block[trail.range]), page: index).intersects(reach)
             {
-                throw refuse("a piece of a cut shape lies under the eraser, and the reader does not read those yet")
+                throw refuse("a piece of a cut element lies under the eraser, and the reader does not read it")
             }
             if marked.contains(parent) { pieces[parent, default: []].append((trail.number, Array(block[trail.range]))) }
         }

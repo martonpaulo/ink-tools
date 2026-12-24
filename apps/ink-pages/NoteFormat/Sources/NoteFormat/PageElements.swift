@@ -333,10 +333,13 @@ enum ElementRecord {
             } else if named == values.headingKind {
                 // A Heading's band is read from the footer (`headings()`), not as an element.
                 return nil
-            } else if try name(at: documentKind) == values.strokeDocument || values.shapeKinds.contains(named) {
+            } else if try name(at: documentKind) == values.strokeDocument || values.shapeKinds.contains(named)
+                || isShapePiece(named)
+            {
                 // A shape (the line tool, Smart Shapes, a geometry or five-star element of the
                 // plugin API) is stored as a stroke is, with its own kind name and no document
-                // name: its box and points are its ink (#459).
+                // name: its box and points are its ink (#459). A piece the eraser left of a shape
+                // is ink too: its outline is what is left (#993).
                 content = .stroke(penColor: try word(at: colour), thickness: try word(at: thickness))
             } else {
                 // One record of a kind the reader does not know is stepped over, never the page.
@@ -372,6 +375,17 @@ enum ElementRecord {
                     content: content, shape: PageElement.Shape(rawValue: named), layer: try word(at: layer),
                     bounds: bounds, points: points, outline: outline,
                     record: stored))
+        }
+
+        /// Whether the record is a piece the eraser left of a cut shape: the kind `others` with the
+        /// shape's document name, no points and the cut shape as its parent (#911,
+        /// `docs/research/2026-11-note-format.md` › Element records). A record of that kind whose
+        /// layout does not read as a piece is no piece, and stays a record of an unknown kind (#993).
+        func isShapePiece(_ named: String) -> Bool {
+            guard named == StrokeRecord.kind, let piece = try? RecordLayout.piece(bytes, page: page) else {
+                return false
+            }
+            return piece.parent > 0
         }
 
         /// The start of the length-prefixed text that ends at `end`: the last place whose word

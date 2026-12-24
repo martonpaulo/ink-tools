@@ -186,9 +186,10 @@ lay out [community documentation, measured]. What this study adds on Manta files
     The writer's main layer equals the tablet's pixel for pixel and its `DISABLE` too; its points,
     box and outline differ by the tablet's fraction of a pixel: the tablet moves the points by the
     pen's own shift and the data frame by that shift rounded, one pixel apart on that page.
-  - A shape's pieces have the shape's document name `name is not set` and the kind `others`, so the
-    reader skips them as an unknown kind: the writer cannot name one, and it refuses a cut whose
-    eraser lies over one.
+  - A shape's pieces have the shape's document name `name is not set` and the kind `others`. The
+    reader tells them from a record of an unknown kind by their parent word and their empty points,
+    and reads them as ink; the writer cuts them again as it cuts a stroke's pieces
+    ([#993](https://github.com/martonpaulo/ink-tools/issues/993)).
   - Not in these notes: a new tone and a new text of a text box, a move of ink, a shape or a picture,
     and an erase or a Delete of a picture, a text box or a shape. The writer refuses them.
 

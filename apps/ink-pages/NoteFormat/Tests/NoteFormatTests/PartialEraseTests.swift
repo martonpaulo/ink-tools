@@ -192,7 +192,8 @@ import Testing
             #expect(piece.ringCount == 1)
         }
         #expect(NoteCheck.problem(in: after) == nil)
-        // The reader skips a shape's piece, so a stroke cut over one is refused, never cut alone.
+        // The piece is read as ink: a stroke cut over it alone is refused, as the tablet's eraser
+        // would cut the piece too.
         let across = PenStroke(points: [
             CGPoint(x: left - 30, y: shape.bounds.midY + 60), CGPoint(x: left + 30, y: shape.bounds.midY + 60),
         ])
@@ -206,7 +207,71 @@ import Testing
                 ]))
         }
         #expect(
-            refusal?.description.contains("piece of a cut shape") == true, "\(refusal?.description ?? "no refusal")")
+            refusal?.description.contains("under the eraser too") == true, "\(refusal?.description ?? "no refusal")")
+    }
+
+    /// The polygon of `shapes-tablet.note` cut across its middle, from left to right: its frame is
+    /// left as two pieces, the top and the bottom.
+    static func cutPolygon() throws -> (before: NoteFile, after: NoteFile, shape: PageElement) {
+        let file = try StrokeWriterTests.note("shapes-tablet.note")
+        let shape = try #require(try file.elements(page: 0).first { $0.shape == .polygon })
+        let after = try erased(
+            file, page: 0, records: [shape.record],
+            along: [
+                CGPoint(x: shape.bounds.minX - 20, y: shape.bounds.midY),
+                CGPoint(x: shape.bounds.maxX + 20, y: shape.bounds.midY),
+            ])
+        return (file, after, shape)
+    }
+
+    /// The pieces of a cut shape are read as ink (#993), each with its own frame and number, the
+    /// shape's tone and width, and an outline.
+    @Test func aCutShapesPiecesAreReadAsInk() throws {
+        let (_, after, shape) = try Self.cutPolygon()
+        let read = try after.readElements(page: 0)
+        #expect(!read.skipped.contains { $0.kind == "others" })
+        #expect(!read.elements.contains { $0.record == shape.record })
+        let numbers = Set(Self.pieces(of: shape.record + 1, in: try RawRecords(after, page: 0)).map(\.number))
+        let pieces = read.elements.filter { numbers.contains($0.record + 1) }
+        #expect(pieces.count == 2 && numbers.count == 2)
+        for piece in pieces {
+            #expect(piece.kind == .stroke && piece.shape == nil && piece.points.isEmpty)
+            #expect(piece.content == shape.content && piece.layer == shape.layer)
+            #expect(piece.outline != nil)
+            #expect(shape.bounds.insetBy(dx: -2, dy: -2).contains(piece.bounds))
+        }
+        let (top, bottom) = (
+            pieces.map(\.bounds).min { $0.minY < $1.minY }, pieces.map(\.bounds).max { $0.minY < $1.minY }
+        )
+        #expect(try #require(top).maxY < shape.bounds.midY && shape.bounds.midY < (try #require(bottom)).minY)
+    }
+
+    /// A piece of a cut shape is cut again as a piece of a stroke is: it leaves the block, and its
+    /// pieces name the shape and both erasers (#993).
+    @Test func aPieceOfACutShapeIsCutAgain() throws {
+        let (_, once, shape) = try Self.cutPolygon()
+        let first = try RawRecords(once, page: 0)
+        let numbers = Set(Self.pieces(of: shape.record + 1, in: first).map(\.number))
+        let top = try #require(
+            try once.elements(page: 0).filter { numbers.contains($0.record + 1) }.min {
+                $0.bounds.minY < $1.bounds.minY
+            })
+        let twice = try Self.erased(
+            once, page: 0, records: [top.record],
+            along: [
+                CGPoint(x: top.bounds.midX, y: top.bounds.minY - 20),
+                CGPoint(x: top.bounds.midX, y: top.bounds.minY + 20),
+            ])
+        let second = try RawRecords(twice, page: 0)
+        #expect(!second.records.contains { $0.number == top.record + 1 })
+        let firstEraser = try #require(first.records.last).number
+        let eraser = try #require(second.records.last)
+        let new = Self.pieces(of: shape.record + 1, in: second).filter { $0.erasers == [firstEraser, eraser.number] }
+        #expect(new.count == 2)
+        #expect(eraser.sections.names == [-(top.record + 1)] + new.map(\.number).sorted())
+        #expect(NoteCheck.problem(in: twice) == nil)
+        let read = Set(try twice.elements(page: 0).map { $0.record + 1 })
+        #expect(new.allSatisfy { read.contains($0.number) })
     }
 
     // MARK: - The proof
