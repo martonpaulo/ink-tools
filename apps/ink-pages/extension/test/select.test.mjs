@@ -276,6 +276,26 @@ async function eventually(body, what) {
   assert.ok(held, `never: ${what}`)
 }
 
+test('the tablet writes a removal made on a page as one deleteElements of the elements the queue aimed, lowest first (#883)', async () => {
+  const asked = []
+  const connection = connectionOver(async (request) => {
+    asked.push(request)
+    return { json: { status: 200, ok: true } }
+  }, { get: async () => ({ off: false }) })
+  const boxes = [{ left: 1, top: 2, right: 3, bottom: 4 }, { left: 5, top: 6, right: 7, bottom: 8 }]
+  const note = { id: 'n', name: 'Plans', route: 'tablet', where: '/storage/emulated/0/Note/Tests/Plans.note' }
+  const base = '0'.repeat(64)
+  const sent = await connection.send({ key: 'k', base, note, aimed: { page: 2, elements: [9, 4] }, effect: 'removed', change: { remove: boxes } })
+  assert.deepEqual(sent, { applied: true })
+  assert.deepEqual(asked[0].args.ops, [{ op: 'deleteElements', page: 2, nums: [4, 9] }])
+  assert.equal(asked[0].args.path, note.where)
+  // No aim, or a box for each element it does not have, is refused and nothing leaves.
+  for (const aimed of [undefined, { page: 2, elements: [9] }]) {
+    assert.deepEqual(await connection.send({ key: 'k', base, note, aimed, change: { remove: boxes } }), { refused: 'invalid' })
+  }
+  assert.equal(asked.length, 1)
+})
+
 test('a click on the page selects the element the reader names, and draws its frame over the paper with nothing else moving', inBrave, async () => {
   reader.open(sample(AREAS).bytes)
   const [, picture] = reader.elements(0)
@@ -400,6 +420,35 @@ test('an element moved twice before anything is sent ends where the second drag 
   assert.deepEqual(textBox(bytes).frame, moveOf(moveOf(start.frame, effect), next))
 })
 
+test('Redo of an edit that never left sends the target the page has now, after an earlier edit of the element was applied (#314)', inBrave, async () => {
+  const start = textBox(sample(AREAS).bytes)
+  await openEditable(AREAS, { held: true })
+  await inPage('await fake.plan({ off: true, writes: true })')
+  const from = await pointOf(0, start.frame)
+  await page.mouse(from, { through: through(from, DRAG) })
+  await eventually('return (await queue.waitingEdits()).length === 1', 'the first move waits')
+  const [{ effect }] = await inPage('return queue.waitingEdits()')
+  const again = await pointOf(0, moveOf(start.frame, effect))
+  await page.mouse(again, { through: through(again, DRAG) })
+  await eventually('return (await queue.waitingEdits()).length === 2', 'the second move waits')
+  const [, { effect: next }] = await inPage('return queue.waitingEdits()')
+  // Undo takes the second off the queue; the first is applied meanwhile, and the text box is where it left it.
+  await page.until("document.getElementById('undo').getAttribute('aria-disabled') === 'false'")
+  await page.evaluate("document.getElementById('undo').click()")
+  await eventually('return (await queue.waitingEdits()).length === 1', 'Undo took the second move off the queue')
+  await inPage("await fake.plan({ writes: true }); await chrome.runtime.sendMessage({ call: 'send' })")
+  const one = await delivered(1)
+  assert.deepEqual(textBox(one.bytes).frame, moveOf(start.frame, effect))
+  // Redo makes the second move again, aimed at the text box where it is now.
+  await page.until("/undone/.test(document.getElementById('undo-said').textContent)")
+  await page.evaluate("document.getElementById('redo').click()")
+  const two = await delivered(2)
+  const sent = await inPage(`return fake.sentOf('${two.key}')`)
+  assert.deepEqual(sent.aimed, { page: 0, elements: [textBox(one.bytes).number] })
+  assert.deepEqual(textBox(two.bytes).frame, moveOf(moveOf(start.frame, effect), next))
+  assert.equal(await page.evaluate("document.getElementById('refused').hidden"), true, 'nothing was refused')
+})
+
 test('a stroke is taken along its path and moved the same way', inBrave, async () => {
   reader.open(sample(STROKES).bytes)
   const [stroke] = reader.elements(0)
@@ -510,18 +559,22 @@ test('the context menu holds the commands of the bar, and works by keyboard', in
   assert.equal(await boxes(0), 1)
   assert.equal(await page.evaluate("document.getElementById('edit-menu').getAttribute('role')"), 'menu')
   assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#edit-menu > *')].map((item) => [item.getAttribute('role'), item.getAttribute('aria-keyshortcuts')])"),
-    [['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
+    [['menuitem', 'Control+X Meta+X'], ['menuitem', 'Delete Backspace'], ['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
   // The arrows go round, Home and End go to the ends.
-  assert.equal(await focused(), 'selectAll')
-  await page.press('ArrowDown')
+  const commands = Object.keys(COPY.commands)
+  assert.deepEqual(commands, ['cut', 'delete', 'selectAll', 'deselect'])
+  assert.equal(await focused(), 'cut', 'with something selected the first command is Cut')
+  await page.press('ArrowUp')
   assert.equal(await focused(), 'deselect')
   await page.press('ArrowDown')
-  assert.equal(await focused(), 'selectAll')
+  assert.equal(await focused(), 'cut')
   await page.press('End')
   assert.equal(await focused(), 'deselect')
   await page.press('Home')
-  assert.equal(await focused(), 'selectAll')
-  // Enter runs a command and closes the menu.
+  assert.equal(await focused(), 'cut')
+  // Enter runs a command and closes the menu: the last one, Deselect.
+  await page.press('ArrowDown')
+  await page.press('ArrowDown')
   await page.press('ArrowDown')
   await page.press('Enter')
   await page.until("!document.getElementById('edit-menu').matches(':popover-open') && !document.querySelector('.chosen .box')")
@@ -550,4 +603,230 @@ test('a drag on empty paper selects nothing, moves nothing and leaves Find worki
   assert.equal(await waiting(), 0)
   await page.press('f', 'control')
   assert.equal(await page.evaluate("document.activeElement.id"), 'query')
+})
+
+// MARK: Delete, Backspace and Cut (#883)
+
+/** The keys of each command, as the platform's shortcut: Delete and Backspace, and Control with X. */
+const REMOVING = [['Delete'], ['Backspace']]
+/** A checksum of the first page's pixels as the page shows them: an expression for the page. */
+const PAGE_SUM = `(() => {
+  const canvas = document.querySelector('.sheet > canvas')
+  const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+  let sum = 2166136261
+  for (let at = 0; at < data.length; at += 4) sum = Math.imul(sum ^ data[at], 16777619)
+  return sum >>> 0
+})()`
+const strokes = (bytes) => {
+  reader.open(bytes)
+  return reader.elements(0).filter(({ kind }) => kind === 'stroke').map(({ number }) => number)
+}
+/** The point of the view on a stroke of the note as `bytes` hold it: the middle of its path. */
+async function onStroke(bytes, number) {
+  reader.open(bytes)
+  const [{ points }] = reader.outlines(0, [number])
+  const [x, y] = points[Math.floor(points.length / 2)]
+  return pointOf(0, { left: x, top: y, right: x, bottom: y })
+}
+/** Selects strokes `numbers` of page 1, the first by a click and each other with Shift. */
+async function selectStrokes(bytes, numbers) {
+  for (const [at, number] of numbers.entries()) {
+    await page.mouse(await onStroke(bytes, number), { shift: at > 0 })
+    // The reader answers a press after the mouse is up: the next press waits for the selection it makes.
+    await page.until(`document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === ${at + 1}`)
+  }
+  await page.evaluate("document.getElementById('pages').focus()")
+}
+/** What the stand-in was asked for the edit `key`: its aim and its change, without the base. */
+const sentWithout = async (key) => {
+  const { base, ...sent } = await inPage(`return fake.sentOf('${key}')`)
+  return sent
+}
+const clipboardTypes = () => page.evaluate('(async () => (await navigator.clipboard.read()).flatMap(({ types }) => types))()')
+/** The bar's sentence, once it is `sentence`. */
+const barSaid = (sentence) => page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(sentence)}`)
+/** Lets the page's clipboard take pictures, and counts what it is asked to write: `globalThis.writes`. */
+async function watchClipboard(fails = false) {
+  await page.brave.send('Browser.grantPermissions', {
+    permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'], origin: `chrome-extension://${new URL(page.url).host}`,
+  })
+  await page.evaluate(`(() => {
+    const real = navigator.clipboard.write.bind(navigator.clipboard)
+    globalThis.writes = []
+    navigator.clipboard.write = async (items) => {
+      // What the queue held when the clipboard was asked: Cut writes first.
+      const waiting = (await (await import('./queue.js')).waitingEdits()).length
+      globalThis.writes.push(waiting)
+      if (${fails}) throw new DOMException('no', 'NotAllowedError')
+      return real(items)
+    }
+  })()`)
+}
+
+for (const [key] of REMOVING) {
+  test(`${key} removes the selection as one edit that the page draws at once, and the tablet's copy lacks those elements`, inBrave, async () => {
+    const start = sample(STROKES).bytes
+    const [, second, , , , , seventh] = strokes(start)
+    await openEditable(STROKES, { held: true })
+    const untouched = await page.evaluate(PAGE_SUM)
+    await selectStrokes(start, [second, seventh])
+    await page.press(key)
+    await page.until(`${PAGE_SUM} !== ${untouched}`)
+    assert.equal(await boxes(0), 0, 'nothing stays selected')
+    assert.equal(await said(), COPY.removed(2, 0))
+    const one = await delivered(1)
+    const sent = await sentWithout(one.key)
+    assert.deepEqual(sent.aimed, { page: 0, elements: [second, seventh] })
+    assert.equal(sent.effect, 'removed')
+    assert.equal(sent.change.remove.length, 2)
+    assert.equal(strokes(one.bytes).length, strokes(start).length - 2, 'the stand-in wrote the removal with the shared writer')
+    assert.equal(await waiting(), 0)
+    // A second removal, on the copy the first one left.
+    const left = strokes(one.bytes)
+    await selectStrokes(one.bytes, [left[2]])
+    await page.press(key)
+    assert.equal(strokes((await delivered(2)).bytes).length, strokes(start).length - 3)
+  })
+}
+
+test('Edit › Cut puts a picture of the selection on the clipboard before it removes it, and Control+X does the same', inBrave, async () => {
+  const start = sample(STROKES).bytes
+  const [first, second] = strokes(start)
+  await openEditable(STROKES, { held: true })
+  await watchClipboard()
+  await selectStrokes(start, [first, second])
+  await page.evaluate("document.getElementById('edit').click()")
+  await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  assert.equal(await page.evaluate("document.querySelector('#edit-menu [data-command=cut]').getAttribute('aria-disabled')"), 'false')
+  await page.evaluate("document.querySelector('#edit-menu [data-command=cut]').click()")
+  const one = await delivered(1)
+  assert.deepEqual(await page.evaluate('globalThis.writes'), [0], 'the clipboard was asked while no edit was kept')
+  assert.deepEqual(await clipboardTypes(), ['image/png'])
+  const size = await page.evaluate(`(async () => {
+    const [item] = await navigator.clipboard.read()
+    const picture = await createImageBitmap(await item.getType('image/png'))
+    return [picture.width, picture.height]
+  })()`)
+  assert.ok(size.every((side) => side > 0), `a picture of ${size}`)
+  assert.deepEqual((await sentWithout(one.key)).aimed.elements, [first, second])
+
+  const left = strokes(one.bytes)
+  await selectStrokes(one.bytes, [left[0]])
+  await page.press('x', 'control')
+  const two = await delivered(2)
+  assert.deepEqual((await page.evaluate('globalThis.writes')), [0, 0])
+  assert.equal(strokes(two.bytes).length, strokes(start).length - 3)
+})
+
+test('Edit › Delete is a command too, and runs on the selection of its page', inBrave, async () => {
+  const start = sample(STROKES).bytes
+  const [first] = strokes(start)
+  await openEditable(STROKES, { held: true })
+  await selectStrokes(start, [first])
+  await page.evaluate("document.getElementById('edit').click()")
+  await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  await page.evaluate("document.querySelector('#edit-menu [data-command=delete]').click()")
+  assert.equal(strokes((await delivered(1)).bytes).length, strokes(start).length - 1)
+  // With nothing selected the commands cannot run.
+  await page.evaluate("document.getElementById('edit').click()")
+  await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  const disabled = await page.evaluate("['cut', 'delete'].map((name) => document.querySelector(`#edit-menu [data-command=${name}]`).getAttribute('aria-disabled'))")
+  assert.deepEqual(disabled, ['true', 'true'])
+})
+
+test('a Cut whose clipboard fails removes nothing, and says so in one sentence', inBrave, async () => {
+  const start = sample(STROKES).bytes
+  const [first] = strokes(start)
+  await openEditable(STROKES, { held: true })
+  await watchClipboard(true)
+  await selectStrokes(start, [first])
+  await page.press('x', 'control')
+  await barSaid(COPY.cutFailed)
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.deepEqual(await page.evaluate('globalThis.writes'), [0])
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [])
+  assert.equal(await boxes(0), 1, 'the selection stays')
+  // Delete needs no clipboard, so it still works.
+  await page.press('Delete')
+  assert.equal(strokes((await delivered(1)).bytes).length, strokes(start).length - 1)
+})
+
+test('nothing is removed while the person types in a field or picks in a list', inBrave, async () => {
+  const start = sample(STROKES).bytes
+  const [first] = strokes(start)
+  await openEditable(STROKES, { held: true })
+  await watchClipboard()
+  await selectStrokes(start, [first])
+  for (const focus of ["document.getElementById('query').focus()", "document.querySelector('#list button').focus()", "document.getElementById('zoom').focus()"]) {
+    await page.evaluate(focus)
+    for (const [key, ...held] of [['Delete'], ['Backspace'], ['x', 'control']]) await page.press(key, ...held)
+  }
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [])
+  assert.deepEqual(await page.evaluate('globalThis.writes'), [])
+  assert.equal(await boxes(0), 1)
+})
+
+test('a read-only note says why Delete and Cut remove nothing', inBrave, async () => {
+  const start = sample(STROKES).bytes
+  const [first] = strokes(start)
+  await openFile(STROKES)
+  await watchClipboard()
+  await selectStrokes(start, [first])
+  await page.press('Delete')
+  await barSaid(COPY.readOnlyHere)
+  assert.deepEqual(await page.evaluate('globalThis.writes'), [])
+  assert.equal(await waiting(), 0)
+})
+
+test('what the shared writer refuses to delete stays refused with its reason, and Cut copies nothing first', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const [text, picture] = reader.elements(0)
+  await openEditable(AREAS, { held: true })
+  await watchClipboard()
+  for (const element of [picture, text]) {
+    await page.mouse(await pointOf(0, element.frame))
+    await page.until(`document.querySelector('.chosen .box') && document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.selected(1, 0))}`)
+    await page.evaluate("document.getElementById('pages').focus()")
+    for (const [key, ...held] of [['Delete'], ['x', 'control']]) {
+      await page.evaluate("document.getElementById('bar-notice').textContent = ''")
+      await page.press(key, ...held)
+      await barSaid(COPY.deleteRefused)
+    }
+    await page.press('Escape')
+    await page.until("!document.querySelector('.chosen .box')")
+  }
+  assert.deepEqual(await page.evaluate('globalThis.writes'), [])
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [])
+})
+
+test('one Undo restores every element of one removal in the same place and order, and Redo removes them again', inBrave, async () => {
+  const start = sample(STROKES).bytes
+  const [, second, third, , , , seventh] = strokes(start)
+  await openEditable(STROKES, { held: true })
+  const before = { sum: await page.evaluate(PAGE_SUM), elements: (reader.open(start), reader.elements(0)) }
+  await selectStrokes(start, [second, seventh, third])
+  await page.press('Delete')
+  const one = await delivered(1)
+  await page.until("document.getElementById('undo').getAttribute('aria-disabled') === 'false'")
+  await page.evaluate("document.getElementById('pages').focus()")
+  await page.press('z', 'control')
+  await eventually(`return (await fake.saves()) === 1`, 'the backup was put back once')
+  const now = new Uint8Array(await inPage('return fake.held()'))
+  assert.equal(sha256(now), sha256(start), 'every byte of the note as it was')
+  assert.deepEqual((reader.open(now), reader.elements(0)), before.elements, 'the same elements in the same order')
+  await page.until(`${PAGE_SUM} === ${before.sum}`)
+  // Redo takes the same elements away again, once Undo has ended: a key pressed during it is not a second step.
+  await page.until("/undone/.test(document.getElementById('undo-said').textContent)")
+  await page.press('z', 'control', 'shift')
+  // The note is put back as the removal left it: the same elements gone, and no second send.
+  await eventually('return (await fake.saves()) === 2', 'the removal was put back once more')
+  const again = new Uint8Array(await inPage('return fake.held()'))
+  assert.equal(sha256(again), sha256(one.bytes))
+  assert.deepEqual(strokes(again), strokes(one.bytes))
+  assert.deepEqual((await sentWithout(one.key)).aimed.elements, [second, third, seventh])
+  assert.equal(await inPage('return fake.sends()'), 1)
 })

@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
+import { COPY } from '../copy.js'
 import { Reader } from '../reader.js'
 import { drive } from './driver.mjs'
 import { sample, WITH_WORDS, withUnknownPart } from './samples.mjs'
@@ -19,6 +20,8 @@ const SIZES = [
   { size: 'small', width: 320, height: 640, scale: 2 }, { size: 'medium', width: 768, height: 900 },
   { size: 'default', width: 1200, height: 800 }, { size: 'large', width: 1600, height: 1000 },
 ]
+/** The sample of strokes that the shared writer deletes. */
+const INK_STROKES = 'keywords-tablet'
 const STORE = { size: 'store', width: 1280, height: 800 }
 // The page's clock starts at one fixed minute and runs, so a kept note's date and the order of two draw the same
 // on every run (#885). The bytes Brave counts are fixed too: its own number changes from run to run.
@@ -206,6 +209,21 @@ const STATES = {
     await STATES.selected(page)
     await page.evaluate("document.getElementById('edit').click()")
     await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  },
+  // Delete and Cut that remove nothing (#883): the picture and the text box, which the shared writer does not
+  // delete, and ink whose Cut the clipboard refuses. Each says so in the bar.
+  'delete-refused': async (page) => {
+    await STATES.selected(page)
+    await page.press('Delete')
+    await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.deleteRefused)}`)
+  },
+  'cut-failed': async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await page.evaluate("navigator.clipboard.write = () => Promise.reject(new DOMException('no', 'NotAllowedError')); document.getElementById('pages').focus()")
+    await page.press('a', 'control')
+    await page.until("document.querySelectorAll('.chosen .box').length > 1")
+    await page.press('x', 'control')
+    await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.cutFailed)}`)
   },
   // Settings (#921, #493): no tablet paired; Details open; each step of the pairing and a refusal.
   settings: async (page) => {

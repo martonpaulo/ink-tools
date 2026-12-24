@@ -11,7 +11,7 @@ const EXTENSION = `${APP}/extension`
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'read-only', 'checked', 'download',
-  'notice', 'library', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'menu', 'edit-menu', 'settings', 'settings-details', 'pair', 'pair-failed',
+  'notice', 'library', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
   'edit-waiting', 'edit-refused',
 ]
@@ -27,8 +27,8 @@ const OPENS = SCREENS.filter((screen) => screen !== 'start')
 const START = ['start']
 /** The screens of Settings and of a tablet that does not answer (#921, #493). */
 const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'settings-paired', 'settings-off', 'forget', 'start-tablet-failed']
-/** A selection on a page, while it moves, and its menu (#898). */
-const SELECT = ['selected', 'moving', 'menu', 'edit-menu']
+/** A selection on a page, while it moves, its menu (#898), and Delete and Cut that remove nothing (#883). */
+const SELECT = ['selected', 'moving', 'menu', 'edit-menu', 'delete-refused', 'cut-failed']
 /** The status line of an open note and its recent sends (#448). */
 const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot']
 /** An edit drawn at once with Undo, and a refused one with Try Again (#314). */

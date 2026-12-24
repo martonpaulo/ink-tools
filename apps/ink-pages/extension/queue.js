@@ -44,7 +44,7 @@
 // made on the old copy keeps its target where the applied edit put its elements (the reader's `placed`).
 import { KNOWS, REFUSED, SIGNED_OUT } from './connection.js'
 import { editingIsOn } from './editing.js'
-import { applied as historyApplied } from './history.js'
+import { applied as historyApplied, historyOf } from './history.js'
 import { backUp, keepBeside, renewCopy } from './library.js'
 import { replaceNote, sha256 } from './save.js'
 import { answer, transaction } from './store.js'
@@ -58,6 +58,8 @@ export const MISSING = { page: 'missing-page', element: 'missing-element' }
 export const REFUSED_BEFORE = 'refused-before'
 /** Why an edit was not kept: the person has not turned editing on yet (#927). */
 export const EDITING_OFF = 'editingOff'
+/** What `keep` rejects for an edit made on the copy that a renewal has just replaced (#314). */
+const COPY_CHANGED = 'copyChanged'
 /** Why an edit was refused after part of it reached the note: the connection wrote some of it (#314). */
 export const PARTLY = 'partly'
 /** How many times the page asks the worker to keep an edit, and how long it waits between, in ms. */
@@ -90,7 +92,7 @@ export async function saveEdit({ note, base, target, effect, change }, key = cry
     }
     if (reply?.kept === key) return key
     // A refusal is an answer, not a stopped worker: asking again keeps nothing.
-    if (reply?.failure === EDITING_OFF) throw Object.assign(new Error('editing is off'), { kind: EDITING_OFF })
+    if (reply?.failure === EDITING_OFF || reply?.failure === COPY_CHANGED) throw Object.assign(new Error(reply.failure), { kind: reply.failure })
     last = new Error(reply?.failure ?? 'the worker gave no answer')
     await new Promise((resolve) => setTimeout(resolve, PAUSE * (attempt + 1)))
   }
@@ -157,7 +159,11 @@ export function keep(edit, now = Date.now()) {
   return transaction(['notes', 'edits', 'settings'], 'readwrite', async ({ notes, edits, settings }) => {
     if (!await editingIsOn(settings)) throw Object.assign(new Error('editing is off'), { kind: EDITING_OFF })
     if (await answer(edits.index('key').getKey(key)) !== undefined) return key
-    if (!await answer(notes.getKey(note))) throw Object.assign(new Error('no such note'), { kind: 'gone' })
+    const kept = await answer(notes.get(note))
+    if (!kept) throw Object.assign(new Error('no such note'), { kind: 'gone' })
+    // The page read the copy a renewal has just replaced: its target names boxes on that copy, which no renewal
+    // moved (`renewCopy`), so the edit is made again on the new one (#314).
+    if (target && kept.renewedFrom === base && kept.hash !== base) throw Object.assign(new Error('the copy was renewed'), { kind: COPY_CHANGED })
     await answer(edits.add({
       key, note, base, target: target ?? null, effect: effect ?? null, change, made: now, state: STATE.waiting, backup: null, reason: null,
     }))
@@ -367,7 +373,10 @@ async function renew(destination, id, words, placed) {
     const targets = {}
     if (note.applied?.target && note.applied.effect) {
       const made = (await waitingEdits()).filter((one) => one.note === id && one.base === note.hash && one.target)
-      for (const { key, target } of made) {
+      // An edit of the history that an Undo took off the queue (#314) is aimed the same way, for Redo.
+      const dropped = Object.values((await historyOf(id)).entries).map(({ now }) => now)
+        .filter(({ dropped: off, base, target }) => off && base === note.hash && target)
+      for (const { key, target } of [...made, ...dropped]) {
         const boxes = await placed(target, [note.applied])
         // An element the applied edit deleted is not there: the edit keeps its target and is refused when aimed.
         targets[key] = boxes.every(Boolean) ? { page: target.page, elements: boxes } : target

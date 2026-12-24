@@ -23,7 +23,7 @@ const AGAIN = Symbol('again')
 
 /**
  * The calls of `page.js`: `current()`, `redraw(pages)`, `remark(page, words, on)`, `show(page)`, `reopen(note)`,
- * `renewed(hash)` once the open note's reader holds another copy, and `moved()` once the edits ahead changed.
+ * `renewed(hash, words)` once the open note's reader holds another copy, and `moved()` once the edits ahead changed.
  */
 let page = null
 /** The open note as the page draws it: its worker, the hash of the copy it holds, and the edits ahead drawn. */
@@ -69,7 +69,7 @@ async function followNow() {
     if (shown !== page.current()) return
     if (opened.pages.length !== shown.pages.length) return page.reopen(kept)
     known = { worker: shown.worker, hash: kept.hash, ahead: null }
-    await page.renewed(kept.hash)
+    await page.renewed(kept.hash, opened.words)
     page.redraw(null)
   }
   if (await drawAhead(shown)) page.moved()
@@ -265,7 +265,7 @@ async function putBack(shown, kept, now, words) {
   const opened = await shown.worker.call('open', new File([bytes], shown.name))
   await renewCopy(shown.id, { from: kept.hash, copy: new Blob([bytes]), hash: opened.hash, words: opened.words })
   known = { worker: shown.worker, hash: opened.hash, ahead: null }
-  await page.renewed(opened.hash)
+  await page.renewed(opened.hash, opened.words)
   page.redraw(null)
   return { now: { key: null, restored: true, target: now.target, effect: null, change: null, base: opened.hash, backup: undoneBy } }
 }

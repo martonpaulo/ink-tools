@@ -158,9 +158,9 @@ function makePage({ width, height }, page) {
   const thumbnail = element('canvas', { width: 0, height: 0 })
   thumbnail.setAttribute('aria-hidden', 'true')
   const button = element('button', { type: 'button', tabIndex: -1 }, thumbnail, element('span', { textContent: String(page + 1) }))
-  const remarks = lines === null ? [COPY.wordsNotRead] : lines.length === 0 ? [COPY.noWords] : []
+  const remarks = wordsRemarks(lines)
   const made = {
-    page, width, height, canvas, marks, chosen, sheet, section, caption, thumbnail, button, remarks,
+    page, width, height, canvas, marks, chosen, sheet, section, caption, thumbnail, button, remarks, text,
     item: element('li', {}, button), near: false, nearInList: false, drawn: false, pictured: false, failure: null,
   }
   for (const node of [section, button]) {
@@ -170,6 +170,17 @@ function makePage({ width, height }, page) {
   button.addEventListener('click', () => choose(page))
   describe(made)
   return made
+}
+
+/** What a page says of its words when it has none, or they were not read. */
+const wordsRemarks = (lines) => (lines === null ? [COPY.wordsNotRead] : lines.length === 0 ? [COPY.noWords] : [])
+
+/** Gives a page the words of another copy of its note (#314): the lines a screen reader hears, and what it says of them. */
+function setWords(page, lines) {
+  const mine = new Set([COPY.wordsNotRead, COPY.noWords])
+  page.text.replaceChildren(...(lines ?? []).map((line) => element('p', { textContent: line })))
+  page.remarks = [...wordsRemarks(lines), ...page.remarks.filter((one) => !mine.has(one))]
+  describe(page)
 }
 
 /** A page's caption and its name in the list say the same. */
@@ -577,14 +588,17 @@ async function showSelection() {
 const sameBox = (one, other) => ['left', 'top', 'right', 'bottom'].every((side) => one[side] === other[side])
 
 /**
- * The reader holds another copy of the open note, of SHA-256 `hash`, after a send or an Undo (#314): the next
+ * The reader holds another copy of the open note, of SHA-256 `hash` and with `words`, after a send or an Undo (#314): the next
  * edit is made on it. An element can have another number there, so the selection is found again by the boxes it
  * was drawn at, and cleared when one is gone.
  */
-async function renewed(hash) {
+async function renewed(hash, words) {
   const shown = note
   const { selection, painted } = shown
-  Object.assign(shown, { hash, lifted: null })
+  Object.assign(shown, { hash, lifted: null, words })
+  // Find and each page's words are those of the copy now held, not of the one opened first.
+  for (const [at, lines] of words.entries()) setWords(shown.pages[at], lines)
+  if (query.value.trim()) void find()
   shown.elements.clear()
   if (selection.page === null) return
   let ids = []
@@ -891,20 +905,113 @@ async function moveSelection(shown, drag) {
     say(COPY.libraryFailure('notKept', shown.name))
     return showSelection()
   }
-  shown.saving = true
   shown.painted = { selection, target: where.target, boxes: moved.boxes }
+  await makeEdit(shown, facts, {
+    note: shown.id, base: shown.hash, target: where.target, effect: [1, 0, 0, 1, moved.dx, moved.dy],
+    change: { move: moved.boxes },
+  })
+  if (shown === note) await showSelection()
+}
+
+/** Makes `made` through `edit`, saying why when it is not kept; the selection is not drawn again while it is made. */
+async function makeEdit(shown, facts, made) {
+  shown.saving = true
   try {
-    await edit({
-      note: shown.id, base: shown.hash, target: where.target, effect: [1, 0, 0, 1, moved.dx, moved.dy],
-      change: { move: moved.boxes },
-    })
+    await edit(made)
   } catch (error) {
     if (error.kind !== EDITING_OFF) say(COPY.editFailure({ reason: error.kind }, facts))
   } finally {
     shown.saving = false
   }
-  if (shown === note) await showSelection()
 }
+
+// MARK: Delete, Backspace and Cut
+
+/**
+ * Delete, Backspace and Cut (#883) remove the selection as one edit through `edit`: its target, `'removed'` as its
+ * effect (#893) and the boxes it removes as `{ remove }`, which each connection writes in its own form
+ * (`connection.js`). Undo (#314) puts back all of its elements at once, as it does for any edit.
+ * A removal the shared writer refuses (a picture, a text box, a shape) is refused here, before the clipboard or the
+ * queue: the reader's `copy` is asked once, over the copy the selection was made on, so the page keeps no rule of
+ * which kinds are deleted. Cut copies first, and removes nothing when the clipboard refuses.
+ * shortcut: the asking writes the whole note once more; measure it against the 3 s ceiling (#263) and ask
+ * the reader for the one answer when a page of 500 strokes needs it.
+ */
+async function removeSelection(cut) {
+  const shown = note
+  const { selection } = shown
+  if (selection.page === null || shown.removing) return
+  if (!shown.editable) return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyHere)
+  const facts = { name: shown.name, route: shown.route }
+  shown.removing = true
+  try {
+    // A send since the selection may have left another copy (#314): the edit is made on the one kept now.
+    if (shown.id && (await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(console.error)
+    const where = await whereSelected(shown, selection)
+    if (where.boxes.some((box) => box === null)) return say(COPY.editFailure({ reason: MISSING.element }, facts))
+    if (!where.target) return say(COPY.editFailure({ reason: NO_TARGET }, facts))
+    if (!shown.id) return say(COPY.libraryFailure('notKept', shown.name))
+    const { refused } = await shown.worker.call('copy', [{ target: where.target, effect: 'removed' }])
+    if (refused.length > 0) return say(COPY.deleteRefused)
+    if (cut && !await copyToClipboard(shown, selection)) return say(COPY.cutFailed)
+    say('')
+    const edited = { selection, count: selection.ids.length }
+    shown.painted = { selection, target: where.target, boxes: where.boxes }
+    await makeEdit(shown, facts, {
+      note: shown.id, base: shown.hash, target: where.target, effect: 'removed', change: { remove: where.frames },
+    })
+    if (shown !== note) return
+    await setSelection(NONE)
+    $('selection-said').textContent = COPY.removed(edited.count, selection.page)
+  } catch (error) {
+    console.error(error)
+    say(COPY.editFailure({ reason: 'notSaved' }, facts))
+  } finally {
+    shown.removing = false
+  }
+}
+
+/**
+ * Puts a picture of the selection, its ink alone and cut along each shape, on the clipboard, and resolves whether
+ * the clipboard took it. The picture is promised to the clipboard in the same step, so the key press that asked for
+ * it still counts when the page is drawn.
+ * shortcut: the reader copies no element as text or as the tablet's own form (`ElementClipboard` is the Mac app's);
+ * a picture is the smallest format that is honest for ink. A text box has no picture, and is refused before
+ * this is asked, as its removal is.
+ */
+async function copyToClipboard(shown, selection) {
+  const page = shown.pages[selection.page]
+  const picture = (async () => {
+    const parts = await Promise.all([
+      shown.worker.call('outlines', page.page, selection.ids),
+      shown.worker.call('draw', page.page, PARTS.ink), shown.worker.call('draw', page.page, PARTS.paper),
+    ])
+    const { ink } = cut(page, ...parts, { dx: 0, dy: 0 })
+    return new Promise((done, fail) => ink.toBlob((blob) => (blob ? done(blob) : fail(new Error('no picture'))), 'image/png'))
+  })()
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })])
+    return true
+  } catch (error) {
+    console.error(error)
+    return false
+  }
+}
+
+/**
+ * The keys of the commands (#883): Delete or Backspace remove, Control or Command with X cuts. A field, a list, a
+ * menu and a dialog keep their own keys, so typing and picking never remove the selection.
+ */
+addEventListener('keydown', (event) => {
+  if (!note || event.defaultPrevented || document.body.dataset.view !== 'reading' || event.altKey || event.isComposing) return
+  const plain = !event.ctrlKey && !event.metaKey && !event.shiftKey
+  const cutting = (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'x'
+  if (!cutting && !(plain && (event.key === 'Delete' || event.key === 'Backspace'))) return
+  if (!event.target.closest || event.target.closest('input, select, textarea, [contenteditable], ol, ul, [role=menu]')
+    || document.querySelector('dialog[open], :popover-open') || note.selection.page === null) return
+  event.preventDefault()
+  void removeSelection(cutting)
+})
 
 // MARK: Commands
 
@@ -913,10 +1020,11 @@ const menu = $('edit-menu')
  * The commands of what is selected (#898), in the order of the menu: one list feeds the bar's Edit and the
  * context menu, so the two never differ. Each one is one entry: its name in `COPY.commands`, its keys,
  * whether it can run now, and what it does on `page`, the page of the selection, else the page pointed at
- * or in view. Insert (#919), Delete and Cut (#883) are each one more entry once they work; Undo and Redo are in
- * the bar (`undo.js`).
+ * or in view. Insert (#919) is one more entry once it works; Undo and Redo are in the bar (`undo.js`).
  */
 const COMMANDS = [
+  { name: 'cut', keys: 'Control+X Meta+X', can: () => note.selection.ids.length > 0, run: () => removeSelection(true) },
+  { name: 'delete', keys: 'Delete Backspace', can: () => note.selection.ids.length > 0, run: () => removeSelection(false) },
   { name: 'selectAll', keys: 'Control+A Meta+A', can: () => true, run: (page) => selectAll(page) },
   { name: 'deselect', keys: 'Escape', can: () => note.selection.ids.length > 0, run: () => setSelection(NONE) },
 ]

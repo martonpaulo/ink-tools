@@ -69,21 +69,31 @@ export function keepBeside(id, { copy, hash, words }, now = Date.now()) {
  * Makes the connection's copy of a note the kept one after it applied an edit (#992): its bytes, hash
  * and words, and `stale` taken away. Each waiting edit of the note made on the copy before, as its `base`, is
  * then made on the new one: only the applied edit lies between them, and `targets`, by key, is where the applied
- * edit put each one's elements on the new copy (#314). Resolves false and changes nothing
+ * edit put each one's elements on the new copy (#314); so does each edit of its history that an Undo took off the queue,
+ * which Redo makes again. Resolves false and changes nothing
  * when the kept copy is no longer that copy before, as another change made it something else meanwhile, or when
  * an edit of elements was kept after `targets` was worked out: the next round takes it in.
  */
 export function renewCopy(id, { from, copy, hash, words, targets = {} }) {
-  return transaction(['notes', 'words', 'edits'], 'readwrite', async ({ notes, words: pages, edits }) => {
+  return transaction(['notes', 'words', 'edits', 'history'], 'readwrite', async ({ notes, words: pages, edits, history }) => {
     const note = await answer(notes.get(id))
     if (!note) throw failure('gone')
     if (note.hash !== from) return false
     const own = (await answer(edits.index('note').getAll(id))).filter(({ base }) => base === from)
     const { stale, applied, ...rest } = note
     if (applied && own.some(({ key, target }) => target && !Object.hasOwn(targets, key))) return false
-    await answer(notes.put({ ...rest, copy, hash, size: copy.size }))
+    // `renewedFrom` is the copy that left: an edit made on it just after is not kept (`keep` of queue.js).
+    await answer(notes.put({ ...rest, copy, hash, size: copy.size, renewedFrom: from }))
     await answer(pages.put({ id, pages: words }))
     for (const edit of own) await answer(edits.put({ ...edit, base: hash, ...(targets[edit.key] && { target: targets[edit.key] }) }))
+    // An edit that an Undo took off the queue is made again by Redo on the copy then held, so its target moves too.
+    const record = await answer(history.get(id))
+    const moved = (edit) => edit?.dropped && edit.base === from
+    if (record && Object.values(record.entries).some(({ now }) => moved(now))) {
+      const entries = Object.fromEntries(Object.entries(record.entries).map(([key, entry]) => [key, !moved(entry.now) ? entry
+        : { ...entry, now: { ...entry.now, base: hash, target: targets[entry.now.key] ?? entry.now.target } }]))
+      await answer(history.put({ ...record, entries }))
+    }
     return true
   })
 }

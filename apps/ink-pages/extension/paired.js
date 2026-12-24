@@ -145,13 +145,15 @@ async function editId(key) {
 /**
  * The editor helper's request, `{ path, ops }`, for a change: a move made on a page (#898, `connection.js`)
  * or the Undo of one (#314) places each element where the queue aimed it at its new box, by `modifyElements` at the note's path on the
- * tablet; any other change already is one. Null for a move that cannot be one: no aim, no path, or a box
- * for each element it does not have.
+ * tablet; a removal (#883) is one `deleteElements` of the elements the queue aimed; any other change already is
+ * one. Null for one that cannot be: no aim, no path, or a box for each element it does not have.
  */
 function helperRequest(change, aimed, note) {
-  if (!Array.isArray(change?.move)) return change
+  const boxes = change?.move ?? change?.remove
+  if (!Array.isArray(boxes)) return change
   const { page, elements } = aimed ?? {}
-  if (!Number.isInteger(page) || elements?.length !== change.move.length || typeof note?.where !== 'string') return null
+  if (!Number.isInteger(page) || elements?.length !== boxes.length || typeof note?.where !== 'string') return null
+  if (change.remove) return { path: note.where, ops: [{ op: 'deleteElements', page, nums: [...elements].sort((one, other) => one - other) }] }
   // A picture moves only with its file (#326): its PNG from the reader's copy goes in the operation as base64.
   const { pictures } = aimed
   return {

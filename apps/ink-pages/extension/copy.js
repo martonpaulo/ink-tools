@@ -183,14 +183,15 @@ export const FAILURES = {
     unknown: ({ name, place }) => `${capital(place)} did not say whether this edit reached “${name}”. Check the note on ${place}, and make the edit again if it is missing.`,
     'missing-page': ({ name }) => `The page of this edit is no longer in “${name}”, so it was not sent. Make the edit again on the page you want.`,
     'missing-element': ({ name }) => `What this edit changes is no longer on its page of “${name}”, so it was not sent. Make the edit again.`,
-    // A move made on a page with no lasting name, or of an element that shares its box with another (#892).
-    noTarget: ({ name, place }) => `Ink Pages cannot tell ${place} what you moved in “${name}”, so nothing changed. Move it on ${place}.`,
+    // A move or a removal made on a page with no lasting name, or of an element that shares its box with another (#892).
+    noTarget: ({ name, place }) => `Ink Pages cannot tell ${place} what you changed in “${name}”, so nothing changed. Change it on ${place}.`,
     'refused-before': ({ name }) => `An earlier edit of the same part of “${name}” was not applied, so this one was not sent. Make both edits again.`,
     partly: ({ name, place }) => `Only part of this edit reached “${name}” on ${place}, so the page shows the note as ${place} has it now. Make the rest of the edit again.`,
     signedOut: ({ place }) => `${capital(place)} ended the session, so the edits wait here. Sign in again in Settings.`,
     'no-note-open': ({ name, place }) => `No note is open on ${place}, so the edits wait here. Open “${name}” there, then come back to Ink Pages.`,
     // A note of another model than the Manta, the Nomad first (#923): its edits are never sent.
     copyOnly: ({ name }) => `“${name}” was made on a model Ink Pages is not tested on yet, so it writes the edits only into a copy and never into the note. Choose Download a Copy to get “${COPY.copyName(name)}”.`,
+    copyChanged: ({ name }) => `“${name}” was updated just as you made this edit, so the edit was not kept. Make it again.`,
     notSaved: () => 'Ink Pages could not keep this edit, so it was not sent. Reload this page and make the edit again.',
     editingOff: () => 'Editing is not turned on, so this edit was not kept. Make the edit again and choose Turn On Editing.',
     backup: ({ name }) => `Ink Pages could not keep a backup of “${name}”, so nothing was sent. Free some space, then try again.`,
@@ -317,8 +318,16 @@ export const COPY = {
   findFailed: 'Find stopped. Open the note again to find words in it.',
   // Selecting and moving what is on a page (#898). The commands are in the order of the menu, by their names
   // in `COMMANDS` of page.js; each one's keys as the menu shows them, on a Mac or elsewhere.
-  commands: { selectAll: 'Select All', deselect: 'Deselect' },
-  commandKeys: { selectAll: (mac) => (mac ? '⌘A' : 'Ctrl+A'), deselect: () => 'Esc' },
+  commands: { cut: 'Cut', delete: 'Delete', selectAll: 'Select All', deselect: 'Deselect' },
+  commandKeys: {
+    cut: (mac) => (mac ? '⌘X' : 'Ctrl+X'), delete: (mac) => (mac ? '⌫' : 'Del'),
+    selectAll: (mac) => (mac ? '⌘A' : 'Ctrl+A'), deselect: () => 'Esc',
+  },
+  // Delete, Backspace and Cut (#883): what a screen reader hears once the elements are gone, and the two
+  // sentences of a removal that does not happen. Each says that nothing was removed.
+  removed: (count, page) => `${capital(counted(count, 'element'))} removed from page ${number.format(page + 1)}. Undo brings ${count === 1 ? 'it' : 'them'} back.`,
+  cutFailed: 'Ink Pages could not copy the selection to the clipboard, so nothing was cut. Try Cut again.',
+  deleteRefused: 'Ink Pages cannot delete a picture, a text box, a shape or ink under one yet, so nothing was removed. Delete it on the tablet.',
   editMenu: 'Edit',
   selected: (count, page) => (count === 0 ? 'Nothing selected.'
     : `${capital(counted(count, 'element'))} selected on page ${number.format(page + 1)}.`),

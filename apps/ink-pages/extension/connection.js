@@ -44,7 +44,9 @@
 // or `'removed'` (#893, #314). The page makes one change of its own so far, the same on every connection: a
 // move (#898), { move: [box] }, each element's new box in page pixels, in the order of `aimed.elements`, which
 // the connection writes in its own form. The Undo or Redo of a move already sent (#314) is one more move, with
-// `undoes`, the key of the edit it takes back, beside `move`.
+// `undoes`, the key of the edit it takes back, beside `move`. Delete, Backspace and Cut (#883) make the other:
+// { remove: [box] }, each removed element's box on the copy `base` names, in the order of `aimed.elements`, with
+// the effect `'removed'`; the connection removes those elements, and the Undo of one is a backup put back.
 // `aimed.pictures` holds, for each of those elements that is a picture, its PNG from the copy `base` names,
 // else null (#995): the tablet moves a picture only with its file.
 // A call that cannot answer rejects with an error whose `kind` names why. `gone` is the kind every

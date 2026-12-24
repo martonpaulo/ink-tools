@@ -7,6 +7,7 @@
 // The time from an edit to its drawing is printed; INK_PAGES_PERF_TESTS=1 also holds it under 100 ms, as the
 // search tests do: other tests in other Braves at the same time slow it down.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -16,7 +17,7 @@ import { REFUSED } from '../connection.js'
 import { connectionOver } from '../paired.js'
 import { Reader } from '../reader.js'
 import { drive } from './driver.mjs'
-import { sample } from './samples.mjs'
+import { sample, WITH_WORDS } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
 const braveIsHere = ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, BRAVE)))
@@ -111,6 +112,7 @@ const edit = (made, key) => inPage(`globalThis.made = view.edit(${JSON.stringify
 const sendNow = () => inPage("await chrome.runtime.sendMessage({ call: 'send' })")
 const queued = () => inPage('return (await queue.waitingEdits()).map(({ key, state, reason }) => ({ key, state, reason }))')
 const held = () => inPage('return fake.held()')
+const sha256Of = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const sha256 = (bytes) => crypto.subtle.digest('SHA-256', new Uint8Array(bytes))
   .then((digest) => Buffer.from(digest).toString('hex'))
 
@@ -358,4 +360,46 @@ test('a refusal that wrote part of an edit is not read as one that wrote nothing
   assert.deepEqual(await tablet.send({ key: 'k', base: 'b'.repeat(64), change }), { refused: REFUSED.invalid, why: 'save-failed', partly: true })
   answer.written = 0
   assert.deepEqual(await tablet.send({ key: 'k', base: 'b'.repeat(64), change }), { refused: REFUSED.invalid, why: 'save-failed' })
+})
+
+test('after a renewed copy of the open note, Find and the page read the words of that copy, not the old ones (#314)', options, async () => {
+  const [before, after] = [sample(WITH_WORDS), sample('templates')]
+  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+  await page.reload("document.body.dataset.view === 'start'")
+  await page.choose(before.file)
+  await page.until(`document.getElementById('name').textContent === '${WITH_WORDS}.note' && Boolean(localStorage.lastNote)`)
+  const lines = () => page.evaluate("[...document.querySelectorAll('#pages .sheet .unseen p')].map((line) => line.textContent)")
+  const find = async (text) => {
+    await page.evaluate(`(() => { const box = document.getElementById('query'); box.value = ''; box.dispatchEvent(new Event('input')) })()`)
+    await page.evaluate(`(() => { const box = document.getElementById('query'); box.value = ${JSON.stringify(text)}; box.dispatchEvent(new Event('input')) })()`)
+    await page.until("document.getElementById('count').textContent !== ''")
+    return page.evaluate("document.querySelectorAll('#results li').length")
+  }
+  assert.ok((await lines()).includes('decoration'))
+  assert.ok(await find('decoration') > 0, 'the old copy has the word')
+
+  // The connection's copy after an edit is another note with other words: it is kept, then the page follows it.
+  const hash = sha256Of(after.bytes)
+  await inPage(`const { id } = JSON.parse(localStorage.lastNote)
+    const kept = await library.noteOf(id)
+    const empty = [[], [], []]
+    await library.renewCopy(id, { from: kept.hash, copy: new Blob([new Uint8Array(${JSON.stringify([...after.bytes])})]), hash: ${JSON.stringify(hash)}, words: empty })
+    await (await import('./undo.js')).follow()`)
+  await showing(hash)
+  assert.deepEqual(await lines(), [], 'the page holds the words of the new copy')
+  assert.equal(await find('decoration'), 0, 'Find does not find a word the new copy lacks')
+  assert.match(await page.evaluate("document.getElementById('count').textContent"), /No recognized words|No results/)
+})
+
+test('an edit made on the copy a renewal just replaced is not kept, and one made on the new copy is (#314)', options, async () => {
+  const { first, second } = targets()
+  const note = await opened({ writes: true })
+  const renewed = 'f'.repeat(64)
+  // The copy is renewed, as the queue does after a send, an instant before the page's edit reaches the worker.
+  await inPage(`const kept = await library.noteOf(${JSON.stringify(note.id)})
+    await library.renewCopy(${JSON.stringify(note.id)}, { from: kept.hash, copy: kept.copy, hash: ${JSON.stringify(renewed)}, words: [] })`)
+  assert.equal(await edit({ note: note.id, base: note.hash, target: first, effect: 'removed', change: { kind: 'delete' } }, 'old'), 'copyChanged')
+  assert.deepEqual(await queued(), [], 'nothing was kept on the old copy')
+  assert.equal(await edit({ note: note.id, base: renewed, target: second, effect: 'removed', change: { kind: 'delete' } }, 'new'), 'new')
+  assert.deepEqual((await queued()).map(({ key }) => key), ['new'])
 })
