@@ -86,16 +86,17 @@ async function keep(file, { hash, words }) {
   void showLibrary()
 }
 
-function show(name, worker, { pages, words, steps }) {
+function show(name, worker, { pages, words, steps, check }) {
   note?.worker.end()
   near.disconnect()
   nearInList.disconnect()
-  note = { name, worker, steps, words, pages: [], places: [], at: -1, page: 0, drawing: false }
+  note = { name, worker, steps, words, check, pages: [], places: [], at: -1, page: 0, drawing: false }
   note.pages = pages.map(makePage)
   document.body.dataset.view = 'reading'
   document.title = COPY.title(name)
   $('name').textContent = $('name').title = name
-  say()
+  // A note the reader cannot write again unchanged says why at once (#891).
+  say(check.problem ? COPY.readOnly(check) : '')
   view.replaceChildren(...note.pages.map(({ section }) => section))
   list.replaceChildren(...note.pages.map(({ item }) => item))
   zoomMenu.replaceChildren(...[...zoomMenu.options].filter(({ value }) => FITS.includes(value)),
@@ -545,6 +546,7 @@ function chooseFile() {
 
 for (const button of document.querySelectorAll('[data-open]')) button.addEventListener('click', chooseFile)
 $('file').addEventListener('change', ({ target }) => { if (target.files[0]) void open(target.files[0]) })
+$('check').addEventListener('click', () => say(COPY.checked(note.check)))
 $('dismiss').addEventListener('click', () => {
   say()
   view.focus()

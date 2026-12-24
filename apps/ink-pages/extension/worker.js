@@ -19,7 +19,7 @@ const calls = {
     // The library knows a copy by its bytes (#971); they are read here once.
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
       .map((byte) => byte.toString(HEX).padStart(2, '0')).join('')
-    return { ...opened, hash }
+    return { ...opened, hash, check: reader.check() }
   },
   draw: async (page) => {
     const { pixels, templateMissing } = await reader.draw(page, greysOfPicture)

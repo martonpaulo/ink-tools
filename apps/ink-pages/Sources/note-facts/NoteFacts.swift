@@ -129,7 +129,15 @@ struct NoteFacts {
         let bytes: ([UInt8]) -> String = { "\($0.count) bytes \(checksum($0))" }
         print("kept \(NoteCheck.problem(in: note).map(\.description) ?? "whole")")
         fact("moved", { try NoteWriter.movePage(note, from: 0, to: last) }, show: bytes)
+        let moved = Array(note.pages.indices.dropFirst()) + [0]
+        fact(
+            "moved proved", { try NoteWriter.movePage(note, from: 0, to: last) },
+            show: { proof(note, $0, order: moved) })
         fact("template changed", { try NoteWriter.changeStyle(note, pages: [0], like: last) }, show: bytes)
+        let (unmoved, template) = (Array(note.pages.indices), note.pages[last].style)
+        fact(
+            "template change proved", { try NoteWriter.changeStyle(note, pages: [0], like: last) },
+            show: { proof(note, $0, order: unmoved, restyled: [0], template: template) })
         fact("page added", { try NotePreview.insertingPage(note, at: 1, like: 0).bytes }, show: bytes)
         fact("page removed", { try NotePreview.removingPage(note, at: 0).bytes }, show: bytes)
         let elements: [NewElement] = [
@@ -140,6 +148,16 @@ struct NoteFacts {
             { try NoteWriter.addElements(note, page: 0, elements: elements, now: Date(timeIntervalSince1970: 0)) },
             show: bytes)
         writeDrawn(note, show: bytes)
+    }
+
+    /// What the proof of a file the computer wrote says (#891): «whole», or the first page that is not
+    /// what was asked for.
+    private func proof(
+        _ before: NoteFile, _ written: [UInt8], order: [Int], restyled: Set<Int> = [], template: String? = nil
+    ) -> String {
+        guard let after = try? NoteFile(bytes: written) else { return "unreadable" }
+        let page = NoteCheck.unproved(before, after, order: order, restyled: restyled, template: template)
+        return page.map { "page \($0) not proved" } ?? "whole"
     }
 
     /// A stroke, a shape and a picture, which the portable drawing writes the same on Linux and in

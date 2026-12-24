@@ -9,7 +9,7 @@ import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { greyPixels, pngSize } from '../../scripts/lib/png.mjs'
 import { Reader } from '../reader.js'
 import { drive } from './driver.mjs'
-import { checksum, damagedPage, FNV, sample, samples, WITH_WORDS } from './samples.mjs'
+import { checksum, damagedPage, FNV, sample, samples, UNKNOWN_PART, WITH_WORDS, withUnknownPart } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
 const braveIsHere = ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, BRAVE)))
@@ -61,6 +61,22 @@ test('a file that is no note says so and stays on the first screen', options, as
   assert.equal(await page.evaluate('document.body.dataset.view'), 'start')
 })
 
+test('a note with a part the reader does not know says why it stays read-only, and Check Note names it', options, async () => {
+  await choose(save('Unknown part.note', withUnknownPart(WITH_WORDS)))
+  const reason = `Page 1 has a part that Ink Pages does not know, ${UNKNOWN_PART}, so Ink Pages never writes this note. ` +
+    'You can still read it and find words in it.'
+  assert.equal(await text('bar-notice'), reason)
+  assert.equal(await page.evaluate("document.getElementById('bar').hidden"), false)
+  await page.evaluate("document.getElementById('dismiss').click()")
+  await page.evaluate("document.getElementById('check').click()")
+  assert.equal(await text('bar-notice'),
+    `Check Note: page 1 has a part that Ink Pages does not know, ${UNKNOWN_PART}. Ink Pages never writes this note.`)
+  await choose(sample(WITH_WORDS))
+  assert.equal(await page.evaluate("document.getElementById('bar').hidden"), true)
+  await page.evaluate("document.getElementById('check').click()")
+  assert.equal(await text('bar-notice'), 'Check Note: no problem found.')
+})
+
 test('every page of every sample note has the reader\'s pixels', options, async () => {
   for (const note of samples) {
     const { pages } = reader.open(note.bytes)
@@ -103,11 +119,11 @@ test('the keyboard reaches every page and every result', options, async () => {
   assert.equal(await focused(), 'pages')
   const order = []
   await page.evaluate("document.getElementById('toggle').focus()")
-  for (let stop = 0; stop < 9; stop += 1) {
+  for (let stop = 0; stop < 10; stop += 1) {
     order.push(await focused())
     await page.press('Tab')
   }
-  assert.deepEqual(order, ['Page List', 'Zoom Out', 'Zoom', 'Zoom In', 'another',
+  assert.deepEqual(order, ['Page List', 'Zoom Out', 'Zoom', 'Zoom In', 'another', 'check',
     'Find in Note', 'Previous Result', 'Next Result', 'Page 1'])
   assert.equal(await focused(), 'pages')
   await page.evaluate("document.querySelector('#list [tabindex=\"0\"]').focus()")

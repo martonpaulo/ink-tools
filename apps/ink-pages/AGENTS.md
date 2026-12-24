@@ -87,7 +87,7 @@ pulls the note back and says when a page the edit did not touch changed too (`No
 Each edit keeps one key until it ends ([#888](https://github.com/martonpaulo/ink-tools/issues/888)): a lost answer is never a refusal, so the tablet's ledger is asked, then the note's bytes (`WritePathDelivery.swift`), and only an edit the note does not have is sent again; one nobody can tell ends «unknown», with a message. What the tablet wrote is read from counts, never from a sentence.
 
 A file the computer wrote replaces a note one way only, `WritePath.replaceNote` ([#891](https://github.com/martonpaulo/ink-tools/issues/891)): written beside the note, read back, compared, then swapped in one step while the note is still the one that was read; a note that changed meanwhile is read again and the edit made on it. A new destination conforms to `NoteDestination`, which has no call that writes straight over a note.
-Before that, `NoteCheck` proves the file: every block of the note is in it byte for byte, and only the pages asked for differ. A note with a part the reader does not know is never written by the computer.
+Before that, `NoteCheck` proves the file: every block of the note is in it byte for byte, and only the pages asked for differ. A note with a part the reader does not know is never written by the computer. In the extension, the same steps are `save.js` and the check is the reader's `check`; a change to one side is made to the other.
 
 - Route T, the default while a tablet is connected: Device Link's helper applies the operations with the tablet's file
   API ([#312](https://github.com/martonpaulo/ink-tools/issues/312)). The extension reaches it over Wi-Fi ([#972](https://github.com/martonpaulo/ink-tools/issues/972)), `inkctl note edit` over ADB.

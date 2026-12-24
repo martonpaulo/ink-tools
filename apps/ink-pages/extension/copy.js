@@ -51,6 +51,15 @@ function pageRanges(pages) {
 
 const ofPages = (pages) => `${pages.length === 1 ? 'page' : 'pages'} ${pageRanges(pages)}`
 
+/** What the reader's check found (#891), from «page 2 has a part…»: `page` counts from 1, null for the note. */
+function problem({ problem: kind, part, page }) {
+  const where = page === null ? 'the note' : `page ${number.format(page)}`
+  return kind === 'unknownPart'
+    ? `${where} has a part that Ink Pages does not know, ${part}`
+    : `${where} has a part that Ink Pages would not write back exactly`
+}
+const capital = (text) => text[0].toUpperCase() + text.slice(1)
+
 export const COPY = {
   title: (name) => `${name} - Ink Pages`,
   place: (page, pages) => `Page ${number.format(page + 1)} of ${number.format(pages)} · Read-Only · On This Computer`,
@@ -69,6 +78,9 @@ export const COPY = {
   noWords: 'No recognized words',
   wordsNotRead: 'Its words could not be read',
   templateMissing: 'Template not shown',
+
+  readOnly: (check) => `${capital(problem(check))}, so Ink Pages never writes this note. You can still read it and find words in it.`,
+  checked: (check) => (check.problem ? `Check Note: ${problem(check)}. Ink Pages never writes this note.` : 'Check Note: no problem found.'),
 
   oneNote: 'Drop one note at a time.',
   failure: (kind, name) => ({

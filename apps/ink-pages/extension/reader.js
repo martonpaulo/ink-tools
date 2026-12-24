@@ -35,6 +35,16 @@ export class Reader {
     return { pages, words: this.#json('words').map(({ lines }) => lines ?? null), steps: this.#json('zoomSteps') }
   }
 
+  /**
+   * Whether the open note survives being written again unchanged (#891): `{ problem: null }`, else
+   * `{ problem, part, page }`, `problem` being `unknownPart` (a part the reader does not know, named by
+   * `part`) or `notKept`, and `page` counting from 1, null for the note itself.
+   */
+  check() {
+    const { problem = null, part = null, page = null } = this.#json('check')
+    return { problem, part, page }
+  }
+
   /** Draws page `page`: its grey pixels. `greys` turns a PNG into `{ width, height, pixels }`. */
   async draw(page, greys) {
     const png = this.#bytesOf('template', undefined, page)

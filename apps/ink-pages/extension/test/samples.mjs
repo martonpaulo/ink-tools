@@ -81,3 +81,46 @@ export function syntheticNotes({ notes, pages, lines, words, rare, rareIn }) {
     })),
   }))
 }
+
+/** The part a note made by `withUnknownPart` names on its first page: a recording, which the reader does not know. */
+export const UNKNOWN_PART = 'AUDIOTRACK'
+
+/**
+ * Sample `name` with a part the reader does not know on its first page (#891): a block of three bytes
+ * that its page names as `UNKNOWN_PART`, as NoteCheckTests builds one. The page itself never parses a
+ * note; only this test helper does, to make one.
+ */
+export function withUnknownPart(name) {
+  const bytes = sample(name).bytes
+  const view = new DataView(bytes.buffer)
+  const word = (at) => view.getUint32(at, true)
+  const text = (at) => new TextDecoder().decode(bytes.slice(at + 4, at + 4 + word(at)))
+  const footerAt = word(bytes.length - 4)
+  const footer = text(footerAt)
+  const firstAt = Number(/<PAGE1:(\d+)>/.exec(footer)[1])
+  const parts = [bytes.slice(0, footerAt)]
+  let size = footerAt
+  const add = (content) => {
+    const at = size
+    const length = new Uint8Array(4)
+    new DataView(length.buffer).setUint32(0, content.length, true)
+    parts.push(length, content)
+    size += 4 + content.length
+    return at
+  }
+  const encode = (value) => new TextEncoder().encode(value)
+  const unknown = add(new Uint8Array([1, 2, 3]))
+  const page = add(encode(`${text(firstAt)}<${UNKNOWN_PART}:${unknown}>`))
+  const end = add(encode(footer.replace(`<PAGE1:${firstAt}>`, `<PAGE1:${page}>`)))
+  const tail = new Uint8Array(8)
+  tail.set(encode('tail'))
+  new DataView(tail.buffer).setUint32(4, end, true)
+  parts.push(tail)
+  const note = new Uint8Array(size + tail.length)
+  let at = 0
+  for (const part of parts) {
+    note.set(part, at)
+    at += part.length
+  }
+  return note
+}

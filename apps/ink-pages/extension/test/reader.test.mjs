@@ -6,7 +6,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { greyPixels, pngSize } from '../../scripts/lib/png.mjs'
 import { Reader } from '../reader.js'
-import { checksum, sample, samples, WITH_WORDS } from './samples.mjs'
+import { checksum, sample, samples, UNKNOWN_PART, WITH_WORDS, withUnknownPart } from './samples.mjs'
 
 const [extension, facts] = [process.env.INK_PAGES_EXTENSION, process.env.INK_PAGES_FACTS]
 const needsBuild = { skip: extension && facts ? false : 'no build; scripts/wasm-check.sh makes one' }
@@ -31,6 +31,21 @@ test('every page of every sample has the native pixels and words', needsBuild, a
       for (const word of words[page].join(' ').split(' ').filter(Boolean)) assert.ok(expected.includes(word), word)
     }
   }
+})
+
+test('the check of every sample is the native one, and a part the reader does not know is named with its page', needsBuild, () => {
+  const reader = new Reader(module)
+  for (const { name, bytes } of samples) {
+    const expected = fs.readFileSync(path.join(facts, `${name}.txt`), 'utf8')
+    reader.open(bytes)
+    const { problem, part, page } = reader.check()
+    const place = page === null ? ' in the note' : ` on page ${page}`
+    const line = problem === null ? 'kept whole' : problem === 'unknownPart' ? `kept unknown part ${part}${place}` : `kept a part is not kept${place}`
+    assert.ok(expected.split('\n').includes(line), `${name}: no «${line}»`)
+  }
+  reader.open(withUnknownPart(WITH_WORDS))
+  assert.deepEqual(reader.check(), { problem: 'unknownPart', part: UNKNOWN_PART, page: 1 })
+  assert.throws(() => new Reader(module).check(), failure('damaged'))
 })
 
 test('a template whose picture cannot be read is left out and named', needsBuild, async () => {

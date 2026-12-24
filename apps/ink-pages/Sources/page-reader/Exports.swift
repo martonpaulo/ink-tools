@@ -70,6 +70,11 @@ func open() -> Int32 {
 @_cdecl("page_reader_words")
 func words() -> Int32 { answer { try json(opened().lines) } }
 
+/// Whether the note survives being written again, as JSON: the part and the page that keep it read-only (#891).
+@_expose(wasm, "check")
+@_cdecl("page_reader_check")
+func check() -> Int32 { answer { try json(opened().check) } }
+
 /// The PNG of a page's custom template; none when the page has no such template.
 @_expose(wasm, "template")
 @_cdecl("page_reader_template")

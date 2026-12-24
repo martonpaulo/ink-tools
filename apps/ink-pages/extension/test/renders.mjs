@@ -4,7 +4,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { drive } from './driver.mjs'
-import { sample, WITH_WORDS } from './samples.mjs'
+import os from 'node:os'
+import { sample, WITH_WORDS, withUnknownPart } from './samples.mjs'
 
 const SIZES = [
   { size: 'small', width: 320, height: 640, scale: 2 }, { size: 'medium', width: 768, height: 900 },
@@ -19,9 +20,15 @@ const listed = `[...document.querySelectorAll('#list canvas')].every((one) => {
   return one.width > 0 || height === 0 || top >= innerHeight
 })`
 
+/** A note with a part the reader does not know (#891), in a folder of its own that the run removes. */
+const unknownFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-pages-renders-'))
+process.on('exit', () => fs.rmSync(unknownFolder, { recursive: true, force: true }))
+const UNKNOWN = path.join(unknownFolder, 'Unknown part.note')
+fs.writeFileSync(UNKNOWN, withUnknownPart(WITH_WORDS))
+
 const open = (name) => async (page) => {
-  await page.choose(sample(name).file)
-  await page.until(`document.getElementById('name').textContent === '${name}.note'`)
+  await page.choose(name === UNKNOWN ? UNKNOWN : sample(name).file)
+  await page.until(`document.getElementById('name').textContent === '${path.basename(name, '.note')}.note'`)
   await page.until(`${drawn} && ${listed}`)
 }
 const find = (note, text) => async (page) => {
@@ -60,6 +67,11 @@ const STATES = {
   'largest': async (page) => {
     await open(WITH_WORDS)(page)
     await page.evaluate("Object.assign(document.getElementById('zoom'), { value: '4' }).dispatchEvent(new Event('change'))")
+  },
+  'read-only': open(UNKNOWN),
+  checked: async (page) => {
+    await open(WITH_WORDS)(page)
+    await page.evaluate("document.getElementById('check').click()")
   },
   notice: async (page) => {
     await open(WITH_WORDS)(page)

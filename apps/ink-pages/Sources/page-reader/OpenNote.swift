@@ -34,6 +34,22 @@ struct OpenNote {
         let lines: [String]?
     }
 
+    /// Why the note stays read-only (#891): nil when it survives being written again unchanged. `part`
+    /// is the name of the part the reader does not know; `page` counts from 1, nil for the note itself.
+    struct Check: Encodable {
+        let problem: String?
+        let part: String?
+        let page: Int?
+
+        init(_ problem: NoteProblem?) {
+            switch problem {
+            case nil: (self.problem, part, page) = (nil, nil, nil)
+            case .unknownPart(let name, let page): (self.problem, part, self.page) = ("unknownPart", name, page)
+            case .notKept(let page): (self.problem, part, self.page) = ("notKept", nil, page)
+            }
+        }
+    }
+
     struct Place: Encodable {
         let page: Int
         /// The box around the words, in page pixels.
@@ -66,6 +82,8 @@ struct OpenNote {
             $0.isHorizontal ? Page(width: height, height: width) : Page(width: width, height: height)
         }
     }
+
+    var check: Check { Check(NoteCheck.problem(in: note)) }
 
     var lines: [Lines] { recognized.map { Lines(lines: $0?.map(Self.text)) } }
 

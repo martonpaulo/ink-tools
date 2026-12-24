@@ -66,7 +66,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 
 - **Start**: the icon, «Open a note», one sentence and one button, in the middle. The whole window takes a dropped file, with a dashed line around it.
 - **Kept in Ink Pages**, under Start once a note was opened ([#971](https://github.com/martonpaulo/ink-tools/issues/971)): one row for each kept note, the last opened first, with its size, when it was opened and its edits waiting; a click opens it, its × button removes it. Under the list: the counts and the space Brave counts, that removing the extension removes them, and Save Backups….
-- **Reading**, from left to right: the page list button, the name over «Page 3 of 12 · Read-Only · On This Computer», the zoom, Open Note…, Find in Note with its count and two arrows. The page number comes first, so that a narrow window keeps it.
+- **Reading**, from left to right: the page list button, the name over «Page 3 of 12 · Read-Only · On This Computer», the zoom, Open Note…, Check Note, Find in Note with its count and two arrows. The page number comes first, so that a narrow window keeps it.
 - **At most 60 rem wide**: the bar takes a second row. **At most 40 rem**: a third one, for Find; the list closes, takes the whole width when it opens, and closes again when a page is chosen.
 - **Zoom**: Fit Width first, Fit Page, and steps from 25% to 400%. The place in the page stays when the size changes. At the last step the button stays in reach and its title says why it does nothing.
 
@@ -82,6 +82,8 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | A page that cannot be read | «This page is damaged and cannot be shown.» in its place; the other pages stay |
 | A page that needs text drawing ([#911](https://github.com/martonpaulo/ink-tools/issues/911)) | a sentence in its place, never a page with the text left out |
 | A template the reader does not draw | the page, with «Template not shown» in its caption |
+| A note the reader cannot write back exactly ([#891](https://github.com/martonpaulo/ink-tools/issues/891)) | the note opens; the bar names the page and the part, and says that Ink Pages never writes the note and that it can still be read and searched |
+| Check Note | the bar says «Check Note: no problem found.», or names the page and the part |
 | A damaged, unknown or too large file | one sentence, and the note that was open stays open |
 | Two or more files dropped | «Drop one note at a time.» |
 | Kept notes | the list under Start, with the space; Save Backups… is dimmed, with its reason in its title, while there is no backup |
