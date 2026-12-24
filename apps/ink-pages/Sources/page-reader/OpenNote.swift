@@ -120,6 +120,38 @@ struct OpenNote {
         }
     }
 
+    /// What an edit is aimed at (#892): the page at `page`, from 0, and its elements numbered from 1, by
+    /// their identifiers; nil when no one page or element can be named so.
+    func target(page: Int, elements: [Int]) throws -> EditTarget? {
+        try outline { index, _ in index == page }.target(page: page, elements: elements)
+    }
+
+    /// Where `target` is on this note now, or the part of it that is gone.
+    func aim(_ target: EditTarget) throws -> Aim {
+        switch try outline({ _, id in id != nil && id == target.page }).aim(target) {
+        case .aimed(let page, let elements): Aim(page: page, elements: elements, missing: nil)
+        case .missing(let part): Aim(page: nil, elements: nil, missing: part.rawValue)
+        }
+    }
+
+    struct Aim: Encodable {
+        let page: Int?
+        let elements: [Int]?
+        let missing: String?
+    }
+
+    /// Every page's `PAGEID`, and the element boxes of the pages `read` names alone, so a page that cannot
+    /// be read elsewhere in the note never stops an aim. An element's number is its record's, from 1 (#471).
+    private func outline(_ read: (Int, String?) -> Bool) throws -> NoteOutline {
+        NoteOutline(
+            pages: try note.pages.indices.map { index in
+                let id = note.pages[index].metadata["PAGEID"]
+                guard read(index, id) else { return NoteOutline.Page(id: id, boxes: [:]) }
+                let boxes = try note.elements(page: index).map { ($0.record + 1, EditRect($0.bounds)) }
+                return NoteOutline.Page(id: id, boxes: Dictionary(boxes) { first, _ in first })
+            })
+    }
+
     private static func text(_ line: [IndexedWord]) -> String { line.map(\.text).joined(separator: " ") }
 }
 
@@ -140,3 +172,12 @@ func nextZoom(from shown: Double, larger: Bool) -> Double {
 }
 
 func json(_ value: some Encodable) throws -> [UInt8] { [UInt8](try JSONEncoder().encode(value)) }
+
+/// The JSON input of a call; input that is not one is a failure, never a default.
+func decoded<Value: Decodable>(_ bytes: [UInt8]) throws -> Value {
+    do {
+        return try JSONDecoder().decode(Value.self, from: Data(bytes))
+    } catch {
+        throw PageFailure.damaged
+    }
+}

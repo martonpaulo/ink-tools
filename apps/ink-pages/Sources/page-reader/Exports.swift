@@ -107,6 +107,26 @@ func find() -> Int32 {
     }
 }
 
+/// The target of the page `page`, from 0, and of the elements whose numbers are the input's JSON list, as
+/// JSON: `{"page", "elements"}`, or `null` when no one page or element can be named (#892).
+@_expose(wasm, "target")
+@_cdecl("page_reader_target")
+func target(page: Int32) -> Int32 {
+    answer {
+        try json(opened().target(page: Int(page), elements: decoded(takeInput())))
+    }
+}
+
+/// Where the target in the input, as `target` gives it, is on the open note now, as JSON:
+/// `{"page", "elements"}`, or `{"missing"}` with `page` or `element` (#892).
+@_expose(wasm, "aim")
+@_cdecl("page_reader_aim")
+func aim() -> Int32 {
+    answer {
+        try json(opened().aim(decoded(takeInput())))
+    }
+}
+
 /// The next zoom step above (`larger` 1) or below the magnification shown; the same one at the end.
 @_expose(wasm, "zoom")
 @_cdecl("page_reader_zoom")

@@ -55,7 +55,7 @@ const RULES = [
   },
   {
     paths: [
-      `${EXTENSION}/search.js`, `${EXTENSION}/zip.js`, `${EXTENSION}/background.js`, `${EXTENSION}/queue.js`,
+      `${EXTENSION}/search.js`, `${EXTENSION}/zip.js`, `${EXTENSION}/background.js`, `${EXTENSION}/queue.js`, `${EXTENSION}/aim.js`,
       `${EXTENSION}/connection.js`, `${EXTENSION}/destinations.js`, `${EXTENSION}/paired.js`, `${EXTENSION}/tablet.js`,
       `${EXTENSION}/save.js`, `${EXTENSION}/edit-limits.js`,
     ],

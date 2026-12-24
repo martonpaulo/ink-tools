@@ -58,13 +58,27 @@ export class Reader {
     return this.#json('find', new TextEncoder().encode(text))
   }
 
+  /**
+   * What an edit on page `page`, from 0, and on the elements numbered `elements` from 1, is aimed at
+   * (#892): `{ page, elements }`, the page's id and each element's box. Null when no one page or element
+   * can be named so: a page with no id, an element not on it, two elements with one box.
+   */
+  target(page, elements) {
+    return this.#json('target', encoded(elements), page)
+  }
+
+  /** Where `target` is on the open note now: `{ page, elements }`, or `{ missing }`, `page` or `element`. */
+  aim(target) {
+    return this.#json('aim', encoded(target))
+  }
+
   /** The next zoom step above or below the magnification `shown`; the same one at the end. */
   zoom(shown, larger) {
     return this.#calls.zoom(shown, larger ? 1 : 0)
   }
 
-  #json(name, input) {
-    return JSON.parse(new TextDecoder().decode(this.#bytesOf(name, input)))
+  #json(name, input, ...numbers) {
+    return JSON.parse(new TextDecoder().decode(this.#bytesOf(name, input, ...numbers)))
   }
 
   /** Calls `name` with `input` in the reader's memory, and copies its answer out. */
@@ -104,6 +118,8 @@ export class Reader {
     this.#calls._initialize()
   }
 }
+
+const encoded = (value) => new TextEncoder().encode(JSON.stringify(value))
 
 /** The greys of RGBA pixels, on white where they are transparent. */
 export function greysOf(rgba) {

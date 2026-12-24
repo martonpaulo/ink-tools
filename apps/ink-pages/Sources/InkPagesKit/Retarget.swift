@@ -20,6 +20,12 @@ public struct NoteOutline: Sendable, Equatable {
             self.style = style
         }
 
+        /// The number of the element whose box is `box`, when exactly one element of the page has it.
+        func number(of box: EditRect) -> Int? {
+            let found = boxes.filter { $0.value == box }
+            return found.count == 1 ? found.first?.key : nil
+        }
+
         /// Whether every element of the page was on `older`, by its box, so a removal of the page takes
         /// out nothing the person has not seen go (#889).
         func holdsNothingNew(since older: Page) -> Bool {
@@ -80,8 +86,7 @@ extension TabletOperation {
             guard base.pages.indices.contains(page), current.pages.indices.contains(newPage),
                 let box = base.pages[page].boxes[old]
             else { return nil }
-            let found = current.pages[newPage].boxes.filter { $0.value == box }
-            return found.count == 1 ? found.first?.key : nil
+            return current.pages[newPage].number(of: box)
         }
         guard let newPage = place(page) else { return nil }
         let change: Change

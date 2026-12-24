@@ -7,17 +7,19 @@
 // once: the test then stops the worker in the middle of that send. `plan({ at, refuse })` refuses it with
 // that reason instead, as a note that changed meanwhile is refused, and `plan({ at, lost: true })` makes
 // its send and its ledger out of reach until the next plan. `plan({ unlisted: true })` makes its list of notes
-// out of reach, as a tablet that is away (#333).
+// out of reach, as a tablet that is away (#333). `sentOf(key)` is the base and
+// the aim an applied edit came with (#892).
 import { ConnectionError, connected } from './connection.js'
 
 const NAME = 'fake-destination'
 
 function database() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(NAME, 1)
+    const request = indexedDB.open(NAME, 2)
     request.addEventListener('upgradeneeded', () => {
-      request.result.createObjectStore('applied')
-      request.result.createObjectStore('plan')
+      for (const store of ['applied', 'plan', 'sent']) {
+        if (!request.result.objectStoreNames.contains(store)) request.result.createObjectStore(store)
+      }
     })
     request.addEventListener('success', () => resolve(request.result))
     request.addEventListener('error', () => reject(request.error))
@@ -46,6 +48,9 @@ export const applied = () => run('applied', (store) => store.getAll()).then(asyn
   return Object.fromEntries(keys.map((key, at) => [key, counts[at]]))
 })
 
+/** The base and the aim the applied edit `key` came with; undefined for one never applied. */
+export const sentOf = (key) => run('sent', (store) => store.get(key))
+
 export const plan = (value) => run('plan', (store) => store.put(value, 'plan'))
 
 const never = () => new Promise(() => {})
@@ -69,13 +74,14 @@ export const fakeConnection = {
   },
   read: gone,
   look: gone,
-  async send({ key }) {
+  async send({ key, base, aimed }) {
     const planned = await run('plan', (store) => store.get('plan'))
     if (planned?.at === key && planned.refuse) return { refused: planned.refuse }
     if (planned?.at === key && planned.lost) throw new ConnectionError('unreachable')
     const hang = planned?.at === key && !planned.done ? planned.hang : null
     if (hang) await plan({ ...planned, done: true })
     if (hang === 'before') return never()
+    await run('sent', (store) => store.put({ base, aimed: aimed ?? null }, key))
     await apply(key)
     if (hang === 'after') return never()
     return { applied: true }

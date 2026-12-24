@@ -19,8 +19,10 @@
 //   knows(edit)   resolves one of KNOWS, for an edit whose answer was lost: its own ledger of keys, then
 //                 the note. A rejection says it cannot be asked now, and the edit stays in doubt.
 //
-// `edit` is { key, note: { id, name, route }, base, change }: `key` stays the same until the edit ends,
-// `base` is the SHA-256 of the copy it was made on, and `change` is in the connection's own form.
+// `edit` is { key, note: { id, name, route }, base, change, aimed }: `key` stays the same until the edit
+// ends, `base` is the SHA-256 of the copy it was made on, and `change` is in the connection's own form. An
+// edit made on a page also has `aimed`, { page, elements }: where its target is on the copy `base` names, the
+// page's place from 0 and each element's number from 1, found by the queue just before the send (#892).
 // A call that cannot answer rejects with an error whose `kind` names why. `gone` is the kind every
 // connection gives alike, for a note that is not there; any other rejection is a connection out of reach
 // or failing, never a missing note.

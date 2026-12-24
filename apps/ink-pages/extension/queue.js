@@ -1,11 +1,18 @@
 // The waiting edits (#971, #360, #888): kept in the extension's database before anything is sent, so a
 // stopped worker or a closed Brave loses none, and sent once each. The page saves an edit through the
 // background worker with `saveEdit`; the worker keeps it with `keep` and sends with `sendWaiting`.
+//
+// An edit made on a page keeps its target (#892): the page's id and its elements' boxes, never a place, from
+// the moment it is made until it is sent. Only then is it aimed, on the note's copy as it is at that moment,
+// so pages added, removed or moved meanwhile never move it to another page; a target that is gone is never
+// sent, and the edit stays, refused with the part that is missing.
 import { backUp } from './library.js'
 import { answer, transaction } from './store.js'
 
 /** An edit's states while it is in the queue; a sent one leaves it. */
 export const STATE = { waiting: 'waiting', sending: 'sending', unknown: 'unknown', refused: 'refused' }
+/** Why an edit was refused before it left: its page, or one of its elements, is no longer on the note. */
+export const MISSING = { page: 'missing-page', element: 'missing-element' }
 /** How many times the page asks the worker to keep an edit, and how long it waits between, in ms. */
 const TRIES = 5
 const PAUSE = 150
@@ -15,12 +22,16 @@ const PAUSE = 150
 /**
  * Saves an edit of a kept note made on the copy whose SHA-256 is `base`, and resolves its key once the
  * worker kept it. A worker stopped meanwhile is asked again with the same key, so the edit is kept once.
+ * `target` is what an edit made on a page is aimed at, as the reader's `target` gives it; an edit of the
+ * whole note has none.
+ * shortcut: one page per target; an edit of several pages (a move, a removal, a template) names its pages
+ * in `change` until the first such command lands with its own target (#898).
  */
-export async function saveEdit({ note, base, change }, key = crypto.randomUUID()) {
+export async function saveEdit({ note, base, target, change }, key = crypto.randomUUID()) {
   let last
   for (let attempt = 0; attempt < TRIES; attempt += 1) {
     try {
-      const reply = await chrome.runtime.sendMessage({ call: 'keep', edit: { key, note, base, change } })
+      const reply = await chrome.runtime.sendMessage({ call: 'keep', edit: { key, note, base, target, change } })
       if (reply?.kept === key) return key
       last = new Error(reply?.failure ?? 'the worker gave no answer')
     } catch (error) {
@@ -37,19 +48,25 @@ export const waitingEdits = () => transaction(['edits'], 'readonly', ({ edits })
 // MARK: The worker's side
 
 const isText = (value) => typeof value === 'string' && value.length > 0
+const SIDES = ['left', 'top', 'right', 'bottom']
+const isBox = (box) => SIDES.every((side) => Number.isInteger(box?.[side])) && Object.keys(box).length === SIDES.length
+/** A target as `EditTarget` encodes it: a page id, or null for the place after the last page, and boxes. */
+const isTarget = (target) => target === undefined || ((target?.page === null || isText(target?.page))
+  && Array.isArray(target.elements) && target.elements.every(isBox) && Object.keys(target).length === 2)
 /** The most a change may hold, as JSON: an edit carries targets, never a page. */
 const MOST_CHANGE = 1024 * 1024
 
 /** Keeps an edit once by its key: a second call with the same key keeps nothing more. */
 export function keep(edit, now = Date.now()) {
-  const { key, note, base, change } = edit ?? {}
-  if (![key, note, base].every(isText) || change === undefined || JSON.stringify(change).length > MOST_CHANGE) {
+  const { key, note, base, target, change } = edit ?? {}
+  if (![key, note, base].every(isText) || !isTarget(target) || change === undefined
+    || JSON.stringify({ target, change }).length > MOST_CHANGE) {
     return Promise.reject(Object.assign(new Error('not an edit'), { kind: 'invalid' }))
   }
   return transaction(['notes', 'edits'], 'readwrite', async ({ notes, edits }) => {
     if (await answer(edits.index('key').getKey(key)) !== undefined) return key
     if (!await answer(notes.getKey(note))) throw Object.assign(new Error('no such note'), { kind: 'gone' })
-    await answer(edits.add({ key, note, base, change, made: now, state: STATE.waiting, backup: null, reason: null }))
+    await answer(edits.add({ key, note, base, target: target ?? null, change, made: now, state: STATE.waiting, backup: null, reason: null }))
     return key
   })
 }
@@ -60,9 +77,10 @@ let again = false
 /**
  * Sends every waiting edit through the connection of its note's route (`destinations.js`), one at a time,
  * each note's in the order they were made. A note whose connection is missing or off keeps its edits
- * waiting. Calls made while it runs make it run once more at the end.
+ * waiting. Calls made while it runs make it run once more at the end. `aim(note, target)` resolves where
+ * a target is on a kept note's copy now, as the reader's `aim` answers (`aim.js`).
  */
-export function sendWaiting(destinations) {
+export function sendWaiting(destinations, aim) {
   if (running) {
     again = true
     return running
@@ -71,7 +89,7 @@ export function sendWaiting(destinations) {
     try {
       do {
         again = false
-        await sendRound(destinations)
+        await sendRound(destinations, aim)
       } while (again)
     } finally {
       running = null
@@ -80,19 +98,19 @@ export function sendWaiting(destinations) {
   return running
 }
 
-async function sendRound(destinations) {
+async function sendRound(destinations, aim) {
   const edits = await waitingEdits()
   const notes = [...new Set(edits.map(({ note }) => note))]
   for (const id of notes) {
     const note = await transaction(['notes'], 'readonly', ({ notes: kept }) => answer(kept.get(id)))
     const destination = note && Object.hasOwn(destinations, note.route) ? destinations[note.route] : null
     // An edit sent through a connection that is off would only fall in doubt.
-    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note)
+    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note, aim)
   }
 }
 
 /** Sends one note's edits until one stops the others: a refusal, an answer lost, an edit nobody can tell. */
-async function sendNote(destination, note) {
+async function sendNote(destination, note, aim) {
   const subject = { id: note.id, name: note.name, route: note.route }
   for (;;) {
     const [edit] = (await waitingEdits()).filter((one) => one.note === note.id)
@@ -112,12 +130,19 @@ async function sendNote(destination, note) {
         continue
       }
       if (known !== 'absent') return mark(edit, STATE.unknown, 'unknown')
-    } else {
-      await startSending(edit)
     }
+    let at
+    try {
+      at = await aimOf(edit, note.id, aim)
+    } catch {
+      // The copy cannot be read now: the edit waits for the next round, never sent unaimed.
+      return
+    }
+    if (at.missing) return mark(edit, STATE.refused, at.missing)
+    if (edit.state !== STATE.sending) await startSending(edit)
     let result
     try {
-      result = await destination.send(sent)
+      result = await destination.send({ ...sent, ...at })
     } catch {
       // A lost answer is never a refusal: the edit stays in doubt for `knows` on the next round.
       return
@@ -125,6 +150,23 @@ async function sendNote(destination, note) {
     if (result?.applied === true) await finish(edit)
     else return mark(edit, STATE.refused, String(result?.refused ?? 'refused'))
   }
+}
+
+/**
+ * Where an edit with a target is on its note's copy now: `{ base, aimed: { page, elements } }`, `base` the
+ * SHA-256 of that copy, or `{ missing }` with a reason of MISSING. Nothing for an edit with no target.
+ */
+async function aimOf(edit, id, aim) {
+  if (!edit.target) return {}
+  const note = await transaction(['notes'], 'readonly', ({ notes }) => answer(notes.get(id)))
+  if (!note) throw Object.assign(new Error('no such note'), { kind: 'gone' })
+  const found = await aim(note, edit.target)
+  if (found?.missing) {
+    if (!Object.hasOwn(MISSING, found.missing)) throw new Error(`the reader missed ${found.missing}`)
+    return { missing: MISSING[found.missing] }
+  }
+  if (!Number.isInteger(found?.page) || !Array.isArray(found.elements)) throw new Error('the reader gave no aim')
+  return { base: note.hash, aimed: { page: found.page, elements: found.elements } }
 }
 
 /** Backs up the note's copy, names that backup in the edit and marks it being sent, in one step. */
