@@ -80,6 +80,17 @@ export class Reader {
     return this.#json('placed', encoded({ target, edits }))
   }
 
+  /**
+   * A copy of the open note with `edits` written in (#887), the edits still on their way as `editsToCopy` of
+   * `queue.js` gives them, in order: `{ bytes, refused }`, `refused` naming each edit the copy does not hold as
+   * `{ edit, page, kind }`, its place in `edits`, its page from 0 or null, and why. The reader reads the copy
+   * back and checks it first; one that fails is a failure, never bytes.
+   */
+  copy(edits) {
+    const bytes = this.#bytesOf('copy', encoded(edits))
+    return { bytes, refused: this.#json('unwritten') }
+  }
+
   /** The next zoom step above or below the magnification `shown`; the same one at the end. */
   zoom(shown, larger) {
     return this.#calls.zoom(shown, larger ? 1 : 0)

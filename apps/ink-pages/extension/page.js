@@ -10,7 +10,7 @@ import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
 import { backupsZip, COMPUTER, keepNote, listNotes, noteOf, removeNote, space, starNote } from './library.js'
 import { NoteWorker } from './note-worker.js'
-import { EDITING_OFF, saveEdit } from './queue.js'
+import { EDITING_OFF, editsToCopy, saveEdit } from './queue.js'
 import { showSettings, startSettings } from './settings.js'
 import { CHANNEL, syncOf, syncState } from './sync.js'
 
@@ -819,6 +819,49 @@ export async function edit(change, key = crypto.randomUUID()) {
   }
 }
 
+// MARK: Download a Copy
+
+const unwritten = $('unwritten')
+
+/**
+ * Downloads a copy of the open note with its edits waiting written in (#887), from the reader's `copy`,
+ * which reads the copy back and checks it first: a copy that fails is never downloaded. An edit the copy
+ * cannot hold is named before, with Download Anyway and Cancel. The note, its kept copy and the queue do
+ * not change, and a copy only reads, so nothing more is asked.
+ */
+async function downloadCopy() {
+  const shown = note
+  const button = $('download')
+  if (!shown || button.getAttribute('aria-disabled') === 'true') return
+  button.setAttribute('aria-disabled', 'true')
+  try {
+    const edits = shown.id ? await editsToCopy(shown.id) : []
+    const { bytes, refused } = await shown.worker.call('copy', edits)
+    if (shown !== note || (refused.length > 0 && !await askUnwritten(shown.name, refused))) return
+    const address = URL.createObjectURL(new Blob([bytes]))
+    element('a', { href: address, download: COPY.copyName(shown.name) }).click()
+    // The download has its own copy once it started.
+    setTimeout(() => URL.revokeObjectURL(address), LINK_LIFE)
+  } catch (error) {
+    console.error(error)
+    if (shown === note) say(COPY.copyFailure(error.kind, shown.name))
+  } finally {
+    button.removeAttribute('aria-disabled')
+  }
+}
+
+/** Asks in a dialog whether to download a copy without the edits `refused`; Cancel is the default and Escape cancels. */
+function askUnwritten(name, refused) {
+  $('unwritten-title').textContent = COPY.unwrittenTitle(name, refused.length)
+  $('unwritten-list').replaceChildren(...refused.map((one) => element('li', { textContent: COPY.unwritten(one) })))
+  $('unwritten-detail').textContent = COPY.unwrittenDetail(refused.length)
+  unwritten.returnValue = 'cancel'
+  return new Promise((resolve) => {
+    unwritten.addEventListener('close', () => resolve(unwritten.returnValue === 'download'), { once: true })
+    unwritten.showModal()
+  })
+}
+
 // MARK: Settings
 
 /** Shows Settings in place of Start; Done or Escape goes back, and Start shows what changed. */
@@ -854,6 +897,7 @@ function chooseFile() {
 for (const button of document.querySelectorAll('[data-open]')) button.addEventListener('click', chooseFile)
 $('file').addEventListener('change', ({ target }) => { if (target.files[0]) void open(target.files[0]) })
 $('check').addEventListener('click', () => say(COPY.checked(note.check)))
+$('download').addEventListener('click', () => void downloadCopy())
 $('dismiss').addEventListener('click', () => {
   say()
   view.focus()

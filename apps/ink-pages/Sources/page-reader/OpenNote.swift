@@ -143,6 +143,10 @@ struct OpenNote {
     /// Every page's `PAGEID`, and the element boxes of the pages `read` names alone, so a page that cannot
     /// be read elsewhere in the note never stops an aim. An element's number is its record's, from 1 (#471).
     private func outline(_ read: (Int, String?) -> Bool) throws -> NoteOutline {
+        try Self.outline(of: note, read)
+    }
+
+    private static func outline(of note: NoteFile, _ read: (Int, String?) -> Bool) throws -> NoteOutline {
         NoteOutline(
             pages: try note.pages.indices.map { index in
                 let id = note.pages[index].metadata["PAGEID"]
@@ -153,6 +157,125 @@ struct OpenNote {
     }
 
     private static func text(_ line: [IndexedWord]) -> String { line.map(\.text).joined(separator: " ") }
+
+    // MARK: A copy with the edits waiting (#887)
+
+    /// An edit still on its way, as the extension keeps it: its target and its effect, either one absent.
+    struct CopiedEdit: Decodable {
+        let target: EditTarget?
+        let effect: ElementEffect?
+    }
+
+    /// An edit the copy does not hold: its place in the list, its page from 0 when it is found, and why.
+    struct Unwritten: Encodable, Equatable {
+        enum Kind: String, Encodable {
+            /// A move, resize or turn, which the writer does not make yet.
+            case move
+            /// A deletion the writer refuses: a picture, a text box, a shape, ink under one of them.
+            case delete
+            /// An edit with no effect the writer knows, such as a text change, or one of the note's pages.
+            case change
+            /// Its page or one of its elements is not in the copy, deleted by an edit before it for one.
+            case missing
+            /// The note has a part the reader does not know, so nothing is written into it (#891).
+            case readOnly
+        }
+
+        let edit: Int
+        let page: Int?
+        let kind: Kind
+
+        private enum CodingKeys: String, CodingKey {
+            case edit, page, kind
+        }
+
+        /// Writes no page as `"page": null`, never as no key, so the page reads the same three keys on each.
+        func encode(to encoder: any Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(edit, forKey: .edit)
+            try container.encode(page, forKey: .page)
+            try container.encode(kind, forKey: .kind)
+        }
+    }
+
+    /// How far around its elements the lasso of a written deletion is drawn, in page pixels.
+    private static let lassoMargin = 8
+
+    /// The edits `copy` gave last that its copy does not hold.
+    private(set) var unwritten: [Unwritten] = []
+
+    /// The note's bytes with `edits` written in, in order, by `NoteWriter.change`, the writer of a computer's
+    /// edit; the edits it cannot write are `unwritten`. The copy is read back and checked before it is given:
+    /// it opens, it survives being written again (`NoteCheck`), and only the pages written differ. A copy
+    /// that fails is never given: `damaged`.
+    /// shortcut: a deletion of ink only, the one change the writer makes; a move, a resize and a text change
+    /// are named until the writer makes them (#911).
+    mutating func copy(_ edits: [CopiedEdit]) throws -> [UInt8] {
+        var file = note
+        var written = Set<Int>()
+        var unwritten: [Unwritten] = []
+        let readOnly = NoteCheck.problem(in: note) != nil
+        for (index, edit) in edits.enumerated() {
+            guard let target = edit.target else {
+                unwritten.append(Unwritten(edit: index, page: nil, kind: readOnly ? .readOnly : .change))
+                continue
+            }
+            let aim = try Self.outline(of: file) { _, id in id != nil && id == target.page }.aim(target)
+            guard case .aimed(let page, let numbers) = aim else {
+                unwritten.append(Unwritten(edit: index, page: nil, kind: .missing))
+                continue
+            }
+            guard !readOnly, let effect = edit.effect, !numbers.isEmpty else {
+                unwritten.append(Unwritten(edit: index, page: page, kind: readOnly ? .readOnly : .change))
+                continue
+            }
+            do {
+                guard let change = Self.change(effect, around: target.elements, page: file.pageSize) else {
+                    throw PageFailure.damaged
+                }
+                file = try NoteFile(
+                    bytes: try NoteWriter.change(file, page: page, records: numbers.map { $0 - 1 }, change))
+                written.insert(page)
+            } catch {
+                // The writer's reason is for a developer: the page names the edit by its kind, in its own words.
+                unwritten.append(Unwritten(edit: index, page: page, kind: effect == .removed ? .delete : .move))
+            }
+        }
+        if !written.isEmpty { try Self.prove(file.bytes, from: note, written: written) }
+        self.unwritten = unwritten
+        return file.bytes
+    }
+
+    /// The writer's change for `effect` on elements whose boxes are `boxes`: a deletion with the lasso drawn
+    /// around them, on the page, and a move by its shift; nil for a map that is more than a shift.
+    private static func change(
+        _ effect: ElementEffect, around boxes: [EditRect], page: (width: Int, height: Int)
+    ) -> ElementChange? {
+        switch effect {
+        case .removed:
+            let box = boxes.dropFirst().reduce(boxes[0]) { $0.union($1) }
+            let left = CGFloat(max(box.left - lassoMargin, 0))
+            let top = CGFloat(max(box.top - lassoMargin, 0))
+            let right = CGFloat(min(box.right + lassoMargin, page.width - 1))
+            let bottom = CGFloat(min(box.bottom + lassoMargin, page.height - 1))
+            let (topLeft, bottomRight) = (CGPoint(x: left, y: top), CGPoint(x: right, y: bottom))
+            return .delete(loop: [
+                topLeft, CGPoint(x: right, y: top), bottomRight, CGPoint(x: left, y: bottom), topLeft,
+            ])
+        case .mapped(let matrix):
+            guard matrix.a == 1, matrix.b == 0, matrix.c == 0, matrix.d == 1 else { return nil }
+            return .move(dx: matrix.tx, dy: matrix.ty)
+        }
+    }
+
+    /// Reads `bytes` back and proves them a copy of `before` with only the pages `written` changed, which
+    /// survives being written again; else the copy is `damaged`.
+    private static func prove(_ bytes: [UInt8], from before: NoteFile, written: Set<Int>) throws {
+        let again = try NoteFile(bytes: bytes)
+        guard NoteCheck.problem(in: again) == nil, let changed = NoteDiff.changedPages(before, again),
+            changed.isSubset(of: written), NoteDiff.untouchedChanged(before, again, edited: written).isEmpty
+        else { throw PageFailure.damaged }
+    }
 }
 
 /// The app's zoom steps, over a page of one pixel: a magnification needs no size.

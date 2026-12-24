@@ -79,6 +79,14 @@ test('every failure of drawing a page has its row: the reader and its worker', (
   assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.page, kind)), [])
 })
 
+test('every failure of Download a Copy has its sentence: the reader\'s copy that fails its check, and one that stops', () => {
+  assert.ok(Object.hasOwn(FAILURES.copy, 'damaged') && Object.hasOwn(FAILURES.copy, 'stopped'))
+  const rows = Object.values(FAILURES.copy).map(sentence)
+  for (const kind of unique([...swiftCases, ...thrown('reader.js'), ...thrown('note-worker.js'), undefined])) {
+    assert.ok(rows.includes(COPY.copyFailure(kind, FACTS.name)), String(kind))
+  }
+})
+
 test('every failure of the library and its storage has its row', () => {
   assert.deepEqual(missing(thrown('library.js'), (kind) => Object.hasOwn(FAILURES.library, kind)), [])
 })

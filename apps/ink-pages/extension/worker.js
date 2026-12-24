@@ -43,6 +43,8 @@ const calls = {
     return cover.convertToBlob({ type: 'image/png' })
   },
   find: (text) => reader.find(text),
+  // A copy of the open note with its edits waiting (#887); the open note stays as it is.
+  copy: (edits) => reader.copy(edits),
   zoom: (shown, larger) => reader.zoom(shown, larger),
 }
 

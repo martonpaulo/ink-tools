@@ -81,14 +81,24 @@ export async function saveEdit({ note, base, target, effect, change }, key = cry
 /** The waiting edits, oldest first. */
 export const waitingEdits = () => transaction(['edits'], 'readonly', ({ edits }) => answer(edits.getAll()))
 
+/** The edits of `note` that will still happen: every one but a refused one, oldest first. */
+const unsent = async (note) => (await waitingEdits()).filter((edit) => edit.note === note && edit.state !== STATE.refused)
+
 /**
  * The edits of `note` that a command reads with its kept copy (#893): every one still to be sent or in
  * doubt, oldest first, as `{ target, effect }`, for the reader's `placed`. A refused one is left out: it will
  * not happen. Drawing an edit at once and Undo (#314) read the same list.
  */
-export const editsAhead = async (note) => (await waitingEdits())
-  .filter((edit) => edit.note === note && edit.target && edit.state !== STATE.refused)
+export const editsAhead = async (note) => (await unsent(note))
+  .filter((edit) => edit.target)
   .map(({ target, effect }) => ({ target, effect }))
+
+/**
+ * The edits of `note` that Download a Copy writes into its copy (#887): the same ones as `editsAhead`, and
+ * those of the whole note too, with no target, so the page names every one the copy cannot hold.
+ */
+export const editsToCopy = async (note) => (await unsent(note))
+  .map(({ target, effect }) => ({ target: target ?? null, effect: effect ?? null }))
 
 // MARK: The worker's side
 

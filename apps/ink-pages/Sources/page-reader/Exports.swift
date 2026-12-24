@@ -136,6 +136,26 @@ func placed() -> Int32 {
     answer { try placing(takeInput()) }
 }
 
+/// The open note's bytes with the edits waiting written in (#887): the input is the JSON list of the edits,
+/// each `{"target", "effect"}`, either one null, in order. The copy is read back and checked first; `unwritten`
+/// then names the edits it does not hold.
+@_expose(wasm, "copy")
+@_cdecl("page_reader_copy")
+func copy() -> Int32 {
+    answer {
+        let edits: [OpenNote.CopiedEdit] = try decoded(takeInput())
+        guard var opened = note else { throw PageFailure.damaged }
+        let bytes = try opened.copy(edits)
+        note = opened
+        return bytes
+    }
+}
+
+/// The edits the copy `copy` gave last does not hold, as JSON: each `{"edit", "page", "kind"}`.
+@_expose(wasm, "unwritten")
+@_cdecl("page_reader_unwritten")
+func unwritten() -> Int32 { answer { try json(opened().unwritten) } }
+
 /// The next zoom step above (`larger` 1) or below the magnification shown; the same one at the end.
 @_expose(wasm, "zoom")
 @_cdecl("page_reader_zoom")

@@ -188,6 +188,11 @@ export const FAILURES = {
     // edit that stopped in between can leave it.
     pageLeft: ({ name, place, page }) => `An edit that stopped left an empty page in “${name}” on ${place}: page ${number.format(page)}, the last one. To remove it, open “${name}” on ${place}, go to page ${number.format(page)} and delete that page.`,
   },
+  // Download a Copy (#887): the reader's `copy`, which reads its copy back and checks it before the download.
+  copy: {
+    damaged: ({ name }) => `Ink Pages could not make a copy of “${name}” that passes its check, so nothing was downloaded. The note and its edits waiting did not change. Open the note again, then try again.`,
+    stopped: ({ name }) => `Ink Pages stopped while it made a copy of “${name}”, so nothing was downloaded. The note and its edits waiting did not change. Open the note again, then try again.`,
+  },
 }
 
 /** A connection's own sentence for `kind`, else the one every connection gives, in its own name. */
@@ -248,6 +253,23 @@ export const COPY = {
   removeDetail: (backups) => `${backups === 0 ? 'Its copy and its words leave' : `Its copy, its words and its ${counted(backups, 'backup')} leave`} Brave. The file on this computer stays.`,
   libraryFailure: (kind, name) => said('library', kind, 'notKept', { name }),
   lastNoteGone: (name) => `Ink Pages could not open “${name}” again. Choose a note in the list, or open a file.`,
+
+  // Download a Copy (#887): the file's name, and the dialog that names each edit the copy cannot hold.
+  copyName: (name) => `${name.replace(/\.note$/i, '')} copy.note`,
+  copyFailure: (kind, name) => said('copy', kind, 'stopped', { name }),
+  unwrittenTitle: (name, count) => `Download a copy of “${name}” without ${count === 1 ? 'one edit' : `${number.format(count)} edits`}?`,
+  unwrittenDetail: (count) => `Ink Pages cannot write ${count === 1 ? 'this edit' : 'these edits'} into a file yet. ${count === 1 ? 'It stays' : 'They stay'} waiting, and the note does not change.`,
+  /** An edit the copy does not hold, by the reader's `kind`, on `page` from 0, or null when no page is known. */
+  unwritten: ({ kind, page }) => {
+    const on = page === null ? '' : ` on page ${number.format(page + 1)}`
+    return {
+      move: `A move, resize or turn${on}`,
+      delete: `A deletion${on}`,
+      change: page === null ? 'A change of the pages of the note' : `A change${on}`,
+      missing: 'An edit of something that is no longer in the note',
+      readOnly: `An edit${on}: Ink Pages never writes this note`,
+    }[kind] ?? `An edit${on}`
+  },
   backupsFailed: 'The backups could not be saved. They are still kept in Ink Pages.',
   // The one notice before the first edit (#927); its buttons are in page.html.
   editingTitle: 'Turn On Editing?',

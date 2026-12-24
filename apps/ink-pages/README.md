@@ -55,6 +55,7 @@ INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/storage.te
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/connections.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/aim.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/editing.test.mjs
+INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/download.test.mjs
 node --test extension/test/keep.test.mjs
 node --test extension/test/connection.test.mjs
 node --test extension/test/sync.test.mjs
@@ -83,6 +84,9 @@ time of a search over 5,000 notes; `INK_PAGES_PERF_TESTS=1` also holds it under 
 
 `aim.test.mjs` aims every page and element of every sample note back at itself, and keeps an edit's target in the
 queue until it is sent: the edit reaches its own page, and one whose page or element is gone is not sent ([#892](https://github.com/martonpaulo/ink-tools/issues/892)).
+
+`download.test.mjs` writes the edits waiting into a copy of a sample note, names those the writer cannot make, and
+clicks Download a Copy in Brave: the file, the kept copy and the queue stay as they were ([#887](https://github.com/martonpaulo/ink-tools/issues/887)).
 
 ### The store package
 

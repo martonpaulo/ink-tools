@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
+import { Reader } from '../reader.js'
 import { drive } from './driver.mjs'
 import { sample, WITH_WORDS, withUnknownPart } from './samples.mjs'
 import { affected, APPROVED, APPROVED_SIZE, changedSince, differing, FONTS, MAIN, MEASURE, SCREENS } from './screens.mjs'
@@ -90,6 +91,29 @@ const STATES = {
   checked: async (page) => {
     await open(WITH_WORDS)(page)
     await page.evaluate("document.getElementById('check').click()")
+  },
+  // Download a Copy with two edits waiting that the copy cannot hold (#887): a move, and a change of the pages.
+  download: async (page) => {
+    const name = 'erase-n5-20260016-all-mechanisms'
+    const reader = new Reader(new WebAssembly.Module(fs.readFileSync(path.join(process.env.INK_PAGES_EXTENSION, 'page-reader.wasm'))))
+    reader.open(sample(name).bytes)
+    const target = reader.target(0, [9])
+    await open(name)(page)
+    await page.until("document.querySelectorAll('#kept li').length === 1")
+    // Kept from the page, as the screens of the status line keep theirs: the background worker's connection
+    // to the database closed when the screen before was cleared.
+    await page.evaluate(`(async () => {
+      const [library, { answer, transaction }] = await Promise.all([import('./library.js'), import('./store.js')])
+      const [note] = await library.listNotes()
+      const edit = (target, effect) => ({ key: crypto.randomUUID(), note: note.id, base: note.hash, target, effect, change: {},
+        made: Date.now(), state: 'waiting', backup: null, reason: null })
+      await transaction(['edits'], 'readwrite', async ({ edits }) => {
+        await answer(edits.add(edit(${JSON.stringify(target)}, [1, 0, 0, 1, 30, 40])))
+        await answer(edits.add(edit(null, null)))
+      })
+    })()`)
+    await page.evaluate("document.getElementById('download').click()")
+    await page.until("document.getElementById('unwritten').open")
   },
   notice: async (page) => {
     await open(WITH_WORDS)(page)
