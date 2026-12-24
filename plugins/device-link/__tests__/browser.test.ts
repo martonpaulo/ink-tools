@@ -204,8 +204,12 @@ describe('saving a whole note', () => {
   function tablet(now: string | null, open: string | null = null) {
     const relay = fakeRelay({
       fileInfo: jest.fn(async (path: string) => {
-        if (path === COPY) return {size: 3, sha256: NEW};
-        if (now === null) throw new Error('gone');
+        if (path === COPY) {
+          return {size: 3, sha256: NEW};
+        }
+        if (now === null) {
+          throw new Error('gone');
+        }
         return {size: 3, sha256: now};
       }),
     });
