@@ -2,8 +2,12 @@
 // puts this file in place of destinations.js, so the shipped extension never holds it. Its ledger is a
 // database of its own, so it outlives a stopped worker and a closed Brave, as a tablet would.
 //
-// `plan({ at, hang })` makes the send of edit `at` stop for good, `before` or `after` it applied, once:
-// the test then stops the worker in the middle of that send.
+// It gives the contract of connection.js (#903), on the route `fake`, and holds no note: it only applies
+// edits. `plan({ at, hang })` makes the send of edit `at` stop for good, `before` or `after` it applied,
+// once: the test then stops the worker in the middle of that send. `plan({ at, refuse })` refuses it with
+// that reason instead, as a note that changed meanwhile is refused, and `plan({ at, lost: true })` makes
+// its send and its ledger out of reach until the next plan.
+import { ConnectionError, connected } from './connection.js'
 
 const NAME = 'fake-destination'
 
@@ -50,19 +54,32 @@ async function apply(key) {
   await run('applied', (store) => store.put((count ?? 0) + 1, key))
 }
 
-export const destinations = {
-  fake: {
-    async send({ key }) {
-      const planned = await run('plan', (store) => store.get('plan'))
-      const hang = planned?.at === key && !planned.done ? planned.hang : null
-      if (hang) await plan({ ...planned, done: true })
-      if (hang === 'before') return never()
-      await apply(key)
-      if (hang === 'after') return never()
-      return { applied: true }
-    },
-    async knows({ key }) {
-      return (await run('applied', (store) => store.get(key))) ? 'applied' : 'absent'
-    },
+const gone = async () => {
+  throw new ConnectionError('gone')
+}
+
+export const fakeConnection = {
+  route: 'fake',
+  on: async () => true,
+  list: async () => [],
+  read: gone,
+  look: gone,
+  async send({ key }) {
+    const planned = await run('plan', (store) => store.get('plan'))
+    if (planned?.at === key && planned.refuse) return { refused: planned.refuse }
+    if (planned?.at === key && planned.lost) throw new ConnectionError('unreachable')
+    const hang = planned?.at === key && !planned.done ? planned.hang : null
+    if (hang) await plan({ ...planned, done: true })
+    if (hang === 'before') return never()
+    await apply(key)
+    if (hang === 'after') return never()
+    return { applied: true }
+  },
+  async knows({ key }) {
+    const planned = await run('plan', (store) => store.get('plan'))
+    if (planned?.at === key && planned.lost) throw new ConnectionError('unreachable')
+    return (await run('applied', (store) => store.get(key))) ? 'applied' : 'absent'
   },
 }
+
+export const destinations = connected([fakeConnection])

@@ -52,8 +52,15 @@ A page that needs text drawn, which only Apple systems can do yet ([#911](https:
 ```sh
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/browser.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/storage.test.mjs
+INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/connections.test.mjs
 node --test extension/test/keep.test.mjs
+node --test extension/test/connection.test.mjs
 ```
+
+`connection.test.mjs` runs the same cases on every connection and on a fake one: read, save, a note changed
+meanwhile, a lost connection, a refusal and an answer nobody can tell ([#903](https://github.com/martonpaulo/ink-tools/issues/903)). The paired tablet runs
+them against Device Link's real Java where `javac` is. `connections.test.mjs` takes each connection out of a copy
+of the build in turn, and the page still opens a note and keeps its edits.
 
 `storage.test.mjs` stops the background worker in the middle of a save and of a send, against a stand-in tablet that
 only its copy of the build holds, and opens Brave again on the same throwaway profile. Both search tests print the

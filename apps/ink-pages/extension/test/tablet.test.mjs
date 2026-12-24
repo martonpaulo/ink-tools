@@ -338,7 +338,8 @@ test('in Brave: pairs, pulls, reads the open page and sends a waiting edit throu
     throw new Error('the edit is still waiting')
   })()`)
 
-  // A note deleted on the tablet refuses its edit: nothing ran, so the edit is never left in doubt.
+  // A note deleted on the tablet refuses its edit, named `gone` as on every connection (#903): nothing
+  // ran, so the edit is never left in doubt.
   assert.deepEqual(await run(`(async () => {
     const [library, queue] = await Promise.all([import('./library.js'), import('./queue.js')])
     const id = (await library.listNotes())[0].id
@@ -348,7 +349,7 @@ test('in Brave: pairs, pulls, reads the open page and sends a waiting edit throu
       if (edit?.reason) return { state: edit.state, reason: edit.reason }
     }
     throw new Error('the edit is still in doubt')
-  })()`), { state: 'refused', reason: 'no-note' })
+  })()`), { state: 'refused', reason: 'gone' })
 
   // What the database keeps cannot be exported.
   assert.equal(await run(`(async () => {

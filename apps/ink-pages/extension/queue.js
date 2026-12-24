@@ -58,9 +58,9 @@ let running = null
 let again = false
 
 /**
- * Sends every waiting edit through the destination of its note's route, one at a time, each note's in
- * the order they were made. A note with no destination keeps its edits waiting. Calls made while it runs
- * make it run once more at the end.
+ * Sends every waiting edit through the connection of its note's route (`destinations.js`), one at a time,
+ * each note's in the order they were made. A note whose connection is missing or off keeps its edits
+ * waiting. Calls made while it runs make it run once more at the end.
  */
 export function sendWaiting(destinations) {
   if (running) {
@@ -85,8 +85,9 @@ async function sendRound(destinations) {
   const notes = [...new Set(edits.map(({ note }) => note))]
   for (const id of notes) {
     const note = await transaction(['notes'], 'readonly', ({ notes: kept }) => answer(kept.get(id)))
-    const destination = note && destinations[note.route]
-    if (destination) await sendNote(destination, note)
+    const destination = note && Object.hasOwn(destinations, note.route) ? destinations[note.route] : null
+    // An edit sent through a connection that is off would only fall in doubt.
+    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note)
   }
 }
 
@@ -98,8 +99,14 @@ async function sendNote(destination, note) {
     if (!edit || edit.state === STATE.unknown || edit.state === STATE.refused) return
     const sent = { key: edit.key, note: subject, base: edit.base, change: edit.change }
     if (edit.state === STATE.sending) {
-      // A worker stopped in the middle of this send: the destination says whether it has the edit.
-      const known = await destination.knows(sent).catch(() => 'unknown')
+      // A worker stopped in the middle of this send: the connection says whether it has the edit. One
+      // that cannot be asked now leaves it in doubt for the next round; only its answer makes it unknown.
+      let known
+      try {
+        known = await destination.knows(sent)
+      } catch {
+        return
+      }
       if (known === 'applied') {
         await finish(edit)
         continue

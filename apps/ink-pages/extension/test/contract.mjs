@@ -1,0 +1,116 @@
+// The shared tests of the contract of `connection.js` (#903): every connection, and a fake one, runs the
+// same cases, so a note is as safe over one as over another. `connection.test.mjs` runs them; a new
+// connection (Supernote Cloud, #363; the cable, #918) adds its rig there.
+import assert from 'node:assert/strict'
+import { createHash, randomUUID } from 'node:crypto'
+import { after, before, describe, test } from 'node:test'
+import { CALLS, KNOWS, REFUSED } from '../connection.js'
+
+/** The name of a note whose edits the far side stops half-way, so nobody can tell their result. */
+export const STOPPED = 'Stopped.note'
+
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+const refusals = new Set(Object.values(REFUSED))
+const noteBytes = (seed, size = 4096) => new Uint8Array(size).map((_, at) => (at * seed + 7) % 251)
+
+/**
+ * Runs the contract's cases on one connection. `start()` resolves the rig, once:
+ *   connection        the connection under test, turned on
+ *   lost              the same connection with its far side out of reach
+ *   hold(name, bytes) puts a note on the far side, as the tablet or another computer would, and resolves
+ *                     its `where`; a second call with the same name changes that note
+ *   gone              the `where` of a note the far side does not have
+ *   change(where)     one edit's change of the note at `where`, in the connection's own form
+ *   close()           ends what the rig started
+ * `skip` is node:test's; `unlisted` says why the connection cannot list its notes yet.
+ */
+export function contractTests(name, start, { skip, unlisted } = {}) {
+  describe(`the contract on ${name}`, { skip }, () => {
+    let rig
+    before(async () => { rig = await start() })
+    after(async () => { await rig?.close() })
+
+    const editOf = (where, base) => ({
+      key: randomUUID(), note: { id: randomUUID(), name: where, route: rig.connection.route }, base, change: rig.change(where),
+    })
+
+    test('has every call of the contract and a route', async () => {
+      const missing = CALLS.filter((call) => typeof rig.connection[call] !== 'function')
+      assert.deepEqual(missing, [])
+      assert.equal(typeof rig.connection.route, 'string')
+      assert.equal(await rig.connection.on(), true)
+    })
+
+    test('reads a note whole, and names one it does not have', async () => {
+      const bytes = noteBytes(3)
+      const where = await rig.hold('Read.note', bytes)
+      const read = await rig.connection.read(where)
+      assert.deepEqual(new Uint8Array(read.bytes), bytes)
+      assert.equal(read.hash, sha256(bytes))
+      assert.equal(await rig.connection.look(where), sha256(bytes))
+      await assert.rejects(rig.connection.read(rig.gone), { kind: 'gone' })
+      await assert.rejects(rig.connection.look(rig.gone), { kind: 'gone' })
+    })
+
+    test('saves an edit, then knows it, and knows one never sent is absent', async () => {
+      const bytes = noteBytes(5)
+      const where = await rig.hold('Save.note', bytes)
+      const edit = editOf(where, sha256(bytes))
+      assert.deepEqual(await rig.connection.send(edit), { applied: true })
+      assert.equal(await rig.connection.knows(edit), KNOWS.applied)
+      assert.equal(await rig.connection.knows(editOf(where, sha256(bytes))), KNOWS.absent)
+    })
+
+    test('a note changed meanwhile refuses the save, writes nothing, and both notes stay whole', async () => {
+      const kept = noteBytes(7)
+      const where = await rig.hold('Changed.note', kept)
+      const base = sha256(kept)
+      // The computer keeps its copy; on the far side the note changes, whole, before the edit is sent.
+      const theirs = noteBytes(11, 5000)
+      await rig.hold('Changed.note', theirs)
+      assert.notEqual(await rig.connection.look(where), base, 'asking whether the note changed says so')
+      const edit = editOf(where, base)
+      const answer = await rig.connection.send(edit)
+      assert.deepEqual(answer, { refused: REFUSED.changed })
+      assert.equal(await rig.connection.knows(edit), KNOWS.absent)
+      // Two whole notes: the far side's own, byte for byte, and the computer's copy the edit was made on.
+      assert.deepEqual(new Uint8Array((await rig.connection.read(where)).bytes), theirs)
+      assert.equal(sha256(kept), base)
+    })
+
+    test('a lost connection is an answer lost, never a refusal or a missing note', async () => {
+      const bytes = noteBytes(13)
+      const where = await rig.hold('Lost.note', bytes)
+      const edit = editOf(where, sha256(bytes))
+      await assert.rejects(rig.lost.send(edit), 'a send that cannot reach rejects')
+      await assert.rejects(rig.lost.knows(edit), 'a ledger that cannot be asked rejects')
+      await assert.rejects(rig.lost.read(where), (error) => error.kind !== 'gone')
+      await assert.rejects(rig.lost.look(where), (error) => error.kind !== 'gone')
+      // Back in reach: nothing arrived, so the edit is sent again, once.
+      assert.equal(await rig.connection.knows(edit), KNOWS.absent)
+      assert.deepEqual(await rig.connection.send(edit), { applied: true })
+    })
+
+    test('a refused edit is named by the contract and leaves nothing to settle', async () => {
+      const edit = editOf(rig.gone, sha256(noteBytes(17)))
+      const answer = await rig.connection.send(edit)
+      assert.deepEqual(answer, { refused: REFUSED.gone })
+      assert.ok(refusals.has(answer.refused))
+      assert.equal(await rig.connection.knows(edit), KNOWS.absent)
+    })
+
+    test('an edit the far side stopped half-way is unknown, never absent', async () => {
+      const bytes = noteBytes(19)
+      const where = await rig.hold(STOPPED, bytes)
+      const edit = editOf(where, sha256(bytes))
+      await assert.rejects(rig.connection.send(edit), 'a stopped edit gives no answer')
+      assert.equal(await rig.connection.knows(edit), KNOWS.unknown)
+    })
+
+    test('lists its notes', { todo: unlisted }, async () => {
+      const where = await rig.hold('Listed.note', noteBytes(23))
+      const listed = await rig.connection.list()
+      assert.ok(listed.some((one) => one.where === where && typeof one.name === 'string'), JSON.stringify(listed))
+    })
+  })
+}

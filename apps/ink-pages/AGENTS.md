@@ -76,7 +76,7 @@ A SwiftPM package on the owner's Swift standard (`bench-project-standards`'s `sw
 - Both modules import `PortableFoundation`, never the whole `Foundation`, so they build as WebAssembly; CoreGraphics
   is only in a `+Apple.swift` file (`scripts/validate.sh` checks `InkPagesKit`).
 - The core knows no tool and no browser: a new place to save a note conforms to `NoteDestination`, and a new way to
-  reach the tablet is an entry of `extension/destinations.js` ([#903](https://github.com/martonpaulo/ink-tools/issues/903)). One that is off leaves the rest working.
+  reach the tablet is a connection that gives the contract of `extension/connection.js`, one line of `extension/destinations.js` ([#903](https://github.com/martonpaulo/ink-tools/issues/903)). One that is off leaves the rest working.
 
 ## The write path
 
