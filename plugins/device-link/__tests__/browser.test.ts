@@ -2,6 +2,7 @@
 import {ActionRefused} from '@ink-tools/sn-adapter/official';
 import {clearPairing, onPairingNotice} from '../src/receive/pairingNotice';
 import {copy} from '../src/copy';
+import {EDITOR_FOLDER, parseRequest} from '../src/editor/operations';
 import {MAX_FILE_BYTES} from '../src/localsend/protocol';
 import {handleBrowser, serveBrowser} from '../src/receive/browser';
 import {receiveOne, resetPlacedForTests} from '../src/receive/receive';
@@ -105,6 +106,50 @@ test('an edit made on the same copy runs and its answer comes back', async () =>
   const answer = await handleBrowser(api, JSON.stringify({request: 'edit', args, base: BASE}), log);
   expect(actions.edit).toHaveBeenCalledWith(args);
   expect(parsed(answer)).toEqual({status: 200, ok: true, results: [{ok: true}], written: 1});
+});
+
+// #995: a picture moves only with its file, so its PNG comes in the edit and is a file while the edit runs.
+const PNG = 'iVBORw0KGgoAAAA=';
+const RECT = {left: 10, top: 20, right: 110, bottom: 220};
+const moved = (picture: object) => ({
+  path: NOTE,
+  ops: [{op: 'modifyElements', page: 0, num: 1, rect: RECT}, {op: 'modifyElements', page: 0, num: 2, rect: RECT, ...picture}],
+  edit: 'c'.repeat(32),
+});
+
+test('the PNG of a moved picture is a file the helper reads, gone once the edit ends', async () => {
+  const FILE = `${EDITOR_FOLDER}browser-1.png`;
+  for (const refused of [false, true]) {
+    const actions = served();
+    const {api, native, calls} = fakeRelay({writePart: jest.fn(async () => true)});
+    actions.edit.mockImplementationOnce(async () => {
+      expect(native.writePart).toHaveBeenCalledWith(FILE, PNG, 0);
+      expect(calls.removed).toEqual([]);
+      if (refused) {
+        throw new ActionRefused('no', undefined, {refusal: 'no-element', written: 0});
+      }
+      return {line: '', results: [], written: 1};
+    });
+    const answer = await handleBrowser(api, JSON.stringify({request: 'edit', args: moved({png: PNG})}), log);
+    expect(parsed(answer).status).toBe(refused ? 422 : 200);
+    expect(actions.edit).toHaveBeenCalledWith(moved({file: FILE}));
+    // The helper takes the request as it comes: the name is one it reads.
+    expect(() => parseRequest(moved({file: FILE}))).not.toThrow();
+    expect(calls.removed).toEqual([FILE]);
+  }
+});
+
+test('a picture that is no PNG, names a file too, or does not write runs nothing', async () => {
+  const actions = served();
+  for (const bad of [{png: 7}, {png: 'AQID'}, {png: `${PNG}!`}, {png: PNG, file: `${EDITOR_FOLDER}x.png`}]) {
+    const {api, native} = fakeRelay();
+    expect(parsed(await handleBrowser(api, JSON.stringify({request: 'edit', args: moved(bad)}), log))).toEqual({status: 400, refusal: 'bad-request'});
+    expect(native.writePart).not.toHaveBeenCalled();
+  }
+  const full = fakeRelay({writePart: jest.fn(async () => Promise.reject(new Error('no space')))});
+  expect(parsed(await handleBrowser(full.api, JSON.stringify({request: 'edit', args: moved({png: PNG})}), log)).status).toBe(500);
+  expect(full.calls.removed).toHaveLength(1);
+  expect(actions.edit).not.toHaveBeenCalled();
 });
 
 test('an edit on a note that changed since its copy is refused with nothing run', async () => {

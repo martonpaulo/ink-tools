@@ -16,6 +16,7 @@
  *   LocalSend route (`remote.ts`); with `base`, the SHA-256 of the copy the edit was made on, a note
  *   that changed since is refused 409 `changed` with nothing written. With no note open on the tablet
  *   it is refused 422 `no-note-open`, with nothing written, and the same edit can be sent again (#878).
+ *   A `modifyElements` that moves a picture has its bytes as `png`, in base64, and no `file` (#995).
  * - `{"request": "edit-result", "edit": ...}`: the ledger's state of an edit's id (#888).
  * - `{"request": "forget"}`: 200, and Java deletes the pairing.
  *
@@ -35,7 +36,7 @@
  * inside the helper's write would close it, when the helper owns the base check.
  */
 import {ActionRefused, type ActionResult, type FolderEntry, type Result} from '@ink-tools/sn-adapter/official';
-import {isNotePath, NOTES_FOLDER} from '../editor/operations';
+import {EDITOR_FOLDER, isNotePath, NOTES_FOLDER} from '../editor/operations';
 import {MAX_FILE_BYTES} from '../localsend/protocol';
 import {Relay} from '../native';
 import {STATUS, type RemoteEdit} from './remote';
@@ -289,7 +290,48 @@ async function edit(native: Relay, request: Record<string, unknown>, apply: Remo
       return reply(STATUS.changed, {refusal: 'changed', ok: false, written: 0});
     }
   }
-  return run(() => apply(args));
+  return withPictures(native, args, ready => run(() => apply(ready)));
+}
+
+/** How a PNG's own first bytes read in base64. */
+const PNG_START = 'iVBORw0KGgo';
+
+/**
+ * Runs `work` with every operation's `png` (#995), a picture's bytes in base64, as a file the helper reads:
+ * written to `EDITOR_FOLDER` before, removed after. The receive loop answers one request at a time, so a
+ * name by the operation's place is never in use twice, and a repeat of an edit asks for the same.
+ */
+async function withPictures(
+  native: Relay,
+  args: Record<string, unknown>,
+  work: (ready: Record<string, unknown>) => Promise<BrowserAnswer>,
+): Promise<BrowserAnswer> {
+  const files: string[] = [];
+  const ops: unknown[] = [];
+  try {
+    for (const op of Array.isArray(args.ops) ? args.ops : []) {
+      if (!isRecord(op) || op.png === undefined) {
+        ops.push(op);
+        continue;
+      }
+      const {png, ...rest} = op;
+      if (typeof png !== 'string' || !png.startsWith(PNG_START) || !BASE64.test(png) || rest.file !== undefined) {
+        return reply(STATUS.badRequest, {refusal: 'bad-request'});
+      }
+      const file = `${EDITOR_FOLDER}browser-${ops.length}.png`;
+      files.push(file);
+      const written = await native.writePart(file, png, 0);
+      if (!written.ok) {
+        return reply(STATUS.failed, {ok: false, message: written.message});
+      }
+      ops.push({...rest, file});
+    }
+    return await work(files.length === 0 ? args : {...args, ops});
+  } finally {
+    for (const file of files) {
+      await native.remove(file);
+    }
+  }
 }
 
 /** Runs an action: 200 with its result, 422 with a named refusal, 500 for any other failure. */

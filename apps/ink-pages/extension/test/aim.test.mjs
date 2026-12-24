@@ -154,7 +154,10 @@ test('an edit keeps its target until it is sent, and reaches its own page and el
   const target = reader.target(0, numbers)
   const key = await saveOn('Aimed.note', target)
   await eventually(`return (await fake.applied())['${key}'] === 1`, 'the edit was sent')
-  assert.deepEqual(await inPage(`return fake.sentOf('${key}')`), { base: hashes()[MADE], aimed: { page: 0, elements: numbers }, change: { kind: 'test' } })
+  const { aimed: { pictures, ...aimed }, ...sent } = await inPage(`return fake.sentOf('${key}')`)
+  assert.deepEqual({ ...sent, aimed }, { base: hashes()[MADE], aimed: { page: 0, elements: numbers }, change: { kind: 'test' } })
+  // Each picture leaves with its PNG from the kept copy, and any other element with none (#995).
+  assert.deepEqual(pictures.map((png) => Object.values(png ?? {})), numbers.map((number) => [...reader.picture(0, number)]))
 })
 
 test('an edit whose page is gone by the send is not sent, and says the page is missing', inBrave, async () => {

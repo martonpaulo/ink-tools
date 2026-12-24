@@ -9,7 +9,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
-import { COPY } from '../copy.js'
+import { CONNECTIONS, COPY } from '../copy.js'
 import { connectionOver } from '../paired.js'
 import { Reader } from '../reader.js'
 import { driveFakeCopy, leave } from './driver.mjs'
@@ -140,6 +140,52 @@ test('the tablet writes a move made on a page as one modifyElements for each ele
     assert.deepEqual(await connection.send({ key: 'k', base, note, aimed, change: { move: boxes } }), { refused: 'invalid' })
   }
   assert.equal(asked.length, 2)
+})
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47]
+
+test('a move of a picture sends its PNG with the new rectangle, and a selection of a picture and ink is one edit (#995)', async () => {
+  const asked = []
+  const connection = connectionOver(async (request) => {
+    asked.push(request)
+    return { json: { status: 200, ok: true } }
+  }, { get: async () => ({ off: false }) })
+  const boxes = [{ left: 1, top: 2, right: 3, bottom: 4 }, { left: 5, top: 6, right: 7, bottom: 8 }]
+  const note = { id: 'n', name: 'Plans', route: 'tablet', where: '/storage/emulated/0/Note/Tests/Plans.note' }
+  const png = Uint8Array.from([...PNG_SIGNATURE, 0, 1, 2, 255])
+  const aimed = { page: 0, elements: [3, 4], pictures: [png, null] }
+  const sent = await connection.send({ key: 'k', base: '0'.repeat(64), note, aimed, change: { move: boxes } })
+  assert.deepEqual(sent, { applied: true })
+  assert.equal(asked.length, 1, 'one request for the picture and the ink')
+  assert.deepEqual(asked[0].args.ops, [
+    { op: 'modifyElements', page: 0, num: 3, rect: boxes[0], png: Buffer.from(png).toString('base64') },
+    { op: 'modifyElements', page: 0, num: 4, rect: boxes[1] },
+  ])
+})
+
+test('a picture over the size of one request is refused before it is sent, in its own sentence with one action (#995)', async () => {
+  const asked = []
+  const connection = connectionOver(async (request) => {
+    asked.push(request)
+    return { json: { status: 200, ok: true } }
+  }, { get: async () => ({ off: false }) })
+  const note = { id: 'n', name: 'Plans', route: 'tablet', where: '/storage/emulated/0/Note/Tests/Plans.note' }
+  const huge = new Uint8Array(1024 * 1024)
+  const aimed = { page: 0, elements: [3], pictures: [huge] }
+  const result = await connection.send({ key: 'k', base: '0'.repeat(64), note, aimed, change: { move: [{ left: 1, top: 2, right: 3, bottom: 4 }] } })
+  assert.deepEqual(result, { refused: 'invalid', why: 'picture-too-large' })
+  assert.equal(asked.length, 0, 'nothing left the computer')
+  const sentence = CONNECTIONS.tablet.failures['picture-too-large']
+  assert.match(sentence, /too large/)
+  assert.equal(sentence.split('. ').length, 2, 'one sentence of cause and one action')
+})
+
+test('the reader gives the PNG of a picture and nothing for another element (#995)', needsBuild, () => {
+  reader.open(sample(AREAS).bytes)
+  const [text, picture] = reader.elements(0)
+  assert.equal(picture.kind, 'picture')
+  assert.deepEqual([...reader.picture(0, picture.number).slice(0, 4)], PNG_SIGNATURE)
+  assert.equal(reader.picture(0, text.number).length, 0)
 })
 
 // MARK: The page, in Brave
@@ -273,8 +319,10 @@ test('a drag shows the element moving and makes one edit when it ends, which the
   const per = await perPixel(0)
   const [dx, dy] = [Math.round(DRAG.x * per), Math.round(DRAG.y * per)]
   const [key] = await applied()
-  const sent = await inPage(`return fake.sentOf('${key}')`)
-  assert.deepEqual(sent, {
+  const { aimed: { pictures, ...aimed }, ...sent } = await inPage(`return fake.sentOf('${key}')`)
+  // The picture leaves with its own PNG, read from the kept copy (#995).
+  assert.deepEqual(pictures.map(Object.values), [[...reader.picture(0, picture.number)]])
+  assert.deepEqual({ ...sent, aimed }, {
     base: sha256(sample(AREAS).bytes), aimed: { page: 0, elements: [picture.number] },
     effect: [1, 0, 0, 1, dx, dy],
     change: { move: [{ left: picture.frame.left + dx, top: picture.frame.top + dy, right: picture.frame.right + dx, bottom: picture.frame.bottom + dy }] },

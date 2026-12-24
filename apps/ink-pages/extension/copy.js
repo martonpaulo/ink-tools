@@ -111,6 +111,7 @@ export const CONNECTIONS = {
       'too-large': 'That note is too large to send over Wi-Fi. Copy it to this computer with a cable, then open the file.',
       'in-doubt': 'The tablet did not say whether the edit arrived. Keep Import & Export › Receive open on the tablet, and Ink Pages asks again.',
       signedOut: 'The tablet no longer knows this computer. In Settings, forget the tablet and pair it again; the edits waiting stay here.',
+      'picture-too-large': 'This picture is too large to move over Wi-Fi, so it was not sent. Move it on the tablet, or make the picture smaller there.',
       'over-limit': 'This edit is larger than the tablet takes at once, so it was not sent. Make it in smaller parts.',
       // What Import & Export answers (plugins/device-link): the browser route's and each edit's refusals.
       'bad-request': 'The tablet did not understand the request, so nothing changed. Update Import & Export on the tablet, then try again.',

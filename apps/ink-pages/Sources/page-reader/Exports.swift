@@ -102,6 +102,14 @@ func draw(page: Int32, width: Int32, height: Int32, withoutInk: Int32, withoutPa
 @_cdecl("page_reader_elements")
 func elements(page: Int32) -> Int32 { answer { try json(opened().elements(page: Int(page))) } }
 
+/// The PNG file of the picture numbered `number` (from 1) on page `page`, from 0, or no bytes for any other
+/// element (#995).
+@_expose(wasm, "picture")
+@_cdecl("page_reader_picture")
+func picture(page: Int32, number: Int32) -> Int32 {
+    answer { try opened().picture(page: Int(page), number: Int(number)) }
+}
+
 /// What a click selects (#898): the input is JSON, `{"page", "x", "y", "tolerance", "adding", "selection"}`,
 /// the selection `{"page", "ids"}`; the answer `{"selection", "hit"}`.
 @_expose(wasm, "click")

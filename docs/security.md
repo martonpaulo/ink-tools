@@ -258,7 +258,7 @@ every byte and can send, drop and change packets.
   guessed offline in seconds. Someone who answers for one side must commit to each bit before he
   sees it, so he wins with probability 2^-20 per pairing, and the tablet shows a code nobody asked
   for. A code lives 2 minutes; three wrong codes stop pairing until Receive starts again.
-- **What a paired extension can ask** ([#493](https://github.com/martonpaulo/ink-tools/issues/493)): the paths of the notes under `Note/` (`list`, at most one answer of 60 KiB), a note's SHA-256 (`look`), a whole note (`pull`), the open page, an edit and its ledger, and the end of the pairing. Each runs only after the request decrypts; a path outside `Note/` or not a `.note` is refused.
+- **What a paired extension can ask** ([#493](https://github.com/martonpaulo/ink-tools/issues/493)): the paths of the notes under `Note/` (`list`, at most one answer of 60 KiB), a note's SHA-256 (`look`), a whole note (`pull`), the open page, an edit (with the PNG of a picture it moves, kept as a file only while the edit runs) and its ledger, and the end of the pairing. Each runs only after the request decrypts; a path outside `Note/` or not a `.note` is refused.
 - **Requests.** AES-256-GCM both ways, with keys from HKDF-SHA256 of the pairing's key. Each request
   carries a counter, which moves only once the request decrypts, and is on disk before it runs: a
   replay is refused with 409 and a forged counter changes nothing. The answer's additional data

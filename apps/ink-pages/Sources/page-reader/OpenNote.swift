@@ -164,6 +164,15 @@ struct OpenNote {
         }
     }
 
+    /// The PNG file of the picture numbered `number` (from 1) on page `page`, from this copy of the note, or no
+    /// bytes when that element is no picture (#995): the tablet's helper moves a picture only with its file.
+    func picture(page: Int, number: Int) throws -> [UInt8] {
+        for element in try note.elements(page: page) where element.record + 1 == number {
+            if case .picture(let png) = element.content { return [UInt8](png) }
+        }
+        return []
+    }
+
     /// A selection as the page keeps it: the page it is on, nil with none, and its elements' numbers.
     struct Selected: Codable {
         @OrNull var page: Int?
