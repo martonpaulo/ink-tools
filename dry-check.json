@@ -26,6 +26,11 @@
    "plugins/ink-tools-probe/native/src/com/probe/providers/Registry.java",
    "packages/sn-adapter/native/com/inktools/registry/Registry.java",
    "apps/ink-pages/NoteFormat/Sources/NoteFormat/Registry.swift",
+   "plugins/device-link/src/editor/editLimits.generated.ts",
+   "plugins/device-link/native/src/com/relay/localsend/EditLimits.java",
+   "plugins/device-link/native/tests/com/relay/localsend/EditExamples.java",
+   "apps/ink-pages/Sources/InkPagesKit/EditLimit.swift",
+   "apps/ink-pages/extension/edit-limits.js",
    "apps/ink-pages/Sources/InkPagesKit/ImageStyles.swift"
   ],
   "counts": {
@@ -345,13 +350,6 @@
     "other": "apps/ink-pages/Sources/InkPagesKit/ImageStyles.swift",
     "pattern": "ENHANCE_GAMMA|enhanceGamma",
     "golden": "plugins/lasso-actions/native-tests/fixtures/twin-styles.txt"
-   },
-   {
-    "rule": "A keyword's longest text, 100 UTF-16 units: Device Link's helper checks it, and Ink Pages checks it again before a send (#346)",
-    "owner": "plugins/device-link/src/editor/operations.ts",
-    "other": "apps/ink-pages/Sources/InkPagesKit/KeywordText.swift",
-    "pattern": "(?:keyword: 100|maxLength = 100)\\b",
-    "golden": "plugins/device-link/src/editor/operations.ts"
    },
    {
     "rule": "The .note element record's layout (the element block's key and a record's field offsets): Ink Pages' reader, ported to the picture reader Image Editing calls on the tablet, which runs no Swift (#522)",

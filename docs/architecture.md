@@ -116,7 +116,11 @@ The owner's rules for keeping each part replaceable (2026-11-14):
   and Swift are generated from the registry with a staleness check (`scripts/registry_readers.py`):
   `sn-adapter`'s `src/registry.generated.ts`, a `Registry.java` in each Android app, a block inside
   `cli/inkctl/src/inkctl` (a single file by design) and NoteFormat's `Registry.swift`; each holds
-  only the items its tools read. There are four Supernote adapters,
+  only the items its tools read. The limits of one edit request to Device Link's helper, their
+  refusal sentences and example requests, valid and invalid, are one more file of ours,
+  `registry/edit-requests.json`: `scripts/edit_requests.py` writes one copy for each side that reads
+  no file at run time (Device Link's TypeScript and Java, Ink Pages' Swift and extension, `inkctl`), the
+  same `registry` gate fails a stale one, and every side's tests run every example ([#894](https://github.com/martonpaulo/ink-tools/issues/894)). There are four Supernote adapters,
   one per runtime, sharing the registry and the common rules, not code: TypeScript (`sn-adapter`,
   the plugins), Java (the apps and the plugins' native code), Python (`inkctl`) and Swift (Ink
   Pages). Inside each, one module per level the runtime needs; a module exists only when a

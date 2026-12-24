@@ -8,9 +8,9 @@ name: Validate Ink Pages core
 on:
   push:
     branches: [main]
-    paths: ['apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Sources/**', 'apps/ink-pages/Tests/**', 'apps/ink-pages/scripts/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/.swiftlint.yml', 'apps/ink-pages/.swift-format', 'registry/languages/**', 'plugins/lasso-actions/native-tests/fixtures/twin-styles.txt', 'cli/inkctl/src/inkctl', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-ink-pages-core.yml']
+    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Sources/**', 'apps/ink-pages/Tests/**', 'apps/ink-pages/scripts/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/.swiftlint.yml', 'apps/ink-pages/.swift-format', 'registry/languages/**', 'plugins/lasso-actions/native-tests/fixtures/twin-styles.txt', 'cli/inkctl/src/inkctl', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-ink-pages-core.yml']
   pull_request:
-    paths: ['apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Sources/**', 'apps/ink-pages/Tests/**', 'apps/ink-pages/scripts/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/.swiftlint.yml', 'apps/ink-pages/.swift-format', 'registry/languages/**', 'plugins/lasso-actions/native-tests/fixtures/twin-styles.txt', 'cli/inkctl/src/inkctl', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-ink-pages-core.yml']
+    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Sources/**', 'apps/ink-pages/Tests/**', 'apps/ink-pages/scripts/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/.swiftlint.yml', 'apps/ink-pages/.swift-format', 'registry/languages/**', 'plugins/lasso-actions/native-tests/fixtures/twin-styles.txt', 'cli/inkctl/src/inkctl', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-ink-pages-core.yml']
   workflow_dispatch:
     inputs:
       proof:

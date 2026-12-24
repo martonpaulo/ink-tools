@@ -21,7 +21,8 @@ reads, from the three provider items, one reader per runtime (`registry_readers.
 Java, Python and Swift), and the Java adapter's failure value, `InternalFailure.java`, beside each
 Java reader that reports a failed internal, and `docs/compatibility.md`, the compatibility table,
 from the firmware check results a device round commits in `registry/watch/<fingerprint>.json`
-(#293; each checked against `$defs.watch`; with no result the page is not written). Without `--write` it compares each written file with the
+(#293; each checked against `$defs.watch`; with no result the page is not written), and the copies of
+`registry/edit-requests.json`, the limits of one edit request and their examples (`edit_requests.py`, #894). Without `--write` it compares each written file with the
 disk and fails on a stale or hand-edited one. Prints one `path: problem` line per finding.
 Exit 0 with none, 1 with findings, 2 on a bad root.
 """
@@ -32,6 +33,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import edit_requests
 import registry_readers
 
 SCHEMA = "registry/schema.json"
@@ -320,6 +322,10 @@ def outputs(meta, items, root):
         except ValueError as error:
             raise Invalid([str(error)])
     written.update(registry_readers.failure_files())
+    try:
+        written.update(edit_requests.outputs(root, written))
+    except ValueError as error:
+        raise Invalid([str(error)])
     return written
 
 

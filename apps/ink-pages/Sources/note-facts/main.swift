@@ -9,10 +9,13 @@ let usage = """
            note-facts read NOTE FOLDER
            note-facts damage NOTE COUNT
            note-facts write NOTE OUT
+           note-facts edits CONTRACT -
     templates writes each page's custom template to FOLDER/<page>.png. read prints the note's facts, and
     takes that template's grey pixels, one byte each, from FOLDER/<page>.grey. damage reads COUNT damaged
     copies of the note and prints what each gives. write writes to OUT the note with the stroke, the shapes
-    and the picture of the written facts on its page 1, for the tablet check of #973. Pages count from 1.
+    and the picture of the written facts on its page 1, for the tablet check of #973. edits prints, for each
+    example of CONTRACT (registry/edit-requests.json), the limit the core refuses it for, or `taken` (#894).
+    Pages count from 1.
     Exit codes: 0 done, 2 usage, 3 unreadable file.
     """
 
@@ -20,6 +23,15 @@ enum Command {
     /// The program's name, the mode, the note and the mode's own argument.
     static let argumentCount = 4
     static let unreadable: Int32 = 3
+}
+
+/// The examples of registry/edit-requests.json, as `edits` reads them (#894).
+struct EditExamples: Decodable {
+    struct Example: Decodable {
+        let name: String
+        let request: HelperJSON
+    }
+    let examples: [Example]
 }
 
 func fail(_ message: String, _ code: Int32) -> Never {
@@ -52,6 +64,10 @@ do {
         let written = try NoteFacts.drawnNote(try NoteFile(bytes: bytes), page: 0, now: Date())
         try Data(written).write(to: URL(filePath: arguments[3]))
         print("\(arguments[3]): \(written.count) bytes, page 1 with a stroke, an ellipse, an arrow and a picture")
+    case ("edits", _):
+        for example in try JSONDecoder().decode(EditExamples.self, from: Data(bytes)).examples {
+            print("\(example.name): \(try RequestSize.refusal(of: example.request)?.limit.rawValue ?? "taken")")
+        }
     default: fail(usage, 2)
     }
 } catch {

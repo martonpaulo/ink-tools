@@ -10,8 +10,11 @@ import java.nio.charset.Charset;
 
 /** Relay's small settings file (#98): read whole, replaced in one rename. Pure Java. */
 public final class TextFiles {
-  /** A settings file is small; a larger one is not ours and is refused. */
-  public static final int MAX_BYTES = 64 * 1024;
+  /**
+   * A settings file is small, and an edit request inkctl writes is at most `EditLimits.REQUEST_BYTES`
+   * (registry/edit-requests.json, #894); a larger file is not ours and is refused.
+   */
+  public static final int MAX_BYTES = EditLimits.REQUEST_BYTES;
 
   private static final Charset UTF_8 = Charset.forName("UTF-8");
 

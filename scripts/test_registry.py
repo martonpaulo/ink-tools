@@ -12,6 +12,7 @@ from pathlib import Path
 
 # The scripts folder first: the root's registry/ folder would otherwise import as a namespace package.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import edit_requests  # noqa: E402
 import registry  # noqa: E402
 import registry_readers  # noqa: E402
 
@@ -331,6 +332,77 @@ class RegistryTest(unittest.TestCase):
         code, out = self.run_main()
         self.assertEqual(code, 1)
         self.assertIn("todo.provider listed twice", out)
+
+
+class EditRequestsTest(unittest.TestCase):
+    """The limits of one edit request, one file with a copy per side (#894): a limit changed in the file
+    changes every copy at the next write, and a stale or hand-edited copy fails the check. It borrows
+    RegistryTest's small registry, without running RegistryTest's own tests a second time."""
+
+    run_main = RegistryTest.run_main
+
+    def setUp(self):
+        RegistryTest.setUp(self)
+        self.contract = json.loads((ROOT / edit_requests.CONTRACT).read_text(encoding="utf-8"))
+        inkctl = self.root / edit_requests.PYTHON
+        inkctl.write_text(inkctl.read_text() + "%s\n%s\n" % (edit_requests.BLOCK_START, edit_requests.BLOCK_END))
+
+    def save(self):
+        RegistryTest.save(self)
+        (self.root / edit_requests.CONTRACT).write_text(json.dumps(self.contract), encoding="utf-8")
+
+    def copies(self):
+        return {path: (self.root / path).read_text(encoding="utf-8") for path in (
+            edit_requests.TYPESCRIPT, edit_requests.JAVA, edit_requests.SWIFT, edit_requests.PYTHON, edit_requests.JAVASCRIPT)}
+
+    def test_a_changed_limit_changes_every_copy_and_a_stale_copy_fails(self):
+        self.assertEqual(self.run_main("--write")[0], 0)
+        self.assertEqual(self.run_main()[0], 0)
+        self.contract["limits"]["elements"]["most"] = 48
+        self.contract["limits"]["requestBytes"]["most"] = 50000
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        for path in (edit_requests.TYPESCRIPT, edit_requests.SWIFT, edit_requests.PYTHON, edit_requests.JAVASCRIPT):
+            self.assertIn("%s: stale or edited by hand" % path, out)
+        self.assertEqual(self.run_main("--write")[0], 0)
+        copies = self.copies()
+        for path in (edit_requests.TYPESCRIPT, edit_requests.SWIFT, edit_requests.PYTHON, edit_requests.JAVASCRIPT):
+            self.assertRegex(copies[path], r"\b48\b", path)
+        self.assertIn("REQUEST_BYTES = 50000;", copies[edit_requests.JAVA])
+        self.assertIn(registry_readers.BLOCK_START, copies[edit_requests.PYTHON])
+
+    def test_a_hand_edited_copy_fails(self):
+        self.assertEqual(self.run_main("--write")[0], 0)
+        swift = self.root / edit_requests.SWIFT
+        swift.write_text(swift.read_text().replace("case .text: 500", "case .text: 600"))
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("%s: stale or edited by hand" % edit_requests.SWIFT, out)
+
+    def test_the_python_copy_runs_and_gives_the_values(self):
+        self.assertEqual(self.run_main("--write")[0], 0)
+        text = self.copies()[edit_requests.PYTHON]
+        block = text[text.index(edit_requests.BLOCK_START):text.index(edit_requests.BLOCK_END)]
+        values = {}
+        exec(block, values)  # noqa: S102 - the block is the generator's own output
+        self.assertEqual(values["EDIT_LIMITS"]["text"]["most"], 500)
+
+    def test_a_contract_without_an_example_for_a_limit_or_with_an_unknown_side_fails(self):
+        self.contract["examples"] = [e for e in self.contract["examples"] if e["refusedFor"] != "keyword"]
+        self.contract["sides"]["cloud"] = {"checks": ["text"]}
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("sides must be exactly", out)
+        del self.contract["sides"]["cloud"]
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("no example is refused for keyword", out)
+
+    def test_a_sentence_without_its_limit_fails(self):
+        self.contract["limits"]["text"]["sentence"] = "Too long."
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("limit text needs a sentence that names {most}", out)
 
 
 if __name__ == "__main__":

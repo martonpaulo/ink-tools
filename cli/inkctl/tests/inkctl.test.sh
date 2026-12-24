@@ -2328,6 +2328,28 @@ python3 -c "import json; json.dump([{'op':'insertElements','page':0,'elements':[
 run note edit Note/Tests/Edit.note "$work/local/big-ops.json" >/dev/null 2>"$work/err"
 check "a request over Device Link's 64 KB is a usage error that says to split it, before any push (#337)" "$?$(called ' push ')$(grep -c 'reads at most 65536: split it' "$work/err")" "201"
 
+# Every example of registry/edit-requests.json, which Ink Pages and Device Link run too (#894): one over a
+# limit is a usage error that names the limit, before any push; every other one is sent.
+contract="$repo_root/../../registry/edit-requests.json"
+examples=$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1], encoding="utf-8"))["examples"]))' "$contract")
+for index in $(seq 0 $((examples - 1))); do
+    read -r refused most name < <(python3 -c '
+import json, sys
+contract = json.load(open(sys.argv[1], encoding="utf-8"))
+example = contract["examples"][int(sys.argv[2])]
+json.dump({"ops": example["request"]["ops"]}, open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)
+limit = example["refusedFor"] if example["refusedFor"] in contract["sides"]["inkctl"]["checks"] else None
+print(limit or "-", contract["limits"][limit]["most"] if limit else "-", example["name"])' "$contract" "$index" "$work/local/example-ops.json")
+    action_line "device-link ACTION_ID 1/1 {\"ok\":true,\"action\":\"edit\",\"ms\":300,\"openNote\":null,\"results\":[{\"ok\":true}]}" > "$files/action-answer"
+    run note edit Note/Tests/Edit.note "$work/local/example-ops.json" >/dev/null 2>"$work/err"
+    status=$?
+    if [ "$refused" = "-" ]; then
+        check "note edit sends the example «${name}»" "$status" "0"
+    else
+        check "note edit refuses the example «${name}» for $refused, naming $most, before any push" "$status$(called ' push ')$(grep -c -- "$most" "$work/err")" "201"
+    fi
+done
+
 # Each edit's id, and what a failed edit left on the tablet (#888).
 edit_id=0123456789abcdef0123456789abcdef
 link_answers() { action_line "device-link ACTION_ID 1/1 $1" > "$files/action-answer"; }

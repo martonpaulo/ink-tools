@@ -111,6 +111,7 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
   ([#471](https://github.com/martonpaulo/ink-tools/issues/471)). A target not found keeps both: that copy goes beside the note as
   `<name> conflict <date>.note` with the edits made on it.
 - Undo and Redo are aimed at the note their own edit left (`UndoLineage`), never at the newest copy; a backup replaces only that note, else it goes beside it ([#889](https://github.com/martonpaulo/ink-tools/issues/889)).
+- An edit over a limit of the helper (`registry/edit-requests.json`: operations, elements, a text's and a keyword's length, the request's bytes) is refused before it is sent, with the limit in the sentence: `TabletOperation.limitRefusal` in the core, `limitRefusal` of `extension/tablet.js` in the extension; both run every example of that file ([#894](https://github.com/martonpaulo/ink-tools/issues/894)).
 - `NoteWriter.drawPicture` and `drawText` stay measuring tools of [#263](https://github.com/martonpaulo/ink-tools/issues/263), never writers.
 
 ## Validation

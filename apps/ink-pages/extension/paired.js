@@ -3,7 +3,7 @@
 // listed in `destinations.js`. The protocol itself is `tablet.js`.
 import { ConnectionError, KNOWS, REFUSED } from './connection.js'
 import { answer, transaction } from './store.js'
-import { callTablet, finishPairing, nextCounter, startPairing, tabletAddress, TabletError, WAIT } from './tablet.js'
+import { callTablet, finishPairing, limitRefusal, nextCounter, startPairing, tabletAddress, TabletError, WAIT } from './tablet.js'
 
 /** The route of a note that came from the tablet over Wi-Fi, and of its edits. */
 export const ROUTE = 'tablet'
@@ -99,6 +99,9 @@ export function connectionOver(ask, on) {
     // request of its own can come with the list of notes (#493).
     look: async (where) => (await read(where)).hash,
     async send({ key, base, change }) {
+      // An edit over a limit of the tablet's helper is refused here, with the limit, before anything leaves (#894).
+      const reason = limitRefusal(change)
+      if (reason) return { refused: REFUSED.invalid, reason }
       const { json } = await ask({ request: 'edit', args: { ...change, edit: await editId(key) }, base })
       if (json.status === STATUS.done && json.ok === true) return { applied: true }
       if (STATUS.refused.includes(json.status)) return { refused: REFUSAL[json.refusal] ?? REFUSED.invalid }

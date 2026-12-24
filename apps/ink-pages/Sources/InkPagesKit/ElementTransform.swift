@@ -173,8 +173,8 @@ public struct ElementTransform: Sendable, Equatable {
             pictureChange: pictureChange)
     }
 
-    /// The most element numbers one helper operation holds (`LIMITS.elements` in the helper).
-    public static let numbersPerCall = 64
+    /// The most element numbers one helper operation holds (registry/edit-requests.json, #894).
+    public static let numbersPerCall = EditLimit.elements.most
 
     /// The tablet calls, in the order they must run: strokes and text boxes keep their numbers;
     /// each picture is replaced by a new one added last and its old one deleted, highest number

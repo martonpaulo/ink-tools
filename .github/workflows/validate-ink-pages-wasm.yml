@@ -8,9 +8,9 @@ name: Validate Ink Pages WebAssembly
 on:
   push:
     branches: [main]
-    paths: ['apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
+    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
   pull_request:
-    paths: ['apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
+    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
   workflow_dispatch:
     inputs:
       proof:

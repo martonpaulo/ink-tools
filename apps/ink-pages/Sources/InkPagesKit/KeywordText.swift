@@ -10,8 +10,8 @@ public enum KeywordRefusal: Sendable, Equatable {
 }
 
 public enum KeywordText {
-    /// The most characters the helper takes.
-    public static let maxLength = 100
+    /// The most characters the helper takes (registry/edit-requests.json, #894).
+    public static let maxLength = EditLimit.keyword.most
 
     /// The text sent: `text` without spaces at either end.
     public static func cleaned(_ text: String) -> String {

@@ -22,7 +22,7 @@ module.exports = defineBuild(
       jvmTests({
         prefix: 'relay',
         files: [
-          ...[...TESTED, 'Timeouts', 'PlainHttp'].map(name => path.join(root, `native/src/com/relay/localsend/${name}.java`)),
+          ...[...TESTED, 'Timeouts', 'PlainHttp', 'EditLimits'].map(name => path.join(root, `native/src/com/relay/localsend/${name}.java`)),
           // The registry's Java reader, where RelayPaths reads its roots (#302).
           path.join(snAdapter.nativeSources, 'com/inktools/registry/Registry.java'),
         ],

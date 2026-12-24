@@ -595,6 +595,16 @@ EDIT_STATES = (*EDIT_ENDED, "started", "none", "no-ledger")
 EDIT_UNKNOWN_REFUSAL = "edit-unknown"  # the one refusal that does not say what was written
 # What a plugin's refusal says beside its message, passed on in the error's JSON (#888).
 REFUSAL_DETAIL = ("refusal", "step", "written", "partial", "edit")
+# BEGIN edit requests: Written by scripts/registry.py from registry/edit-requests.json (#894); never edit it by hand.
+# The most one edit request to Device Link holds, and the sentence of its refusal (`note edit`).
+EDIT_LIMITS = {
+    "operations": {"most": 64, "sentence": "This edit has {count} changes; the tablet takes at most {most} in one request."},
+    "elements": {"most": 64, "sentence": "Change {operation} names {count} elements; the tablet takes at most {most} in one change."},
+    "text": {"most": 500, "sentence": "A text in change {operation} has {count} characters; the tablet takes at most {most}."},
+    "keyword": {"most": 100, "sentence": "The keyword in change {operation} has {count} characters; the tablet takes at most {most}."},
+    "requestBytes": {"most": 65536, "sentence": "This edit is larger than the {most} bytes the tablet reads in one request."},
+}
+# END edit requests
 # The plugins with actions, by folder name: where each reads its request, the actions it runs, and the
 # name and pluginKey its PluginConfig.json gives it, which the plugin list is searched by.
 ACTION_PLUGINS = {
@@ -605,13 +615,13 @@ ACTION_PLUGINS = {
     "ink-tools-probe": {"shown": "Ink Tools Probe", "pluginKey": "Probe", "folder": HELPER_FOLDER, "actions": ("run-probe", "digest-entry")},
     # Device Link's folder in the hidden .data/plugin/, where the editor helper reads its request and
     # the pictures an edit inserts (plugins/device-link/src/editor/operations.ts EDITOR_FOLDER, #312).
-    # Its native reader refuses a request file over 64 KB (plugins/device-link/native TextFiles.MAX_BYTES)
-    # and the channel then reads it again at every tick, so a larger request is refused here, never sent
-    # to time out (#337: 540 strokes in one request made 440 KB and no answer).
+    # Its native reader refuses a request file over EDIT_LIMITS' requestBytes (plugins/device-link/native
+    # TextFiles.MAX_BYTES) and the channel then reads it again at every tick, so a larger request is refused
+    # here, never sent to time out (#337: 540 strokes in one request made 440 KB and no answer).
     "device-link": {
         "folder": f"{SHARED_ROOT}/{REGISTRY['pluginhost.file-sandbox']['hiddenFolder']}/inktools-device-link",
         "actions": ("edit", "edit-result", "save-note", "templates", "current"),
-        "max_request_bytes": 64 * 1024,
+        "max_request_bytes": EDIT_LIMITS["requestBytes"]["most"],
         "shown": "Import & Export",
         "pluginKey": "Relay",
     },
@@ -3340,6 +3350,32 @@ def edit_operations(path: str) -> tuple[list, str | None]:
     return operations, edit
 
 
+def edit_limit_refusal(operations: list) -> str | None:
+    """The sentence of the first limit of EDIT_LIMITS the operations go past, or None (#894). Lengths count
+    UTF-16 units, as Device Link's JavaScript does; the request's bytes are counted where it is written."""
+    def units(text) -> int:
+        return len(text.encode("utf-16-le", "surrogatepass")) // 2 if isinstance(text, str) else 0
+
+    def refusal(name: str, count: int, operation: int = 0) -> str | None:
+        limit = EDIT_LIMITS[name]
+        if count <= limit["most"]:
+            return None
+        return limit["sentence"].format(most=limit["most"], count=count, operation=operation)
+
+    found = refusal("operations", len(operations))
+    for number, operation in enumerate(operations, start=1):
+        elements = operation.get("elements") if isinstance(operation.get("elements"), list) else []
+        nums = operation.get("nums") if isinstance(operation.get("nums"), list) else []
+        texts = [element.get("text") for element in elements if isinstance(element, dict) and element.get("kind") == "text"]
+        if operation.get("op") == "modifyElements":
+            texts.append(operation.get("text"))
+        found = (found
+                 or refusal("elements", max(len(elements), len(nums)), number)
+                 or next(filter(None, (refusal("text", units(text), number) for text in texts)), None)
+                 or (refusal("keyword", units(operation.get("text")), number) if operation.get("op") == "insertKeyword" else None))
+    return found
+
+
 def edit_outcome(failure: Failure) -> str:
     """What a failed `note edit` left on the tablet (#888): `not-sent`, the request never reached it;
     `refused`, Device Link named why, and its counts say what was written; `unknown`, anything else."""
@@ -3358,6 +3394,9 @@ def command_note_edit(device: Device, args: argparse.Namespace):
     if not args.allow_notes and not in_test_notes(path):
         raise protected("editing a note outside Note/Tests/")
     operations, edit = edit_operations(args.operations)
+    refused = edit_limit_refusal(operations)
+    if refused:
+        raise bad_usage(refused)
     folder = ACTION_PLUGINS["device-link"]["folder"]
     pictures = [element for operation in operations for element in operation.get("elements") or [] if isinstance(element, dict) and element.get("kind") == "picture"]
     # A picture moves only with its file: the helper inserts it at the new rect, then deletes the old one.

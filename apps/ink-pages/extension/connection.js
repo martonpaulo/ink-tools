@@ -14,7 +14,8 @@
 //   read(where)   resolves { bytes, hash }: the whole note and its SHA-256 in lowercase hex.
 //   look(where)   resolves the note's SHA-256 now, so a caller asks whether it changed since it was read.
 //   send(edit)    saves one edit: resolves { applied: true }, or { refused } with one of REFUSED when it
-//                 wrote nothing. A rejection is an answer lost, never a refusal (#888).
+//                 wrote nothing, and `reason`, a sentence, when the edit is over a limit (#894). A
+//                 rejection is an answer lost, never a refusal (#888).
 //   knows(edit)   resolves one of KNOWS, for an edit whose answer was lost: its own ledger of keys, then
 //                 the note. A rejection says it cannot be asked now, and the edit stays in doubt.
 //

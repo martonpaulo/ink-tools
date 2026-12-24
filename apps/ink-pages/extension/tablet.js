@@ -5,6 +5,7 @@
 //
 // Pairing: ECDH on P-256, then the six digits the tablet shows proven one bit at a time with
 // commitments (Bluetooth's passkey method), so a recording gives neither the key nor the code offline.
+import { EDIT_LIMITS } from './edit-limits.js'
 
 /** The tablet's port; its owner is `BrowserLink.PORT`, which tablet.test.mjs reads. */
 export const PORT = 53318
@@ -22,6 +23,32 @@ const MOST_OF = { byte: 255, port: 65535 }
 export const MOST = { call: 1024 * 1024 + 1024, answer: 30 * 1024 * 1024 + 64 * 1024 + 64 }
 /** How long each request may take, in ms: a pairing step, a call, and a pull of a large note. */
 export const WAIT = { step: 10_000, call: 20_000, pull: 120_000 }
+
+/**
+ * The sentence of the first limit of one edit request that `request`, the helper's `{ path, ops }`, goes
+ * past, or null (#894). The limits, their sentences and the examples test/limits.test.mjs runs are in
+ * registry/edit-requests.json; a length counts UTF-16 units, as the helper's JavaScript does.
+ */
+export function limitRefusal(request) {
+  const ops = Array.isArray(request?.ops) ? request.ops : []
+  const over = (name, count, operation = 0) => {
+    const { most, sentence } = EDIT_LIMITS[name]
+    if (count <= most) return null
+    return sentence.replaceAll('{most}', most).replaceAll('{count}', count).replaceAll('{operation}', operation)
+  }
+  const length = (text) => (typeof text === 'string' ? text.length : 0)
+  let found = over('operations', ops.length)
+  ops.forEach((op, index) => {
+    const number = index + 1
+    const elements = Array.isArray(op?.elements) ? op.elements : []
+    const texts = elements.filter((element) => element?.kind === 'text').map((element) => element.text)
+    if (op?.op === 'modifyElements') texts.push(op.text)
+    found ??= over('elements', Math.max(elements.length, Array.isArray(op?.nums) ? op.nums.length : 0), number)
+    for (const text of texts) found ??= over('text', length(text), number)
+    if (op?.op === 'insertKeyword') found ??= over('keyword', length(op.text), number)
+  })
+  return found
+}
 
 const CURVE = { name: 'ECDH', namedCurve: 'P-256' }
 const encoder = new TextEncoder()

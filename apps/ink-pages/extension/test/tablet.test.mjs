@@ -238,9 +238,6 @@ function testBuild({ widened = true, worker = true } = {}) {
   return copy
 }
 
-/** Resolves in a page once it has loaded. */
-const LOADED = "new Promise((done) => { const wait = () => document.readyState === 'complete' ? done() : setTimeout(wait, 20); wait() })"
-
 async function attach(browser, targetId) {
   const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true })
   return async (expression) => {
@@ -248,6 +245,16 @@ async function attach(browser, targetId) {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
     return result.value
   }
+}
+
+/** Runs in a page once it has loaded. A new tab is a finished blank page first, which has no database. */
+async function attachPage(browser, targetId) {
+  const run = await attach(browser, targetId)
+  for (const end = Date.now() + WAIT; Date.now() < end; await new Promise((wake) => setTimeout(wake, 20))) {
+    // The page that loads replaces the blank one, so a question asked in between is lost.
+    if (await run("location.href !== 'about:blank' && document.readyState === 'complete'").catch(() => false)) return run
+  }
+  throw new Error('Brave did not load the page')
 }
 
 /** The id Brave gives an extension loaded from a folder: SHA-256 of its path, in the letters a to p. */
@@ -269,8 +276,7 @@ test('in Brave: version 2 of the database keeps the notes of version 1 and adds 
   t.after(() => browser.finish())
   const id = unpackedId(copy)
   const { targetId } = await browser.send('Target.createTarget', { url: `chrome-extension://${id}/probe.html` })
-  const run = await attach(browser, targetId)
-  await run(LOADED)
+  const run = await attachPage(browser, targetId)
   await run(`new Promise((done, failed) => {
     const open = indexedDB.open('ink-pages', 1)
     open.onupgradeneeded = () => {
@@ -298,8 +304,7 @@ test('in Brave: pairs, pulls, reads the open page and sends a waiting edit throu
   t.after(() => browser.finish())
   const id = await workerId(browser)
   const { targetId } = await browser.send('Target.createTarget', { url: `chrome-extension://${id}/probe.html` })
-  const run = await attach(browser, targetId)
-  await run(LOADED)
+  const run = await attachPage(browser, targetId)
 
   await run(`import('./paired.js').then((paired) => paired.startTabletPairing('127.0.0.1', ${tablet.port}))`)
   const code = await tablet.next('code')
@@ -364,8 +369,7 @@ test('in Brave: the shipped manifest lets no request reach another port', brave,
   t.after(() => browser.finish())
   const id = await workerId(browser)
   const { targetId } = await browser.send('Target.createTarget', { url: `chrome-extension://${id}/probe.html` })
-  const run = await attach(browser, targetId)
-  await run(LOADED)
+  const run = await attachPage(browser, targetId)
   assert.equal(await run(`import('./paired.js').then((paired) => paired.startTabletPairing('127.0.0.1', ${tablet.port}))
     .then(() => 'reached', (error) => error.kind ?? error.message)`), 'unreachable')
   assert.deepEqual(tablet.unread().filter((line) => line.startsWith('code ')), [])

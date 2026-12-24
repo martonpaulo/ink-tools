@@ -108,6 +108,14 @@ for (const note of notes) {
   const count = String(DAMAGED_COPIES)
   same(`${name}, damaged`, runNative('damage', note, count), await runWasm('damage', note, count))
 }
+// The examples of one edit request's limits (#894): both builds give the verdict the file gives.
+const contract = path.join(import.meta.dirname, '../../../registry/edit-requests.json')
+const edits = runNative('edits', contract, '-')
+same('the edit examples', edits, await runWasm('edits', contract, work))
+const { examples, sides } = JSON.parse(fs.readFileSync(contract, 'utf8'))
+const verdict = ({ name, refusedFor }) => `${name}: ${sides['ink-pages'].checks.includes(refusedFor) ? refusedFor : 'taken'}`
+assert.deepEqual(edits.text.trimEnd().split('\n'), examples.map(verdict), 'the core\'s verdicts on the edit examples')
 assert.ok(notes.length > 0 && templates > 0, 'no sample note, or none with a custom template, was compared')
 console.log(`wasm-check: ${notes.length} notes give the same in both builds, ${templates} custom templates ` +
-  `match their pictures, and ${notes.length * DAMAGED_COPIES} damaged copies stop neither`)
+  `match their pictures, ${notes.length * DAMAGED_COPIES} damaged copies stop neither, and ${examples.length} edit ` +
+  'examples have the verdicts of registry/edit-requests.json')

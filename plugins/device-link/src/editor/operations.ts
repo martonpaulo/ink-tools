@@ -38,6 +38,7 @@ import {
   type PenChange,
   type Result,
 } from '@ink-tools/sn-adapter/official';
+import {EDIT_LIMITS} from './editLimits.generated';
 import {EDIT_ID, type EditLedger, editSum, type SavedAnswer} from './ledger';
 import {CUSTOM_TEMPLATE_FOLDER, isCustomTemplatePath} from './templates';
 
@@ -45,8 +46,11 @@ import {CUSTOM_TEMPLATE_FOLDER, isCustomTemplatePath} from './templates';
 export const EDITOR_FOLDER = `${pluginDataFolder('inktools-device-link')}/`;
 /** The only folder a request may name a note in. */
 export const NOTES_FOLDER = `${SHARED_ROOT}/Note/`;
-/** The most a request may hold: operations, elements in one operation, a text box's and a keyword's characters. */
-export const LIMITS = {operations: 64, elements: 64, text: 500, keyword: 100};
+/**
+ * The most a request may hold: operations, elements in one operation, a text box's and a keyword's
+ * characters. Their owner is registry/edit-requests.json, whose examples every side runs (#894).
+ */
+export const LIMITS = EDIT_LIMITS;
 export const FONT_SIZES = {min: 8, max: 200};
 export const THICKNESS = {min: 100, max: 5000};
 /** The page's size in pixels on the Manta: registry item system.screen (docs/supernote.md › Screen and units). */

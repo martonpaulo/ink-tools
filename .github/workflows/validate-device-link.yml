@@ -4,9 +4,9 @@ name: Validate Device Link
 on:
   push:
     branches: [main]
-    paths: ['plugins/device-link/**', 'packages/native-build/**', 'packages/ui-kit/**', 'packages/sn-adapter/**', 'packages/plugin-files/**', 'packages/pack-store/**', 'packages/ink-core/**', 'packages/sync-core/**', 'scripts/plugin-version.cjs', 'docs/feature-defaults.md', '.github/workflows/validate-device-link.yml']
+    paths: ['registry/edit-requests.json', 'plugins/device-link/**', 'packages/native-build/**', 'packages/ui-kit/**', 'packages/sn-adapter/**', 'packages/plugin-files/**', 'packages/pack-store/**', 'packages/ink-core/**', 'packages/sync-core/**', 'scripts/plugin-version.cjs', 'docs/feature-defaults.md', '.github/workflows/validate-device-link.yml']
   pull_request:
-    paths: ['plugins/device-link/**', 'packages/native-build/**', 'packages/ui-kit/**', 'packages/sn-adapter/**', 'packages/plugin-files/**', 'packages/pack-store/**', 'packages/ink-core/**', 'packages/sync-core/**', 'scripts/plugin-version.cjs', 'docs/feature-defaults.md', '.github/workflows/validate-device-link.yml']
+    paths: ['registry/edit-requests.json', 'plugins/device-link/**', 'packages/native-build/**', 'packages/ui-kit/**', 'packages/sn-adapter/**', 'packages/plugin-files/**', 'packages/pack-store/**', 'packages/ink-core/**', 'packages/sync-core/**', 'scripts/plugin-version.cjs', 'docs/feature-defaults.md', '.github/workflows/validate-device-link.yml']
   workflow_dispatch:
     inputs:
       proof:
