@@ -1,5 +1,5 @@
 /* The page of Ink Pages (#970): docs/design/ink-pages.md, The extension page.
- * 1 Tokens, 2 Base, 3 Controls, 4 Start, 5 Toolbar, 6 Side list, 7 Pages, 8 Narrow, 9 Preferences. */
+ * 1 Tokens, 2 Base, 3 Controls, 4 Start, 4b Settings, 5 Toolbar, 6 Side list, 7 Pages, 8 Narrow, 9 Preferences. */
 
 /* 1 Tokens: the site's paper and ink (site/styles/main.css), and the blue of the app's icon. */
 :root {
@@ -61,7 +61,8 @@ body {
 }
 h1, h2, h3, p, ol { margin: 0; padding: 0; }
 ol { list-style: none; }
-[hidden], .symbols, [data-view="start"] #reading, [data-view="reading"] #start { display: none !important; }
+[hidden], .symbols, [data-view="start"] #reading, [data-view="reading"] #start,
+body:not([data-view="settings"]) #settings, [data-view="settings"] #start, [data-view="settings"] #reading { display: none !important; }
 :focus-visible { outline: var(--focus) solid var(--accent); outline-offset: var(--focus); }
 .notice:empty, #opening:empty { display: none; }
 .unseen {
@@ -74,7 +75,7 @@ ol { list-style: none; }
 }
 
 /* 3 Controls: one height, one corner, one hover. */
-button, select, input[type="search"], input[type="date"] {
+button, select, input[type="search"], input[type="date"], input[type="text"] {
   height: var(--control);
   padding: 0 var(--space-xs);
   border: var(--hairline) solid var(--control-line);
@@ -192,6 +193,43 @@ button.destructive:hover { border-color: var(--danger-hover); background: var(--
   border-radius: var(--radius-m);
   pointer-events: none;
 }
+
+/* The notes of each connection that is on, under Start (#493): the rows of the kept notes. */
+
+/* 4b Settings (#921): one column, the width of the kept notes, that scrolls. */
+#settings {
+  display: grid;
+  align-content: start;
+  gap: var(--space-m);
+  width: min(100%, var(--library) + 2 * var(--space-m));
+  max-height: 100%;
+  margin: 0 auto;
+  padding: var(--space-l) var(--space-m);
+  overflow: auto;
+}
+.settings-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); }
+.settings-bar h1 { font-size: var(--title); line-height: 1.2; }
+#settings section { display: grid; gap: var(--space-2xs); }
+#settings h2 { font-size: var(--text-md); }
+#settings ul { display: grid; margin: 0; padding: 0; list-style: none; border-top: var(--hairline) solid var(--line); }
+#settings li { border-bottom: var(--hairline) solid var(--line); }
+#connections li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2xs) var(--space-s); padding: var(--space-2xs); }
+#connections .text { display: grid; flex: 1 1 12rem; min-width: 0; }
+#connections .status { color: var(--secondary); font-size: var(--text-sm); }
+#connections .detail { color: var(--secondary); font-size: var(--text-sm); overflow-wrap: anywhere; }
+#connections .detail:empty { display: none; }
+#connections .controls { display: flex; align-items: center; gap: var(--space-xs); }
+#connections input[role="switch"] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+#used li, #details-rows li { padding: var(--space-2xs); font-variant-numeric: tabular-nums; }
+#details-rows li { color: var(--secondary); font-size: var(--text-sm); overflow-wrap: anywhere; }
+#settings p { color: var(--secondary); font-size: var(--text-sm); text-wrap: pretty; }
+#settings .notice { color: var(--text); font-weight: 600; }
+#settings summary { width: fit-content; padding: var(--space-3xs) 0; cursor: default; }
+#settings details[open] summary { margin-bottom: var(--space-2xs); }
+.place > button { justify-self: start; }
+dialog label { display: block; margin-top: var(--space-s); font-weight: 600; }
+dialog input[type="text"] { width: 100%; margin-top: var(--space-2xs); font-variant-numeric: tabular-nums; }
+dialog .notice { color: var(--text); font-weight: 600; }
 
 /* 5 Toolbar */
 #reading { display: flex; flex-direction: column; height: 100%; }

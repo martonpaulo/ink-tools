@@ -11,7 +11,8 @@ const EXTENSION = `${APP}/extension`
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'read-only', 'checked',
-  'notice', 'library', 'library-filters', 'remove',
+  'notice', 'library', 'library-filters', 'remove', 'settings', 'settings-details', 'pair', 'pair-failed', 'settings-paired',
+  'settings-off', 'forget', 'start-tablet-failed',
 ]
 /** The main screens: only these have approved pictures, light and dark, at the default size (owner, 2026-12-15). */
 export const MAIN = ['start', 'reading', 'results', 'library']
@@ -23,6 +24,8 @@ export const FONTS = path.join(ROOT, 'design/fonts/fonts.conf')
 
 const OPENS = SCREENS.filter((screen) => screen !== 'start')
 const START = ['start']
+/** The screens of Settings and of a tablet that does not answer (#921, #493). */
+const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'settings-paired', 'settings-off', 'forget', 'start-tablet-failed']
 /**
  * Each input of the screens, by path from the repository root, with the screens it can change and why. The
  * longest path that starts a file wins. A part that the page or its worker loads draws the first screen at
@@ -56,10 +59,14 @@ const RULES = [
   {
     paths: [
       `${EXTENSION}/search.js`, `${EXTENSION}/zip.js`, `${EXTENSION}/background.js`, `${EXTENSION}/queue.js`, `${EXTENSION}/aim.js`,
-      `${EXTENSION}/connection.js`, `${EXTENSION}/destinations.js`, `${EXTENSION}/paired.js`, `${EXTENSION}/tablet.js`,
       `${EXTENSION}/save.js`, `${EXTENSION}/edit-limits.js`,
     ],
     screens: START, why: 'loaded with the extension, and no screen shows what it does yet',
+  },
+  { paths: [`${EXTENSION}/settings.js`], screens: ['start', ...CONNECTED], why: 'the code of Settings' },
+  {
+    paths: [`${EXTENSION}/connection.js`, `${EXTENSION}/destinations.js`, `${EXTENSION}/paired.js`, `${EXTENSION}/tablet.js`],
+    screens: ['start', ...CONNECTED], why: 'the connections that Settings and the library show',
   },
   { paths: [`${EXTENSION}/store/`], screens: [], why: 'the store\'s text and package, which no screen shows' },
   { paths: [`${EXTENSION}/AGENTS.md`, `${EXTENSION}/CLAUDE.md`], screens: [], why: 'guidance' },

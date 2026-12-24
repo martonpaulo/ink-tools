@@ -326,8 +326,13 @@ const editHost = deviceEditHost(pen);
 const editLedger = deviceEditLedger(relay());
 const remoteEdit = editAction({...editHost, penIdle: () => pen.idle(EDIT_PEN_MS)}, Date.now, editLedger);
 serveEdits(remoteEdit);
-// Ink Pages' extension over Wi-Fi (#972): the same edit, its ledger and the open page.
-serveBrowser({edit: remoteEdit, editResult: editResultAction(editLedger), current: currentAction(editHost)});
+// Ink Pages' extension over Wi-Fi (#972): the same edit, its ledger, the open page and the list of notes (#493).
+serveBrowser({
+  edit: remoteEdit,
+  editResult: editResultAction(editLedger),
+  current: currentAction(editHost),
+  listFolder: editHost.listFolder,
+});
 startActionChannel({
   plugin: 'device-link',
   read: () => readEditorRequest(relay()),

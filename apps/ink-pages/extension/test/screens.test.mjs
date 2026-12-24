@@ -99,8 +99,7 @@ test('every page the extension draws has the tablet picture\'s greys', inBrave, 
   for (const note of samples.filter(({ file }) => path.dirname(file) === FIXTURES)) {
     const pictures = fs.readdirSync(FIXTURES).filter((name) => name.startsWith(`${note.name}-p`) && /-p\d+\.png$/.test(name))
     if (pictures.length === 0) continue
-    await page.send('Page.reload')
-    await page.until("document.documentElement?.dataset.ready === 'true'")
+    await page.reload()
     await page.choose(sample(note.name).file)
     await page.until(`document.getElementById('name').textContent === '${note.name}.note'`)
     for (const picture of pictures) {

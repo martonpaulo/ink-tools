@@ -7,6 +7,10 @@
  * Requests (the decrypted JSON), each answered with its `status`:
  * - `{"request": "pull", "path": ...}`: 200 with the note's `bytes` and `sha256`; Java sends the note
  *   after the JSON.
+ * - `{"request": "look", "path": ...}`: 200 with the note's `sha256` alone, so the extension asks whether
+ *   a note changed with no pull (#493).
+ * - `{"request": "list"}`: 200 with `folder`, the tablet's Note folder, `notes`, the path of each note
+ *   under it, and `more`, true when the rest did not fit one answer (#493).
  * - `{"request": "page"}`: 200 with the note open on the tablet and its page from 0, the action `current`.
  * - `{"request": "edit", "args": {...}, "base": ...}`: the editor helper's action `edit`, as over the
  *   LocalSend route (`remote.ts`); with `base`, the SHA-256 of the copy the edit was made on, a note
@@ -18,8 +22,8 @@
  * moment between is not seen; the ledger and the helper's own checks still hold. A read of the note
  * inside the helper's write would close it, when the helper owns the base check.
  */
-import {ActionRefused, type ActionResult} from '@ink-tools/sn-adapter/official';
-import {isNotePath} from '../editor/operations';
+import {ActionRefused, type ActionResult, type FolderEntry, type Result} from '@ink-tools/sn-adapter/official';
+import {isNotePath, NOTES_FOLDER} from '../editor/operations';
 import {MAX_FILE_BYTES} from '../localsend/protocol';
 import {Relay} from '../native';
 import {STATUS, type RemoteEdit} from './remote';
@@ -29,6 +33,8 @@ export type BrowserActions = {
   edit: RemoteEdit;
   editResult: (args: Record<string, unknown>) => Promise<ActionResult>;
   current: () => Promise<ActionResult>;
+  /** The entries straight in a folder, sn-adapter's official `listFolder`. */
+  listFolder: (path: string) => Promise<Result<FolderEntry[]>>;
 };
 
 /** One answer: the JSON, a note to send after it, and whether the pairing ends. */
@@ -36,6 +42,12 @@ export type BrowserAnswer = {body: string; file: string | null; forget: boolean}
 
 /** A SHA-256 as the extension writes it: 64 lowercase hex digits. */
 const SHA256 = /^[0-9a-f]{64}$/;
+/**
+ * The most a list holds: what one answer carries, under `BrowserLink.MAX_ANSWER_JSON` (64 KiB), and the
+ * folders read. shortcut: a Note folder with more notes than fit one answer lists the first only, with
+ * `more`; a request that names where to go on comes when a person has that many notes.
+ */
+const LIST_MOST = {answerChars: 60 * 1024, folders: 500};
 
 let actions: BrowserActions | null = null;
 
@@ -82,6 +94,10 @@ async function answerOne(native: Relay, request: Record<string, unknown>, served
       return reply(STATUS.done, {forgotten: true}, null, true);
     case 'pull':
       return pull(native, request.path);
+    case 'look':
+      return look(native, request.path);
+    case 'list':
+      return served === null ? reply(STATUS.noEditor, {refusal: 'no-editor'}) : list(served.listFolder);
     case 'page':
       return served === null ? reply(STATUS.noEditor, {refusal: 'no-editor'}) : run(() => served.current());
     case 'edit-result':
@@ -105,6 +121,50 @@ async function pull(native: Relay, path: unknown): Promise<BrowserAnswer> {
     return reply(STATUS.tooLarge, {refusal: 'too-large'});
   }
   return reply(STATUS.done, {bytes: info.value.size, sha256: info.value.sha256}, path);
+}
+
+async function look(native: Relay, path: unknown): Promise<BrowserAnswer> {
+  if (!isNotePath(path)) {
+    return reply(STATUS.badRequest, {refusal: 'not-a-note'});
+  }
+  const info = await native.fileInfo(path);
+  return info.ok ? reply(STATUS.done, {sha256: info.value.sha256}) : reply(STATUS.missing, {refusal: 'no-note'});
+}
+
+/** Every note under the Note folder, folder by folder, in name order; a folder that cannot be read fails it. */
+async function list(listFolder: BrowserActions['listFolder']): Promise<BrowserAnswer> {
+  const notes: string[] = [];
+  const folders = [NOTES_FOLDER];
+  let size = JSON.stringify({status: STATUS.done, folder: NOTES_FOLDER, notes: [], more: true}).length;
+  let more = false;
+  for (let read = 0; read < folders.length && !more; read += 1) {
+    if (read === LIST_MOST.folders) {
+      more = true;
+      break;
+    }
+    const listed = await listFolder(folders[read]);
+    if (!listed.ok) {
+      return reply(STATUS.failed, {ok: false, message: listed.message});
+    }
+    const entries = [...listed.value].sort((one, other) => (one.path < other.path ? -1 : 1));
+    for (const entry of entries) {
+      if (entry.folder) {
+        folders.push(`${entry.path}/`);
+        continue;
+      }
+      const note = entry.path.slice(NOTES_FOLDER.length);
+      if (!isNotePath(entry.path)) {
+        continue;
+      }
+      size += JSON.stringify(note).length + 1;
+      if (size > LIST_MOST.answerChars) {
+        more = true;
+        break;
+      }
+      notes.push(note);
+    }
+  }
+  return reply(STATUS.done, {folder: NOTES_FOLDER, notes, more});
 }
 
 async function edit(native: Relay, request: Record<string, unknown>, apply: RemoteEdit): Promise<BrowserAnswer> {

@@ -7,6 +7,9 @@ const KEY_CODE = { Enter: 13, Escape: 27, Tab: 9, Home: 36, End: 35, ArrowUp: 38
 const WAIT = 20_000
 const LOOK_AGAIN = 20
 
+/** What Brave answers for a question whose page went away before its answer. */
+const OPENED_AGAIN = /context was destroyed|Cannot find context|navigated or closed/
+
 /**
  * Opens the page as the toolbar button does. `width` and `height` are the view's, in CSS pixels; `profile`
  * is one an earlier Brave left with `quit()`, else a new one.
@@ -41,8 +44,7 @@ export async function drive(extension, { width = 1200, height = 800, scale = 1, 
     })
     await resize({ width, height })
     await appearance(dark)
-    await page.send('Page.reload')
-    await page.until("document.documentElement?.dataset.ready === 'true'")
+    await page.reload()
     return {
       ...page, brave, url, requests, resize, appearance,
       choose: async (file) => {
@@ -88,15 +90,27 @@ async function session(brave, targetId) {
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
     return result.value
   }
-  /** Waits in the page until `condition` holds, and names it when it never does. */
+  /** Waits in the page until `condition` holds, and names it when it never does; a page that opens again meanwhile is asked again. */
   const until = async (condition) => {
-    const held = await evaluate(`(async () => {
-      for (const end = Date.now() + ${WAIT}; Date.now() < end; await new Promise((r) => setTimeout(r, ${LOOK_AGAIN}))) {
+    const end = Date.now() + WAIT
+    const wait = () => evaluate(`(async () => {
+      for (; Date.now() < ${end}; await new Promise((r) => setTimeout(r, ${LOOK_AGAIN}))) {
         if (${condition}) return true
       }
       return false
     })()`)
+    const again = (error) => {
+      if (!OPENED_AGAIN.test(error.message) || Date.now() >= end) throw error
+      return wait().catch(again)
+    }
+    const held = await wait().catch(again)
     if (!held) throw new Error(`never became true: ${condition}; the page says: ${await evaluate('globalThis.document?.body.innerText')}`)
   }
-  return { id: sessionId, send, evaluate, until }
+  /** Opens the page again and waits until the new one, never the old, is ready and `condition` holds. */
+  const reload = async (condition = 'true') => {
+    const old = await evaluate('performance.timeOrigin')
+    await send('Page.reload')
+    await until(`performance.timeOrigin !== ${old} && document.documentElement?.dataset.ready === 'true' && (${condition})`)
+  }
+  return { id: sessionId, send, evaluate, until, reload }
 }

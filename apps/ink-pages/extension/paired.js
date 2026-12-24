@@ -1,7 +1,7 @@
 // The paired tablet (#972): the pairing kept in the extension's database (`store.js`, store `tablets`),
 // each request's counter kept before it leaves, and the tablet's connection (`connection.js`, #903),
 // listed in `destinations.js`. The protocol itself is `tablet.js`.
-import { ConnectionError, KNOWS, REFUSED } from './connection.js'
+import { ConnectionError, KNOWS, REFUSED, STATES } from './connection.js'
 import { answer, transaction } from './store.js'
 import { callTablet, finishPairing, limitRefusal, nextCounter, startPairing, tabletAddress, TabletError, WAIT } from './tablet.js'
 
@@ -16,7 +16,10 @@ const REFUSAL = { changed: REFUSED.changed, 'no-note': REFUSED.gone }
 /** A pairing under way, in this page's memory only: its private key never reaches the database. */
 let underWay = null
 
-/** Starts pairing with the tablet at `host`: the tablet shows a six-digit code. */
+/**
+ * Starts pairing with the tablet at `host`: the tablet shows a six-digit code. An address off the home
+ * network is refused before any request (`tabletAddress`).
+ */
 export async function startTabletPairing(host, port) {
   underWay = null
   underWay = await startPairing(tabletAddress(host, port))
@@ -27,16 +30,18 @@ export async function finishTabletPairing(code) {
   if (!underWay) throw new TabletError('no-pairing')
   const started = underWay
   underWay = null
-  const { host, port, id, request, answer: opener } = await finishPairing(started, code)
+  let finished
+  try {
+    finished = await finishPairing(started, code)
+  } catch (error) {
+    // A code of the wrong form sent nothing, so the same pairing waits for the right one.
+    if (error.kind === 'bad-code') underWay = started
+    throw error
+  }
+  const { host, port, id, request, answer: opener } = finished
   await transaction(['tablets'], 'readwrite', ({ tablets }) =>
     answer(tablets.put({ route: ROUTE, host, port, id, request, answer: opener, counter: 0, made: Date.now() })))
   return { host, port }
-}
-
-/** The paired tablet's address, or null; its keys stay in the database. */
-export async function pairedTablet() {
-  const kept = await transaction(['tablets'], 'readonly', ({ tablets }) => answer(tablets.get(ROUTE)))
-  return kept ? { host: kept.host, port: kept.port, made: kept.made } : null
 }
 
 /** One request to the paired tablet, its counter kept before it leaves so a stopped worker never reuses it. */
@@ -57,17 +62,43 @@ export const pullFromTablet = (path) => askTablet({ request: 'pull', path }, { w
 /** The note open on the tablet and its page from 0: `json.openNote` and `json.page`. */
 export const tabletPage = () => askTablet({ request: 'page' })
 
+/** The pairing as the database keeps it, for the connection: read it, turn it off or on, delete it. */
+const keptPairing = {
+  get: () => transaction(['tablets'], 'readonly', ({ tablets }) => answer(tablets.get(ROUTE))),
+  turn: (on) => transaction(['tablets'], 'readwrite', async ({ tablets }) => {
+    const kept = await answer(tablets.get(ROUTE))
+    if (!kept) throw new TabletError('unpaired')
+    await answer(tablets.put({ ...kept, off: !on }))
+  }),
+  forget: () => transaction(['tablets'], 'readwrite', ({ tablets }) => answer(tablets.delete(ROUTE))),
+}
+
 /**
  * Ends the pairing: the tablet is asked to delete its key, and this extension deletes its own in any
  * case. A tablet that cannot be reached keeps its key until a newer pairing replaces it.
  */
-export async function forgetTablet() {
+export const forgetTablet = () => forgetOver(askTablet, keptPairing)
+
+async function forgetOver(ask, kept) {
   try {
-    await askTablet({ request: 'forget' })
+    await ask({ request: 'forget' })
   } finally {
-    await transaction(['tablets'], 'readwrite', ({ tablets }) => answer(tablets.delete(ROUTE)))
+    await kept.forget()
   }
 }
+
+/** An address as a person types it: `192.168.1.20`, or with a port after a colon, as the tests give. */
+function typedAddress(text) {
+  const [host, port, ...rest] = String(text).trim().split(':')
+  if (rest.length > 0) throw new TabletError('bad-address')
+  return tabletAddress(host, port === undefined ? undefined : Number(port))
+}
+
+/** The two steps of a pairing from Settings: the tablet's address, then the code it shows. */
+const PAIRING_STEPS = Object.freeze([
+  { ask: 'address', go: async (text) => { const { host, port } = typedAddress(text); await startTabletPairing(host, port) } },
+  { ask: 'code', go: (code) => finishTabletPairing(String(code).replace(/\s/g, '')) },
+])
 
 /** The tablet's id of an edit: 32 lowercase hex digits, the same for the same key (`ledger.ts`'s `EDIT_ID`). */
 async function editId(key) {
@@ -76,28 +107,41 @@ async function editId(key) {
 }
 
 /**
- * The tablet's connection over `ask`, one request to the paired tablet, and `on`, whether one is paired.
- * `change` is the editor helper's request, `{ path, ops }`, and `base` the copy's SHA-256, which the
- * tablet checks first; `where` is the note's path on the tablet. An answer that is lost or that the tablet
- * could not give in time rejects, so the edit stays in doubt and `knows` settles it by the ledger (#888).
+ * The tablet's connection over `ask`, one request to the paired tablet, and `kept`, the pairing kept
+ * (`get`, `turn`, `forget`), with `steps`, how Settings pairs. `change` is the editor helper's request,
+ * `{ path, ops }`, and `base` the copy's SHA-256, which the tablet checks first; `where` is the note's path
+ * on the tablet. An answer that is lost or that the tablet could not give in time rejects, so the edit
+ * stays in doubt and `knows` settles it by the ledger (#888).
  */
-export function connectionOver(ask, on) {
-  const read = async (where) => {
-    const { json, bytes } = await ask({ request: 'pull', path: where }, { wait: WAIT.pull })
+export function connectionOver(ask, kept, steps = PAIRING_STEPS) {
+  const state = async () => {
+    const pairing = await kept.get()
+    if (!pairing) return { is: STATES.needs, account: null }
+    return { is: pairing.off ? STATES.off : STATES.on, account: { host: pairing.host, port: pairing.port, made: pairing.made } }
+  }
+  const asked = async (request, options) => {
+    const { json, bytes } = await ask(request, options)
     if (json.status === STATUS.missing) throw new ConnectionError('gone')
     if (json.status !== STATUS.done) throw new TabletError('failed', json.status)
-    return { bytes, hash: json.sha256 }
+    return { json, bytes }
   }
   return {
     route: ROUTE,
-    on,
+    steps,
+    state,
+    on: async () => (await state()).is === STATES.on,
+    turn: (on) => kept.turn(on),
+    forget: () => forgetOver(ask, kept),
     async list() {
-      throw new ConnectionError('unsupported')
+      const { json } = await asked({ request: 'list' })
+      const notes = json.notes.map((note) => ({ where: `${json.folder}${note}`, name: note.split('/').at(-1).replace(/\.note$/u, '') }))
+      return { notes, more: json.more }
     },
-    read,
-    // shortcut: the tablet has no request for a note's SHA-256 alone, so this pulls the whole note; a
-    // request of its own can come with the list of notes (#493).
-    look: async (where) => (await read(where)).hash,
+    async read(where) {
+      const { json, bytes } = await asked({ request: 'pull', path: where }, { wait: WAIT.pull })
+      return { bytes, hash: json.sha256 }
+    },
+    look: async (where) => (await asked({ request: 'look', path: where })).json.sha256,
     async send({ key, base, change }) {
       // An edit over a limit of the tablet's helper is refused here, with the limit, before anything leaves (#894).
       const reason = limitRefusal(change)
@@ -118,5 +162,5 @@ export function connectionOver(ask, on) {
   }
 }
 
-/** The paired tablet's connection, on while a pairing is kept. */
-export const tabletConnection = connectionOver(askTablet, async () => (await pairedTablet()) !== null)
+/** The paired tablet's connection, on while a pairing is kept and the person did not turn it off. */
+export const tabletConnection = connectionOver(askTablet, keptPairing)

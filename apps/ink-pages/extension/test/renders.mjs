@@ -98,8 +98,7 @@ const STATES = {
   // The first screen with kept notes (#971): each sample opened is kept, then the page opens again.
   library: async (page) => {
     for (const name of [WITH_WORDS, 'pages54-tablet']) await open(name)(page)
-    await page.send('Page.reload')
-    await page.until("document.documentElement?.dataset.ready === 'true' && !document.getElementById('library').hidden")
+    await page.reload("!document.getElementById('library').hidden")
     await page.until("[...document.querySelectorAll('#kept img.cover')].every((one) => one.complete && one.naturalWidth > 0)"
       + " && ![...document.querySelectorAll('.place')].some(({ dataset }) => dataset.state === 'looking')")
   },
@@ -117,6 +116,56 @@ const STATES = {
     await page.evaluate("document.querySelector('#kept li .remove').click()")
     await page.until("document.getElementById('remove').open")
   },
+  // Settings (#921, #493): no tablet paired; Details open; each step of the pairing and a refusal.
+  settings: async (page) => {
+    await open(WITH_WORDS)(page)
+    await page.reload()
+    await openSettings(page)
+  },
+  'settings-details': async (page) => {
+    await STATES.settings(page)
+    await page.evaluate("document.getElementById('settings-details').open = true")
+  },
+  pair: async (page) => {
+    await openSettings(page)
+    await page.evaluate("document.querySelector('#connections button').click()")
+    await page.until("document.getElementById('setup').open")
+  },
+  'pair-failed': async (page) => {
+    await STATES.pair(page)
+    await page.evaluate("document.getElementById('setup-field').value = '8.8.8.8'; document.getElementById('setup-go').click()")
+    await page.until("document.getElementById('setup-notice').textContent")
+  },
+  // A pairing kept with no keys: Settings reads its state, and any request to it fails before it leaves.
+  'settings-paired': async (page) => {
+    await keepPairing(page, false)
+    await openSettings(page)
+  },
+  'settings-off': async (page) => {
+    await keepPairing(page, true)
+    await openSettings(page)
+  },
+  forget: async (page) => {
+    await STATES['settings-paired'](page)
+    await page.evaluate("document.querySelector('#connections .controls button').click()")
+    await page.until("document.getElementById('forget').open")
+  },
+  'start-tablet-failed': async (page) => {
+    await keepPairing(page, false)
+    await page.until("document.querySelector('#places .place[data-state=out] button')")
+  },
+}
+
+async function openSettings(page) {
+  await page.evaluate("document.getElementById('open-settings').click()")
+  await page.until("document.body.dataset.view === 'settings' && document.querySelector('#connections li .controls')")
+}
+
+/** Keeps a pairing to 192.168.1.20 with no keys, on or off, and opens the page again. */
+async function keepPairing(page, off) {
+  await page.evaluate(`import('./store.js').then((store) => store.transaction(['tablets'], 'readwrite', ({ tablets }) =>
+    store.answer(tablets.put({ route: 'tablet', host: '192.168.1.20', port: 53318, made: Date.UTC(2026, 11, 23, 12, 11), counter: 0, off: ${off} }))))`)
+  await page.reload()
 }
 
 assert.deepEqual(Object.keys(STATES), SCREENS, 'renders.mjs and screens.mjs name other screens')
@@ -171,8 +220,7 @@ try {
         if (!wanted.includes(state)) continue
         // Each screen starts with nothing kept, whichever screens were drawn before it.
         await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
-        await page.send('Page.reload')
-        await page.until("document.documentElement?.dataset.ready === 'true' && document.body.dataset.view === 'start'")
+        await page.reload("document.body.dataset.view === 'start'")
         await reach(page)
         for (const dark of forStore ? [false] : [false, true]) {
           await page.appearance(dark)

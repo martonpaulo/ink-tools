@@ -67,10 +67,14 @@ const gone = async () => {
 export const fakeConnection = {
   route: 'fake',
   on: async () => true,
+  state: async () => ({ is: 'on', account: {} }),
+  turn: async () => {},
+  forget: async () => {},
+  steps: [],
   async list() {
     const planned = await run('plan', (store) => store.get('plan'))
     if (planned?.unlisted) throw new ConnectionError('unreachable')
-    return []
+    return { notes: [], more: true }
   },
   read: gone,
   look: gone,

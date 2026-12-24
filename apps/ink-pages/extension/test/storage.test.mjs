@@ -302,8 +302,7 @@ test('an opened note is kept: the first screen lists it, with the space, and ope
   await page.choose(note.file)
   await page.until(`document.getElementById('name').textContent === '${WITH_WORDS}.note'`)
   await eventually(page, `return (await library.listNotes()).some(({ name }) => name === '${WITH_WORDS}.note')`, 'the note kept')
-  await page.send('Page.reload')
-  await page.until("document.documentElement?.dataset.ready === 'true'")
+  await page.reload()
   const rows = await page.evaluate("[...document.querySelectorAll('#kept .name')].map(({ textContent }) => textContent)")
   assert.ok(rows.includes(`${WITH_WORDS}.note`), rows.join(', '))
   assert.match(await page.evaluate("document.getElementById('space').textContent"),
@@ -316,8 +315,7 @@ test('an opened note is kept: the first screen lists it, with the space, and ope
 })
 
 test('Save Backups gives every backup as files in one ZIP', options, async () => {
-  await page.send('Page.reload')
-  await page.until("document.documentElement?.dataset.ready === 'true'")
+  await page.reload()
   const downloads = path.join(folder, 'downloads')
   fs.mkdirSync(downloads)
   const done = new Promise((resolve) => page.brave.listen(({ method, params }) => {
@@ -363,14 +361,12 @@ test('removing a note asks first, and takes its copy, words and backups', option
 
 test('a full disk is named, and the note stays open', options, async () => {
   const note = sample(WITH_WORDS)
-  await page.send('Page.reload')
-  await page.until("document.documentElement?.dataset.ready === 'true'")
+  await page.reload()
   for (const name of ['DataError', 'QuotaExceededError']) {
     await page.evaluate(`IDBObjectStore.prototype.put = () => { throw new DOMException('no space', '${name}') }`)
     await page.choose(note.file)
     await page.until("document.body.innerText.includes('there is no space left for it. The note is open.')")
-    await page.send('Page.reload')
-    await page.until("document.documentElement?.dataset.ready === 'true'")
+    await page.reload()
   }
 })
 
@@ -383,8 +379,7 @@ test('a note with edits waiting cannot be removed', options, async () => {
 
 /** Opens the first screen again and waits until every place has answered. */
 async function libraryAgain(on) {
-  await on.send('Page.reload')
-  await on.until("document.documentElement?.dataset.ready === 'true' && !document.getElementById('library').hidden"
+  await on.reload("!document.getElementById('library').hidden"
     + " && ![...document.querySelectorAll('.place[data-state]')].some(({ dataset }) => dataset.state === 'looking')")
 }
 const rowNames = (on) => on.evaluate("[...document.querySelectorAll('#kept .name')].map(({ textContent }) => textContent)")
@@ -404,7 +399,7 @@ test('a star is kept, and the filters keep the starred, named and dated notes wi
   assert.deepEqual(await rowNames(page), [`${WITH_WORDS}.note`])
   assert.equal(await page.evaluate("document.getElementById('computer-count').textContent"), `1 of ${total} notes.`)
   // A place that gave no stars says so instead of looking empty.
-  assert.match(await page.evaluate("document.querySelector('.place[data-route=\"fake\"] .count').textContent"), /has not given the stars of its notes yet/)
+  assert.match(await page.evaluate("document.querySelector('.place[data-route=\"fake\"] .count').textContent"), /has not given the stars of its notes yet.*Only the first notes are listed\./)
   await page.evaluate("document.getElementById('starred').click()")
   await page.evaluate("document.getElementById('keyword').focus()")
   await page.type('no such name')
@@ -437,7 +432,7 @@ test('a place out of reach says so, and the notes on this computer stay usable (
   try {
     await libraryAgain(page)
     assert.equal(await page.evaluate("document.querySelector('.place[data-route=\"fake\"]').dataset.state"), 'out')
-    assert.match(await page.evaluate("document.querySelector('.place[data-route=\"fake\"] .count').textContent"), /cannot be reached now\. The other lists still work\./)
+    assert.match(await page.evaluate("document.querySelector('.place[data-route=\"fake\"] .count').textContent"), /The tablet did not answer/)
     await page.evaluate(`[...document.querySelectorAll('#kept .kept-note')].find((one) => one.textContent.startsWith('${WITH_WORDS}.note')).click()`)
     await page.until(`document.body.dataset.view === 'reading' && document.getElementById('name').textContent === '${WITH_WORDS}.note'`)
   } finally {

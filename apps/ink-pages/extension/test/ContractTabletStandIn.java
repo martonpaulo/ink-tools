@@ -17,7 +17,9 @@ import java.util.regex.Pattern;
  *
  * <p>`java com.relay.localsend.ContractTabletStandIn <keys folder> <notes folder>` prints `port <n>`, then
  * `code <six digits>` and `ended <paired|failed|locked>` for each pairing. A request names a note by its
- * path; the note is the file of that name in the notes folder. `pull` answers the file, or 404 `no-note`.
+ * path; the note is the file of that name in the notes folder, which `list` answers as the tablet's
+ * `Note/Tests/`. `pull` answers the file, or 404 `no-note`, and `look` its SHA-256 alone; `forget` ends
+ * the pairing.
  * `edit` answers 404 `no-note` for a missing note, 409 `changed` when `base` is not the note's SHA-256,
  * and else applies once per id. An edit of a note named `Stopped.note` stops half-way: the ledger keeps it
  * `started` and the answer is 500, as when the helper stops in the middle. `edit-result` answers `done`,
@@ -28,6 +30,9 @@ public final class ContractTabletStandIn {
   private static final Pattern BASE = Pattern.compile("\"base\":\"([0-9a-f]{64})\"");
   private static final Pattern PATH = Pattern.compile("\"path\":\"([^\"]+)\"");
   private static final String STOPPED = "Stopped.note";
+  /** The tablet's Note folder, and the folder under it that `list` names the notes in. */
+  private static final String ROOT = "/storage/emulated/0/Note/";
+  private static final String FOLDER = "Tests/";
 
   private ContractTabletStandIn() {}
 
@@ -51,6 +56,18 @@ public final class ContractTabletStandIn {
 
               @Override
               public synchronized BrowserLink.Answer call(String json) throws Exception {
+                if (json.startsWith("{\"request\":\"forget\"")) {
+                  return new BrowserLink.Answer("{\"status\":200,\"forgotten\":true}", null, true);
+                }
+                if (json.startsWith("{\"request\":\"list\"")) {
+                  StringBuilder names = new StringBuilder();
+                  String[] files = notes.list();
+                  java.util.Arrays.sort(files);
+                  for (String name : files) {
+                    names.append(names.length() == 0 ? "" : ",").append("\"").append(FOLDER).append(name).append("\"");
+                  }
+                  return answer("{\"status\":200,\"folder\":\"" + ROOT + "\",\"notes\":[" + names + "],\"more\":false}");
+                }
                 if (json.startsWith("{\"request\":\"edit-result\"")) {
                   Matcher id = EDIT_ID.matcher(json);
                   if (!id.find()) {
@@ -66,6 +83,9 @@ public final class ContractTabletStandIn {
                 File note = new File(notes, new File(path.group(1)).getName());
                 if (!note.isFile()) {
                   return answer("{\"status\":404,\"refusal\":\"no-note\"}");
+                }
+                if (json.startsWith("{\"request\":\"look\"")) {
+                  return answer("{\"status\":200,\"sha256\":\"" + PinnedClient.sha256Hex(note) + "\"}");
                 }
                 if (json.startsWith("{\"request\":\"pull\"")) {
                   String sum = PinnedClient.sha256Hex(note);

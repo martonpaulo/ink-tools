@@ -11,7 +11,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { CALLS, ConnectionError, connected, KNOWS, REFUSED } from '../connection.js'
+import { CALLS, ConnectionError, connected, KNOWS, REFUSED, STATES } from '../connection.js'
 import { connectionOver } from '../paired.js'
 import { callTablet, finishPairing, nextCounter, startPairing, tabletAddress } from '../tablet.js'
 import { contractTests, STOPPED } from './contract.mjs'
@@ -25,10 +25,10 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 // MARK: A fake connection
 
 /**
- * A connection held in memory, with the contract's rules and nothing else: a ledger of keys, a base check
- * and a note that stops half-way. `reachable` is false on its `lost` view.
+ * A connection held in memory, with the contract's rules and nothing else: a ledger of keys, a base check,
+ * a note that stops half-way and the person's switch in `setup`. `reachable` is false on its `lost` view.
  */
-function memoryConnection(notes, ledger, reachable) {
+function memoryConnection(notes, ledger, setup, reachable) {
   const reach = () => {
     if (!reachable) throw new ConnectionError('unreachable')
   }
@@ -39,8 +39,12 @@ function memoryConnection(notes, ledger, reachable) {
   }
   return {
     route: 'memory',
-    on: async () => true,
-    list: async () => (reach(), [...notes.keys()].map((where) => ({ where, name: where }))),
+    on: async () => setup.account !== null && setup.on,
+    state: async () => ({ is: setup.account === null ? STATES.needs : setup.on ? STATES.on : STATES.off, account: setup.account }),
+    turn: async (on) => { setup.on = on },
+    forget: async () => Object.assign(setup, { account: null, on: false }),
+    steps: [{ ask: 'name', go: async (name) => Object.assign(setup, { account: { name }, on: true }) }],
+    list: async () => (reach(), { notes: [...notes.keys()].map((where) => ({ where, name: where })), more: false }),
     read: async (where) => ({ bytes: held(where), hash: sha256(held(where)) }),
     look: async (where) => sha256(held(where)),
     async send({ key, base, change }) {
@@ -66,9 +70,10 @@ function memoryConnection(notes, ledger, reachable) {
 contractTests('a fake connection', async () => {
   const notes = new Map()
   const ledger = new Map()
+  const setup = { account: { name: 'Sample' }, on: true }
   return {
-    connection: memoryConnection(notes, ledger, true),
-    lost: memoryConnection(notes, ledger, false),
+    connection: memoryConnection(notes, ledger, setup, true),
+    lost: memoryConnection(notes, ledger, setup, false),
     hold: async (name, bytes) => (notes.set(name, bytes), name),
     gone: 'Gone.note',
     change: (where) => ({ where, add: [1] }),
@@ -134,10 +139,16 @@ contractTests('the paired tablet over Wi-Fi', async () => {
       counter = nextCounter(counter)
       return callTablet(kept, counter, request, options)
     }
-    const on = async () => true
+    // The pairing as `paired.js` keeps it, held in memory here: there is no database in Node.
+    let kept = { host: pairing.host, port: pairing.port, made: 1 }
+    const keeper = {
+      get: async () => kept,
+      turn: async (on) => { kept = { ...kept, off: !on } },
+      forget: async () => { kept = null },
+    }
     return {
-      connection: connectionOver(askOver(pairing), on),
-      lost: connectionOver(askOver({ ...pairing, port: await closedPort() }), on),
+      connection: connectionOver(askOver(pairing), keeper),
+      lost: connectionOver(askOver({ ...pairing, port: await closedPort() }), keeper),
       hold: async (name, bytes) => (fs.writeFileSync(path.join(notes, name), bytes), `${NOTES}/${name}`),
       gone: `${NOTES}/Gone.note`,
       change: (where) => ({ path: where, ops: [] }),
@@ -151,14 +162,11 @@ contractTests('the paired tablet over Wi-Fi', async () => {
     fs.rmSync(work, { recursive: true, force: true })
     throw error
   }
-}, {
-  skip: !onPath('javac') && 'no javac on this computer',
-  unlisted: 'Device Link answers no list of notes yet: #493 adds it',
-})
+}, { skip: !onPath('javac') && 'no javac on this computer' })
 
 // MARK: The list of connections
 
-const complete = (route) => ({ route, ...Object.fromEntries(CALLS.map((call) => [call, async () => {}])) })
+const complete = (route) => ({ route, steps: [], ...Object.fromEntries(CALLS.map((call) => [call, async () => {}])) })
 
 test('connected gives each connection by its route', () => {
   const one = complete('one')
@@ -174,6 +182,8 @@ test('connected refuses a connection that lacks a call of the contract, or a rou
     assert.throws(() => connected([lacking]), new RegExp(`lacking.*${call}`))
   }
   assert.throws(() => connected([{ ...complete(''), route: '' }]), /route/)
+  assert.throws(() => connected([{ ...complete('stepless'), steps: undefined }]), /stepless.*steps/)
+  assert.throws(() => connected([{ ...complete('nameless'), steps: [{ go: async () => {} }] }]), /nameless.*steps/)
 })
 
 test('connected refuses two connections on one route', () => {

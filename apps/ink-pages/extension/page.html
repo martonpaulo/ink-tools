@@ -55,7 +55,52 @@
     <p>Removing Ink Pages from Brave removes these copies and their backups. Save Backups… keeps the backups as files.</p>
     <button type="button" id="save-backups">Save Backups…</button>
   </section>
+  <button type="button" id="open-settings" aria-keyshortcuts="Control+Comma Meta+Comma"></button>
 </main>
+
+<main id="settings" aria-labelledby="settings-title">
+  <div class="settings-bar">
+    <h1 id="settings-title"></h1>
+    <button type="button" id="settings-done"></button>
+  </div>
+  <p id="settings-notice" class="notice" role="alert"></p>
+  <section aria-labelledby="connections-title">
+    <h2 id="connections-title"></h2>
+    <ul id="connections"></ul>
+  </section>
+  <section aria-labelledby="space-title">
+    <h2 id="space-title"></h2>
+    <ul id="used"></ul>
+    <p id="free-space"></p>
+  </section>
+  <details id="settings-details">
+    <summary></summary>
+    <ul id="details-rows"></ul>
+  </details>
+</main>
+<dialog id="setup" aria-labelledby="setup-title" aria-describedby="setup-hint">
+  <form method="dialog" novalidate>
+    <h2 id="setup-title"></h2>
+    <label for="setup-field" id="setup-label"></label>
+    <p id="setup-hint"></p>
+    <input id="setup-field" type="text" autocomplete="off" spellcheck="false" aria-describedby="setup-hint setup-notice">
+    <p id="setup-notice" class="notice" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="setup-cancel"></button>
+      <button type="submit" value="go" id="setup-go" class="primary"></button>
+    </div>
+  </form>
+</dialog>
+<dialog id="forget" aria-labelledby="forget-title" aria-describedby="forget-detail">
+  <form method="dialog">
+    <h2 id="forget-title"></h2>
+    <p id="forget-detail"></p>
+    <div class="actions">
+      <button type="submit" value="cancel" id="forget-cancel" autofocus></button>
+      <button type="submit" value="forget" id="forget-go" class="destructive"></button>
+    </div>
+  </form>
+</dialog>
 <dialog id="remove" aria-labelledby="remove-title" aria-describedby="remove-detail">
   <form method="dialog">
     <h2 id="remove-title"></h2>

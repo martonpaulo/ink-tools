@@ -3,10 +3,12 @@
 // own storage, which the first screen lists (#971); nothing is sent.
 import { COPY } from './copy.js'
 import { coverOf, forgetCover } from './covers.js'
+import { STATES } from './connection.js'
 import { destinations } from './destinations.js'
 import { active, apply, NO_FILTER } from './filters.js'
 import { backupsZip, COMPUTER, keepNote, listNotes, noteOf, removeNote, space, starNote } from './library.js'
 import { NoteWorker } from './note-worker.js'
+import { showSettings, startSettings } from './settings.js'
 
 /** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
 const MOST_BYTES = 512 * 1024 * 1024
@@ -54,6 +56,7 @@ function say(sentence = '') {
 
 // MARK: Open
 
+/** Opens a note's file; `route` is where it came from, the connection its edits go back through. */
 async function open(file, route = COMPUTER) {
   const opening = openings += 1
   const wait = setTimeout(() => { $('opening').textContent = COPY.opening(file.name) }, QUIET_WAIT)
@@ -64,7 +67,7 @@ async function open(file, route = COMPUTER) {
     worker = new NoteWorker(compiled)
     const opened = await worker.call('open', file)
     if (opening !== openings) return worker.end()
-    show(file.name, worker, opened)
+    show(file.name, worker, opened, route)
     void keep(file, opened, route)
   } catch (error) {
     worker?.end()
@@ -89,11 +92,11 @@ async function keep(file, { hash, words }, route) {
   void showLibrary()
 }
 
-function show(name, worker, { pages, words, steps, check }) {
+function show(name, worker, { pages, words, steps, check }, route) {
   note?.worker.end()
   near.disconnect()
   nearInList.disconnect()
-  note = { name, worker, steps, words, check, pages: [], places: [], at: -1, page: 0, drawing: false }
+  note = { name, worker, steps, words, check, route, pages: [], places: [], at: -1, page: 0, drawing: false }
   note.pages = pages.map(makePage)
   document.body.dataset.view = 'reading'
   document.title = COPY.title(name)
@@ -258,7 +261,7 @@ function restoreAnchor() {
 
 function setCurrent(page) {
   note.page = page
-  $('place').textContent = $('place').title = COPY.place(page, note.pages.length)
+  $('place').textContent = $('place').title = COPY.place(page, note.pages.length, note.route)
   select(list, page)
 }
 
@@ -493,16 +496,17 @@ async function showLibrary() {
   for (const connection of Object.values(destinations)) void lookIn(connection, showing)
 }
 
-/** Asks one connection for its notes; one that is off, out of reach or with no list says so in its own list. */
+/** Asks one connection for its notes; one that is off, needs its setup, fails or has no list says so in its own list. */
 async function lookIn(connection, showing) {
   const { route } = connection
   if (!places.has(route)) places.set(route, { state: 'looking', notes: [] })
   showPlaces()
   let place
   try {
-    place = await connection.on() ? { state: 'listed', notes: await connection.list() } : { state: 'off', notes: [] }
+    const { is } = await connection.state()
+    place = is === STATES.on ? { state: 'listed', ...await connection.list() } : { state: is, notes: [] }
   } catch (error) {
-    place = { state: error.kind === 'unsupported' ? 'noList' : 'out', notes: [] }
+    place = { state: error.kind === 'unsupported' ? 'noList' : 'out', kind: error.kind, notes: [] }
   }
   if (showing !== shownLibrary) return
   places.set(route, place)
@@ -517,22 +521,28 @@ function showPlaces() {
   $('computer-count').textContent = COPY.listed(own, filtered, COMPUTER)
   $('places').replaceChildren(...[...places].map(([route, place]) => placeList(route, place, filtered)))
   // The first screen stays as it is until a note is kept or a place that is on has answered.
-  $('library').hidden = keptNotes.length === 0 && [...places.values()].every(({ state }) => ['off', 'looking'].includes(state))
+  $('library').hidden = keptNotes.length === 0 && [...places.values()].every(({ state }) => [STATES.off, STATES.needs, 'looking'].includes(state))
 }
 
-function placeList(route, { state, notes }, filtered) {
+function placeList(route, { state, kind, notes, more }, filtered) {
   const title = element('h3', { textContent: COPY.placeName(route) })
   const words = {
-    looking: COPY.placeLooking, off: COPY.placeOff(route), noList: COPY.placeNoList(route), out: COPY.placeOut(route),
+    looking: COPY.placeLooking, [STATES.off]: COPY.placeOff(route), [STATES.needs]: COPY.placeNeeds(route),
+    noList: COPY.placeNoList(route), out: COPY.connectionFailure(kind),
   }[state] ?? null
   // A place's list gives names only so far: no star and no date (#493, #363).
   const shown = apply(notes, filter, { starred: false, date: false })
-  const count = element('p', { className: 'count', textContent: words ?? COPY.listed(shown, filtered, route) })
+  const count = element('p', { className: 'count', textContent: words ?? [COPY.listed(shown, filtered, route), more ? COPY.moreThere : ''].filter(Boolean).join(' ') })
   count.setAttribute('role', 'status')
   const items = element('ul', {}, ...(words ? [] : shown.kept.map((one) => placeRow(route, one))))
   const section = element('section', { className: 'place' }, title, count, items)
   section.dataset.route = route
   section.dataset.state = state
+  if (state === 'out') {
+    const again = element('button', { type: 'button', textContent: COPY.reload })
+    again.addEventListener('click', () => void lookIn(destinations[route], shownLibrary))
+    section.append(again)
+  }
   return section
 }
 
@@ -609,12 +619,16 @@ function placeRow(route, { where, name }) {
 }
 
 async function openListed(route, where, name) {
+  const file = `${name}.note`
+  const wait = setTimeout(() => { $('opening').textContent = COPY.reading(route, file) }, QUIET_WAIT)
   try {
     const { bytes } = await destinations[route].read(where)
-    await open(new File([bytes], name), route)
+    await open(new File([bytes], file), route)
   } catch (error) {
     console.error(error)
-    say(COPY.readFailure(route, name))
+    say(COPY.connectionFailure(error.kind))
+  } finally {
+    clearTimeout(wait)
   }
 }
 
@@ -695,6 +709,31 @@ $('save-backups').addEventListener('click', () => void saveBackups())
 // Another tab may have kept or removed a note meanwhile.
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void showLibrary() })
 
+// MARK: Settings
+
+/** Shows Settings in place of Start; Done or Escape goes back, and Start shows what changed. */
+function openSettings() {
+  document.body.dataset.view = 'settings'
+  document.title = COPY.settings
+  void showSettings().finally(() => $('settings-done').focus())
+}
+
+function closeSettings() {
+  document.body.dataset.view = 'start'
+  document.title = 'Ink Pages'
+  if (location.hash) history.replaceState(null, '', location.pathname)
+  void showLibrary()
+  $('open-settings').focus()
+}
+
+startSettings()
+$('open-settings').textContent = COPY.settings
+$('open-settings').addEventListener('click', openSettings)
+$('settings-done').addEventListener('click', closeSettings)
+$('settings').addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !document.querySelector('dialog[open]')) closeSettings()
+})
+
 // MARK: Controls
 
 function chooseFile() {
@@ -734,7 +773,10 @@ $('previous').addEventListener('click', () => stepResult(-1))
 
 addEventListener('keydown', (event) => {
   if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
-  if (event.key === 'o') {
+  if (event.key === ',' && document.body.dataset.view === 'start') {
+    event.preventDefault()
+    openSettings()
+  } else if (event.key === 'o') {
     event.preventDefault()
     chooseFile()
   } else if (event.key === 'f' && note) {
@@ -763,4 +805,9 @@ addEventListener('drop', (event) => {
 
 // Edits waiting since Brave was closed leave when a page opens, as at Brave's start (#971).
 chrome.runtime.sendMessage({ call: 'send' }).catch(() => {})
-showLibrary().catch(console.error).finally(() => { document.documentElement.dataset.ready = 'true' })
+// `page.html#settings` opens on Settings.
+if (location.hash === '#settings') openSettings()
+// Ready once every part has drawn or failed, never before the slowest.
+Promise.allSettled([showLibrary(), document.body.dataset.view === 'settings' && showSettings()])
+  .then((parts) => parts.filter(({ status }) => status === 'rejected').forEach(({ reason }) => console.error(reason)))
+  .finally(() => { document.documentElement.dataset.ready = 'true' })

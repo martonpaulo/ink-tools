@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import { after, before, describe, test } from 'node:test'
-import { CALLS, KNOWS, REFUSED } from '../connection.js'
+import { CALLS, KNOWS, REFUSED, STATES } from '../connection.js'
 
 /** The name of a note whose edits the far side stops half-way, so nobody can tell their result. */
 export const STOPPED = 'Stopped.note'
@@ -109,8 +109,44 @@ export function contractTests(name, start, { skip, unlisted } = {}) {
 
     test('lists its notes', { todo: unlisted }, async () => {
       const where = await rig.hold('Listed.note', noteBytes(23))
-      const listed = await rig.connection.list()
+      const { notes: listed, more } = await rig.connection.list()
+      assert.equal(more, false)
       assert.ok(listed.some((one) => one.where === where && typeof one.name === 'string'), JSON.stringify(listed))
+    })
+
+    // Settings (#921): the person turns a connection off and on again, and nothing it held is lost.
+    test('says it is on, is turned off and on again, and keeps its notes and its ledger', async () => {
+      const bytes = noteBytes(29)
+      const where = await rig.hold('Turned.note', bytes)
+      const edit = editOf(where, sha256(bytes))
+      assert.deepEqual(await rig.connection.send(edit), { applied: true })
+      const on = await rig.connection.state()
+      assert.equal(on.is, STATES.on)
+      assert.notEqual(on.account, null, 'a connection that is on names its account')
+      await rig.connection.turn(false)
+      assert.deepEqual(await rig.connection.state(), { ...on, is: STATES.off })
+      assert.equal(await rig.connection.on(), false, 'the queue sends nothing through one that is off')
+      await rig.connection.turn(true)
+      assert.deepEqual(await rig.connection.state(), on)
+      assert.equal(await rig.connection.on(), true)
+      assert.equal(await rig.connection.knows(edit), KNOWS.applied)
+      const { hash } = await rig.connection.read(where)
+      assert.equal(await rig.connection.look(where), hash, 'the note is still there, the edit in it')
+    })
+
+    test('has the steps that set it up, each one asked by name', () => {
+      assert.ok(Array.isArray(rig.connection.steps))
+      for (const step of rig.connection.steps) {
+        assert.equal(typeof step.ask, 'string')
+        assert.equal(typeof step.go, 'function')
+      }
+    })
+
+    // Last: a forgotten connection needs its steps again before any other case could run.
+    test('forgotten, it needs its steps again and is off', async () => {
+      await rig.connection.forget()
+      assert.deepEqual(await rig.connection.state(), { is: STATES.needs, account: null })
+      assert.equal(await rig.connection.on(), false)
     })
   })
 }

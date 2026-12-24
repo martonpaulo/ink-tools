@@ -60,11 +60,56 @@ function problem({ problem: kind, part, page }) {
 }
 const capital = (text) => text[0].toUpperCase() + text.slice(1)
 /** A place as a sentence names it: «the tablet». */
-const placeTitle = (route) => ({ computer: 'this computer', tablet: 'the tablet' })[route] ?? route
+const placeTitle = (route) => (route === 'computer' ? 'this computer' : CONNECTIONS[route]?.place ?? route)
+
+/** A place as a title, on its list and on the line of a note opened from it: «On the Tablet». */
+const placeName = (route) => (route === 'computer' ? 'On This Computer' : CONNECTIONS[route]?.listTitle ?? route)
+
+/** The words of each connection of `destinations.js`, by its route (#921, #493); `test/settings.test.mjs` checks each has them. */
+const CONNECTIONS = {
+  tablet: {
+    name: 'Tablet over Wi-Fi',
+    place: 'the tablet',
+    needs: 'Not paired',
+    account: ({ host }) => `Paired with the tablet at ${host}`,
+    details: ({ host, port, made }) => `The tablet at ${host}, port ${port}, paired ${when.format(made)}. Every request is encrypted with the key of the pairing.`,
+    setUp: 'Pair…',
+    setUpTitle: 'Pair with the Tablet',
+    forget: 'Forget Tablet…',
+    forgetTitle: 'Forget the tablet?',
+    forgetDetail: 'Ink Pages stops reaching the tablet. Kept notes and edits waiting stay here, and the edits are sent once you pair again.',
+    forgetFailed: 'The tablet did not answer, so it keeps its key until you pair again. Ink Pages forgot it.',
+    listTitle: 'On the Tablet',
+    steps: {
+      address: {
+        label: 'Tablet address',
+        hint: 'On the tablet, open Import & Export › Receive and keep it open. Type the tablet’s Wi-Fi address, such as 192.168.1.20.',
+        action: 'Continue',
+      },
+      code: { label: 'Code on the tablet', hint: 'Type the six digits that the tablet shows.', action: 'Pair' },
+    },
+  },
+}
+
+/** Why a step of a setup or a call to a connection failed, by the error's `kind`: what happened and one action. */
+const CONNECTION_FAILURES = {
+  'bad-address': 'That is not the address of a device on a home network. Type the tablet’s address, such as 192.168.1.20.',
+  unreachable: 'The tablet did not answer. On the tablet, on this Wi-Fi, open Import & Export › Receive, then try again.',
+  busy: 'The tablet already shows a code. Type that code, or try again in 2 minutes.',
+  'wrong-code': 'That code does not match. Start the pairing again for a new code.',
+  expired: 'That code is no longer valid. Start the pairing again for a new code.',
+  locked: 'Pairing is off after three wrong codes. Stop and start Receive on the tablet, then pair again.',
+  'bad-code': 'Type the six digits that the tablet shows.',
+  'no-pairing': 'The pairing stopped. Start it again.',
+  'not-the-tablet': 'Something other than the tablet answered. Check the address, then pair again.',
+  refused: 'The tablet refused the request. Pair again from Settings.',
+  unpaired: 'The tablet is not paired. Pair it in Settings.',
+  gone: 'That note is no longer on the tablet. Reload the list.',
+}
 
 export const COPY = {
   title: (name) => `${name} - Ink Pages`,
-  place: (page, pages) => `Page ${number.format(page + 1)} of ${number.format(pages)} · Read-Only · On This Computer`,
+  place: (page, pages, route) => `Page ${number.format(page + 1)} of ${number.format(pages)} · Read-Only · ${placeName(route)}`,
   opening: (name) => `Opening “${name}”…`,
   page: (page) => `Page ${number.format(page + 1)}`,
   percent: (step) => percent.format(step),
@@ -100,7 +145,7 @@ export const COPY = {
   kept: ({ size: bytes, opened, edits }) => [size(bytes), `Opened ${when.format(opened)}`,
     edits > 0 && `${counted(edits, 'edit')} waiting`].filter(Boolean).join(' · '),
   space: ({ notes, backups, edits, usage }) => [
-    `${counted(notes, 'note')}, ${counted(backups, 'backup')} and ${counted(edits, 'edit')} waiting.`,
+    `${capital(counted(notes, 'note'))}, ${counted(backups, 'backup')} and ${counted(edits, 'edit')} waiting.`,
     usage === null ? '' : ` Brave counts ${size(usage)} for Ink Pages.`,
   ].join(''),
   noBackups: 'Save Backups: there is no backup yet',
@@ -117,11 +162,10 @@ export const COPY = {
   backupsFailed: 'The backups could not be saved. They are still kept in Ink Pages.',
 
   // The library's places and filters (#333).
-  placeName: (route) => ({ computer: 'On This Computer', tablet: 'On the Tablet' })[route] ?? route,
-  placeOff: (route) => ({ tablet: 'The tablet is not paired, so its notes are not listed.' })[route]
-    ?? `${capital(placeTitle(route))} is turned off, so its notes are not listed.`,
+  placeName,
+  placeNeeds: (route) => `${CONNECTIONS[route]?.needs ?? 'Not set up'}, so its notes are not listed. Set it up in Settings.`,
+  placeOff: (route) => `${capital(placeTitle(route))} is turned off, so its notes are not listed. Turn it on in Settings.`,
   placeNoList: (route) => `${capital(placeTitle(route))} does not give its list of notes yet. The other lists still work.`,
-  placeOut: (route) => `${capital(placeTitle(route))} cannot be reached now. The other lists still work.`,
   placeLooking: 'Looking for notes…',
   listed: ({ kept, total, lacks }, filtered, route) => {
     if (lacks.length > 0) {
@@ -136,11 +180,33 @@ export const COPY = {
   unstar: (name) => `Remove the Star of “${name}”`,
   noCover: 'No picture of the first page',
   starFailure: (name) => `The star of “${name}” could not be kept.`,
-  readFailure: (route, name) => `“${name}” could not be read from ${placeTitle(route)}. The other notes still work.`,
   findFailed: 'Find stopped. Open the note again to find words in it.',
   count: (index, total) => (total === 0 ? 'No results' : `${number.format(index + 1)} of ${number.format(total)}`),
   notRead: (pages) => `, ${number.format(pages)} ${pages === 1 ? 'page' : 'pages'} not read`,
   nothingToFind: 'This note has no recognized words, so there is nothing to find.',
   without: (pages) => `No recognized words on ${ofPages(pages)}.`,
   wordsFailed: (pages) => `The words could not be read on ${ofPages(pages)}.`,
+
+  // Settings (#921): the connections, the space, and the rest behind Details.
+  settings: 'Settings',
+  done: 'Done',
+  connectionsTitle: 'Connections',
+  spaceTitle: 'Space on This Computer',
+  details: 'Details',
+  connection: (route) => CONNECTIONS[route],
+  on: 'On',
+  off: 'Off',
+  stateUnknown: 'Its state could not be read. Reload this page.',
+  turnFailed: 'The setting could not be saved. Reload this page and try again.',
+  waitingFor: (edits, on) => (edits === 0 ? '' : `${counted(edits, 'edit')} waiting${on ? '' : ' until it is on'}`),
+  used: ({ notesBytes, backupsBytes }) => [`Notes: ${size(notesBytes)}`, `Backups: ${size(backupsBytes)}`],
+  freeSpace: 'To free space, remove a note from the list on the first screen. Its backups leave with it.',
+  allowed: ({ usage, quota }) => (usage === null ? 'Brave does not say how much space Ink Pages uses.'
+    : `Brave counts ${size(usage)} for Ink Pages${quota === null ? '' : `, of ${size(quota)} that it allows`}.`),
+  cancel: 'Cancel',
+  forget: 'Forget',
+  connectionFailure: (kind) => CONNECTION_FAILURES[kind] ?? 'Ink Pages could not reach the tablet. Try again.',
+  moreThere: 'Only the first notes are listed.',
+  reload: 'Reload',
+  reading: (route, name) => `Opening “${name}” from ${placeTitle(route)}…`,
 }

@@ -117,11 +117,14 @@ export function revert(id, backupId, now = Date.now()) {
   })
 }
 
-/** What the library holds, and what Brave counts for the whole extension, in bytes. */
+/** What the library holds, its notes' and backups' bytes, and what Brave counts for the whole extension, in bytes. */
 export async function space() {
   const counts = await transaction(['notes', 'backups', 'edits'], 'readonly', async ({ notes, backups, edits }) => {
-    const [kept, saved, waiting] = await Promise.all([notes, backups, edits].map((store) => answer(store.count())))
-    return { notes: kept, backups: saved, edits: waiting }
+    // Each record's `size`: its copy, a Blob, is not read.
+    const [kept, saved] = await Promise.all([notes, backups].map((store) => answer(store.getAll())))
+    const bytes = (records) => records.reduce((sum, { size }) => sum + size, 0)
+    const waiting = await answer(edits.count())
+    return { notes: kept.length, backups: saved.length, edits: waiting, notesBytes: bytes(kept), backupsBytes: bytes(saved) }
   })
   const { usage = null, quota = null } = await navigator.storage.estimate()
   return { ...counts, usage, quota }
