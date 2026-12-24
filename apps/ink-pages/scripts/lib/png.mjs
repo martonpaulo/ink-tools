@@ -22,8 +22,8 @@ export function pngSize(png) {
   return { width: png.readUInt32BE(PNG.width), height: png.readUInt32BE(PNG.height) }
 }
 
-// The grey pixels of an 8-bit PNG that is not interlaced, on white where it is transparent.
-export function greyPixels(png) {
+// The pixels of an 8-bit PNG that is not interlaced, as it stores them: `channels` bytes each, row after row.
+export function rawPixels(png) {
   const { width, height } = pngSize(png)
   const [depth, colour, interlace] = [png[PNG.depth], png[PNG.colour], png[PNG.interlace]]
   const channels = CHANNELS[colour]
@@ -37,7 +37,7 @@ export function greyPixels(png) {
   }
   const data = inflateSync(Buffer.concat(parts))
   const stride = width * channels
-  const grey = new Uint8Array(width * height)
+  const pixels = new Uint8Array(stride * height)
   let above = new Uint8Array(stride)
   for (let y = 0; y < height; y++) {
     const start = y * (stride + 1)
@@ -47,13 +47,21 @@ export function greyPixels(png) {
       const corner = x >= channels ? above[x - channels] : 0
       row[x] += predicted(data[start], left, above[x], corner)
     }
-    for (let x = 0; x < width; x++) {
-      const pixel = row.subarray(x * channels, (x + 1) * channels)
-      const level = LUMA.reduce((sum, weight, at) => sum + weight * pixel[channels === 1 ? 0 : at], 0)
-      const alpha = channels === RGBA ? pixel.at(-1) / WHITE : 1
-      grey[y * width + x] = Math.round(level * alpha + WHITE * (1 - alpha))
-    }
+    pixels.set(row, y * stride)
     above = row
+  }
+  return { width, height, channels, data: pixels }
+}
+
+// The grey pixels of an 8-bit PNG that is not interlaced, on white where it is transparent.
+export function greyPixels(png) {
+  const { width, height, channels, data } = rawPixels(png)
+  const grey = new Uint8Array(width * height)
+  for (let at = 0; at < grey.length; at++) {
+    const pixel = data.subarray(at * channels, (at + 1) * channels)
+    const level = LUMA.reduce((sum, weight, colour) => sum + weight * pixel[channels === 1 ? 0 : colour], 0)
+    const alpha = channels === RGBA ? pixel.at(-1) / WHITE : 1
+    grey[at] = Math.round(level * alpha + WHITE * (1 - alpha))
   }
   return grey
 }

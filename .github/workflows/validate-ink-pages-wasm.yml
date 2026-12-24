@@ -3,14 +3,16 @@ name: Validate Ink Pages WebAssembly
 # The reader and the rules of Ink Pages as WebAssembly (#969): the same pixels, elements, words and
 # written bytes as the native build on every sample note, in a file of at most 10 MB. Then the browser
 # extension is built and its reader compared with the same results (#970); the tests that need Brave are
-# skipped here by name. It runs when a path below changes (gates.json, #301).
+# skipped there by name. Then the Brave of the approved pictures is installed, and `make screens` draws the
+# extension's screens, measures them and compares the main ones with their approved pictures, as on any
+# computer with that Brave (#885). It runs when a path below changes (gates.json, #301).
 # The scripts download the Swift SDK and Binaryen by SHA-256.
 on:
   push:
     branches: [main]
-    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
+    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/scripts/brave.sh', 'design/fonts/**', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
   pull_request:
-    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
+    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/scripts/brave.sh', 'design/fonts/**', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
   workflow_dispatch:
     inputs:
       proof:
@@ -51,3 +53,16 @@ jobs:
 
       - name: Compare the WebAssembly build with the native build
         run: make wasm-check
+
+      - name: Install the Brave of the approved pictures
+        run: scripts/brave.sh
+
+      - name: Draw, measure and compare the extension's screens
+        run: make screens
+
+      - name: Keep the screens drawn when they differ
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ink-pages-screens
+          path: apps/ink-pages/build/screens

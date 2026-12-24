@@ -1,0 +1,211 @@
+// Which screens of the extension a change can affect, the approved pictures of the main ones, and the
+// measured layout check that renders.mjs --check runs (#885).
+import { execFileSync } from 'node:child_process'
+import path from 'node:path'
+import { rawPixels } from '../../scripts/lib/png.mjs'
+
+export const ROOT = path.resolve(import.meta.dirname, '../../../..')
+const APP = 'apps/ink-pages'
+const EXTENSION = `${APP}/extension`
+
+/** Every screen renders.mjs draws, in its order. */
+export const SCREENS = [
+  'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'read-only', 'checked',
+  'notice', 'library', 'library-filters', 'remove',
+]
+/** The main screens: only these have approved pictures, light and dark, at the default size (owner, 2026-12-15). */
+export const MAIN = ['start', 'reading', 'results', 'library']
+/** The size of the approved pictures. */
+export const APPROVED_SIZE = 'default'
+export const APPROVED = path.join(import.meta.dirname, 'approved')
+/** Only the repository's fonts, the covers' own (design/covers/render.mjs), so text has the same pixels everywhere. */
+export const FONTS = path.join(ROOT, 'design/fonts/fonts.conf')
+
+const OPENS = SCREENS.filter((screen) => screen !== 'start')
+const START = ['start']
+/**
+ * Each input of the screens, by path from the repository root, with the screens it can change and why. The
+ * longest path that starts a file wins. A part that the page or its worker loads draws the first screen at
+ * least, which proves the extension still opens.
+ */
+const RULES = [
+  { paths: [`${EXTENSION}/page.html`], screens: SCREENS, why: 'the markup of every screen' },
+  { paths: [`${EXTENSION}/page.css`], screens: SCREENS, why: 'the styles of every screen' },
+  { paths: [`${EXTENSION}/page.js`], screens: SCREENS, why: 'the code of every screen' },
+  { paths: [`${EXTENSION}/copy.js`], screens: SCREENS, why: 'the words of every screen' },
+  { paths: [`${EXTENSION}/manifest.json`], screens: SCREENS, why: 'the permissions and code policy every screen runs under' },
+  { paths: [`${EXTENSION}/icons/`], screens: ['start', 'start-notice', 'library', 'library-filters', 'remove'], why: 'the icon on the first screen' },
+  {
+    paths: [`${EXTENSION}/note-worker.js`, `${EXTENSION}/worker.js`, `${EXTENSION}/reader.js`],
+    screens: OPENS, why: 'the reader that every note opened goes through',
+  },
+  {
+    paths: [`${APP}/Sources/`, `${APP}/NoteFormat/`, `${APP}/Package.swift`, `${APP}/scripts/lib/wasm.sh`],
+    screens: OPENS, why: 'the reader, built into page-reader.wasm',
+  },
+  { paths: [`${APP}/NoteFormat/Tests/`], screens: [], why: 'a test of the reader' },
+  { paths: [`${APP}/NoteFormat/Tests/NoteFormatTests/Fixtures/`], screens: OPENS, why: 'the sample notes the screens open' },
+  {
+    paths: [`${EXTENSION}/library.js`, `${EXTENSION}/store.js`, `${EXTENSION}/backups.js`],
+    screens: ['start', 'reading', 'library', 'library-filters', 'remove'], why: 'keeps each note opened, which the first screen lists',
+  },
+  {
+    paths: [`${EXTENSION}/covers.js`, `${EXTENSION}/filters.js`],
+    screens: ['start', 'library', 'library-filters', 'remove'], why: 'the pictures and the filters of the library',
+  },
+  {
+    paths: [
+      `${EXTENSION}/search.js`, `${EXTENSION}/zip.js`, `${EXTENSION}/background.js`, `${EXTENSION}/queue.js`,
+      `${EXTENSION}/connection.js`, `${EXTENSION}/destinations.js`, `${EXTENSION}/paired.js`, `${EXTENSION}/tablet.js`,
+      `${EXTENSION}/save.js`, `${EXTENSION}/edit-limits.js`,
+    ],
+    screens: START, why: 'loaded with the extension, and no screen shows what it does yet',
+  },
+  { paths: [`${EXTENSION}/store/`], screens: [], why: 'the store\'s text and package, which no screen shows' },
+  { paths: [`${EXTENSION}/AGENTS.md`, `${EXTENSION}/CLAUDE.md`], screens: [], why: 'guidance' },
+  { paths: [`${EXTENSION}/test/`], screens: [], why: 'a test of another part' },
+  {
+    paths: [
+      `${EXTENSION}/test/renders.mjs`, `${EXTENSION}/test/screens.mjs`, `${EXTENSION}/test/driver.mjs`,
+      `${EXTENSION}/test/samples.mjs`, `${EXTENSION}/test/approved/`, `${APP}/scripts/lib/png.mjs`,
+      `${APP}/scripts/extension.sh`, `${APP}/scripts/brave.sh`, 'trials/brave-extension/open.mjs', 'design/fonts/',
+    ],
+    screens: SCREENS, why: 'the drawing and comparing itself',
+  },
+]
+
+/** The rule of one file, by its path from the repository root; none for a file no screen reads. */
+export function rule(file) {
+  let found
+  for (const one of RULES) {
+    for (const start of one.paths) {
+      const matches = start.endsWith('/') ? file.startsWith(start) : file === start
+      if (matches && (!found || start.length > found.start.length)) found = { ...one, start }
+    }
+  }
+  return found
+}
+
+/**
+ * The screens that `files` can change, each with why: `draw` is `[{ screen, why }]` in the order of
+ * SCREENS, `skip` the other screens, and `quiet` the files that change none. A file of the extension or of
+ * the reader with no rule fails, so that a new part is never left out in silence.
+ */
+export function affected(files) {
+  const reasons = new Map()
+  const quiet = []
+  for (const file of files) {
+    const found = rule(file)
+    if (!found && [`${EXTENSION}/`, `${APP}/Sources/`].some((start) => file.startsWith(start))) {
+      throw new Error(`${file} has no rule in extension/test/screens.mjs: add the screens it can change`)
+    }
+    if (!found || found.screens.length === 0) {
+      quiet.push(file)
+      continue
+    }
+    for (const screen of found.screens) reasons.set(screen, [...reasons.get(screen) ?? [], `${file} (${found.why})`])
+  }
+  return {
+    draw: SCREENS.filter((screen) => reasons.has(screen)).map((screen) => ({ screen, why: reasons.get(screen).join('; ') })),
+    skip: SCREENS.filter((screen) => !reasons.has(screen)),
+    quiet,
+  }
+}
+
+/** The files changed since the Git revision `base`, committed or not, and the new ones Git does not ignore. */
+export function changedSince(base) {
+  const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean)
+  return [...new Set([...git('diff', '--name-only', base, '--'), ...git('ls-files', '--others', '--exclude-standard')])]
+}
+
+/** How many pixels of two PNGs differ in any channel; Infinity when their sizes or kinds differ. */
+export function differing(one, other) {
+  const [a, b] = [rawPixels(one), rawPixels(other)]
+  if (a.width !== b.width || a.height !== b.height || a.channels !== b.channels) return Infinity
+  let count = 0
+  for (let at = 0; at < a.data.length; at += a.channels) {
+    for (let channel = 0; channel < a.channels; channel += 1) {
+      if (a.data[at + channel] !== b.data[at + channel]) {
+        count += 1
+        break
+      }
+    }
+  }
+  return count
+}
+
+/**
+ * Evaluated in the page: one sentence for each text cut off, each two things that cover each other, and each
+ * sideways scroll, else an empty list. Text shortened with an ellipsis is designed so when its own title holds
+ * it whole, as the note's name does; and the page view (#pages) scrolls sideways when a page is wider than the
+ * window, as Actual Size and above ask.
+ */
+export const MEASURE = `(() => {
+  const PANS = '#pages'
+  const problems = []
+  const scope = document.querySelector('dialog:modal') ?? document.body
+  const name = (one) => one.localName + (one.id ? '#' + one.id : '') +
+    (ownText(one) ? ' «' + one.textContent.trim().replace(/\\s+/g, ' ').slice(0, 40) + '»' : '')
+  const seen = (one) => {
+    const box = one.getBoundingClientRect()
+    return one.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && box.width > 1 && box.height > 1
+  }
+  const clips = (one) => getComputedStyle(one).overflowX !== 'visible' || getComputedStyle(one).overflowY !== 'visible'
+  const scrolls = (one) => ['auto', 'scroll'].includes(getComputedStyle(one).overflowX) || ['auto', 'scroll'].includes(getComputedStyle(one).overflowY)
+  const ownText = (one) => [...one.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+  const view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight }
+  const inside = (box, room) => box.left >= room.left - 0.5 && box.right <= room.right + 0.5 && box.top >= room.top - 0.5 && box.bottom <= room.bottom + 0.5
+  // The part of an element that shows: inside each box that clips it and inside the window.
+  const shown = (one) => {
+    let { left, top, right, bottom } = one.getBoundingClientRect()
+    for (let up = one.parentElement; up; up = up.parentElement) {
+      if (!clips(up)) continue
+      const room = up.getBoundingClientRect()
+      left = Math.max(left, room.left); top = Math.max(top, room.top); right = Math.min(right, room.right); bottom = Math.min(bottom, room.bottom)
+    }
+    return { left: Math.max(left, 0), top: Math.max(top, 0), right: Math.min(right, innerWidth), bottom: Math.min(bottom, innerHeight) }
+  }
+
+  const root = document.scrollingElement
+  if (root.scrollWidth > innerWidth) problems.push('sideways scroll: the page is ' + root.scrollWidth + ' px wide in a window of ' + innerWidth)
+  for (const one of scope.querySelectorAll('*')) {
+    if (!seen(one) || one.matches(PANS) || !['auto', 'scroll'].includes(getComputedStyle(one).overflowX)) continue
+    if (one.scrollWidth > one.clientWidth + 1) problems.push('sideways scroll: ' + name(one) + ' is ' + one.scrollWidth + ' px wide in ' + one.clientWidth)
+  }
+
+  const texts = [...scope.querySelectorAll('*')].filter((one) => seen(one) && ownText(one))
+  for (const one of texts) {
+    const style = getComputedStyle(one)
+    if (style.textOverflow === 'ellipsis') {
+      const whole = one.title.trim() === one.textContent.trim()
+      if (one.scrollWidth > one.clientWidth + 1 && !whole) problems.push('cut text: ' + name(one) + ', shortened with no title that holds it whole')
+      continue
+    }
+    // Its own words only: a child, such as a hidden phrase for screen readers, is measured on its own.
+    const glyphs = [...one.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+      .map((node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect() })
+      .reduce((all, box) => ({ left: Math.min(all.left, box.left), top: Math.min(all.top, box.top),
+        right: Math.max(all.right, box.right), bottom: Math.max(all.bottom, box.bottom) }))
+    let room = view
+    for (let up = one; up; up = up.parentElement) {
+      if (up !== one && scrolls(up)) { room = null; break }
+      if (up !== one && clips(up)) { room = up.getBoundingClientRect(); break }
+    }
+    const ownCut = clips(one) && !scrolls(one) && (one.scrollWidth > one.clientWidth + 1 || one.scrollHeight > one.clientHeight + 1)
+    if (ownCut || (room && !inside(glyphs, room))) problems.push('cut text: ' + name(one))
+  }
+
+  const things = [...scope.querySelectorAll('button, select, input, img, a, output, [role=img]:not(canvas)'), ...texts]
+    .filter((one, at, all) => seen(one) && all.indexOf(one) === at && !all.some((other) => other !== one && other.matches('button, select, a') && other.contains(one)))
+    .sort((one, other) => one.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+  const boxes = things.map((one) => [one, shown(one)]).filter(([, box]) => box.right - box.left > 0.5 && box.bottom - box.top > 0.5)
+  for (const [at, [one, box]] of boxes.entries()) {
+    for (const [other, otherBox] of boxes.slice(at + 1)) {
+      if (one.contains(other) || other.contains(one)) continue
+      const width = Math.min(box.right, otherBox.right) - Math.max(box.left, otherBox.left)
+      const height = Math.min(box.bottom, otherBox.bottom) - Math.max(box.top, otherBox.top)
+      if (width > 0.5 && height > 0.5) problems.push('overlap: ' + name(one) + ' and ' + name(other))
+    }
+  }
+  return problems
+})()`

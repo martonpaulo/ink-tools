@@ -1,17 +1,35 @@
 // Draws the page's states off screen, in a headless Brave with an empty profile (#970, #971):
-//   RENDER_EVIDENCE=<folder> INK_PAGES_EXTENSION=<build> node extension/test/renders.mjs [state…]
+//   RENDER_EVIDENCE=<folder> INK_PAGES_EXTENSION=<build> node extension/test/renders.mjs [state…] [--since <rev>] [--check | --approve]
+// --since draws only the screens the files changed since that Git revision can change, and says which and why.
+// --check also measures each screen drawn at every width, and compares the main ones with their approved
+// pictures; --approve writes those pictures instead (#885). Both need the Brave of approved/approved.json.
 // With --store as the state: the screenshots of the store's page (#974), light, at the size it asks for.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
-import path from 'node:path'
-import { drive } from './driver.mjs'
 import os from 'node:os'
+import path from 'node:path'
+import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
+import { drive } from './driver.mjs'
 import { sample, WITH_WORDS, withUnknownPart } from './samples.mjs'
+import { affected, APPROVED, APPROVED_SIZE, changedSince, differing, FONTS, MAIN, MEASURE, SCREENS } from './screens.mjs'
 
 const SIZES = [
   { size: 'small', width: 320, height: 640, scale: 2 }, { size: 'medium', width: 768, height: 900 },
   { size: 'default', width: 1200, height: 800 }, { size: 'large', width: 1600, height: 1000 },
 ]
 const STORE = { size: 'store', width: 1280, height: 800 }
+// The page's clock starts at one fixed minute and runs, so a kept note's date and the order of two draw the same
+// on every run (#885). The bytes Brave counts are fixed too: its own number changes from run to run.
+const CLOCK = `(() => {
+  const [Real, began, start] = [Date, Date.now(), Date.UTC(2026, 11, 1, 9, 30)]
+  globalThis.Date = class extends Real {
+    constructor(...args) { super(...(args.length > 0 ? args : [Date.now()])) }
+    static now() { return start + Real.now() - began }
+  }
+  const real = StorageManager.prototype.estimate
+  StorageManager.prototype.estimate = async function () { return { ...(await real.call(this)), usage: 624742 } }
+})()`
 const STORE_STATES = ['reading', 'results', 'library']
 const drawn = "[...document.querySelectorAll('.sheet canvas')].some(({ width }) => width > 0)"
 // Every small page in view is drawn; none is in view while the list is closed.
@@ -101,24 +119,85 @@ const STATES = {
   },
 }
 
+assert.deepEqual(Object.keys(STATES), SCREENS, 'renders.mjs and screens.mjs name other screens')
 const { RENDER_EVIDENCE: folder, INK_PAGES_EXTENSION: extension } = process.env
 if (!folder || !extension) throw new Error('set RENDER_EVIDENCE and INK_PAGES_EXTENSION')
-const forStore = process.argv.includes('--store')
-const wanted = forStore ? STORE_STATES : process.argv.slice(2)
-for (const window of forStore ? [STORE] : SIZES) {
-  const page = await drive(extension, window)
-  try {
-    for (const [state, reach] of Object.entries(STATES)) {
-      if (wanted.length > 0 && !wanted.includes(state)) continue
-      await page.send('Page.reload')
-      await page.until("document.documentElement?.dataset.ready === 'true' && document.body.dataset.view === 'start'")
-      await reach(page)
-      for (const dark of forStore ? [false] : [false, true]) {
-        await page.appearance(dark)
-        fs.writeFileSync(path.join(folder, `extension-${state}-${dark ? 'dark' : 'light'}-${window.size}.png`), await page.shot())
-      }
-    }
-  } finally {
-    await page.brave.finish()
+const args = process.argv.slice(2)
+const since = args.includes('--since') ? args[args.indexOf('--since') + 1] : null
+if (args.includes('--since') && !since) throw new Error('--since needs a Git revision')
+const forStore = args.includes('--store')
+const approve = args.includes('--approve')
+const check = approve || args.includes('--check')
+if (forStore && (check || since)) throw new Error('--store draws the store\'s screenshots only')
+const named = args.filter((arg, at) => !arg.startsWith('--') && args[at - 1] !== '--since')
+const unknown = named.filter((state) => !STATES[state])
+if (unknown.length > 0) throw new Error(`no screen named ${unknown.join(', ')}; the screens: ${SCREENS.join(', ')}`)
+let wanted = forStore ? STORE_STATES : named.length > 0 ? named : SCREENS
+if (since) {
+  const { draw, skip, quiet } = affected(changedSince(since))
+  const byWhy = Map.groupBy(draw, ({ why }) => why)
+  for (const [why, screens] of byWhy) console.log(`renders: draws ${screens.map(({ screen }) => screen).join(', ')}, as ${why} changed`)
+  if (skip.length > 0) console.log(`renders: skips ${skip.join(', ')}: no file changed since ${since} can change them`)
+  if (quiet.length > 0) console.log(`renders: changes no screen: ${quiet.join(', ')}`)
+  wanted = draw.map(({ screen }) => screen).filter((screen) => named.length === 0 || named.includes(screen))
+} else if (!forStore) {
+  console.log(`renders: draws ${named.length > 0 ? named.join(', ') : 'every screen'}: ${named.length > 0 ? 'named' : 'no --since'}`)
+}
+
+const problems = []
+let compared = 0
+let fonts
+if (check) {
+  // Only fontconfig takes the repository's fonts: Brave on macOS draws text with the system's own (#885).
+  if (process.platform !== 'linux') throw new Error('--check and --approve run on Linux only, as CI does')
+  const pinned = JSON.parse(fs.readFileSync(path.join(APPROVED, 'approved.json'), 'utf8')).brave
+  const version = execFileSync(BRAVE, ['--version'], { encoding: 'utf8' }).match(/\d+\.(\d+\.\d+\.\d+)\s*$/)?.[1]
+  if (version !== pinned) {
+    throw new Error(`the approved pictures are of Brave ${pinned}, and this is ${version}: run it in the image of ` +
+      'validate-ink-pages-wasm.yml after scripts/brave.sh, or approve again with the new one and change approved.json')
   }
+  // Brave reads its fonts through fontconfig, which keeps its cache in XDG_CACHE_HOME: here, not in ~.
+  fonts = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-pages-fonts-'))
+  Object.assign(process.env, { FONTCONFIG_FILE: FONTS, XDG_CACHE_HOME: fonts })
+}
+try {
+  for (const window of forStore ? [STORE] : SIZES) {
+    if (wanted.length === 0) break
+    const page = await drive(extension, window)
+    try {
+      await page.send('Emulation.setTimezoneOverride', { timezoneId: 'UTC' })
+      await page.send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK })
+      for (const [state, reach] of Object.entries(STATES)) {
+        if (!wanted.includes(state)) continue
+        // Each screen starts with nothing kept, whichever screens were drawn before it.
+        await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+        await page.send('Page.reload')
+        await page.until("document.documentElement?.dataset.ready === 'true' && document.body.dataset.view === 'start'")
+        await reach(page)
+        for (const dark of forStore ? [false] : [false, true]) {
+          await page.appearance(dark)
+          const name = `extension-${state}-${dark ? 'dark' : 'light'}-${window.size}.png`
+          const shot = await page.shot()
+          fs.writeFileSync(path.join(folder, name), shot)
+          if (check && !dark) problems.push(...(await page.evaluate(MEASURE)).map((one) => `${state}, ${window.size}: ${one}`))
+          if (!check || !MAIN.includes(state) || window.size !== APPROVED_SIZE) continue
+          const approved = path.join(APPROVED, name)
+          if (approve) fs.writeFileSync(approved, shot)
+          const off = fs.existsSync(approved) ? differing(fs.readFileSync(approved), shot) : 'all'
+          if (off !== 0) problems.push(`${name}: ${off} pixels differ from ${path.relative(process.cwd(), approved)}`)
+          compared += 1
+        }
+      }
+    } finally {
+      await page.brave.finish()
+    }
+  }
+} finally {
+  if (fonts) fs.rmSync(fonts, { recursive: true, force: true })
+}
+if (check) {
+  for (const problem of problems) console.error(`renders: ${problem}`)
+  console.log(`renders: ${compared} pictures ${approve ? 'approved' : 'compared'}, ${wanted.length} screens measured at ` +
+    `${SIZES.length} widths, ${problems.length} problems; the pictures are in ${folder}`)
+  if (problems.length > 0) process.exitCode = 1
 }

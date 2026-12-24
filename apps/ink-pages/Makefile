@@ -3,7 +3,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help core-test wasm-check extension package lint format validate check clean
+.PHONY: help core-test wasm-check extension screens package lint format validate check clean
 
 # NoteFormat/, the reader package, is linted with the rules; its nested .swiftlint.yml adds its own.
 SWIFT_SOURCES ?= Sources Tests NoteFormat
@@ -11,6 +11,8 @@ SWIFT_SOURCES ?= Sources Tests NoteFormat
 CORE_SCRATCH ?= .build-core.noindex
 # wasm-check and extension keep their builds and their downloaded tools in a second.
 WASM_SCRATCH ?= .build-wasm.noindex
+# screens keeps the pictures it drew there, to look at, or for CI to keep when they differ.
+SCREENS_EVIDENCE ?= build/screens
 
 help: ## List the targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  make %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -23,6 +25,11 @@ wasm-check: ## The reader and the rules as WebAssembly: same results as the nati
 
 extension: ## build/extension, the folder of the browser extension that Brave loads; Linux only (#970)
 	@scripts/extension.sh $(WASM_SCRATCH) build/extension
+
+screens: extension ## The extension's screens: measured at every width, the main ones against approved pictures; SINCE=<rev> draws what changed (#885)
+	@mkdir -p $(SCREENS_EVIDENCE)
+	@RENDER_EVIDENCE=$(SCREENS_EVIDENCE) INK_PAGES_EXTENSION=$(CURDIR)/build/extension node extension/test/renders.mjs --check $(if $(SINCE),--since $(SINCE))
+	@INK_PAGES_EXTENSION=$(CURDIR)/build/extension node --test extension/test/screens.test.mjs
 
 package: extension ## The checked ZIP that the owner uploads to the store, in build/package; needs Node 22 (#974)
 	@node extension/store/package.mjs build/extension build/package

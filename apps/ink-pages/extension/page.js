@@ -558,13 +558,14 @@ const pictured = new IntersectionObserver((entries) => {
 }, { root: $('start'), rootMargin: '50% 0%' })
 
 function keptRow(kept) {
+  // A narrow window shortens both lines; each title holds its line whole, as the note's name does (#885).
   const picture = cover()
   picture.dataset.note = kept.id
   pictured.observe(picture)
   const open = element('button', { type: 'button', className: 'kept-note' }, picture,
     element('span', { className: 'words' },
-      element('span', { className: 'name', textContent: kept.name }),
-      element('span', { className: 'detail', textContent: COPY.kept(kept) })))
+      element('span', { className: 'name', textContent: kept.name, title: kept.name }),
+      element('span', { className: 'detail', textContent: COPY.kept(kept), title: COPY.kept(kept) })))
   open.addEventListener('click', () => void openKept(kept))
   const star = element('button', { type: 'button', className: 'star' }, starIcon())
   showStar(star, kept)
@@ -602,7 +603,7 @@ function placeRow(route, { where, name }) {
   const picture = cover()
   picture.title = COPY.noCover
   const open = element('button', { type: 'button', className: 'kept-note' }, picture,
-    element('span', { className: 'words' }, element('span', { className: 'name', textContent: name })))
+    element('span', { className: 'words' }, element('span', { className: 'name', textContent: name, title: name })))
   open.addEventListener('click', () => void openListed(route, where, name))
   return element('li', {}, open)
 }

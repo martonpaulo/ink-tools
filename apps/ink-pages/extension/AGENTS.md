@@ -22,4 +22,4 @@ The tablet over Wi-Fi ([#972](https://github.com/martonpaulo/ink-tools/issues/97
 - The page never parses a `.note` byte: a new fact comes from the reader. A page the reader cannot draw whole says so in its place, never a page with a part left out.
 - A note is swapped in only once it opened, so a damaged file leaves the open note as it was.
 - Design, states and keys: [`docs/design/ink-pages.md`](../../../docs/design/ink-pages.md#the-extension-page). Build and tests: [README](../README.md#the-browser-extension).
-- Renders: every state, light and dark, at four widths, as the root `AGENTS.md` › Interface paths names them.
+- Renders: every state, light and dark, at four widths, as the root `AGENTS.md` › Interface paths names them. `make screens` ([#885](https://github.com/martonpaulo/ink-tools/issues/885)) measures them and compares the main ones with `test/approved/`; a new file of the extension gets its row in `test/screens.mjs`, and `screens.test.mjs` fails without it.

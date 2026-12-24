@@ -12,7 +12,9 @@ const LOOK_AGAIN = 20
  * is one an earlier Brave left with `quit()`, else a new one.
  */
 export async function drive(extension, { width = 1200, height = 800, scale = 1, dark = false, profile = null } = {}) {
-  const brave = await openBrave({ extension, args: ['--headless=new'], profile })
+  // Brave refuses to start as root with its sandbox: only so in a throwaway image, such as CI's (#885).
+  const root = process.getuid?.() === 0 ? ['--no-sandbox'] : []
+  const brave = await openBrave({ extension, args: ['--headless=new', ...root], profile })
   try {
     const worker = await target(brave, ({ type, url }) => type === 'service_worker' && url.endsWith('/background.js'))
     const inWorker = await session(brave, worker.targetId)

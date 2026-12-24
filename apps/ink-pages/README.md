@@ -62,6 +62,18 @@ meanwhile, a lost connection, a refusal and an answer nobody can tell ([#903](ht
 them against Device Link's real Java where `javac` is. `connections.test.mjs` takes each connection out of a copy
 of the build in turn, and the page still opens a note and keeps its edits.
 
+`make screens` draws the screens off screen in that Brave, measures each one at four widths for cut text, overlap
+and sideways scroll, and compares the main ones, light and dark, with the pictures in `extension/test/approved/`
+([#885](https://github.com/martonpaulo/ink-tools/issues/885)). `SINCE=<revision>` draws only the screens the files
+changed since then can change, and says which and why; `extension/test/screens.mjs` holds that table. The pictures
+are equal on every computer only with the Brave version that `approved.json` names and the repository's fonts:
+`scripts/brave.sh` installs that Brave in the Swift image above, as CI does. After a change you mean, approve the new
+pictures and look at each one:
+
+```sh
+RENDER_EVIDENCE="$(mktemp -d)" INK_PAGES_EXTENSION="$PWD/build/extension" node extension/test/renders.mjs --approve
+```
+
 `storage.test.mjs` stops the background worker in the middle of a save and of a send, against a stand-in tablet that
 only its copy of the build holds, and opens Brave again on the same throwaway profile. Both search tests print the
 time of a search over 5,000 notes; `INK_PAGES_PERF_TESTS=1` also holds it under 0.1 s.
