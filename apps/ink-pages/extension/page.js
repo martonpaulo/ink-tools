@@ -9,6 +9,7 @@ import { active, apply, NO_FILTER } from './filters.js'
 import { backupsZip, COMPUTER, keepNote, listNotes, noteOf, removeNote, space, starNote } from './library.js'
 import { NoteWorker } from './note-worker.js'
 import { showSettings, startSettings } from './settings.js'
+import { CHANNEL, syncOf, syncState } from './sync.js'
 
 /** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
 const MOST_BYTES = 512 * 1024 * 1024
@@ -80,8 +81,14 @@ async function open(file, from = { route: COMPUTER }) {
 
 /** Keeps the opened note in the library; a failure says so over the note, which stays open. */
 async function keep(file, { hash, words }, { route, where }) {
+  const shown = note
   try {
-    await keepNote({ name: file.name, copy: file, hash, words, route, where })
+    const id = await keepNote({ name: file.name, copy: file, hash, words, route, where })
+    // The status line follows the kept note: its edits and its sends are kept by its id (#448).
+    if (shown === note) {
+      note.id = id
+      void showSync()
+    }
   } catch (error) {
     console.error(error)
     say(COPY.libraryFailure(error.kind, file.name))
@@ -95,6 +102,7 @@ function show(name, worker, { pages, words, steps, check }, route) {
   nearInList.disconnect()
   note = { name, worker, steps, words, check, route, pages: [], places: [], at: -1, page: 0, drawing: false }
   note.pages = pages.map(makePage)
+  void showSync()
   document.body.dataset.view = 'reading'
   document.title = COPY.title(name)
   $('name').textContent = $('name').title = name
@@ -460,6 +468,57 @@ function stepResult(by) {
   else query.focus()
 }
 
+// MARK: Sync
+
+const said = $('sync-said')
+
+/**
+ * The status line of the open note (#448): Synced, Sending, Waiting or Cannot Sync, from its edits in the
+ * queue and its recent sends, with the list of those sends behind the button. A note with neither, such as
+ * one only on this computer, shows no line.
+ */
+async function showSync() {
+  const shown = note
+  let kept = null
+  if (shown?.id) {
+    try {
+      kept = await syncOf(shown.id)
+    } catch (error) {
+      // The line keeps what it showed: a state it cannot read is never shown as Synced.
+      console.error(error)
+      return
+    }
+  }
+  if (shown !== note) return
+  const state = kept && syncState(kept.edits, kept.events)
+  const { route, events } = kept ?? {}
+  $('sync').hidden = !state
+  if (!state) {
+    if ($('sync-events').matches(':popover-open')) $('sync-events').hidePopover()
+    said.textContent = ''
+    return
+  }
+  const failure = state.edit ? COPY.editFailure(state.edit, { name: shown.name, route }) : ''
+  $('sync').dataset.state = state.is
+  $('sync-state').querySelector('use').setAttribute('href', `#icon-${state.is}`)
+  $('sync-word').textContent = COPY.sync(state)
+  // A screen reader hears the state when it changes, Cannot Sync with its sentence and its action.
+  const sentence = COPY.syncSaid(state, route, failure)
+  if (said.textContent !== sentence) said.textContent = sentence
+  $('sync-failure').textContent = failure
+  $('sync-failure').hidden = !failure
+  $('sync-list').replaceChildren(...events.map((event) => element('li', {},
+    element('span', { textContent: COPY.syncEvent(event) }),
+    element('time', { dateTime: new Date(event.at).toISOString(), textContent: COPY.syncTime(event.at) }))))
+  $('sync-none').hidden = events.length > 0
+}
+
+$('sync-state').title = COPY.syncShow
+$('sync-title').textContent = COPY.syncTitle
+$('sync-none').textContent = COPY.syncNone
+// The queue announces each change, from the background worker or another tab.
+new BroadcastChannel(CHANNEL).addEventListener('message', () => void showSync())
+
 // MARK: Library
 
 const removing = $('remove')
@@ -708,6 +767,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) return
   chrome.runtime.sendMessage({ call: 'send' }).catch(() => {})
   void showLibrary()
+  void showSync()
 })
 
 // MARK: Settings

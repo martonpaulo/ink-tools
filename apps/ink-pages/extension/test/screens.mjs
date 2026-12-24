@@ -12,7 +12,7 @@ const EXTENSION = `${APP}/extension`
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'read-only', 'checked',
   'notice', 'library', 'library-filters', 'library-copies', 'remove', 'settings', 'settings-details', 'pair', 'pair-failed',
-  'settings-paired', 'settings-off', 'forget', 'start-tablet-failed',
+  'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
 ]
 /** The main screens: only these have approved pictures, light and dark, at the default size (owner, 2026-12-15). */
 export const MAIN = ['start', 'reading', 'results', 'library']
@@ -26,6 +26,8 @@ const OPENS = SCREENS.filter((screen) => screen !== 'start')
 const START = ['start']
 /** The screens of Settings and of a tablet that does not answer (#921, #493). */
 const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'settings-paired', 'settings-off', 'forget', 'start-tablet-failed']
+/** The status line of an open note and its recent sends (#448). */
+const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot']
 /**
  * Each input of the screens, by path from the repository root, with the screens it can change and why. The
  * longest path that starts a file wins. A part that the page or its worker loads draws the first screen at
@@ -50,7 +52,7 @@ const RULES = [
   { paths: [`${APP}/NoteFormat/Tests/NoteFormatTests/Fixtures/`], screens: OPENS, why: 'the sample notes the screens open' },
   {
     paths: [`${EXTENSION}/library.js`, `${EXTENSION}/store.js`, `${EXTENSION}/backups.js`],
-    screens: ['start', 'reading', 'library', 'library-filters', 'library-copies', 'remove'], why: 'keeps each note opened, which the first screen lists',
+    screens: ['start', 'reading', 'library', 'library-filters', 'library-copies', 'remove', ...SYNC], why: 'keeps each note opened, which the first screen lists, and its sends',
   },
   {
     paths: [`${EXTENSION}/covers.js`, `${EXTENSION}/filters.js`],
@@ -58,12 +60,14 @@ const RULES = [
   },
   {
     paths: [
-      `${EXTENSION}/search.js`, `${EXTENSION}/zip.js`, `${EXTENSION}/background.js`, `${EXTENSION}/queue.js`, `${EXTENSION}/aim.js`,
+      `${EXTENSION}/search.js`, `${EXTENSION}/zip.js`, `${EXTENSION}/background.js`, `${EXTENSION}/aim.js`,
       `${EXTENSION}/save.js`, `${EXTENSION}/edit-limits.js`,
     ],
     screens: START, why: 'loaded with the extension, and no screen shows what it does yet',
   },
+  { paths: [`${EXTENSION}/queue.js`], screens: ['start', ...SYNC], why: 'the waiting edits and the sends the status line shows' },
   { paths: [`${EXTENSION}/settings.js`], screens: ['start', ...CONNECTED], why: 'the code of Settings' },
+  { paths: [`${EXTENSION}/sync.js`], screens: ['start', ...SYNC], why: 'the state of the status line and its recent sends' },
   {
     paths: [`${EXTENSION}/connection.js`, `${EXTENSION}/destinations.js`, `${EXTENSION}/paired.js`, `${EXTENSION}/tablet.js`],
     screens: ['start', ...CONNECTED], why: 'the connections that Settings and the library show',
@@ -150,7 +154,8 @@ export function differing(one, other) {
 export const MEASURE = `(() => {
   const PANS = '#pages'
   const problems = []
-  const scope = document.querySelector('dialog:modal') ?? document.body
+  // A modal dialog, or an open popover such as the recent sends (#448), is the top layer: only it is measured.
+  const scope = document.querySelector('dialog:modal, :popover-open') ?? document.body
   const name = (one) => one.localName + (one.id ? '#' + one.id : '') +
     (ownText(one) ? ' «' + one.textContent.trim().replace(/\\s+/g, ' ').slice(0, 40) + '»' : '')
   const seen = (one) => {

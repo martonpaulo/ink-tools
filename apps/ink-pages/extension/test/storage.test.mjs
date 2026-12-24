@@ -522,6 +522,59 @@ test('1,000 kept notes scroll with no long frame (#333, #852)', options, async (
   }
 })
 
+test('the status line says Synced only once the connection applied the edit, and its sends outlive the page (#448)', options, async () => {
+  const name = 'shapes-tablet'
+  await page.choose(sample(name).file)
+  await page.until(`document.getElementById('name').textContent === '${name}.note'`)
+  await eventually(page, `return (await library.listNotes()).some((one) => one.name === '${name}.note')`, 'the note kept')
+  const id = await inPage(page, `const note = (await library.listNotes()).find((one) => one.name === '${name}.note')
+    await store.transaction(['notes'], 'readwrite', async ({ notes }) => store.answer(notes.put({ ...(await store.answer(notes.get(note.id))), route: 'fake' })))
+    return note.id`)
+  const line = () => page.evaluate("document.getElementById('sync').hidden ? null : [document.getElementById('sync').dataset.state, document.getElementById('sync-word').textContent, document.getElementById('sync-said').textContent]")
+  const kinds = () => inPage(page, `return (await (await import('./sync.js')).syncOf(${JSON.stringify(id)})).events.map(({ kind }) => kind)`)
+
+  // The send leaves, and its answer is lost: never Synced, and one event however many rounds find no answer.
+  await inPage(page, "await fake.plan({ at: 'synced-1', lost: true })")
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: 'base', change: { at: 1 } }, 'synced-1')`)
+  await eventually(page, `return (await (await import('./sync.js')).syncOf(${JSON.stringify(id)})).events.length === 1`, 'the loss recorded')
+  await inPage(page, "await chrome.runtime.sendMessage({ call: 'send' })")
+  assert.deepEqual(await kinds(), ['lost'])
+  await page.until("document.getElementById('sync').dataset.state === 'waiting'")
+  assert.deepEqual(await line(), ['waiting', '1 Edit Waiting', '1 edit waiting for fake.'])
+
+  // The connection answers: the edit is applied there, and only then is the note Synced.
+  await inPage(page, "await fake.plan({}); await chrome.runtime.sendMessage({ call: 'send' })")
+  await page.until("document.getElementById('sync').dataset.state === 'synced'")
+  assert.equal((await inPage(page, 'return fake.applied()'))['synced-1'], 1)
+  assert.deepEqual(await kinds(), ['sent', 'lost'])
+
+  // A refusal is Cannot Sync, with its sentence and its action.
+  await inPage(page, "await fake.plan({ at: 'synced-2', refuse: 'invalid' })")
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: 'base', change: { at: 2 } }, 'synced-2')`)
+  await page.until("document.getElementById('sync').dataset.state === 'cannot'")
+  const [, word, sentence] = await line()
+  assert.equal(word, 'Cannot Sync')
+  assert.match(sentence, /^Cannot sync\. .*Make the edit again\.$/)
+  assert.equal(await page.evaluate("document.getElementById('sync-failure').textContent"), sentence.replace('Cannot sync. ', ''))
+
+  // The list keeps the newest ten, and holds no text of the note: only its id, place, outcome and time.
+  await inPage(page, `const { record } = await import('./sync.js')
+    for (let at = 0; at < 12; at += 1) {
+      await store.transaction(['events'], 'readwrite', (stores) => record(stores, { note: ${JSON.stringify(id)}, route: 'fake', kind: 'sent' }))
+    }`)
+  const events = await inPage(page, `return (await (await import('./sync.js')).syncOf(${JSON.stringify(id)})).events`)
+  assert.equal(events.length, 10)
+  for (const one of events) assert.deepEqual(Object.keys(one).sort(), ['at', 'kind', 'note', 'reason', 'route', 'seq'])
+
+  // Closing the page keeps the list: the note opened again shows it.
+  await page.reload()
+  await page.evaluate(`[...document.querySelectorAll('#kept .kept-note')].find((one) => one.textContent.startsWith('${name}.note')).click()`)
+  await page.until("document.getElementById('sync').dataset.state === 'cannot'")
+  await page.evaluate("document.getElementById('sync-state').click()")
+  assert.equal(await page.evaluate("document.querySelectorAll('#sync-list li').length"), 10)
+  assert.match(await page.evaluate("document.querySelector('#sync-list li').textContent"), /^Reached fake/)
+})
+
 test('nothing left this computer', options, () => {
   // A date field's own calendar icon is a data: address, and a picture of a first page a blob: one, of the extension.
   const inside = (url) => url.startsWith('data:') || url.replace(/^blob:/u, '').startsWith('chrome-extension://')

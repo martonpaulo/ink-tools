@@ -11,9 +11,13 @@
 // as `changed` and stays, with its own copy, and the other side's copy is read through the connection and
 // kept beside it (`keepBeside`). Comparing the two is #909. A connection whose session ended keeps its
 // edits waiting, each marked `signedOut` until an answer comes, so the page says «Sign in again».
+//
+// Each outcome of a send is an event of `sync.js` (#448), written in the transaction that changes the edit,
+// and every change is announced to the open pages.
 import { REFUSED, SIGNED_OUT } from './connection.js'
 import { backUp, keepBeside } from './library.js'
 import { answer, transaction } from './store.js'
+import { announce, EVENTS, record } from './sync.js'
 
 /** An edit's states while it is in the queue; a sent one leaves it. */
 export const STATE = { waiting: 'waiting', sending: 'sending', unknown: 'unknown', refused: 'refused' }
@@ -74,7 +78,7 @@ export function keep(edit, now = Date.now()) {
     if (!await answer(notes.getKey(note))) throw Object.assign(new Error('no such note'), { kind: 'gone' })
     await answer(edits.add({ key, note, base, target: target ?? null, change, made: now, state: STATE.waiting, backup: null, reason: null }))
     return key
-  })
+  }).finally(announce)
 }
 
 let running = null
@@ -119,6 +123,7 @@ async function sendRound(destinations, aim, words) {
 /** Sends one note's edits until one stops the others: a refusal, an answer lost, an edit nobody can tell. */
 async function sendNote(destination, note, aim, words) {
   const subject = { id: note.id, name: note.name, route: note.route }
+  const { route } = note
   for (;;) {
     const [edit] = (await waitingEdits()).filter((one) => one.note === note.id)
     if (!edit || edit.state === STATE.unknown) return
@@ -132,13 +137,13 @@ async function sendNote(destination, note, aim, words) {
       try {
         known = await destination.knows(sent)
       } catch (error) {
-        return lost(edit, error)
+        return lost(edit, error, route)
       }
       if (known === 'applied') {
-        await finish(edit)
+        await finish(edit, route)
         continue
       }
-      if (known !== 'absent') return mark(edit, STATE.unknown, 'unknown')
+      if (known !== 'absent') return mark(edit, route, STATE.unknown, 'unknown')
     }
     let at
     try {
@@ -147,22 +152,22 @@ async function sendNote(destination, note, aim, words) {
       // The copy cannot be read now: the edit waits for the next round, never sent unaimed.
       return
     }
-    if (at.missing) return mark(edit, STATE.refused, at.missing)
+    if (at.missing) return mark(edit, route, STATE.refused, at.missing)
     if (edit.state !== STATE.sending) await startSending(edit)
     let result
     try {
       result = await destination.send({ ...sent, ...at })
     } catch (error) {
       // A lost answer is never a refusal: the edit stays in doubt for `knows` on the next round.
-      return lost(edit, error)
+      return lost(edit, error, route)
     }
     if (result?.applied === true) {
-      await finish(edit)
+      await finish(edit, route)
       continue
     }
     const reason = String(result?.refused ?? REFUSED.invalid)
     // `why` is the connection's own name of the refusal, which the page says in its words (#897).
-    await mark(edit, STATE.refused, reason, result?.why)
+    await mark(edit, route, STATE.refused, reason, result?.why)
     if (reason === REFUSED.changed) await keepBoth(destination, note.id, words)
     return
   }
@@ -192,12 +197,17 @@ async function keepBoth(destination, id, words) {
   await keepBeside(id, { copy, hash, words: pages }).catch(console.error)
 }
 
-/** An answer lost leaves the edit as it is, marked `signedOut` while its connection's session has ended. */
-const lost = (edit, error) => transaction(['edits'], 'readwrite', async ({ edits }) => {
+/**
+ * An answer lost leaves the edit as it is, marked `signedOut` while its connection's session has ended, and
+ * `lost` with the time of the first loss, which is the one event of it however many rounds find no answer.
+ */
+const lost = (edit, error, route, now = Date.now()) => transaction(['edits', 'events'], 'readwrite', async (stores) => {
   const reason = error?.kind === SIGNED_OUT ? SIGNED_OUT : null
-  const current = await answer(edits.get(edit.seq))
-  if (current && current.reason !== reason) await answer(edits.put({ ...current, reason }))
-})
+  const current = await answer(stores.edits.get(edit.seq))
+  if (!current || (current.reason === reason && current.lost)) return
+  if (!current.lost) await record(stores, { note: current.note, route, kind: EVENTS.lost, reason }, now)
+  await answer(stores.edits.put({ ...current, reason, lost: current.lost ?? now }))
+}).finally(announce)
 
 /**
  * Where an edit with a target is on its note's copy now: `{ base, aimed: { page, elements } }`, `base` the
@@ -223,12 +233,18 @@ function startSending(edit) {
     const backup = await backUp(stores, note)
     const current = await answer(stores.edits.get(edit.seq))
     await answer(stores.edits.put({ ...current, state: STATE.sending, backup }))
-  })
+  }).finally(announce)
 }
 
-const finish = (edit) => transaction(['edits'], 'readwrite', ({ edits }) => answer(edits.delete(edit.seq)))
+/** The connection applied the edit: it leaves the queue, and the note's list says it arrived. */
+const finish = (edit, route) => transaction(['edits', 'events'], 'readwrite', async (stores) => {
+  await answer(stores.edits.delete(edit.seq))
+  await record(stores, { note: edit.note, route, kind: EVENTS.sent })
+}).finally(announce)
 
-const mark = (edit, state, reason, why) => transaction(['edits'], 'readwrite', async ({ edits }) => {
-  const current = await answer(edits.get(edit.seq))
-  if (current) await answer(edits.put({ ...current, state, reason, ...(typeof why === 'string' && { why }) }))
-})
+const mark = (edit, route, state, reason, why) => transaction(['edits', 'events'], 'readwrite', async (stores) => {
+  const current = await answer(stores.edits.get(edit.seq))
+  if (!current) return
+  await answer(stores.edits.put({ ...current, state, reason, ...(typeof why === 'string' && { why }) }))
+  await record(stores, { note: edit.note, route, kind: state === STATE.unknown ? EVENTS.unknown : EVENTS.refused, reason })
+}).finally(announce)

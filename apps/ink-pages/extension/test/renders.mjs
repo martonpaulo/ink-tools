@@ -182,6 +182,44 @@ const STATES = {
     await keepPairing(page, false)
     await page.until("document.querySelector('#places .place[data-state=out] button')")
   },
+  // The status line of a note of the tablet, which is not paired here, so nothing is sent (#448). Synced and
+  // Cannot Sync open the list of recent sends.
+  synced: syncing({ edits: [], events: ['refused', 'lost', 'sent'], list: true }),
+  'sync-sending': syncing({ edits: [['sending', null], ['waiting', null]], events: ['sent'] }),
+  'sync-waiting': syncing({ edits: [['waiting', null], ['waiting', null], ['waiting', null]], events: [] }),
+  'sync-cannot': syncing({ edits: [['refused', 'changed']], events: ['sent', 'refused'], list: true }),
+}
+
+/**
+ * Opens a sample, makes it a note of the tablet with `edits`, [state, reason] each, and `events`, oldest first,
+ * a minute apart, then waits for the status line; `list` opens the recent sends.
+ */
+function syncing({ edits, events, list = false }) {
+  return async (page) => {
+    await open(WITH_WORDS)(page)
+    await page.until("import('./library.js').then(async ({ listNotes }) => (await listNotes()).length === 1)")
+    await page.evaluate(`(async () => {
+      const [library, { answer, transaction }, sync] = await Promise.all([import('./library.js'), import('./store.js'), import('./sync.js')])
+      const [note] = await library.listNotes()
+      const start = Date.now() - ${events.length} * 60_000
+      await transaction(['notes', 'edits', 'events'], 'readwrite', async (stores) => {
+        await answer(stores.notes.put({ ...(await answer(stores.notes.get(note.id))), route: 'tablet', where: 'Note/Tests/' + note.name }))
+        for (const [state, reason] of ${JSON.stringify(edits)}) {
+          await answer(stores.edits.add({ key: crypto.randomUUID(), note: note.id, base: note.hash, target: null, change: {},
+            made: Date.now(), state, backup: null, reason }))
+        }
+        for (const [at, kind] of ${JSON.stringify(events)}.entries()) {
+          await sync.record(stores, { note: note.id, route: 'tablet', kind, reason: kind === 'refused' ? 'changed' : null }, start + at * 60_000)
+        }
+      })
+      sync.announce()
+    })()`)
+    await page.until("!document.getElementById('sync').hidden")
+    if (list) {
+      await page.evaluate("document.getElementById('sync-state').click()")
+      await page.until("document.getElementById('sync-events').matches(':popover-open')")
+    }
+  }
 }
 
 async function openSettings(page) {

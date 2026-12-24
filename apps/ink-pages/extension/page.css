@@ -350,6 +350,38 @@ header {
 }
 .found.current { background: var(--found-current); outline: var(--focus) solid var(--found-line); outline-offset: var(--focus); }
 
+/* 7b Status line (#448): one button under the pages; its shape and its word say the state, never a colour alone. */
+#sync {
+  display: flex;
+  align-items: center;
+  padding: var(--space-3xs) var(--space-s);
+  border-top: var(--hairline) solid var(--line);
+  background: var(--surface);
+}
+#sync-state { display: inline-flex; align-items: center; gap: var(--space-2xs); border-color: transparent; background: transparent; font-size: var(--text-sm); }
+#sync-state:hover { background: var(--hover); }
+#sync[data-state="cannot"] #sync-state { color: var(--danger); font-weight: 600; }
+#sync[data-state="sending"] #sync-state svg { stroke-width: 2; }
+#sync-events {
+  inset: auto auto calc(var(--control) + 2 * var(--space-3xs) + var(--space-2xs)) var(--space-s);
+  width: min(calc(100% - 2 * var(--space-s)), var(--dialog));
+  max-height: 60vh;
+  margin: 0;
+  padding: var(--space-s);
+  overflow: auto;
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+#sync-events h2 { font-size: var(--text-md); }
+#sync-failure { margin-top: var(--space-2xs); font-weight: 600; overflow-wrap: anywhere; }
+#sync-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-s); padding-block: var(--space-2xs); border-bottom: var(--hairline) solid var(--line); font-size: var(--text-sm); }
+#sync-list li:last-child { border-bottom: 0; }
+#sync-list time, #sync-none { color: var(--secondary); font-variant-numeric: tabular-nums; }
+#sync-none { margin-top: var(--space-2xs); font-size: var(--text-sm); }
+
 /* 8 Narrow: the toolbar takes two rows, and an open list takes the whole width. */
 @media (width <= 60rem) {
   header { flex-wrap: wrap; }

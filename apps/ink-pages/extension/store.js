@@ -1,10 +1,12 @@
 // The extension's own database (#971): the kept notes, their words, the waiting edits and the backups;
-// since version 2 the paired tablet too (#972).
+// since version 2 the paired tablet too (#972), and since version 3 each note's recent sends (#448).
 // The page and the background worker open it alike. A transaction is atomic, so a stopped worker or a
 // closed tab leaves the whole change or none of it. A new version needs an upgrade step here and its test.
 
 const NAME = 'ink-pages'
-const VERSION = 2
+const VERSION = 3
+/** The version that added each note's recent sends (#448). */
+const WITH_SENDS = 3
 
 /** Each version's stores and their indexes, from the version the database had, `from`. */
 function upgrade(database, from) {
@@ -12,6 +14,8 @@ function upgrade(database, from) {
   // The tablet paired over Wi-Fi (#972), by its route: the address, the pairing's id, its two keys that
   // cannot be exported, and the counter of the last request.
   if (from < 2) database.createObjectStore('tablets', { keyPath: 'route' })
+  // Each note's last sends and their outcomes, by note (#448, `sync.js`): no text of the note.
+  if (from < WITH_SENDS) database.createObjectStore('events', { keyPath: 'seq', autoIncrement: true }).createIndex('note', 'note')
 }
 
 function version1(database) {

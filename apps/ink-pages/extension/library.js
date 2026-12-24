@@ -93,9 +93,10 @@ export async function noteOf(id) {
 
 /** Removes a note, its words and its backups. Refused while it has edits waiting, which would be lost. */
 export function removeNote(id) {
-  return transaction(['notes', 'words', 'backups', 'edits'], 'readwrite', async ({ notes, words, backups, edits }) => {
+  return transaction(['notes', 'words', 'backups', 'edits', 'events'], 'readwrite', async ({ notes, words, backups, edits, events }) => {
     if (await answer(edits.index('note').count(id)) > 0) throw failure('waiting')
     for (const key of await answer(backups.index('note').getAllKeys(id))) await answer(backups.delete(key))
+    for (const key of await answer(events.index('note').getAllKeys(id))) await answer(events.delete(key))
     await answer(words.delete(id))
     await answer(notes.delete(id))
   })

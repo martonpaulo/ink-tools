@@ -71,6 +71,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 - **At most 60 rem wide**: the bar takes a second row. **At most 40 rem**: a third one, for Find; the list closes, takes the whole width when it opens, and closes again when a page is chosen.
 - **Settings**, from the Settings button under Start or Control or Command with comma ([#921](https://github.com/martonpaulo/ink-tools/issues/921)): one short column. Connections: one row for each connection of `destinations.js`, with its name, «On», «Off» or what it needs («Not paired»), its account («Paired with the tablet at 192.168.1.20»), the edits that wait for it, and its switch and Forget Tablet…, or Pair…. Space on This Computer: the bytes of the notes and of the backups, and the way to free them. Details, closed: the counts, what Brave counts and allows, and each connection's address, port and pairing date. A new connection is one more row, with no other change.
 - **Pair with the Tablet**: a dialog with one field for each step, the tablet's address and then the code it shows; a refusal is one sentence under the field, and the dialog stays.
+- **Status line** ([#448](https://github.com/martonpaulo/ink-tools/issues/448)): under the pages of a note that has edits or sends, one button with a shape and a word: Synced (a tick in a circle), «Sending 2 Edits» (an arrow up), «3 Edits Waiting» (a clock) or Cannot Sync (a triangle). A screen reader hears the state when it changes. The button opens Recent Sends: the sentence and action of a Cannot Sync, then the last 10 sends, newest first, each with its place and time; Escape or a click outside closes it. A note only on this computer shows no line.
 - **Zoom**: Fit Width first, Fit Page, and steps from 25% to 400%. The place in the page stays when the size changes. At the last step the button stays in reach and its title says why it does nothing.
 
 ### States
@@ -87,6 +88,9 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | A template the reader does not draw | the page, with «Template not shown» in its caption |
 | A note the reader cannot write back exactly ([#891](https://github.com/martonpaulo/ink-tools/issues/891)) | the note opens; the bar names the page and the part, and says that Ink Pages never writes the note and that it can still be read and searched |
 | Check Note | the bar says «Check Note: no problem found.», or names the page and the part |
+| Synced | the status line, only once the connection said it applied the last edit ([#891](https://github.com/martonpaulo/ink-tools/issues/891)) |
+| Sending, Waiting | «Sending 2 Edits» while an edit is on its way; «3 Edits Waiting» while the connection is off, away or did not answer |
+| Cannot Sync | an edit refused, not known to have arrived, or a session that ended: Recent Sends opens with its sentence and action ([#897](https://github.com/martonpaulo/ink-tools/issues/897)) |
 | A damaged, unknown or too large file | one sentence, and the note that was open stays open |
 | Two or more files dropped | «Drop one note at a time.» |
 | Kept notes | the list under Start, with the space; Save Backups… is dimmed, with its reason in its title, while there is no backup |

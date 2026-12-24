@@ -270,7 +270,7 @@ async function workerId(browser) {
   throw new Error('Brave did not start the extension')
 }
 
-test('in Brave: version 2 of the database keeps the notes of version 1 and adds the tablet', brave, async (t) => {
+test('in Brave: version 3 of the database keeps the notes of version 1 and adds the tablet and the sends (#448)', brave, async (t) => {
   const copy = testBuild({ worker: false })
   const browser = await openBrave({ extension: copy, args: ['--headless=new'] })
   t.after(() => browser.finish())
@@ -296,7 +296,7 @@ test('in Brave: version 2 of the database keeps the notes of version 1 and adds 
     const store = await import('./store.js')
     const library = await import('./library.js')
     return { stores: [...(await store.database()).objectStoreNames], notes: (await library.listNotes()).map(({ id }) => id) }
-  })()`), { stores: ['backups', 'edits', 'notes', 'tablets', 'words'], notes: ['old'] })
+  })()`), { stores: ['backups', 'edits', 'events', 'notes', 'tablets', 'words'], notes: ['old'] })
 })
 
 test('in Brave: pairs, pulls, reads the open page and sends a waiting edit through the queue', brave, async (t) => {

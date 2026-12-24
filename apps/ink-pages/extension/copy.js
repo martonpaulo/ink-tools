@@ -303,6 +303,27 @@ export const COPY = {
     if (ownKind && own && Object.hasOwn(own, ownKind)) return own[ownKind]
     return said('edit', reason, 'invalid', { name, place: placeTitle(route), page })
   },
+  // The open note's sync state and its recent sends (#448): a word on the status line, a sentence for a
+  // screen reader, and one line for each event, with its place and time.
+  sync: ({ is, count }) => ({
+    synced: 'Synced', sending: `Sending ${counted(count, 'Edit')}`, waiting: `${capital(counted(count, 'Edit'))} Waiting`, cannot: 'Cannot Sync',
+  })[is],
+  syncSaid: ({ is, count }, route, failure) => ({
+    synced: `Synced: every edit reached ${placeTitle(route)}.`,
+    sending: `Sending ${counted(count, 'edit')} to ${placeTitle(route)}.`,
+    waiting: `${capital(counted(count, 'edit'))} waiting for ${placeTitle(route)}.`,
+    cannot: `Cannot sync. ${failure}`,
+  })[is],
+  syncEvent: ({ kind, route }) => ({
+    sent: `Reached ${placeTitle(route)}`,
+    refused: `Refused by ${placeTitle(route)}`,
+    unknown: `Not known to have reached ${placeTitle(route)}`,
+    lost: `${capital(placeTitle(route))} did not answer; the edit waits`,
+  })[kind],
+  syncTime: (at) => when.format(at),
+  syncShow: 'Show Recent Sends',
+  syncTitle: 'Recent Sends',
+  syncNone: 'No sends yet.',
   moreThere: 'Only the first notes are listed.',
   reload: 'Reload',
   reading: (route, name) => `Opening “${name}” from ${placeTitle(route)}…`,

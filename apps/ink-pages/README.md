@@ -56,6 +56,7 @@ INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/connection
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/aim.test.mjs
 node --test extension/test/keep.test.mjs
 node --test extension/test/connection.test.mjs
+node --test extension/test/sync.test.mjs
 ```
 
 `connection.test.mjs` runs the same cases on every connection and on a fake one: read, save, a note changed
