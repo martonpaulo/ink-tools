@@ -1,0 +1,22 @@
+{
+  "about": "Find in Note, held to one table of cases for the Swift rule (NoteSearch) and its JavaScript twin (extension/search.js), #999. Each case: the lines of one page, the query and the number of matches. Both test suites read this file; change a result on one side only and its suite fails.",
+  "cases": [
+    { "name": "one word matches inside a word", "lines": ["the coffee shop"], "query": "offe", "matches": 1 },
+    { "name": "case is folded", "lines": ["Primeira Linha"], "query": "LINHA", "matches": 1 },
+    { "name": "diacritics are folded both ways", "lines": ["Café cafe CAFÉ"], "query": "cafe", "matches": 3 },
+    { "name": "an accented query finds a plain word", "lines": ["cafe"], "query": "café", "matches": 1 },
+    { "name": "width is folded", "lines": ["ＡＢＣ abc"], "query": "abc", "matches": 2 },
+    { "name": "two matches in two words count twice", "lines": ["note notes"], "query": "note", "matches": 2 },
+    { "name": "a word holding the query twice counts once", "lines": ["banana"], "query": "an", "matches": 1 },
+    { "name": "several words match a run, the last starting its word", "lines": ["cafe pequeno"], "query": "cafe peq", "matches": 1 },
+    { "name": "the first of several words must end its word", "lines": ["decafe pequeno"], "query": "cafe pequeno", "matches": 1 },
+    { "name": "the first of several words may not end before its word ends", "lines": ["cafes pequeno"], "query": "cafe pequeno", "matches": 0 },
+    { "name": "the last of several words must start its word", "lines": ["cafe o pequeno"], "query": "cafe equeno", "matches": 0 },
+    { "name": "a middle word must be whole", "lines": ["a bb c", "a b c"], "query": "a b c", "matches": 1 },
+    { "name": "a run does not cross a line", "lines": ["linha", "segunda"], "query": "linha segunda", "matches": 0 },
+    { "name": "extra spaces in the query are ignored", "lines": ["cafe pequeno"], "query": "  cafe    peq ", "matches": 1 },
+    { "name": "an empty query matches nothing", "lines": ["cafe"], "query": "   ", "matches": 0 },
+    { "name": "no match", "lines": ["cafe"], "query": "chá", "matches": 0 },
+    { "name": "matches add up over lines", "lines": ["cafe um", "dois cafe", "tres"], "query": "cafe", "matches": 2 }
+  ]
+}
