@@ -230,6 +230,22 @@ async function openEditable(name, { on = true, held = false, route = 'fake' } = 
 const drawn = (name) => page.until(`document.getElementById('name').textContent === '${name}.note'
   && [...document.querySelectorAll('.sheet > canvas')].some(({ width }) => width > 0)`)
 
+/** No edit was kept or sent, and the element is still selected. */
+async function nothingSent() {
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [])
+  assert.equal(await boxes(0), 1, 'the element stays selected')
+}
+
+/** Opens the note of areas for editing, with the picture of its first page selected. */
+async function openWithPictureSelected() {
+  reader.open(sample(AREAS).bytes)
+  const [, picture] = reader.elements(0)
+  await openEditable(AREAS)
+  await page.mouse(await pointOf(0, picture.frame))
+  await page.until("document.querySelector('.chosen .box')")
+}
+
 /** Opens `name` from a file, as a note of this computer, whose edits leave only as a downloaded copy (#683). */
 async function openFile(name) {
   await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
@@ -501,32 +517,20 @@ test('Escape before a run of arrow presses ends sends nothing, and the arrows ke
   await page.press('ArrowLeft')
   await page.press('Escape')
   await new Promise((resolve) => setTimeout(resolve, 900))
-  assert.equal(await waiting(), 0)
-  assert.deepEqual(await applied(), [])
-  assert.equal(await boxes(0), 1, 'the element stays selected')
+  await nothingSent()
 })
 
 test('in a field the arrow keys stay with the field, and the selection does not move (#996)', inBrave, async () => {
-  reader.open(sample(AREAS).bytes)
-  const [, picture] = reader.elements(0)
-  await openEditable(AREAS)
-  await page.mouse(await pointOf(0, picture.frame))
-  await page.until("document.querySelector('.chosen .box')")
+  await openWithPictureSelected()
   await page.evaluate("document.getElementById('query').focus()")
   assert.equal(await focused(), 'query')
   await page.press('ArrowDown')
   await new Promise((resolve) => setTimeout(resolve, 900))
-  assert.equal(await waiting(), 0)
-  assert.deepEqual(await applied(), [])
-  assert.equal(await boxes(0), 1, 'the element stays selected')
+  await nothingSent()
 })
 
 test('the Edit menu moves the selection in each direction (#996)', inBrave, async () => {
-  reader.open(sample(AREAS).bytes)
-  const [, picture] = reader.elements(0)
-  await openEditable(AREAS)
-  await page.mouse(await pointOf(0, picture.frame))
-  await page.until("document.querySelector('.chosen .box')")
+  await openWithPictureSelected()
   const small = reader.step({ perPixel: await perPixel(0), shift: false })
   await page.evaluate("document.getElementById('edit').click()")
   await page.until("document.getElementById('edit-menu').matches(':popover-open')")
@@ -547,9 +551,7 @@ test('Escape during a drag sends nothing, and puts the selection back where it w
   await page.until("!('moving' in document.body.dataset) && !document.querySelector('.chosen .lift').style.transform")
   await release()
   await new Promise((resolve) => setTimeout(resolve, 300))
-  assert.equal(await waiting(), 0)
-  assert.deepEqual(await applied(), [])
-  assert.equal(await boxes(0), 1, 'the element stays selected')
+  await nothingSent()
   // A second Escape clears the selection.
   await page.press('Escape')
   await page.until("!document.querySelector('.chosen .box')")
