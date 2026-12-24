@@ -95,6 +95,8 @@ after(async () => {
 const inPage = (body) => page.evaluate(`(async () => {
   const [library, queue, store, fake] = await Promise.all(
     ['library', 'queue', 'store', 'destinations'].map((name) => import(\`./\${name}.js\`)))
+  // Editing is on here: editing.test.mjs tests the notice before it (#927).
+  await (await import('./editing.js')).turnOnEditing()
   const HASH = ${JSON.stringify(hashes())}
   const bytesOf = async (name) => new Uint8Array(await (await fetch(name + '.note')).arrayBuffer())
   const keepCopy = async (name, as) => library.keepNote({

@@ -181,6 +181,7 @@ export const FAILURES = {
     'refused-before': ({ name }) => `An earlier edit of the same part of “${name}” was not applied, so this one was not sent. Make both edits again.`,
     signedOut: ({ place }) => `${capital(place)} ended the session, so the edits wait here. Sign in again in Settings.`,
     notSaved: () => 'Ink Pages could not keep this edit, so it was not sent. Reload this page and make the edit again.',
+    editingOff: () => 'Editing is not turned on, so this edit was not kept. Make the edit again and choose Turn On Editing.',
     backup: ({ name }) => `Ink Pages could not keep a backup of “${name}”, so nothing was sent. Free some space, then try again.`,
     notSent: ({ name, place }) => `“${name}” was not replaced on ${place}, and it is as it was. Try again.`,
     // A template change adds a page at the end to store the template, and takes it out after (#337); an
@@ -248,6 +249,13 @@ export const COPY = {
   libraryFailure: (kind, name) => said('library', kind, 'notKept', { name }),
   lastNoteGone: (name) => `Ink Pages could not open “${name}” again. Choose a note in the list, or open a file.`,
   backupsFailed: 'The backups could not be saved. They are still kept in Ink Pages.',
+  // The one notice before the first edit (#927); its buttons are in page.html.
+  editingTitle: 'Turn On Editing?',
+  editingDetail: [
+    'Editing in Ink Pages is a beta, so an edit may not work as you expect.',
+    'Ink Pages keeps a backup of the note before each edit is written.',
+    'The backups are kept in Brave on this computer, with the copies of your notes. Removing Ink Pages from Brave deletes them. Save Backups… keeps them as files.',
+  ],
 
   // The library's places and filters (#333).
   placeName,

@@ -1,13 +1,16 @@
 // The page: opens one note, shows its pages and finds its words (#970). The note is read in worker.js;
 // every rule about notes, words and zoom is in the reader. An opened note is kept in the extension's
-// own storage, which the first screen lists (#971); nothing is sent.
+// own storage, which the first screen lists (#971); nothing is sent. Every edit the page makes goes
+// through `edit`, which shows the notice before the first one (#927).
 import { COPY } from './copy.js'
 import { coverOf, forgetCover } from './covers.js'
 import { STATES } from './connection.js'
 import { destinations } from './destinations.js'
+import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
 import { backupsZip, COMPUTER, keepNote, listNotes, noteOf, removeNote, space, starNote } from './library.js'
 import { NoteWorker } from './note-worker.js'
+import { EDITING_OFF, saveEdit } from './queue.js'
 import { showSettings, startSettings } from './settings.js'
 import { CHANNEL, syncOf, syncState } from './sync.js'
 
@@ -546,9 +549,7 @@ async function showLibrary() {
   rows = new Map(notes.map((one) => [one.id, keptRow(one)]))
   showPlaces()
   $('space').textContent = COPY.space(used)
-  const button = $('save-backups')
-  button.setAttribute('aria-disabled', String(used.backups === 0))
-  button.title = used.backups === 0 ? COPY.noBackups : ''
+  markBackups($('save-backups'), used.backups)
   // Each other place answers in its own time: a slow one never holds the notes of this computer.
   for (const connection of Object.values(destinations)) void lookIn(connection, showing)
 }
@@ -740,8 +741,14 @@ $('starred').addEventListener('click', () => {
 })
 for (const id of ['date', 'first-day', 'last-day']) $(id).addEventListener('change', readFilters)
 
-async function saveBackups() {
-  const button = $('save-backups')
+/** Save Backups… is dimmed, with its reason in its title, while there is no backup. */
+function markBackups(button, backups) {
+  button.setAttribute('aria-disabled', String(backups === 0))
+  button.title = backups === 0 ? COPY.noBackups : ''
+}
+
+/** Gives every backup as files in one ZIP; `button` is the Save Backups… that was chosen, the library's or the notice's. */
+async function saveBackups(button) {
   if (button.getAttribute('aria-disabled') === 'true') return
   // Every backup is read once for the ZIP: some seconds for 500 MB.
   const label = button.textContent
@@ -762,7 +769,7 @@ async function saveBackups() {
   }
 }
 
-$('save-backups').addEventListener('click', () => void saveBackups())
+for (const id of ['save-backups', 'editing-backups']) $(id).addEventListener('click', () => void saveBackups($(id)))
 // Another tab may have kept or removed a note meanwhile, and a connection may be back: its waiting edits leave (#360).
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return
@@ -770,6 +777,47 @@ document.addEventListener('visibilitychange', () => {
   void showLibrary()
   void showSync()
 })
+
+// MARK: Editing
+
+const editing = $('editing')
+/** The notice while it is open, so that edits made meanwhile ask once. */
+let asking = null
+
+/**
+ * Shows the one notice before the first edit (#927): editing is a beta, a backup is made before each edit,
+ * where the backups are, and that removing the extension deletes them, with Save Backups…. Resolves true
+ * once Turn On Editing is kept; Cancel and Escape resolve false.
+ */
+function askEditing() {
+  asking ??= new Promise((resolve) => {
+    $('editing-title').textContent = COPY.editingTitle
+    $('editing-detail').replaceChildren(...COPY.editingDetail.map((line) => element('p', { textContent: line })))
+    void space().then(({ backups }) => markBackups($('editing-backups'), backups), console.error)
+    editing.returnValue = 'cancel'
+    editing.onclose = () => resolve(editing.returnValue === 'on' && turnOnEditing().then(() => true, (error) => {
+      console.error(error)
+      say(COPY.turnFailed)
+      return false
+    }))
+    editing.showModal()
+  }).finally(() => { asking = null })
+  return asking
+}
+
+/**
+ * The one way the page makes an edit (#927), as `saveEdit` takes it. Before the person turned editing on, the
+ * background worker keeps no edit: the notice opens then, and the edit is kept once they turn it on. Rejects
+ * EDITING_OFF when they do not; reading goes on either way.
+ */
+export async function edit(change, key = crypto.randomUUID()) {
+  try {
+    return await saveEdit(change, key)
+  } catch (error) {
+    if (error.kind !== EDITING_OFF || !await askEditing()) throw error
+    return saveEdit(change, key)
+  }
+}
 
 // MARK: Settings
 

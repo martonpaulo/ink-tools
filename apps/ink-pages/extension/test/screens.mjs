@@ -11,7 +11,7 @@ const EXTENSION = `${APP}/extension`
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'read-only', 'checked',
-  'notice', 'library', 'library-filters', 'library-copies', 'remove', 'settings', 'settings-details', 'pair', 'pair-failed',
+  'notice', 'library', 'library-filters', 'library-copies', 'remove', 'editing', 'settings', 'settings-details', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
 ]
 /** The main screens: only these have approved pictures, light and dark, at the default size (owner, 2026-12-15). */
@@ -65,7 +65,8 @@ const RULES = [
     ],
     screens: START, why: 'loaded with the extension, and no screen shows what it does yet',
   },
-  { paths: [`${EXTENSION}/queue.js`], screens: ['start', ...SYNC], why: 'the waiting edits and the sends the status line shows' },
+  { paths: [`${EXTENSION}/queue.js`], screens: ['start', 'editing', ...SYNC], why: 'the waiting edits, the sends the status line shows, and the refusal that opens the notice' },
+  { paths: [`${EXTENSION}/editing.js`], screens: ['start', 'editing'], why: 'the choice to edit, which the notice before the first edit turns on' },
   { paths: [`${EXTENSION}/settings.js`], screens: ['start', ...CONNECTED], why: 'the code of Settings' },
   { paths: [`${EXTENSION}/sync.js`], screens: ['start', ...SYNC], why: 'the state of the status line and its recent sends' },
   {

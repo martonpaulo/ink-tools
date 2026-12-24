@@ -270,7 +270,7 @@ async function workerId(browser) {
   throw new Error('Brave did not start the extension')
 }
 
-test('in Brave: version 3 of the database keeps the notes of version 1 and adds the tablet and the sends (#448)', brave, async (t) => {
+test('in Brave: version 4 of the database keeps the notes of version 1 and adds the tablet, the sends (#448) and the settings (#927)', brave, async (t) => {
   const copy = testBuild({ worker: false })
   const browser = await openBrave({ extension: copy, args: ['--headless=new'] })
   t.after(() => browser.finish())
@@ -296,7 +296,7 @@ test('in Brave: version 3 of the database keeps the notes of version 1 and adds 
     const store = await import('./store.js')
     const library = await import('./library.js')
     return { stores: [...(await store.database()).objectStoreNames], notes: (await library.listNotes()).map(({ id }) => id) }
-  })()`), { stores: ['backups', 'edits', 'events', 'notes', 'tablets', 'words'], notes: ['old'] })
+  })()`), { stores: ['backups', 'edits', 'events', 'notes', 'settings', 'tablets', 'words'], notes: ['old'] })
 })
 
 test('in Brave: pairs, pulls, reads the open page and sends a waiting edit through the queue', brave, async (t) => {
@@ -326,6 +326,8 @@ test('in Brave: pairs, pulls, reads the open page and sends a waiting edit throu
   const ops = [{ op: 'deleteElements', page: 0, nums: [3] }]
   await run(`(async () => {
     const [library, queue] = await Promise.all([import('./library.js'), import('./queue.js')])
+    // Editing is on here: editing.test.mjs tests the notice before it (#927).
+    await (await import('./editing.js')).turnOnEditing()
     const id = await library.keepNote({ name: 'Plans', copy: new Blob([new Uint8Array(${JSON.stringify([...note.bytes.slice(0, 4)])})]),
       hash: '${sha256(note.bytes)}', words: [[]], route: 'tablet' })
     await queue.saveEdit({ note: id, base: '${sha256(note.bytes)}', change: { path: '${NOTE}', ops: ${JSON.stringify(ops)} } })

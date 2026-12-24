@@ -104,6 +104,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | Saving backups | the button reads «Saving Backups…» until the ZIP is downloaded |
 | Removing a kept note | a dialog: «Remove “<name>” from Ink Pages?», what leaves and that the file stays; Cancel is the default, Escape cancels |
 | A kept note with edits waiting | it is not removed, and one sentence says so |
+| The first edit ([#927](https://github.com/martonpaulo/ink-tools/issues/927)) | a dialog: «Turn On Editing?», that editing is a beta, that a backup of the note is kept before each edit, that the backups are in Brave on this computer and that removing Ink Pages deletes them; Save Backups…, Cancel and Turn On Editing, the default. The choice is kept and never asked again; Cancel or Escape keeps no edit, and the note stays open to read |
 | A copy not kept, Brave's space full | the note opens; one sentence over it says that no copy was kept |
 | No tablet paired | Settings: «Not paired» and Pair…; the library says so under On the Tablet, once a note is kept |
 | The tablet turned off | Settings: «Off», the pairing kept; the library says so under On the Tablet; its edits wait, «2 edits waiting until it is on» |

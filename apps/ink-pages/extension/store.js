@@ -1,12 +1,15 @@
 // The extension's own database (#971): the kept notes, their words, the waiting edits and the backups;
-// since version 2 the paired tablet too (#972), and since version 3 each note's recent sends (#448).
+// since version 2 the paired tablet too (#972), since version 3 each note's recent sends (#448), and since
+// version 4 the person's settings, such as the choice to edit (#927).
 // The page and the background worker open it alike. A transaction is atomic, so a stopped worker or a
 // closed tab leaves the whole change or none of it. A new version needs an upgrade step here and its test.
 
 const NAME = 'ink-pages'
-const VERSION = 3
+const VERSION = 4
 /** The version that added each note's recent sends (#448). */
 const WITH_SENDS = 3
+/** The version that added the person's settings (#927). */
+const WITH_SETTINGS = 4
 
 /** Each version's stores and their indexes, from the version the database had, `from`. */
 function upgrade(database, from) {
@@ -16,6 +19,8 @@ function upgrade(database, from) {
   if (from < 2) database.createObjectStore('tablets', { keyPath: 'route' })
   // Each note's last sends and their outcomes, by note (#448, `sync.js`): no text of the note.
   if (from < WITH_SENDS) database.createObjectStore('events', { keyPath: 'seq', autoIncrement: true }).createIndex('note', 'note')
+  // The person's settings, one record each by its name (`editing.js`): what they chose, never a cache.
+  if (from < WITH_SETTINGS) database.createObjectStore('settings', { keyPath: 'name' })
 }
 
 function version1(database) {
@@ -40,6 +45,8 @@ export function database() {
         request.result.close()
         opened = null
       })
+      // Brave closes it by itself when the extension's data is cleared: it opens again on the next call too.
+      request.result.addEventListener('close', () => { opened = null })
       resolve(request.result)
     })
     request.addEventListener('error', () => {

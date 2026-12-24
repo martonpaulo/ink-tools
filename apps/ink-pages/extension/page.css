@@ -173,6 +173,8 @@ dialog::backdrop { background: rgb(0 0 0 / 40%); }
 dialog h2 { font-size: var(--text-md); overflow-wrap: anywhere; }
 dialog p { margin-top: var(--space-2xs); color: var(--secondary); }
 dialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2xs); margin-top: var(--space-m); }
+/* The notice before the first edit (#927): Save Backups… stands apart from the choice. */
+#editing-backups { margin-inline-end: auto; }
 button.destructive { border-color: var(--danger); background: var(--danger); color: var(--on-accent); font-weight: 600; }
 button.destructive:hover { border-color: var(--danger-hover); background: var(--danger-hover); }
 #opening {

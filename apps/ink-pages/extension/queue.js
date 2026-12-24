@@ -25,7 +25,11 @@
 //
 // Each outcome of a send is an event of `sync.js` (#448), written in the transaction that changes the edit,
 // and every change is announced to the open pages.
+//
+// No edit is kept before the person turned editing on (#927): `keep` is the one door every edit passes,
+// and it refuses one as EDITING_OFF until the choice of `editing.js` is made. The page shows the notice then.
 import { REFUSED, SIGNED_OUT } from './connection.js'
+import { editingIsOn } from './editing.js'
 import { backUp, keepBeside, renewCopy } from './library.js'
 import { answer, transaction } from './store.js'
 import { announce, EVENTS, record } from './sync.js'
@@ -36,6 +40,8 @@ export const STATE = { waiting: 'waiting', sending: 'sending', unknown: 'unknown
 export const MISSING = { page: 'missing-page', element: 'missing-element' }
 /** Why an edit was refused before it left: it was made on an element where a refused edit before it put it (#893). */
 export const REFUSED_BEFORE = 'refused-before'
+/** Why an edit was not kept: the person has not turned editing on yet (#927). */
+export const EDITING_OFF = 'editingOff'
 /** How many times the page asks the worker to keep an edit, and how long it waits between, in ms. */
 const TRIES = 5
 const PAUSE = 150
@@ -45,6 +51,7 @@ const PAUSE = 150
 /**
  * Saves an edit of a kept note made on the copy whose SHA-256 is `base`, and resolves its key once the
  * worker kept it. A worker stopped meanwhile is asked again with the same key, so the edit is kept once.
+ * Before the person turned editing on it rejects EDITING_OFF at once; the page's `edit` asks them then.
  * `target` is what an edit made on a page is aimed at, as the reader's `target` gives it; an edit of the
  * whole note has none. `effect` is what the edit does to its target's elements, as the core's `ElementEffect`
  * reads it (#893): the map's six values, or `'removed'`; none for an edit that leaves them where they are. A
@@ -56,13 +63,16 @@ const PAUSE = 150
 export async function saveEdit({ note, base, target, effect, change }, key = crypto.randomUUID()) {
   let last
   for (let attempt = 0; attempt < TRIES; attempt += 1) {
+    let reply
     try {
-      const reply = await chrome.runtime.sendMessage({ call: 'keep', edit: { key, note, base, target, effect, change } })
-      if (reply?.kept === key) return key
-      last = new Error(reply?.failure ?? 'the worker gave no answer')
+      reply = await chrome.runtime.sendMessage({ call: 'keep', edit: { key, note, base, target, effect, change } })
     } catch (error) {
-      last = error
+      reply = { failure: error.message }
     }
+    if (reply?.kept === key) return key
+    // A refusal is an answer, not a stopped worker: asking again keeps nothing.
+    if (reply?.failure === EDITING_OFF) throw Object.assign(new Error('editing is off'), { kind: EDITING_OFF })
+    last = new Error(reply?.failure ?? 'the worker gave no answer')
     await new Promise((resolve) => setTimeout(resolve, PAUSE * (attempt + 1)))
   }
   throw Object.assign(new Error(`the edit was not saved: ${last?.message}`), { kind: 'notSaved' })
@@ -96,14 +106,18 @@ const isEffect = (effect, target) => effect === undefined || effect === null || 
 /** The most a change may hold, as JSON: an edit carries targets, never a page. */
 const MOST_CHANGE = 1024 * 1024
 
-/** Keeps an edit once by its key: a second call with the same key keeps nothing more. */
+/**
+ * Keeps an edit once by its key: a second call with the same key keeps nothing more. Before the person turned
+ * editing on, it keeps none and rejects EDITING_OFF.
+ */
 export function keep(edit, now = Date.now()) {
   const { key, note, base, target, effect, change } = edit ?? {}
   if (![key, note, base].every(isText) || !isTarget(target) || !isEffect(effect, target) || change === undefined
     || JSON.stringify({ target, change }).length > MOST_CHANGE) {
     return Promise.reject(Object.assign(new Error('not an edit'), { kind: 'invalid' }))
   }
-  return transaction(['notes', 'edits'], 'readwrite', async ({ notes, edits }) => {
+  return transaction(['notes', 'edits', 'settings'], 'readwrite', async ({ notes, edits, settings }) => {
+    if (!await editingIsOn(settings)) throw Object.assign(new Error('editing is off'), { kind: EDITING_OFF })
     if (await answer(edits.index('key').getKey(key)) !== undefined) return key
     if (!await answer(notes.getKey(note))) throw Object.assign(new Error('no such note'), { kind: 'gone' })
     await answer(edits.add({

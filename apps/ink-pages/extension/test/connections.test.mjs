@@ -69,6 +69,8 @@ function buildWithout(left) {
 /** Runs `body` in the page with the extension's modules at hand, and gives back its value. */
 const inPage = (page, body) => page.evaluate(`(async () => {
   const [library, queue] = await Promise.all([import('./library.js'), import('./queue.js')])
+  // Editing is on here: editing.test.mjs tests the notice before it (#927).
+  await (await import('./editing.js')).turnOnEditing()
   // The stand-in's ledger, in a copy that has it.
   const fake = await import('./${FAKE.file}').catch(() => null)
   const send = () => chrome.runtime.sendMessage({ call: 'send' })

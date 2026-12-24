@@ -144,6 +144,19 @@ const STATES = {
     await page.evaluate("document.querySelector('#kept li .remove').click()")
     await page.until("document.getElementById('remove').open")
   },
+  // The one notice before the first edit (#927): an edit of the open note, made before editing is on.
+  editing: async (page) => {
+    await open(WITH_WORDS)(page)
+    await page.evaluate(`(async () => {
+      const [{ listNotes }, view] = await Promise.all([import('./library.js'), import('./page.js')])
+      // The page keeps the note it opened in its own time.
+      let note
+      for (const end = Date.now() + 20_000; !note && Date.now() < end; await new Promise((wake) => setTimeout(wake, 20))) [note] = await listNotes()
+      if (!note) throw new Error('the open note was not kept')
+      void view.edit({ note: note.id, base: note.hash, change: {} }).catch(() => {})
+    })()`)
+    await page.until("document.getElementById('editing').open")
+  },
   // Settings (#921, #493): no tablet paired; Details open; each step of the pairing and a refusal.
   settings: async (page) => {
     await open(WITH_WORDS)(page)

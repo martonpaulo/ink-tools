@@ -44,6 +44,8 @@ after(async () => {
 /** Runs `body` in the page with the extension's modules at hand, and gives back its value. */
 const inPage = (on, body) => on.evaluate(`(async () => {
   const [library, queue, store, fake] = await Promise.all(['library', 'queue', 'store', 'destinations'].map((name) => import(\`./\${name}.js\`)))
+  // Editing is on here: editing.test.mjs tests the notice before it (#927).
+  await (await import('./editing.js')).turnOnEditing()
   ${body}
 })()`)
 
