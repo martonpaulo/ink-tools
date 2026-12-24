@@ -87,6 +87,7 @@ async function keep(file, { hash, words }, { route, where }) {
     // The status line follows the kept note: its edits and its sends are kept by its id (#448).
     if (shown === note) {
       note.id = id
+      localStorage.setItem(LAST_NOTE, JSON.stringify({ id, name: file.name }))
       void showSync()
     }
   } catch (error) {
@@ -864,11 +865,34 @@ addEventListener('drop', (event) => {
   else say(COPY.oneNote)
 })
 
+/** Where the page remembers the note read last, its id and its name (#867). */
+const LAST_NOTE = 'lastNote'
+
+/**
+ * The note read last opens again when the page starts (#867). With none, or once the person opened a file or
+ * Settings, the library stays; a note that was removed or cannot be opened says one sentence over the library.
+ */
+async function reopenLast() {
+  const last = JSON.parse(localStorage.getItem(LAST_NOTE))
+  const chosen = () => openings > 0 || document.body.dataset.view !== 'start'
+  if (!last || chosen()) return
+  try {
+    const { route, where } = keptNotes.find(({ id }) => id === last.id)
+    const { copy } = await noteOf(last.id)
+    if (!chosen()) await open(new File([copy], last.name), { route, where })
+  } catch (error) {
+    console.error(error)
+    localStorage.removeItem(LAST_NOTE)
+    if (!chosen()) say(COPY.lastNoteGone(last.name))
+  }
+}
+
 // Edits waiting since Brave was closed leave when a page opens, as at Brave's start (#971).
 chrome.runtime.sendMessage({ call: 'send' }).catch(() => {})
 // `page.html#settings` opens on Settings.
 if (location.hash === '#settings') openSettings()
 // Ready once every part has drawn or failed, never before the slowest.
 Promise.allSettled([showLibrary(), document.body.dataset.view === 'settings' && showSettings()])
+  .then((parts) => { void reopenLast(); return parts })
   .then((parts) => parts.filter(({ status }) => status === 'rejected').forEach(({ reason }) => console.error(reason)))
   .finally(() => { document.documentElement.dataset.ready = 'true' })

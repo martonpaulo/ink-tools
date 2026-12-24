@@ -246,6 +246,7 @@ export const COPY = {
   removeTitle: (name) => `Remove “${name}” from Ink Pages?`,
   removeDetail: (backups) => `${backups === 0 ? 'Its copy and its words leave' : `Its copy, its words and its ${counted(backups, 'backup')} leave`} Brave. The file on this computer stays.`,
   libraryFailure: (kind, name) => said('library', kind, 'notKept', { name }),
+  lastNoteGone: (name) => `Ink Pages could not open “${name}” again. Choose a note in the list, or open a file.`,
   backupsFailed: 'The backups could not be saved. They are still kept in Ink Pages.',
 
   // The library's places and filters (#333).
