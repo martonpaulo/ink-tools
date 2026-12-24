@@ -7,8 +7,9 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { WASI } from 'node:wasi'
 import { greyPixels } from './lib/png.mjs'
+
+const ONE = path.join(import.meta.dirname, 'lib/wasm-run.mjs')
 
 const usage = 'usage: node scripts/wasm-compare.mjs NATIVE WASM FACTS NOTES...'
 const [native, wasmFile, factsFolder, ...folders] = process.argv.slice(2)
@@ -31,7 +32,6 @@ const size = fs.statSync(wasmFile).size
 console.log(`wasm-check: the WebAssembly file is ${size} bytes, limit ${SIZE_LIMIT}`)
 assert.ok(size <= SIZE_LIMIT, `the WebAssembly file is ${size} bytes, over the limit of ${SIZE_LIMIT}`)
 
-const module = await WebAssembly.compile(fs.readFileSync(wasmFile))
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'wasm-check.'))
 process.on('exit', () => fs.rmSync(work, { recursive: true, force: true }))
 
@@ -43,26 +43,20 @@ function runNative(mode, note, last) {
   return { code: run.status ?? run.signal, text: run.stdout }
 }
 
+// Each WebAssembly run is a Node process of its own: Node 22 can stop with a segmentation fault when
+// one process starts many instances of the file one after another (seen in a cloud session, 2026-12-24,
+// #891), which says nothing about the build. A run that stops shows as its signal.
 async function runWasm(mode, note, last) {
   const out = path.join(work, 'wasm.txt')
-  const stdout = fs.openSync(out, 'w')
   const folder = mode === 'damage' ? work : last
-  const wasi = new WASI({
-    version: 'preview1',
-    args: ['note-facts', mode, `/note/${path.basename(note)}`, mode === 'damage' ? last : '/templates'],
-    env: { TZ: 'UTC' },
-    preopens: { '/note': path.dirname(note), '/templates': folder },
-    stdout,
+  const run = spawnSync(process.execPath, [ONE, wasmFile, mode, note, last, folder, out], {
+    encoding: 'utf8', env: { ...process.env, TZ: 'UTC' }, maxBuffer: MOST_OUTPUT,
   })
-  let code
-  try {
-    code = wasi.start(await WebAssembly.instantiate(module, wasi.getImportObject()))
-  } catch (error) {
-    code = String(error)
-  } finally {
-    fs.closeSync(stdout)
-  }
-  return { code, text: fs.readFileSync(out, 'utf8') }
+  if (run.error) throw run.error
+  const printed = run.stdout.trim()
+  const answered = /^\d+$/.test(printed) ? Number(printed) : printed
+  const code = run.status === 0 ? answered : run.signal ?? `${run.status}: ${run.stderr.slice(-400)}`
+  return { code, text: fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '' }
 }
 
 function same(name, one, other) {
