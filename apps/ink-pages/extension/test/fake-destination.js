@@ -13,6 +13,9 @@
 // ends its session, so every call rejects with the kind `signedOut` until the next plan; `theirs`, an array
 // of bytes, is the note `read` gives, as the other side changed it. `order()` is the keys in the order
 // they were applied.
+// For #992: `hold(bytes)` gives it a note of its own, which `read` gives and `send` checks `base` against as
+// Device Link's `browser.ts` does: an edit on another copy is refused `changed`, and each applied edit
+// changes the note's bytes. `held()` is those bytes; `plan({ unread: true })` makes `read` out of reach.
 import { ConnectionError, connected } from './connection.js'
 
 const NAME = 'fake-destination'
@@ -62,6 +65,10 @@ const never = () => new Promise(() => {})
 /** The keys in the order they were applied. */
 export const order = async () => (await run('plan', (store) => store.get('order'))) ?? []
 
+/** The note it holds, an array of bytes, or undefined (#992). */
+export const held = () => run('plan', (store) => store.get('note'))
+export const hold = (bytes) => run('plan', (store) => store.put([...bytes], 'note'))
+
 async function apply(key) {
   const count = await run('applied', (store) => store.get(key))
   await run('applied', (store) => store.put((count ?? 0) + 1, key))
@@ -92,7 +99,11 @@ export const fakeConnection = {
     return { notes: [], more: true }
   },
   async read() {
-    const theirs = (await planned())?.theirs
+    const value = await planned()
+    if (value?.unread) throw new ConnectionError('unreachable')
+    const own = await held()
+    if (own) return { bytes: new Uint8Array(own), hash: await sha256(new Uint8Array(own)) }
+    const theirs = value?.theirs
     if (!theirs) throw new ConnectionError('gone')
     const bytes = new Uint8Array(theirs)
     return { bytes, hash: await sha256(bytes) }
@@ -108,8 +119,12 @@ export const fakeConnection = {
     const hang = planned?.at === key && !planned.done ? planned.hang : null
     if (hang) await plan({ ...planned, done: true })
     if (hang === 'before') return never()
+    const own = await held()
+    if (own && base !== await sha256(new Uint8Array(own))) return { refused: 'changed' }
     await run('sent', (store) => store.put({ base, aimed: aimed ?? null, change }, key))
     await apply(key)
+    // The note an applied edit leaves is another copy, with another hash.
+    if (own) await hold([...own, own.length % 256])
     if (hang === 'after') return never()
     return { applied: true }
   },

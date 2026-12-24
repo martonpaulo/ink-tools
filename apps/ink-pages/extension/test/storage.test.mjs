@@ -575,6 +575,79 @@ test('the status line says Synced only once the connection applied the edit, and
   assert.match(await page.evaluate("document.querySelector('#sync-list li').textContent"), /^Reached fake/)
 })
 
+/**
+ * A note of the stand-in connection, which holds it and checks each edit's `base` as Device Link does
+ * (#992): kept with its real SHA-256 and an address there. Resolves its id and that hash.
+ */
+async function heldNote(on, name, bytes) {
+  return inPage(on, `const bytes = new Uint8Array(${JSON.stringify(bytes)})
+    const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('')
+    await fake.plan({})
+    await fake.hold(bytes)
+    const id = await library.keepNote({ name: ${JSON.stringify(name)}, copy: new Blob([bytes]), hash, words: [[]], route: 'fake', where: ${JSON.stringify(`/Note/${name}`)} })
+    return { id, hash }`)
+}
+
+/** The kept note's hash and whether it waits to be read again, and the hash of the stand-in's own copy. */
+const copies = (on, id) => inPage(on, `const note = await library.noteOf(${JSON.stringify(id)})
+  const own = new Uint8Array(await fake.held())
+  const theirs = [...new Uint8Array(await crypto.subtle.digest('SHA-256', own))].map((b) => b.toString(16).padStart(2, '0')).join('')
+  return { kept: note.hash, stale: note.stale === true, theirs, conflict: note.conflict ?? null }`)
+
+test('a second edit after an applied one is sent from the copy the connection holds now (#992)', options, async () => {
+  const { id, hash } = await heldNote(page, 'Twice.note', [9, 9, 1])
+  for (const key of ['twice-1', 'twice-2']) {
+    await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: ${JSON.stringify(hash)}, change: { key: '${key}' } }, '${key}')`)
+  }
+  await eventually(page, `return (await queue.waitingEdits()).every((edit) => edit.note !== ${JSON.stringify(id)})`, 'both edits sent')
+  const applied = await inPage(page, 'return fake.applied()')
+  assert.deepEqual([applied['twice-1'], applied['twice-2']], [1, 1])
+  const [first, second] = await inPage(page, "return Promise.all(['twice-1', 'twice-2'].map((key) => fake.sentOf(key)))")
+  assert.equal(first.base, hash)
+  assert.notEqual(second.base, hash, 'the second edit came with the copy the first one left')
+  await eventually(page, `const note = await library.noteOf(${JSON.stringify(id)}); return note.stale !== true`, 'the new copy read')
+  const now = await copies(page, id)
+  assert.equal(now.kept, now.theirs, 'the kept copy is the connection\'s')
+  assert.equal(now.conflict, null)
+  assert.equal((await inPage(page, 'return library.listNotes()')).filter(({ name }) => name === 'Twice.note').length, 1, 'no second copy')
+})
+
+test('a note changed on the other side between two edits is still refused and keeps both copies (#992, #360)', options, async () => {
+  const { id, hash } = await heldNote(page, 'Between.note', [9, 9, 2])
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: ${JSON.stringify(hash)}, change: {} }, 'between-1')`)
+  await eventually(page, `const note = await library.noteOf(${JSON.stringify(id)}); return note.hash !== ${JSON.stringify(hash)} && note.stale !== true`, 'the first edit applied and read back')
+  const { kept } = await copies(page, id)
+  // The person writes on the tablet meanwhile.
+  await inPage(page, 'await fake.hold([9, 9, 2, 42])')
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: ${JSON.stringify(kept)}, change: {} }, 'between-2')`)
+  await eventually(page, "return (await queue.waitingEdits()).some((edit) => edit.key === 'between-2' && edit.state === 'refused')", 'the second edit refused')
+  assert.equal((await editsWith(page, 'between-2'))[0].reason, 'changed')
+  assert.equal((await inPage(page, 'return fake.applied()'))['between-2'], undefined)
+  await eventually(page, `return (await library.noteOf(${JSON.stringify(id)})).conflict?.side === 'edited'`, 'the other copy kept beside')
+  assert.equal((await inPage(page, 'return library.listNotes()')).filter(({ name }) => name === 'Between.note').length, 2)
+})
+
+test('while the copy an applied edit left cannot be read, the next edit waits (#992)', options, async () => {
+  const { id, hash } = await heldNote(page, 'Unread.note', [9, 9, 3])
+  await inPage(page, "await fake.plan({ unread: true })")
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: ${JSON.stringify(hash)}, change: {} }, 'unread-1')`)
+  await eventually(page, "return (await fake.applied())['unread-1'] === 1", 'the first edit applied')
+  await eventually(page, `return (await library.noteOf(${JSON.stringify(id)})).stale === true`, 'the note waiting to be read')
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: ${JSON.stringify(hash)}, change: {} }, 'unread-2')`)
+  await inPage(page, "await chrome.runtime.sendMessage({ call: 'send' })")
+  const [waiting] = await editsWith(page, 'unread-2')
+  assert.equal(waiting.state, 'waiting', 'never sent with the old hash')
+  assert.equal(waiting.base, hash)
+  assert.equal((await inPage(page, 'return fake.applied()'))['unread-2'], undefined)
+  // The connection answers again: the copy is read, and the edit goes from it.
+  await inPage(page, "await fake.plan({}); await chrome.runtime.sendMessage({ call: 'send' })")
+  await eventually(page, "return (await fake.applied())['unread-2'] === 1", 'the second edit applied')
+  assert.notEqual((await inPage(page, "return fake.sentOf('unread-2')")).base, hash)
+  await eventually(page, `return (await library.noteOf(${JSON.stringify(id)})).stale !== true`, 'the last copy read')
+  const now = await copies(page, id)
+  assert.equal(now.kept, now.theirs)
+})
+
 test('nothing left this computer', options, () => {
   // A date field's own calendar icon is a data: address, and a picture of a first page a blob: one, of the extension.
   const inside = (url) => url.startsWith('data:') || url.replace(/^blob:/u, '').startsWith('chrome-extension://')

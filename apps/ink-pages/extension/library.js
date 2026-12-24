@@ -60,6 +60,27 @@ export function keepBeside(id, { copy, hash, words }, now = Date.now()) {
 }
 
 /**
+ * Makes the connection's copy of a note the kept one after it applied an edit (#992): its bytes, hash
+ * and words, and `stale` taken away. Each waiting edit of the note made on the copy before, as its `base`, is
+ * then made on the new one: only the applied edit lies between them. Resolves false and changes nothing
+ * when the kept copy is no longer that copy before, as another change made it something else meanwhile.
+ */
+export function renewCopy(id, { from, copy, hash, words }) {
+  return transaction(['notes', 'words', 'edits'], 'readwrite', async ({ notes, words: pages, edits }) => {
+    const note = await answer(notes.get(id))
+    if (!note) throw failure('gone')
+    if (note.hash !== from) return false
+    const { stale, ...rest } = note
+    await answer(notes.put({ ...rest, copy, hash, size: copy.size }))
+    await answer(pages.put({ id, pages: words }))
+    for (const edit of await answer(edits.index('note').getAll(id))) {
+      if (edit.base === from) await answer(edits.put({ ...edit, base: hash }))
+    }
+    return true
+  })
+}
+
+/**
  * Every kept note, the last opened first, with its star, its counts of backups and waiting edits, and
  * `signIn`, true while one of its edits waits for its connection's session (#360); no bytes are read.
  */

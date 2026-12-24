@@ -17,10 +17,16 @@
 // kept beside it (`keepBeside`). Comparing the two is #909. A connection whose session ended keeps its
 // edits waiting, each marked `signedOut` until an answer comes, so the page says «Sign in again».
 //
+// After the connection applied an edit, the kept copy is the connection's again before the next edit of the
+// note leaves (#992): the note is marked `stale` in the step that ends the edit, and read again through the
+// connection at its `where`, so the next edit is aimed on, and sent with the hash of, the copy the far side
+// now holds. While that copy cannot be read, the note's edits wait. A note with no address there has only
+// its own copy, and is never marked.
+//
 // Each outcome of a send is an event of `sync.js` (#448), written in the transaction that changes the edit,
 // and every change is announced to the open pages.
 import { REFUSED, SIGNED_OUT } from './connection.js'
-import { backUp, keepBeside } from './library.js'
+import { backUp, keepBeside, renewCopy } from './library.js'
 import { answer, transaction } from './store.js'
 import { announce, EVENTS, record } from './sync.js'
 
@@ -152,9 +158,15 @@ async function sendNote(destination, note, aim, words) {
   const { route } = note
   for (;;) {
     const [edit] = (await waitingEdits()).filter((one) => one.note === note.id)
-    if (!edit || edit.state === STATE.unknown) return
+    if (edit?.state === STATE.unknown) return
     // The other copy waits to be kept while it cannot be read; each round tries again.
-    if (edit.state === STATE.refused) return edit.reason === REFUSED.changed ? keepBoth(destination, note.id, words) : undefined
+    if (edit?.state === STATE.refused) return edit.reason === REFUSED.changed ? keepBoth(destination, note.id, words) : undefined
+    // The copy an applied edit left is read first, after the last edit too, so the page shows it; one that
+    // cannot be read keeps the next edit waiting.
+    const renewed = await renew(destination, note.id, words)
+    if (renewed === false || !edit) return
+    // The waiting edits were moved onto the new copy: read them again.
+    if (renewed === RENEWED) continue
     const sent = { key: edit.key, note: subject, base: edit.base, change: edit.change }
     if (edit.state === STATE.sending) {
       // A worker stopped in the middle of this send: the connection says whether it has the edit. One
@@ -214,13 +226,41 @@ async function keepBoth(destination, id, words) {
     return
   }
   const copy = new Blob([bytes])
-  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
-    .map((byte) => byte.toString(16).padStart(2, '0')).join('')
+  const hash = await sha256(bytes)
   // A copy the reader cannot read is still kept whole; Find only has none of its words.
   const pages = await words(bytes).catch(() => [])
   // A copy that cannot be kept now, on a full disk for one, is tried again on the next round; the other
   // notes of this round still go.
   await keepBeside(id, { copy, hash, words: pages }).catch(console.error)
+}
+
+/** The SHA-256 of `bytes` in lowercase hex, as a connection names a copy. */
+const sha256 = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+  .map((byte) => byte.toString(16).padStart(2, '0')).join('')
+
+/** What `renew` resolves when it kept a new copy, so the waiting edits are read again. */
+const RENEWED = 'renewed'
+
+/**
+ * Reads again, through the connection, the copy of a note marked `stale` after an applied edit, and keeps
+ * it in place of the old one (`renewCopy`). Resolves RENEWED once it did, true when the kept copy already
+ * was the one to send from, and false while it cannot be read or kept, so the note's next edit waits for
+ * the next round (#992).
+ * shortcut: the copy is read just after the answer, so a change the person makes on the tablet in that
+ * moment is taken in as the far side's copy, as `browser.ts` reads `base` just before the edit; a hash in
+ * the connection's answer to `send` would close it, once the tablet's helper gives one.
+ */
+async function renew(destination, id, words) {
+  const note = await transaction(['notes'], 'readonly', ({ notes }) => answer(notes.get(id)))
+  if (!note?.stale) return true
+  try {
+    const bytes = new Uint8Array((await destination.read(note.where)).bytes)
+    const pages = await words(bytes).catch(() => [])
+    const kept = await renewCopy(id, { from: note.hash, copy: new Blob([bytes]), hash: await sha256(bytes), words: pages })
+    return kept ? RENEWED : false
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -262,10 +302,15 @@ function startSending(edit) {
   }).finally(announce)
 }
 
-/** The connection applied the edit: it leaves the queue, and the note's list says it arrived. */
-const finish = (edit, route) => transaction(['edits', 'events'], 'readwrite', async (stores) => {
+/**
+ * The connection applied the edit: it leaves the queue, the note's list says it arrived, and a note the
+ * connection can be asked for is marked `stale` until its new copy is read (#992).
+ */
+const finish = (edit, route) => transaction(['notes', 'edits', 'events'], 'readwrite', async (stores) => {
   await answer(stores.edits.delete(edit.seq))
   await record(stores, { note: edit.note, route, kind: EVENTS.sent })
+  const note = await answer(stores.notes.get(edit.note))
+  if (typeof note?.where === 'string') await answer(stores.notes.put({ ...note, stale: true }))
 }).finally(announce)
 
 /** Nobody can say whether the edit arrived: it stays in the list as unknown, never sent again by itself. */
