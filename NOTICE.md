@@ -54,7 +54,7 @@ Copyright (c) Mu-An Chiou
 
 [Workbench](https://github.com/martonpaulo/workbench), from which these files are copied unchanged
 (`bench-setup` compares them with their source, so they carry no note of their own):
-`scripts/text_check.py`, `scripts/text_width_check.py`, `scripts/issue_links.py`, `scripts/dry_check.py`,
+`scripts/text_check.py`, `scripts/croqui_check.py`, `scripts/issue_links.py`, `scripts/dry_check.py`,
 `scripts/live_build_check.py`, `scripts/sleep_guard.py`, `scripts/validate-site.sh`,
 `scripts/version-site-assets.sh`, `scripts/render-download-count.sh`, `scripts/store_counts.py`, `scripts/lib/cli.sh`, `scripts/skd/`, `cli/inkctl/scripts/run_suites.sh`,
 `cli/inkctl/.editorconfig`, `packages/ui-kit/renders/contrast-check.mjs`,
