@@ -15,6 +15,8 @@ import { BRAVE, openBrave } from '../../../../trials/brave-extension/open.mjs'
 import { callTablet, finishPairing, nextCounter, PORT, startPairing, tabletAddress, TabletError } from '../tablet.js'
 
 const EXTENSION = path.join(import.meta.dirname, '..')
+/** The adapter the extension ships with: its manifest and background worker (#997). */
+const SHELL = path.join(EXTENSION, 'shells', 'extension')
 /** The reader is a product of the build, so it comes from there (#923). */
 const BUILT = process.env.INK_PAGES_EXTENSION
 const READER = 'page-reader.wasm'
@@ -212,7 +214,7 @@ test('no request leaves for an address off the home network, also one a pairing 
 })
 
 test('the manifest lets the page reach the tablet\'s port and nothing else', () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(EXTENSION, 'manifest.json'), 'utf8'))
+  const manifest = JSON.parse(fs.readFileSync(path.join(SHELL, 'manifest.json'), 'utf8'))
   const connect = /connect-src ([^;]*);/.exec(manifest.content_security_policy.extension_pages)[1]
   assert.equal(connect, `'self' http://*:${PORT}`)
 })
@@ -226,6 +228,9 @@ function testBuild({ widened = true, worker = true } = {}) {
   fs.mkdirSync(copy)
   for (const name of fs.readdirSync(EXTENSION)) {
     if (/\.(js|html|css|json)$/.test(name)) fs.copyFileSync(path.join(EXTENSION, name), path.join(copy, name))
+  }
+  for (const name of fs.readdirSync(SHELL)) {
+    fs.writeFileSync(path.join(copy, name), fs.readFileSync(path.join(SHELL, name), 'utf8').replaceAll("'../../", "'./"))
   }
   if (BUILT) fs.copyFileSync(path.join(BUILT, READER), path.join(copy, READER))
   fs.cpSync(path.join(EXTENSION, 'icons'), path.join(copy, 'icons'), { recursive: true })
