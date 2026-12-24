@@ -1,5 +1,6 @@
 /** Ink Pages through Device Link (#493): pairing once by a grant, an edit, a refusal and a pull. */
 import {ActionRefused} from '@ink-tools/sn-adapter/official';
+import {clearPairing, onPairingNotice} from '../src/receive/pairingNotice';
 import {copy} from '../src/copy';
 import {EDITOR_FILE_TYPE} from '../src/localsend/protocol';
 import {receiveOne, resetPlacedForTests} from '../src/receive/receive';
@@ -64,9 +65,15 @@ test('a Mac paired once by the code on the tablet sends an edit, which runs and 
   const edit = jest.fn(async () => ({line: 'DeviceLink: edit: 1 operations applied', results: [{ok: true}]}));
   serveEdits(edit);
   const lines: string[] = [];
+  const shown: Array<[string, string]> = [];
+  const stop = onPairingNotice(notice => notice !== null && shown.push([notice.phase, notice.text]));
   await receiveOne(api, note(), 'Supernote', () => {}, undefined, undefined, line => lines.push(line));
+  stop();
+  clearPairing();
   expect(code).toMatch(/^\d{6}$/);
-  expect(lines).toEqual([copy.pairCode(MAC.alias, code), copy.paired(MAC.alias)]);
+  // The code and its end stay in the Receive view, never a toast (#977).
+  expect(lines).toEqual([]);
+  expect(shown).toEqual([['code', copy.pairCode(MAC.alias, code)], ['ended', copy.paired(MAC.alias)]]);
   expect(calls.answers.map(answer => answer[0])).toEqual([202, 200, 200]);
   expect(JSON.parse(String(calls.answers[1][1]))).toEqual({grant: 'paired-grant'});
   expect(edit).toHaveBeenCalledWith(EDIT_ARGS);

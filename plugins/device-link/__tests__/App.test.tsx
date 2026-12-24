@@ -19,6 +19,8 @@ import {
 } from '../src/receive/session';
 import {pickState, showNoReceiver} from '../src/send/pickSession';
 import {copy} from '../src/copy';
+import {clearPairing, endPairing, showPairingCode} from '../src/receive/pairingNotice';
+import {PAIR_CODE_MS} from '../src/receive/remote';
 
 // Every Settings section at once: the panes are ui-kit's, tested there (#710, #715).
 jest.mock('@ink-tools/ui-kit', () => require('../test-support/stackedSettings').withStackedSettings());
@@ -583,4 +585,52 @@ test('Settings puts the switch back when its value cannot be saved (#289)', asyn
   const tree = await render(api);
   await pressBackground(tree);
   expect(backgroundOn(tree)).toBe(false);
+});
+
+test('a pairing code stays in the receive view until the pairing ends or 2 minutes pass, also in the background (#977)', async () => {
+  jest.useFakeTimers();
+  let release!: () => void;
+  const {api} = fakeRelay({
+    nextReceived: jest.fn(() => new Promise(resolve => (release = () => resolve({kind: 'stopped'})))),
+  });
+  const host = {permissions: async () => null, canDelete: async () => true, pluginDir: async () => ok('/plugin')} as never;
+  const running = runBackgroundReceive(api, host, 'Supernote', () => {});
+  const tree = await render(api);
+  await act(async () => {});
+  // The person pressed Settings while the background receive runs, then a code comes.
+  await act(async () => requestSettings());
+  expect(tree.root.findAllByProps({label: 'Stop'})).toHaveLength(0);
+  const line = copy.browserCode('042917');
+  await act(async () => showPairingCode(line));
+  expect(tree.root.findAllByProps({children: line}).length).toBeGreaterThan(0);
+  expect(tree.root.findAllByProps({children: copy.pairingTitle}).length).toBeGreaterThan(0);
+  await act(async () => {
+    jest.advanceTimersByTime(PAIR_CODE_MS - 1000);
+  });
+  expect(tree.root.findAllByProps({children: line}).length).toBeGreaterThan(0);
+  // The end of the pairing shows in the same view.
+  await act(async () => endPairing(copy.browserPaired));
+  expect(tree.root.findAllByProps({children: line})).toHaveLength(0);
+  expect(tree.root.findAllByProps({children: copy.browserPaired}).length).toBeGreaterThan(0);
+  // A code nobody used goes when it is no longer valid.
+  await act(async () => showPairingCode(line));
+  await act(async () => {
+    jest.advanceTimersByTime(PAIR_CODE_MS);
+  });
+  expect(tree.root.findAllByProps({children: line})).toHaveLength(0);
+  clearPairing();
+  release();
+  await running;
+  jest.useRealTimers();
+});
+
+test('the receive view shows a pairing code with what to do and keeps the size rules (#977)', async () => {
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(
+      <ReceiveView state="ready" pairing={{phase: 'code', text: copy.browserCode('042917')}} onStop={() => {}} onClose={() => {}} />,
+    );
+  });
+  expect(screenBreaks(tree.root)).toEqual([]);
+  expect(tree.root.findAllByProps({children: copy.browserCode('042917')}).length).toBeGreaterThan(0);
 });

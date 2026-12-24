@@ -5,7 +5,7 @@ import {useArmOnRoot, useBackKey, useWorking, WorkingStrip} from '@ink-tools/ui-
 import {relay, Relay} from './src/native';
 import {pickDeps, textDeps} from './src/run';
 import {PickView, SelectionView} from './src/PickDevice';
-import {ReceiveView} from './src/ReceiveView';
+import {ReceiveView, usePairing} from './src/ReceiveView';
 import {PageNumberView, usePageAsk} from './src/PageNumberView';
 import {answerPage, pageAskState} from './src/insert/pickPage';
 import {SettingsView} from './src/SettingsView';
@@ -63,6 +63,7 @@ export default function App({
   const [texting, setTexting] = useState<TextState>(textState());
   const [picking, setPicking] = useState<PickState>(pickState());
   const [settingsAsked, setSettingsAsked] = useState(settingsRequested());
+  const pairing = usePairing();
   const asking = usePageAsk();
   useEffect(() => onReceiveState(setReceiving), []);
   useEffect(() => onSettingsRequested(setSettingsAsked), []);
@@ -143,10 +144,12 @@ export default function App({
       />
     );
   }
-  if (receiving !== 'idle' && !(settingsAsked && receivingInBackground())) {
+  // A pairing's code comes before Settings (#977).
+  if (receiving !== 'idle' && (pairing !== null || !(settingsAsked && receivingInBackground()))) {
     return (
       <ReceiveView
         state={receiving}
+        pairing={pairing}
         onStop={() => stopReceiving(native)}
         onClose={close}
       />

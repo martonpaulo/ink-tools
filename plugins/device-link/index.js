@@ -60,6 +60,7 @@ import {loadSettings} from './src/settings/device';
 import {addDocPage} from './src/insert/addDocPage';
 import {askPage, insertDocumentPage} from './src/insert/pickPage';
 import {addPending} from './src/receive/pending';
+import {onPairingNotice, pairingNotice} from './src/receive/pairingNotice';
 import {PAGE} from './src/editor/operations';
 import {placePendingOnPenUp, startBackgroundIfOn} from './src/receive/background';
 import {working} from './src/working';
@@ -154,9 +155,19 @@ loadSettings(relay())
   .catch(error => console.error(`Relay: insert buttons failed: ${error.message}`));
 
 function showLine(line) {
-  closePluginView();
+  // A pairing's code stays in the Receive view while it is valid (#977).
+  if (pairingNotice()?.phase !== 'code') {
+    closePluginView();
+  }
   showToast(line);
 }
+
+// A pairing's code or end opens the Receive view, also for a background receive (#977).
+onPairingNotice(notice => {
+  if (notice !== null) {
+    showPluginView();
+  }
+});
 
 /**
  * The view shows «Ready to receive» until the first item lands in the note (#49); the window then

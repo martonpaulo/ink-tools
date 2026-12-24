@@ -151,6 +151,9 @@ export const copy = {
   paired: (alias: string) => `${alias} is paired with this tablet.`,
   pairRefused: 'Pairing refused: the code did not match. Ask Ink Pages for a new code.',
   /** Ink Pages in the browser over Wi-Fi (#972): the code to type there, and how the pairing ended. */
+  /** The Receive view's heading over a pairing's code, and what to do with it (#977). */
+  pairingTitle: 'Pairing code',
+  pairingEndedTitle: 'Pairing ended',
   browserCode: (code: string) => `Pair with Ink Pages in the browser: type ${code} there.`,
   browserPaired: 'Ink Pages in the browser is paired with this tablet.',
   browserPairFailed: 'Pairing with the browser ended: the code did not match or came too late.',

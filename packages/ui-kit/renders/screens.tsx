@@ -1194,6 +1194,9 @@ export const SCREENS: ScreenRender[] = [
   // «Insert PDF Page…»'s page question (#710): a synthetic file name.
   {name: 'device-link-page-number', render: () => mount(<DeviceLinkPageNumber name="Reading list.pdf" count={24} onInsert={noop} onCancel={noop} />)},
   {name: 'device-link-receive', render: () => mount(<DeviceLinkReceive state="ready" onStop={noop} onClose={noop} />)},
+  // A pairing's code stays in the view until the pairing ends or the code is no longer valid (#977).
+  {name: 'device-link-receive-pairing', render: () => mount(<DeviceLinkReceive state="ready" pairing={{phase: 'code', text: deviceLinkCopy.browserCode('042917')}} onStop={noop} onClose={noop} />)},
+  {name: 'device-link-receive-paired', render: () => mount(<DeviceLinkReceive state="ready" pairing={{phase: 'ended', text: deviceLinkCopy.browserPaired}} onStop={noop} onClose={noop} />)},
   {name: 'device-link-settings', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.devicesSection)},
   // Every other section of its two panes, each one screen (#715, #710).
   {name: 'device-link-settings-receiving', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.receiveSection)},

@@ -1,5 +1,6 @@
 /** Ink Pages' browser extension over Wi-Fi (#972): what each decrypted request does, and the receive loop. */
 import {ActionRefused} from '@ink-tools/sn-adapter/official';
+import {clearPairing, onPairingNotice} from '../src/receive/pairingNotice';
 import {copy} from '../src/copy';
 import {MAX_FILE_BYTES} from '../src/localsend/protocol';
 import {handleBrowser, serveBrowser} from '../src/receive/browser';
@@ -151,8 +152,18 @@ test('the receive shows the code and the pairing, and answers each request by it
   const lines: string[] = [];
   const logged: string[] = [];
   const host = {...fakeNote(), log: (line: string) => logged.push(line)};
+  const shown: Array<[string, string]> = [];
+  const stop = onPairingNotice(notice => notice !== null && shown.push([notice.phase, notice.text]));
   await receiveOne(api, host, 'Supernote', () => {}, undefined, undefined, line => lines.push(line));
-  expect(lines).toEqual([copy.browserCode('042917'), copy.browserPaired, copy.browserPairLocked]);
+  stop();
+  clearPairing();
+  // The code and its end stay in the Receive view, never a toast (#977).
+  expect(lines).toEqual([]);
+  expect(shown).toEqual([
+    ['code', copy.browserCode('042917')],
+    ['ended', copy.browserPaired],
+    ['ended', copy.browserPairLocked],
+  ]);
   expect(calls.browserAnswers).toEqual([['7', JSON.stringify({status: 200, ok: true, openNote: NOTE, page: 2}), null, false]]);
   // The log names the request and its status, never its body or a path.
   expect(logged.filter(line => line.startsWith('browser:'))).toEqual(['browser: page answered 200']);
