@@ -61,6 +61,13 @@ class StorageInventory(unittest.TestCase):
         unlisted = [path for path, _ in self.tree(files)]
         self.assertEqual(unlisted, ["apps/b/extension/other.js"])
 
+    def test_browser_private_files_fail_until_listed(self):
+        """The origin private file system of a browser is a store too (#333)."""
+        files = {"docs/storage.md": "| Ink Pages' extension | `apps/b/extension/covers.js` |\n"}
+        for name in ("covers", "other"):
+            files[f"apps/b/extension/{name}.js"] = "const root = await navigator.storage.getDirectory()\n"
+        self.assertEqual([path for path, _ in self.tree(files)], ["apps/b/extension/other.js"])
+
     def test_no_inventory_fails(self):
         self.assertEqual(self.tree({}), [("docs/storage.md", "the storage inventory is missing")])
 

@@ -6,7 +6,7 @@
 The disclosure rule of `docs/product.md` › Constraints asks each tool to show the disk it uses, so a
 new storage location must not appear unnoticed. A code file stores data when one of its code lines
 holds a storage marker (`MARKERS`: a folder made or named, a file written or downloaded, an app
-folder of the Mac, an Android or Mac preferences store, #486); every such file under `plugins/`, `packages/`, `apps/` and `cli/` must be named,
+folder of the Mac, an Android or Mac preferences store, #486, a browser's database or private files, #333); every such file under `plugins/`, `packages/`, `apps/` and `cli/` must be named,
 in backticks, in a row of `docs/storage.md`. Tests, test helpers, mocks, the search lab, the renders
 harness and build folders are not read.
 
@@ -32,7 +32,7 @@ MARKERS = re.compile(
     r"|FileOutputStream\(|getFilesDir\(|getCacheDir\(|getExternalFilesDir\(|applicationSupportDirectory"
     r"|cachesDirectory|\.cache/inkctl|FileUtils\.(?:writeFile|copyFile|makeDir)\b|Files\.write\("
     r"|createFile\(|writeText\(|appendText\(|writeBytes\(|FileWriter\(|\bwrite\(to:|createDirectory\("
-    r"|getSharedPreferences\(|\bUserDefaults\b|indexedDB\.open\(")
+    r"|getSharedPreferences\(|\bUserDefaults\b|indexedDB\.open\(|storage\.getDirectory\(")
 COMMENT = re.compile(r"^\s*(?://|\*|/\*|#)")
 TICKED = re.compile(r"`([^`\s]+)`")
 
