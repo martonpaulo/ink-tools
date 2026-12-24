@@ -11,8 +11,11 @@ import { fileURLToPath } from "node:url";
 export const BRAVE = process.env.BRAVE ?? (process.platform === "darwin"
   ? "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" : "brave-browser");
 export const EXTENSION = path.join(path.dirname(fileURLToPath(import.meta.url)), "extension");
-/** In ms: what a closed tab gets to send its last sign-out, then what Brave gets to quit. */
-export const WAIT = { signOut: 3_000, quit: 10_000 };
+/**
+ * In ms: what a closed tab gets to send its last sign-out, then what Brave gets to quit. A busy Mac needs
+ * over 10 s, and a killed Brave loses what it had not written.
+ */
+export const WAIT = { signOut: 3_000, quit: 40_000 };
 const REMOVE = { recursive: true, force: true, maxRetries: 20, retryDelay: 250 };
 const PREFERENCES = {
   credentials_enable_service: false, credentials_enable_autosignin: false,
@@ -31,6 +34,8 @@ export async function openBrave({ args = [], preferences = {}, extension = EXTEN
     fs.writeFileSync(path.join(profile, "Default", "Preferences"),
       JSON.stringify({ ...PREFERENCES, ...preferences, profile: { ...PREFERENCES.profile, ...preferences.profile } }));
   }
+  // On macOS Brave opens the last session's tabs again, whatever its preferences say; a test wants its own page.
+  if (again) fs.rmSync(path.join(profile, "Default", "Sessions"), REMOVE);
   const child = spawn(BRAVE, [
     `--user-data-dir=${profile}`, "--remote-debugging-pipe", `--load-extension=${extension}`, "--no-first-run",
     "--no-default-browser-check", "--use-mock-keychain", "--password-store=basic", "--disable-sync",

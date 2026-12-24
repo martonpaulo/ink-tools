@@ -416,8 +416,9 @@ test('a note with edits waiting cannot be removed', options, async () => {
   assert.equal(kind, 'waiting')
 })
 
-/** Opens the first screen again and waits until every place has answered. */
+/** Opens the first screen again, not the note read last, and waits until every place has answered. */
 async function libraryAgain(on) {
+  await on.evaluate("localStorage.removeItem('lastNote')")
   await on.reload("!document.getElementById('library').hidden"
     + " && ![...document.querySelectorAll('.place[data-state]')].some(({ dataset }) => dataset.state === 'looking')")
 }
@@ -436,15 +437,17 @@ test('a star is kept, and the filters keep the starred, named and dated notes wi
   const total = (await rowNames(page)).length
   await page.evaluate("document.getElementById('starred').click()")
   assert.deepEqual(await rowNames(page), [`${WITH_WORDS}.note`])
-  assert.equal(await page.evaluate("document.getElementById('computer-count').textContent"), `1 of ${total} notes.`)
+  assert.equal(await page.evaluate("document.getElementById('computer-count').textContent"), `1 of ${total} ${total === 1 ? 'note' : 'notes'}.`)
   // A place that gave no stars says so instead of looking empty.
   assert.match(await page.evaluate("document.querySelector('.place[data-route=\"fake\"] .count').textContent"), /has not given the stars of its notes yet.*Only the first notes are listed\./)
   await page.evaluate("document.getElementById('starred').click()")
   await page.evaluate("document.getElementById('keyword').focus()")
   await page.type('no such name')
-  assert.deepEqual(await rowNames(page), [])
-  assert.equal(await page.evaluate("document.getElementById('computer-count').textContent"), `None of ${total} notes match the filters.`)
+  // A key reaches the page a moment after the call that sent it.
+  await page.until("document.querySelectorAll('#kept li').length === 0")
+  assert.equal(await page.evaluate("document.getElementById('computer-count').textContent"), `None of ${total} ${total === 1 ? 'note' : 'notes'} match the filters.`)
   await page.press('Escape')
+  await page.until("document.getElementById('keyword').value === ''")
   await page.evaluate("Object.assign(document.getElementById('date'), { value: 'today' }).dispatchEvent(new Event('change'))")
   assert.ok((await rowNames(page)).includes(`${WITH_WORDS}.note`), 'opened today')
   await page.evaluate("Object.assign(document.getElementById('date'), { value: 'range' }).dispatchEvent(new Event('change'))")
@@ -459,8 +462,8 @@ test('the picture of a first page is made in a worker and kept by the note\'s ve
   await libraryAgain(page)
   const { hash } = await inPage(page, `return (await library.listNotes()).find(({ name }) => name === '${WITH_WORDS}.note')`)
   const picture = `[...document.querySelectorAll('#kept li')].find((one) => one.querySelector('.name').textContent === '${WITH_WORDS}.note').querySelector('img.cover')`
-  await page.until(`${picture}.complete && ${picture}.naturalWidth > 0`)
-  assert.deepEqual(await page.evaluate(`[${picture}.naturalWidth, ${picture}.naturalHeight > ${picture}.naturalWidth]`), [72, true])
+  // One look: the list may draw its rows again between two.
+  await page.until(`${picture}.complete && ${picture}.naturalWidth === 72 && ${picture}.naturalHeight > 72`)
   const kept = await inPage(page, `const found = await (await import('./covers.js')).keptCover('${hash}')
     return found && [...new Uint8Array(await found.slice(1, 4).arrayBuffer())].map((code) => String.fromCharCode(code)).join('')`)
   assert.equal(kept, 'PNG')
@@ -698,5 +701,35 @@ test('Brave closed and opened again shows the last note, or the library when it 
   } finally {
     await running?.quit()
     if (profile) fs.rmSync(profile, REMOVE)
+  }
+})
+
+test('a person who uses the library first keeps it, and the last note does not open over it (#867)', options, async () => {
+  const own = await drive(copy)
+  try {
+    await own.choose(sample(WITH_WORDS).file)
+    await eventually(own, 'return Boolean(localStorage.lastNote)', 'the note kept')
+    // Typed at the page's start, before it read its kept notes.
+    await own.send('Page.addScriptToEvaluateOnNewDocument', { source: `addEventListener('DOMContentLoaded', () => {
+      const keyword = document.getElementById('keyword')
+      keyword.value = 'note'
+      keyword.dispatchEvent(new Event('input', { bubbles: true }))
+    })` })
+    await own.reload()
+    await own.until("document.querySelectorAll('#kept li').length === 1")
+    // Time for the note to open, had the page still tried.
+    await new Promise((wake) => setTimeout(wake, 1000))
+    assert.equal(await own.evaluate('document.body.dataset.view'), 'start')
+  } finally {
+    await own.brave.finish()
+  }
+})
+
+test('a wait for what never comes ends with its reason, on a page whose clock stands days behind too (#867)', options, async () => {
+  await page.evaluate('globalThis.RealDate = Date; globalThis.Date = class extends RealDate { static now() { return 0 } }')
+  try {
+    await assert.rejects(page.until('false'), /never became true: false/)
+  } finally {
+    await page.evaluate('globalThis.Date = RealDate')
   }
 })

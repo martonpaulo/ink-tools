@@ -22,6 +22,7 @@ const SIZES = [
 const STORE = { size: 'store', width: 1280, height: 800 }
 // The page's clock starts at one fixed minute and runs, so a kept note's date and the order of two draw the same
 // on every run (#885). The bytes Brave counts are fixed too: its own number changes from run to run.
+// The note read last is forgotten, so a page opened again shows the first screen and not that note (#867).
 const CLOCK = `(() => {
   const [Real, began, start] = [Date, Date.now(), Date.UTC(2026, 11, 1, 9, 30)]
   globalThis.Date = class extends Real {
@@ -30,6 +31,7 @@ const CLOCK = `(() => {
   }
   const real = StorageManager.prototype.estimate
   StorageManager.prototype.estimate = async function () { return { ...(await real.call(this)), usage: 624742 } }
+  localStorage.removeItem('lastNote')
 })()`
 const STORE_STATES = ['reading', 'results', 'library']
 const drawn = "[...document.querySelectorAll('.sheet canvas')].some(({ width }) => width > 0)"

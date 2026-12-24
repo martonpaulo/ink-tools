@@ -31,6 +31,10 @@ export async function drive(extension, { width = 1200, height = 800, scale = 1, 
     })
     await page.send('Network.enable')
     await page.send('Page.enable')
+    // Headless Brave on macOS draws no frame of a tab that is not in front, so no picture loads lazily.
+    await page.send('Page.bringToFront')
+    // Nor does it give that page the keyboard, so typed text would go nowhere.
+    await page.send('Emulation.setFocusEmulationEnabled', { enabled: true })
     const resize = async (to) => {
       await page.send('Emulation.setDeviceMetricsOverride', {
         width: to.width, height: to.height, deviceScaleFactor: to.scale ?? scale, mobile: false,
@@ -44,7 +48,9 @@ export async function drive(extension, { width = 1200, height = 800, scale = 1, 
     })
     await resize({ width, height })
     await appearance(dark)
-    await page.reload()
+    // The start of an earlier profile is what its test looks at: a second load would hide what the first said.
+    if (profile) await page.until("document.documentElement?.dataset.ready === 'true'")
+    else await page.reload()
     return {
       ...page, brave, url, requests, resize, appearance,
       choose: async (file) => {
@@ -93,8 +99,10 @@ async function session(brave, targetId) {
   /** Waits in the page until `condition` holds, and names it when it never does; a page that opens again meanwhile is asked again. */
   const until = async (condition) => {
     const end = Date.now() + WAIT
+    // By the page's own running time: the renders set its clock to a fixed day, where `end` never came (#867).
     const wait = () => evaluate(`(async () => {
-      for (; Date.now() < ${end}; await new Promise((r) => setTimeout(r, ${LOOK_AGAIN}))) {
+      const last = performance.now() + ${end - Date.now()}
+      for (; performance.now() < last; await new Promise((r) => setTimeout(r, ${LOOK_AGAIN}))) {
         if (${condition}) return true
       }
       return false

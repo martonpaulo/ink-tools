@@ -960,14 +960,26 @@ addEventListener('drop', (event) => {
 /** Where the page remembers the note read last, its id and its name (#867). */
 const LAST_NOTE = 'lastNote'
 
+/** Whether the opening under way is the page's own: the person's first act in the library ends it. */
+let reopening = false
+for (const act of ['input', 'click']) {
+  $('start').addEventListener(act, () => {
+    if (openings > Number(reopening)) return
+    openings += 1
+    $('opening').textContent = ''
+  }, { capture: true, once: true })
+}
+
 /**
- * The note read last opens again when the page starts (#867). With none, or once the person opened a file or
- * Settings, the library stays; a note that was removed or cannot be opened says one sentence over the library.
+ * The note read last opens again when the page starts (#867). With none, or once the person used the library,
+ * opened a file or Settings, the library stays; a note that was removed or cannot be opened says one sentence
+ * over the library.
  */
 async function reopenLast() {
   const last = JSON.parse(localStorage.getItem(LAST_NOTE))
   const chosen = () => openings > 0 || document.body.dataset.view !== 'start'
   if (!last || chosen()) return
+  reopening = true
   try {
     const { route, where } = keptNotes.find(({ id }) => id === last.id)
     const { copy } = await noteOf(last.id)
@@ -976,6 +988,8 @@ async function reopenLast() {
     console.error(error)
     localStorage.removeItem(LAST_NOTE)
     if (!chosen()) say(COPY.lastNoteGone(last.name))
+  } finally {
+    reopening = false
   }
 }
 
