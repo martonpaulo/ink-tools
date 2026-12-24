@@ -33,13 +33,15 @@ export async function record({ events }, { note, route, kind, reason = null }, n
 
 /**
  * What the status line of one kept note reads, in one transaction: `route`, its connection, its `edits` in
- * the queue, oldest first, and its `events`, newest first. Null for a note no longer kept.
+ * the queue, oldest first, its `events`, newest first, and `downloaded`, the keys of the edits its last
+ * downloaded copy held (#683). Null for a note no longer kept.
  */
 export const syncOf = (id) => transaction(['notes', 'edits', 'events'], 'readonly', async ({ notes, edits, events }) => {
   const note = await answer(notes.get(id))
   if (!note) return null
   return {
     route: note.route,
+    downloaded: note.downloaded ?? [],
     edits: await answer(edits.index('note').getAll(id)),
     events: (await answer(events.index('note').getAll(id))).toReversed(),
   }
@@ -67,4 +69,26 @@ export function syncState(edits, events) {
   if (edits.some(({ state, lost }) => state === 'sending' && !lost)) return { is: SYNC.sending, count: edits.length, edit: null }
   if (edits.length > 0) return { is: SYNC.waiting, count: edits.length, edit: edits.find(({ reason }) => reason === WAITS.noNote) ?? null }
   return events[0]?.kind === EVENTS.sent ? { is: SYNC.synced, count: 0, edit: null } : null
+}
+
+/**
+ * Whether a note only on this computer has its edits in a downloaded file (#683): no connection takes them, so
+ * Download a Copy is the one way they leave, and `downloaded`, the keys of the edits its last copy held, is kept
+ * on the note's record. True only while every edit that still counts is in that copy, and no other one.
+ */
+export function downloadedAll(keys, downloaded) {
+  const held = new Set(Array.isArray(downloaded) ? downloaded : [])
+  return keys.length === held.size && keys.every((key) => held.has(key))
+}
+
+/**
+ * The status line of a note only on this computer (#683), from its edits and the keys its last downloaded copy
+ * held: Waiting while an edit is in no downloaded file, else Synced, both with `download`, so the words say
+ * «not downloaded» and «downloaded». A refused edit will not happen and counts nowhere. Null with no edit.
+ */
+export function downloadState(edits, downloaded) {
+  const own = edits.filter(({ state }) => state !== 'refused')
+  if (own.length === 0) return null
+  const all = downloadedAll(own.map(({ key }) => key), downloaded)
+  return { is: all ? SYNC.synced : SYNC.waiting, count: own.length, edit: null, download: true }
 }

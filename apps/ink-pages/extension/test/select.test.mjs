@@ -399,17 +399,16 @@ test('the first drag shows the notice before the first edit, and Cancel keeps no
   assert.deepEqual(await applied(), [])
 })
 
-test('a note of this computer is read only: a drag moves nothing, and the bar says why', inBrave, async () => {
+test('a note of this computer is edited: a drag keeps one edit, and the line says it is not downloaded (#683)', inBrave, async () => {
   reader.open(sample(AREAS).bytes)
   const [, picture] = reader.elements(0)
   await openFile(AREAS)
-  assert.match(await page.evaluate("document.getElementById('place').textContent"), /Read-Only/)
+  await inPage('await editing.turnOnEditing()')
+  assert.doesNotMatch(await page.evaluate("document.getElementById('place').textContent"), /Read-Only/)
   const point = await pointOf(0, picture.frame)
   await page.mouse(point, { through: through(point, DRAG) })
-  await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.readOnlyHere)}`)
-  assert.equal(await page.evaluate("'moving' in document.body.dataset"), false)
-  assert.equal(await waiting(), 0)
-  assert.equal(await boxes(0), 1, 'it can still be selected')
+  await eventually('return (await queue.waitingEdits()).length === 1', 'the drag keeps one edit')
+  await page.until(`document.getElementById('sync-word').textContent === ${JSON.stringify(COPY.sync({ is: 'waiting', count: 1, download: true }))}`)
 })
 
 test('a command uses the page of the selection, not the page in view', inBrave, async () => {

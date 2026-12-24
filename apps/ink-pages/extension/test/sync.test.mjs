@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { WAITS } from '../connection.js'
 import { COPY } from '../copy.js'
-import { EVENTS, SYNC, syncState } from '../sync.js'
+import { downloadedAll, downloadState, EVENTS, SYNC, syncState } from '../sync.js'
 
 const edit = (state, reason = null, more = {}) => ({ key: crypto.randomUUID(), state, reason, ...more })
 const event = (kind) => ({ note: 'n', route: 'tablet', kind, reason: null, at: Date.UTC(2026, 11, 24, 9, 30) })
@@ -60,4 +60,29 @@ test('an edit that waits for an open note is shown as waiting, never stopped, wi
 test('every event has its words, with its place', () => {
   for (const kind of Object.values(EVENTS)) assert.match(COPY.syncEvent(event(kind)), /tablet/, kind)
   assert.equal(COPY.syncEvent(event(EVENTS.sent)), 'Reached the tablet')
+})
+
+test('a note of this computer reads Not Downloaded until a downloaded copy holds every edit, and no other (#683)', () => {
+  const [one, two] = [edit('waiting'), edit('waiting')]
+  assert.equal(downloadState([], []), null, 'a note with no edit shows no line')
+  assert.deepEqual(downloadState([one, two], []), { is: SYNC.waiting, count: 2, edit: null, download: true })
+  assert.equal(downloadState([one, two], [one.key]).is, SYNC.waiting, 'one edit is in no file')
+  assert.equal(downloadState([one, two], [two.key, one.key]).is, SYNC.synced)
+  // An edit taken back after the download: the copy holds an edit the note no longer has.
+  assert.equal(downloadState([one], [one.key, two.key]).is, SYNC.waiting)
+  // A refused edit will not happen, so it counts nowhere.
+  assert.equal(downloadState([one, edit('refused', 'changed')], [one.key]).is, SYNC.synced)
+  assert.equal(downloadedAll([], undefined), true)
+  assert.equal(COPY.sync(downloadState([one, two], [])), 'Not Downloaded')
+  assert.equal(COPY.sync(downloadState([one], [one.key])), 'Downloaded')
+  assert.match(COPY.syncSaid(downloadState([one, two], []), 'computer', ''), /^2 edits not downloaded yet\. Download a Copy/)
+  assert.match(COPY.syncSaid(downloadState([one], [one.key]), 'computer', ''), /^Downloaded/)
+})
+
+test('the library row of a note of this computer says whether its edits are downloaded (#683)', () => {
+  const row = { size: 1024, opened: Date.UTC(2026, 11, 24, 9, 30), edits: 2, signIn: false, route: 'computer' }
+  assert.match(COPY.kept({ ...row, notDownloaded: true }), /^2 edits not downloaded · /)
+  assert.match(COPY.kept({ ...row, notDownloaded: false }), / · 2 edits downloaded$/)
+  assert.doesNotMatch(COPY.kept({ ...row, notDownloaded: true }), /waiting/)
+  assert.match(COPY.kept({ ...row, route: 'tablet' }), / · 2 edits waiting$/)
 })
