@@ -26,11 +26,17 @@ enum PageFailure: String, Error {
 @propertyWrapper struct OrNull<Value: Encodable>: Encodable {
     var wrappedValue: Value?
 
+    /// Written out, so a struct's own initializer takes the plain value, not the wrapper: the synthesized
+    /// one adds an empty initializer, and with it the struct asks for an `OrNull`.
+    init(wrappedValue value: Value?) { wrappedValue = value }
+
     func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(wrappedValue)
     }
 }
+
+extension OrNull: Equatable where Value: Equatable {}
 
 /// The note the page shows, and the words Find looks in.
 struct OpenNote {
