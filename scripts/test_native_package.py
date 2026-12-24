@@ -304,7 +304,8 @@ class NativePackageTest(unittest.TestCase):
                 system = temp / "system"
                 system.mkdir()
                 for tool in ("bash", "cat", "dirname", "mkdir", "mv", "rm", "sleep", "uname", "unzip"):
-                    (system / tool).symlink_to(shutil.which(tool))
+                    # The system folders only: a cloud session puts a guard script for rm first on PATH (#987).
+                    (system / tool).symlink_to(shutil.which(tool, path="/usr/bin:/bin") or shutil.which(tool))
                 for tool in sums:
                     (system / tool).write_text(f'#!/bin/sh\necho "{pinned}  file"\n')
                     (system / tool).chmod(0o755)
