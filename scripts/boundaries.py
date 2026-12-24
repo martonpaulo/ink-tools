@@ -114,6 +114,12 @@ The rules are `docs/architecture.md` › Layer rules:
   (`en_US_POSIX`) is no language fact. The calls that stood when this landed are `PENDING_PLATFORM`
   counts, which only go down.
 
+- `extension-code`: every file of `apps/ink-pages/extension/*.js` parses as a module, as the browser
+  loads it: `node --check` reads it, so a name declared twice fails here, not first in Brave. No object
+  literal there writes one key twice, which JavaScript allows and which keeps only the last value: the
+  words of `copy.js` lost three this way. shortcut: the keys are read by a small tokenizer, not a parser;
+  a `/` after `}` is taken as a division; upgrade to a parser when the extension gets a lint step.
+
 The host tools' Python under `cli/<tool>/src/` (inkctl is one extensionless file, read by its `#!`
 line, #295) is read for `vendor`, `service` and `dictionary`. The values inkctl still names when
 this landed are `PENDING_HOST` counts, which #295's value moves lower: a count above its row names
@@ -128,6 +134,7 @@ Exit 0 with none, 1 with findings, 2 on a bad root.
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -300,6 +307,18 @@ PENDING_LANGUAGE = {
     "packages/puzzle-core/src/words.ts": 6,
     "plugins/lasso-actions/src/pictureLanguages.ts": 1,
 }
+# The browser extension's code, which only Brave runs: `extension-code` (#970).
+EXTENSION_CODE = re.compile(r"^apps/ink-pages/extension/[^/]+\.js$")
+# How long Node may take to read one file, in seconds.
+NODE_CHECK_SECONDS = 60
+NODE_LINE = re.compile(r"^\[stdin\]:(\d+)", re.M)
+JS_TOKEN = re.compile(r"""(?P<space>\s+)|(?P<comment>//[^\n]*|/\*.*?\*/)
+    |(?P<string>'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|(?P<name>[A-Za-z_$][\w$]*)|(?P<number>\.?\d[\w.]*)
+    |(?P<punct>\.\.\.|=>|\?\?|\?\.|&&|\|\||.)""", re.S | re.X)
+# After one of these, `{` starts an object and `/` a regular expression.
+OBJECT_AFTER = {"(", "[", ",", "=", ":", "?", "??", "||", "&&", "!", "return", "..."}
+REGEX_AFTER = {"return", "typeof", "case", "in", "of", "new", "delete", "void", "throw", "instanceof", "yield", "await", "else", "do"}
+ACCESSORS = {"get", "set", "async", "static"}
 PENDING_PLATFORM = {
     "apps/handwriting-language/src/com/supernotetools/lingo/LanguageCycle.java": 1,
 }
@@ -671,6 +690,133 @@ def host_ratchet(found, pending):
     return out
 
 
+def js_tokens(text):
+    """The tokens of JavaScript `text` as (kind, text, line), without spaces and comments; a string, a template
+    literal's text and a regular expression are one token each."""
+    tokens, braces, at, line = [], [], 0, 1
+
+    def skip_template(start):
+        """From inside a template literal: the index after its end or after its next `${`."""
+        index = start
+        while index < len(text):
+            if text[index] == "\\":
+                index += 2
+            elif text[index] == "`":
+                return index + 1, False
+            elif text.startswith("${", index):
+                return index + 2, True
+            else:
+                index += 1
+        return index, False
+
+    def template(start):
+        nonlocal at, line
+        end, opened = skip_template(start)
+        tokens.append(("string", text[at:end], line))
+        line += text.count("\n", at, end)
+        at = end
+        if opened:
+            braces.append("${")
+
+    while at < len(text):
+        last = tokens[-1] if tokens else None
+        if text[at] == "`":
+            template(at + 1)
+            continue
+        if text[at] == "/" and not text.startswith(("//", "/*"), at) and (
+                last is None or (last[0] == "punct" and last[1] not in ")]}") or (last[0] == "name" and last[1] in REGEX_AFTER)):
+            index, in_class = at + 1, False
+            while index < len(text) and text[index] != "\n" and (in_class or text[index] != "/"):
+                in_class = (in_class or text[index] == "[") and text[index] != "]"
+                index += 2 if text[index] == "\\" else 1
+            end = re.match(r"/?[a-z]*", text[index:]).end() + index
+            tokens.append(("regex", text[at:end], line))
+            at = end
+            continue
+        match = JS_TOKEN.match(text, at)
+        kind, value = match.lastgroup, match.group(0)
+        if kind not in ("space", "comment"):
+            if value == "{":
+                braces.append("{")
+            elif value == "}" and braces and braces.pop() == "${":
+                at = match.end()
+                template(at)
+                continue
+            tokens.append((kind, value, line))
+        line += value.count("\n")
+        at = match.end()
+    return tokens
+
+
+def twice_keys(text):
+    """[(line, key, first line)] for each key that an object literal of JavaScript `text` writes twice."""
+    tokens = js_tokens(text)
+    found = []
+    # One entry per open bracket: its kind, and for an object its keys, by name, with their lines.
+    stack = []
+    expect = False
+    case = False
+    case_colon = False
+    for index, (kind, value, line) in enumerate(tokens):
+        before = tokens[index - 1][1] if index else None
+        top = stack[-1] if stack else None
+        if kind == "name" and value in ("case", "default") and not (top and top["object"]):
+            case = True
+        if kind == "punct" and value == ":":
+            case_colon, case = case, False
+        if kind == "punct" and value in "([{":
+            is_object = value == "{" and (
+                (before in OBJECT_AFTER and not (before == ":" and case_colon)) or (before or "").endswith("${") or
+                (before == "default" and index > 1 and tokens[index - 2][1] == "export"))
+            stack.append({"object": is_object, "keys": {}})
+            expect = is_object
+            continue
+        if kind == "punct" and value in ")]}":
+            if stack:
+                stack.pop()
+            expect = False
+            continue
+        if not (top and top["object"]):
+            continue
+        if kind == "punct" and value == ",":
+            expect = True
+            continue
+        if not expect:
+            continue
+        expect = False
+        after = tokens[index + 1][1] if index + 1 < len(tokens) else None
+        if kind == "name" and value in ACCESSORS and index + 1 < len(tokens) and tokens[index + 1][0] in ("name", "string", "number"):
+            expect = value not in ("get", "set")
+            continue
+        named = kind in ("name", "number") or (kind == "string" and value[0] in "'\"")
+        shorthand = kind == "name" and after in (",", "}")
+        if named and (after in (":", "(") or shorthand):
+            key = value[1:-1] if kind == "string" else value
+            accessor = tokens[index - 1][1] if tokens[index - 1][1] in ("get", "set") else ""
+            first, first_line = top["keys"].setdefault((accessor, key), (index, line))
+            if first != index:
+                found.append((line, key, first_line))
+    return found
+
+
+def extension_findings(rel, text):
+    """`extension-code` for one file of the browser extension: Node reads it as a module, and no key twice."""
+    found = []
+    try:
+        checked = subprocess.run(["node", "--input-type=module", "--check"], input=text, capture_output=True,
+                                 text=True, timeout=NODE_CHECK_SECONDS)
+    except FileNotFoundError:
+        return [(rel, 1, "extension-code", "Node is needed to read this file as Brave does; install Node 22 or later")]
+    if checked.returncode != 0:
+        where = NODE_LINE.search(checked.stderr)
+        error = next((line for line in checked.stderr.splitlines() if "Error" in line), checked.stderr.strip())
+        found.append((rel, int(where.group(1)) if where else 1, "extension-code", "Brave cannot load this file: %s" % error))
+    for line, key, first in twice_keys(text):
+        found.append((rel, line, "extension-code",
+                      "the key %s is written twice in one object, first at line %d; only this one is kept" % (key, first)))
+    return found
+
+
 def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=None,
              pending_language=None, pending_platform=None, pending_settings=None, pending_parts=None):
     """[(path, line number, rule, text)] for every broken rule under root."""
@@ -692,6 +838,8 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
     shared = shared_literals(root)
     words = kit_words(root)
     for rel, suffix in code_files(root):
+        if EXTENSION_CODE.match(rel):
+            found += extension_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace"))
         if shared and not is_test(rel) and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]) and rel not in READER_FILES:
             found += shared_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace").splitlines(), shared, literals)
         if literals and not is_test(rel) and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]) and not rel.startswith(PACK_OWNER):

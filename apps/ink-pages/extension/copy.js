@@ -220,7 +220,7 @@ const said = (group, kind, fallback, facts) => (Object.hasOwn(FAILURES[group], k
 
 export const COPY = {
   title: (name) => `${name} - Ink Pages`,
-  // «Read-Only» only on a note Ink Pages cannot edit (#898): one of this computer, or one it never writes (#891).
+  // «Read-Only» only on a note Ink Pages cannot edit (#898): one whose connection is gone, or one it never writes (#891).
   place: (page, pages, route, readOnly = true) => [
     `Page ${number.format(page + 1)} of ${number.format(pages)}`, readOnly && 'Read-Only', placeName(route),
   ].filter(Boolean).join(' · '),

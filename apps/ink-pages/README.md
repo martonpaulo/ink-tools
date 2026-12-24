@@ -33,12 +33,15 @@ The page may also call port 53318, where a paired tablet answers ([#972](https:/
    make extension
    ```
 
-   With Podman instead of Swift, from the root of the repository:
+   With Podman instead of Swift, from the root of the repository. The image has no Node, so the second
+   mount lends it this computer's Node 22 or later, which `make wasm-check` needs; `make extension` needs none.
+   `label=disable` lets the image read the folder on Fedora without relabelling it, as `:z` would:
 
    ```sh
-   podman run --rm -v "$PWD:/src:z" -w /src/apps/ink-pages \
+   podman run --rm --security-opt label=disable -v "$PWD:/src" \
+     -v "$(readlink -f "$(command -v node)"):/usr/local/bin/node:ro" -w /src/apps/ink-pages \
      swift:6.4.4-noble@sha256:e07ac763adda3fdc4ab1ae864b81310cfb4774d08528a8f34b1a26b6072e107f \
-     bash -c "apt-get update && apt-get install -y make curl && make extension"
+     bash -c "apt-get update && apt-get install -y make curl && make extension wasm-check"
    ```
 
 2. On a Mac, copy that folder over: the same one works on both.

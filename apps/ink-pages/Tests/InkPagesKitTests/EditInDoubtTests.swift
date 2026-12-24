@@ -276,6 +276,32 @@ import Testing
         #expect(tablet.calls.contains("edit removePage") && onTablet == "base")
     }
 
+    /// The Mac cannot write a template change, and the tablet goes away before the scratch page is out
+    /// (#337): the edit stays in doubt, so the page goes once the tablet is back, never left in the note.
+    @Test func aScratchPageLeftByAFailedWriteIsRemovedWhenTheTabletIsBack() async throws {
+        let page = { (id: String) in NoteOutline.Page(id: id, boxes: [:]) }
+        let outlines = [
+            "base": NoteOutline(pages: [page("P1")]), "baseedited": NoteOutline(pages: [page("P1"), page("S")]),
+        ]
+        let tablet = tablet
+        let path = FakeTablet.path(tablet, folder: folder, outlines: outlines) { _, _ in
+            tablet.away = true
+            throw CocoaError(.fileWriteUnknown)
+        }
+        let change = TabletOperation(
+            note: Self.note, baseHash: "base", page: 0,
+            change: .changeTemplate(pages: [0], template: "style_8mm_lines", scratchAdded: false))
+        let doubt = try await doubt(change, on: path)
+        #expect(onTablet == "baseedited")
+        tablet.away = false
+        tablet.onEdit = { _ in Data("base".utf8) }
+        guard case .notApplied = try await path.settle(doubt, copy: copy) else {
+            Issue.record("the edit is still in doubt")
+            return
+        }
+        #expect(tablet.calls.contains("edit removePage") && onTablet == "base")
+    }
+
     // MARK: A revert and a conflict note
 
     @Test func aRevertWhoseAnswerIsLostIsReadFromTheNote() async throws {

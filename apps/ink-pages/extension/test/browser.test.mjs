@@ -108,7 +108,7 @@ test('a long note keeps only the pages near the view drawn', options, async () =
     const [top, start] = await page.evaluate(`['.page:nth-child(${at + 1})', '#pages']
       .map((one) => document.querySelector(one).getBoundingClientRect().top)`)
     assert.ok(Math.abs(top - start) <= 1, `page ${at + 1} starts at ${top}, the view at ${start}`)
-    assert.equal(await text('place'), `Page ${at + 1} of 54 · Read-Only · On This Computer`)
+    assert.equal(await text('place'), `Page ${at + 1} of 54 · On This Computer`)
   }
 })
 

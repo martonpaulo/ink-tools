@@ -38,6 +38,8 @@ const CLOCK = `(() => {
 })()`
 const STORE_STATES = ['reading', 'results', 'library']
 const drawn = "[...document.querySelectorAll('.sheet canvas')].some(({ width }) => width > 0)"
+/** The page kept the `count` notes it opened, in its own time: a reload before that would lose one. */
+const kept = (count) => `(await (await import('./library.js')).listNotes()).length === ${count}`
 // Every small page in view is drawn; none is in view while the list is closed.
 const listed = `[...document.querySelectorAll('#list canvas')].every((one) => {
   const { top, height } = one.getBoundingClientRect()
@@ -126,7 +128,9 @@ const STATES = {
   },
   // The first screen with kept notes (#971): each sample opened is kept, then the page opens again.
   library: async (page) => {
-    for (const name of [WITH_WORDS, 'pages54-tablet']) await open(name)(page)
+    const notes = [WITH_WORDS, 'pages54-tablet']
+    for (const name of notes) await open(name)(page)
+    await page.until(kept(notes.length))
     await page.reload("!document.getElementById('library').hidden")
     await page.until("[...document.querySelectorAll('#kept img.cover')].every((one) => one.complete && one.naturalWidth > 0)"
       + " && ![...document.querySelectorAll('.place')].some(({ dataset }) => dataset.state === 'looking')")
@@ -228,6 +232,7 @@ const STATES = {
   // Settings (#921, #493): no tablet paired; Details open; each step of the pairing and a refusal.
   settings: async (page) => {
     await open(WITH_WORDS)(page)
+    await page.until(kept(1))
     await page.reload()
     await openSettings(page)
   },
@@ -312,7 +317,7 @@ function inkTargets() {
 function openTabletNote(name) {
   return async (page) => {
     await open(name)(page)
-    await page.until("import('./library.js').then(async ({ listNotes }) => (await listNotes()).length === 1)")
+    await page.until(kept(1))
     await page.evaluate(`import('./store.js').then(({ answer, transaction }) => transaction(['notes'], 'readwrite', async ({ notes }) => {
       const [note] = await answer(notes.getAll())
       await answer(notes.put({ ...note, route: 'tablet', where: 'Note/Tests/' + note.name }))
@@ -336,7 +341,7 @@ const pictureMiddle = (page) => page.evaluate(`(() => {
 function syncing({ edits, events, list = false, route = 'tablet', held = false }) {
   return async (page) => {
     await open(WITH_WORDS)(page)
-    await page.until("import('./library.js').then(async ({ listNotes }) => (await listNotes()).length === 1)")
+    await page.until(kept(1))
     await page.evaluate(`(async () => {
       const [library, { answer, transaction }, sync] = await Promise.all([import('./library.js'), import('./store.js'), import('./sync.js')])
       const [note] = await library.listNotes()
@@ -373,6 +378,27 @@ async function keepPairing(page, off) {
   await page.evaluate(`import('./store.js').then((store) => store.transaction(['tablets'], 'readwrite', ({ tablets }) =>
     store.answer(tablets.put({ route: 'tablet', host: '192.168.1.20', port: 53318, made: Date.UTC(2026, 11, 23, 12, 11), counter: 0, off: ${off} }))))`)
   await page.reload()
+}
+
+/**
+ * How long one screen may take to come, in ms: a few waits of the driver, of 20 s each. A question to the page
+ * that never answers, such as an edit that waits for a click, would leave Brave waiting with nothing said.
+ */
+const SCREEN_WAIT = 90_000
+
+/** `reaching`, or a failure that names the screen and its width, at once or after SCREEN_WAIT. */
+async function bounded(reaching, screen) {
+  let timer
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`did not come within ${SCREEN_WAIT / 1000} s`)), SCREEN_WAIT)
+  })
+  try {
+    await Promise.race([reaching, late])
+  } catch (error) {
+    throw new Error(`renders: the screen ${screen} failed: ${error.message}`, { cause: error })
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 assert.deepEqual(Object.keys(STATES), SCREENS, 'renders.mjs and screens.mjs name other screens')
@@ -430,7 +456,9 @@ try {
         // Each screen starts with nothing kept, whichever screens were drawn before it.
         await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
         await page.reload("document.body.dataset.view === 'start'")
-        await reach(page)
+        await bounded(reach(page), `${state}, ${window.size}`)
+        // A blinking caret in a field would make the picture differ from run to run.
+        await page.evaluate("document.documentElement.style.setProperty('caret-color', 'transparent')")
         for (const dark of forStore ? [false] : [false, true]) {
           await page.appearance(dark)
           const name = `extension-${state}-${dark ? 'dark' : 'light'}-${window.size}.png`

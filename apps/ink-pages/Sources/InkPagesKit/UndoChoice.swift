@@ -1,4 +1,4 @@
-// What Undo and Redo do in the browser extension (#314): the table `BackgroundSender.reverse` follows, on
+// What Undo and Redo do in the browser extension (#314), and the table `BackgroundSender.reverse` asks, on
 // the state of the edit that gave the note its present state, as the extension's queue holds it. Pure, so
 // the page asks the reader and writes no rule of its own.
 import PortableFoundation

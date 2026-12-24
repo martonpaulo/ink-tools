@@ -134,21 +134,37 @@ extension BackgroundSender {
         _ target: Undo, with undo: Undo, redoes: Bool = false,
         make: @Sendable (_ base: String, _ backup: URL) -> TabletOperation?
     ) async {
+        let state: UndoTarget
+        var waiting: QueuedEdit<Undo>?
+        var dropped: TabletOperation?
         if missed.contains(target) {
+            state = .missed
+        } else if let taken = queue.take(target) {
+            state = .waiting
+            waiting = taken
+        } else {
+            switch lineage.state(of: target) {
+            case .same(let other):
+                await reverse(other, with: undo, redoes: redoes, make: make)
+                return
+            case .dropped(let operation):
+                state = .dropped
+                dropped = operation
+            case .applied: state = .applied
+            // A target with no answer yet is on its way: it is taken back once the tablet has it.
+            case nil: state = .onItsWay
+            }
+        }
+        // What an Undo does is the one table of `UndoChoice` (#314); `make` writes the inverse or the backup.
+        switch UndoChoice.of(state, effect: nil) {
+        case .nothing:
             outcome(.dropped(undo))
-            return
-        }
-        if let waiting = queue.take(target) {
-            lineage.dropped(waiting, by: undo)
+        case .drop:
+            if let waiting { lineage.dropped(waiting, by: undo) }
             outcome(.cancelled([target, undo]))
-            return
-        }
-        switch lineage.state(of: target) {
-        case .same(let other):
-            await reverse(other, with: undo, redoes: redoes, make: make)
-        case .dropped(let operation):
-            await drew(operation.renewed(), undo: undo)
-        case .applied, nil:
+        case .again:
+            if let dropped { await drew(dropped.renewed(), undo: undo) }
+        case .reverse, .backup:
             // The base and the backup are those of the target, which may have no answer yet: `aim` sets
             // them as the undo leaves, over these two that stand for them.
             guard let template = make("", copy) else {

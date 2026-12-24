@@ -115,6 +115,9 @@ function widened() {
 const text = (id) => `document.getElementById('${id}').textContent`
 const click = (selector) => `document.querySelector(${JSON.stringify(selector)}).click()`
 const words = COPY.connection('tablet')
+/** The note of the stand-in is kept, as a note of the tablet. */
+const KEPT_FROM_TABLET = `(await (await import('./library.js')).listNotes())
+  .some(({ name, route }) => name === '${WITH_WORDS}.note' && route === 'tablet')`
 
 /** Opens Settings from Start, as the person does. */
 async function openSettings(page) {
@@ -159,6 +162,8 @@ test('in Brave: pairs from Settings, lists and opens a tablet note, turns the ta
     await page.evaluate(click('#places .kept-note'))
     await page.until(`document.body.dataset.view === 'reading' && ${text('name')} === '${WITH_WORDS}.note'`)
     await page.until(`${text('place')}.endsWith('On the Tablet')`)
+    // The page keeps the note it opened in its own time: a reload before that would lose it.
+    await page.until(KEPT_FROM_TABLET)
 
     // Off: the pairing and the kept note stay, and Start lists nothing from the tablet.
     await page.reload("document.querySelector('#places .place[data-state=listed]')")
@@ -178,8 +183,7 @@ test('in Brave: pairs from Settings, lists and opens a tablet note, turns the ta
     await page.evaluate(click('#forget-go'))
     await page.until(`${text('connection-tablet-status')} === ${JSON.stringify(words.needs)}`)
     // The note opened from the tablet stays kept, and so would its waiting edits.
-    assert.ok(await page.evaluate(`import('./library.js').then(async ({ listNotes }) =>
-      (await listNotes()).some(({ name, route }) => name === '${WITH_WORDS}.note' && route === 'tablet'))`))
+    assert.ok(await page.evaluate(`(async () => ${KEPT_FROM_TABLET})()`))
   } finally {
     await page.brave.finish()
   }

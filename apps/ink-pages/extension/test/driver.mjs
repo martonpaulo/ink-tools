@@ -108,6 +108,23 @@ export async function driveFakeCopy(extension, prefix, notes = []) {
   return { folder, copy, page: await drive(copy) }
 }
 
+/**
+ * The script that `until` runs in the page: true once `condition` holds within `ms`, else false. The condition
+ * may `await`; a Promise itself is refused, as it is always true and would wait for nothing.
+ */
+export function waiting(condition, ms) {
+  // By the page's own running time: the renders set its clock to a fixed day, where `end` never came (#867).
+  return `(async () => {
+    const last = performance.now() + ${ms}
+    for (; performance.now() < last; await new Promise((r) => setTimeout(r, ${LOOK_AGAIN}))) {
+      const held = (${condition})
+      if (typeof held?.then === 'function') throw new TypeError('a condition to wait on is a Promise, which is always true: await it')
+      if (held) return true
+    }
+    return false
+  })()`
+}
+
 export async function leave(page, folder) {
   await page?.brave.finish()
   if (folder) fs.rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
@@ -133,14 +150,7 @@ async function session(brave, targetId) {
   /** Waits in the page until `condition` holds, and names it when it never does; a page that opens again meanwhile is asked again. */
   const until = async (condition) => {
     const end = Date.now() + WAIT
-    // By the page's own running time: the renders set its clock to a fixed day, where `end` never came (#867).
-    const wait = () => evaluate(`(async () => {
-      const last = performance.now() + ${end - Date.now()}
-      for (; performance.now() < last; await new Promise((r) => setTimeout(r, ${LOOK_AGAIN}))) {
-        if (${condition}) return true
-      }
-      return false
-    })()`)
+    const wait = () => evaluate(waiting(condition, end - Date.now()))
     const again = (error) => {
       if (!OPENED_AGAIN.test(error.message) || Date.now() >= end) throw error
       return wait().catch(again)

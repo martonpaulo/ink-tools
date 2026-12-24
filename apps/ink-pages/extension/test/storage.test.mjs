@@ -408,6 +408,22 @@ test('a note with edits waiting cannot be removed', options, async () => {
   assert.equal(kind, 'waiting')
 })
 
+test('removing one of two copies leaves the other a note of its own, with no «Two copies» line (#360)', options, async () => {
+  for (const removed of ['edited', 'place']) {
+    const edited = await keptNote(page, `Both ${removed}.note`, 'computer')
+    const place = await inPage(page, `return library.keepBeside(${JSON.stringify(edited)},
+      { copy: new Blob([new Uint8Array([4, 5, 6])]), hash: 'the other side of ${removed}', words: [[]] })`)
+    const [gone, left] = removed === 'edited' ? [edited, place] : [place, edited]
+    const { line, conflict } = await inPage(page, `await library.removeNote(${JSON.stringify(gone)})
+      const note = (await library.listNotes()).find(({ id }) => id === ${JSON.stringify(left)})
+      return { line: (await import('./copy.js')).COPY.kept(note), conflict: note.conflict ?? null }`)
+    assert.doesNotMatch(line, /Two copies/, `after the ${removed} copy left`)
+    // A copy named as the other one, once that one is gone, would stop the next conflict from keeping its copy.
+    assert.equal(conflict, null)
+    await inPage(page, `await library.removeNote(${JSON.stringify(left)})`)
+  }
+})
+
 /** Opens the first screen again, not the note read last, and waits until every place has answered. */
 async function libraryAgain(on) {
   await on.evaluate("localStorage.removeItem('lastNote')")

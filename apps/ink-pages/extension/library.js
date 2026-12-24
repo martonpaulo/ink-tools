@@ -162,6 +162,13 @@ export function removeNote(id) {
     await forgetHistory(stores, id)
     for (const key of await answer(backups.index('note').getAllKeys(id))) await answer(backups.delete(key))
     for (const key of await answer(events.index('note').getAllKeys(id))) await answer(events.delete(key))
+    // The other copy of a note changed on both sides (#360) is a note of its own again, with no «Two copies».
+    const { conflict } = (await answer(notes.get(id))) ?? {}
+    const other = conflict && await answer(notes.get(conflict.with))
+    if (other?.conflict?.with === id) {
+      delete other.conflict
+      await answer(notes.put(other))
+    }
     await answer(words.delete(id))
     await answer(notes.delete(id))
   })

@@ -216,17 +216,18 @@ extension FakeTablet {
     }
 
     /// The write path over the fake tablet: a copy's hash is its text, a page move adds `moved`, a restore
-    /// puts back the backup's bytes,
+    /// puts back the backup's bytes, or `macWrite` writes instead when it is given,
     /// and a note's outline is the one `outlines` holds for its text.
     public static func path(
         _ tablet: any TabletConnection, folder: URL, stray: [Int] = [], outlines: [String: NoteOutline] = [:],
+        macWrite: (@Sendable (TabletOperation, URL) throws -> Data)? = nil,
         now: @escaping @Sendable () -> Date = { Date() }
     ) -> WritePath {
         WritePath(
             tablet: tablet,
             backups: NoteBackups(folder: folder.appending(path: "Backups"), now: now),
             hash: { url in text(try Data(contentsOf: url)) },
-            macWrite: { operation, url in
+            macWrite: macWrite ?? { operation, url in
                 if case .restoreBackup(let backup, _) = operation.change { return try Data(contentsOf: backup) }
                 return try Data(contentsOf: url) + Data("moved".utf8)
             },

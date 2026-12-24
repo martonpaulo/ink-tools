@@ -480,6 +480,26 @@ class Boundaries(unittest.TestCase):
         }), [("apps/h/src/C.java", "platform-language"), ("apps/n/Sources/K/Name.swift", "platform-language"),
              ("plugins/a/src/b.ts", "platform-language")])
 
+    def test_extension_code_loads_as_a_module_with_each_key_once(self):
+        # Brave loads every file as a module: a name declared twice is refused there, and a key written twice
+        # keeps only its last value (#970).
+        loads = {
+            "apps/ink-pages/extension/copy.js": (
+                "import { A } from './a.js'\n"
+                "export const COPY = { open: 'Open', 'opened': `Opened ${ { once: 1 }.once }`, get size() { return 1 },\n"
+                "  set size(value) {}, find: (text) => ({ text }), pattern: /[{]/g }\n"
+                "switch (A) { case 1: { const open = 1; break } default: {} }\n"),
+            "apps/ink-pages/extension/test/twice.mjs": "const a = 1\nconst a = 2\n",
+        }
+        refused = {
+            "apps/ink-pages/extension/page.js": "import { A } from './a.js'\nfunction show() {}\nfunction show() {}\n",
+            "apps/ink-pages/extension/copy.js": "export const COPY = {\n  open: 'Open',\n  failures: { open: 'a', 'open': 'b' },\n  open: 'Shut',\n}\n",
+        }
+        self.assertEqual(self.tree(loads), [])
+        self.assertEqual(self.tree(refused), [
+            ("apps/ink-pages/extension/copy.js", "extension-code"), ("apps/ink-pages/extension/copy.js", "extension-code"),
+            ("apps/ink-pages/extension/page.js", "extension-code")])
+
     def test_build_folders_are_skipped(self):
         self.assertEqual(self.tree({
             "plugins/a/node_modules/x/index.js": "require('sn-plugin-lib');\n",

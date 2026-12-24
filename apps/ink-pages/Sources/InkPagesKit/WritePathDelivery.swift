@@ -186,8 +186,18 @@ extension WritePath {
                 try await removeLeft(scratch, backup: source, work: work)
                 throw error
             case .failed:
-                // The scratch page never stays in the owner's note: the helper takes it out again.
-                try? await remove(scratch, work: work)
+                // The scratch page never stays in the owner's note: the helper takes it out again. A tablet
+                // gone before it is out keeps the edit in doubt, so the page goes once the tablet is back and
+                // the first failure comes again when the edit is sent again. A removal the tablet answered and
+                // refused leaves only the first failure: it says why the edit did not happen.
+                do throws(StepFailure) {
+                    try await remove(scratch, work: work)
+                } catch {
+                    if case .outOfReach(let hold, _) = error { throw .outOfReach(hold, .scratch(scratch)) }
+                    if case .failed(.tablet(let failure)) = error, let hold = failure.outOfReach {
+                        throw .outOfReach(hold, .scratch(scratch))
+                    }
+                }
                 throw error
             }
         }
