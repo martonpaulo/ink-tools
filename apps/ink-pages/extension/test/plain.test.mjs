@@ -45,3 +45,10 @@ test('a note opens and shows its pages, and the page keeps no edit', options, as
   await page.until(`document.getElementById('name').textContent === '${path.basename(note.file)}'`)
   await page.until("[...document.querySelectorAll('.sheet canvas')].some(({ width }) => width > 0)")
 })
+
+test('a shell that keeps no edit shows no way to make one', options, async () => {
+  for (const id of ['edit', 'insert', 'undo', 'redo']) {
+    assert.equal(await page.evaluate(`document.getElementById('${id}').hidden`), true, `${id} is hidden`)
+    assert.equal(await page.evaluate(`document.getElementById('${id}').offsetParent`), null, `${id} takes no room`)
+  }
+})

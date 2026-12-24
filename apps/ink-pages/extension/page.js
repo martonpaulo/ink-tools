@@ -1133,6 +1133,8 @@ const menu = $('edit-menu')
 const insertMenu = $('insert-menu')
 /** The bar's two menus, each with the button that opens it. */
 const MENUS = [[menu, $('edit')], [insertMenu, $('insert')]]
+// A shell that keeps no edit offers no way to make one: the bar shows no Edit, Insert, Undo or Redo (#997).
+for (const id of ['edit', 'insert', 'undo', 'redo']) $(id).hidden = !shell.offers.keep
 /**
  * The commands of what is selected (#898), in the order of the menu: one list feeds the bar's Edit and the
  * context menu, so the two never differ. Each one is one entry: its name in `COPY.commands`, its keys,
@@ -1213,7 +1215,7 @@ function showMenu(which, anchor, opener = null) {
 
 /** Opens the Edit menu at `anchor`, a point of the window, for the commands of `page`; `opener` is the bar's Edit. */
 function openMenu(anchor, page, opener = null) {
-  if (!note) return
+  if (!note || !shell.offers.keep) return
   menuPage = page
   for (const [at, command] of COMMANDS.entries()) menu.children[at].setAttribute('aria-disabled', String(!command.can()))
   showMenu(menu, anchor, opener)
