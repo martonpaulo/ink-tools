@@ -25,6 +25,23 @@ const calls = {
     const { pixels, templateMissing } = await reader.draw(page, greysOfPicture)
     return { rgba: rgbaOf(pixels), templateMissing }
   },
+  // The picture of a note's first page for the library (#333), `width` pixels wide, as a PNG. The worker
+  // that makes them opens one note after another; the note open in a page has a worker of its own.
+  cover: async (file, width) => {
+    const bytes = await file.arrayBuffer().catch(() => {
+      throw Object.assign(new Error('the file could not be read'), { kind: 'unreadable' })
+    })
+    const [first] = reader.open(new Uint8Array(bytes)).pages
+    if (!first) throw Object.assign(new Error('the note has no page'), { kind: 'damaged' })
+    const { pixels } = await reader.draw(0, greysOfPicture)
+    const page = new OffscreenCanvas(first.width, first.height)
+    page.getContext('2d', { alpha: false }).putImageData(new ImageData(rgbaOf(pixels), first.width, first.height), 0, 0)
+    const cover = new OffscreenCanvas(width, Math.round(width * first.height / first.width))
+    const context = cover.getContext('2d', { alpha: false })
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(page, 0, 0, cover.width, cover.height)
+    return cover.convertToBlob({ type: 'image/png' })
+  },
   find: (text) => reader.find(text),
   zoom: (shown, larger) => reader.zoom(shown, larger),
 }

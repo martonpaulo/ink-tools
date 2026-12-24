@@ -6,7 +6,8 @@
 // edits. `plan({ at, hang })` makes the send of edit `at` stop for good, `before` or `after` it applied,
 // once: the test then stops the worker in the middle of that send. `plan({ at, refuse })` refuses it with
 // that reason instead, as a note that changed meanwhile is refused, and `plan({ at, lost: true })` makes
-// its send and its ledger out of reach until the next plan.
+// its send and its ledger out of reach until the next plan. `plan({ unlisted: true })` makes its list of notes
+// out of reach, as a tablet that is away (#333).
 import { ConnectionError, connected } from './connection.js'
 
 const NAME = 'fake-destination'
@@ -61,7 +62,11 @@ const gone = async () => {
 export const fakeConnection = {
   route: 'fake',
   on: async () => true,
-  list: async () => [],
+  async list() {
+    const planned = await run('plan', (store) => store.get('plan'))
+    if (planned?.unlisted) throw new ConnectionError('unreachable')
+    return []
+  },
   read: gone,
   look: gone,
   async send({ key }) {

@@ -2,7 +2,10 @@
 // every rule about notes, words and zoom is in the reader. An opened note is kept in the extension's
 // own storage, which the first screen lists (#971); nothing is sent.
 import { COPY } from './copy.js'
-import { backupsZip, keepNote, listNotes, noteOf, removeNote, space } from './library.js'
+import { coverOf, forgetCover } from './covers.js'
+import { destinations } from './destinations.js'
+import { active, apply, NO_FILTER } from './filters.js'
+import { backupsZip, COMPUTER, keepNote, listNotes, noteOf, removeNote, space, starNote } from './library.js'
 import { NoteWorker } from './note-worker.js'
 
 /** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
@@ -51,7 +54,7 @@ function say(sentence = '') {
 
 // MARK: Open
 
-async function open(file) {
+async function open(file, route = COMPUTER) {
   const opening = openings += 1
   const wait = setTimeout(() => { $('opening').textContent = COPY.opening(file.name) }, QUIET_WAIT)
   let worker = null
@@ -62,7 +65,7 @@ async function open(file) {
     const opened = await worker.call('open', file)
     if (opening !== openings) return worker.end()
     show(file.name, worker, opened)
-    void keep(file, opened)
+    void keep(file, opened, route)
   } catch (error) {
     worker?.end()
     if (opening === openings) say(COPY.failure(error.kind, file.name))
@@ -76,9 +79,9 @@ async function open(file) {
 // Measured in Brave 159: a full quota gives the first, a full disk the second.
 const FULL = ['QuotaExceededError', 'DataError']
 
-async function keep(file, { hash, words }) {
+async function keep(file, { hash, words }, route) {
   try {
-    await keepNote({ name: file.name, copy: file, hash, words })
+    await keepNote({ name: file.name, copy: file, hash, words, route })
   } catch (error) {
     console.error(error)
     say(COPY.libraryFailure(FULL.includes(error.name) ? 'full' : error.kind, file.name))
@@ -461,37 +464,163 @@ function stepResult(by) {
 
 const removing = $('remove')
 let shownLibrary = 0
+/** The filters of the library (#333), the same over every place. */
+let filter = { ...NO_FILTER }
+/** The kept notes as last read, and their rows by id, so a filter keeps each row and its picture. */
+let keptNotes = []
+let rows = new Map()
+/** The other places, by route: `looking`, `off`, `noList`, `out` or `listed`, with the notes they gave. */
+const places = new Map()
+/** The addresses of the pictures shown, given back when the list is made again. */
+let pictures = []
 
-/** The kept notes, the space they use and what removing the extension does, on the first screen. */
+/** The kept notes, the other places, the space they use and what removing the extension does, on the first screen. */
 async function showLibrary() {
   const showing = shownLibrary += 1
   const [notes, used] = await Promise.all([listNotes(), space()])
   if (showing !== shownLibrary) return
-  $('library').hidden = notes.length === 0
-  $('kept').replaceChildren(...notes.map(keptRow))
+  for (const address of pictures) URL.revokeObjectURL(address)
+  pictures = []
+  pictured.disconnect()
+  keptNotes = notes
+  rows = new Map(notes.map((one) => [one.id, keptRow(one)]))
+  showPlaces()
   $('space').textContent = COPY.space(used)
   const button = $('save-backups')
   button.setAttribute('aria-disabled', String(used.backups === 0))
   button.title = used.backups === 0 ? COPY.noBackups : ''
+  // Each other place answers in its own time: a slow one never holds the notes of this computer.
+  for (const connection of Object.values(destinations)) void lookIn(connection, showing)
 }
 
-function keptRow(note) {
-  const open = element('button', { type: 'button', className: 'kept-note' },
-    element('span', { className: 'name', textContent: note.name }),
-    element('span', { className: 'detail', textContent: COPY.kept(note) }))
-  open.addEventListener('click', () => void openKept(note))
+/** Asks one connection for its notes; one that is off, out of reach or with no list says so in its own list. */
+async function lookIn(connection, showing) {
+  const { route } = connection
+  if (!places.has(route)) places.set(route, { state: 'looking', notes: [] })
+  showPlaces()
+  let place
+  try {
+    place = await connection.on() ? { state: 'listed', notes: await connection.list() } : { state: 'off', notes: [] }
+  } catch (error) {
+    place = { state: error.kind === 'unsupported' ? 'noList' : 'out', notes: [] }
+  }
+  if (showing !== shownLibrary) return
+  places.set(route, place)
+  showPlaces()
+}
+
+/** Every list under the filters, each with its count. */
+function showPlaces() {
+  const filtered = active(filter)
+  const own = apply(keptNotes, filter)
+  $('kept').replaceChildren(...own.kept.map(({ id }) => rows.get(id)))
+  $('computer-count').textContent = COPY.listed(own, filtered, COMPUTER)
+  $('places').replaceChildren(...[...places].map(([route, place]) => placeList(route, place, filtered)))
+  // The first screen stays as it is until a note is kept or a place that is on has answered.
+  $('library').hidden = keptNotes.length === 0 && [...places.values()].every(({ state }) => ['off', 'looking'].includes(state))
+}
+
+function placeList(route, { state, notes }, filtered) {
+  const title = element('h3', { textContent: COPY.placeName(route) })
+  const words = {
+    looking: COPY.placeLooking, off: COPY.placeOff(route), noList: COPY.placeNoList(route), out: COPY.placeOut(route),
+  }[state] ?? null
+  // A place's list gives names only so far: no star and no date (#493, #363).
+  const shown = apply(notes, filter, { starred: false, date: false })
+  const count = element('p', { className: 'count', textContent: words ?? COPY.listed(shown, filtered, route) })
+  count.setAttribute('role', 'status')
+  const items = element('ul', {}, ...(words ? [] : shown.kept.map((one) => placeRow(route, one))))
+  const section = element('section', { className: 'place' }, title, count, items)
+  section.dataset.route = route
+  section.dataset.state = state
+  return section
+}
+
+/** A picture's place in a row; the picture of the first page comes when the row is near the view. */
+function cover() {
+  const picture = element('img', { className: 'cover', alt: '', decoding: 'async' })
+  picture.setAttribute('aria-hidden', 'true')
+  return picture
+}
+
+const pictured = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    if (!isIntersecting) continue
+    pictured.unobserve(target)
+    const kept = keptNotes.find(({ id }) => id === target.dataset.note)
+    if (!kept) continue
+    coverOf(kept, module).then((blob) => {
+      const address = URL.createObjectURL(blob)
+      pictures.push(address)
+      target.src = address
+    }, () => { target.title = COPY.noCover })
+  }
+}, { root: $('start'), rootMargin: '50% 0%' })
+
+function keptRow(kept) {
+  const picture = cover()
+  picture.dataset.note = kept.id
+  pictured.observe(picture)
+  const open = element('button', { type: 'button', className: 'kept-note' }, picture,
+    element('span', { className: 'words' },
+      element('span', { className: 'name', textContent: kept.name }),
+      element('span', { className: 'detail', textContent: COPY.kept(kept) })))
+  open.addEventListener('click', () => void openKept(kept))
+  const star = element('button', { type: 'button', className: 'star' }, starIcon())
+  showStar(star, kept)
+  star.addEventListener('click', () => void toggleStar(star, kept))
   // The same × as the message bar's Close.
-  const remove = element('button', { type: 'button', className: 'icon' }, $('dismiss').querySelector('svg').cloneNode(true))
-  remove.title = COPY.removeNote(note.name)
+  const remove = element('button', { type: 'button', className: 'icon remove' }, $('dismiss').querySelector('svg').cloneNode(true))
+  remove.title = COPY.removeNote(kept.name)
   remove.setAttribute('aria-label', remove.title)
-  remove.addEventListener('click', () => askRemove(note))
-  return element('li', {}, open, remove)
+  remove.addEventListener('click', () => askRemove(kept))
+  return element('li', {}, open, star, remove)
 }
 
-async function openKept({ id, name }) {
+const starIcon = () => $('starred').querySelector('svg').cloneNode(true)
+
+function showStar(star, { name, starred }) {
+  star.setAttribute('aria-pressed', String(starred))
+  star.title = starred ? COPY.unstar(name) : COPY.star(name)
+  star.setAttribute('aria-label', COPY.star(name))
+}
+
+async function toggleStar(star, kept) {
+  const starred = !kept.starred
+  try {
+    await starNote(kept.id, starred)
+    kept.starred = starred
+    showStar(star, kept)
+    showPlaces()
+  } catch (error) {
+    console.error(error)
+    say(COPY.starFailure(kept.name))
+  }
+}
+
+function placeRow(route, { where, name }) {
+  const picture = cover()
+  picture.title = COPY.noCover
+  const open = element('button', { type: 'button', className: 'kept-note' }, picture,
+    element('span', { className: 'words' }, element('span', { className: 'name', textContent: name })))
+  open.addEventListener('click', () => void openListed(route, where, name))
+  return element('li', {}, open)
+}
+
+async function openListed(route, where, name) {
+  try {
+    const { bytes } = await destinations[route].read(where)
+    await open(new File([bytes], name), route)
+  } catch (error) {
+    console.error(error)
+    say(COPY.readFailure(route, name))
+  }
+}
+
+async function openKept({ id, name, route }) {
   try {
     const { copy } = await noteOf(id)
-    await open(new File([copy], name))
+    await open(new File([copy], name), route)
   } catch (error) {
     say(COPY.libraryFailure(error.kind, name))
     void showLibrary()
@@ -499,17 +628,45 @@ async function openKept({ id, name }) {
 }
 
 /** Asks in a dialog; Cancel is the default and Escape cancels. */
-function askRemove(note) {
-  $('remove-title').textContent = COPY.removeTitle(note.name)
-  $('remove-detail').textContent = COPY.removeDetail(note.backups)
+function askRemove(kept) {
+  $('remove-title').textContent = COPY.removeTitle(kept.name)
+  $('remove-detail').textContent = COPY.removeDetail(kept.backups)
   removing.returnValue = 'cancel'
   removing.onclose = async () => {
     if (removing.returnValue !== 'remove') return
-    await removeNote(note.id).catch((error) => say(COPY.libraryFailure(error.kind, note.name)))
+    try {
+      await removeNote(kept.id)
+      await forgetCover(kept.hash).catch(console.error)
+    } catch (error) {
+      say(COPY.libraryFailure(error.kind, kept.name))
+    }
     await showLibrary()
   }
   removing.showModal()
 }
+
+/** The filters, from their controls; a range shows its two days only while it is chosen. */
+function readFilters() {
+  filter = {
+    keyword: $('keyword').value, starred: $('starred').getAttribute('aria-pressed') === 'true',
+    date: $('date').value, from: $('first-day').value, to: $('last-day').value,
+  }
+  $('range').hidden = filter.date !== 'range'
+  showPlaces()
+}
+
+$('keyword').addEventListener('input', readFilters)
+$('keyword').addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return
+  $('keyword').value = ''
+  readFilters()
+})
+$('filters').addEventListener('submit', (event) => event.preventDefault())
+$('starred').addEventListener('click', () => {
+  $('starred').setAttribute('aria-pressed', String($('starred').getAttribute('aria-pressed') !== 'true'))
+  readFilters()
+})
+for (const id of ['date', 'first-day', 'last-day']) $(id).addEventListener('change', readFilters)
 
 async function saveBackups() {
   const button = $('save-backups')

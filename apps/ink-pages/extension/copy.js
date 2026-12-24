@@ -59,6 +59,8 @@ function problem({ problem: kind, part, page }) {
     : `${where} has a part that Ink Pages would not write back exactly`
 }
 const capital = (text) => text[0].toUpperCase() + text.slice(1)
+/** A place as a sentence names it: «the tablet». */
+const placeTitle = (route) => ({ computer: 'this computer', tablet: 'the tablet' })[route] ?? route
 
 export const COPY = {
   title: (name) => `${name} - Ink Pages`,
@@ -113,6 +115,28 @@ export const COPY = {
     full: `Ink Pages could not keep a copy of “${name}”: there is no space left for it. The note is open.`,
   })[kind] ?? `Ink Pages could not keep a copy of “${name}”. The note is open.`,
   backupsFailed: 'The backups could not be saved. They are still kept in Ink Pages.',
+
+  // The library's places and filters (#333).
+  placeName: (route) => ({ computer: 'On This Computer', tablet: 'On the Tablet' })[route] ?? route,
+  placeOff: (route) => ({ tablet: 'The tablet is not paired, so its notes are not listed.' })[route]
+    ?? `${capital(placeTitle(route))} is turned off, so its notes are not listed.`,
+  placeNoList: (route) => `${capital(placeTitle(route))} does not give its list of notes yet. The other lists still work.`,
+  placeOut: (route) => `${capital(placeTitle(route))} cannot be reached now. The other lists still work.`,
+  placeLooking: 'Looking for notes…',
+  listed: ({ kept, total, lacks }, filtered, route) => {
+    if (lacks.length > 0) {
+      const asked = lacks.map((lack) => ({ starred: 'stars', date: 'dates' })[lack])
+      return `${capital(placeTitle(route))} has not given the ${list.format(asked)} of its notes yet, so the filters show none of its ${counted(total, 'note')}.`
+    }
+    if (total === 0) return 'No notes yet.'
+    if (!filtered) return `${capital(counted(total, 'note'))}.`
+    return kept.length === 0 ? `None of ${counted(total, 'note')} match the filters.` : `${number.format(kept.length)} of ${counted(total, 'note')}.`
+  },
+  star: (name) => `Star “${name}”`,
+  unstar: (name) => `Remove the Star of “${name}”`,
+  noCover: 'No picture of the first page',
+  starFailure: (name) => `The star of “${name}” could not be kept.`,
+  readFailure: (route, name) => `“${name}” could not be read from ${placeTitle(route)}. The other notes still work.`,
   findFailed: 'Find stopped. Open the note again to find words in it.',
   count: (index, total) => (total === 0 ? 'No results' : `${number.format(index + 1)} of ${number.format(total)}`),
   notRead: (pages) => `, ${number.format(pages)} ${pages === 1 ? 'page' : 'pages'} not read`,

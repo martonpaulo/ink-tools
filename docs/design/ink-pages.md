@@ -65,7 +65,8 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 ### Layout
 
 - **Start**: the icon, «Open a note», one sentence and one button, in the middle. The whole window takes a dropped file, with a dashed line around it.
-- **Kept in Ink Pages**, under Start once a note was opened ([#971](https://github.com/martonpaulo/ink-tools/issues/971)): one row for each kept note, the last opened first, with its size, when it was opened and its edits waiting; a click opens it, its × button removes it. Under the list: the counts and the space Brave counts, that removing the extension removes them, and Save Backups….
+- **Library**, under Start once a note was kept or a connection is on ([#971](https://github.com/martonpaulo/ink-tools/issues/971), [#333](https://github.com/martonpaulo/ink-tools/issues/333)): one filter bar, then one list for each place, On This Computer first, then each connection, such as On the Tablet. Ink Pages never guesses that two copies in two places are one note. A row of a kept note has the picture of its first page, its name, its size, when it was opened and its edits waiting, a Star button and the × that removes it; a click opens it. Under the lists: the counts and the space Brave counts, that removing the extension removes them, and Save Backups….
+- **Filters**: Filter by Name, Starred, and the date the note was last opened: Any Time, Today, Last 7 Days, Last 30 Days or Range of Days, whose two days show only while it is chosen. They apply to every list, and each list says how many notes it keeps.
 - **Reading**, from left to right: the page list button, the name over «Page 3 of 12 · Read-Only · On This Computer», the zoom, Open Note…, Check Note, Find in Note with its count and two arrows. The page number comes first, so that a narrow window keeps it.
 - **At most 60 rem wide**: the bar takes a second row. **At most 40 rem**: a third one, for Find; the list closes, takes the whole width when it opens, and closes again when a page is chosen.
 - **Zoom**: Fit Width first, Fit Page, and steps from 25% to 400%. The place in the page stays when the size changes. At the last step the button stays in reach and its title says why it does nothing.
@@ -87,6 +88,13 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | A damaged, unknown or too large file | one sentence, and the note that was open stays open |
 | Two or more files dropped | «Drop one note at a time.» |
 | Kept notes | the list under Start, with the space; Save Backups… is dimmed, with its reason in its title, while there is no backup |
+| A picture not made yet | the row shows a white page at once; the picture comes when the row is near the view, made beside the page and kept by the note's version ([#333](https://github.com/martonpaulo/ink-tools/issues/333)) |
+| A picture that cannot be made | the white page stays, its title says «No picture of the first page» |
+| Filtered | each list says «3 of 40 notes.», or «None of 40 notes match the filters.» |
+| A place that gave no stars or dates | its list says that the place has not given them yet, so the filters show none of its notes |
+| A place that is off | «The tablet is not paired, so its notes are not listed.»; the other lists stay |
+| A place out of reach | «The tablet cannot be reached now. The other lists still work.» |
+| A place with no list yet | «The tablet does not give its list of notes yet. The other lists still work.» until [#493](https://github.com/martonpaulo/ink-tools/issues/493) |
 | Saving backups | the button reads «Saving Backups…» until the ZIP is downloaded |
 | Removing a kept note | a dialog: «Remove “<name>” from Ink Pages?», what leaves and that the file stays; Cancel is the default, Escape cancels |
 | A kept note with edits waiting | it is not removed, and one sentence says so |

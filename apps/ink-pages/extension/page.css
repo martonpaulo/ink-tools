@@ -37,7 +37,9 @@
   --side: 14rem;
   --thumb: 7rem;
   --field: 11rem;
-  --library: 32rem;
+  --library: 36rem;
+  --cover: 2.25rem;
+  --row: 4rem;
   --dialog: 28rem;
   --title: 1.75rem;
   --text-sm: 0.8125rem;
@@ -57,7 +59,7 @@ body {
   color: var(--text);
   font: var(--text-md) / 1.4 system-ui, sans-serif;
 }
-h1, h2, p, ol { margin: 0; padding: 0; }
+h1, h2, h3, p, ol { margin: 0; padding: 0; }
 ol { list-style: none; }
 [hidden], .symbols, [data-view="start"] #reading, [data-view="reading"] #start { display: none !important; }
 :focus-visible { outline: var(--focus) solid var(--accent); outline-offset: var(--focus); }
@@ -72,7 +74,7 @@ ol { list-style: none; }
 }
 
 /* 3 Controls: one height, one corner, one hover. */
-button, select, input[type="search"] {
+button, select, input[type="search"], input[type="date"] {
   height: var(--control);
   padding: 0 var(--space-xs);
   border: var(--hairline) solid var(--control-line);
@@ -101,6 +103,8 @@ button svg {
 /* 4 Start */
 #start {
   display: grid;
+  /* One column no wider than the window, whatever its rows hold. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   justify-items: center;
   gap: var(--space-s);
@@ -135,8 +139,26 @@ button svg {
   background: transparent;
   text-align: start;
 }
-.kept-note span { overflow: hidden; text-overflow: ellipsis; }
+/* The library's filters and its places (#333): one list for each, a picture of each note's first page. */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); }
+.filters input[type="search"] { flex: 1 1 var(--field); min-width: 0; }
+.range { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+button[aria-pressed] { display: inline-flex; align-items: center; gap: var(--space-3xs); }
+button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); color: var(--text); }
+button[aria-pressed="true"] svg { fill: currentcolor; }
+.place { display: grid; gap: var(--space-3xs); margin-top: var(--space-2xs); }
+.place h3 { font-size: var(--text-md); }
+.place .count { color: var(--secondary); }
+.place ul:empty { display: none; }
+#library li { content-visibility: auto; contain-intrinsic-block-size: auto var(--row); }
+.kept-note { grid-template-columns: auto 1fr; align-items: center; gap: var(--space-xs); }
+.kept-note .words { display: grid; min-width: 0; }
+.kept-note .words span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kept-note .detail { color: var(--secondary); font-size: var(--text-sm); }
+/* The paper stays white in both appearances, as in the reading view. */
+.cover { width: var(--cover); height: auto; aspect-ratio: 3 / 4; object-fit: contain; border: var(--hairline) solid var(--line); background: var(--paper); }
+.star { flex: none; width: var(--control); padding: 0; justify-content: center; border-color: transparent; background: transparent; }
+.star[aria-pressed="true"] { border-color: transparent; background: transparent; color: var(--accent); }
 dialog {
   max-width: min(calc(100% - 2 * var(--space-s)), var(--dialog));
   padding: var(--space-m);
@@ -313,5 +335,5 @@ header {
 @media (forced-colors: active) {
   button svg { stroke: currentcolor; }
   #side li button[aria-current] { border-color: Highlight; }
-  .sheet canvas, #side canvas, .found { forced-color-adjust: none; }
+  .sheet canvas, #side canvas, .found, .cover { forced-color-adjust: none; }
 }

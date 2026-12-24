@@ -30,13 +30,24 @@ export function keepNote({ name, copy, hash, words, route = COMPUTER }, now = Da
   })
 }
 
-/** Every kept note, the last opened first, with its counts of backups and waiting edits; no bytes are read. */
+/** Every kept note, the last opened first, with its star and its counts of backups and waiting edits; no bytes are read. */
 export function listNotes() {
   return transaction(['notes', 'backups', 'edits'], 'readonly', async ({ notes, backups, edits }) => {
     const [all, saved, waiting] = await Promise.all([notes, backups, edits].map((store) => answer(store.getAll())))
     const count = (records, id) => records.filter(({ note }) => note === id).length
-    return all.map(({ copy, ...note }) => ({ ...note, backups: count(saved, note.id), edits: count(waiting, note.id) }))
+    return all.map(({ copy, ...note }) => ({
+      ...note, starred: note.starred === true, backups: count(saved, note.id), edits: count(waiting, note.id),
+    }))
       .sort((one, other) => other.opened - one.opened)
+  })
+}
+
+/** Stars a kept note, or takes its star away (#333): a field of its record, so no store changes. */
+export function starNote(id, starred) {
+  return transaction(['notes'], 'readwrite', async ({ notes }) => {
+    const note = await answer(notes.get(id))
+    if (!note) throw failure('gone')
+    await answer(notes.put({ ...note, starred: starred === true }))
   })
 }
 

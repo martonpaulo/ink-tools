@@ -82,10 +82,21 @@ const STATES = {
     for (const name of [WITH_WORDS, 'pages54-tablet']) await open(name)(page)
     await page.send('Page.reload')
     await page.until("document.documentElement?.dataset.ready === 'true' && !document.getElementById('library').hidden")
+    await page.until("[...document.querySelectorAll('#kept img.cover')].every((one) => one.complete && one.naturalWidth > 0)"
+      + " && ![...document.querySelectorAll('.place')].some(({ dataset }) => dataset.state === 'looking')")
+  },
+  // The filters (#333): a starred note, Starred chosen and a range of days open.
+  'library-filters': async (page) => {
+    await STATES.library(page)
+    await page.evaluate("document.querySelector('#kept li .star').click()")
+    await page.until("document.querySelector('#kept li .star').getAttribute('aria-pressed') === 'true'")
+    await page.evaluate("document.getElementById('starred').click()")
+    await page.evaluate("Object.assign(document.getElementById('date'), { value: 'range' }).dispatchEvent(new Event('change'))")
+    await page.until("[...document.querySelectorAll('#kept img.cover')].every((one) => one.complete && one.naturalWidth > 0)")
   },
   remove: async (page) => {
     await STATES.library(page)
-    await page.evaluate("document.querySelector('#kept li .icon').click()")
+    await page.evaluate("document.querySelector('#kept li .remove').click()")
     await page.until("document.getElementById('remove').open")
   },
 }

@@ -17,6 +17,7 @@
   <symbol id="icon-up" viewBox="0 0 16 16"><path d="m4 10 4-4 4 4"/></symbol>
   <symbol id="icon-down" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></symbol>
   <symbol id="icon-close" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
+  <symbol id="icon-star" viewBox="0 0 16 16"><path d="m8 1.9 1.85 3.8 4.15.6-3 2.95.7 4.15L8 11.45 4.3 13.4 5 9.25 2 6.3l4.15-.6Z"/></symbol>
 </svg>
 
 <input id="file" type="file" accept=".note" hidden>
@@ -28,8 +29,28 @@
   <p id="start-notice" class="notice" role="alert"></p>
   <button type="button" class="primary" data-open>Open Note…</button>
   <section id="library" aria-labelledby="library-title" hidden>
-    <h2 id="library-title">Kept in Ink Pages</h2>
-    <ul id="kept"></ul>
+    <h2 id="library-title">Library</h2>
+    <form id="filters" class="filters" role="search" aria-label="Filter Notes">
+      <input id="keyword" type="search" placeholder="Filter by Name" aria-label="Filter by Name" autocomplete="off" spellcheck="false">
+      <button type="button" id="starred" aria-pressed="false"><svg aria-hidden="true"><use href="#icon-star"/></svg>Starred</button>
+      <select id="date" aria-label="Date Opened">
+        <option value="any">Any Time</option>
+        <option value="today">Today</option>
+        <option value="week">Last 7 Days</option>
+        <option value="month">Last 30 Days</option>
+        <option value="range">Range of Days</option>
+      </select>
+      <span id="range" class="range" hidden>
+        <input id="first-day" type="date" aria-label="From">
+        <input id="last-day" type="date" aria-label="To">
+      </span>
+    </form>
+    <section class="place" aria-labelledby="computer-title">
+      <h3 id="computer-title">On This Computer</h3>
+      <p id="computer-count" class="count" role="status"></p>
+      <ul id="kept"></ul>
+    </section>
+    <div id="places"></div>
     <p id="space" role="status"></p>
     <p>Removing Ink Pages from Brave removes these copies and their backups. Save Backups… keeps the backups as files.</p>
     <button type="button" id="save-backups">Save Backups…</button>

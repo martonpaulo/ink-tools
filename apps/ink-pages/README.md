@@ -13,7 +13,7 @@ It opens, shows and searches a `.note` file in Brave, on macOS and Linux ([#970]
 file you open. It asks for one permission, `unlimitedStorage`, which shows no warning when it is installed, and reads no site.
 
 It keeps a copy of each note it opened in Brave's storage for the extension, on this computer, and lists them on its first
-screen with the space Brave counts ([#971](https://github.com/martonpaulo/ink-tools/issues/971)). There it keeps the words of each note for a search over all of them, the
+screen with the space Brave counts ([#971](https://github.com/martonpaulo/ink-tools/issues/971)), each with a picture of its first page, a star, and filters by name, star and date ([#333](https://github.com/martonpaulo/ink-tools/issues/333)). There it keeps the words of each note for a search over all of them, the
 edits that wait for a connection and the whole-note backups, within the limits of [#890](https://github.com/martonpaulo/ink-tools/issues/890). Save Backups… gives every
 backup as files in one ZIP. Removing the extension from Brave removes all of it. Waiting edits leave when Brave starts or
 a page opens, once a tablet is paired ([#972](https://github.com/martonpaulo/ink-tools/issues/972)).

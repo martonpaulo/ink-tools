@@ -343,14 +343,14 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 test('removing a note asks first, and takes its copy, words and backups', options, async () => {
   const name = 'Full.note'
   await page.evaluate(`[...document.querySelectorAll('#kept li')].find((one) => one.textContent.startsWith('${name}'))
-    .querySelector('.icon').click()`)
+    .querySelector('.remove').click()`)
   assert.equal(await page.evaluate("document.getElementById('remove').open"), true)
   assert.equal(await page.evaluate("document.getElementById('remove-title').textContent"), `Remove “${name}” from Ink Pages?`)
   await page.press('Escape')
   assert.equal(await page.evaluate("document.getElementById('remove').open"), false)
   assert.equal(await inPage(page, `return (await library.listNotes()).filter(({ name }) => name === '${name}').length`), 1, 'Escape keeps it')
   await page.evaluate(`[...document.querySelectorAll('#kept li')].find((one) => one.textContent.startsWith('${name}'))
-    .querySelector('.icon').click()`)
+    .querySelector('.remove').click()`)
   await page.evaluate("document.querySelector('#remove .destructive').click()")
   await eventually(page, `return (await library.listNotes()).every(({ name }) => name !== '${name}')`, 'the note removed')
   await page.until(`![...document.querySelectorAll('#kept .name')].some(({ textContent }) => textContent === '${name}')`)
@@ -381,6 +381,114 @@ test('a note with edits waiting cannot be removed', options, async () => {
   assert.equal(kind, 'waiting')
 })
 
+/** Opens the first screen again and waits until every place has answered. */
+async function libraryAgain(on) {
+  await on.send('Page.reload')
+  await on.until("document.documentElement?.dataset.ready === 'true' && !document.getElementById('library').hidden"
+    + " && ![...document.querySelectorAll('.place[data-state]')].some(({ dataset }) => dataset.state === 'looking')")
+}
+const rowNames = (on) => on.evaluate("[...document.querySelectorAll('#kept .name')].map(({ textContent }) => textContent)")
+
+test('a star is kept, and the filters keep the starred, named and dated notes with their count (#333)', options, async () => {
+  const note = sample(WITH_WORDS)
+  await page.choose(note.file)
+  await page.until(`document.getElementById('name').textContent === '${WITH_WORDS}.note'`)
+  await eventually(page, `return (await library.listNotes()).some(({ name }) => name === '${WITH_WORDS}.note')`, 'the note kept')
+  await libraryAgain(page)
+  const star = `[...document.querySelectorAll('#kept li')].find((one) => one.querySelector('.name').textContent === '${WITH_WORDS}.note').querySelector('.star')`
+  assert.equal(await page.evaluate(`${star}.getAttribute('aria-pressed')`), 'false')
+  await page.evaluate(`${star}.click()`)
+  await eventually(page, `return (await library.listNotes()).find(({ name }) => name === '${WITH_WORDS}.note').starred`, 'the star kept')
+  const total = (await rowNames(page)).length
+  await page.evaluate("document.getElementById('starred').click()")
+  assert.deepEqual(await rowNames(page), [`${WITH_WORDS}.note`])
+  assert.equal(await page.evaluate("document.getElementById('computer-count').textContent"), `1 of ${total} notes.`)
+  // A place that gave no stars says so instead of looking empty.
+  assert.match(await page.evaluate("document.querySelector('.place[data-route=\"fake\"] .count').textContent"), /has not given the stars of its notes yet/)
+  await page.evaluate("document.getElementById('starred').click()")
+  await page.evaluate("document.getElementById('keyword').focus()")
+  await page.type('no such name')
+  assert.deepEqual(await rowNames(page), [])
+  assert.equal(await page.evaluate("document.getElementById('computer-count').textContent"), `None of ${total} notes match the filters.`)
+  await page.press('Escape')
+  await page.evaluate("Object.assign(document.getElementById('date'), { value: 'today' }).dispatchEvent(new Event('change'))")
+  assert.ok((await rowNames(page)).includes(`${WITH_WORDS}.note`), 'opened today')
+  await page.evaluate("Object.assign(document.getElementById('date'), { value: 'range' }).dispatchEvent(new Event('change'))")
+  assert.equal(await page.evaluate("document.getElementById('range').hidden"), false)
+  await page.evaluate("Object.assign(document.getElementById('last-day'), { value: '2000-01-01' }).dispatchEvent(new Event('change'))")
+  assert.deepEqual(await rowNames(page), [])
+  await page.evaluate("Object.assign(document.getElementById('date'), { value: 'any' }).dispatchEvent(new Event('change'))")
+  assert.equal((await rowNames(page)).length, total)
+})
+
+test('the picture of a first page is made in a worker and kept by the note\'s version (#333)', options, async () => {
+  await libraryAgain(page)
+  const { hash } = await inPage(page, `return (await library.listNotes()).find(({ name }) => name === '${WITH_WORDS}.note')`)
+  const picture = `[...document.querySelectorAll('#kept li')].find((one) => one.querySelector('.name').textContent === '${WITH_WORDS}.note').querySelector('img.cover')`
+  await page.until(`${picture}.complete && ${picture}.naturalWidth > 0`)
+  assert.deepEqual(await page.evaluate(`[${picture}.naturalWidth, ${picture}.naturalHeight > ${picture}.naturalWidth]`), [72, true])
+  const kept = await inPage(page, `const found = await (await import('./covers.js')).keptCover('${hash}')
+    return found && [...new Uint8Array(await found.slice(1, 4).arrayBuffer())].map((code) => String.fromCharCode(code)).join('')`)
+  assert.equal(kept, 'PNG')
+})
+
+test('a place out of reach says so, and the notes on this computer stay usable (#333)', options, async () => {
+  await inPage(page, 'await fake.plan({ unlisted: true })')
+  try {
+    await libraryAgain(page)
+    assert.equal(await page.evaluate("document.querySelector('.place[data-route=\"fake\"]').dataset.state"), 'out')
+    assert.match(await page.evaluate("document.querySelector('.place[data-route=\"fake\"] .count').textContent"), /cannot be reached now\. The other lists still work\./)
+    await page.evaluate(`[...document.querySelectorAll('#kept .kept-note')].find((one) => one.textContent.startsWith('${WITH_WORDS}.note')).click()`)
+    await page.until(`document.body.dataset.view === 'reading' && document.getElementById('name').textContent === '${WITH_WORDS}.note'`)
+  } finally {
+    await inPage(page, 'await fake.plan({})')
+  }
+})
+
+/** The bound of #852 on one frame, in ms. */
+const FRAME_BOUND = 16.7
+const MANY = 1000
+
+test('1,000 kept notes scroll with no long frame (#333, #852)', options, async () => {
+  await inPage(page, `await store.transaction(['notes', 'words'], 'readwrite', async (stores) => {
+    for (let at = 0; at < ${MANY}; at += 1) {
+      const id = 'many-' + at
+      stores.notes.put({ id, name: 'Many ' + at + '.note', size: 3, hash: id, route: 'computer', kept: at, opened: at, copy: new Blob([new Uint8Array([1, 2, 3])]) })
+      stores.words.put({ id, pages: [[]] })
+    }
+  })`)
+  try {
+    await libraryAgain(page)
+    assert.ok((await rowNames(page)).length >= MANY)
+    const frames = await page.evaluate(`new Promise((done) => {
+      const start = document.getElementById('start')
+      const times = []
+      let last = performance.now()
+      const step = (now) => {
+        times.push(now - last)
+        last = now
+        start.scrollTop += 400
+        if (start.scrollTop + start.clientHeight >= start.scrollHeight - 1 || times.length > 400) done(times.slice(1))
+        else requestAnimationFrame(step)
+      }
+      requestAnimationFrame(step)
+    })`)
+    const longest = Math.max(...frames)
+    console.log(`Brave: ${MANY} notes scrolled in ${frames.length} frames; the longest took ${longest.toFixed(1)} ms`)
+    // Between two frames of the display: one late frame at most, as a frame over 16.7 ms makes.
+    if (measured) assert.ok(longest <= FRAME_BOUND * 2, `the longest frame took ${longest} ms`)
+  } finally {
+    await inPage(page, `await store.transaction(['notes', 'words'], 'readwrite', async (stores) => {
+      for (let at = 0; at < ${MANY}; at += 1) {
+        stores.notes.delete('many-' + at)
+        stores.words.delete('many-' + at)
+      }
+    })`)
+  }
+})
+
 test('nothing left this computer', options, () => {
-  assert.deepEqual(page.requests.filter((url) => !url.startsWith('chrome-extension://')), [])
+  // A date field's own calendar icon is a data: address, and a picture of a first page a blob: one, of the extension.
+  const inside = (url) => url.startsWith('data:') || url.replace(/^blob:/u, '').startsWith('chrome-extension://')
+  assert.deepEqual(page.requests.filter((url) => !inside(url)), [])
 })
