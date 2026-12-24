@@ -183,6 +183,30 @@ const STATES = {
     })()`)
     await page.until("document.getElementById('editing').open")
   },
+  // A selection on a page (#898): Select All on a note of the tablet, which is not paired here, so nothing is
+  // sent; the selection while it moves, with the pointer held; the menu of a right click, and the bar's Edit.
+  selected: async (page) => {
+    await openTabletNote('content')(page)
+    await page.evaluate("document.getElementById('pages').focus()")
+    await page.press('a', 'control')
+    await page.until("document.querySelectorAll('.chosen .box').length === 2")
+  },
+  moving: async (page) => {
+    await STATES.selected(page)
+    const at = await pictureMiddle(page)
+    await page.mouse(at, { through: [{ x: at.x + 40, y: at.y + 30 }, { x: at.x + 80, y: at.y + 60 }], hold: true })
+    await page.until("document.querySelector('.chosen canvas.ink') && document.querySelector('.chosen .lift').style.transform.startsWith('translate(')")
+  },
+  menu: async (page) => {
+    await STATES.selected(page)
+    await page.mouse(await pictureMiddle(page), { button: 'right' })
+    await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  },
+  'edit-menu': async (page) => {
+    await STATES.selected(page)
+    await page.evaluate("document.getElementById('edit').click()")
+    await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  },
   // Settings (#921, #493): no tablet paired; Details open; each step of the pairing and a refusal.
   settings: async (page) => {
     await open(WITH_WORDS)(page)
@@ -228,6 +252,27 @@ const STATES = {
   'sync-waiting': syncing({ edits: [['waiting', null], ['waiting', null], ['waiting', null]], events: [] }),
   'sync-cannot': syncing({ edits: [['refused', 'changed']], events: ['sent', 'refused'], list: true }),
 }
+
+/** Opens a sample as a note of the tablet, which Ink Pages can edit: from the list, as CLOCK forgets the note read last. */
+function openTabletNote(name) {
+  return async (page) => {
+    await open(name)(page)
+    await page.until("import('./library.js').then(async ({ listNotes }) => (await listNotes()).length === 1)")
+    await page.evaluate(`import('./store.js').then(({ answer, transaction }) => transaction(['notes'], 'readwrite', async ({ notes }) => {
+      const [note] = await answer(notes.getAll())
+      await answer(notes.put({ ...note, route: 'tablet', where: 'Note/Tests/' + note.name }))
+    }))`)
+    await page.reload("document.querySelector('#kept .kept-note')")
+    await page.evaluate("document.querySelector('#kept .kept-note').click()")
+    await page.until(`document.getElementById('place').textContent.endsWith('On the Tablet') && ${drawn}`)
+  }
+}
+
+/** The middle of the second element selected, the picture of the sample `content`, in the view. */
+const pictureMiddle = (page) => page.evaluate(`(() => {
+  const { left, top, width, height } = document.querySelectorAll('.chosen .box')[1].getBoundingClientRect()
+  return { x: left + width / 2, y: top + height / 2 }
+})()`)
 
 /**
  * Opens a sample, makes it a note of the tablet with `edits`, [state, reason] each, and `events`, oldest first,
@@ -323,6 +368,8 @@ try {
       await page.send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK })
       for (const [state, reach] of Object.entries(STATES)) {
         if (!wanted.includes(state)) continue
+        // A screen that never comes leaves Brave waiting with nothing said: the name says which one.
+        console.log(`renders: ${state}, ${window.size}`)
         // Each screen starts with nothing kept, whichever screens were drawn before it.
         await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
         await page.reload("document.body.dataset.view === 'start'")

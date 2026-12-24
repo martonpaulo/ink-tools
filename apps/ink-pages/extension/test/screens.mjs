@@ -11,7 +11,7 @@ const EXTENSION = `${APP}/extension`
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'read-only', 'checked', 'download',
-  'notice', 'library', 'library-filters', 'library-copies', 'remove', 'editing', 'settings', 'settings-details', 'pair', 'pair-failed',
+  'notice', 'library', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'menu', 'edit-menu', 'settings', 'settings-details', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
 ]
 /** The main screens: only these have approved pictures, light and dark, at the default size (owner, 2026-12-15). */
@@ -26,6 +26,8 @@ const OPENS = SCREENS.filter((screen) => screen !== 'start')
 const START = ['start']
 /** The screens of Settings and of a tablet that does not answer (#921, #493). */
 const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'settings-paired', 'settings-off', 'forget', 'start-tablet-failed']
+/** A selection on a page, while it moves, and its menu (#898). */
+const SELECT = ['selected', 'moving', 'menu', 'edit-menu']
 /** The status line of an open note and its recent sends (#448). */
 const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot']
 /**
@@ -65,7 +67,7 @@ const RULES = [
     ],
     screens: START, why: 'loaded with the extension, and no screen shows what it does yet',
   },
-  { paths: [`${EXTENSION}/queue.js`], screens: ['start', 'download', 'editing', ...SYNC], why: 'the waiting edits, which Download a Copy names, the sends the status line shows, and the refusal that opens the notice' },
+  { paths: [`${EXTENSION}/queue.js`], screens: ['start', 'download', 'editing', ...SELECT, ...SYNC], why: 'the waiting edits, which Download a Copy names, the sends the status line shows, the refusal that opens the notice, and where the edits ahead put a selection' },
   { paths: [`${EXTENSION}/editing.js`], screens: ['start', 'editing'], why: 'the choice to edit, which the notice before the first edit turns on' },
   { paths: [`${EXTENSION}/settings.js`], screens: ['start', ...CONNECTED], why: 'the code of Settings' },
   { paths: [`${EXTENSION}/sync.js`], screens: ['start', ...SYNC], why: 'the state of the status line and its recent sends' },

@@ -6,11 +6,10 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import test, { after, before } from 'node:test'
 import { BRAVE, openBrave } from '../../../../trials/brave-extension/open.mjs'
-import { drive } from './driver.mjs'
+import { drive, driveFakeCopy, leave } from './driver.mjs'
 import { sample, SYNTHETIC, syntheticNotes, WITH_WORDS } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -30,16 +29,9 @@ let folder, copy, page
 
 before(async () => {
   if (options.skip) return
-  folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-pages-storage-'))
-  copy = path.join(folder, 'extension')
-  fs.cpSync(extension, copy, { recursive: true })
-  fs.copyFileSync(path.join(import.meta.dirname, 'fake-destination.js'), path.join(copy, 'destinations.js'))
-  page = await drive(copy)
+  ;({ folder, copy, page } = await driveFakeCopy(extension, 'ink-pages-storage-'))
 })
-after(async () => {
-  await page?.brave.finish()
-  if (folder) fs.rmSync(folder, REMOVE)
-})
+after(() => leave(page, folder))
 
 /** Runs `body` in the page with the extension's modules at hand, and gives back its value. */
 const inPage = (on, body) => on.evaluate(`(async () => {

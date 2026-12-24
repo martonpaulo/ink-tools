@@ -10,6 +10,9 @@ const LONG = 8
 const LUMA = [0.299, 0.587, 0.114]
 const RGBA = 4
 
+/** What `draw` draws of a page: all of it, its ink alone on white, or its template alone (#898). */
+export const PARTS = Object.freeze({ whole: 'whole', ink: 'ink', paper: 'paper' })
+
 /** A call that failed: `kind` is `damaged`, `unsupported`, `noDrawing` or `stopped`. */
 export class ReaderError extends Error {
   constructor(kind) {
@@ -45,12 +48,56 @@ export class Reader {
     return { problem, part, page }
   }
 
-  /** Draws page `page`: its grey pixels. `greys` turns a PNG into `{ width, height, pixels }`. */
-  async draw(page, greys) {
-    const png = this.#bytesOf('template', undefined, page)
+  /**
+   * Draws page `page`: its grey pixels. `greys` turns a PNG into `{ width, height, pixels }`. `part` is one of
+   * PARTS: the whole page, its ink alone on white, or its template alone, for a selection that moves (#898).
+   */
+  async draw(page, greys, part = PARTS.whole) {
+    if (!Object.values(PARTS).includes(part)) throw new ReaderError('damaged')
+    const png = part === PARTS.ink ? new Uint8Array() : this.#bytesOf('template', undefined, page)
     const template = png.length > 0 ? await greys(png).catch(() => null) : null
-    const pixels = this.#bytesOf('draw', template?.pixels, page, template?.width ?? 0, template?.height ?? 0)
+    const pixels = this.#bytesOf('draw', template?.pixels, page, template?.width ?? 0, template?.height ?? 0,
+      part === PARTS.paper ? 1 : 0, part === PARTS.ink ? 1 : 0)
     return { pixels, templateMissing: this.#calls.templateMissing() === 1 }
+  }
+
+  /**
+   * The elements of page `page`, from 0, the last one on top (#898): `[{ number, frame, kind }]`, `number`
+   * from 1 as `target` takes it, `frame` the box in page pixels a target names it by, and `kind` `stroke`,
+   * `picture` or `textBox`.
+   */
+  elements(page) {
+    return this.#json('elements', undefined, page)
+  }
+
+  /**
+   * What a click selects, by the core's rules (#898): `{ page, x, y, tolerance, adding, selection }`, the
+   * point and the tolerance in page pixels, `adding` with Shift, and `selection` `{ page, ids }` as this
+   * answers it. Answers `{ selection, hit }`: the new selection, and the number of the element hit, or null.
+   */
+  click(asked) {
+    return this.#json('click', encoded(asked))
+  }
+
+  /**
+   * The outlines of the elements of page `page` numbered `numbers`, in that order (#898): `[{ number, frame,
+   * points, area }]`, a stroke's path as `[x, y]` pairs in page pixels, for drawing them lifted while they move.
+   */
+  outlines(page, numbers) {
+    return this.#json('outlines', encoded(numbers), page)
+  }
+
+  /** Select All on page `page`: the selection `{ page, ids }` of its every element. */
+  selectAll(page) {
+    return this.#json('selectAll', undefined, page)
+  }
+
+  /**
+   * A drag of a selection (#898): `{ page, boxes, dx, dy }`, the boxes where the elements are now and the
+   * offset in page pixels. Answers `{ dx, dy, boxes }`: the offset kept on the page, and each new box.
+   */
+  move(asked) {
+    return this.#json('move', encoded(asked))
   }
 
   /** The places of `text`, in reading order: page, box in page pixels, written line. */

@@ -1,7 +1,9 @@
 // The page: opens one note, shows its pages and finds its words (#970). The note is read in worker.js;
 // every rule about notes, words and zoom is in the reader. An opened note is kept in the extension's
 // own storage, which the first screen lists (#971); nothing is sent. Every edit the page makes goes
-// through `edit`, which shows the notice before the first one (#927).
+// through `edit`, which shows the notice before the first one (#927). A click selects what is on a page, a
+// drag moves it, and one menu holds the commands of the bar's Edit and of a right click (#898); the reader
+// holds every rule of a selection and a move.
 import { COPY } from './copy.js'
 import { coverOf, forgetCover } from './covers.js'
 import { STATES } from './connection.js'
@@ -10,7 +12,8 @@ import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
 import { backupsZip, COMPUTER, keepNote, listNotes, noteOf, removeNote, space, starNote } from './library.js'
 import { NoteWorker } from './note-worker.js'
-import { EDITING_OFF, editsToCopy, saveEdit } from './queue.js'
+import { editsAhead, EDITING_OFF, editsToCopy, MISSING, saveEdit } from './queue.js'
+import { PARTS } from './reader.js'
 import { showSettings, startSettings } from './settings.js'
 import { CHANNEL, syncOf, syncState } from './sync.js'
 
@@ -100,11 +103,18 @@ async function keep(file, { hash, words }, { route, where }) {
   void showLibrary()
 }
 
-function show(name, worker, { pages, words, steps, check }, route) {
+function show(name, worker, { pages, words, steps, check, hash }, route) {
+  closeMenu()
   note?.worker.end()
   near.disconnect()
   nearInList.disconnect()
-  note = { name, worker, steps, words, check, route, pages: [], places: [], at: -1, page: 0, drawing: false }
+  // A note is edited only through a connection, and never one the reader cannot write again unchanged (#891).
+  const editable = Object.hasOwn(destinations, route) && !check.problem
+  note = {
+    name, worker, steps, words, check, route, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
+    selection: NONE, elements: new Map(), lifted: null, drag: null,
+  }
+  $('selection-said').textContent = ''
   note.pages = pages.map(makePage)
   void showSync()
   document.body.dataset.view = 'reading'
@@ -135,8 +145,11 @@ function makePage({ width, height }, page) {
   canvas.setAttribute('aria-label', COPY.page(page))
   const marks = element('div')
   marks.setAttribute('aria-hidden', 'true')
+  // The selection on this page (#898), over the found words; a screen reader hears it in `selection-said`.
+  const chosen = element('div', { className: 'chosen' })
+  chosen.setAttribute('aria-hidden', 'true')
   const text = element('div', { className: 'unseen' }, ...(lines ?? []).map((line) => element('p', { textContent: line })))
-  const sheet = element('div', { className: 'sheet' }, canvas, marks, text)
+  const sheet = element('div', { className: 'sheet' }, canvas, marks, chosen, text)
   const caption = element('h2')
   const section = element('section', { className: 'page' }, caption, sheet)
   const thumbnail = element('canvas', { width: 0, height: 0 })
@@ -144,7 +157,7 @@ function makePage({ width, height }, page) {
   const button = element('button', { type: 'button', tabIndex: -1 }, thumbnail, element('span', { textContent: String(page + 1) }))
   const remarks = lines === null ? [COPY.wordsNotRead] : lines.length === 0 ? [COPY.noWords] : []
   const made = {
-    page, width, height, canvas, marks, sheet, section, caption, thumbnail, button, remarks,
+    page, width, height, canvas, marks, chosen, sheet, section, caption, thumbnail, button, remarks,
     item: element('li', {}, button), near: false, nearInList: false, drawn: false, pictured: false, failure: null,
   }
   for (const node of [section, button]) {
@@ -270,7 +283,7 @@ function restoreAnchor() {
 
 function setCurrent(page) {
   note.page = page
-  $('place').textContent = $('place').title = COPY.place(page, note.pages.length, note.route)
+  $('place').textContent = $('place').title = COPY.place(page, note.pages.length, note.route, !note.editable)
   select(list, page)
 }
 
@@ -471,6 +484,507 @@ function stepResult(by) {
   if (length > 0) showResult((note.at + by + length) % length)
   else query.focus()
 }
+
+// MARK: Select
+
+/**
+ * How far from a stroke a click still takes it, and how far a press moves before it is a drag, in CSS
+ * pixels, as the Mac's `SelectionLayer.reach` was.
+ */
+const REACH = 4
+/** Room around a lifted element for the edge of its ink, and the thinnest path of a lifted stroke, in page pixels. */
+const EDGE = 3
+const THINNEST = 4
+/** No selection, as the reader's `click` answers it. */
+const NONE = Object.freeze({ page: null, ids: [] })
+/** The reason of a move that no target can name (`FAILURES.edit` of copy.js). */
+const NO_TARGET = 'noTarget'
+const isMac = /Mac/.test(navigator.platform)
+
+/** The page under a pointer, by its place: the paper lies under the ring of the focused view, so it is never the target. */
+const pageAt = ({ clientX, clientY }) => note?.pages.find(({ near, sheet }) => {
+  if (!near) return false
+  const { left, top, right, bottom } = sheet.getBoundingClientRect()
+  return clientX >= left && clientX < right && clientY >= top && clientY < bottom
+})
+const isField = (target) => Boolean(target?.closest?.('input, select, textarea'))
+const sameSelection = (one, other) => one.page === other.page && one.ids.length === other.ids.length
+  && one.ids.every((id, at) => id === other.ids[at])
+
+/** A pointer's place on `page`, in the page's pixels. */
+function pointOn({ sheet, width, height }, { clientX, clientY }) {
+  const box = sheet.getBoundingClientRect()
+  return { x: (clientX - box.left) * width / box.width, y: (clientY - box.top) * height / box.height }
+}
+
+/** The page's pixels in one CSS pixel, at the size the page is drawn now. */
+const perPixel = ({ sheet, width }) => width / Math.max(sheet.getBoundingClientRect().width, 1)
+
+/** The elements of page `page` of the open note, as the reader gives them, read once. */
+function elementsOf(shown, page) {
+  if (!shown.elements.has(page)) {
+    shown.elements.set(page, shown.worker.call('elements', page).catch((error) => {
+      shown.elements.delete(page)
+      throw error
+    }))
+  }
+  return shown.elements.get(page)
+}
+
+/**
+ * Where a selection is now (#893): its target (#892), null on a page with no id, the frame of each element on
+ * the open copy, and each element's box where the edits ahead put it, null once one of them deletes it.
+ */
+async function whereSelected(shown, { page, ids }) {
+  const elements = await elementsOf(shown, page)
+  const frames = ids.map((id) => elements.find(({ number }) => number === id)?.frame ?? null)
+  const target = await shown.worker.call('target', page, ids)
+  const boxes = target && shown.id ? await shown.worker.call('placed', target, await editsAhead(shown.id)) : frames
+  return { target, frames, boxes }
+}
+
+/** Makes `selection` the open note's, says it to a screen reader, and draws it. */
+async function setSelection(selection) {
+  const shown = note
+  if (sameSelection(selection, shown.selection)) return
+  shown.selection = { page: selection.page ?? null, ids: selection.ids }
+  if (shown.lifted && !sameSelection(shown.lifted.selection, shown.selection)) shown.lifted = null
+  $('selection-said').textContent = COPY.selected(selection.ids.length, selection.page)
+  await showSelection()
+}
+
+/** Draws the open note's selection, on its page only; it lies over the paper, so nothing else moves. */
+async function showSelection() {
+  const shown = note
+  const { selection } = shown
+  for (const page of shown.pages) if (page.page !== selection.page) page.chosen.replaceChildren()
+  if (selection.page === null) return
+  let where
+  try {
+    where = await whereSelected(shown, selection)
+  } catch (error) {
+    console.error(error)
+    return say(COPY.selectFailed)
+  }
+  if (shown === note && sameSelection(selection, shown.selection)) paint(shown.pages[selection.page], where, shown.lifted)
+}
+
+const share = (length, whole) => `${100 * length / whole}%`
+const around = (boxes) => ({
+  left: Math.min(...boxes.map(({ left }) => left)), top: Math.min(...boxes.map(({ top }) => top)),
+  right: Math.max(...boxes.map(({ right }) => right)), bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
+})
+const shifted = ({ left, top, right, bottom }, dx, dy) => ({ left: left + dx, top: top + dy, right: right + dx, bottom: bottom + dy })
+
+/** Puts `node` over the box `box` of `page`, in shares of the page, so it follows every zoom. */
+function placeBox(node, { left, top, right, bottom }, { width, height }) {
+  Object.assign(node.style, {
+    left: share(left, width), top: share(top, height), width: share(right - left, width), height: share(bottom - top, height),
+  })
+  return node
+}
+
+/**
+ * Draws a selection on its page: each element's box and, around two or more, a dashed frame. Once it was
+ * lifted, its ink is drawn where the edits ahead put it, over its page's template where the copy has it.
+ */
+function paint(page, { frames, boxes }, lifted) {
+  const shown = boxes.filter(Boolean)
+  const lift = element('div', { className: 'lift' }, ...shown.map((box) => placeBox(element('div', { className: 'box' }), box, page)))
+  if (shown.length > 1) lift.append(placeBox(element('div', { className: 'frame' }), around(shown), page))
+  const under = []
+  if (lifted && shown.length > 0 && frames.every(Boolean)) {
+    const [from, to] = [around(frames), around(shown)]
+    under.push(placeBox(lifted.hole, lifted.crop, page))
+    lift.prepend(placeBox(lifted.ink, shifted(lifted.crop, to.left - from.left, to.top - from.top), page))
+  }
+  page.chosen.replaceChildren(...under, lift)
+}
+
+/** What a click at `at` on `page` selects, by the reader's rules: `{ selection, hit }`. */
+const clickOn = (shown, page, at, adding) => shown.worker.call('click', {
+  page: page.page, ...pointOn(page, at), tolerance: REACH * perPixel(page), adding, selection: shown.selection,
+})
+
+/** Select All on `page`, the page of the selection or, with none, the one pointed at or in view. */
+async function selectAll(page) {
+  const shown = note
+  try {
+    const selection = await shown.worker.call('selectAll', page)
+    if (shown === note) await setSelection(selection)
+  } catch (error) {
+    console.error(error)
+    say(COPY.selectFailed)
+  }
+}
+
+// MARK: Move
+
+/** The press of the pointer on a page, until it is released. */
+let press = null
+
+view.addEventListener('pointerdown', (event) => {
+  if (!note || event.button !== 0 || event.ctrlKey || event.metaKey || note.drag) return
+  const page = pageAt(event)
+  if (!page || page.failure) return
+  const at = { clientX: event.clientX, clientY: event.clientY }
+  press = { id: event.pointerId, page, start: at, last: at, shift: event.shiftKey, up: false, shown: note, click: null }
+  void pressOn(press)
+})
+
+addEventListener('pointermove', (event) => {
+  if (press?.id !== event.pointerId) return
+  press.last = { clientX: event.clientX, clientY: event.clientY }
+  const drag = press.shown.drag
+  if (drag?.press === press) dragTo(drag)
+})
+
+/** Releasing the pointer ends its press; the browser cancels one when it pans the view by touch instead. */
+function letGo(event, cancelled) {
+  const pressed = press
+  if (pressed?.id !== event.pointerId) return
+  press = null
+  pressed.up = true
+  const { drag } = pressed.shown
+  if (drag?.press === pressed) void endDrag(drag, cancelled)
+}
+addEventListener('pointerup', (event) => letGo(event, false))
+addEventListener('pointercancel', (event) => letGo(event, true))
+
+/**
+ * What a press selects, as the reader's `click` answers. A press on what is selected keeps the selection, so
+ * a drag moves all of it, and a click there that does not move selects that element alone, as Preview does.
+ * A press on an element can start a drag.
+ */
+async function pressOn(pressed) {
+  const { page, shown } = pressed
+  let clicked
+  try {
+    clicked = await clickOn(shown, page, pressed.start, pressed.shift)
+  } catch (error) {
+    console.error(error)
+    if (shown === note) say(COPY.selectFailed)
+    return
+  }
+  if (shown !== note) return
+  const { selection, hit } = clicked
+  const held = hit !== null && !pressed.shift
+  const onSelection = held && shown.selection.page === page.page && shown.selection.ids.includes(hit)
+  if (onSelection) pressed.click = selection
+  else await setSelection(selection)
+  if (!held || shown !== note) return
+  const drag = { press: pressed, page, selection: shown.selection, moving: false, wanted: null, moved: null, pending: null, done: false }
+  drag.ready = whereSelected(shown, drag.selection)
+  drag.ready.catch(() => {})
+  shown.drag = drag
+  if (!pressed.up) view.setPointerCapture(pressed.id)
+  dragTo(drag)
+  // A quick drag can end before the reader answered the press: it ends here, as its release found no drag.
+  if (pressed.up) await endDrag(drag, false)
+}
+
+/**
+ * Follows the pointer: past REACH the selection is lifted and moves, kept on its page by the reader. A note
+ * Ink Pages cannot edit says why in the bar, once a press, and nothing moves.
+ */
+function dragTo(drag) {
+  const { press: { start, last, shown }, page } = drag
+  const [dx, dy] = [last.clientX - start.clientX, last.clientY - start.clientY]
+  if (!drag.moving) {
+    if (Math.hypot(dx, dy) < REACH || drag.refused) return
+    if (!shown.editable) {
+      drag.refused = true
+      return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyHere)
+    }
+    drag.moving = true
+    document.body.dataset.moving = ''
+    getSelection()?.removeAllRanges()
+    void lift(drag)
+  }
+  const per = perPixel(page)
+  drag.wanted = { dx: Math.round(dx * per), dy: Math.round(dy * per) }
+  void follow(drag).catch(console.error)
+}
+
+/** Asks the reader where the newest place the pointer asked for keeps the selection, one question at a time. */
+function follow(drag) {
+  drag.pending ??= (async () => {
+    const { boxes } = await drag.ready
+    // An element that an edit ahead deletes cannot move; the end of the drag says so.
+    if (boxes.some((box) => box === null)) return
+    while (drag.wanted && !drag.done) {
+      const wanted = drag.wanted
+      drag.wanted = null
+      drag.moved = await drag.press.shown.worker.call('move', { page: drag.page.page, boxes, ...wanted })
+      showMoved(drag)
+    }
+  })().finally(() => { drag.pending = null })
+  return drag.pending
+}
+
+function showMoved({ moved, page, done }) {
+  const lifted = page.chosen.querySelector('.lift')
+  if (lifted && moved && !done) lifted.style.transform = `translate(${share(moved.dx, page.width)}, ${share(moved.dy, page.height)})`
+}
+
+/**
+ * Lifts the selection off its page while it moves: its ink alone, cut along each element's shape, follows the
+ * pointer, and the page's template covers where it was.
+ * shortcut: a stroke's shape is its path at the width its box leaves around it, as the Mac lifted it, so a
+ * neighbour's ink that close lifts too; drawing the page as the edits ahead leave it is #314.
+ */
+async function lift(drag) {
+  const { page, selection, press: { shown } } = drag
+  if (shown.lifted && sameSelection(shown.lifted.selection, selection)) return
+  let parts
+  try {
+    parts = await Promise.all([
+      shown.worker.call('outlines', page.page, selection.ids),
+      shown.worker.call('draw', page.page, PARTS.ink), shown.worker.call('draw', page.page, PARTS.paper),
+    ])
+  } catch (error) {
+    // The boxes still move; only the ink stays where it is.
+    return console.error(error)
+  }
+  if (shown !== note || !sameSelection(shown.selection, selection)) return
+  shown.lifted = { selection, ...cut(page, ...parts) }
+  if (drag.done) return void showSelection()
+  paint(page, await drag.ready, shown.lifted)
+  showMoved(drag)
+}
+
+/** The ink and the template of `page` inside the shapes of `outlines`, as two pictures of the box around them. */
+function cut(page, outlines, ink, paper) {
+  const box = around(outlines.map(({ frame }) => frame))
+  const room = EDGE + THINNEST
+  const crop = {
+    left: Math.max(box.left - room, 0), top: Math.max(box.top - room, 0),
+    right: Math.min(box.right + room, page.width), bottom: Math.min(box.bottom + room, page.height),
+  }
+  const [width, height] = [crop.right - crop.left, crop.bottom - crop.top]
+  const shapes = new OffscreenCanvas(width, height)
+  const drawn = shapes.getContext('2d')
+  drawn.translate(-crop.left, -crop.top)
+  Object.assign(drawn, { lineCap: 'round', lineJoin: 'round' })
+  for (const { frame, points, area } of outlines) {
+    if (area || points.length < 2) {
+      drawn.fillRect(frame.left - EDGE, frame.top - EDGE, frame.right - frame.left + 2 * EDGE, frame.bottom - frame.top + 2 * EDGE)
+      continue
+    }
+    // The pen's width is what the stroke's box holds around its path.
+    const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)]
+    const spread = Math.min(frame.right - frame.left - (Math.max(...xs) - Math.min(...xs)), frame.bottom - frame.top - (Math.max(...ys) - Math.min(...ys)))
+    drawn.lineWidth = Math.max(spread, THINNEST) + 2 * EDGE
+    drawn.beginPath()
+    drawn.moveTo(...points[0])
+    for (const point of points.slice(1)) drawn.lineTo(...point)
+    drawn.stroke()
+  }
+  const picture = ({ rgba }, className) => {
+    const canvas = element('canvas', { width, height, className })
+    const context = canvas.getContext('2d')
+    context.putImageData(new ImageData(rgba, page.width, page.height), -crop.left, -crop.top, crop.left, crop.top, width, height)
+    context.globalCompositeOperation = 'destination-in'
+    context.drawImage(shapes, 0, 0)
+    return canvas
+  }
+  return { crop, ink: picture(ink, 'ink'), hole: picture(paper, 'hole') }
+}
+
+/** Ends a drag: one edit once it moved the selection, none when Escape or the browser cancelled it. */
+async function endDrag(drag, cancelled) {
+  if (drag.ending) return
+  drag.ending = true
+  const { shown, id } = drag.press
+  if (view.hasPointerCapture(id)) view.releasePointerCapture(id)
+  delete document.body.dataset.moving
+  if (drag.moving && !cancelled) await follow(drag).catch(console.error)
+  drag.done = true
+  if (shown.drag === drag) shown.drag = null
+  if (shown !== note) return
+  if (drag.moving && !cancelled) return moveSelection(shown, drag)
+  if (!cancelled && drag.press.click) await setSelection(drag.press.click)
+  // Back where it was, as nothing was sent.
+  await showSelection()
+}
+
+/**
+ * Makes the one edit of a drag, through `edit` (#927): the target, the move's map as its effect (#893), and
+ * the new boxes as the change, which the note's connection writes in its own form (`connection.js`).
+ */
+async function moveSelection(shown, { moved, ready }) {
+  const facts = { name: shown.name, route: shown.route }
+  const where = await ready.catch(() => null)
+  if (!where || !moved) {
+    if (where?.boxes.some((box) => box === null)) say(COPY.editFailure({ reason: MISSING.element }, facts))
+    return showSelection()
+  }
+  if (moved.dx === 0 && moved.dy === 0) return showSelection()
+  if (!where.target) {
+    say(COPY.editFailure({ reason: NO_TARGET }, facts))
+    return showSelection()
+  }
+  if (!shown.id) {
+    say(COPY.libraryFailure('notKept', shown.name))
+    return showSelection()
+  }
+  try {
+    await edit({
+      note: shown.id, base: shown.hash, target: where.target, effect: [1, 0, 0, 1, moved.dx, moved.dy],
+      change: { move: moved.boxes },
+    })
+  } catch (error) {
+    if (error.kind !== EDITING_OFF) say(COPY.editFailure({ reason: error.kind }, facts))
+  }
+  if (shown === note) await showSelection()
+}
+
+// MARK: Commands
+
+const menu = $('edit-menu')
+/**
+ * The commands of what is selected (#898), in the order of the menu: one list feeds the bar's Edit and the
+ * context menu, so the two never differ. Each one is one entry: its name in `COPY.commands`, its keys,
+ * whether it can run now, and what it does on `page`, the page of the selection, else the page pointed at
+ * or in view. Insert (#919), Delete and Cut (#883) and Undo (#314, #890) are each one more entry once they work.
+ */
+const COMMANDS = [
+  { name: 'selectAll', keys: 'Control+A Meta+A', can: () => true, run: (page) => selectAll(page) },
+  { name: 'deselect', keys: 'Escape', can: () => note.selection.ids.length > 0, run: () => setSelection(NONE) },
+]
+/** The page the open menu was opened on, for a command when nothing is selected. */
+let menuPage = null
+/** The space between the menu and the window's edge, and between Edit and the menu under it, in CSS pixels. */
+const MENU_MARGIN = 16
+const MENU_GAP = 4
+
+for (const command of COMMANDS) {
+  const keys = element('span', { className: 'keys', textContent: COPY.commandKeys[command.name](isMac) })
+  keys.setAttribute('aria-hidden', 'true')
+  const item = element('button', { type: 'button', tabIndex: -1 }, element('span', { textContent: COPY.commands[command.name] }), keys)
+  item.setAttribute('role', 'menuitem')
+  item.setAttribute('aria-keyshortcuts', command.keys)
+  item.dataset.command = command.name
+  item.addEventListener('click', () => {
+    if (item.getAttribute('aria-disabled') === 'true') return
+    const page = note.selection.page ?? menuPage ?? note.page
+    menu.hidePopover()
+    void command.run(page)
+  })
+  menu.append(item)
+}
+
+/**
+ * Opens the menu at `anchor`, a point of the window, for the commands of `page`; the focus goes to its first
+ * command that can run, and back where it was when it closes.
+ */
+function openMenu(anchor, page) {
+  if (!note) return
+  closeMenu()
+  menuPage = page
+  for (const [at, command] of COMMANDS.entries()) menu.children[at].setAttribute('aria-disabled', String(!command.can()))
+  menu.returnTo = document.activeElement
+  menu.showPopover()
+  const { width, height } = menu.getBoundingClientRect()
+  const left = Math.max(Math.min(anchor.x, innerWidth - width - MENU_MARGIN), MENU_MARGIN)
+  const top = anchor.y + height <= innerHeight - MENU_MARGIN ? anchor.y : Math.max(anchor.y - height, MENU_MARGIN)
+  Object.assign(menu.style, { left: `${left}px`, top: `${top}px` })
+  $('edit').setAttribute('aria-expanded', String(menu.returnTo === $('edit')))
+  ;(menu.querySelector('[aria-disabled="false"]') ?? menu.firstElementChild).focus()
+}
+
+function closeMenu() {
+  if (menu.matches(':popover-open')) menu.hidePopover()
+}
+
+menu.addEventListener('toggle', (event) => {
+  if (event.newState !== 'closed') return
+  $('edit').setAttribute('aria-expanded', 'false')
+  // Escape, a command or Tab leave the focus where it was; a click elsewhere keeps the focus it gave.
+  if (menu.contains(document.activeElement) || document.activeElement === document.body) {
+    (menu.returnTo?.isConnected ? menu.returnTo : view).focus()
+  }
+})
+
+// The arrows, Home and End move in the menu; Tab closes it, as Escape does.
+menu.addEventListener('keydown', (event) => {
+  const items = [...menu.children]
+  const at = items.indexOf(document.activeElement)
+  const last = items.length - 1
+  const to = { ArrowDown: at === last ? 0 : at + 1, ArrowUp: at <= 0 ? last : at - 1, Home: 0, End: last }[event.key]
+  if (to !== undefined) {
+    event.preventDefault()
+    items[to].focus()
+  } else if (event.key === 'Tab') {
+    event.preventDefault()
+    menu.hidePopover()
+  }
+})
+
+// The bar's Edit opens the menu under it, and closes it when it is open: a press on it while open closes it first.
+let openAtPress = false
+$('edit').addEventListener('pointerdown', () => { openAtPress = menu.matches(':popover-open') })
+$('edit').addEventListener('click', () => {
+  const wasOpen = openAtPress || menu.matches(':popover-open')
+  openAtPress = false
+  if (wasOpen) return closeMenu()
+  const { left, bottom } = $('edit').getBoundingClientRect()
+  openMenu({ x: left, y: bottom + MENU_GAP }, null)
+})
+
+/** A right click on a page selects what is under it, unless it is selected, and opens the menu there. */
+async function contextOn(page, at) {
+  const shown = note
+  try {
+    const { selection, hit } = await clickOn(shown, page, at, false)
+    const onSelection = hit !== null && shown.selection.page === page.page && shown.selection.ids.includes(hit)
+    if (shown === note && !onSelection) await setSelection(selection)
+  } catch (error) {
+    console.error(error)
+    say(COPY.selectFailed)
+  }
+  if (shown === note) openMenu({ x: at.clientX, y: at.clientY }, page.page)
+}
+
+/** The keyboard's menu key and Shift+F10 open the menu under the selection, else at the top of the pages in view. */
+function openMenuByKeys() {
+  const { selection, pages, page } = note
+  const shown = selection.page === null ? [] : [...pages[selection.page].chosen.querySelectorAll('.box')].map((box) => box.getBoundingClientRect())
+  const pane = view.getBoundingClientRect()
+  const x = shown.length > 0 ? Math.min(...shown.map(({ left }) => left)) : pane.left + MENU_MARGIN
+  const y = shown.length > 0 ? Math.max(...shown.map(({ bottom }) => bottom)) : pane.top + MENU_MARGIN
+  openMenu({ x: Math.min(Math.max(x, pane.left), pane.right), y: Math.min(Math.max(y, pane.top), pane.bottom) }, page)
+}
+
+view.addEventListener('keydown', (event) => {
+  if (!note || !(event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))) return
+  event.preventDefault()
+  openMenuByKeys()
+})
+
+view.addEventListener('contextmenu', (event) => {
+  if (!note) return
+  // The keys that opened the menu may open the browser's own too: one menu is open at a time.
+  if (menu.matches(':popover-open')) return event.preventDefault()
+  const page = pageAt(event)
+  if (!page || page.failure) return
+  event.preventDefault()
+  void contextOn(page, { clientX: event.clientX, clientY: event.clientY })
+})
+
+// Escape ends a drag and sends nothing; with no drag, it clears the selection. A field, a dialog and a menu
+// keep their own Escape.
+addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !note || document.body.dataset.view !== 'reading') return
+  if (note.drag) {
+    event.preventDefault()
+    press = null
+    return void endDrag(note.drag, true)
+  }
+  if (isField(event.target) || document.querySelector('dialog[open], :popover-open') || note.selection.page === null) return
+  event.preventDefault()
+  void setSelection(NONE)
+})
 
 // MARK: Sync
 
@@ -936,6 +1450,11 @@ addEventListener('keydown', (event) => {
   } else if (event.key === 'f' && note) {
     event.preventDefault()
     query.select()
+  } else if (event.key === 'a' && note && document.body.dataset.view === 'reading' && !isField(event.target)
+    && !document.querySelector('dialog[open]')) {
+    // Select All selects what is on the page of the selection, else the page in view (#898).
+    event.preventDefault()
+    void selectAll(note.selection.page ?? note.page)
   }
 })
 

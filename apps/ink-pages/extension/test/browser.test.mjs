@@ -119,11 +119,12 @@ test('the keyboard reaches every page and every result', options, async () => {
   assert.equal(await focused(), 'pages')
   const order = []
   await page.evaluate("document.getElementById('toggle').focus()")
-  for (let stop = 0; stop < 11; stop += 1) {
+  for (let stop = 0; stop < 12; stop += 1) {
     order.push(await focused())
     await page.press('Tab')
   }
-  assert.deepEqual(order, ['Page List', 'Zoom Out', 'Zoom', 'Zoom In', 'another', 'check', 'download',
+  // Edit opens the menu of the selection (#898).
+  assert.deepEqual(order, ['Page List', 'Zoom Out', 'Zoom', 'Zoom In', 'another', 'check', 'download', 'edit',
     'Find in Note', 'Previous Result', 'Next Result', 'Page 1'])
   assert.equal(await focused(), 'pages')
   await page.evaluate("document.querySelector('#list [tabindex=\"0\"]').focus()")

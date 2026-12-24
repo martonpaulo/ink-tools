@@ -21,8 +21,8 @@ const calls = {
       .map((byte) => byte.toString(HEX).padStart(2, '0')).join('')
     return { ...opened, hash, check: reader.check() }
   },
-  draw: async (page) => {
-    const { pixels, templateMissing } = await reader.draw(page, greysOfPicture)
+  draw: async (page, part) => {
+    const { pixels, templateMissing } = await reader.draw(page, greysOfPicture, part)
     return { rgba: rgbaOf(pixels), templateMissing }
   },
   // The picture of a note's first page for the library (#333), `width` pixels wide, as a PNG. The worker
@@ -45,6 +45,14 @@ const calls = {
   find: (text) => reader.find(text),
   // A copy of the open note with its edits waiting (#887); the open note stays as it is.
   copy: (edits) => reader.copy(edits),
+  // Selecting and moving the elements of a page (#898), and what an edit of them is aimed at (#892, #893).
+  elements: (page) => reader.elements(page),
+  click: (asked) => reader.click(asked),
+  selectAll: (page) => reader.selectAll(page),
+  outlines: (page, numbers) => reader.outlines(page, numbers),
+  move: (asked) => reader.move(asked),
+  target: (page, numbers) => reader.target(page, numbers),
+  placed: (target, edits) => reader.placed(target, edits),
   zoom: (shown, larger) => reader.zoom(shown, larger),
 }
 

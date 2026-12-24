@@ -63,7 +63,8 @@ const PAUSE = 150
  * whole note has none. `effect` is what the edit does to its target's elements, as the core's `ElementEffect`
  * reads it (#893): the map's six values, or `'removed'`; none for an edit that leaves them where they are. A
  * later command reads the elements where it puts them (`editsAhead`), while the target keeps their boxes on
- * the kept copy.
+ * the kept copy. A move made on a page (#898) is `{ move }`: each element of the target's new box, in its order,
+ * which the connection gives the elements where the queue aimed them.
  * shortcut: one page per target; an edit of several pages (a move, a removal, a template) names its pages
  * in `change` until the first such command lands with its own target (#898).
  */
@@ -185,7 +186,7 @@ async function sendRound(destinations, aim, words, write) {
 
 /** Sends one note's edits until one stops the others: a refusal, an answer lost, an edit nobody can tell. */
 async function sendNote(destination, note, aim, words, write) {
-  const subject = { id: note.id, name: note.name, route: note.route }
+  const subject = { id: note.id, name: note.name, route: note.route, where: note.where }
   const { route } = note
   for (;;) {
     const [edit] = (await waitingEdits()).filter((one) => one.note === note.id)

@@ -24,6 +24,8 @@
   --found: #ffd84d;
   --found-current: #ff9f1a;
   --found-line: #231916;
+  /* What is selected on the paper (#898): the blue of the app's icon, as light as the paper. */
+  --chosen: #293d9e;
   --space-3xs: 0.25rem;
   --space-2xs: 0.5rem;
   --space-xs: 0.75rem;
@@ -353,6 +355,35 @@ header {
 }
 .found.current { background: var(--found-current); outline: var(--focus) solid var(--found-line); outline-offset: var(--focus); }
 
+/* 7a Selection (#898): each element's box and a dashed frame around them all, on the paper. While a selection
+ * moves, its ink is lifted: the page's template covers where it was, and the ink follows the pointer. */
+/* Cut at the paper's edge: the moving layer never widens the view, which the reader keeps the selection inside. */
+.chosen { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.chosen .lift { position: absolute; inset: 0; }
+.sheet .chosen canvas { position: absolute; width: auto; height: auto; }
+.chosen .ink { mix-blend-mode: multiply; }
+.chosen .box { position: absolute; outline: var(--hairline) solid var(--chosen); }
+.chosen .frame { position: absolute; outline: var(--hairline) dashed var(--chosen); outline-offset: var(--space-3xs); }
+[data-moving], [data-moving] * { cursor: grabbing; user-select: none; }
+
+/* 7a The commands of the selection (#898): one menu, from the bar's Edit and from a right click. */
+#edit-menu {
+  inset: auto;
+  min-width: 12rem;
+  max-width: calc(100vw - 2 * var(--space-s));
+  margin: 0;
+  padding: var(--space-3xs);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+#edit-menu button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-l); width: 100%; border-color: transparent; background: transparent; text-align: start; }
+#edit-menu button:hover, #edit-menu button:focus-visible { background: var(--hover); }
+#edit-menu button:focus-visible { outline-offset: calc(-1 * var(--focus)); }
+#edit-menu .keys { color: var(--secondary); font-size: var(--text-sm); }
+
 /* 7b Status line (#448): one button under the pages; its shape and its word say the state, never a colour alone. */
 #sync {
   display: flex;
@@ -408,5 +439,5 @@ header {
 @media (forced-colors: active) {
   button svg { stroke: currentcolor; }
   #side li button[aria-current] { border-color: Highlight; }
-  .sheet canvas, #side canvas, .found, .cover { forced-color-adjust: none; }
+  .sheet canvas, #side canvas, .found, .cover, .chosen { forced-color-adjust: none; }
 }

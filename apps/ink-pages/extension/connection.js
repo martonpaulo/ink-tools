@@ -35,10 +35,13 @@
 //   steps         the setup, in order: [{ ask, go(value) }]. Settings asks for `ask` (its words in
 //                 `copy.js`, by route) and gives the answer to `go`; the last step ends the setup.
 //
-// `edit` is { key, note: { id, name, route }, base, change, aimed }: `key` stays the same until the edit
-// ends, `base` is the SHA-256 of the copy it was made on, and `change` is in the connection's own form. An
-// edit made on a page also has `aimed`, { page, elements }: where its target is on the copy `base` names, the
-// page's place from 0 and each element's number from 1, found by the queue just before the send (#892).
+// `edit` is { key, note: { id, name, route, where }, base, change, aimed }: `key` stays the same until the edit
+// ends, `where` is the note's own address at the connection, `base` is the SHA-256 of the copy it was made on,
+// and `change` is in the connection's own form. An edit made on a page also has `aimed`, { page, elements }:
+// where its target is on the copy `base` names, the page's place from 0 and each element's number from 1,
+// found by the queue just before the send (#892). The page makes one change of its own so far, the same on
+// every connection: a move (#898), { move: [box] }, each element's new box in page pixels, in the order of
+// `aimed.elements`, which the connection writes in its own form.
 // A call that cannot answer rejects with an error whose `kind` names why. `gone` is the kind every
 // connection gives alike, for a note that is not there, and `signedOut` for a session that ended, so the
 // person signs in again (#360; the paired tablet's 403, a pairing it forgot, #897); any other rejection is a connection out of reach or failing, never a

@@ -22,6 +22,16 @@ enum PageFailure: String, Error {
     }
 }
 
+/// A value the page always gets by its key: a missing one is written as `null`, never as no key.
+@propertyWrapper struct OrNull<Value: Encodable>: Encodable {
+    var wrappedValue: Value?
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(wrappedValue)
+    }
+}
+
 /// The note the page shows, and the words Find looks in.
 struct OpenNote {
     struct Page: Encodable {
@@ -94,7 +104,11 @@ struct OpenNote {
         return [UInt8](png)
     }
 
-    mutating func draw(page: Int, template: (grey: [UInt8], width: Int, height: Int)) throws -> [UInt8] {
+    /// Draws a page. With `ink` false only its template: what a moved selection leaves behind; with `paper`
+    /// false only its ink, on white: the selection that moves (#898).
+    mutating func draw(
+        page: Int, template: (grey: [UInt8], width: Int, height: Int), ink: Bool = true, paper: Bool = true
+    ) throws -> [UInt8] {
         let (grey, width, height) = template
         // No picture is a bad one: the reader then draws the ink without it and says so.
         let given = width > 0 && height > 0 && grey.count == width * height
@@ -103,9 +117,143 @@ struct OpenNote {
                 guard given else { throw NoteFormatError.badPicture("BGLAYER") }
                 return (width, height)
             }, bitmap: { _ in PageBitmap(width: width, height: height, pixels: grey) })
-        let drawn = try note.render(page: page, reader: reader)
+        let drawn = try note.render(page: page, template: paper, ink: ink, reader: reader)
         templateMissing = drawn.templateFailure != nil
         return drawn.pixels
+    }
+
+    /// An element of a page as the page selects it (#898): its number, from 1, which names it to the
+    /// tablet's helper and to `target`; its frame in page pixels, the box a target names it by (#892); and
+    /// its kind, `stroke`, `picture` or `textBox`.
+    struct Element: Encodable {
+        let number: Int
+        let frame: EditRect
+        let kind: String
+    }
+
+    /// The elements of page `page`, in the order the page stores them, the last one on top.
+    func elements(page: Int) throws -> [Element] {
+        try note.elements(page: page).map {
+            Element(number: $0.record + 1, frame: EditRect($0.bounds), kind: "\($0.kind)")
+        }
+    }
+
+    /// A selection as the page keeps it: the page it is on, nil with none, and its elements' numbers.
+    struct Selected: Codable {
+        @OrNull var page: Int?
+        let ids: [Int]
+
+        init(_ selection: PageSelection) {
+            page = selection.page
+            ids = selection.ids.sorted()
+        }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            page = try container.decodeIfPresent(Int.self, forKey: .page)
+            ids = try container.decode([Int].self, forKey: .ids)
+        }
+
+        private enum CodingKeys: String, CodingKey { case page, ids }
+
+        /// The core's selection holding the same elements.
+        var selection: PageSelection {
+            var selection = PageSelection()
+            if let page { selection.take(Set(ids), page: page, adding: false) }
+            return selection
+        }
+    }
+
+    /// A click at `x`, `y` in the pixels of page `page`, with Shift (`adding`) or not, on `selection`.
+    struct Click: Decodable {
+        let page: Int
+        let x: Double
+        let y: Double
+        /// How far from a stroke a click still takes it, in page pixels.
+        let tolerance: Double
+        let adding: Bool
+        let selection: Selected
+    }
+
+    /// The selection a click leaves, and the element it hit, nil on empty paper.
+    struct Clicked: Encodable {
+        let selection: Selected
+        @OrNull var hit: Int?
+    }
+
+    /// What a click selects, by the core's rules (`HitTest.click`, `PageSelection.click`): the topmost
+    /// element under the pointer alone, or with Shift added or taken out; empty paper clears.
+    func click(_ asked: Click) throws -> Clicked {
+        let hit = HitTest.click(
+            CGPoint(x: asked.x, y: asked.y), in: try selectable(page: asked.page), tolerance: CGFloat(asked.tolerance))
+        var selection = asked.selection.selection
+        selection.click(hit, page: asked.page, adding: asked.adding)
+        return Clicked(selection: Selected(selection), hit: hit)
+    }
+
+    /// Select All: every element of page `page`.
+    func selectAll(page: Int) throws -> Selected {
+        var selection = PageSelection()
+        selection.selectAll(Set(try selectable(page: page).map(\.id)), page: page)
+        return Selected(selection)
+    }
+
+    /// A move of the elements whose boxes are `boxes`, where they are now, on page `page`, by `dx`, `dy`
+    /// page pixels.
+    struct Move: Decodable {
+        let page: Int
+        let boxes: [EditRect]
+        let dx: Int
+        let dy: Int
+    }
+
+    /// The move as the page can make it: its offset, kept on the page, and each element's new box.
+    struct Moved: Encodable {
+        let dx: Int
+        let dy: Int
+        let boxes: [EditRect]
+    }
+
+    /// A drag of a selection (`ElementMove`): the selection stops at each edge of its page.
+    func move(_ asked: Move) throws -> Moved {
+        let sizes = pages
+        guard sizes.indices.contains(asked.page) else { throw PageFailure.damaged }
+        let elements = asked.boxes.enumerated().map { MovedElement(record: $0.offset, box: $0.element) }
+        let move = ElementMove(page: asked.page, elements: elements, dx: asked.dx, dy: asked.dy)
+            .clamped(width: sizes[asked.page].width, height: sizes[asked.page].height)
+        return Moved(dx: move.dx, dy: move.dy, boxes: move.placements.map(\.rect))
+    }
+
+    /// The shape of an element for drawing it lifted while it moves (#898): its number and frame, as
+    /// `elements` gives them, and a stroke's path in page pixels; `area` for a picture or a text box, whose
+    /// frame is its shape.
+    struct Outline: Encodable {
+        let number: Int
+        let frame: EditRect
+        let points: [[Double]]
+        let area: Bool
+    }
+
+    /// The outlines of the elements of page `page` numbered `numbers`, in that order; a number not on the page
+    /// has none.
+    func outlines(page: Int, numbers: [Int]) throws -> [Outline] {
+        let items = try selectable(page: page)
+        return numbers.compactMap { number in
+            items.first { $0.id == number }.map { item in
+                Outline(
+                    number: number, frame: EditRect(item.bounds),
+                    points: item.points.map { [Double($0.x), Double($0.y)] }, area: item.isArea)
+            }
+        }
+    }
+
+    /// The elements of page `page` as the core's selection rules read them; each `id` is its number from 1.
+    private func selectable(page: Int) throws -> [Selectable] {
+        try note.elements(page: page).map { element in
+            Selectable(
+                id: element.record + 1, bounds: element.bounds, points: element.points, isArea: element.kind != .stroke,
+                isPicture: element.kind == .picture, record: element.record)
+        }
     }
 
     func find(_ query: String) -> [Place] {
@@ -182,20 +330,8 @@ struct OpenNote {
         }
 
         let edit: Int
-        let page: Int?
+        @OrNull var page: Int?
         let kind: Kind
-
-        private enum CodingKeys: String, CodingKey {
-            case edit, page, kind
-        }
-
-        /// Writes no page as `"page": null`, never as no key, so the page reads the same three keys on each.
-        func encode(to encoder: any Encoder) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(edit, forKey: .edit)
-            try container.encode(page, forKey: .page)
-            try container.encode(kind, forKey: .kind)
-        }
     }
 
     /// How far around its elements the lasso of a written deletion is drawn, in page pixels.

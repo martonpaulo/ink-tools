@@ -1,9 +1,12 @@
 // Drives the built extension in a throwaway headless Brave with a new empty profile, through the
 // launcher of the trial. No window opens.
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { openBrave } from '../../../../trials/brave-extension/open.mjs'
 
 const MODIFIER = { alt: 1, control: 2, meta: 4, shift: 8 }
-const KEY_CODE = { Enter: 13, Escape: 27, Tab: 9, Home: 36, End: 35, ArrowUp: 38, ArrowDown: 40, PageDown: 34 }
+const KEY_CODE = { Enter: 13, Escape: 27, Tab: 9, Home: 36, End: 35, ArrowUp: 38, ArrowDown: 40, PageDown: 34, ContextMenu: 93, F10: 121 }
 const WAIT = 20_000
 const LOOK_AGAIN = 20
 
@@ -71,12 +74,43 @@ export async function drive(extension, { width = 1200, height = 800, scale = 1, 
         await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code, modifiers, ...text })
         await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code, modifiers })
       },
+      /** A press of a mouse button at `x`, `y` of the view, a move to each point of `through`, and the release, unless `hold`. */
+      mouse: async ({ x, y }, { through = [], button = 'left', hold = false, shift = false } = {}) => {
+        const modifiers = shift ? MODIFIER.shift : 0
+        const buttons = button === 'left' ? 1 : 2
+        await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button, buttons, clickCount: 1, modifiers })
+        for (const point of through) {
+          await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y, button, buttons, modifiers })
+        }
+        const last = through.at(-1) ?? { x, y }
+        if (!hold) await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...last, button, buttons: 0, clickCount: 1, modifiers })
+        return async () => page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...last, button, buttons: 0, clickCount: 1, modifiers })
+      },
       shot: async () => Buffer.from((await page.send('Page.captureScreenshot')).data, 'base64'),
     }
   } catch (error) {
     await brave.finish()
     throw error
   }
+}
+
+/**
+ * Drives a copy of the build in a new folder named from `prefix`, with test/fake-destination.js in place of
+ * destinations.js, so nothing connects anywhere, and each sample of `notes` beside it as `<name>.note`:
+ * `{ folder, copy, page }`. `leave` closes its Brave and removes the folder.
+ */
+export async function driveFakeCopy(extension, prefix, notes = []) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), prefix))
+  const copy = path.join(folder, 'extension')
+  fs.cpSync(extension, copy, { recursive: true })
+  fs.copyFileSync(path.join(import.meta.dirname, 'fake-destination.js'), path.join(copy, 'destinations.js'))
+  for (const { name, file } of notes) fs.copyFileSync(file, path.join(copy, `${name}.note`))
+  return { folder, copy, page: await drive(copy) }
+}
+
+export async function leave(page, folder) {
+  await page?.brave.finish()
+  if (folder) fs.rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
 }
 
 async function target(brave, wanted) {

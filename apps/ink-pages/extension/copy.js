@@ -179,6 +179,8 @@ export const FAILURES = {
     unknown: ({ name, place }) => `${capital(place)} did not say whether this edit reached “${name}”. Check the note on ${place}, and make the edit again if it is missing.`,
     'missing-page': ({ name }) => `The page of this edit is no longer in “${name}”, so it was not sent. Make the edit again on the page you want.`,
     'missing-element': ({ name }) => `What this edit changes is no longer on its page of “${name}”, so it was not sent. Make the edit again.`,
+    // A move made on a page with no lasting name, or of an element that shares its box with another (#892).
+    noTarget: ({ name, place }) => `Ink Pages cannot tell ${place} what you moved in “${name}”, so nothing changed. Move it on ${place}.`,
     'refused-before': ({ name }) => `An earlier edit of the same part of “${name}” was not applied, so this one was not sent. Make both edits again.`,
     signedOut: ({ place }) => `${capital(place)} ended the session, so the edits wait here. Sign in again in Settings.`,
     'no-note-open': ({ name, place }) => `No note is open on ${place}, so the edits wait here. Open “${name}” there, then come back to Ink Pages.`,
@@ -210,7 +212,10 @@ const said = (group, kind, fallback, facts) => (Object.hasOwn(FAILURES[group], k
 
 export const COPY = {
   title: (name) => `${name} - Ink Pages`,
-  place: (page, pages, route) => `Page ${number.format(page + 1)} of ${number.format(pages)} · Read-Only · ${placeName(route)}`,
+  // «Read-Only» only on a note Ink Pages cannot edit (#898): one of this computer, or one it never writes (#891).
+  place: (page, pages, route, readOnly = true) => [
+    `Page ${number.format(page + 1)} of ${number.format(pages)}`, readOnly && 'Read-Only', placeName(route),
+  ].filter(Boolean).join(' · '),
   opening: (name) => `Opening “${name}”…`,
   page: (page) => `Page ${number.format(page + 1)}`,
   percent: (step) => percent.format(step),
@@ -301,6 +306,15 @@ export const COPY = {
   noCover: 'No picture of the first page',
   starFailure: (name) => `The star of “${name}” could not be kept.`,
   findFailed: 'Find stopped. Open the note again to find words in it.',
+  // Selecting and moving what is on a page (#898). The commands are in the order of the menu, by their names
+  // in `COMMANDS` of page.js; each one's keys as the menu shows them, on a Mac or elsewhere.
+  commands: { selectAll: 'Select All', deselect: 'Deselect' },
+  commandKeys: { selectAll: (mac) => (mac ? '⌘A' : 'Ctrl+A'), deselect: () => 'Esc' },
+  editMenu: 'Edit',
+  selected: (count, page) => (count === 0 ? 'Nothing selected.'
+    : `${capital(counted(count, 'element'))} selected on page ${number.format(page + 1)}.`),
+  selectFailed: 'Ink Pages could not read what is on this page, so nothing on it can be selected. You can still read it.',
+  readOnlyHere: 'This note is read-only. It is a file on this computer. To edit it, open it from the tablet.',
   count: (index, total) => (total === 0 ? 'No results' : `${number.format(index + 1)} of ${number.format(total)}`),
   notRead: (pages) => `, ${number.format(pages)} ${pages === 1 ? 'page' : 'pages'} not read`,
   nothingToFind: 'This note has no recognized words, so there is nothing to find.',

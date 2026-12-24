@@ -1,0 +1,404 @@
+// Select, move and right-click on a page as in common editors (#898). In Node, the reader's elements and
+// the tablet's form of a move; then the page in a real, headless Brave with a throwaway profile, on a copy of
+// the build with test/fake-destination.js in place of destinations.js, as aim.test.mjs runs it: nothing
+// connects anywhere. One test for each criterion of the issue, and the read-only note that says why nothing moves.
+//   INK_PAGES_EXTENSION=<folder> node --test extension/test/select.test.mjs
+import assert from 'node:assert/strict'
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
+import test, { after, before } from 'node:test'
+import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
+import { COPY } from '../copy.js'
+import { connectionOver } from '../paired.js'
+import { Reader } from '../reader.js'
+import { driveFakeCopy, leave } from './driver.mjs'
+import { sample, samples } from './samples.mjs'
+
+const extension = process.env.INK_PAGES_EXTENSION
+const braveIsHere = ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, BRAVE)))
+const needsBuild = { skip: !extension && 'no build: make extension' }
+const inBrave = { skip: needsBuild.skip || (!braveIsHere && 'no Brave on this computer'), timeout: 120_000 }
+const reader = extension && new Reader(new WebAssembly.Module(fs.readFileSync(path.join(extension, 'page-reader.wasm'))))
+/** A note of four pages whose first holds a text box and a picture, and one of two pages of strokes. */
+const [AREAS, STROKES] = ['content', 'keywords-tablet']
+const KINDS = ['stroke', 'picture', 'textBox']
+/** How far a drag goes, in CSS pixels: well past the 4 that make a press a drag. */
+const DRAG = { x: 60, y: 40 }
+const STEPS = 6
+const WAIT = 20_000
+const LOOK_AGAIN = 20
+
+// MARK: The reader, in Node
+
+test('every element of every sample comes from the reader with its number, its frame and its kind, and the frame is what a target names', needsBuild, () => {
+  let named = 0
+  for (const { name, bytes } of samples) {
+    let pages
+    try {
+      ({ pages } = reader.open(bytes))
+    } catch {
+      continue
+    }
+    for (const page of pages.keys()) {
+      let elements
+      try {
+        elements = reader.elements(page)
+      } catch (error) {
+        assert.equal(error.kind, 'damaged', `${name} page ${page + 1}`)
+        continue
+      }
+      assert.equal(new Set(elements.map(({ number }) => number)).size, elements.length, `${name} page ${page + 1}: one number each`)
+      for (const { number, frame, kind } of elements) {
+        assert.ok(Number.isInteger(number) && number > 0, `${name}: ${number}`)
+        assert.ok(KINDS.includes(kind), kind)
+        const target = reader.target(page, [number])
+        // A page with no id, or two elements with one box, has no target (#892).
+        if (target) assert.deepEqual(target.elements, [frame], `${name} page ${page + 1} element ${number}`)
+        named += 1
+      }
+    }
+  }
+  assert.ok(named > 500, `${named} elements`)
+})
+
+test('a click takes the topmost element under it, Shift adds or takes out, empty paper clears; Select All takes the page', needsBuild, () => {
+  reader.open(sample(AREAS).bytes)
+  const [text, picture] = reader.elements(0)
+  const middle = ({ frame }) => ({ x: (frame.left + frame.right) / 2, y: (frame.top + frame.bottom) / 2 })
+  const click = (element, adding, selection) => reader.click({ page: 0, ...middle(element), tolerance: 8, adding, selection })
+  const one = click(picture, false, { page: null, ids: [] })
+  assert.deepEqual(one, { selection: { page: 0, ids: [picture.number] }, hit: picture.number })
+  const both = click(text, true, one.selection)
+  assert.deepEqual(both.selection, { page: 0, ids: [text.number, picture.number].sort((a, b) => a - b) })
+  assert.deepEqual(click(text, true, both.selection).selection, one.selection)
+  assert.deepEqual(reader.click({ page: 0, x: 1, y: 1, tolerance: 8, adding: false, selection: both.selection }),
+    { selection: { page: null, ids: [] }, hit: null })
+  assert.deepEqual(reader.selectAll(0), both.selection)
+  assert.deepEqual(reader.selectAll(1), { page: null, ids: [] }, 'a page with nothing on it')
+})
+
+test('a move stops at each edge of its page and gives each new box', needsBuild, () => {
+  const { pages } = reader.open(sample(AREAS).bytes)
+  const [, picture] = reader.elements(0)
+  const { frame } = picture
+  assert.deepEqual(reader.move({ page: 0, boxes: [frame], dx: 10, dy: -5 }),
+    { dx: 10, dy: -5, boxes: [{ left: frame.left + 10, top: frame.top - 5, right: frame.right + 10, bottom: frame.bottom - 5 }] })
+  const far = reader.move({ page: 0, boxes: [frame], dx: -100_000, dy: 100_000 })
+  assert.deepEqual([far.dx, far.dy], [-frame.left, pages[0].height - frame.bottom])
+  assert.throws(() => reader.move({ page: 0, boxes: 'not boxes', dx: 0, dy: 0 }), (error) => error.kind === 'damaged')
+})
+
+test('the tablet writes a move made on a page as one modifyElements for each element, where the queue aimed it', async () => {
+  const asked = []
+  const connection = connectionOver(async (request) => {
+    asked.push(request)
+    return { json: { status: 200, ok: true } }
+  }, { get: async () => ({ off: false }) })
+  const boxes = [{ left: 1, top: 2, right: 3, bottom: 4 }, { left: 5, top: 6, right: 7, bottom: 8 }]
+  const note = { id: 'n', name: 'Plans', route: 'tablet', where: '/storage/emulated/0/Note/Tests/Plans.note' }
+  const base = '0'.repeat(64)
+  const sent = await connection.send({ key: 'k', base, note, aimed: { page: 2, elements: [9, 4] }, change: { move: boxes } })
+  assert.deepEqual(sent, { applied: true })
+  assert.deepEqual(asked[0].args.ops, [
+    { op: 'modifyElements', page: 2, num: 9, rect: boxes[0] }, { op: 'modifyElements', page: 2, num: 4, rect: boxes[1] },
+  ])
+  assert.equal(asked[0].args.path, note.where)
+  assert.equal(asked[0].base, base)
+  // A move with no aim, or a box for each element it does not have, is refused and nothing leaves.
+  for (const aimed of [undefined, { page: 2, elements: [9] }]) {
+    assert.deepEqual(await connection.send({ key: 'k', base, note, aimed, change: { move: boxes } }), { refused: 'invalid' })
+  }
+  assert.equal(asked.length, 1)
+})
+
+// MARK: The page, in Brave
+
+let folder, copy, page
+
+before(async () => {
+  if (inBrave.skip) return
+  ;({ folder, copy, page } = await driveFakeCopy(extension, 'ink-pages-select-', [AREAS, STROKES].map(sample)))
+})
+after(() => leave(page, folder))
+
+const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex')
+
+/** Runs `body` in the page with the extension's modules at hand. */
+const inPage = (body) => page.evaluate(`(async () => {
+  const [library, queue, fake, editing] = await Promise.all(
+    ['library', 'queue', 'destinations', 'editing'].map((name) => import(\`./\${name}.js\`)))
+  ${body}
+})()`)
+
+/**
+ * Opens `name` as a note of the stand-in connection, so it can be edited, with editing turned on or not, and
+ * nothing waiting or applied from an earlier test.
+ */
+async function openEditable(name, { on = true } = {}) {
+  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+  await page.reload("document.body.dataset.view === 'start'")
+  await inPage(`
+    ${on ? 'await editing.turnOnEditing()' : ''}
+    const bytes = new Uint8Array(await (await fetch('${name}.note')).arrayBuffer())
+    await library.keepNote({ name: '${name}.note', copy: new Blob([bytes]), hash: '${sha256(sample(name).bytes)}', words: [], route: 'fake' })`)
+  await page.reload("document.querySelector('#kept .kept-note')")
+  await page.evaluate("document.querySelector('#kept .kept-note').click()")
+  await page.until(`document.getElementById('name').textContent === '${name}.note'
+    && [...document.querySelectorAll('.sheet > canvas')].some(({ width }) => width > 0)`)
+}
+
+/** Opens `name` from a file, as a note of this computer, which Ink Pages only reads. */
+async function openFile(name) {
+  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+  await page.reload("document.body.dataset.view === 'start'")
+  await page.choose(sample(name).file)
+  await page.until(`document.getElementById('name').textContent === '${name}.note'`)
+}
+
+/** The point of the view at the middle of box `frame` of page `at`, in page pixels, scrolled into view. */
+async function pointOf(at, frame) {
+  return page.evaluate(`(() => {
+    const sheet = document.querySelectorAll('.sheet')[${at}]
+    const [pageWidth, pageHeight] = ['--width', '--height'].map((name) => Number(sheet.parentElement.style.getPropertyValue(name)))
+    const frame = ${JSON.stringify(frame)}
+    const middle = () => {
+      const box = sheet.getBoundingClientRect()
+      return { x: box.left + (frame.left + frame.right) / 2 * box.width / pageWidth, y: box.top + (frame.top + frame.bottom) / 2 * box.height / pageHeight }
+    }
+    const pages = document.getElementById('pages')
+    const { top } = pages.getBoundingClientRect()
+    pages.scrollBy({ top: middle().y - top - pages.clientHeight / 2, behavior: 'instant' })
+    return middle()
+  })()`)
+}
+
+/** The page's pixels in one CSS pixel on page `at`. */
+const perPixel = (at) => page.evaluate(`(() => {
+  const sheet = document.querySelectorAll('.sheet')[${at}]
+  return Number(sheet.parentElement.style.getPropertyValue('--width')) / sheet.getBoundingClientRect().width
+})()`)
+
+const boxes = (at) => page.evaluate(`document.querySelectorAll('.sheet')[${at}].querySelectorAll('.chosen .box').length`)
+const said = () => page.evaluate("document.getElementById('selection-said').textContent")
+const waiting = () => inPage('return (await queue.waitingEdits()).length')
+const applied = () => inPage('return fake.order()')
+const menuNames = () => page.evaluate("[...document.querySelectorAll('#edit-menu [role=menuitem]')].map((item) => item.firstElementChild.textContent)")
+const menuOpen = () => page.evaluate("document.getElementById('edit-menu').matches(':popover-open')")
+const focused = () => page.evaluate("document.activeElement.closest('[role=menuitem]')?.dataset.command ?? document.activeElement.id")
+const through = (from, by) => Array.from({ length: STEPS }, (_, at) => ({ x: from.x + by.x * (at + 1) / STEPS, y: from.y + by.y * (at + 1) / STEPS }))
+
+async function eventually(body, what) {
+  const held = await inPage(`
+    for (const end = Date.now() + ${WAIT}; Date.now() < end; await new Promise((r) => setTimeout(r, ${LOOK_AGAIN}))) {
+      if (await (async () => { ${body} })()) return true
+    }
+    return false`)
+  assert.ok(held, `never: ${what}`)
+}
+
+test('a click on the page selects the element the reader names, and draws its frame over the paper with nothing else moving', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const [, picture] = reader.elements(0)
+  await openEditable(AREAS)
+  const layout = () => page.evaluate("JSON.stringify([...document.querySelectorAll('header *, .page, .sheet')].map((one) => { const { x, y, width, height } = one.getBoundingClientRect(); return [x, y, width, height] }))")
+  const point = await pointOf(0, picture.frame)
+  const before = await layout()
+  await page.mouse(point)
+  await page.until("document.querySelector('.chosen .box')")
+  assert.equal(await boxes(0), 1)
+  assert.equal(await said(), COPY.selected(1, 0))
+  // The frame drawn is the reader's frame, in shares of the page.
+  const drawn = await page.evaluate("['left', 'top', 'width', 'height'].map((side) => parseFloat(document.querySelector('.chosen .box').style[side]))")
+  const { width, height } = reader.open(sample(AREAS).bytes).pages[0]
+  const { left, top, right, bottom } = picture.frame
+  const shares = [left / width, top / height, (right - left) / width, (bottom - top) / height].map((part) => 100 * part)
+  // The browser keeps a share to four decimals.
+  for (const [at, part] of shares.entries()) assert.ok(Math.abs(drawn[at] - part) < 0.001, `${drawn} against ${shares}`)
+  assert.equal(await layout(), before, 'nothing moved when the selection appeared')
+  // A click on empty paper clears it, and nothing moves either.
+  await page.mouse({ x: point.x, y: point.y - (await page.evaluate("document.querySelector('.chosen .box').getBoundingClientRect().height")) })
+  await page.until("!document.querySelector('.chosen .box')")
+  assert.equal(await said(), COPY.selected(0, null))
+  assert.equal(await layout(), before, 'nothing moved when the selection went')
+  assert.equal(await waiting(), 0, 'a click makes no edit')
+})
+
+test('a drag shows the element moving and makes one edit when it ends, which the stand-in applies where the queue aimed it', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const [, picture] = reader.elements(0)
+  await openEditable(AREAS)
+  const point = await pointOf(0, picture.frame)
+  const release = await page.mouse(point, { through: through(point, DRAG), hold: true })
+  // While the pointer is down, the frame and the lifted ink follow it, and nothing is kept yet.
+  await page.until("document.body.dataset.moving === '' && document.querySelector('.chosen .lift').style.transform.startsWith('translate(')")
+  await page.until("document.querySelector('.chosen canvas.ink') && document.querySelector('.chosen canvas.hole')")
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [])
+  await release()
+  await eventually('return (await fake.order()).length === 1', 'one edit was applied')
+  const per = await perPixel(0)
+  const [dx, dy] = [Math.round(DRAG.x * per), Math.round(DRAG.y * per)]
+  const [key] = await applied()
+  const sent = await inPage(`return fake.sentOf('${key}')`)
+  assert.deepEqual(sent, {
+    base: sha256(sample(AREAS).bytes), aimed: { page: 0, elements: [picture.number] },
+    change: { move: [{ left: picture.frame.left + dx, top: picture.frame.top + dy, right: picture.frame.right + dx, bottom: picture.frame.bottom + dy }] },
+  })
+  assert.equal(await page.evaluate("'moving' in document.body.dataset"), false)
+  // Still one: the drag made one edit, not one for each step of the pointer.
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal((await applied()).length, 1)
+})
+
+test('a stroke is taken along its path and moved the same way', inBrave, async () => {
+  reader.open(sample(STROKES).bytes)
+  const [stroke] = reader.elements(0)
+  const [{ points }] = reader.outlines(0, [stroke.number])
+  const [x, y] = points[Math.floor(points.length / 2)]
+  await openEditable(STROKES)
+  const point = await pointOf(0, { left: x, top: y, right: x, bottom: y })
+  await page.mouse(point, { through: through(point, DRAG) })
+  await eventually('return (await fake.order()).length === 1', 'one edit was applied')
+  const sent = await inPage(`return fake.sentOf((await fake.order())[0])`)
+  assert.deepEqual(sent.aimed.elements.length, 1)
+  assert.equal(sent.change.move.length, 1)
+})
+
+test('Escape during a drag sends nothing, and puts the selection back where it was', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const [, picture] = reader.elements(0)
+  await openEditable(AREAS)
+  const point = await pointOf(0, picture.frame)
+  const release = await page.mouse(point, { through: through(point, DRAG), hold: true })
+  await page.until("document.querySelector('.chosen .lift')?.style.transform.startsWith('translate(')")
+  await page.press('Escape')
+  await page.until("!('moving' in document.body.dataset) && !document.querySelector('.chosen .lift').style.transform")
+  await release()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [])
+  assert.equal(await boxes(0), 1, 'the element stays selected')
+  // A second Escape clears the selection.
+  await page.press('Escape')
+  await page.until("!document.querySelector('.chosen .box')")
+})
+
+test('the first drag shows the notice before the first edit, and Cancel keeps none', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const [, picture] = reader.elements(0)
+  await openEditable(AREAS, { on: false })
+  const point = await pointOf(0, picture.frame)
+  await page.mouse(point, { through: through(point, DRAG) })
+  await page.until("document.getElementById('editing').open")
+  await page.press('Escape')
+  await page.until("!document.getElementById('editing').open")
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [])
+})
+
+test('a note of this computer is read only: a drag moves nothing, and the bar says why', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const [, picture] = reader.elements(0)
+  await openFile(AREAS)
+  assert.match(await page.evaluate("document.getElementById('place').textContent"), /Read-Only/)
+  const point = await pointOf(0, picture.frame)
+  await page.mouse(point, { through: through(point, DRAG) })
+  await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.readOnlyHere)}`)
+  assert.equal(await page.evaluate("'moving' in document.body.dataset"), false)
+  assert.equal(await waiting(), 0)
+  assert.equal(await boxes(0), 1, 'it can still be selected')
+})
+
+test('a command uses the page of the selection, not the page in view', inBrave, async () => {
+  reader.open(sample(STROKES).bytes)
+  const first = reader.elements(0)
+  const [{ points }] = reader.outlines(0, [first[0].number])
+  const [x, y] = points[Math.floor(points.length / 2)]
+  await openEditable(STROKES)
+  await page.mouse(await pointOf(0, { left: x, top: y, right: x, bottom: y }))
+  await page.until("document.querySelector('.chosen .box')")
+  // The second page comes into view and becomes the current one; the selection stays on the first.
+  await page.evaluate("document.getElementById('list').children[1].firstElementChild.click()")
+  await page.until("document.getElementById('place').textContent.startsWith('Page 2 of 2')")
+  await page.evaluate("document.getElementById('edit').click()")
+  await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  await page.evaluate("document.querySelector('#edit-menu [data-command=selectAll]').click()")
+  await page.until(`document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === ${first.length}`)
+  assert.equal(await boxes(1), 0)
+  assert.equal(await said(), COPY.selected(first.length, 0))
+  // With nothing selected, Select All takes the page in view.
+  await page.press('Escape')
+  await page.until("!document.querySelector('.chosen .box')")
+  await page.evaluate("document.getElementById('pages').focus()")
+  await page.press('a', 'control')
+  await page.until(`document.querySelectorAll('.sheet')[1].querySelectorAll('.chosen .box').length === ${reader.elements(1).length}`)
+})
+
+test('the context menu holds the commands of the bar, and works by keyboard', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const [, picture] = reader.elements(0)
+  await openEditable(AREAS)
+  // The bar's Edit opens the menu, as a menu button.
+  assert.deepEqual(await page.evaluate("['aria-haspopup', 'aria-controls'].map((name) => document.getElementById('edit').getAttribute(name))"), ['menu', 'edit-menu'])
+  await page.evaluate("document.getElementById('edit').focus()")
+  await page.press('Enter')
+  await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  const fromBar = await menuNames()
+  assert.equal(await page.evaluate("document.getElementById('edit').getAttribute('aria-expanded')"), 'true')
+  assert.equal(await focused(), 'selectAll')
+  await page.press('Escape')
+  await page.until("!document.getElementById('edit-menu').matches(':popover-open')")
+  assert.equal(await focused(), 'edit', 'the focus goes back to Edit')
+
+  // A right click on the picture selects it and opens the same menu there.
+  const point = await pointOf(0, picture.frame)
+  await page.mouse(point, { button: 'right' })
+  await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  assert.deepEqual(await menuNames(), fromBar)
+  assert.deepEqual(fromBar, Object.values(COPY.commands))
+  assert.equal(await boxes(0), 1)
+  assert.equal(await page.evaluate("document.getElementById('edit-menu').getAttribute('role')"), 'menu')
+  assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#edit-menu > *')].map((item) => [item.getAttribute('role'), item.getAttribute('aria-keyshortcuts')])"),
+    [['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
+  // The arrows go round, Home and End go to the ends.
+  assert.equal(await focused(), 'selectAll')
+  await page.press('ArrowDown')
+  assert.equal(await focused(), 'deselect')
+  await page.press('ArrowDown')
+  assert.equal(await focused(), 'selectAll')
+  await page.press('End')
+  assert.equal(await focused(), 'deselect')
+  await page.press('Home')
+  assert.equal(await focused(), 'selectAll')
+  // Enter runs a command and closes the menu.
+  await page.press('ArrowDown')
+  await page.press('Enter')
+  await page.until("!document.getElementById('edit-menu').matches(':popover-open') && !document.querySelector('.chosen .box')")
+
+  // The keyboard's menu key and Shift+F10 open it from the pages, and Escape gives the focus back to them.
+  for (const keys of [['ContextMenu'], ['F10', 'shift']]) {
+    await page.evaluate("document.getElementById('pages').focus()")
+    await page.press(...keys)
+    await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+    assert.equal(await focused(), 'selectAll', keys.join('+'))
+    assert.equal(await page.evaluate("document.querySelector('#edit-menu [data-command=deselect]').getAttribute('aria-disabled')"), 'true')
+    await page.press('Escape')
+    await page.until("!document.getElementById('edit-menu').matches(':popover-open')")
+    assert.equal(await focused(), 'pages')
+    assert.equal(await menuOpen(), false)
+  }
+  assert.equal(await waiting(), 0, 'no command made an edit')
+})
+
+test('a drag on empty paper selects nothing, moves nothing and leaves Find working', inBrave, async () => {
+  await openEditable(AREAS)
+  const point = await page.evaluate("(() => { const { left, top } = document.querySelector('.sheet').getBoundingClientRect(); return { x: left + 20, y: top + 20 } })()")
+  await page.mouse(point, { through: through(point, DRAG) })
+  assert.equal(await boxes(0), 0)
+  assert.equal(await page.evaluate("'moving' in document.body.dataset"), false)
+  assert.equal(await waiting(), 0)
+  await page.press('f', 'control')
+  assert.equal(await page.evaluate("document.activeElement.id"), 'query')
+})

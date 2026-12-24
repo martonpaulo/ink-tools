@@ -11,12 +11,11 @@
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { Reader } from '../reader.js'
-import { drive } from './driver.mjs'
+import { driveFakeCopy, leave } from './driver.mjs'
 import { sample, samples } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -31,7 +30,6 @@ const NUMBERS = 64
 const NOWHERE = { left: 0, top: 0, right: 1, bottom: 1 }
 const WAIT = 20_000
 const LOOK_AGAIN = 20
-const REMOVE = { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }
 
 /** The numbers of the elements the reader can name on page `page` of the open note. */
 const numbersOn = (page) => Array.from({ length: NUMBERS }, (_, at) => at + 1).filter((number) => reader.target(page, [number]))
@@ -110,17 +108,9 @@ let folder, copy, page
 
 before(async () => {
   if (inBrave.skip) return
-  folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-pages-aim-'))
-  copy = path.join(folder, 'extension')
-  fs.cpSync(extension, copy, { recursive: true })
-  fs.copyFileSync(path.join(import.meta.dirname, 'fake-destination.js'), path.join(copy, 'destinations.js'))
-  for (const name of [MADE, OTHER]) fs.copyFileSync(sample(name).file, path.join(copy, `${name}.note`))
-  page = await drive(copy)
+  ;({ folder, copy, page } = await driveFakeCopy(extension, 'ink-pages-aim-', [MADE, OTHER].map(sample)))
 })
-after(async () => {
-  await page?.brave.finish()
-  if (folder) fs.rmSync(folder, REMOVE)
-})
+after(() => leave(page, folder))
 
 /** Runs `body` in the page with the extension's modules and the samples' bytes at hand. */
 const inPage = (body) => page.evaluate(`(async () => {

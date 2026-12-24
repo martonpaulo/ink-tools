@@ -81,16 +81,51 @@ func check() -> Int32 { answer { try json(opened().check) } }
 func template(page: Int32) -> Int32 { answer { try opened().template(page: Int(page)) } }
 
 /// Draws a page: its grey pixels. The input holds the template's grey pixels, `width` by `height`; both are
-/// 0 for a page that has none, or one whose picture the browser could not read.
+/// 0 for a page that has none, or one whose picture the browser could not read. `withoutInk` 1 draws its
+/// template alone, `withoutPaper` 1 its ink alone on white, for a selection that moves (#898); a call that
+/// gives neither draws the whole page.
 @_expose(wasm, "draw")
 @_cdecl("page_reader_draw")
-func draw(page: Int32, width: Int32, height: Int32) -> Int32 {
+func draw(page: Int32, width: Int32, height: Int32, withoutInk: Int32, withoutPaper: Int32) -> Int32 {
     answer {
         let template = (grey: takeInput(), width: Int(width), height: Int(height))
-        guard let pixels = try note?.draw(page: Int(page), template: template) else { throw PageFailure.damaged }
+        guard
+            let pixels = try note?.draw(
+                page: Int(page), template: template, ink: withoutInk != 1, paper: withoutPaper != 1)
+        else { throw PageFailure.damaged }
         return pixels
     }
 }
+
+/// The elements of page `page`, from 0, as JSON: each `{"number", "frame", "kind"}`, the last on top (#898).
+@_expose(wasm, "elements")
+@_cdecl("page_reader_elements")
+func elements(page: Int32) -> Int32 { answer { try json(opened().elements(page: Int(page))) } }
+
+/// What a click selects (#898): the input is JSON, `{"page", "x", "y", "tolerance", "adding", "selection"}`,
+/// the selection `{"page", "ids"}`; the answer `{"selection", "hit"}`.
+@_expose(wasm, "click")
+@_cdecl("page_reader_click")
+func click() -> Int32 { answer { try json(opened().click(decoded(takeInput()))) } }
+
+/// The outlines of the elements of page `page`, from 0, whose numbers are the input's JSON list, as JSON:
+/// each `{"number", "frame", "points", "area"}`, for drawing them lifted while they move (#898).
+@_expose(wasm, "outlines")
+@_cdecl("page_reader_outlines")
+func outlines(page: Int32) -> Int32 {
+    answer { try json(opened().outlines(page: Int(page), numbers: decoded(takeInput()))) }
+}
+
+/// Select All on page `page`, from 0, as JSON: the selection `{"page", "ids"}` (#898).
+@_expose(wasm, "selectAll")
+@_cdecl("page_reader_select_all")
+func selectAll(page: Int32) -> Int32 { answer { try json(opened().selectAll(page: Int(page))) } }
+
+/// A drag of a selection (#898): the input is JSON, `{"page", "boxes", "dx", "dy"}`, the boxes where the
+/// elements are now; the answer `{"dx", "dy", "boxes"}`, kept on the page, with each element's new box.
+@_expose(wasm, "move")
+@_cdecl("page_reader_move")
+func move() -> Int32 { answer { try json(opened().move(decoded(takeInput()))) } }
 
 /// 1 when the page `draw` gave last is without its template.
 @_expose(wasm, "templateMissing")

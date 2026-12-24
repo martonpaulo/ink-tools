@@ -56,6 +56,7 @@ INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/connection
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/aim.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/editing.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/download.test.mjs
+INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/select.test.mjs
 node --test extension/test/keep.test.mjs
 node --test extension/test/connection.test.mjs
 node --test extension/test/sync.test.mjs
@@ -81,6 +82,10 @@ RENDER_EVIDENCE="$(mktemp -d)" INK_PAGES_EXTENSION="$PWD/build/extension" node e
 `storage.test.mjs` stops the background worker in the middle of a save and of a send, against a stand-in tablet that
 only its copy of the build holds, and opens Brave again on the same throwaway profile. Both search tests print the
 time of a search over 5,000 notes; `INK_PAGES_PERF_TESTS=1` also holds it under 0.1 s.
+
+`select.test.mjs` selects, moves and right-clicks on a page in Brave, against the same stand-in: a drag makes one edit,
+Escape makes none, a command uses the page of the selection, and the context menu holds the bar's commands and works by
+keyboard ([#898](https://github.com/martonpaulo/ink-tools/issues/898)).
 
 `aim.test.mjs` aims every page and element of every sample note back at itself, and keeps an edit's target in the
 queue until it is sent: the edit reaches its own page, and one whose page or element is gone is not sent ([#892](https://github.com/martonpaulo/ink-tools/issues/892)).

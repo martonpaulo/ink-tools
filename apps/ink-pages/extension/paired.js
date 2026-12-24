@@ -129,6 +129,19 @@ async function editId(key) {
 }
 
 /**
+ * The editor helper's request, `{ path, ops }`, for a change: a move made on a page (#898, `connection.js`)
+ * places each element where the queue aimed it at its new box, by `modifyElements` at the note's path on the
+ * tablet; any other change already is one. Null for a move that cannot be one: no aim, no path, or a box
+ * for each element it does not have.
+ */
+function helperRequest(change, aimed, note) {
+  if (!Array.isArray(change?.move)) return change
+  const { page, elements } = aimed ?? {}
+  if (!Number.isInteger(page) || elements?.length !== change.move.length || typeof note?.where !== 'string') return null
+  return { path: note.where, ops: elements.map((num, at) => ({ op: 'modifyElements', page, num, rect: change.move[at] })) }
+}
+
+/**
  * The tablet's connection over `ask`, one request to the paired tablet, and `kept`, the pairing kept
  * (`get`, `turn`, `forget`), with `steps`, how Settings pairs. `change` is the editor helper's request,
  * `{ path, ops }`, and `base` the copy's SHA-256, which the tablet checks first; `where` is the note's path
@@ -165,7 +178,9 @@ export function connectionOver(askAny, kept, steps = PAIRING_STEPS) {
       return { bytes, hash: json.sha256 }
     },
     look: async (where) => (await asked({ request: 'look', path: where })).json.sha256,
-    async send({ key, base, change }) {
+    async send({ key, base, change: made, aimed, note }) {
+      const change = helperRequest(made, aimed, note)
+      if (!change) return { refused: REFUSED.invalid }
       // An edit over a limit of the tablet's helper is refused here, with the limit, before anything leaves (#894).
       const reason = limitRefusal(change)
       if (reason) return { refused: REFUSED.invalid, reason, why: 'over-limit' }
