@@ -17,14 +17,21 @@ async function reader() {
 }
 
 /**
- * Where `target` is on `note`'s copy: `{ page, elements }`, or `{ missing }`, as the reader's `aim` answers.
+ * Where `target` is on `note`'s copy: `{ page, elements }`, or `{ missing }`, as the reader's `aim` answers, with `pictures`, each element's PNG or null, when one is a picture (#995).
  * shortcut: each call opens the copy again; keep one open reader for a round of edits once a run of them is
  * measured against the 3 s ceiling of #263.
  */
 export async function aimOnCopy(note, target) {
   const open = await reader()
   open.open(new Uint8Array(await note.copy.arrayBuffer()))
-  return open.aim(target)
+  const found = open.aim(target)
+  if (!Number.isInteger(found?.page) || !Array.isArray(found.elements)) return found
+  // The tablet moves a picture only with its file, so each picture's PNG comes from this copy (#995).
+  const pictures = found.elements.map((number) => {
+    const png = open.picture(found.page, number)
+    return png.length > 0 ? png : null
+  })
+  return pictures.some(Boolean) ? { ...found, pictures } : found
 }
 
 /**

@@ -3,7 +3,7 @@
 // listed in `destinations.js`. The protocol itself is `tablet.js`.
 import { ConnectionError, KNOWS, REFUSED, SIGNED_OUT, STATES, WAITS } from './connection.js'
 import { answer, transaction } from './store.js'
-import { callTablet, finishPairing, limitRefusal, nextCounter, startPairing, tabletAddress, TabletError, WAIT } from './tablet.js'
+import { callTablet, finishPairing, limitRefusal, MOST, nextCounter, startPairing, tabletAddress, TabletError, WAIT } from './tablet.js'
 
 /** The route of a note that came from the tablet over Wi-Fi, and of its edits. */
 export const ROUTE = 'tablet'
@@ -138,8 +138,27 @@ function helperRequest(change, aimed, note) {
   if (!Array.isArray(change?.move)) return change
   const { page, elements } = aimed ?? {}
   if (!Number.isInteger(page) || elements?.length !== change.move.length || typeof note?.where !== 'string') return null
-  return { path: note.where, ops: elements.map((num, at) => ({ op: 'modifyElements', page, num, rect: change.move[at] })) }
+  // A picture moves only with its file (#326): its PNG from the reader's copy goes in the operation as base64.
+  const { pictures } = aimed
+  return {
+    path: note.where,
+    ops: elements.map((num, at) => ({
+      op: 'modifyElements', page, num, rect: change.move[at], ...(pictures?.[at] && { png: base64(pictures[at]) }),
+    })),
+  }
 }
+
+/** The bytes as base64, in steps so a large picture never overflows the argument list. */
+function base64(bytes) {
+  let text = ''
+  for (let at = 0; at < bytes.length; at += BASE64_STEP) text += String.fromCharCode(...bytes.subarray(at, at + BASE64_STEP))
+  return btoa(text)
+}
+const BASE64_STEP = 0x8000
+
+/** Whether the request, as it will leave, fits one call of the tablet's link (`BrowserLink.MAX_CALL_BYTES`) with room for its envelope. */
+const fitsOneCall = (request) => new TextEncoder().encode(JSON.stringify(request)).length + ENVELOPE <= MOST.call
+const ENVELOPE = 1024
 
 /**
  * The tablet's connection over `ask`, one request to the paired tablet, and `kept`, the pairing kept
@@ -181,6 +200,8 @@ export function connectionOver(askAny, kept, steps = PAIRING_STEPS) {
     async send({ key, base, change: made, aimed, note }) {
       const change = helperRequest(made, aimed, note)
       if (!change) return { refused: REFUSED.invalid }
+      // A picture too large for one request is refused here, in its own sentence (#995).
+      if (!fitsOneCall(change)) return { refused: REFUSED.invalid, why: 'picture-too-large' }
       // An edit over a limit of the tablet's helper is refused here, with the limit, before anything leaves (#894).
       const reason = limitRefusal(change)
       if (reason) return { refused: REFUSED.invalid, reason, why: 'over-limit' }

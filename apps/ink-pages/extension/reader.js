@@ -106,6 +106,14 @@ export class Reader {
   }
 
   /**
+   * The PNG file of the picture numbered `number` (from 1) on page `page`, from 0, as this copy holds it (#995);
+   * no bytes for an element that is no picture.
+   */
+  picture(page, number) {
+    return this.#bytesOf('picture', undefined, page, number)
+  }
+
+  /**
    * What an edit on page `page`, from 0, and on the elements numbered `elements` from 1, is aimed at
    * (#892): `{ page, elements }`, the page's id and each element's box. Null when no one page or element
    * can be named so: a page with no id, an element not on it, two elements with one box.

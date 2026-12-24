@@ -359,7 +359,7 @@ async function aimOf(edit, id, aim) {
     return { missing: MISSING[found.missing] }
   }
   if (!Number.isInteger(found?.page) || !Array.isArray(found.elements)) throw new Error('the reader gave no aim')
-  return { base: note.hash, aimed: { page: found.page, elements: found.elements } }
+  return { base: note.hash, aimed: { page: found.page, elements: found.elements, ...(Array.isArray(found.pictures) && { pictures: found.pictures }) } }
 }
 
 /** Changes `fields` of an edit still in the queue. */
