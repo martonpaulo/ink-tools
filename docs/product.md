@@ -182,7 +182,7 @@ of the home page ([#931](https://github.com/martonpaulo/ink-tools/issues/931)).
 - CI has no copy of that script, so its check runs on the maintainer's computer.
 - A store shows in the header and on the social card only when its listing's `state` is `published`: a person with no account can open its page.
 - When the card's last line changes, run `scripts/social-card.sh`, then `readme_header.py write --card-drawn --root .`.
-- The download count is a picture the site's deploy writes with `scripts/render-download-count.sh`, from the same releases as the home page's count.
+- The download count is a picture the site's deploy writes with `scripts/render-download-count.sh`, from the same releases as the home page's count. `scripts/store_counts.py` does the same for each published store, shown from 100 ([workbench#3146](https://github.com/martonpaulo/workbench/issues/3146)).
 
 ## README tables
 

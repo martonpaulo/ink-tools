@@ -1,19 +1,16 @@
 {
- "start": "<!-- header:start: written by readme_header.py from product.json; never edit by hand -->",
- "end": "<!-- header:end -->",
- "product": "8acea906d989add7169d49c15d3a6b7661b532f77f4d6a98fd76462da837cbb0",
- "block": "b3095e2178069149eda9ecbb11fde49f191b5c5eed657ec15f7dfcd6abf3e6d8",
- "pictures": {
-  "count.json": "12970d43a0e876ed231f0d1f8c55168f26ac8516005ecb863925098d9a7f3924",
-  "install-on-your-supernote-dark.svg": "c7b2b673a0c38c68acc5625de28050b3cd1dd0a03dba19ea8b21f82a592119a0",
-  "install-on-your-supernote-light.svg": "a42d0813418271614bff7449e1467fd481a4602589df18413538a7bc1223bdce",
-  "pypi-dark.svg": "35e258b2d5f1fc63e5d82a92d67eab3cda8848e1ed2ae2af540eb0a024a4a0da",
-  "pypi-light.svg": "2183619de22ed32321ced470f087aa3408a0df93fc29ca249fb9401888d8cf34",
-  "website-dark.svg": "0927ccab6d650092cc094ea685c5fefb4097809849e38d8d12371733c35a3a5b",
-  "website-light.svg": "eb7a5b90cb4cd24bcaff0bd7ce217e9d3176faef7c2daea46abdcdedeba7ebcb"
- },
- "kept": [
-  "card.json",
-  "sums.json"
- ]
+  "start": "<!-- header:start: written by readme_header.py from product.json; never edit by hand -->",
+  "end": "<!-- header:end -->",
+  "product": "8acea906d989add7169d49c15d3a6b7661b532f77f4d6a98fd76462da837cbb0",
+  "block": "4b5651fba7becc80324374d3718bc8f71a47b92584908c1b3e662b758852f5b3",
+  "pictures": {
+    "count.json": "b052b8e5f29edd170f98f0fd394778d9acaa1ef433b3d9313763a6788ce76672",
+    "install-on-your-supernote-dark.svg": "c7b2b673a0c38c68acc5625de28050b3cd1dd0a03dba19ea8b21f82a592119a0",
+    "install-on-your-supernote-light.svg": "a42d0813418271614bff7449e1467fd481a4602589df18413538a7bc1223bdce",
+    "pypi-dark.svg": "35e258b2d5f1fc63e5d82a92d67eab3cda8848e1ed2ae2af540eb0a024a4a0da",
+    "pypi-light.svg": "2183619de22ed32321ced470f087aa3408a0df93fc29ca249fb9401888d8cf34",
+    "website-dark.svg": "0927ccab6d650092cc094ea685c5fefb4097809849e38d8d12371733c35a3a5b",
+    "website-light.svg": "eb7a5b90cb4cd24bcaff0bd7ce217e9d3176faef7c2daea46abdcdedeba7ebcb"
+  },
+  "kept": ["card.json", "sums.json"]
 }

@@ -12,6 +12,7 @@
    "site/scripts/main.js",
    "scripts/version-site-assets.sh",
    "scripts/render-download-count.sh",
+   "scripts/store_counts.py",
    "scripts/social-card.sh",
    "scripts/lib/cli.sh",
    "packages/sn-adapter/src/registry.generated.ts",
@@ -169,6 +170,7 @@
    "**/buildPlugin.sh",
    "**/buildPlugin.ps1",
    "scripts/render-download-count.sh",
+   "scripts/store_counts.py",
    "scripts/skd/**"
   ],
   "counts": {

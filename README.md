@@ -12,6 +12,8 @@ Plugins and computer tools for your Supernote: write, sync and play on your tabl
 
 <a href="https://pypi.org/project/inkctl/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/header/pypi-dark.svg"><img src="docs/readme/header/pypi-light.svg" height="66" align="middle" alt="Ink Tools Control: Install from PyPI"></picture></a>
 
+<a href="https://pypi.org/project/inkctl/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://inktools.martonpaulo.com/readme/pypi-downloads-dark.svg"><img src="https://inktools.martonpaulo.com/readme/pypi-downloads-light.svg" height="36" align="middle" alt="The number of PyPI downloads of Ink Tools Control"></picture></a>
+
 <a href="https://inktools.martonpaulo.com/#install"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/header/install-on-your-supernote-dark.svg"><img src="docs/readme/header/install-on-your-supernote-light.svg" height="56" align="middle" alt="Install on your Supernote"></picture></a> &nbsp; <a href="https://inktools.martonpaulo.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/header/website-dark.svg"><img src="docs/readme/header/website-light.svg" height="56" align="middle" alt="Visit the Website"></picture></a>
 
 <a href="https://github.com/martonpaulo/ink-tools/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://inktools.martonpaulo.com/readme/downloads-dark.svg"><img src="https://inktools.martonpaulo.com/readme/downloads-light.svg" height="36" align="middle" alt="The number of downloads on GitHub"></picture></a>

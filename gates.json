@@ -265,6 +265,7 @@
     {"path": "scripts/text_width_check.py", "gates": ["site"]},
     {"path": "scripts/version-site-assets.sh", "gates": ["site"]},
     {"path": "scripts/render-download-count.sh", "gates": ["site"]},
+    {"path": "scripts/store_counts.py", "gates": ["site"]},
     {"path": "docs/readme/header/count.json", "gates": ["site"]},
     {"path": "scripts/social-card.sh", "gates": ["site"]},
     {"path": "scripts/lib/", "gates": ["site"]},
