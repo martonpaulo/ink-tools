@@ -118,11 +118,12 @@ lay out [community documentation, measured]. What this study adds on Manta files
   makes the outline for an element sent without one [observed on the device].
 - Trail status, the first word after the five arrays that follow the points: `0` drawn; `-99`
   erased; `-16` deleted by the lasso or replaced by Real-Time Text; `-4` partly erased, its pieces
-  follow as new records; `-3` moved, the moved copy is a later record [community documentation;
+  follow as new records; `-3` moved, the moved copy is a later record (on firmware 3.32.46 the moved
+  record leaves the block instead, as below) [community documentation;
   `-16` measured on `realtime-text-tablet.note`]; `-5` removed by an undo, or replaced by the fill
   tool [observed on the device; measured on test notes after undo rounds].
-- The tablet's own erase and lasso Delete on a Manta note of format `20260016` (the public sample
-  `erase-n5-20260016-all-mechanisms.note`) [measured,
+- The tablet's own erase and lasso Delete in the public Manta sample
+  `erase-n5-20260016-all-mechanisms.note` (format `20260016`) [measured,
   [#911](https://github.com/martonpaulo/ink-tools/issues/911)]:
   - Each changed stroke keeps its record and its place in the block; only its trail status changes,
     to `-99` after the stroke eraser or the area eraser over the whole stroke, `-16` after the lasso's
@@ -137,9 +138,59 @@ lay out [community documentation, measured]. What this study adds on Manta files
     operation `14` naming the deleted strokes.
   - Every inked pixel of the sample's main layer lies inside a drawn stroke's outline or within 2
     pixels of it: 5,626 of 223,644 lie outside, nearly all light grey `254`.
-  - Not in any sample read here: a partial erase on a Manta (an A6X note of firmware 3.15 marks the
-    cut stroke `-4` and lists the pieces' records in the ink pen eraser's record, operation `602`), a
-    lasso move (`-3` and its copy), an erase on a shape, and a new tone or text made on the tablet.
+- The same changes, and a partial erase, an erase on a shape and a lasso move, on the owner's
+  reference notes of firmware 3.32.46 (format `20260016`, made with the real pen on 2026-12-15, one
+  change per page; the notes stay private and only their byte layout is written here) [measured on
+  2026-12-24, [#911](https://github.com/martonpaulo/ink-tools/issues/911)]. `NoteWriter.change`
+  writes these marks:
+  - A whole-stroke erase and a lasso Delete leave no mark: the stroke's record leaves the block,
+    whose count drops by one, and no eraser or lasso record is left. Every other record keeps its
+    bytes and its place. The public sample above keeps them instead; why the two differ is not
+    known. On both pages the writer's element block equals the tablet's byte for byte, and its main
+    layer the tablet's pixel for pixel.
+  - The eraser's record (the default eraser): pen `16`, colour `255`, width `2500`, role `-1`,
+    operation `602`. It is the layout of the public sample's `601` record but for three things: the
+    ten bytes before the outline are all zero, it holds one outline ring with its links, and one zero
+    byte follows the words `0, 3, 2, 0, 0, 0, 0, 0`. Its names are the numbers of the records it cut,
+    negative and in rising order, then the numbers of the pieces it left, in rising order: `-5, 8, 9`
+    after one cut, `-5, -6, 9, 10, 11` after a gesture over two pieces.
+  - The cut element keeps its record and its place; only its trail status changes, to `-4`.
+  - Each piece left is a new record, placed right after the cut element with its other pieces in the
+    order of their numbers. It is the cut element's record but for: the kind name `others` (a
+    polygon's `GEO_polygon` too), its own box corners (the centre words stay), no points and five
+    empty arrays, the trail status `0` and its own number (the operation and the fixed words stay),
+    its own outline rings and their links, the parent word, which is `-1` in every record that is no
+    piece, set to the cut element's number, and the erasers' list, a count then numbers, empty in
+    every record that is no piece, holding each eraser that cut it and its parent before. Every
+    other byte stays, before and after.
+  - A piece cut again leaves the block. Its pieces keep the first element as their parent and list
+    every eraser so far (`4, 8`, then `4, 8, 12` on three gestures over one shape).
+  - Numbers: the eraser takes the next number, its pieces the ones after it. The pieces are numbered
+    in the reverse of the order a scan finds them, top row first, then left to right: the lower and
+    the right piece first [measured on two gestures]. The tablet skipped one number between two
+    gestures on the shape's page; what took it is not in the file.
+  - The rings after the ten bytes: their count, each ring's point count and float points; then the
+    count again and four signed words per ring: the next and the previous ring at its level, its
+    first hole and its parent, `-1` for none, the layout of a traced contour tree. Measured with one
+    ring, an outline with one hole (`-1, -1, 1, -1` then `-1, -1, -1, 0`), and with two holes on a
+    public A6X sample of firmware 3.15. The tablet traces them on quarter pixels; the writer traces
+    them on the pixels' corners.
+  - The ink inside the eraser's outline leaves the layer: 151 of the 160 pixels that changed on one
+    cut, the rest at its edge. The outline lies 2.8 to 10.1 pixels from the eraser's path, with the
+    pen's pressure; the writer sweeps a fixed width, the registry's `eraserWidth` (12 pixels).
+  - A lasso move of a text box: its record leaves its place, and a copy comes last with the box
+    corners, the outline and the two frames of its data (fields 4 and 5) moved, every point moved by
+    the same screen units, the operation `97` and the next number. Every other byte stays: the copy
+    rebuilds byte for byte from the original. The page's `DISABLE` names the new frame in place of
+    the old one. The frame's pixels move whole by the data frame's shift, and the old frame is clear.
+    The writer's main layer equals the tablet's pixel for pixel and its `DISABLE` too; its points,
+    box and outline differ by the tablet's fraction of a pixel: the tablet moves the points by the
+    pen's own shift and the data frame by that shift rounded, one pixel apart on that page.
+  - A shape's pieces have the shape's document name `name is not set` and the kind `others`, so the
+    reader skips them as an unknown kind: the writer cannot name one, and it refuses a cut whose
+    eraser lies over one.
+  - Not in these notes: a new tone and a new text of a text box, a move of ink, a shape or a picture,
+    and an erase or a Delete of a picture, a text box or a shape. The writer refuses them.
 
 ## Per feature: how the tablet does it and how the editor does it
 

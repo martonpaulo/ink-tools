@@ -111,7 +111,7 @@
       ],
       "reason": "no API writes a note; the byte layout was learned from supernotelib and test files",
       "evidence": {
-        "source": "NoteWriter.swift; supernotelib; the stroke record of a study note written on the Mac, opened and lassoed on a Manta in device round 13 (2026-11-26); the text box, picture and Heading records of the fixtures elements-tablet.note, picture-tablet.note and headings-tablet.note (#649); the names of the footer, page and layer keys counted over the bundled samples and notes of a Manta (#891); the eraser and lasso records and the erased and lasso-deleted strokes of the public sample erase-n5-20260016-all-mechanisms.note (#911)",
+        "source": "NoteWriter.swift; supernotelib; the stroke record of a study note written on the Mac, opened and lassoed on a Manta in device round 13 (2026-11-26); the text box, picture and Heading records of the fixtures elements-tablet.note, picture-tablet.note and headings-tablet.note (#649); the names of the footer, page and layer keys counted over the bundled samples and notes of a Manta (#891); the head words and record end of the eraser and lasso records of the public sample erase-n5-20260016-all-mechanisms.note, and the whole-stroke erase, lasso Delete, partial erase, erase on a shape and lasso move of a text box on the owner's reference notes of firmware 3.32.46, by byte layout only (#911)",
         "date": "2026-12-24"
       },
       "upgradePath": "a documented format or a write API",
@@ -231,23 +231,16 @@
           32,
           -1
         ],
-        "erasedStatus": -99,
-        "lassoDeletedStatus": -16,
-        "strokeEraser": [
-          3,
+        "eraserMark": [
+          16,
           255,
-          400,
-          -2,
-          601
+          2500,
+          -1,
+          602
         ],
-        "lassoMark": [
-          4,
-          0,
-          200,
-          -5,
-          604
-        ],
-        "lassoDeleteOperation": 14,
+        "partlyErasedStatus": -4,
+        "eraserWidth": 1200,
+        "lassoMoveOperation": 97,
         "toolRecordEnd": [
           0,
           3,
@@ -257,7 +250,8 @@
           0,
           0,
           0
-        ]
+        ],
+        "eraserEndPadding": 1
       }
     },
     {

@@ -4,8 +4,9 @@ import Testing
 @testable import NoteFormat
 
 /// Changes to the elements already on a page (#911): the marks the tablet's stroke eraser and lasso
-/// leave, measured on the public Manta sample `erase-n5-20260016-all-mechanisms.note` (format
-/// 20260016). Every note here is synthetic or that public sample.
+/// leave, measured on the owner's reference notes of firmware 3.32.46 (private; only their byte
+/// layout is in `docs/research/2026-11-note-format.md`). Every note here is synthetic or the public
+/// Manta sample `erase-n5-20260016-all-mechanisms.note` (format 20260016).
 @Suite struct ElementChangeTests {
     static let sampleName = "corpus/erase-n5-20260016-all-mechanisms.note"
 
@@ -45,63 +46,34 @@ import Testing
 
     // MARK: - The marks
 
-    @Test func anErasedStrokeStaysMarkedAndOneEraserRecordNamesIt() throws {
+    /// The Manta's stroke eraser and its lasso's Delete, on firmware 3.32.46 (the owner's reference
+    /// notes, measured on 2026-12-24): the stroke's record leaves the block and no tool record is
+    /// left; every other record keeps its bytes and its place.
+    @Test(arguments: [true, false]) func anErasedOrDeletedStrokeLeavesTheBlock(erase: Bool) throws {
         let before = try Self.inked()
         let target = try #require(try before.elements(page: 1).first { Self.starts($0, Self.first) })
-        let after = try Self.changed(before, page: 1, records: [target.record], .erase(path: Self.path))
+        let change: ElementChange = erase ? .erase(path: Self.path) : .delete(loop: Self.loop)
+        let after = try Self.changed(before, page: 1, records: [target.record], change)
         let old = try RawRecords(before, page: 1)
         let new = try RawRecords(after, page: 1)
-        // Every record stays where it was, and only the erased one's status word changes.
-        #expect(new.records.count == old.records.count + 1)
-        for (index, record) in old.records.enumerated() {
-            let changed = record.number == target.record + 1
-            #expect(new.records[index].status == (changed ? -99 : record.status))
-            #expect(new.records[index].withoutStatus == record.withoutStatus)
-        }
-        // One stroke eraser record follows, numbered past every other, naming the erased stroke.
-        let eraser = try #require(new.records.last)
-        #expect(eraser.mark == Mark(pen: 3, colour: 255, thickness: 400, role: -2, operation: 601))
-        #expect(eraser.number == (try #require(old.records.map(\.number).max())) + 1)
-        #expect(eraser.names == [target.record + 1])
+        let kept = old.records.filter { $0.number != target.record + 1 }
+        #expect(new.records.count == old.records.count - 1)
+        #expect(new.records.map(\.bytes) == kept.map(\.bytes))
         // The reader no longer gives it; the other stroke is untouched.
         let records = try after.elements(page: 1).map(\.record)
         #expect(!records.contains(target.record))
         #expect(records.count == (try before.elements(page: 1)).count - 1)
     }
 
-    @Test func aLassoDeleteLeavesTheLassosTwoRecords() throws {
-        let before = try Self.inked()
-        let target = try #require(try before.elements(page: 1).first { Self.starts($0, Self.first) })
-        let after = try Self.changed(before, page: 1, records: [target.record], .delete(loop: Self.loop))
-        let old = try RawRecords(before, page: 1)
-        let new = try RawRecords(after, page: 1)
-        #expect(new.records.count == old.records.count + 2)
-        #expect(new.records.first { $0.number == target.record + 1 }?.status == -16)
-        let (lasso, delete) = (new.records[new.records.count - 2], new.records[new.records.count - 1])
-        #expect(lasso.mark == Mark(pen: 4, colour: 0, thickness: 200, role: -5, operation: 604))
-        #expect(delete.mark == Mark(pen: 4, colour: 0, thickness: 200, role: -5, operation: 14))
-        #expect(lasso.names.isEmpty && delete.names == [target.record + 1])
-        #expect(delete.number == lasso.number + 1)
-        #expect(!(try after.elements(page: 1)).map(\.record).contains(target.record))
-    }
-
-    /// The records the writer leaves have the layout of the tablet's own, field for field, but for
-    /// the path, the box, the pressures and the numbers: the sample's stroke eraser, its lasso and
-    /// its Delete (records 3, 19 and 20 of its page 1).
-    @Test func theWrittenMarksAreTheTabletsOwnLayout() throws {
+    /// On the public sample too, the change takes out only the named record.
+    @Test func onTheTabletsOwnPageOnlyTheNamedRecordLeaves() throws {
         let sample = try Self.sample()
         let tablet = try RawRecords(sample, page: 0)
         let live = try #require(try sample.elements(page: 0).first { $0.record == 11 })
-        let erased = try RawRecords(
-            try Self.changed(sample, page: 0, records: [live.record], .erase(path: Self.path)), page: 0)
-        let deleted = try RawRecords(
-            try Self.changed(sample, page: 0, records: [live.record], .delete(loop: Self.loop)), page: 0)
-        #expect(try #require(erased.records.last).layout == tablet.records[2].layout)
-        #expect(deleted.records[deleted.records.count - 2].layout == tablet.records[18].layout)
-        #expect(try #require(deleted.records.last).layout == tablet.records[19].layout)
-        // The tablet's own marks name the strokes they acted on, as the writer's do.
-        #expect(tablet.records[2].names == [1] && tablet.records[0].status == -99)
-        #expect(tablet.records[19].names == [18] && tablet.records[17].status == -16)
+        for change in [ElementChange.erase(path: Self.path), .delete(loop: Self.loop)] {
+            let changed = try RawRecords(try Self.changed(sample, page: 0, records: [live.record], change), page: 0)
+            #expect(changed.records.map(\.bytes) == tablet.records.filter { $0.number != 12 }.map(\.bytes))
+        }
     }
 
     // MARK: - The proof
@@ -111,12 +83,7 @@ import Testing
         let target = try #require(try before.elements(page: 1).first { Self.starts($0, Self.first) })
         let change: ElementChange = erase ? .erase(path: Self.path) : .delete(loop: Self.loop)
         let after = try Self.changed(before, page: 1, records: [target.record], change)
-        #expect(NoteCheck.problem(in: after) == nil)
-        // Every block of the note is in the new file byte for byte; only page 2 differs.
-        let footer = NoteWriter.footerAddress(before)
-        #expect(Array(after.bytes[..<footer]) == Array(before.bytes[..<footer]))
-        #expect(NoteDiff.changedPages(before, after) == [1])
-        #expect(NoteDiff.untouchedChanged(before, after, edited: [1]).isEmpty)
+        Self.expectOnly(page: 1, changedFrom: before, to: after)
         #expect(after.pages[1].metadata["PAGEID"] == before.pages[1].metadata["PAGEID"])
     }
 
@@ -177,8 +144,6 @@ import Testing
         let before = try Self.inked()
         let stroke = try #require(try before.elements(page: 1).first { $0.kind == .stroke }).record
         let unmeasured: [(ElementChange, String)] = [
-            (.eraseAlong(path: Self.path), "a partial erase"),
-            (.move(dx: 10, dy: 0), "a lasso move"),
             (.restyle(tone: 157), "a new tone"),
             (.changeText("new"), "a text box's new text"),
         ]
@@ -259,14 +224,37 @@ import Testing
         let file = try NoteFile(
             bytes: try NoteWriter.addStrokes(try StrokeWriterTests.note("content.note"), page: 1, strokes: strokes))
         let target = try #require(try file.elements(page: 1).last).record
-        for change in [ElementChange.erase(path: Self.path), .delete(loop: Self.loop)] {
-            let clock = ContinuousClock()
+        // The last stroke runs from x 1715 to 1748 at y 2380.
+        let cut = ElementChange.eraseAlong(path: [CGPoint(x: 1730, y: 2370), CGPoint(x: 1730, y: 2390)])
+        let clock = ContinuousClock()
+        for change in [ElementChange.erase(path: Self.path), .delete(loop: Self.loop), cut] {
             let took = try clock.measure { _ = try NoteWriter.change(file, page: 1, records: [target], change) }
             #expect(took < .seconds(3))
         }
+        // A text box moved on a page of 500 strokes below it.
+        let below = strokes.map { stroke in
+            PenStroke(points: stroke.points.map { CGPoint(x: $0.x, y: 1700 + ($0.y - 100) * 34 / 95) })
+        }
+        let content = try StrokeWriterTests.note("content.note")
+        let boxed = try NoteFile(bytes: try NoteWriter.addStrokes(content, page: 0, strokes: below))
+        let box = try #require(try boxed.elements(page: 0).first { $0.kind == .textBox }).record
+        let took = try clock.measure {
+            _ = try NoteWriter.change(boxed, page: 0, records: [box], .move(dx: 0, dy: 300))
+        }
+        #expect(took < .seconds(3))
     }
 
     // MARK: - Help
+
+    /// The proof of a changed note: it passes the note check, every block of `before` is in it byte
+    /// for byte, and only `page` differs.
+    static func expectOnly(page: Int, changedFrom before: NoteFile, to after: NoteFile) {
+        #expect(NoteCheck.problem(in: after) == nil)
+        let footer = NoteWriter.footerAddress(before)
+        #expect(Array(after.bytes[..<footer]) == Array(before.bytes[..<footer]))
+        #expect(NoteDiff.changedPages(before, after) == [page])
+        #expect(NoteDiff.untouchedChanged(before, after, edited: [page]).isEmpty)
+    }
 
     static func mainLayer(_ file: NoteFile, page index: Int) throws -> [UInt8] {
         let page = file.pages[index]
@@ -297,30 +285,6 @@ struct RawRecords {
                 operation: word(statusAt + NoteFile.wordSize))
         }
 
-        /// Every byte but the path's points, its pressures and angles, its box and the numbers: the
-        /// head words, the role, the layer, the names, the counts, the trail's fixed words, the gap
-        /// before the outline and everything after it.
-        var layout: [Int] {
-            let fixed = stride(from: 16, to: ElementRecord.kindName, by: NoteFile.wordSize).map(signedWord)
-            let kind = bytes[ElementRecord.kindName..<ElementRecord.box].map(Int.init)
-            let screen = stride(from: ElementRecord.box + 24, to: ElementRecord.documentKind, by: 4).map(word)
-            let document = bytes[ElementRecord.documentKind..<(ElementRecord.disabledAreas + 4)].map(Int.init)
-            let points = word(ElementRecord.disabledAreas + 4)
-            var at = ElementRecord.disabledAreas + 8 + points * ElementRecord.pointLength
-            var arrays: [Int] = []
-            for size in ElementRecord.arraysAfterPoints {
-                let count = word(at)
-                arrays.append(count == points ? -1 : count)
-                at += NoteFile.wordSize + count * size
-            }
-            let trail =
-                [signedWord(statusAt), word(statusAt + 4)]
-                + stride(from: statusAt + 12, to: statusAt + ElementRecord.outlineAfterTrail, by: 4).map(word)
-            let rest = bytes[(statusAt + ElementRecord.outlineAfterTrail + 4 * (1 + names.count))...].map(Int.init)
-            return fixed + kind + screen + document + arrays + trail + [names.count] + rest
-        }
-
-        func signedWord(_ at: Int) -> Int { Int(signed(at)) }
         func word(_ at: Int) -> Int { NoteFile.word(bytes, at: at) }
         func signed(_ at: Int) -> Int32 { Int32(bitPattern: NoteFile.bits(bytes, at: at)) }
     }

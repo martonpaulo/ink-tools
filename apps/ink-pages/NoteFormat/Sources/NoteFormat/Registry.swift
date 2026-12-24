@@ -81,12 +81,12 @@ public enum Registry {
         public static let pageKeys: [String] = ["PAGEID", "PAGESTYLE", "PAGESTYLEMD5", "ORIENTATION", "LAYERSEQ", "LAYERINFO", "LAYERSWITCH", "MAINLAYER", "LAYER1", "LAYER2", "LAYER3", "BGLAYER", "TOTALPATH", "THUMBNAILTYPE", "RECOGNSTATUS", "RECOGNTEXT", "RECOGNFILE", "RECOGNTYPE", "RECOGNFILESTATUS", "RECOGNLANGUAGE", "PAGETEXTBOX", "DISABLE", "EXTERNALLINKINFO", "IDTABLE", "FIVESTAR"]
         public static let layerKeys: [String] = ["LAYERTYPE", "LAYERPROTOCOL", "LAYERNAME", "LAYERBITMAP", "LAYERPATH", "LAYERVECTORGRAPH", "LAYERRECOGN"]
         public static let toolHead: [Int] = [10, 0, 32, -1]
-        public static let erasedStatus: Int = -99
-        public static let lassoDeletedStatus: Int = -16
-        public static let strokeEraser: [Int] = [3, 255, 400, -2, 601]
-        public static let lassoMark: [Int] = [4, 0, 200, -5, 604]
-        public static let lassoDeleteOperation: Int = 14
+        public static let eraserMark: [Int] = [16, 255, 2500, -1, 602]
+        public static let partlyErasedStatus: Int = -4
+        public static let eraserWidth: Int = 1200
+        public static let lassoMoveOperation: Int = 97
         public static let toolRecordEnd: [Int] = [0, 3, 2, 0, 0, 0, 0, 0]
+        public static let eraserEndPadding: Int = 1
     }
 
     /// The colour codes of a layer bitmap: ink, greyscale ink and the greys inside a picture or a text box (notefile.greyscale-codes).

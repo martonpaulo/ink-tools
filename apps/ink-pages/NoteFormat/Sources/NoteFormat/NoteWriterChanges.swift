@@ -1,21 +1,24 @@
-// Changes to the elements already on a page (#911): the marks the tablet's stroke eraser and lasso
-// leave, so the tablet's own eraser, lasso and undo history read the page as theirs. The marks were
-// measured on the public Manta sample `erase-n5-20260016-all-mechanisms.note` (format 20260016,
-// `philips/supernote-typescript`, Apache-2.0, NOTICE.md): `docs/research/2026-11-note-format.md`
-// › Element records.
+// Changes to the elements already on a page (#911): the marks the Manta's eraser and lasso leave on
+// firmware 3.32.46, so the tablet's own eraser, lasso and undo history read the page as theirs. The
+// marks were measured on the owner's reference notes of that firmware, by byte layout only, and the
+// tool records' head words and ending on the public Manta sample
+// `erase-n5-20260016-all-mechanisms.note` (format 20260016, `philips/supernote-typescript`,
+// Apache-2.0, NOTICE.md): `docs/research/2026-11-note-format.md` › Element records.
 import PortableFoundation
 
 /// One change to elements already on a page, for `NoteWriter.change`.
 public enum ElementChange: Sendable, Equatable {
-    /// The stroke eraser drawn along `path`, in page pixels, over whole strokes. Each stroke stays
-    /// in the page's records, marked erased, and one eraser record after them names them.
+    /// The stroke eraser drawn along `path`, in page pixels, over whole strokes: each stroke's
+    /// record leaves the page.
     case erase(path: [CGPoint])
-    /// The lasso drawn along `loop`, in page pixels, then its Delete. Each element stays in the
-    /// page's records, marked deleted, and the lasso's two records after them name them.
+    /// The lasso drawn along `loop`, in page pixels, then its Delete: each stroke's record leaves
+    /// the page.
     case delete(loop: [CGPoint])
-    /// The area eraser or the ink pen's eraser over part of a stroke. Refused: not measured.
+    /// The eraser drawn along `path`, in page pixels, over part of each stroke or polygon: each one
+    /// stays marked as cut, and the pieces it leaves and the eraser's record follow it.
     case eraseAlong(path: [CGPoint])
-    /// The lasso's move by `dx` and `dy` page pixels. Refused: not measured.
+    /// The lasso's move of one text box by `dx` and `dy` whole page pixels: a copy at the new place
+    /// comes last and the box's record leaves its place.
     case move(dx: Double, dy: Double)
     /// A new pen tone. Refused: not measured.
     case restyle(tone: Int)
@@ -23,129 +26,51 @@ public enum ElementChange: Sendable, Equatable {
     case changeText(String)
 }
 
-/// What a tool's record says besides its path: its role word, its operation and the element
-/// numbers, as stored, that it acted on.
+/// What the eraser's record says besides its path: its role word, its operation, the element
+/// numbers, as stored, that it acted on, and its outline's rings.
 struct ToolMark: Equatable {
     let role: Int
     let operation: Int
     let names: [Int]
+    let outline: [[CGPoint]]
 }
 
 extension NoteWriter {
-    private typealias Values = Registry.NotefileWriterByteEdit
-
-    /// The tool words of the registry's `strokeEraser` and `lassoMark`: pen, colour, width, role and
-    /// operation.
-    private enum ToolWord {
-        static let (pen, colour, thickness, role, operation) = (0, 1, 2, 3, 4)
-    }
+    typealias Values = Registry.NotefileWriterByteEdit
 
     /// Writes `change` to the elements `records` of page `index` (from 0), each named by
-    /// `PageElement.record`, as the tablet's own tool leaves it: every record stays where it is, the
-    /// changed ones with a new trail status, the tool's records follow them, and the layer is drawn
-    /// again without their ink. Every old block keeps its bytes; the page points at a new element
-    /// block, layer and page block.
-    /// shortcut: ink strokes on a portrait Manta page only, none under a picture, a text box or a
-    /// Heading, and only the two measured marks; a picture, a text box, a shape, a move, a new tone
-    /// or text and a partial erase are refused until a device round measures the tablet's marks.
+    /// `PageElement.record`, as the tablet's own tool leaves it, and draws the layer again. Every old
+    /// block keeps its bytes; the page points at a new element block, layer and page block.
+    /// shortcut: a portrait Manta page only, and only the measured marks: ink strokes erased or
+    /// deleted whole, strokes and polygons cut, one text box moved. A picture's, a text box's or a
+    /// shape's erase or Delete, a move of anything else, a new tone and a new text are refused until
+    /// a device round measures the tablet's marks.
     public static func change(
         _ file: NoteFile, page index: Int, records: [Int], _ change: ElementChange
     ) throws -> [UInt8] {
         guard file.pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
         func refuse(_ reason: String) -> NoteFormatError { .badChange(page: index, reason: reason) }
-        let (status, tools, path) = try mark(change, refuse: refuse)
-        let page = file.pages[index]
         let (width, height) = file.pageSize
-        guard (width, height) == StrokeRecord.mantaPage, !page.isHorizontal else {
+        guard (width, height) == StrokeRecord.mantaPage, !file.pages[index].isHorizontal else {
             throw refuse("only a portrait page of a Manta note is measured")
         }
         guard !records.isEmpty, Set(records).count == records.count else {
             throw refuse("no element is named, or one is named twice")
         }
-        guard path.count >= 2, path.allSatisfy({ (0..<width).contains(Int($0.x)) && (0..<height).contains(Int($0.y)) })
-        else { throw refuse("the tool's path needs two points or more, all on the page") }
-        let elements = try file.elements(page: index)
-        let targets = try records.map { record in
-            try target(record, in: elements, refuse: refuse)
+        func onPage(_ path: [CGPoint]) throws -> [CGPoint] {
+            guard path.count >= 2,
+                path.allSatisfy({ (0..<width).contains(Int($0.x)) && (0..<height).contains(Int($0.y)) })
+            else { throw refuse("the tool's path needs two points or more, all on the page") }
+            return path
         }
-        let layer = targets[0].layer
-        guard targets.allSatisfy({ $0.layer == layer }) else { throw refuse("the elements are on two layers") }
-        try requireNothingOver(targets, in: file, page: index, elements: elements, refuse: refuse)
-
-        guard let address = page.metadata.address(ElementRecord.key), address != 0 else {
-            throw refuse("the page has no \(ElementRecord.key)")
-        }
-        var block = Array(try file.block(at: address))
-        let trails = try ElementRecord.trails(block, page: index)
-        for target in targets {
-            guard let trail = trails.first(where: { $0.number == target.record + 1 }) else {
-                throw refuse("element \(target.record + 1) has no record")
-            }
-            block.replaceSubrange(trail.statusAt..<(trail.statusAt + NoteFile.wordSize), with: word(status))
-        }
-        let first = (trails.map(\.number).max() ?? 0) + 1
-        let names = targets.map { $0.record + 1 }
-        let marks = tools.enumerated().flatMap { offset, mark in
-            let words = mark.words
-            let stroke = PenStroke(
-                points: path, tone: words[ToolWord.colour], thickness: words[ToolWord.thickness],
-                pen: words[ToolWord.pen], layer: layer)
-            let acted = ToolMark(
-                role: words[ToolWord.role], operation: mark.operation, names: mark.namesTargets ? names : [])
-            return lengthPrefixed(StrokeRecord.bytes(stroke, page: index + 1, number: first + offset, tool: acted))
-        }
-        let elementsBlock = word(trails.count + tools.count) + block[NoteFile.wordSize...] + marks
-        let region = try targets.flatMap { try inkPixels(of: $0, width: width, height: height) }
-        let remaining = elements.filter { element in
-            element.kind == .stroke && element.layer == layer && !records.contains(element.record)
-        }
-        let key = layer == 0 ? NoteFile.mainLayer : "LAYER\(layer)"
-        return try replaceLayer(
-            file, page: index, key: key,
-            edit: { pixels, width in
-                try redraw(region, without: targets, under: remaining, into: &pixels, width: width, refuse: refuse)
-            },
-            append: { out in
-                let at = out.count
-                out += lengthPrefixed(elementsBlock)
-                return [(ElementRecord.key, String(at))]
-            })
-    }
-
-    /// One record a tool leaves: its words in the registry, its operation and whether it names
-    /// the elements it acted on.
-    private struct ToolRecord {
-        let words: [Int]
-        let operation: Int
-        let namesTargets: Bool
-    }
-
-    /// The trail status `change` gives each element, the records its tool leaves after them and the
-    /// tool's path; a change whose marks are not measured is refused with what is missing.
-    private static func mark(
-        _ change: ElementChange, refuse: (String) -> NoteFormatError
-    ) throws -> (Int, [ToolRecord], [CGPoint]) {
         switch change {
-        case .erase(let path):
-            let eraser = Values.strokeEraser
-            return (
-                Values.erasedStatus,
-                [ToolRecord(words: eraser, operation: eraser[ToolWord.operation], namesTargets: true)], path
-            )
-        case .delete(let loop):
-            let lasso = Values.lassoMark
-            return (
-                Values.lassoDeletedStatus,
-                [
-                    ToolRecord(words: lasso, operation: lasso[ToolWord.operation], namesTargets: false),
-                    ToolRecord(words: lasso, operation: Values.lassoDeleteOperation, namesTargets: true),
-                ], loop
-            )
-        case .eraseAlong:
-            throw refuse(
-                "a partial erase is not measured on a Manta: how the tablet cuts a stroke into pieces and numbers them")
-        case .move:
-            throw refuse("a lasso move is not measured: the moved copy's record and its shift rectangles")
+        case .erase(let path), .delete(let path):
+            _ = try onPage(path)
+            return try remove(file, page: index, records: records, refuse: refuse)
+        case .eraseAlong(let path):
+            return try cut(file, page: index, records: records, along: try onPage(path), refuse: refuse)
+        case .move(let dx, let dy):
+            return try moveTextBox(file, page: index, records: records, dx: dx, dy: dy, refuse: refuse)
         case .restyle:
             throw refuse("a new tone is not measured: what the tablet leaves in the file for it")
         case .changeText:
@@ -153,32 +78,94 @@ extension NoteWriter {
         }
     }
 
-    /// The live element `record` names on the page, refused unless it is ink with an outline.
-    private static func target(
-        _ record: Int, in elements: [PageElement], refuse: (String) -> NoteFormatError
-    ) throws -> PageElement {
-        guard let element = elements.first(where: { $0.record == record }) else {
-            throw refuse("element \(record + 1) is not on the page, or is erased or deleted already")
+    /// The whole-stroke erase and the lasso's Delete: the records leave the block, which keeps every
+    /// other one's bytes and order, and the layer is drawn again without their ink.
+    private static func remove(
+        _ file: NoteFile, page index: Int, records: [Int], refuse: (String) -> NoteFormatError
+    ) throws -> [UInt8] {
+        let elements = try file.elements(page: index)
+        let targets = try strokes(records, in: elements, of: file, page: index, refuse: refuse) { element in
+            guard element.shape == nil else {
+                throw refuse("element \(element.record + 1) is a shape, whose whole erase or Delete is not measured")
+            }
         }
-        guard case .stroke = element.content, element.shape == nil else {
-            throw refuse("element \(record + 1) is a picture, a text box or a shape, whose marks are not measured")
-        }
-        guard element.outline != nil else { throw refuse("element \(record + 1) holds no outline") }
-        return element
+        let block = try elementBlock(file, page: index, refuse: refuse)
+        let gone = Set(targets.map { $0.record + 1 })
+        let kept = try ElementRecord.trails(block, page: index).filter { !gone.contains($0.number) }
+        let elementsBlock = word(kept.count) + kept.flatMap { block[$0.range] }
+        return try redrawn(file, page: index, without: targets, elements: elements, block: elementsBlock)
     }
 
-    /// Refuses a stroke under a picture, a text box or a Heading: their pixels are not the stroke's
+    /// The live strokes `records` names, ink with an outline, on one layer and under no picture,
+    /// text box or Heading; `check` refuses one whose marks are not measured.
+    static func strokes(
+        _ records: [Int], in elements: [PageElement], of file: NoteFile, page index: Int,
+        refuse: (String) -> NoteFormatError, check: (PageElement) throws -> Void
+    ) throws -> [PageElement] {
+        let targets = try records.map { record in
+            guard let element = elements.first(where: { $0.record == record }) else {
+                throw refuse("element \(record + 1) is not on the page, or is erased or deleted already")
+            }
+            guard case .stroke = element.content else {
+                throw refuse("element \(record + 1) is a picture or a text box, whose erase is not measured")
+            }
+            try check(element)
+            guard element.outline != nil else { throw refuse("element \(record + 1) holds no outline") }
+            return element
+        }
+        guard targets.allSatisfy({ $0.layer == targets[0].layer }) else {
+            throw refuse("the elements are on two layers")
+        }
+        try requireNothingOver(targets.map(\.bounds), in: file, page: index, elements: elements, refuse: refuse)
+        return targets
+    }
+
+    /// The bytes of page `index`'s element block.
+    static func elementBlock(_ file: NoteFile, page index: Int, refuse: (String) -> NoteFormatError) throws -> [UInt8] {
+        guard let address = file.pages[index].metadata.address(ElementRecord.key), address != 0 else {
+            throw refuse("the page has no \(ElementRecord.key)")
+        }
+        return Array(try file.block(at: address))
+    }
+
+    /// The note with page `index`'s elements `block`, and its layer drawn again without the ink of
+    /// `targets`: all of it, or with `area` only the pixels of it in `area`.
+    static func redrawn(
+        _ file: NoteFile, page index: Int, without targets: [PageElement], elements: [PageElement],
+        block: [UInt8], only area: Set<Int>? = nil
+    ) throws -> [UInt8] {
+        let (width, height) = file.pageSize
+        func refuse(_ reason: String) -> NoteFormatError { .badChange(page: index, reason: reason) }
+        let layer = targets[0].layer
+        let named = Set(targets.map(\.record))
+        var pixels = try targets.flatMap { try inkPixels(of: $0, width: width, height: height) }
+        if let area { pixels = pixels.filter(area.contains) }
+        let remaining = elements.filter { $0.kind == .stroke && $0.layer == layer && !named.contains($0.record) }
+        let key = layer == 0 ? NoteFile.mainLayer : "LAYER\(layer)"
+        return try replaceLayer(
+            file, page: index, key: key,
+            edit: { layerPixels, width in
+                try redraw(pixels, without: targets, under: remaining, into: &layerPixels, width: width, refuse: refuse)
+            },
+            append: { out in
+                let at = out.count
+                out += lengthPrefixed(block)
+                return [(ElementRecord.key, String(at))]
+            })
+    }
+
+    /// Refuses `boxes` under a picture, a text box or a Heading: their pixels are not the change's
     /// to clear.
-    private static func requireNothingOver(
-        _ targets: [PageElement], in file: NoteFile, page index: Int, elements: [PageElement],
+    static func requireNothingOver(
+        _ boxes: [CGRect], in file: NoteFile, page index: Int, elements: [PageElement],
         refuse: (String) -> NoteFormatError
     ) throws {
         let headings = try file.headings().filter { $0.page == index }.map {
             CGRect(x: $0.box.x, y: $0.box.y, width: $0.box.width, height: $0.box.height)
         }
-        let boxes = elements.filter { $0.kind != .stroke }.map(\.bounds) + headings
-        if let covered = targets.first(where: { target in boxes.contains { $0.intersects(target.bounds) } }) {
-            throw refuse("element \(covered.record + 1) lies under a picture, a text box or a Heading")
+        let over = elements.filter { $0.kind != .stroke }.map(\.bounds) + headings
+        if boxes.contains(where: { box in over.contains { $0.intersects(box) } }) {
+            throw refuse("the change lies under a picture, a text box or a Heading")
         }
     }
 
@@ -192,14 +179,19 @@ extension NoteWriter {
     /// (`StrokeRecord.draw`).
     static func inkPixels(of element: PageElement, width: Int, height: Int) throws -> [Int] {
         guard case .stroke(let tone, let thickness) = element.content, let outline = element.outline else { return [] }
-        let drawn = try PageDrawing.strokeCoverage(
-            PenStroke(points: element.points, tone: tone, thickness: thickness), width: width, height: height)
+        // A piece of a cut stroke has no points: its outline is its ink.
+        let drawn =
+            element.points.isEmpty
+            ? []
+            : try PageDrawing.strokeCoverage(
+                PenStroke(points: element.points, tone: tone, thickness: thickness), width: width, height: height)
         // Only the stroke's box, grown by its reach, is read: the drawing covers nothing outside it.
         let box = element.bounds.insetBy(dx: -CGFloat(inkReach), dy: -CGFloat(inkReach))
         let rows = max(0, Int(box.minY))...min(height - 1, Int(box.maxY.rounded(.up)))
         let columns = max(0, Int(box.minX))...min(width - 1, Int(box.maxX.rounded(.up)))
-        var pixels = Set(
-            rows.flatMap { row in columns.map { row * width + $0 } }.filter { drawn[$0] >= halfCoverage })
+        var pixels: Set<Int> =
+            drawn.isEmpty
+            ? [] : Set(rows.flatMap { row in columns.map { row * width + $0 } }.filter { drawn[$0] >= halfCoverage })
         for pixel in OutlineFill.pixels(outline, width: width, height: height) {
             let (column, row) = (pixel % width, pixel / width)
             for dy in -inkReach...inkReach where (0..<height).contains(row + dy) {

@@ -151,6 +151,7 @@ struct NoteFacts {
             show: bytes)
         writeDrawn(note, show: bytes)
         writeChanged(note, show: bytes)
+        writeMoved(note, show: bytes)
     }
 
     /// The first ink stroke of the first page that has one, erased and deleted with the lasso (#911);
@@ -167,6 +168,7 @@ struct NoteFacts {
         }
         for (name, change) in [
             ("erased", ElementChange.erase(path: Self.toolPath)), ("deleted", .delete(loop: Self.toolPath)),
+            ("partly erased", .eraseAlong(path: Self.cutPath(ink))),
         ] {
             let changed = { try NoteWriter.change(note, page: page, records: [ink.record], change) }
             fact("stroke \(ink.record + 1) of page \(page + 1) \(name)", changed, show: bytes)
@@ -179,6 +181,38 @@ struct NoteFacts {
                     return "check \(check), untouched pages changed \(stray), elements \(Self.records(after, page))"
                 })
         }
+    }
+
+    /// The first text box of the first page that has one, moved by the lasso (#911); a note with
+    /// none prints that.
+    private func writeMoved(_ note: NoteFile, show bytes: ([UInt8]) -> String) {
+        let found = note.pages.indices.lazy.compactMap { page -> (Int, PageElement)? in
+            guard let box = (try? note.elements(page: page))?.first(where: { $0.kind == .textBox }) else { return nil }
+            return (page, box)
+        }.first
+        guard let (page, box) = found else {
+            print("moved: no text box")
+            return
+        }
+        let moved = { try NoteWriter.change(note, page: page, records: [box.record], .move(dx: 10, dy: 10)) }
+        fact("text box \(box.record + 1) of page \(page + 1) moved", moved, show: bytes)
+        fact(
+            "text box moved kept", moved,
+            show: { written in
+                guard let after = try? NoteFile(bytes: written) else { return "unreadable" }
+                let stray = NoteDiff.untouchedChanged(note, after, edited: [page])
+                let check = NoteCheck.problem(in: after).map(\.description) ?? "whole"
+                return "check \(check), untouched pages changed \(stray), elements \(Self.records(after, page))"
+            })
+    }
+
+    /// How far up and down the middle of a stroke's box the eraser of the changed facts runs.
+    private static let cutReach: CGFloat = 20
+
+    /// An eraser's path across the middle of `ink`'s box, up and down.
+    private static func cutPath(_ ink: PageElement) -> [CGPoint] {
+        let middle = CGPoint(x: ink.bounds.midX.rounded(), y: ink.bounds.midY.rounded())
+        return [CGPoint(x: middle.x, y: max(0, middle.y - cutReach)), CGPoint(x: middle.x, y: middle.y + cutReach)]
     }
 
     /// What the proof of a file the computer wrote says (#891): «whole», or the first page that is not

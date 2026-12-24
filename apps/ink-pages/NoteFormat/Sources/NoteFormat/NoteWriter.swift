@@ -357,15 +357,17 @@ enum StrokeRecord {
     static let endWord = 3
     static let endPadding = 5
 
-    /// The record of `stroke`, or with `tool` the record of the tablet's eraser or lasso drawn along
-    /// `stroke`'s points: the layout of the tablet's own (#911, measured on the public sample
-    /// `erase-n5-20260016-all-mechanisms.note`), with the tablet's head words, the box's centre, an
-    /// angle per point, the numbers of the elements it acted on, no outline and the tablet's ending.
+    /// The record of `stroke`, or with `tool` the record of the tablet's eraser drawn along
+    /// `stroke`'s points: the layout of the Manta's own on firmware 3.32.46 (#911, the head words
+    /// and the ending measured on the public sample `erase-n5-20260016-all-mechanisms.note`, the
+    /// rest on the owner's reference notes), with the tablet's head words, the box of its outline
+    /// and the box's centre, an angle per point, the numbers of the elements it acted on, its
+    /// outline and the tablet's ending.
     static func bytes(_ stroke: PenStroke, page: Int, number: Int, tool: ToolMark? = nil) -> [UInt8] {
         let values = Registry.NotefileWriterByteEdit.self
         let (screenWidth, screenHeight) = (values.screenUnits[0], values.screenUnits[1])
         let (pageWidth, pageHeight) = mantaPage
-        let box = bounds(stroke)
+        let box = tool.map { ringBox($0.outline) } ?? bounds(stroke)
         var out: [UInt8] = []
         func int(_ value: Int) { out += NoteWriter.word(value) }
         func name(_ text: String) {
@@ -414,11 +416,10 @@ enum StrokeRecord {
         let names = tool?.names ?? []
         int(names.count)
         for name in names { int(name) }
-        out += [UInt8](repeating: 0, count: groupFields) + [tool == nil ? 0 : 1]
-        if tool != nil {
-            // A tool's record holds no outline ring and no ring end.
-            int(0)
-            int(0)
+        out += [UInt8](repeating: 0, count: groupFields + 1)
+        if let tool {
+            // The eraser's outline: its rings, then the links between them.
+            out += rings(tool.outline)
         } else {
             // The outline, one ring, which the lasso selects by.
             let ring = outline(stroke)
@@ -444,7 +445,7 @@ enum StrokeRecord {
         }
         if tool != nil {
             for value in values.toolRecordEnd { int(value) }
-            return out
+            return out + [UInt8](repeating: 0, count: values.eraserEndPadding)
         }
         int(0)
         int(endWord)
@@ -455,6 +456,40 @@ enum StrokeRecord {
 
     static func word(_ value: Float) -> [UInt8] {
         withUnsafeBytes(of: value.bitPattern.littleEndian, Array.init)
+    }
+
+    /// `rings` as a record stores them after the ten bytes: their count, each one's point count and
+    /// float points, then the count again and four links per ring, as the tablet writes a traced
+    /// outline: the next and the previous ring at its level, its first hole and its parent, or -1.
+    /// The first ring is the outline, every other one a hole in it (measured with one and two
+    /// holes, #911).
+    static func rings(_ rings: [[CGPoint]]) -> [UInt8] {
+        var out = NoteWriter.word(rings.count)
+        for ring in rings {
+            out += NoteWriter.word(ring.count)
+            for point in ring { out += word(Float(point.x)) + word(Float(point.y)) }
+        }
+        out += NoteWriter.word(rings.count)
+        let holes = rings.count - 1
+        for index in rings.indices {
+            let links =
+                index == 0
+                ? [-1, -1, holes > 0 ? 1 : -1, -1]
+                : [index < holes ? index + 1 : -1, index > 1 ? index - 1 : -1, -1, 0]
+            for link in links { out += NoteWriter.word(link) }
+        }
+        return out
+    }
+
+    /// The box of `rings` in page pixels, as a record stores it: each edge's pixel.
+    static func ringBox(_ rings: [[CGPoint]]) -> (left: Int, top: Int, right: Int, bottom: Int) {
+        let points = rings.joined()
+        let xs = points.map(\.x)
+        let ys = points.map(\.y)
+        return (
+            Int((xs.min() ?? 0).rounded(.down)), Int((ys.min() ?? 0).rounded(.down)),
+            Int((xs.max() ?? 0).rounded(.down)), Int((ys.max() ?? 0).rounded(.down))
+        )
     }
 
     /// How wide the stroke is drawn, in page pixels: its own width, at least one pixel.
