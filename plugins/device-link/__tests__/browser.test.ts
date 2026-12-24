@@ -3,6 +3,7 @@ import {ActionRefused} from '@ink-tools/sn-adapter/official';
 import {copy} from '../src/copy';
 import {MAX_FILE_BYTES} from '../src/localsend/protocol';
 import {handleBrowser, serveBrowser} from '../src/receive/browser';
+import {clearPairing, onPairing, pairingLine} from '../src/receive/pairing';
 import {receiveOne, resetPlacedForTests} from '../src/receive/receive';
 import {fakeNote} from '../test-support/fakeNote';
 import {fakeRelay} from '../test-support/fakeRelay';
@@ -22,6 +23,8 @@ function served() {
 }
 
 const parsed = (answer: {body: string}) => JSON.parse(answer.body);
+
+afterEach(clearPairing);
 
 beforeEach(() => {
   resetPlacedForTests();
@@ -107,8 +110,14 @@ test('the receive shows the code and the pairing, and answers each request by it
   const lines: string[] = [];
   const logged: string[] = [];
   const host = {...fakeNote(), log: (line: string) => logged.push(line)};
+  const shown: string[] = [];
+  const stop = onPairing(next => next !== null && shown.push(next.text));
   await receiveOne(api, host, 'Supernote', () => {}, undefined, undefined, line => lines.push(line));
-  expect(lines).toEqual([copy.browserCode('042917'), copy.browserPaired, copy.browserPairLocked]);
+  stop();
+  // The pairing's lines go to the view, never through the item callback that closes it (#977).
+  expect(lines).toEqual([]);
+  expect(shown).toEqual([copy.browserCode('042917'), copy.browserPaired, copy.browserPairLocked]);
+  expect(pairingLine()).toEqual({text: copy.browserPairLocked, ends: true});
   expect(calls.browserAnswers).toEqual([['7', JSON.stringify({status: 200, ok: true, openNote: NOTE, page: 2}), null, false]]);
   // The log names the request and its status, never its body or a path.
   expect(logged.filter(line => line.startsWith('browser:'))).toEqual(['browser: page answered 200']);

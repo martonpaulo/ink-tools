@@ -2,6 +2,7 @@
 import {ActionRefused} from '@ink-tools/sn-adapter/official';
 import {copy} from '../src/copy';
 import {EDITOR_FILE_TYPE} from '../src/localsend/protocol';
+import {clearPairing, pairingLine} from '../src/receive/pairing';
 import {receiveOne, resetPlacedForTests} from '../src/receive/receive';
 import {
   handleRemote,
@@ -48,6 +49,8 @@ const EDIT_ARGS = {path: NOTE, ops: [{op: 'deleteElements', page: 0, nums: [3]}]
 
 const note = fakeNote;
 
+afterEach(clearPairing);
+
 beforeEach(() => {
   resetPlacedForTests();
   serveEdits(null);
@@ -66,7 +69,8 @@ test('a Mac paired once by the code on the tablet sends an edit, which runs and 
   const lines: string[] = [];
   await receiveOne(api, note(), 'Supernote', () => {}, undefined, undefined, line => lines.push(line));
   expect(code).toMatch(/^\d{6}$/);
-  expect(lines).toEqual([copy.pairCode(MAC.alias, code), copy.paired(MAC.alias)]);
+  expect(lines).toEqual([]);
+  expect(pairingLine()).toEqual({text: copy.paired(MAC.alias), ends: true});
   expect(calls.answers.map(answer => answer[0])).toEqual([202, 200, 200]);
   expect(JSON.parse(String(calls.answers[1][1]))).toEqual({grant: 'paired-grant'});
   expect(edit).toHaveBeenCalledWith(EDIT_ARGS);

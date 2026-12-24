@@ -3,6 +3,7 @@
  * and a second tap on «Receive» starts nothing.
  */
 import {Relay} from '../native';
+import {clearPairing} from './pairing';
 import {mayHavePending} from './pending';
 import {NoteHost, placePending, ReceiveHeld, receiveOne} from './receive';
 
@@ -17,6 +18,9 @@ export function receiveState(): ReceiveState {
 
 function setState(next: ReceiveState): void {
   state = next;
+  if (next === 'idle') {
+    clearPairing();
+  }
   listeners.forEach(listener => listener(next));
 }
 

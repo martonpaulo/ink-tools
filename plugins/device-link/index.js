@@ -53,6 +53,7 @@ import {checkFirmware} from './src/firmware';
 import {ensurePermissions, logPermissions} from './src/permissions';
 import {requestSettings, runReceive} from './src/receive/session';
 import {placePicked, placeRendered} from './src/receive/receive';
+import {onPairing} from './src/receive/pairing';
 import {insertPicture} from './src/insert/pickPicture';
 import {pickToSend} from './src/send/sendPickedFile';
 import {syncInsertButtons} from './src/insert/buttons';
@@ -152,6 +153,14 @@ registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
 loadSettings(relay())
   .then(settings => syncInsertButtons(settings))
   .catch(error => console.error(`Relay: insert buttons failed: ${error.message}`));
+
+// A pairing's code shows in the Receive view and, for a receive with no view open, also as a toast
+// that leaves the view alone (#977).
+onPairing(next => {
+  if (next !== null) {
+    showToast(next.text);
+  }
+});
 
 function showLine(line) {
   closePluginView();

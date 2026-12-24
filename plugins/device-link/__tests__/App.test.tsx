@@ -17,6 +17,7 @@ import {
   settingsClosed,
   settingsRequested,
 } from '../src/receive/session';
+import {clearPairing, showPairing} from '../src/receive/pairing';
 import {pickState, showNoReceiver} from '../src/send/pickSession';
 import {copy} from '../src/copy';
 
@@ -148,6 +149,39 @@ test('two receivers with one alias are told apart', () => {
   const two = {...one, ip: lan(10, 0, 0, 3), fingerprint: 'b'};
   expect(deviceLabel(one, [one, two])).toBe(`Mac · ${one.ip}`);
   expect(deviceLabel(one, [one])).toBe('Mac');
+});
+
+test('the receive view shows a pairing code until the pairing ends, then how it ended (#977)', async () => {
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(<ReceiveView state="ready" onStop={jest.fn()} onClose={jest.fn()} />);
+  });
+  const shown = (text: string) => tree.root.findAllByProps({children: text}).length > 0;
+  expect(shown(copy.browserCode('042917'))).toBe(false);
+  await act(async () => {
+    showPairing(copy.browserCode('042917'), 120000);
+  });
+  expect(shown(copy.browserCode('042917'))).toBe(true);
+  expect(screenBreaks(tree.root)).toEqual([]);
+  await act(async () => {
+    showPairing(copy.browserPaired, null);
+  });
+  expect(shown(copy.browserCode('042917'))).toBe(false);
+  expect(shown(copy.browserPaired)).toBe(true);
+  await act(async () => {
+    clearPairing();
+  });
+  expect(shown(copy.browserPaired)).toBe(false);
+});
+
+test('a pairing code that comes while the view is closed is there when the view opens again (#977)', async () => {
+  showPairing(copy.browserCode('555123'), 120000);
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(<ReceiveView state="ready" onStop={jest.fn()} onClose={jest.fn()} />);
+  });
+  expect(tree.root.findAllByProps({children: copy.browserCode('555123')}).length).toBeGreaterThan(0);
+  clearPairing();
 });
 
 test('the receive view keeps the size rules, names the tablet and stops (#49)', async () => {

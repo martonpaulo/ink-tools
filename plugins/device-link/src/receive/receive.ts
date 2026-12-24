@@ -38,7 +38,8 @@ import {openNotePath, placeNote} from './noteFile';
 import {NoteFiles, pdfToNote} from './pdfNote';
 import {addPending, loadPending, PendingItem, savePending} from './pending';
 import {handleBrowser} from './browser';
-import {handleRemote} from './remote';
+import {showPairing} from './pairing';
+import {handleRemote, PAIR_CODE_MS} from './remote';
 
 /** How long one tap on «Receive» keeps the tablet visible. */
 export const RECEIVE_WINDOW_MS = 2 * 60 * 1000;
@@ -742,7 +743,8 @@ export async function receiveOne(
         if (arrival.kind === 'browser-off') {
           host.log('browser: the listener did not start; its port is taken');
         } else {
-          onItem(browserLine(arrival));
+          // The pairing's lines stay in the view (#977): the code until its time is up, an end until the next.
+          showPairing(browserLine(arrival), arrival.kind === 'browser-code' ? PAIR_CODE_MS : null);
         }
         continue;
       }
@@ -753,7 +755,9 @@ export async function receiveOne(
           const {taken} = decision;
           const handled = await handleRemote(native, {...self, identityFolder: dir.value}, dir.value, taken.message, taken.info, arrival.token, line => host.log(line));
           await native.answer(handled.status, handled.body, null, null);
-          if (handled.line !== null) {
+          if (handled.line !== null && handled.pairing) {
+            showPairing(handled.line, handled.pairing === 'code' ? PAIR_CODE_MS : null);
+          } else if (handled.line !== null) {
             onItem(handled.line);
           }
           if (handled.after !== null) {

@@ -67,7 +67,8 @@ export type RemoteMessage =
   | {request: 'pull'; grant: string; path: string; reply: {ip: string; port: number}};
 
 /** One offer's answer, a line for the tablet when there is one, and work to run once it is sent. */
-export type Handled = {status: number; body: string; line: string | null; after: (() => Promise<string>) | null};
+/** `pairing` marks a line of the pairing: the code to type, or its end (#977); the view keeps it open. */
+export type Handled = {status: number; body: string; line: string | null; after: (() => Promise<string>) | null; pairing?: 'code' | 'end'};
 
 /** The editor helper's action `edit`, which `index.js` hands over with a pen wait of EDIT_PEN_MS. */
 export type RemoteEdit = (args: Record<string, unknown>) => Promise<ActionResult>;
@@ -182,8 +183,8 @@ export function readMessage(text: string): RemoteMessage | null {
   return null;
 }
 
-function answer(status: number, body: object, line: string | null = null, after: Handled['after'] = null): Handled {
-  return {status, body: JSON.stringify(body), line, after};
+function answer(status: number, body: object, line: string | null = null, after: Handled['after'] = null, pairing?: Handled['pairing']): Handled {
+  return {status, body: JSON.stringify(body), line, after, ...(pairing ? {pairing} : {})};
 }
 
 /** The sender as the offer's `info` names it: its LocalSend fingerprint and alias. */
@@ -199,7 +200,7 @@ async function pair(native: Relay, dir: string, from: {fingerprint: string; alia
   if (code === null) {
     const shown = pairCode(offerToken);
     const saved = await savePairing(native, dir, {...pairing, pending: {code: shown, fingerprint: from.fingerprint, until: now + PAIR_CODE_MS}});
-    return saved ? answer(STATUS.accepted, {pairing: 'code shown on the tablet'}, copy.pairCode(from.alias, shown)) : answer(STATUS.failed, {refusal: 'not-saved'});
+    return saved ? answer(STATUS.accepted, {pairing: 'code shown on the tablet'}, copy.pairCode(from.alias, shown), null, 'code') : answer(STATUS.failed, {refusal: 'not-saved'});
   }
   const pending = pairing.pending;
   const good = pending !== null && now <= pending.until && pending.fingerprint === from.fingerprint && sameSecret(code, pending.code);
@@ -207,9 +208,9 @@ async function pair(native: Relay, dir: string, from: {fingerprint: string; alia
   const next: Pairing = good ? {paired: {fingerprint: from.fingerprint, grant: offerToken}, pending: null} : {...pairing, pending: null};
   const saved = await savePairing(native, dir, next);
   if (!good) {
-    return answer(STATUS.refused, {refusal: 'pair-refused'}, copy.pairRefused);
+    return answer(STATUS.refused, {refusal: 'pair-refused'}, copy.pairRefused, null, 'end');
   }
-  return saved ? answer(STATUS.done, {grant: offerToken}, copy.paired(from.alias)) : answer(STATUS.failed, {refusal: 'not-saved'});
+  return saved ? answer(STATUS.done, {grant: offerToken}, copy.paired(from.alias), null, 'end') : answer(STATUS.failed, {refusal: 'not-saved'});
 }
 
 /**
