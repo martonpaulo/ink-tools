@@ -39,6 +39,21 @@ public final class TextFilesTest {
       received.delete();
       placed.delete();
       placed.getParentFile().delete();
+      // A whole note is staged in parts and swapped in one rename (#994).
+      File copy = new File(folder, ".Plan.note.part");
+      check(TextFiles.writePart(copy, new byte[] {1, 2}, 0), "a first part starts the copy");
+      check(TextFiles.writePart(copy, new byte[] {3}, 2), "the next part follows the end");
+      check(!TextFiles.writePart(copy, new byte[] {9}, 1), "a part before the end is refused");
+      check(!TextFiles.writePart(copy, new byte[] {9}, 5), "a part after a gap is refused");
+      check(Files.readAllBytes(copy.toPath()).length == 3, "a refused part leaves the copy as it was");
+      check(TextFiles.writePart(copy, new byte[] {7}, 0), "an offset 0 starts the copy anew");
+      check(copy.length() == 1, "the copy holds only the new start");
+      File old = new File(folder, "Old.note");
+      Files.write(old.toPath(), new byte[] {5, 5});
+      check(TextFiles.replace(copy, old), "a staged copy replaces the note");
+      check(!copy.exists() && Files.readAllBytes(old.toPath()).length == 1, "the note is the copy, and none is left");
+      check(!TextFiles.replace(copy, old), "a missing copy replaces nothing");
+      old.delete();
       // The Storage group lists the files of a folder, never its subfolders (#645).
       File listed = new File(folder, "listed");
       new File(listed, "tmp").mkdirs();

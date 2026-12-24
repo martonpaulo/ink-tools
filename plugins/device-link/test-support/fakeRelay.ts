@@ -69,6 +69,8 @@ export function fakeRelay(
     listSizes: jest.fn(async () => null),
     imageSize: jest.fn(async () => ({width: 1, height: 1})),
     move: jest.fn(async () => true),
+    writePart: jest.fn(async () => true),
+    replace: jest.fn(async () => true),
     renderPdf: jest.fn(async (_pdf: string, outDir: string) => [
       `${outDir}/page-1.png`,
       `${outDir}/page-2.png`,

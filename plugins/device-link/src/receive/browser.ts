@@ -19,6 +19,17 @@
  * - `{"request": "edit-result", "edit": ...}`: the ledger's state of an edit's id (#888).
  * - `{"request": "forget"}`: 200, and Java deletes the pairing.
  *
+ * A whole note is saved in three requests, as `save.js` of Ink Pages' extension asks (#994):
+ * - `{"request": "stage", "path", "offset", "data", "last"}`: `data`, base64, is a part of the note's new
+ *   copy, written hidden beside the note (`stagedPath`); offset 0 starts the copy anew, any other offset
+ *   must be where the copy ends, else 409 `offset`. A part is at most `STAGE_MOST.bytes`, so a call stays
+ *   under `BrowserLink.MAX_CALL_BYTES`. With `last`, 200 also has the copy's `sha256` as read back.
+ * - `{"request": "swap", "path", "part", "replacing"}`: puts the copy, whose SHA-256 must be `part`, in
+ *   the place of the note in one rename, only while the note has the SHA-256 `replacing` (null: none
+ *   there). 409 `changed` when the note is another by now, 409 `open` while the note is the one open on
+ *   the tablet, 404 `no-copy` when no copy has `part`; nothing moves in any of them.
+ * - `{"request": "discard", "path"}`: 200 once the copy a stopped try left is gone.
+ *
  * shortcut: `base` is read just before the edit runs, so a change the person makes on the tablet in the
  * moment between is not seen; the ledger and the helper's own checks still hold. A read of the note
  * inside the helper's write would close it, when the helper owns the base check.
@@ -49,6 +60,15 @@ const SHA256 = /^[0-9a-f]{64}$/;
  * `more`; a request that names where to go on comes when a person has that many notes.
  */
 const LIST_MOST = {answerChars: 60 * 1024, folders: 500};
+
+/**
+ * The most one `stage` part holds: 512 KiB of note, 700 KiB as base64, under the 1 MiB a call may be.
+ * A note over `MAX_FILE_BYTES` is refused 413 as it is pulled.
+ */
+const STAGE_MOST = {bytes: 512 * 1024};
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+/** Base64 writes each 3 bytes as 4 characters. */
+const BASE64_RATIO = {bytes: 3, chars: 4};
 
 let actions: BrowserActions | null = null;
 
@@ -101,6 +121,12 @@ async function answerOne(native: Relay, request: Record<string, unknown>, served
       return served === null ? reply(STATUS.noEditor, {refusal: 'no-editor'}) : list(served.listFolder);
     case 'page':
       return served === null ? reply(STATUS.noEditor, {refusal: 'no-editor'}) : run(() => served.current());
+    case 'stage':
+      return stage(native, request);
+    case 'swap':
+      return swap(native, request, served);
+    case 'discard':
+      return discard(native, request.path);
     case 'edit-result':
       return served === null ? reply(STATUS.noEditor, {refusal: 'no-editor'}) : run(() => served.editResult({edit: request.edit}));
     case 'edit':
@@ -130,6 +156,84 @@ async function look(native: Relay, path: unknown): Promise<BrowserAnswer> {
   }
   const info = await native.fileInfo(path);
   return info.ok ? reply(STATUS.done, {sha256: info.value.sha256}) : reply(STATUS.missing, {refusal: 'no-note'});
+}
+
+/** The copy of the note at `path` being staged: hidden, beside the note, and never a note itself. */
+export function stagedPath(path: string): string {
+  const at = path.lastIndexOf('/') + 1;
+  return `${path.slice(0, at)}.${path.slice(at)}.part`;
+}
+
+async function stage(native: Relay, request: Record<string, unknown>): Promise<BrowserAnswer> {
+  const {path, offset, data, last} = request;
+  if (!isNotePath(path)) {
+    return reply(STATUS.badRequest, {refusal: 'not-a-note'});
+  }
+  if (!Number.isInteger(offset) || (offset as number) < 0 || typeof data !== 'string' || !BASE64.test(data) || (last !== undefined && typeof last !== 'boolean')) {
+    return reply(STATUS.badRequest, {refusal: 'bad-request'});
+  }
+  const size = Math.floor((data.length * BASE64_RATIO.bytes) / BASE64_RATIO.chars);
+  if (size > STAGE_MOST.bytes) {
+    return reply(STATUS.badRequest, {refusal: 'bad-request'});
+  }
+  if ((offset as number) + size > MAX_FILE_BYTES) {
+    return reply(STATUS.tooLarge, {refusal: 'too-large'});
+  }
+  const copy = stagedPath(path);
+  const written = await native.writePart(copy, data, offset as number);
+  if (!written.ok) {
+    return reply(STATUS.failed, {ok: false, message: written.message});
+  }
+  if (!written.value) {
+    return reply(STATUS.changed, {refusal: 'offset'});
+  }
+  if (last !== true) {
+    return reply(STATUS.done, {});
+  }
+  const info = await native.fileInfo(copy);
+  return info.ok ? reply(STATUS.done, {bytes: info.value.size, sha256: info.value.sha256}) : reply(STATUS.failed, {ok: false, message: info.message});
+}
+
+async function swap(native: Relay, request: Record<string, unknown>, served: BrowserActions | null): Promise<BrowserAnswer> {
+  const {path, part, replacing} = request;
+  if (!isNotePath(path)) {
+    return reply(STATUS.badRequest, {refusal: 'not-a-note'});
+  }
+  if (typeof part !== 'string' || !SHA256.test(part) || (replacing !== null && (typeof replacing !== 'string' || !SHA256.test(replacing)))) {
+    return reply(STATUS.badRequest, {refusal: 'bad-request'});
+  }
+  // Whether the note is open is asked first, and a tablet that cannot say writes nothing.
+  if (served === null) {
+    return reply(STATUS.noEditor, {refusal: 'no-editor'});
+  }
+  let open: unknown;
+  try {
+    open = (await served.current()).openNote;
+  } catch (error) {
+    return reply(STATUS.failed, {ok: false, message: (error as Error).message});
+  }
+  if (open === path) {
+    return reply(STATUS.changed, {refusal: 'open'});
+  }
+  const copy = stagedPath(path);
+  const staged = await native.fileInfo(copy);
+  if (!staged.ok || staged.value.sha256 !== part) {
+    return reply(STATUS.missing, {refusal: 'no-copy'});
+  }
+  const now = await native.fileInfo(path);
+  if (replacing === null ? now.ok : !now.ok || now.value.sha256 !== replacing) {
+    return reply(STATUS.changed, {refusal: 'changed'});
+  }
+  const moved = await native.replace(copy, path);
+  return moved.ok && moved.value ? reply(STATUS.done, {swapped: true}) : reply(STATUS.failed, {ok: false, message: 'the copy could not be put in place'});
+}
+
+async function discard(native: Relay, path: unknown): Promise<BrowserAnswer> {
+  if (!isNotePath(path)) {
+    return reply(STATUS.badRequest, {refusal: 'not-a-note'});
+  }
+  const removed = await native.remove(stagedPath(path));
+  return removed.ok ? reply(STATUS.done, {}) : reply(STATUS.failed, {ok: false, message: removed.message});
 }
 
 /** Every note under the Note folder, folder by folder, in name order; a folder that cannot be read fails it. */

@@ -88,6 +88,10 @@ export type RelayNative = {
   imageSize(path: string): Promise<{width: number; height: number}>;
   /** Moves a received file to `target`; false when `target` exists or the move failed (#504). */
   move(source: string, target: string): Promise<boolean>;
+  /** Writes one base64 part of a note's copy beside it at `offset`, 0 starting it anew; false when the copy does not end there (#994). */
+  writePart(path: string, base64: string, offset: number): Promise<boolean>;
+  /** Puts the staged copy `source` in the place of the note `target` in one rename; false when it is missing or failed (#994). */
+  replace(source: string, target: string): Promise<boolean>;
   /**
    * Opens the one-time token page on the Wi-Fi address (#714): `page` is the form, `done` the answer
    * to the accepted token or redirect; rejects `NO_WIFI` with no Wi-Fi address. It answers a new PKCE
@@ -159,6 +163,8 @@ export function relay(modules: Record<string, unknown> = NativeModules): Relay {
     listSizes: call('listSizes'),
     imageSize: call('imageSize'),
     move: call('move'),
+    writePart: call('writePart'),
+    replace: call('replace'),
     renderPdf: call('renderPdf'),
     pdfPageCount: call('pdfPageCount'),
     renderPdfPage: call('renderPdfPage'),

@@ -10,11 +10,13 @@ import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
-import test from 'node:test'
+import test, { after } from 'node:test'
 import { CALLS, ConnectionError, connected, KNOWS, REFUSED, SIGNED_OUT, STATES, WAITS } from '../connection.js'
-import { connectionOver } from '../paired.js'
+import { connectionOver, STAGE_PART } from '../paired.js'
+import { replaceNote, SaveError } from '../save.js'
 import { callTablet, finishPairing, nextCounter, startPairing, tabletAddress } from '../tablet.js'
 import { contractTests, STOPPED } from './contract.mjs'
+import { saveContract } from './save-contract.mjs'
 
 const DEVICE_LINK = path.join(import.meta.dirname, '../../../../plugins/device-link/native')
 const onPath = (name) => ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, name)))
@@ -173,6 +175,79 @@ contractTests('the paired tablet over Wi-Fi', async () => {
     close,
   }
 }, java)
+
+// MARK: A whole note on the paired tablet (#994)
+
+/** One stand-in tablet for every whole-note case, stopped when the file's tests end. */
+let shared = null
+const tablet = async () => {
+  shared ??= await pairedStandIn()
+  return shared
+}
+after(() => shared?.close())
+
+/** A fresh view of the shared tablet's note `name`, as `saveContract` opens one. */
+async function wholeNote(name) {
+  const { pairing, notes, askOver, keeper } = await tablet()
+  const where = `${NOTES}/${name}`
+  const file = path.join(notes, name)
+  const copy = path.join(notes, `.${name}.part`)
+  fs.rmSync(copy, { force: true })
+  return {
+    ask: askOver(pairing),
+    destination: connectionOver(askOver(pairing), keeper),
+    note: where,
+    file,
+    copy,
+    put: async (bytes) => (bytes === null ? fs.rmSync(file, { force: true }) : fs.writeFileSync(file, bytes)),
+    read: async () => (fs.existsSync(file) ? new Uint8Array(fs.readFileSync(file)) : null),
+    beside: async () => fs.existsSync(copy),
+  }
+}
+
+saveContract((name, body) => test(name, java, body), () => wholeNote('Save.note'), 'the paired tablet over Wi-Fi')
+
+test('a note larger than one call is sent in parts, and the copy read back is the note (#994)', java, async () => {
+  const note = await wholeNote('Large.note')
+  const bytes = Uint8Array.from({ length: STAGE_PART * 3 + 5 }, (_, at) => (at * 7) % 251)
+  await note.put(Uint8Array.of(1))
+  const before = sha256(Uint8Array.of(1))
+  assert.equal(await replaceNote(note.destination, { note: note.note, before, bytes, backUp: async () => {} }), 'replaced')
+  assert.deepEqual(await note.read(), bytes)
+  assert.equal(await note.beside(), false)
+})
+
+test('a connection cut between the parts leaves the old note, and the next try starts the copy anew (#994)', java, async () => {
+  const note = await wholeNote('Cut.note')
+  const bytes = Uint8Array.from({ length: STAGE_PART * 2 + 9 }, (_, at) => at % 199)
+  await note.put(Uint8Array.of(1))
+  let calls = 0
+  const cut = { ...note.destination, stage: async (where, all) => {
+    // The first try sends two parts of three and loses the third; the second tries the whole note.
+    if (calls++ === 0) {
+      for (const at of [0, STAGE_PART]) {
+        await note.ask({ request: 'stage', path: where, offset: at, data: Buffer.from(all.subarray(at, at + STAGE_PART)).toString('base64') })
+      }
+      assert.equal(await note.beside(), true)
+      throw new Error('the connection was cut')
+    }
+    return note.destination.stage(where, all)
+  } }
+  const before = sha256(Uint8Array.of(1))
+  assert.equal(await replaceNote(cut, { note: note.note, before, bytes, backUp: async () => {} }), 'replaced')
+  assert.deepEqual(await note.read(), bytes)
+  assert.equal(await note.beside(), false)
+})
+
+test('a swap is refused for the note that is open on the tablet, and the old note stays (#994)', java, async () => {
+  const note = await wholeNote('Open.note')
+  await note.put(Uint8Array.of(1))
+  const before = sha256(Uint8Array.of(1))
+  await assert.rejects(replaceNote(note.destination, { note: note.note, before, bytes: Uint8Array.of(2), backUp: async () => {} }),
+    (error) => error instanceof SaveError && error.kind === 'notSent' && error.cause?.kind === 'open')
+  assert.deepEqual(await note.read(), Uint8Array.of(1))
+  assert.equal(await note.beside(), false)
+})
 
 test('a pairing the tablet no longer knows is a session that ended, and forgetting it still works (#897)', java, async () => {
   const { pairing, askOver, keeper, close } = await pairedStandIn()

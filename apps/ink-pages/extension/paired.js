@@ -12,12 +12,26 @@ export const ROUTE = 'tablet'
  * The statuses of the tablet's answers (`remote.ts`'s `STATUS`): done, a note too large to send, and the
  * refusals that ran nothing. A request the tablet refuses whole is a 403: it no longer knows the pairing.
  */
-const STATUS = { done: 200, missing: 404, tooLarge: 413, refused: [400, 404, 409, 422], unknownPairing: 403 }
+const STATUS = { done: 200, changed: 409, missing: 404, tooLarge: 413, refused: [400, 404, 409, 422], unknownPairing: 403 }
 /**
  * The tablet's refusals in the contract's words; any other one is `invalid`, and keeps the tablet's own
  * name as `why`, which `copy.js` says in the tablet's words (#897).
  */
 export const REFUSAL = Object.freeze({ changed: REFUSED.changed, 'no-note': REFUSED.gone })
+
+/**
+ * The most of a note one `stage` call carries, before base64: 512 KiB, which is 700 KiB sent, under the
+ * 1 MiB of a call (`tablet.js`'s `MOST.call`), so a note of any size goes in parts (#994).
+ */
+export const STAGE_PART = 512 * 1024
+const BASE64_SLICE = 0x8000
+
+/** `bytes` as base64, in slices that stay under the argument limit of `String.fromCharCode`. */
+function base64(bytes) {
+  let text = ''
+  for (let at = 0; at < bytes.length; at += BASE64_SLICE) text += String.fromCharCode(...bytes.subarray(at, at + BASE64_SLICE))
+  return btoa(text)
+}
 
 /** A pairing under way, in this page's memory only: its private key never reaches the database. */
 let underWay = null
@@ -178,6 +192,26 @@ export function connectionOver(askAny, kept, steps = PAIRING_STEPS) {
       return { bytes, hash: json.sha256 }
     },
     look: async (where) => (await asked({ request: 'look', path: where })).json.sha256,
+    // A whole note replaces the one on the tablet through `save.js` (#994): written in parts beside the note,
+    // read back, and swapped in one step while the note is the one that was read, never while it is open.
+    async stage(note, bytes) {
+      let json
+      for (let at = 0; at === 0 || at < bytes.length; at += STAGE_PART) {
+        const last = at + STAGE_PART >= bytes.length
+        ;({ json } = await asked({ request: 'stage', path: note, offset: at, data: base64(bytes.subarray(at, at + STAGE_PART)), ...(last && { last }) }))
+      }
+      return json.sha256
+    },
+    async swap(note, part, replacing) {
+      const { json } = await ask({ request: 'swap', path: note, part, replacing })
+      if (json.status === STATUS.done && json.swapped === true) return true
+      if (json.status === STATUS.changed && json.refusal === 'changed') return false
+      // The note is open on the tablet (`open`), or the copy is gone: it stays as it is, and the edit waits.
+      throw new TabletError(json.refusal === 'open' ? 'open' : 'failed', json.status)
+    },
+    async discard(note) {
+      await asked({ request: 'discard', path: note })
+    },
     async send({ key, base, change: made, aimed, note }) {
       const change = helperRequest(made, aimed, note)
       if (!change) return { refused: REFUSED.invalid }

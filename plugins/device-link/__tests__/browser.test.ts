@@ -168,3 +168,89 @@ test('the receive shows the code and the pairing, and answers each request by it
   // The log names the request and its status, never its body or a path.
   expect(logged.filter(line => line.startsWith('browser:'))).toEqual(['browser: page answered 200']);
 });
+
+// #994: a whole note is saved in parts, written beside the note, and swapped in one step.
+describe('saving a whole note', () => {
+  const COPY = '/storage/emulated/0/Note/Tests/.Plans.note.part';
+  const NEW = 'cd'.repeat(32);
+  const ask = (request: object, relay = fakeRelay().api) => handleBrowser(relay, JSON.stringify(request), log);
+
+  test('a part is written at its offset into a hidden copy, and the last one answers the copy as read back', async () => {
+    const {api, native} = fakeRelay({fileInfo: jest.fn(async () => ({size: 6, sha256: NEW}))});
+    const first = await ask({request: 'stage', path: NOTE, offset: 0, data: 'AQID'}, api);
+    expect(parsed(first)).toEqual({status: 200});
+    const last = await ask({request: 'stage', path: NOTE, offset: 3, data: 'BAUG', last: true}, api);
+    expect(parsed(last)).toEqual({status: 200, bytes: 6, sha256: NEW});
+    expect(native.writePart).toHaveBeenNthCalledWith(1, COPY, 'AQID', 0);
+    expect(native.writePart).toHaveBeenNthCalledWith(2, COPY, 'BAUG', 3);
+    expect(native.fileInfo).toHaveBeenCalledWith(COPY);
+  });
+
+  test('a part that is not where the copy ends, is too large or is not base64 writes nothing wrong', async () => {
+    const off = fakeRelay({writePart: jest.fn(async () => false)});
+    expect(parsed(await ask({request: 'stage', path: NOTE, offset: 9, data: 'AQID'}, off.api))).toEqual({status: 409, refusal: 'offset'});
+    for (const bad of [{offset: -1, data: 'AQID'}, {offset: 0, data: 'not base64!'}, {offset: 0, data: 7}, {offset: 0, data: 'A'.repeat(800 * 1024)}]) {
+      const none = fakeRelay();
+      expect(parsed(await ask({request: 'stage', path: NOTE, ...bad}, none.api)).status).toBe(400);
+      expect(none.native.writePart).not.toHaveBeenCalled();
+    }
+    const big = fakeRelay();
+    expect(parsed(await ask({request: 'stage', path: NOTE, offset: MAX_FILE_BYTES, data: 'AQID'}, big.api)).status).toBe(413);
+    expect(parsed(await ask({request: 'stage', path: '/storage/emulated/0/Note/x.png', offset: 0, data: 'AQID'}, big.api)).status).toBe(400);
+    expect(big.native.writePart).not.toHaveBeenCalled();
+  });
+
+  /** A tablet whose copy has `NEW` and whose note has `now`, or none; `open` is the note open on it. */
+  function tablet(now: string | null, open: string | null = null) {
+    const relay = fakeRelay({
+      fileInfo: jest.fn(async (path: string) => {
+        if (path === COPY) return {size: 3, sha256: NEW};
+        if (now === null) throw new Error('gone');
+        return {size: 3, sha256: now};
+      }),
+    });
+    const actions = served();
+    actions.current.mockImplementation(async () => ({line: '', openNote: open, page: 1}) as never);
+    return relay;
+  }
+
+  test('a swap puts the copy in the note\'s place only while the note is the one that was read', async () => {
+    const swapped = tablet(BASE);
+    expect(parsed(await ask({request: 'swap', path: NOTE, part: NEW, replacing: BASE}, swapped.api))).toEqual({status: 200, swapped: true});
+    expect(swapped.native.replace).toHaveBeenCalledWith(COPY, NOTE);
+    const changed = tablet('ee'.repeat(32));
+    expect(parsed(await ask({request: 'swap', path: NOTE, part: NEW, replacing: BASE}, changed.api))).toEqual({status: 409, refusal: 'changed'});
+    expect(changed.native.replace).not.toHaveBeenCalled();
+  });
+
+  test('a swap of a new note needs no note there, and one that is there stays', async () => {
+    const free = tablet(null);
+    expect(parsed(await ask({request: 'swap', path: NOTE, part: NEW, replacing: null}, free.api)).status).toBe(200);
+    const taken = tablet(BASE);
+    expect(parsed(await ask({request: 'swap', path: NOTE, part: NEW, replacing: null}, taken.api)).status).toBe(409);
+    expect(taken.native.replace).not.toHaveBeenCalled();
+    const gone = tablet(null);
+    expect(parsed(await ask({request: 'swap', path: NOTE, part: NEW, replacing: BASE}, gone.api)).status).toBe(409);
+  });
+
+  test('a swap is refused for the note that is open on the tablet, and for a copy that is not the one named', async () => {
+    const open = tablet(BASE, NOTE);
+    expect(parsed(await ask({request: 'swap', path: NOTE, part: NEW, replacing: BASE}, open.api))).toEqual({status: 409, refusal: 'open'});
+    expect(open.native.replace).not.toHaveBeenCalled();
+    const other = tablet(BASE);
+    expect(parsed(await ask({request: 'swap', path: NOTE, part: 'ff'.repeat(32), replacing: BASE}, other.api))).toEqual({status: 404, refusal: 'no-copy'});
+    expect(other.native.replace).not.toHaveBeenCalled();
+    serveBrowser(null);
+    const none = fakeRelay();
+    expect(parsed(await ask({request: 'swap', path: NOTE, part: NEW, replacing: BASE}, none.api)).status).toBe(503);
+    expect(none.native.replace).not.toHaveBeenCalled();
+  });
+
+  test('a discard removes the copy beside the note, and a swap or discard of anything else is refused', async () => {
+    const {api, native} = fakeRelay();
+    expect(parsed(await ask({request: 'discard', path: NOTE}, api))).toEqual({status: 200});
+    expect(native.remove).toHaveBeenCalledWith(COPY);
+    expect(parsed(await ask({request: 'discard', path: '/storage/emulated/0/x'}, api)).status).toBe(400);
+    expect(parsed(await ask({request: 'swap', path: NOTE, part: 'xyz', replacing: null}, api)).status).toBe(400);
+  });
+});

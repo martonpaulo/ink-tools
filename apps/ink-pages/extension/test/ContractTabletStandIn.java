@@ -23,13 +23,21 @@ import java.util.regex.Pattern;
  * `edit` answers 404 `no-note` for a missing note, 409 `changed` when `base` is not the note's SHA-256,
  * and else applies once per id. An edit of a note named `Stopped.note` stops half-way: the ledger keeps it
  * `started` and the answer is 500, as when the helper stops in the middle. `edit-result` answers `done`,
- * `started` or `none`. It stops when its standard input closes.
+ * `started` or `none`. `stage`, `swap` and `discard` save a whole note as `browser.ts` does (#994): the copy
+ * is the hidden file `.<name>.part` beside the note, and a note named `Open.note` is the one open on the
+ * tablet, which a swap refuses. It stops when its standard input closes.
  */
 public final class ContractTabletStandIn {
   private static final Pattern EDIT_ID = Pattern.compile("\"edit\":\"([0-9a-f]{32})\"");
   private static final Pattern BASE = Pattern.compile("\"base\":\"([0-9a-f]{64})\"");
   private static final Pattern PATH = Pattern.compile("\"path\":\"([^\"]+)\"");
+  private static final Pattern OFFSET = Pattern.compile("\"offset\":(\\d+)");
+  private static final Pattern DATA = Pattern.compile("\"data\":\"([A-Za-z0-9+/=]*)\"");
+  private static final Pattern PART = Pattern.compile("\"part\":\"([0-9a-f]{64})\"");
+  private static final Pattern REPLACING = Pattern.compile("\"replacing\":(null|\"[0-9a-f]{64}\")");
   private static final String STOPPED = "Stopped.note";
+  /** A note of this name is the one open on the tablet, which a swap never replaces (#994). */
+  private static final String OPEN = "Open.note";
   /** The tablet's Note folder, and the folder under it that `list` names the notes in. */
   private static final String ROOT = "/storage/emulated/0/Note/";
   private static final String FOLDER = "Tests/";
@@ -64,6 +72,9 @@ public final class ContractTabletStandIn {
                   String[] files = notes.list();
                   java.util.Arrays.sort(files);
                   for (String name : files) {
+                    if (!name.endsWith(".note")) {
+                      continue;
+                    }
                     names.append(names.length() == 0 ? "" : ",").append("\"").append(FOLDER).append(name).append("\"");
                   }
                   return answer("{\"status\":200,\"folder\":\"" + ROOT + "\",\"notes\":[" + names + "],\"more\":false}");
@@ -81,6 +92,55 @@ public final class ContractTabletStandIn {
                   return answer("{\"status\":400,\"refusal\":\"bad-request\"}");
                 }
                 File note = new File(notes, new File(path.group(1)).getName());
+                File copy = new File(notes, "." + note.getName() + ".part");
+                if (json.startsWith("{\"request\":\"stage\"")) {
+                  Matcher offset = OFFSET.matcher(json);
+                  Matcher data = DATA.matcher(json);
+                  if (!offset.find() || !data.find()) {
+                    return answer("{\"status\":400,\"refusal\":\"bad-request\"}");
+                  }
+                  long at = Long.parseLong(offset.group(1));
+                  if (at != 0 && (!copy.isFile() || copy.length() != at)) {
+                    return answer("{\"status\":409,\"refusal\":\"offset\"}");
+                  }
+                  java.io.FileOutputStream out = new java.io.FileOutputStream(copy, at != 0);
+                  try {
+                    out.write(java.util.Base64.getDecoder().decode(data.group(1)));
+                  } finally {
+                    out.close();
+                  }
+                  if (json.contains("\"last\":true")) {
+                    return answer("{\"status\":200,\"bytes\":" + copy.length() + ",\"sha256\":\"" + PinnedClient.sha256Hex(copy) + "\"}");
+                  }
+                  return answer("{\"status\":200}");
+                }
+                if (json.startsWith("{\"request\":\"discard\"")) {
+                  copy.delete();
+                  return answer("{\"status\":200}");
+                }
+                if (json.startsWith("{\"request\":\"swap\"")) {
+                  Matcher part = PART.matcher(json);
+                  Matcher replacing = REPLACING.matcher(json);
+                  if (!part.find() || !replacing.find()) {
+                    return answer("{\"status\":400,\"refusal\":\"bad-request\"}");
+                  }
+                  if (note.getName().equals(OPEN)) {
+                    return answer("{\"status\":409,\"refusal\":\"open\"}");
+                  }
+                  if (!copy.isFile() || !PinnedClient.sha256Hex(copy).equals(part.group(1))) {
+                    return answer("{\"status\":404,\"refusal\":\"no-copy\"}");
+                  }
+                  String was = replacing.group(1);
+                  boolean same = note.isFile()
+                      ? was.equals("\"" + PinnedClient.sha256Hex(note) + "\"")
+                      : was.equals("null");
+                  if (!same) {
+                    return answer("{\"status\":409,\"refusal\":\"changed\"}");
+                  }
+                  return copy.renameTo(note)
+                      ? answer("{\"status\":200,\"swapped\":true}")
+                      : answer("{\"status\":500,\"ok\":false}");
+                }
                 if (!note.isFile()) {
                   return answer("{\"status\":404,\"refusal\":\"no-note\"}");
                 }

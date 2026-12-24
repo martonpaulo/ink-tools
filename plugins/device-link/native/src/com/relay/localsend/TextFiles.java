@@ -129,6 +129,41 @@ public final class TextFiles {
     }
   }
 
+  /**
+   * Writes `data` into the copy being staged beside a note (#994): at offset 0 the file starts anew, at
+   * any other offset it must be exactly that long, so a part is never written twice or after a gap.
+   * False when the offset is not where the file ends; the copy is then left as it is.
+   */
+  public static boolean writePart(File file, byte[] data, long offset) throws IOException {
+    File folder = file.getAbsoluteFile().getParentFile();
+    if (folder != null && !folder.isDirectory() && !folder.mkdirs()) {
+      throw new IOException("cannot make the folder");
+    }
+    if (offset != 0 && (!file.isFile() || file.length() != offset)) {
+      return false;
+    }
+    FileOutputStream out = new FileOutputStream(file, offset != 0);
+    try {
+      out.write(data);
+      out.getFD().sync();
+    } finally {
+      out.close();
+    }
+    return true;
+  }
+
+  /**
+   * Puts the staged `source` in the place of the note `target` in one rename (#994), so a stop leaves the
+   * old note or the new one. False when the source is missing or the rename failed; never throws.
+   */
+  public static boolean replace(File source, File target) {
+    try {
+      return source.isFile() && source.renameTo(target);
+    } catch (SecurityException refused) {
+      return false;
+    }
+  }
+
   private static void copy(File source, File target) throws IOException {
     InputStream in = new FileInputStream(source);
     try {

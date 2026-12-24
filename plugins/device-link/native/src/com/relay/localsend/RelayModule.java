@@ -218,6 +218,39 @@ public final class RelayModule extends ReactContextBaseJavaModule {
   }
 
   /**
+   * Writes one part of a note's copy being staged beside it (#994): `base64` at `offset`, offset 0
+   * starting the copy anew. Resolves `false` when the offset is not where the copy ends.
+   */
+  @ReactMethod
+  public void writePart(final String path, final String base64, final double offset, final Promise promise) {
+    worker.execute(
+        new Runnable() {
+          @Override
+          public void run() {
+            try {
+              byte[] data = android.util.Base64.decode(base64, android.util.Base64.NO_WRAP);
+              promise.resolve(TextFiles.writePart(RelayPaths.check(path), data, (long) offset));
+            } catch (Throwable error) {
+              reject(promise, error);
+            }
+          }
+        });
+  }
+
+  /**
+   * Puts the staged copy `source` in the place of the note `target` in one rename (#994); resolves
+   * `false` when the copy is missing or the rename failed.
+   */
+  @ReactMethod
+  public void replace(final String source, final String target, final Promise promise) {
+    File from = guarded(source, promise);
+    File to = from == null ? null : guarded(target, promise);
+    if (to != null) {
+      promise.resolve(TextFiles.replace(from, to));
+    }
+  }
+
+  /**
    * Resolves with `[{name, bytes}]`, each file straight in the folder, or null when it does not
    * exist, so Settings shows the space Device Link keeps (#645); a refused listing rejects `IO`.
    */
