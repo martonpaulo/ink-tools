@@ -1,0 +1,168 @@
+// Every failure Ink Pages can give has one plain sentence with one action (#897). In Node, with no browser:
+// each kind is read from the code that gives it, never from a list written here: the reader's `PageFailure`
+// (Sources/page-reader/OpenNote.swift), the kinds the extension's own files throw, the lists the contract,
+// the queue and the tablet's connection export, and the refusals Import & Export answers
+// (plugins/device-link). A kind with no row in `copy.js` fails here, and so does a sentence that holds a
+// code, a file path or the name of an internal part.
+//   node --test extension/test/failures.test.mjs
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import test from 'node:test'
+import { REFUSED, SIGNED_OUT } from '../connection.js'
+import { CONNECTIONS, COPY, FAILURES } from '../copy.js'
+import { destinations } from '../destinations.js'
+import { REFUSAL as CONTRACT_WORDS } from '../paired.js'
+import { MISSING, STATE } from '../queue.js'
+
+const EXTENSION = path.join(import.meta.dirname, '..')
+const ROOT = path.join(EXTENSION, '../../..')
+const read = (file) => fs.readFileSync(path.join(EXTENSION, file), 'utf8')
+const readRoot = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
+const all = (text, pattern) => [...text.matchAll(pattern)].map(([, kind]) => kind)
+const unique = (kinds) => [...new Set(kinds)].sort()
+
+/**
+ * The kinds a file of the extension gives: `new …Error('kind')`, `{ kind: 'kind' }`, `failure('kind')`, and a
+ * refusal's own name, `why: 'kind'`.
+ */
+const thrown = (file) => unique([
+  ...all(read(file), /\bwhy: '([\w-]+)'/g),
+  ...all(read(file), /new (?:TabletError|ConnectionError|ReaderError|SaveError)\('([\w-]+)'/g),
+  ...all(read(file), /\bkind: '([\w-]+)'/g),
+  ...all(read(file), /\bfail(?:ure|ed)\('([\w-]+)'\)/g),
+])
+
+/** The cases of the reader's own failure, as the page reader names them to the extension. */
+const swiftCases = (() => {
+  const source = readRoot('apps/ink-pages/Sources/page-reader/OpenNote.swift')
+  const body = /enum PageFailure: String, Error \{([\s\S]*?)\n {4}init/.exec(source)?.[1]
+  assert.ok(body, 'OpenNote.swift has no enum PageFailure')
+  return all(body, /^\s*case (\w+)$/gm)
+})()
+
+/** What Import & Export answers the extension in `refusal`: its edit refusals, the browser route's and BrowserLink's. */
+const pluginRefusals = (() => {
+  const operations = readRoot('plugins/device-link/src/editor/operations.ts')
+  const block = /export const REFUSAL = \{([\s\S]*?)\} as const/.exec(operations)?.[1]
+  assert.ok(block, 'operations.ts has no REFUSAL')
+  return unique([
+    ...all(block, /: '([\w-]+)'/g),
+    ...all(readRoot('plugins/device-link/src/receive/browser.ts'), /refusal: '([\w-]+)'/g),
+    ...all(readRoot('plugins/device-link/native/src/com/relay/localsend/BrowserLink.java'), /\\"refusal\\":\\"([\w-]+)\\"/g),
+  ])
+})()
+
+/** The HTTP statuses `tablet.js` names as kinds: each value of its maps of refusals. */
+const statusKinds = all(read('tablet.js'), /\b\d{3}: '([\w-]+)'/g)
+
+const FACTS = { name: 'Sample', place: 'the tablet', page: 13 }
+const sentence = (row) => (typeof row === 'function' ? row(FACTS) : row)
+const missing = (kinds, has) => kinds.filter((kind) => !has(kind))
+
+test('the code gives failures from every part, so the lists below are read and not empty', () => {
+  assert.ok(swiftCases.includes('damaged'), swiftCases.join(', '))
+  assert.ok(thrown('worker.js').includes('unreadable'))
+  assert.ok(thrown('tablet.js').includes('bad-address'))
+  assert.ok(thrown('library.js').includes('waiting'))
+  assert.ok(pluginRefusals.includes('pen-down'), pluginRefusals.join(', '))
+  assert.ok(statusKinds.includes('locked'))
+})
+
+test('every failure of opening a note has its row: the reader, its worker and the page', () => {
+  const kinds = unique([...swiftCases, ...thrown('reader.js'), ...thrown('worker.js'), ...thrown('note-worker.js'), ...thrown('page.js')])
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.open, kind)), [])
+})
+
+test('every failure of drawing a page has its row: the reader and its worker', () => {
+  const kinds = unique([...swiftCases, ...thrown('reader.js'), ...thrown('note-worker.js')])
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.page, kind)), [])
+})
+
+test('every failure of the library and its storage has its row', () => {
+  assert.deepEqual(missing(thrown('library.js'), (kind) => Object.hasOwn(FAILURES.library, kind)), [])
+})
+
+test('every kind the contract names for all connections has a row of its own, with no connection named', () => {
+  const kinds = unique([SIGNED_OUT, REFUSED.gone, ...thrown('connection.js'), ...all(read('paired.js'), /new ConnectionError\('([\w-]+)'/g)])
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.connection, kind)), [])
+})
+
+test('every failure of the tablet over Wi-Fi has its row: its protocol, its connection and Import & Export\'s answers', () => {
+  const contract = new Set(Object.keys(CONTRACT_WORDS))
+  const kinds = unique([...thrown('tablet.js'), ...thrown('paired.js'), ...statusKinds, ...pluginRefusals.filter((kind) => !contract.has(kind))])
+  const own = CONNECTIONS.tablet.failures
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(own, kind) || Object.hasOwn(FAILURES.connection, kind)), [])
+})
+
+test('every reason the queue keeps for an edit that was not sent has its row', () => {
+  const kinds = unique([...Object.values(REFUSED), ...Object.values(MISSING), STATE.unknown, SIGNED_OUT, ...thrown('queue.js'), ...thrown('save.js')])
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.edit, kind)), [])
+})
+
+test('every connection says its own name in a failure, never another connection\'s', () => {
+  const other = { route: 'elsewhere', place: 'the other place' }
+  CONNECTIONS[other.route] = { place: other.place }
+  try {
+    for (const kind of Object.keys(FAILURES.connection)) {
+      const said = COPY.connectionFailure(kind, other.route)
+      assert.doesNotMatch(said, /tablet/i, `${kind}: ${said}`)
+      assert.match(said, /the other place/i, `${kind}: ${said}`)
+    }
+    for (const reason of Object.keys(FAILURES.edit)) {
+      assert.doesNotMatch(COPY.editFailure({ reason }, { ...FACTS, route: other.route }), /tablet/i, reason)
+    }
+    assert.doesNotMatch(COPY.connectionFailure('some-new-kind', other.route), /tablet/i)
+  } finally {
+    delete CONNECTIONS[other.route]
+  }
+  for (const route of Object.keys(destinations)) assert.ok(CONNECTIONS[route].signIn, `${route} says how to sign in again`)
+})
+
+test('a refusal Import & Export names is said in the tablet\'s words, and one it does not name in the contract\'s', () => {
+  const edit = { ...FACTS, route: 'tablet' }
+  assert.equal(COPY.editFailure({ reason: REFUSED.invalid, why: 'pen-down' }, edit), CONNECTIONS.tablet.failures['pen-down'])
+  assert.equal(COPY.editFailure({ reason: REFUSED.invalid, why: 'no-such-refusal' }, edit), FAILURES.edit.invalid(FACTS))
+  assert.equal(COPY.editFailure({ reason: SIGNED_OUT }, edit), CONNECTIONS.tablet.failures.signedOut)
+})
+
+test('the page an edit that stopped left on the tablet is named, with the step that removes it', () => {
+  const said = COPY.editFailure({ reason: 'pageLeft' }, { name: 'Sample', route: 'tablet', page: 13 })
+  assert.match(said, /“Sample”/)
+  assert.match(said, /\bpage 13\b/)
+  assert.match(said, /\bdelete\b/i)
+  assert.match(said, /on the tablet/)
+})
+
+/** Every sentence of the table, with where it is. */
+function everySentence() {
+  const found = []
+  for (const [group, rows] of Object.entries(FAILURES)) {
+    for (const [kind, row] of Object.entries(rows)) found.push([`${group}.${kind}`, sentence(row)])
+  }
+  for (const [route, words] of Object.entries(CONNECTIONS)) {
+    for (const [kind, row] of Object.entries(words.failures ?? {})) found.push([`${route}.${kind}`, sentence(row)])
+  }
+  return found
+}
+
+/** What no sentence holds: a code, a file path, a status number, or the name of a part inside Ink Pages. */
+const FORBIDDEN = [
+  ['a code with hyphens', /\b[a-z]+(?:-[a-z]+)+\b/],
+  ['a code in camel case', /\b[a-z]+[A-Z]\w*\b/],
+  ['a code with underscores', /\b\w+_\w+\b/],
+  ['a status number', /(?<![\d.])(?:4\d\d|50\d)(?![\d.])/],
+  ['a file path', /\w\/\w|\.(?:js|mjs|ts|swift|java|json|wasm)\b/],
+  ['an internal part', /\b(?:reader|worker|queue|ledger|helper|database|IndexedDB|WebAssembly|wasm|Device Link|BrowserLink|contract|route|kind|hash|null|undefined|NoteFormat|InkPagesKit|HTTP|JSON)\b/i],
+]
+
+test('no sentence holds a code, a file path or the name of an internal part', () => {
+  const codes = new Set([...Object.keys(FAILURES).flatMap((group) => Object.keys(FAILURES[group])), ...pluginRefusals])
+  const problems = []
+  for (const [where, said] of everySentence()) {
+    if (typeof said !== 'string' || !said.trim().endsWith('.')) problems.push(`${where}: not a sentence: ${said}`)
+    for (const [what, pattern] of FORBIDDEN) if (pattern.test(said)) problems.push(`${where} holds ${what}: ${said}`)
+    for (const code of codes) if (/[-A-Z]/.test(code) && said.includes(code)) problems.push(`${where} holds the code ${code}: ${said}`)
+  }
+  assert.deepEqual(problems, [])
+})

@@ -11,7 +11,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { CALLS, ConnectionError, connected, KNOWS, REFUSED, STATES } from '../connection.js'
+import { CALLS, ConnectionError, connected, KNOWS, REFUSED, SIGNED_OUT, STATES } from '../connection.js'
 import { connectionOver } from '../paired.js'
 import { callTablet, finishPairing, nextCounter, startPairing, tabletAddress } from '../tablet.js'
 import { contractTests, STOPPED } from './contract.mjs'
@@ -118,7 +118,11 @@ async function closedPort() {
   return port
 }
 
-contractTests('the paired tablet over Wi-Fi', async () => {
+/**
+ * The stand-in tablet run and paired from Node: its pairing, its notes' folder, `ask`, one request over a
+ * counter shared by every view of it, as `askTablet` keeps it before each request leaves, and `close`.
+ */
+async function pairedStandIn() {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-pages-contract-'))
   const classes = path.join(work, 'classes')
   const built = spawnSync('javac', ['--release', '8', '-encoding', 'UTF-8', '-Xlint:-options', '-sourcepath', path.join(DEVICE_LINK, 'src'),
@@ -128,12 +132,15 @@ contractTests('the paired tablet over Wi-Fi', async () => {
   fs.mkdirSync(notes)
   fs.mkdirSync(path.join(work, 'keys'))
   const tablet = standIn(classes, path.join(work, 'keys'), notes)
+  const close = () => {
+    tablet.stop()
+    fs.rmSync(work, { recursive: true, force: true })
+  }
   try {
     const port = Number(await tablet.next('port'))
     const started = await startPairing(tabletAddress('127.0.0.1', port))
     const pairing = await finishPairing(started, await tablet.next('code'))
     assert.equal(await tablet.next('ended'), 'paired')
-    // One counter for both views, kept before each request leaves, as `askTablet` keeps it.
     let counter = 0
     const askOver = (kept) => (request, options) => {
       counter = nextCounter(counter)
@@ -146,23 +153,46 @@ contractTests('the paired tablet over Wi-Fi', async () => {
       turn: async (on) => { kept = { ...kept, off: !on } },
       forget: async () => { kept = null },
     }
-    return {
-      connection: connectionOver(askOver(pairing), keeper),
-      lost: connectionOver(askOver({ ...pairing, port: await closedPort() }), keeper),
-      hold: async (name, bytes) => (fs.writeFileSync(path.join(notes, name), bytes), `${NOTES}/${name}`),
-      gone: `${NOTES}/Gone.note`,
-      change: (where) => ({ path: where, ops: [] }),
-      close: () => {
-        tablet.stop()
-        fs.rmSync(work, { recursive: true, force: true })
-      },
-    }
+    return { pairing, notes, askOver, keeper, close }
   } catch (error) {
-    tablet.stop()
-    fs.rmSync(work, { recursive: true, force: true })
+    close()
     throw error
   }
-}, { skip: !onPath('javac') && 'no javac on this computer' })
+}
+
+const java = { skip: !onPath('javac') && 'no javac on this computer' }
+
+contractTests('the paired tablet over Wi-Fi', async () => {
+  const { pairing, notes, askOver, keeper, close } = await pairedStandIn()
+  return {
+    connection: connectionOver(askOver(pairing), keeper),
+    lost: connectionOver(askOver({ ...pairing, port: await closedPort() }), keeper),
+    hold: async (name, bytes) => (fs.writeFileSync(path.join(notes, name), bytes), `${NOTES}/${name}`),
+    gone: `${NOTES}/Gone.note`,
+    change: (where) => ({ path: where, ops: [] }),
+    close,
+  }
+}, java)
+
+test('a pairing the tablet no longer knows is a session that ended, and forgetting it still works (#897)', java, async () => {
+  const { pairing, askOver, keeper, close } = await pairedStandIn()
+  try {
+    const ask = askOver(pairing)
+    const connection = connectionOver(ask, keeper)
+    // The tablet forgets the pairing, as a fifth pairing or a new install does: it answers 403 from then on.
+    assert.equal((await ask({ request: 'forget' })).json.forgotten, true)
+    for (const call of [() => connection.list(), () => connection.read(`${NOTES}/Any.note`), () => connection.look(`${NOTES}/Any.note`),
+      () => connection.send({ key: 'one', base: '0'.repeat(64), change: { path: `${NOTES}/Any.note`, ops: [] } }),
+      () => connection.knows({ key: 'one' })]) {
+      await assert.rejects(call(), { kind: SIGNED_OUT })
+    }
+    // Nothing is left on the tablet to forget, so forgetting here ends the pairing with no failure.
+    await connection.forget()
+    assert.equal(await keeper.get(), null)
+  } finally {
+    close()
+  }
+})
 
 // MARK: The list of connections
 

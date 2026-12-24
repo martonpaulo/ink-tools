@@ -57,7 +57,7 @@ test('a file that is no note says so and stays on the first screen', options, as
   await page.choose(save('<b>letter.note', 'not a note').file)
   await page.until("document.getElementById('start-notice').textContent")
   assert.equal(await text('start-notice'),
-    '“<b>letter.note” is not a note that Ink Pages can read. The file was not changed.')
+    '“<b>letter.note” is not a note that Ink Pages can read, so the file was not changed. Open a note made on the tablet.')
   assert.equal(await page.evaluate('document.body.dataset.view'), 'start')
 })
 
@@ -217,7 +217,7 @@ test('a damaged note keeps the open one and says one sentence', options, async (
   const { bytes } = sample('pages54-tablet')
   await page.drop(save('half.note', bytes.slice(0, bytes.length / 2)).file)
   await page.until("document.getElementById('bar-notice').textContent")
-  assert.equal(await text('bar-notice'), '“half.note” is damaged and cannot be opened. The file was not changed.')
+  assert.equal(await text('bar-notice'), '“half.note” is damaged and cannot be opened. The file was not changed. Open it on the tablet to check it.')
   assert.equal(await text('name'), `${WITH_WORDS}.note`)
 })
 
@@ -229,7 +229,7 @@ test('a damaged page says so, and the others show', options, async () => {
   const sheet = (index) => `document.querySelectorAll('.sheet')[${index}]`
   await page.until(`${sheet(at)}.querySelector('.notice')`)
   assert.equal(await page.evaluate(`${sheet(at)}.querySelector('.notice').textContent`),
-    'This page is damaged and cannot be shown. The file was not changed.')
+    'This page is damaged and cannot be shown. The file was not changed. Look at it on the tablet.')
   await page.evaluate(`document.querySelectorAll('#list button')[${other}].click()`)
   await page.until(`${sheet(other)}.querySelector('canvas').width > 0`)
 })

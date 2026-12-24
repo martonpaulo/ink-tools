@@ -1,17 +1,23 @@
 // The paired tablet (#972): the pairing kept in the extension's database (`store.js`, store `tablets`),
 // each request's counter kept before it leaves, and the tablet's connection (`connection.js`, #903),
 // listed in `destinations.js`. The protocol itself is `tablet.js`.
-import { ConnectionError, KNOWS, REFUSED, STATES } from './connection.js'
+import { ConnectionError, KNOWS, REFUSED, SIGNED_OUT, STATES } from './connection.js'
 import { answer, transaction } from './store.js'
 import { callTablet, finishPairing, limitRefusal, nextCounter, startPairing, tabletAddress, TabletError, WAIT } from './tablet.js'
 
 /** The route of a note that came from the tablet over Wi-Fi, and of its edits. */
 export const ROUTE = 'tablet'
 
-/** The statuses of the tablet's answers (`remote.ts`'s `STATUS`): done, and the refusals that ran nothing. */
-const STATUS = { done: 200, missing: 404, refused: [400, 404, 409, 422] }
-/** The tablet's refusals in the contract's words; any other one is `invalid`. */
-const REFUSAL = { changed: REFUSED.changed, 'no-note': REFUSED.gone }
+/**
+ * The statuses of the tablet's answers (`remote.ts`'s `STATUS`): done, a note too large to send, and the
+ * refusals that ran nothing. A request the tablet refuses whole is a 403: it no longer knows the pairing.
+ */
+const STATUS = { done: 200, missing: 404, tooLarge: 413, refused: [400, 404, 409, 422], unknownPairing: 403 }
+/**
+ * The tablet's refusals in the contract's words; any other one is `invalid`, and keeps the tablet's own
+ * name as `why`, which `copy.js` says in the tablet's words (#897).
+ */
+export const REFUSAL = Object.freeze({ changed: REFUSED.changed, 'no-note': REFUSED.gone })
 
 /** A pairing under way, in this page's memory only: its private key never reaches the database. */
 let underWay = null
@@ -77,13 +83,29 @@ const keptPairing = {
  * Ends the pairing: the tablet is asked to delete its key, and this extension deletes its own in any
  * case. A tablet that cannot be reached keeps its key until a newer pairing replaces it.
  */
-export const forgetTablet = () => forgetOver(askTablet, keptPairing)
+export const forgetTablet = () => forgetOver(signedIn(askTablet), keptPairing)
 
 async function forgetOver(ask, kept) {
   try {
     await ask({ request: 'forget' })
+  } catch (error) {
+    // A tablet that no longer knows the pairing holds no key of it to delete.
+    if (error?.kind !== SIGNED_OUT) throw error
   } finally {
     await kept.forget()
+  }
+}
+
+/**
+ * `ask` with the tablet's 403 as the contract's `signedOut` (#897): the tablet forgot this pairing, for a
+ * fifth one or a new install of Import & Export, so the edits wait until the person pairs again (#360).
+ */
+const signedIn = (ask) => async (request, options) => {
+  try {
+    return await ask(request, options)
+  } catch (error) {
+    if (error?.status === STATUS.unknownPairing) throw new ConnectionError(SIGNED_OUT, error)
+    throw error
   }
 }
 
@@ -113,7 +135,8 @@ async function editId(key) {
  * on the tablet. An answer that is lost or that the tablet could not give in time rejects, so the edit
  * stays in doubt and `knows` settles it by the ledger (#888).
  */
-export function connectionOver(ask, kept, steps = PAIRING_STEPS) {
+export function connectionOver(askAny, kept, steps = PAIRING_STEPS) {
+  const ask = signedIn(askAny)
   const state = async () => {
     const pairing = await kept.get()
     if (!pairing) return { is: STATES.needs, account: null }
@@ -122,7 +145,7 @@ export function connectionOver(ask, kept, steps = PAIRING_STEPS) {
   const asked = async (request, options) => {
     const { json, bytes } = await ask(request, options)
     if (json.status === STATUS.missing) throw new ConnectionError('gone')
-    if (json.status !== STATUS.done) throw new TabletError('failed', json.status)
+    if (json.status !== STATUS.done) throw new TabletError(json.status === STATUS.tooLarge ? 'too-large' : 'failed', json.status)
     return { json, bytes }
   }
   return {
@@ -145,10 +168,13 @@ export function connectionOver(ask, kept, steps = PAIRING_STEPS) {
     async send({ key, base, change }) {
       // An edit over a limit of the tablet's helper is refused here, with the limit, before anything leaves (#894).
       const reason = limitRefusal(change)
-      if (reason) return { refused: REFUSED.invalid, reason }
+      if (reason) return { refused: REFUSED.invalid, reason, why: 'over-limit' }
       const { json } = await ask({ request: 'edit', args: { ...change, edit: await editId(key) }, base })
       if (json.status === STATUS.done && json.ok === true) return { applied: true }
-      if (STATUS.refused.includes(json.status)) return { refused: REFUSAL[json.refusal] ?? REFUSED.invalid }
+      if (STATUS.refused.includes(json.status)) {
+        if (Object.hasOwn(REFUSAL, json.refusal)) return { refused: REFUSAL[json.refusal] }
+        return { refused: REFUSED.invalid, ...(typeof json.refusal === 'string' && { why: json.refusal }) }
+      }
       throw new TabletError('in-doubt', json.status)
     },
     async knows({ key }) {

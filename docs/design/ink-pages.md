@@ -34,7 +34,7 @@ Preview is the reference for the note window, Photos and Notes for the library, 
 | A read-only note | «This note is read-only. It is a file on this Mac. To edit it, open it from the tablet.» |
 | No way to connect yet | «This beta cannot connect to a tablet on this Mac yet. You can open a .note file that is already here.» |
 
-A failure says what happened, what is safe and one action. The tablet's raw words go only to Copy Report.
+A failure says what happened, what is safe and one action. The tablet's raw words go only to Copy Report. In the extension every sentence is a row of one table, `FAILURES` in `extension/copy.js`, and each connection's own failures sit in its words there; a test reads every kind from the code and fails on one with no row ([#897](https://github.com/martonpaulo/ink-tools/issues/897)).
 
 ## Rules
 
@@ -107,7 +107,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | An address off the home network | «That is not the address of a device on a home network…»; nothing is sent |
 | Forgetting the tablet | a dialog: «Forget the tablet?», that the notes and waiting edits stay; Cancel is the default |
 | A connection away | its edits wait in the row's count, through a closed Brave, and leave when the page opens or comes to the front ([#360](https://github.com/martonpaulo/ink-tools/issues/360)) |
-| A session that ended | the row starts with «Sign in again to send 2 edits»; the edits wait ([#360](https://github.com/martonpaulo/ink-tools/issues/360)) |
+| A session that ended | the row starts with the connection's own words, «Pair again to send 2 edits» for the tablet, «Sign in again to send 2 edits» for an account; the edits wait ([#360](https://github.com/martonpaulo/ink-tools/issues/360), [#897](https://github.com/martonpaulo/ink-tools/issues/897)) |
 | A note changed on both sides | two rows, both whole: «Two copies: changed on both sides» on the edited one, with its edits, and «Two copies: the newer one from the tablet»; comparing them is [#909](https://github.com/martonpaulo/ink-tools/issues/909) |
 
 ### Keyboard and screen reader

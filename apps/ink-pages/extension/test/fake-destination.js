@@ -4,8 +4,8 @@
 //
 // It gives the contract of connection.js (#903), on the route `fake`, and holds no note: it only applies
 // edits. `plan({ at, hang })` makes the send of edit `at` stop for good, `before` or `after` it applied,
-// once: the test then stops the worker in the middle of that send. `plan({ at, refuse })` refuses it with
-// that reason instead, as a note that changed meanwhile is refused, and `plan({ at, lost: true })` makes
+// once: the test then stops the worker in the middle of that send. `plan({ at, refuse, why })` refuses it with
+// that reason instead, as a note that changed meanwhile is refused, and `why` its own name of the refusal (#897), and `plan({ at, lost: true })` makes
 // its send and its ledger out of reach until the next plan. `plan({ unlisted: true })` makes its list of notes
 // out of reach, as a tablet that is away (#333). `sentOf(key)` is the base and
 // the aim an applied edit came with (#892).
@@ -103,7 +103,7 @@ export const fakeConnection = {
   async send({ key, base, aimed }) {
     const planned = await run('plan', (store) => store.get('plan'))
     if (planned?.signedOut) throw new ConnectionError('signedOut')
-    if (planned?.at === key && planned.refuse) return { refused: planned.refuse }
+    if (planned?.at === key && planned.refuse) return { refused: planned.refuse, ...(planned.why && { why: planned.why }) }
     if (planned?.at === key && planned.lost) throw new ConnectionError('unreachable')
     const hang = planned?.at === key && !planned.done ? planned.hang : null
     if (hang) await plan({ ...planned, done: true })

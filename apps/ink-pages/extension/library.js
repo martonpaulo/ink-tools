@@ -12,11 +12,14 @@ export const COMPUTER = 'computer'
 const IN_QUEUE = new Set(['waiting', 'sending', 'unknown', 'refused'])
 
 const failure = (kind) => Object.assign(new Error(`the library refused: ${kind}`), { kind })
+/** The errors of a write that found no space: a full quota, then a full disk (measured in Brave 159). */
+const FULL = ['QuotaExceededError', 'DataError']
 
 /**
  * Keeps an opened note: its bytes as `copy`, a Blob, with their SHA-256 and the reader's words, and
  * `where`, its address at the connection of `route`, for a note read through one. The same bytes kept
- * before are the same note, which is only marked opened. Resolves the note's id.
+ * before are the same note, which is only marked opened. Resolves the note's id; rejects `full` when there
+ * is no space left for it.
  */
 export function keepNote({ name, copy, hash, words, route = COMPUTER, where }, now = Date.now()) {
   return transaction(['notes', 'words'], 'readwrite', async ({ notes, words: pages }) => {
@@ -29,6 +32,8 @@ export function keepNote({ name, copy, hash, words, route = COMPUTER, where }, n
     await answer(notes.add({ id, name, size: copy.size, hash, route, ...(typeof where === 'string' && { where }), kept: now, opened: now, copy }))
     await answer(pages.put({ id, pages: words }))
     return id
+  }).catch((error) => {
+    throw FULL.includes(error?.name) ? Object.assign(failure('full'), { cause: error }) : error
   })
 }
 

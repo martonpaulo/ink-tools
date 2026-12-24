@@ -469,7 +469,10 @@ test('a place out of reach says so, and the notes on this computer stay usable (
   try {
     await libraryAgain(page)
     assert.equal(await page.evaluate("document.querySelector('.place[data-route=\"fake\"]').dataset.state"), 'out')
-    assert.match(await page.evaluate("document.querySelector('.place[data-route=\"fake\"] .count').textContent"), /The tablet did not answer/)
+    // A connection that is not the tablet says its own name (#897).
+    const said = await page.evaluate("document.querySelector('.place[data-route=\"fake\"] .count').textContent")
+    assert.match(said, /^Fake did not answer\./)
+    assert.doesNotMatch(said, /tablet/i)
     await page.evaluate(`[...document.querySelectorAll('#kept .kept-note')].find((one) => one.textContent.startsWith('${WITH_WORDS}.note')).click()`)
     await page.until(`document.body.dataset.view === 'reading' && document.getElementById('name').textContent === '${WITH_WORDS}.note'`)
   } finally {

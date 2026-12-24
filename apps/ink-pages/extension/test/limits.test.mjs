@@ -35,7 +35,7 @@ test('an edit over a limit is refused with its sentence, and nothing leaves the 
   })
   const over = contract.examples.find((example) => example.refusedFor === 'text')
   const result = await tabletConnection.send({ key: 'k', base: 'b', change: over.request })
-  assert.deepEqual(result, { refused: REFUSED.invalid, reason: limitRefusal(over.request) })
+  assert.deepEqual(result, { refused: REFUSED.invalid, reason: limitRefusal(over.request), why: 'over-limit' })
   assert.match(result.reason, /500/)
   assert.equal(calls.length, 0)
 })

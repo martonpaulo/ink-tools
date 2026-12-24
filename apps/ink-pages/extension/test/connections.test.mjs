@@ -170,6 +170,29 @@ test('a note changed on both sides keeps two whole copies, never a merged one, a
   }
 })
 
+/** Runs `body` as `inPage` does, in a page of a build with every connection, and closes its Brave. */
+async function inNewPage(body) {
+  const page = await drive(buildWithout(null))
+  try {
+    return await inPage(page, body)
+  } finally {
+    await page.brave.finish()
+  }
+}
+
+test('a refused edit keeps its connection\'s own name of the refusal, for the page to say (#897)', options, async () => {
+  const refused = await inNewPage(`
+    const note = await library.keepNote({ name: 'Refused.note', copy: new Blob([new Uint8Array([4, 2])]), hash: 'hash of refused', words: [[]],
+      route: ${JSON.stringify(fakeRoute)} })
+    const key = crypto.randomUUID()
+    await fake.plan({ at: key, refuse: 'invalid', why: 'pen-down' })
+    await queue.saveEdit({ note, base: 'hash of refused', change: { ops: [] } }, key)
+    let edit
+    await until(async () => (edit = (await queue.waitingEdits()).find((one) => one.key === key))?.state === 'refused', 'the edit was refused')
+    return { reason: edit.reason, why: edit.why }`)
+  assert.deepEqual(refused, { reason: 'invalid', why: 'pen-down' })
+})
+
 test('a session that ended keeps the edits waiting, says «Sign in again», then sends each once (#360)', options, async () => {
   const page = await drive(buildWithout(null))
   try {

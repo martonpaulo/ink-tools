@@ -79,15 +79,12 @@ async function open(file, from = { route: COMPUTER }) {
 }
 
 /** Keeps the opened note in the library; a failure says so over the note, which stays open. */
-// Measured in Brave 159: a full quota gives the first, a full disk the second.
-const FULL = ['QuotaExceededError', 'DataError']
-
 async function keep(file, { hash, words }, { route, where }) {
   try {
     await keepNote({ name: file.name, copy: file, hash, words, route, where })
   } catch (error) {
     console.error(error)
-    say(COPY.libraryFailure(FULL.includes(error.name) ? 'full' : error.kind, file.name))
+    say(COPY.libraryFailure(error.kind, file.name))
   }
   void showLibrary()
 }
@@ -528,7 +525,7 @@ function placeList(route, { state, kind, notes, more }, filtered) {
   const title = element('h3', { textContent: COPY.placeName(route) })
   const words = {
     looking: COPY.placeLooking, [STATES.off]: COPY.placeOff(route), [STATES.needs]: COPY.placeNeeds(route),
-    noList: COPY.placeNoList(route), out: COPY.connectionFailure(kind),
+    noList: COPY.placeNoList(route), out: COPY.connectionFailure(kind, route),
   }[state] ?? null
   // A place's list gives names only so far: no star and no date (#493, #363).
   const shown = apply(notes, filter, { starred: false, date: false })
@@ -626,7 +623,7 @@ async function openListed(route, where, name) {
     await open(new File([bytes], file), { route, where })
   } catch (error) {
     console.error(error)
-    say(COPY.connectionFailure(error.kind))
+    say(COPY.connectionFailure(error.kind, route))
   } finally {
     clearTimeout(wait)
   }

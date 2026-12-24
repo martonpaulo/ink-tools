@@ -48,7 +48,7 @@ test('the first step of a pairing calls no address off the home network', async 
     await assert.rejects(address.go(typed), { kind: 'bad-address' }, typed)
   }
   assert.equal(sent.mock.callCount(), 0)
-  assert.match(COPY.connectionFailure('bad-address'), /home network/)
+  assert.match(COPY.connectionFailure('bad-address', 'tablet'), /home network/)
 })
 
 // MARK: In Brave
@@ -196,9 +196,9 @@ test('in Brave: a tablet out of reach, or an address off the home network, gives
     await page.evaluate(click('#connections button'))
     await page.until("document.getElementById('setup').open")
     await answerStep(page, `127.0.0.1:${port}`)
-    await page.until(`${text('setup-notice')} === ${JSON.stringify(COPY.connectionFailure('unreachable'))}`)
+    await page.until(`${text('setup-notice')} === ${JSON.stringify(COPY.connectionFailure('unreachable', 'tablet'))}`)
     await answerStep(page, '8.8.8.8')
-    await page.until(`${text('setup-notice')} === ${JSON.stringify(COPY.connectionFailure('bad-address'))}`)
+    await page.until(`${text('setup-notice')} === ${JSON.stringify(COPY.connectionFailure('bad-address', 'tablet'))}`)
     // Only the extension's own files were asked for: no request left for 8.8.8.8.
     assert.deepEqual(page.requests.filter((url) => !url.startsWith('chrome-extension://') && !url.includes(`127.0.0.1:${port}`)), [])
   } finally {

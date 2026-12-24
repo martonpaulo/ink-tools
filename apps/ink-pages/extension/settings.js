@@ -124,7 +124,7 @@ function setUpConnection(route) {
       }
       showStep()
     } catch (error) {
-      $('setup-notice').textContent = COPY.connectionFailure(error.kind)
+      $('setup-notice').textContent = COPY.connectionFailure(error.kind, route)
       // A step that stopped the pairing starts it again, from the first step.
       if (at > 0 && !['bad-code'].includes(error.kind)) at = 0
       $('setup-field').select()

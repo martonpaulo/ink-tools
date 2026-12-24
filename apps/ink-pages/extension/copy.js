@@ -1,5 +1,6 @@
 // The words the page writes by itself (#970); those that never change are in page.html. Their design:
 // docs/design/ink-pages.md, The extension page.
+import { SIGNED_OUT } from './connection.js'
 
 const number = { format: (value) => String(value).replace(/\B(?=(\d{3})+$)/g, ',') }
 const percent = { format: (share) => `${number.format(Math.round(share * 100))}%` }
@@ -65,11 +66,16 @@ const placeTitle = (route) => (route === 'computer' ? 'this computer' : CONNECTI
 /** A place as a title, on its list and on the line of a note opened from it: «On the Tablet». */
 const placeName = (route) => (route === 'computer' ? 'On This Computer' : CONNECTIONS[route]?.listTitle ?? route)
 
-/** The words of each connection of `destinations.js`, by its route (#921, #493); `test/settings.test.mjs` checks each has them. */
-const CONNECTIONS = {
+/**
+ * The words of each connection of `destinations.js`, by its route (#921, #493); `test/settings.test.mjs` checks
+ * each has them. `failures` are its own failures by kind, and the refusals its far side names (#897), which
+ * `test/failures.test.mjs` reads from the code; `signIn` starts the line of a note whose edits wait for it.
+ */
+export const CONNECTIONS = {
   tablet: {
     name: 'Tablet over Wi-Fi',
     place: 'the tablet',
+    signIn: 'Pair again',
     needs: 'Not paired',
     account: ({ host }) => `Paired with the tablet at ${host}`,
     details: ({ host, port, made }) => `The tablet at ${host}, port ${port}, paired ${when.format(made)}. Every request is encrypted with the key of the pairing.`,
@@ -88,24 +94,110 @@ const CONNECTIONS = {
       },
       code: { label: 'Code on the tablet', hint: 'Type the six digits that the tablet shows.', action: 'Pair' },
     },
+    failures: {
+      // The pairing and each request over Wi-Fi (`tablet.js`, `paired.js`).
+      'bad-address': 'That is not the address of a device on a home network. Type the tablet’s address, such as 192.168.1.20.',
+      unreachable: 'The tablet did not answer. On the tablet, on this Wi-Fi, open Import & Export › Receive, then try again.',
+      busy: 'The tablet already shows a code. Type that code, or try again in 2 minutes.',
+      'wrong-code': 'That code does not match. Start the pairing again for a new code.',
+      expired: 'That code is no longer valid. Start the pairing again for a new code.',
+      locked: 'Pairing is off after three wrong codes. Stop and start Receive on the tablet, then pair again.',
+      'bad-code': 'Type the six digits that the tablet shows.',
+      'no-pairing': 'The pairing stopped. Start it again.',
+      'not-the-tablet': 'Something other than the tablet answered. Check the address, then pair again.',
+      refused: 'The tablet refused the request. Pair again from Settings.',
+      unpaired: 'The tablet is not paired. Pair it in Settings.',
+      replayed: 'The tablet refused a request it had seen before, so nothing changed. Try again.',
+      'too-large': 'That note is too large to send over Wi-Fi. Copy it to this computer with a cable, then open the file.',
+      'in-doubt': 'The tablet did not say whether the edit arrived. Keep Import & Export › Receive open on the tablet, and Ink Pages asks again.',
+      signedOut: 'The tablet no longer knows this computer. In Settings, forget the tablet and pair it again; the edits waiting stay here.',
+      'over-limit': 'This edit is larger than the tablet takes at once, so it was not sent. Make it in smaller parts.',
+      // What Import & Export answers (plugins/device-link): the browser route's and each edit's refusals.
+      'bad-request': 'The tablet did not understand the request, so nothing changed. Update Import & Export on the tablet, then try again.',
+      'not-a-note': 'The tablet takes only the notes of its Note folder. Choose a note from the list On the Tablet.',
+      'no-editor': 'Import & Export on the tablet is still starting. Try again in a moment.',
+      'no-answer': 'Import & Export on the tablet did not answer. Open Receive on the tablet again, then try again.',
+      'answer-too-large': 'The tablet’s answer was too large to send over Wi-Fi, so nothing was read. Try again.',
+      'page-out-of-range': 'The page of this edit is no longer in the note on the tablet, so nothing changed. Make the edit again on the page you want.',
+      'no-element': 'What this edit changes is no longer on its page on the tablet, so nothing changed. Make the edit again.',
+      'pen-down': 'The pen stayed on the tablet’s page, so nothing changed. Lift the pen, then try again.',
+      'save-failed': 'The tablet did not save the note after the edit. Check the note on the tablet, and make the edit again if it is missing.',
+      'tablet-refused': 'The tablet refused this edit, so nothing changed. Make the edit again.',
+      'not-open': 'This edit needs the note open on the tablet. Open the note there, then try again.',
+      'page-not-shown': 'This edit needs its page on the tablet’s screen. Go to that page on the tablet, then try again.',
+      'ledger-failed': 'The tablet could not record this edit, so nothing changed. Try again.',
+      'edit-unknown': 'The tablet began this edit before and does not know how it ended. Check the note on the tablet, and make the edit again if it is missing.',
+    },
   },
 }
 
-/** Why a step of a setup or a call to a connection failed, by the error's `kind`: what happened and one action. */
-const CONNECTION_FAILURES = {
-  'bad-address': 'That is not the address of a device on a home network. Type the tablet’s address, such as 192.168.1.20.',
-  unreachable: 'The tablet did not answer. On the tablet, on this Wi-Fi, open Import & Export › Receive, then try again.',
-  busy: 'The tablet already shows a code. Type that code, or try again in 2 minutes.',
-  'wrong-code': 'That code does not match. Start the pairing again for a new code.',
-  expired: 'That code is no longer valid. Start the pairing again for a new code.',
-  locked: 'Pairing is off after three wrong codes. Stop and start Receive on the tablet, then pair again.',
-  'bad-code': 'Type the six digits that the tablet shows.',
-  'no-pairing': 'The pairing stopped. Start it again.',
-  'not-the-tablet': 'Something other than the tablet answered. Check the address, then pair again.',
-  refused: 'The tablet refused the request. Pair again from Settings.',
-  unpaired: 'The tablet is not paired. Pair it in Settings.',
-  gone: 'That note is no longer on the tablet. Reload the list.',
+/**
+ * Every failure Ink Pages can give (#897), by where it comes from and its kind: what happened, what is safe,
+ * and one action, in plain words. `test/failures.test.mjs` reads each kind from the code that gives it, and
+ * fails when one has no row here or a sentence holds a code, a file path or an internal part. Each row takes
+ * `{ name, place, page }`: the note's name, the connection as a sentence names it («the tablet»), and a page
+ * from 1. A connection's own kinds are its `failures` in CONNECTIONS; raw words never reach a sentence.
+ */
+export const FAILURES = {
+  // Opening a note: the reader (Sources/page-reader's `PageFailure`), its worker, and the page.
+  open: {
+    unsupported: ({ name }) => `“${name}” is not a note that Ink Pages can read, so the file was not changed. Open a note made on the tablet.`,
+    damaged: ({ name }) => `“${name}” is damaged and cannot be opened. ${UNCHANGED} Open it on the tablet to check it.`,
+    noDrawing: ({ name }) => `“${name}” has typed text, which Ink Pages cannot show in the browser yet. Open it on the tablet.`,
+    unreadable: ({ name }) => `“${name}” could not be read. Check that the file is still there, then open it again.`,
+    tooLarge: ({ name }) => `“${name}” is larger than 512 MB, the most this page can open. ${UNCHANGED} Open a smaller note.`,
+    start: () => 'Ink Pages could not start. Reload this page and open the note again.',
+    stopped: ({ name }) => `Ink Pages stopped while it opened “${name}”. ${UNCHANGED} Open the note again.`,
+  },
+  // Drawing one page of the open note.
+  page: {
+    unsupported: () => `Ink Pages cannot read this page. ${UNCHANGED} Look at it on the tablet.`,
+    damaged: () => `This page is damaged and cannot be shown. ${UNCHANGED} Look at it on the tablet.`,
+    noDrawing: () => 'This page has typed text, which Ink Pages cannot show in the browser yet. Look at it on the tablet.',
+    stopped: () => `Ink Pages stopped while it drew this page. ${UNCHANGED} Open the note again.`,
+  },
+  // The notes kept in Brave (`library.js`) and their space.
+  library: {
+    waiting: ({ name }) => `“${name}” has edits waiting, so it stays until they are sent. Turn its connection on in Settings to send them.`,
+    gone: ({ name }) => `“${name}” is no longer kept in Ink Pages. Open the file again.`,
+    full: ({ name }) => `Ink Pages could not keep a copy of “${name}”: there is no space left for it. The note is open. To free space, remove a note you no longer need.`,
+    notKept: ({ name }) => `Ink Pages could not keep a copy of “${name}”. The note is open; open it again to keep it.`,
+  },
+  // What every connection gives alike (`connection.js`), in the connection's own name.
+  connection: {
+    gone: ({ place }) => `${capital(place)} no longer has that note. Reload the list.`,
+    signedOut: ({ place }) => `${capital(place)} ended the session. Sign in again in Settings; the edits waiting stay here.`,
+    unreachable: ({ place }) => `${capital(place)} did not answer. Check that it can be reached, then try again.`,
+    failed: ({ place }) => `Ink Pages could not reach ${place}. Try again.`,
+  },
+  // An edit that was not sent or not applied: the queue's reasons (`queue.js`) and a whole note's save (`save.js`).
+  edit: {
+    changed: ({ name, place }) => `“${name}” changed on ${place} too, so Ink Pages kept both copies and sent nothing. Open the newer copy and make the edit again there.`,
+    gone: ({ name, place }) => `${capital(place)} no longer has “${name}”, so the edit was not sent. Its copy stays here; choose Save Backups… to keep it as a file.`,
+    invalid: ({ name, place }) => `${capital(place)} could not apply this edit to “${name}”, so nothing changed there. Make the edit again.`,
+    unknown: ({ name, place }) => `${capital(place)} did not say whether this edit reached “${name}”. Check the note on ${place}, and make the edit again if it is missing.`,
+    'missing-page': ({ name }) => `The page of this edit is no longer in “${name}”, so it was not sent. Make the edit again on the page you want.`,
+    'missing-element': ({ name }) => `What this edit changes is no longer on its page of “${name}”, so it was not sent. Make the edit again.`,
+    signedOut: ({ place }) => `${capital(place)} ended the session, so the edits wait here. Sign in again in Settings.`,
+    notSaved: () => 'Ink Pages could not keep this edit, so it was not sent. Reload this page and make the edit again.',
+    backup: ({ name }) => `Ink Pages could not keep a backup of “${name}”, so nothing was sent. Free some space, then try again.`,
+    notSent: ({ name, place }) => `“${name}” was not replaced on ${place}, and it is as it was. Try again.`,
+    // A template change adds a page at the end to store the template, and takes it out after (#337); an
+    // edit that stopped in between can leave it.
+    pageLeft: ({ name, place, page }) => `An edit that stopped left an empty page in “${name}” on ${place}: page ${number.format(page)}, the last one. To remove it, open “${name}” on ${place}, go to page ${number.format(page)} and delete that page.`,
+  },
 }
+
+/** A connection's own sentence for `kind`, else the one every connection gives, in its own name. */
+function connectionSaid(kind, route) {
+  const own = CONNECTIONS[route]?.failures
+  if (own && Object.hasOwn(own, kind)) return own[kind]
+  const row = Object.hasOwn(FAILURES.connection, kind) ? FAILURES.connection[kind] : FAILURES.connection.failed
+  return row({ place: placeTitle(route) })
+}
+
+/** The row of `kind` in `group`, else the group's own `fallback`, said with `facts`. */
+const said = (group, kind, fallback, facts) => (Object.hasOwn(FAILURES[group], kind) ? FAILURES[group][kind] : FAILURES[group][fallback])(facts)
 
 export const COPY = {
   title: (name) => `${name} - Ink Pages`,
@@ -130,22 +222,14 @@ export const COPY = {
   checked: (check) => (check.problem ? `Check Note: ${problem(check)}. Ink Pages never writes this note.` : 'Check Note: no problem found.'),
 
   oneNote: 'Drop one note at a time.',
-  failure: (kind, name) => ({
-    unsupported: `“${name}” is not a note that Ink Pages can read. ${UNCHANGED}`,
-    damaged: `“${name}” is damaged and cannot be opened. ${UNCHANGED}`,
-    unreadable: `“${name}” could not be read. Check that the file is still there, then open it again.`,
-    tooLarge: `“${name}” is larger than 512 MB, the most this page can open. ${UNCHANGED}`,
-    start: 'Ink Pages could not start. Reload this page and open the note again.',
-  })[kind] ?? `“${name}” could not be opened, because the reader stopped. ${UNCHANGED}`,
-  pageFailure: (kind) => ({
-    damaged: `This page is damaged and cannot be shown. ${UNCHANGED}`,
-    noDrawing: `This page has typed text, which Ink Pages cannot show in the browser yet. ${UNCHANGED}`,
-  })[kind] ?? `This page could not be shown, because the reader stopped. ${UNCHANGED}`,
+  // Each failure's sentence, from the one table above (#897).
+  failure: (kind, name) => said('open', kind, 'stopped', { name }),
+  pageFailure: (kind) => said('page', kind, 'stopped', {}),
 
   // A note changed on both sides is two kept notes, and an ended session keeps the edits waiting (#360):
   // that comes first, so a narrow row still shows it.
   kept: ({ size: bytes, opened, edits, signIn, conflict, route }) => [
-    signIn && `Sign in again to send ${counted(edits, 'edit')}`,
+    signIn && `${CONNECTIONS[route]?.signIn ?? 'Sign in again'} to send ${counted(edits, 'edit')}`,
     conflict?.side === 'edited' && 'Two copies: changed on both sides',
     conflict?.side === 'place' && `Two copies: the newer one from ${placeTitle(route)}`,
     size(bytes), `Opened ${when.format(opened)}`, !signIn && edits > 0 && `${counted(edits, 'edit')} waiting`,
@@ -160,11 +244,7 @@ export const COPY = {
   removeNote: (name) => `Remove “${name}”…`,
   removeTitle: (name) => `Remove “${name}” from Ink Pages?`,
   removeDetail: (backups) => `${backups === 0 ? 'Its copy and its words leave' : `Its copy, its words and its ${counted(backups, 'backup')} leave`} Brave. The file on this computer stays.`,
-  libraryFailure: (kind, name) => ({
-    waiting: `“${name}” has edits waiting, so it stays until they are sent.`,
-    gone: `“${name}” is no longer kept in Ink Pages.`,
-    full: `Ink Pages could not keep a copy of “${name}”: there is no space left for it. The note is open.`,
-  })[kind] ?? `Ink Pages could not keep a copy of “${name}”. The note is open.`,
+  libraryFailure: (kind, name) => said('library', kind, 'notKept', { name }),
   backupsFailed: 'The backups could not be saved. They are still kept in Ink Pages.',
 
   // The library's places and filters (#333).
@@ -211,7 +291,18 @@ export const COPY = {
     : `Brave counts ${size(usage)} for Ink Pages${quota === null ? '' : `, of ${size(quota)} that it allows`}.`),
   cancel: 'Cancel',
   forget: 'Forget',
-  connectionFailure: (kind) => CONNECTION_FAILURES[kind] ?? 'Ink Pages could not reach the tablet. Try again.',
+  connectionFailure: (kind, route) => connectionSaid(kind, route),
+  /**
+   * Why an edit was not sent: `reason`, as the queue keeps it, and `why`, the refusal's own name at its
+   * connection, said in that connection's words when it has them. `page` is the page an edit left, from 1.
+   */
+  editFailure: ({ reason, why }, { name, route, page }) => {
+    // A session that ended is said as its connection says it, as its edits wait for the same step.
+    const ownKind = typeof why === 'string' ? why : reason === SIGNED_OUT ? SIGNED_OUT : null
+    const own = CONNECTIONS[route]?.failures
+    if (ownKind && own && Object.hasOwn(own, ownKind)) return own[ownKind]
+    return said('edit', reason, 'invalid', { name, place: placeTitle(route), page })
+  },
   moreThere: 'Only the first notes are listed.',
   reload: 'Reload',
   reading: (route, name) => `Opening “${name}” from ${placeTitle(route)}…`,

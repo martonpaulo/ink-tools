@@ -15,8 +15,9 @@
 //   read(where)   resolves { bytes, hash }: the whole note and its SHA-256 in lowercase hex.
 //   look(where)   resolves the note's SHA-256 now, so a caller asks whether it changed since it was read.
 //   send(edit)    saves one edit: resolves { applied: true }, or { refused } with one of REFUSED when it
-//                 wrote nothing, and `reason`, a sentence, when the edit is over a limit (#894). A
-//                 rejection is an answer lost, never a refusal (#888).
+//                 wrote nothing, `why`, the connection's own name of the refusal, which `copy.js` says in
+//                 its words by route (#897), and `reason`, a sentence, when the edit is over a limit (#894).
+//                 A rejection is an answer lost, never a refusal (#888).
 //   knows(edit)   resolves one of KNOWS, for an edit whose answer was lost: its own ledger of keys, then
 //                 the note. A rejection says it cannot be asked now, and the edit stays in doubt.
 //
@@ -36,7 +37,7 @@
 // page's place from 0 and each element's number from 1, found by the queue just before the send (#892).
 // A call that cannot answer rejects with an error whose `kind` names why. `gone` is the kind every
 // connection gives alike, for a note that is not there, and `signedOut` for a session that ended, so the
-// person signs in again (#360); any other rejection is a connection out of reach or failing, never a
+// person signs in again (#360; the paired tablet's 403, a pairing it forgot, #897); any other rejection is a connection out of reach or failing, never a
 // missing note. The queue treats `signedOut` as an answer lost: the edit waits, and `knows` settles it.
 
 /** The calls every connection gives. */

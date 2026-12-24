@@ -160,8 +160,9 @@ async function sendNote(destination, note, aim, words) {
       await finish(edit)
       continue
     }
-    const reason = String(result?.refused ?? 'refused')
-    await mark(edit, STATE.refused, reason)
+    const reason = String(result?.refused ?? REFUSED.invalid)
+    // `why` is the connection's own name of the refusal, which the page says in its words (#897).
+    await mark(edit, STATE.refused, reason, result?.why)
     if (reason === REFUSED.changed) await keepBoth(destination, note.id, words)
     return
   }
@@ -227,7 +228,7 @@ function startSending(edit) {
 
 const finish = (edit) => transaction(['edits'], 'readwrite', ({ edits }) => answer(edits.delete(edit.seq)))
 
-const mark = (edit, state, reason) => transaction(['edits'], 'readwrite', async ({ edits }) => {
+const mark = (edit, state, reason, why) => transaction(['edits'], 'readwrite', async ({ edits }) => {
   const current = await answer(edits.get(edit.seq))
-  if (current) await answer(edits.put({ ...current, state, reason }))
+  if (current) await answer(edits.put({ ...current, state, reason, ...(typeof why === 'string' && { why }) }))
 })
