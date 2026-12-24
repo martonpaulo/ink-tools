@@ -16,9 +16,9 @@ extension WritePath {
     /// when no ledger does; nil when no such copy is kept.
     func deliver(_ operation: TabletOperation, on note: String, before: URL?, work: URL) async throws(StepFailure) {
         var operation = operation
-        var lost = InkctlFailure.cancelled
+        var lost = ConnectionFailure.cancelled
         for _ in 0..<Self.tries {
-            do throws(InkctlFailure) {
+            do throws(ConnectionFailure) {
                 try await request(operation, on: note, work: work)
                 return
             } catch {
@@ -33,7 +33,7 @@ extension WritePath {
         throw .failed(.tablet(lost))
     }
 
-    private func request(_ operation: TabletOperation, on note: String, work: URL) async throws(InkctlFailure) {
+    private func request(_ operation: TabletOperation, on note: String, work: URL) async throws(ConnectionFailure) {
         struct Request: Encodable {
             let edit: String
             let ops: [HelperOperation]
@@ -54,7 +54,7 @@ extension WritePath {
         of operation: TabletOperation, on note: String, before: URL?, work: URL
     ) async throws(StepFailure) -> Verdict {
         let state: EditState
-        do throws(InkctlFailure) {
+        do throws(ConnectionFailure) {
             state = try await tablet.result(of: operation.key)
         } catch {
             if let hold = error.outOfReach { throw .outOfReach(hold, .edit(operation)) }
@@ -66,7 +66,7 @@ extension WritePath {
         case .refused(let refusal): throw .failed(.tablet(.refused(refusal, refusal.words)))
         case .noLedger: return try await compare(operation, on: note, before: before, work: work)
         case .started:
-            do throws(InkctlFailure) {
+            do throws(ConnectionFailure) {
                 try await request(operation, on: note, work: work)
                 return .applied
             } catch {
@@ -93,7 +93,7 @@ extension WritePath {
         guard let before else { throw .unknown }
         let step = EditInDoubt.Step.edit(operation)
         let shown: OpenNote
-        do throws(InkctlFailure) {
+        do throws(ConnectionFailure) {
             shown = try await tablet.openNote(waking: true)
         } catch {
             if let hold = error.outOfReach { throw .outOfReach(hold, step) }
@@ -112,7 +112,7 @@ extension WritePath {
     /// The hash of the tablet's note as it is now.
     private func hashNow(_ note: String, work: URL, step: EditInDoubt.Step) async throws(StepFailure) -> String {
         let now = work.appending(path: "now.note")
-        do throws(InkctlFailure) {
+        do throws(ConnectionFailure) {
             try await tablet.pull(note, to: now)
         } catch {
             if let hold = error.outOfReach { throw .outOfReach(hold, step) }
@@ -168,7 +168,7 @@ extension WritePath {
             note: operation.note, baseHash: operation.baseHash, page: operation.page,
             change: .changeTemplate(pages: pages, template: template, scratchAdded: true))
         do throws(StepFailure) {
-            do throws(InkctlFailure) {
+            do throws(ConnectionFailure) {
                 try await tablet.pull(note, to: withScratch)
             } catch {
                 throw .failed(Self.notSent(error))
@@ -204,7 +204,7 @@ extension WritePath {
     /// since, so the page goes only while the note is `backup`'s pages and one empty page after them.
     private func removeLeft(_ scratch: TabletOperation, backup: URL, work: URL) async throws(StepFailure) {
         let now = work.appending(path: "left.note")
-        do throws(InkctlFailure) {
+        do throws(ConnectionFailure) {
             try await tablet.pull(scratch.note, to: now)
         } catch {
             if let hold = error.outOfReach { throw .outOfReach(hold, .scratch(scratch)) }
@@ -254,7 +254,7 @@ extension WritePath {
         let notRead = SendResult.applied(
             backup: doubt.backup, retargeted: doubt.retargeted, notice: .notReadBack(edit: change),
             sent: doubt.operation)
-        do throws(InkctlFailure) {
+        do throws(ConnectionFailure) {
             try await tablet.pull(doubt.operation.note, to: pulled)
         } catch {
             guard let hold = error.outOfReach else { return notRead }

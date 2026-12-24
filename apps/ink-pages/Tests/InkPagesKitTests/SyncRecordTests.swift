@@ -135,11 +135,11 @@ import Testing
     }
 
     @Test func eachFailureOffersItsOneAction() {
-        #expect(InkctlFailure.notConnected("x").syncAction == .connectTablet)
-        #expect(InkctlFailure.failed("x").syncAction == .retry)
-        #expect(InkctlFailure.notFound("x").syncAction == .retry)
-        #expect(InkctlFailure.missing.syncAction == nil)
-        #expect(InkctlFailure.cancelled.syncAction == nil)
+        #expect(ConnectionFailure.notConnected("x").syncAction == .connectTablet)
+        #expect(ConnectionFailure.failed("x").syncAction == .retry)
+        #expect(ConnectionFailure.notFound("x").syncAction == .retry)
+        #expect(ConnectionFailure.missing.syncAction == nil)
+        #expect(ConnectionFailure.cancelled.syncAction == nil)
         #expect(WriteFailure.tablet(.notConnected("x")).syncAction == .connectTablet)
         #expect(WriteFailure.staleBase.syncAction == .retry)
         #expect(WriteFailure.openOnTablet.syncAction == .retry)

@@ -169,24 +169,24 @@ import Testing
     }
 
     /// The fake tablet, whose note is another one at every swap.
-    final class Restless: TabletWriting, @unchecked Sendable {
+    final class Restless: TabletConnection, @unchecked Sendable {
         let tablet: FakeTablet
         init(_ tablet: FakeTablet) { self.tablet = tablet }
-        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+        func openNote(waking: Bool) async throws(ConnectionFailure) -> OpenNote {
             try await tablet.openNote(waking: waking)
         }
-        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
+        func edit(note: String, operations: URL) async throws(ConnectionFailure) -> EditAnswer {
             try await tablet.edit(note: note, operations: operations)
         }
-        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { try await tablet.result(of: edit) }
-        func stage(_ local: URL, for note: String) async throws(InkctlFailure) -> String {
+        func result(of edit: EditKey) async throws(ConnectionFailure) -> EditState { try await tablet.result(of: edit) }
+        func stage(_ local: URL, for note: String) async throws(ConnectionFailure) -> String {
             try await tablet.stage(local, for: note)
         }
-        func swap(_ note: String, part: String, replacing: String?) async throws(InkctlFailure) -> Bool { false }
-        func discard(for note: String) async throws(InkctlFailure) { try await tablet.discard(for: note) }
-        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
+        func swap(_ note: String, part: String, replacing: String?) async throws(ConnectionFailure) -> Bool { false }
+        func discard(for note: String) async throws(ConnectionFailure) { try await tablet.discard(for: note) }
+        func pull(_ note: String, to destination: URL) async throws(ConnectionFailure) {
             try await tablet.pull(note, to: destination)
         }
-        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { try await tablet.templates() }
+        func templates() async throws(ConnectionFailure) -> [PageTemplateChoice] { try await tablet.templates() }
     }
 }

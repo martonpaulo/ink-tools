@@ -59,14 +59,14 @@ public func logSendTiming(_ timing: SendTiming) {
 }
 
 /// The tablet calls of a write path, each timed (#530): the sender takes the steps of one send.
-public final class TimedTablet: TabletWriting, @unchecked Sendable {
-    let tablet: any TabletWriting
+public final class TimedTablet: TabletConnection, @unchecked Sendable {
+    let tablet: any TabletConnection
     let now: @Sendable () -> ContinuousClock.Instant
     private let lock = NSLock()
     private var steps: [SendTiming.Step] = []
 
     public init(
-        _ tablet: any TabletWriting, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
+        _ tablet: any TabletConnection, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) {
         self.tablet = tablet
         self.now = now
@@ -85,7 +85,7 @@ public final class TimedTablet: TabletWriting, @unchecked Sendable {
         lock.withLock { steps.append(step) }
     }
 
-    public func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+    public func openNote(waking: Bool) async throws(ConnectionFailure) -> OpenNote {
         let started = now()
         do {
             let answer = try await tablet.openNote(waking: waking)
@@ -97,7 +97,7 @@ public final class TimedTablet: TabletWriting, @unchecked Sendable {
         }
     }
 
-    public func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
+    public func edit(note: String, operations: URL) async throws(ConnectionFailure) -> EditAnswer {
         let started = now()
         do {
             let answer = try await tablet.edit(note: note, operations: operations)
@@ -109,7 +109,7 @@ public final class TimedTablet: TabletWriting, @unchecked Sendable {
         }
     }
 
-    public func result(of edit: EditKey) async throws(InkctlFailure) -> EditState {
+    public func result(of edit: EditKey) async throws(ConnectionFailure) -> EditState {
         let started = now()
         do {
             let answer = try await tablet.result(of: edit)
@@ -121,7 +121,7 @@ public final class TimedTablet: TabletWriting, @unchecked Sendable {
         }
     }
 
-    public func stage(_ local: URL, for note: String) async throws(InkctlFailure) -> String {
+    public func stage(_ local: URL, for note: String) async throws(ConnectionFailure) -> String {
         let started = now()
         do {
             let answer = try await tablet.stage(local, for: note)
@@ -133,7 +133,7 @@ public final class TimedTablet: TabletWriting, @unchecked Sendable {
         }
     }
 
-    public func swap(_ note: String, part: String, replacing: String?) async throws(InkctlFailure) -> Bool {
+    public func swap(_ note: String, part: String, replacing: String?) async throws(ConnectionFailure) -> Bool {
         let started = now()
         do {
             let answer = try await tablet.swap(note, part: part, replacing: replacing)
@@ -145,7 +145,7 @@ public final class TimedTablet: TabletWriting, @unchecked Sendable {
         }
     }
 
-    public func discard(for note: String) async throws(InkctlFailure) {
+    public func discard(for note: String) async throws(ConnectionFailure) {
         let started = now()
         do {
             try await tablet.discard(for: note)
@@ -156,7 +156,7 @@ public final class TimedTablet: TabletWriting, @unchecked Sendable {
         }
     }
 
-    public func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
+    public func pull(_ note: String, to destination: URL) async throws(ConnectionFailure) {
         let started = now()
         do {
             try await tablet.pull(note, to: destination)
@@ -167,7 +167,7 @@ public final class TimedTablet: TabletWriting, @unchecked Sendable {
         }
     }
 
-    public func templates() async throws(InkctlFailure) -> [PageTemplateChoice] {
+    public func templates() async throws(ConnectionFailure) -> [PageTemplateChoice] {
         try await tablet.templates()
     }
 }

@@ -3,13 +3,13 @@ import InkPagesKit
 
 /// A tablet that records each call and holds the note's bytes, and those of each other note
 /// the write path makes, such as a conflict note (#317).
-public final class FakeTablet: TabletWriting, @unchecked Sendable {
+public final class FakeTablet: TabletConnection, @unchecked Sendable {
     public var bytes: Data
     /// Every note but `note`, by its path.
     public var others: [String: Data] = [:]
     public var calls: [String] = []
     public var sent: [[String: Any]] = []
-    public var failEdit: InkctlFailure?
+    public var failEdit: ConnectionFailure?
     /// The tablet writes the edit before it throws `failEdit`, as Device Link does when a later
     /// operation of the request fails (#470).
     public var writesBeforeFailing = false
@@ -62,7 +62,7 @@ public final class FakeTablet: TabletWriting, @unchecked Sendable {
     /// The digest of `path`: the file's text.
     public static let text: @Sendable (Data) -> String = { String(bytes: $0, encoding: .utf8) ?? "" }
 
-    private func answer() throws(InkctlFailure) {
+    private func answer() throws(ConnectionFailure) {
         if let calls = unplugsAfter, self.calls.count > calls {
             unplugsAfter = nil
             away = true
@@ -71,12 +71,12 @@ public final class FakeTablet: TabletWriting, @unchecked Sendable {
     }
 
     /// The failure of a call whose answer is lost.
-    private func lost() -> InkctlFailure {
+    private func lost() -> ConnectionFailure {
         if unplugs { away = true }
         return .unanswered(.notConnected("the cable came out"), ended: false)
     }
 
-    public func result(of edit: EditKey) async throws(InkctlFailure) -> EditState {
+    public func result(of edit: EditKey) async throws(ConnectionFailure) -> EditState {
         calls.append("result")
         try answer()
         if let ledgerSays { return ledgerSays }
@@ -97,13 +97,13 @@ public final class FakeTablet: TabletWriting, @unchecked Sendable {
         if Self.isTheNote(note) { bytes = data } else { others[note] = data }
     }
 
-    public func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+    public func openNote(waking: Bool) async throws(ConnectionFailure) -> OpenNote {
         calls.append(waking ? "open note" : "open note no-wake")
         try answer()
         return asleep && openNote != nil && !waking ? .asleep : openNote.map(OpenNote.note) ?? .noNote
     }
 
-    public func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
+    public func edit(note: String, operations: URL) async throws(ConnectionFailure) -> EditAnswer {
         let json = try? JSONSerialization.jsonObject(with: Data(contentsOf: operations))
         let request = json as? [String: Any]
         let key = request?["edit"] as? String
@@ -132,7 +132,7 @@ public final class FakeTablet: TabletWriting, @unchecked Sendable {
         return EditAnswer(openNote: openNote)
     }
 
-    public func stage(_ local: URL, for note: String) async throws(InkctlFailure) -> String {
+    public func stage(_ local: URL, for note: String) async throws(ConnectionFailure) -> String {
         calls.append("stage")
         try answer()
         let cut = cutsStage
@@ -143,7 +143,7 @@ public final class FakeTablet: TabletWriting, @unchecked Sendable {
         return digest(parts[note] ?? Data())
     }
 
-    public func swap(_ note: String, part: String, replacing: String?) async throws(InkctlFailure) -> Bool {
+    public func swap(_ note: String, part: String, replacing: String?) async throws(ConnectionFailure) -> Bool {
         calls.append("swap")
         try answer()
         if let ink = inksBeforeSwap {
@@ -162,13 +162,13 @@ public final class FakeTablet: TabletWriting, @unchecked Sendable {
         return true
     }
 
-    public func discard(for note: String) async throws(InkctlFailure) {
+    public func discard(for note: String) async throws(ConnectionFailure) {
         calls.append("discard")
         try answer()
         parts[note] = nil
     }
 
-    public func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
+    public func pull(_ note: String, to destination: URL) async throws(ConnectionFailure) {
         calls.append("pull")
         try answer()
         guard Self.isTheNote(note) || others[note] != nil else { throw .notFound("\(note) is not on the tablet") }
@@ -177,11 +177,11 @@ public final class FakeTablet: TabletWriting, @unchecked Sendable {
 
     /// The tablet's templates (#451): `templateList`, or `failTemplates` when set.
     public var templateList: [PageTemplateChoice] = [.system("style_white"), .system("style_8mm_lines")]
-    public var failTemplates: InkctlFailure?
+    public var failTemplates: ConnectionFailure?
     /// The call never answers until it is cancelled, as once on the Manta (#531).
     public var templatesHang = false
 
-    public func templates() async throws(InkctlFailure) -> [PageTemplateChoice] {
+    public func templates() async throws(ConnectionFailure) -> [PageTemplateChoice] {
         calls.append("templates")
         if templatesHang {
             // timing-independent: a fake for a call that never answers; only its cancel ends it.
@@ -219,7 +219,7 @@ extension FakeTablet {
     /// puts back the backup's bytes,
     /// and a note's outline is the one `outlines` holds for its text.
     public static func path(
-        _ tablet: any TabletWriting, folder: URL, stray: [Int] = [], outlines: [String: NoteOutline] = [:],
+        _ tablet: any TabletConnection, folder: URL, stray: [Int] = [], outlines: [String: NoteOutline] = [:],
         now: @escaping @Sendable () -> Date = { Date() }
     ) -> WritePath {
         WritePath(

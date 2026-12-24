@@ -50,11 +50,11 @@ public enum TabletTemplates {
     /// The tablet's answer, or nil when it gave none within `limit`; the call is then cancelled,
     /// which stops inkctl.
     public static func read(
-        from tablet: any TabletWriting, within limit: Duration
-    ) async -> Result<[PageTemplateChoice], InkctlFailure>? {
-        await withTaskGroup(of: Result<[PageTemplateChoice], InkctlFailure>?.self) { group in
+        from tablet: any TabletConnection, within limit: Duration
+    ) async -> Result<[PageTemplateChoice], ConnectionFailure>? {
+        await withTaskGroup(of: Result<[PageTemplateChoice], ConnectionFailure>?.self) { group in
             group.addTask {
-                do throws(InkctlFailure) {
+                do throws(ConnectionFailure) {
                     return .success(try await tablet.templates())
                 } catch {
                     return .failure(error)

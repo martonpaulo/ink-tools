@@ -101,7 +101,7 @@ import Testing
     }
 
     /// A sender over the fake tablet, whose edits fail with `failure` until a test clears it.
-    func sender(failing failure: InkctlFailure? = nil) throws -> (
+    func sender(failing failure: ConnectionFailure? = nil) throws -> (
         FakeTablet, Outcomes, BackgroundSender<Int>
     ) {
         let tablet = FakeTablet(bytes: Data("base".utf8))
@@ -115,7 +115,7 @@ import Testing
         return (tablet, outcomes, sender)
     }
 
-    static let unreachable = InkctlFailure.notConnected("no tablet answers on USB or Wi-Fi")
+    static let unreachable = ConnectionFailure.notConnected("no tablet answers on USB or Wi-Fi")
 
     /// The tablet goes away with three edits on their way: none is taken back, and the editor is
     /// told three wait (#520).
@@ -356,7 +356,7 @@ import Testing
 
     /// The write path's fake tablet, each call taking a set time on the manual clock: a pull 2 s,
     /// a copy beside the note 1 s, its swap 1 s and an edit 3 s.
-    final class SlowTablet: TabletWriting, @unchecked Sendable {
+    final class SlowTablet: TabletConnection, @unchecked Sendable {
         let fake: FakeTablet
         let clock: ManualClock
         static let times: [String: Duration] = [
@@ -368,35 +368,35 @@ import Testing
             self.clock = clock
         }
 
-        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+        func openNote(waking: Bool) async throws(ConnectionFailure) -> OpenNote {
             try await fake.openNote(waking: waking)
         }
 
-        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
+        func edit(note: String, operations: URL) async throws(ConnectionFailure) -> EditAnswer {
             clock.advance(Self.times["edit"] ?? .zero)
             return try await fake.edit(note: note, operations: operations)
         }
 
-        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { try await fake.result(of: edit) }
+        func result(of edit: EditKey) async throws(ConnectionFailure) -> EditState { try await fake.result(of: edit) }
 
-        func stage(_ local: URL, for note: String) async throws(InkctlFailure) -> String {
+        func stage(_ local: URL, for note: String) async throws(ConnectionFailure) -> String {
             clock.advance(Self.times["stage"] ?? .zero)
             return try await fake.stage(local, for: note)
         }
 
-        func swap(_ note: String, part: String, replacing: String?) async throws(InkctlFailure) -> Bool {
+        func swap(_ note: String, part: String, replacing: String?) async throws(ConnectionFailure) -> Bool {
             clock.advance(Self.times["swap"] ?? .zero)
             return try await fake.swap(note, part: part, replacing: replacing)
         }
 
-        func discard(for note: String) async throws(InkctlFailure) { try await fake.discard(for: note) }
+        func discard(for note: String) async throws(ConnectionFailure) { try await fake.discard(for: note) }
 
-        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
+        func pull(_ note: String, to destination: URL) async throws(ConnectionFailure) {
             clock.advance(Self.times["pull"] ?? .zero)
             try await fake.pull(note, to: destination)
         }
 
-        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] {
+        func templates() async throws(ConnectionFailure) -> [PageTemplateChoice] {
             try await fake.templates()
         }
     }

@@ -47,7 +47,7 @@ enum StepFailure: Error {
     case outOfReach(HoldReason, EditInDoubt.Step)
 }
 
-extension InkctlFailure {
+extension ConnectionFailure {
     /// Why a question about the note waits: the tablet cannot be asked now.
     var outOfReach: HoldReason? {
         if case .notFound = self { .noteGone } else { WriteFailure.tablet(self).hold }

@@ -311,7 +311,7 @@
    {
     "rule": "Device Link's refusal edit-unknown, the one that does not say what was written: inkctl's, read again by Ink Pages from inkctl's JSON (#888)",
     "owner": "cli/inkctl/src/inkctl",
-    "other": "apps/ink-pages/Sources/InkPagesKit/InkctlFailure.swift",
+    "other": "apps/ink-pages/Sources/InkPagesKit/ConnectionFailure.swift",
     "pattern": "(?:EDIT_UNKNOWN_REFUSAL|editUnknown) = \"edit-unknown\"",
     "golden": "cli/inkctl/src/inkctl"
    },

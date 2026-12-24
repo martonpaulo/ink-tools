@@ -150,7 +150,7 @@ public struct SyncRecord: Sendable, Equatable {
     }
 }
 
-extension InkctlFailure {
+extension ConnectionFailure {
     /// The action a sync that failed this way offers: none when there is nothing to try again.
     public var syncAction: SyncAction? {
         switch self {

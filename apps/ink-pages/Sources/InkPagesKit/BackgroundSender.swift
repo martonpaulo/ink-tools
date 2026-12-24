@@ -281,7 +281,7 @@ extension WriteFailure {
 
     /// A send the tablet stopped after it wrote part of the edit (#470): nothing was taken back, so
     /// the message names the way back, and says when the Mac could not read the note back.
-    static func partlyWritten(_ failure: InkctlFailure, edit: TabletOperation.Change, readBack: Bool) -> String {
+    static func partlyWritten(_ failure: ConnectionFailure, edit: TabletOperation.Change, readBack: Bool) -> String {
         readBack
             ? String(
                 localized:
@@ -357,7 +357,7 @@ extension TabletOperation.Change {
     }
 }
 
-extension InkctlFailure {
+extension ConnectionFailure {
     /// inkctl's own words, or what the app knows of the failure.
     public var words: String {
         switch self {

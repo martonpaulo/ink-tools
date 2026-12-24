@@ -11,7 +11,7 @@ extension WritePathTests {
     /// the Mac's copy takes the tablet's note instead of keeping the one before the send.
     @Test func aRefusalAfterWrittenOperationsBringsTheTabletsNoteIntoTheCopy() async throws {
         let tablet = FakeTablet(bytes: Data("base".utf8))
-        let refusal = InkctlFailure.refused(
+        let refusal = ConnectionFailure.refused(
             EditRefusal(name: "bad-request", written: 3),
             "bad-request: operation 4 (modifyElements): element 508 has no file; operations 1 to 3 were written")
         tablet.failEdit = refusal
@@ -33,7 +33,7 @@ extension WritePathTests {
     /// The read back of a partly written edit fails: the refusal still names the part kept, and a
     /// lost connection never makes the edit wait to be sent again (#470 audit).
     @Test func aPartlyWrittenEditWhoseReadBackFailsIsNeverSentAgain() async throws {
-        let refusal = InkctlFailure.refused(
+        let refusal = ConnectionFailure.refused(
             EditRefusal(name: "tablet-refused", written: 1),
             "tablet-refused: operation 2 (insertElements): code 802; operation 1 was written")
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 1, change: .deleteElements([1]))
@@ -50,27 +50,27 @@ extension WritePathTests {
     }
 
     /// The fake tablet, whose every pull loses the connection.
-    final class PullLost: TabletWriting, @unchecked Sendable {
+    final class PullLost: TabletConnection, @unchecked Sendable {
         let tablet: FakeTablet
         init(_ tablet: FakeTablet) { self.tablet = tablet }
-        func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote {
+        func openNote(waking: Bool) async throws(ConnectionFailure) -> OpenNote {
             try await tablet.openNote(waking: waking)
         }
-        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
+        func edit(note: String, operations: URL) async throws(ConnectionFailure) -> EditAnswer {
             try await tablet.edit(note: note, operations: operations)
         }
-        func result(of edit: EditKey) async throws(InkctlFailure) -> EditState { try await tablet.result(of: edit) }
-        func stage(_ local: URL, for note: String) async throws(InkctlFailure) -> String {
+        func result(of edit: EditKey) async throws(ConnectionFailure) -> EditState { try await tablet.result(of: edit) }
+        func stage(_ local: URL, for note: String) async throws(ConnectionFailure) -> String {
             try await tablet.stage(local, for: note)
         }
-        func swap(_ note: String, part: String, replacing: String?) async throws(InkctlFailure) -> Bool {
+        func swap(_ note: String, part: String, replacing: String?) async throws(ConnectionFailure) -> Bool {
             try await tablet.swap(note, part: part, replacing: replacing)
         }
-        func discard(for note: String) async throws(InkctlFailure) { try await tablet.discard(for: note) }
-        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
+        func discard(for note: String) async throws(ConnectionFailure) { try await tablet.discard(for: note) }
+        func pull(_ note: String, to destination: URL) async throws(ConnectionFailure) {
             throw .notConnected("no tablet on USB")
         }
-        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { try await tablet.templates() }
+        func templates() async throws(ConnectionFailure) -> [PageTemplateChoice] { try await tablet.templates() }
     }
 
     /// The count comes from the answer's numbers: a sentence that names written operations beside a

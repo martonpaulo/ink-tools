@@ -70,7 +70,7 @@ public struct NoteWatch: Sendable, Equatable {
 
     /// A look or a pull failed: the copy keeps its last good stamp, so the next look tries again,
     /// until the note is gone.
-    public mutating func failed(_ failure: InkctlFailure) {
+    public mutating func failed(_ failure: ConnectionFailure) {
         switch failure {
         case .cancelled: return
         case .notFound: misses += 1

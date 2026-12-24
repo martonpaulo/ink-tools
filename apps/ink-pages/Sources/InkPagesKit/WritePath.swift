@@ -21,10 +21,10 @@ public enum WriteFailure: Error, Sendable, Equatable {
     /// The Mac could not write the page move.
     case macWrite(String)
     /// inkctl or the tablet refused or failed, with its words.
-    case tablet(InkctlFailure)
+    case tablet(ConnectionFailure)
     /// The tablet refused `edit` after it wrote part of it, as its counts say (#470, #888). With `readBack`
     /// the Mac's copy holds the tablet's note; without it the copy is as it was before the send.
-    case partlyWritten(InkctlFailure, edit: TabletOperation.Change, readBack: Bool)
+    case partlyWritten(ConnectionFailure, edit: TabletOperation.Change, readBack: Bool)
     /// The answer was lost and the tablet cannot be asked now, for this reason: the note may have the
     /// edit, so it is settled before anything else is sent, never sent again as it is (#888).
     case inDoubt(EditInDoubt, HoldReason)
@@ -84,18 +84,18 @@ public enum OpenNote: Sendable, Equatable {
 }
 
 /// The tablet calls of the write path, which one adapter answers.
-public protocol TabletWriting: NoteDestination {
+public protocol TabletConnection: NoteDestination {
     /// The note on the tablet's screen; with `waking` false a sleeping tablet stays asleep (#316).
-    func openNote(waking: Bool) async throws(InkctlFailure) -> OpenNote
+    func openNote(waking: Bool) async throws(ConnectionFailure) -> OpenNote
     /// Applies the helper's operations, in a JSON file, to `note`. A failure says whether the note
     /// can have the edit: `refused` counts what it has, `unanswered` does not know, any other did not
     /// send it (#888).
-    func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer
+    func edit(note: String, operations: URL) async throws(ConnectionFailure) -> EditAnswer
     /// What became of the edit sent by this key, asked after its answer was lost (#888).
-    func result(of edit: EditKey) async throws(InkctlFailure) -> EditState
-    func pull(_ note: String, to destination: URL) async throws(InkctlFailure)
+    func result(of edit: EditKey) async throws(ConnectionFailure) -> EditState
+    func pull(_ note: String, to destination: URL) async throws(ConnectionFailure)
     /// The tablet's page templates an added page may take, a read that changes nothing (#451).
-    func templates() async throws(InkctlFailure) -> [PageTemplateChoice]
+    func templates() async throws(ConnectionFailure) -> [PageTemplateChoice]
 }
 
 /// What a send checked against the tablet's note did (#317).
@@ -135,7 +135,7 @@ public struct TabletBase: Sendable, Equatable {
 }
 
 public struct WritePath: Sendable {
-    let tablet: any TabletWriting
+    let tablet: any TabletConnection
     /// The same tablet, each call timed for the sender's log (#530).
     public let timed: TimedTablet
     let backups: NoteBackups
@@ -152,7 +152,7 @@ public struct WritePath: Sendable {
     let now: @Sendable () -> Date
 
     public init(
-        tablet: any TabletWriting,
+        tablet: any TabletConnection,
         backups: NoteBackups,
         hash: @escaping @Sendable (URL) throws -> String,
         macWrite: @escaping @Sendable (TabletOperation, URL) throws -> Data,
@@ -399,7 +399,7 @@ public struct WritePath: Sendable {
     {
         let local = work.appending(path: "conflict.note")
         for _ in 0..<Self.aims {
-            do throws(InkctlFailure) {
+            do throws(ConnectionFailure) {
                 try await tablet.pull(note, to: local)
             } catch {
                 throw .failed(.tablet(error))
