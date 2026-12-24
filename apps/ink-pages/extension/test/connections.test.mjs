@@ -11,7 +11,7 @@ import path from 'node:path'
 import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { drive } from './driver.mjs'
-import { sample } from './samples.mjs'
+import { sample, WITH_WORDS } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
 const braveIsHere = ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, BRAVE)))
@@ -120,22 +120,85 @@ test('without each connection in turn, the page opens a note and every route kee
   }
 })
 
-test('a conflict keeps the computer\'s note whole, with its backup and its edit', options, async () => {
+test('a note changed on both sides keeps two whole copies, never a merged one, and the page says so (#360)', options, async () => {
   const page = await drive(buildWithout(null))
   try {
+    const theirs = [...sample(WITH_WORDS).bytes]
     const kept = await inPage(page, `
       const bytes = new Uint8Array([9, 8, 7, 6, 5])
-      const note = await library.keepNote({ name: 'Conflict.note', copy: new Blob([bytes]), hash: 'hash of conflict', words: [[]], route: ${JSON.stringify(fakeRoute)} })
+      const note = await library.keepNote({ name: 'Conflict.note', copy: new Blob([bytes]), hash: 'hash of conflict', words: [[]],
+        route: ${JSON.stringify(fakeRoute)}, where: 'Note/Tests/Conflict.note' })
       const key = crypto.randomUUID()
-      await fake.plan({ at: key, refuse: 'changed' })
+      await fake.plan({ at: key, refuse: 'changed', theirs: ${JSON.stringify(theirs)} })
       await queue.saveEdit({ note, base: 'hash of conflict', change: { ops: [] } }, key)
-      let edit
-      await until(async () => (edit = (await queue.waitingEdits()).find((one) => one.key === key))?.state === 'refused', 'the edit was refused')
-      const copy = await library.noteOf(note)
+      let notes
+      await until(async () => (notes = await library.listNotes()).length === 2, 'the other copy was kept')
+      // More rounds keep no third copy.
+      await send()
+      await send()
+      const edit = (await queue.waitingEdits()).find((one) => one.key === key)
+      const copies = await Promise.all((await library.listNotes()).map(async ({ id }) => {
+        const one = await library.noteOf(id)
+        return { id, name: one.name, route: one.route, where: one.where, conflict: one.conflict, hash: one.hash,
+          bytes: [...new Uint8Array(await one.copy.arrayBuffer())] }
+      }))
+      const mine = copies.find(({ id }) => id === note)
+      const other = copies.find(({ id }) => id !== note)
       const backup = (await library.backupsOf(note)).find(({ id }) => id === edit.backup)
-      return { reason: edit.reason, hash: copy.hash, bytes: [...new Uint8Array(await copy.copy.arrayBuffer())], backup: backup?.hash ?? null,
-        applied: (await fake.applied())[key] ?? 0 }`)
-    assert.deepEqual(kept, { reason: 'changed', hash: 'hash of conflict', bytes: [9, 8, 7, 6, 5], backup: 'hash of conflict', applied: 0 })
+      const { notSearched } = (await library.loadIndex()).find('a')
+      return { count: copies.length, state: edit.state, reason: edit.reason, mine, other, backup: backup?.hash ?? null,
+        applied: (await fake.applied())[key] ?? 0, otherSearched: !notSearched.includes(other.id) }`)
+    assert.equal(kept.count, 2, 'two copies, never three')
+    assert.deepEqual([kept.state, kept.reason, kept.applied], ['refused', 'changed', 0], 'the edit stays, not sent')
+    assert.deepEqual(kept.mine.bytes, [9, 8, 7, 6, 5], 'the computer\'s copy is whole')
+    assert.equal(kept.mine.hash, 'hash of conflict')
+    assert.equal(kept.backup, 'hash of conflict', 'its backup stays')
+    assert.deepEqual(kept.other.bytes, theirs, 'the other side\'s copy is whole, never merged')
+    assert.match(kept.other.hash, /^[0-9a-f]{64}$/u)
+    assert.equal(kept.otherSearched, true, 'Find reads the words of the other copy')
+    assert.deepEqual([kept.other.name, kept.other.route, kept.other.where], ['Conflict.note', fakeRoute, 'Note/Tests/Conflict.note'])
+    assert.deepEqual(kept.mine.conflict, { with: kept.other.id, side: 'edited' })
+    assert.deepEqual(kept.other.conflict, { with: kept.mine.id, side: 'place' })
+    // The first screen says which copy is which.
+    await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    await page.until("document.getElementById('kept').querySelectorAll('li').length === 2")
+    const rows = await page.evaluate("[...document.getElementById('kept').querySelectorAll('.detail')].map(({ textContent }) => textContent)")
+    assert.ok(rows.some((row) => row.startsWith('Two copies: changed on both sides') && row.includes('1 edit waiting')), rows.join(' | '))
+    assert.ok(rows.some((row) => row.startsWith('Two copies: the newer one from')), rows.join(' | '))
+  } finally {
+    await page.brave.finish()
+  }
+})
+
+test('a session that ended keeps the edits waiting, says «Sign in again», then sends each once (#360)', options, async () => {
+  const page = await drive(buildWithout(null))
+  try {
+    const ended = await inPage(page, `
+      const note = await library.keepNote({ name: 'Session.note', copy: new Blob([new Uint8Array([3, 1])]), hash: 'hash of session', words: [[]],
+        route: ${JSON.stringify(fakeRoute)} })
+      await fake.plan({ signedOut: true })
+      const keys = [crypto.randomUUID(), crypto.randomUUID()]
+      for (const key of keys) await queue.saveEdit({ note, base: 'hash of session', change: { ops: [] } }, key)
+      await send()
+      await send()
+      const waiting = (await queue.waitingEdits()).filter((edit) => edit.note === note)
+      const [listed] = await library.listNotes()
+      return { keys, edits: waiting.map(({ key, reason }) => [key, reason]), signIn: listed.signIn }`)
+    assert.deepEqual(ended.edits.map(([key]) => key), ended.keys, 'both edits wait, in their order')
+    assert.equal(ended.edits[0][1], 'signedOut')
+    assert.equal(ended.signIn, true)
+    await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    await page.until("document.getElementById('kept').textContent.includes('Sign in again')")
+
+    const after = await inPage(page, `
+      await fake.plan({})
+      await send()
+      await until(async () => (await queue.waitingEdits()).length === 0, 'the edits were sent')
+      const [listed] = await library.listNotes()
+      return { applied: await fake.applied(), order: await fake.order(), signIn: listed.signIn }`)
+    assert.deepEqual(after.order, ended.keys, 'sent in the order they were made')
+    for (const key of ended.keys) assert.equal(after.applied[key], 1, `${key} once`)
+    assert.equal(after.signIn, false)
   } finally {
     await page.brave.finish()
   }

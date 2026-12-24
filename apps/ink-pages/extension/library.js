@@ -1,6 +1,7 @@
 // The library (#971): the notes kept in the extension's own storage, their words for the search, and
 // their whole-note backups (#890). The page and the background worker use it alike, over store.js.
 import { toRemove } from './backups.js'
+import { SIGNED_OUT } from './connection.js'
 import { answer, transaction } from './store.js'
 import { Index } from './search.js'
 import { zip } from './zip.js'
@@ -13,10 +14,11 @@ const IN_QUEUE = new Set(['waiting', 'sending', 'unknown', 'refused'])
 const failure = (kind) => Object.assign(new Error(`the library refused: ${kind}`), { kind })
 
 /**
- * Keeps an opened note: its bytes as `copy`, a Blob, with their SHA-256 and the reader's words. The same
- * bytes kept before are the same note, which is only marked opened. Resolves the note's id.
+ * Keeps an opened note: its bytes as `copy`, a Blob, with their SHA-256 and the reader's words, and
+ * `where`, its address at the connection of `route`, for a note read through one. The same bytes kept
+ * before are the same note, which is only marked opened. Resolves the note's id.
  */
-export function keepNote({ name, copy, hash, words, route = COMPUTER }, now = Date.now()) {
+export function keepNote({ name, copy, hash, words, route = COMPUTER, where }, now = Date.now()) {
   return transaction(['notes', 'words'], 'readwrite', async ({ notes, words: pages }) => {
     const same = await answer(notes.index('hash').get(hash))
     if (same) {
@@ -24,19 +26,45 @@ export function keepNote({ name, copy, hash, words, route = COMPUTER }, now = Da
       return same.id
     }
     const id = crypto.randomUUID()
-    await answer(notes.add({ id, name, size: copy.size, hash, route, kept: now, opened: now, copy }))
+    await answer(notes.add({ id, name, size: copy.size, hash, route, ...(typeof where === 'string' && { where }), kept: now, opened: now, copy }))
     await answer(pages.put({ id, pages: words }))
     return id
   })
 }
 
-/** Every kept note, the last opened first, with its star and its counts of backups and waiting edits; no bytes are read. */
+/**
+ * Keeps the other side's copy of a note that changed on both sides (#360), whole, as a note of its own
+ * beside it, with the same name, route and address: never merged into the edited one, which keeps its
+ * copy and its edits. Each names the other in `conflict`: `{ with, side }`, `edited` or `place`.
+ * Resolves the other copy's id, or null when the other side has this note's own bytes.
+ */
+export function keepBeside(id, { copy, hash, words }, now = Date.now()) {
+  return transaction(['notes', 'words'], 'readwrite', async ({ notes, words: pages }) => {
+    const note = await answer(notes.get(id))
+    if (!note) throw failure('gone')
+    if (note.conflict) return note.conflict.with
+    const same = await answer(notes.index('hash').get(hash))
+    if (same?.id === id) return null
+    const other = same ?? { id: crypto.randomUUID(), name: note.name, size: copy.size, hash, route: note.route,
+      ...(note.where && { where: note.where }), kept: now, opened: now, copy }
+    if (!same) await answer(pages.put({ id: other.id, pages: words }))
+    await answer(notes.put({ ...other, conflict: { with: id, side: 'place' } }))
+    await answer(notes.put({ ...note, conflict: { with: other.id, side: 'edited' } }))
+    return other.id
+  })
+}
+
+/**
+ * Every kept note, the last opened first, with its star, its counts of backups and waiting edits, and
+ * `signIn`, true while one of its edits waits for its connection's session (#360); no bytes are read.
+ */
 export function listNotes() {
   return transaction(['notes', 'backups', 'edits'], 'readonly', async ({ notes, backups, edits }) => {
     const [all, saved, waiting] = await Promise.all([notes, backups, edits].map((store) => answer(store.getAll())))
     const count = (records, id) => records.filter(({ note }) => note === id).length
     return all.map(({ copy, ...note }) => ({
       ...note, starred: note.starred === true, backups: count(saved, note.id), edits: count(waiting, note.id),
+      signIn: waiting.some(({ note: of, reason }) => of === note.id && reason === SIGNED_OUT),
     }))
       .sort((one, other) => other.opened - one.opened)
   })

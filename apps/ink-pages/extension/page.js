@@ -56,8 +56,8 @@ function say(sentence = '') {
 
 // MARK: Open
 
-/** Opens a note's file; `route` is where it came from, the connection its edits go back through. */
-async function open(file, route = COMPUTER) {
+/** Opens a note; `from` is where it was read, its route and, through a connection, its address there (#360). */
+async function open(file, from = { route: COMPUTER }) {
   const opening = openings += 1
   const wait = setTimeout(() => { $('opening').textContent = COPY.opening(file.name) }, QUIET_WAIT)
   let worker = null
@@ -67,8 +67,8 @@ async function open(file, route = COMPUTER) {
     worker = new NoteWorker(compiled)
     const opened = await worker.call('open', file)
     if (opening !== openings) return worker.end()
-    show(file.name, worker, opened, route)
-    void keep(file, opened, route)
+    show(file.name, worker, opened, from.route)
+    void keep(file, opened, from)
   } catch (error) {
     worker?.end()
     if (opening === openings) say(COPY.failure(error.kind, file.name))
@@ -82,9 +82,9 @@ async function open(file, route = COMPUTER) {
 // Measured in Brave 159: a full quota gives the first, a full disk the second.
 const FULL = ['QuotaExceededError', 'DataError']
 
-async function keep(file, { hash, words }, route) {
+async function keep(file, { hash, words }, { route, where }) {
   try {
-    await keepNote({ name: file.name, copy: file, hash, words, route })
+    await keepNote({ name: file.name, copy: file, hash, words, route, where })
   } catch (error) {
     console.error(error)
     say(COPY.libraryFailure(FULL.includes(error.name) ? 'full' : error.kind, file.name))
@@ -623,7 +623,7 @@ async function openListed(route, where, name) {
   const wait = setTimeout(() => { $('opening').textContent = COPY.reading(route, file) }, QUIET_WAIT)
   try {
     const { bytes } = await destinations[route].read(where)
-    await open(new File([bytes], file), route)
+    await open(new File([bytes], file), { route, where })
   } catch (error) {
     console.error(error)
     say(COPY.connectionFailure(error.kind))
@@ -632,10 +632,10 @@ async function openListed(route, where, name) {
   }
 }
 
-async function openKept({ id, name, route }) {
+async function openKept({ id, name, route, where }) {
   try {
     const { copy } = await noteOf(id)
-    await open(new File([copy], name), route)
+    await open(new File([copy], name), { route, where })
   } catch (error) {
     say(COPY.libraryFailure(error.kind, name))
     void showLibrary()
@@ -706,8 +706,12 @@ async function saveBackups() {
 }
 
 $('save-backups').addEventListener('click', () => void saveBackups())
-// Another tab may have kept or removed a note meanwhile.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) void showLibrary() })
+// Another tab may have kept or removed a note meanwhile, and a connection may be back: its waiting edits leave (#360).
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return
+  chrome.runtime.sendMessage({ call: 'send' }).catch(() => {})
+  void showLibrary()
+})
 
 // MARK: Settings
 

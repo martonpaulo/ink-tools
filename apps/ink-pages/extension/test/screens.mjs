@@ -11,8 +11,8 @@ const EXTENSION = `${APP}/extension`
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'read-only', 'checked',
-  'notice', 'library', 'library-filters', 'remove', 'settings', 'settings-details', 'pair', 'pair-failed', 'settings-paired',
-  'settings-off', 'forget', 'start-tablet-failed',
+  'notice', 'library', 'library-filters', 'library-copies', 'remove', 'settings', 'settings-details', 'pair', 'pair-failed',
+  'settings-paired', 'settings-off', 'forget', 'start-tablet-failed',
 ]
 /** The main screens: only these have approved pictures, light and dark, at the default size (owner, 2026-12-15). */
 export const MAIN = ['start', 'reading', 'results', 'library']
@@ -37,7 +37,7 @@ const RULES = [
   { paths: [`${EXTENSION}/page.js`], screens: SCREENS, why: 'the code of every screen' },
   { paths: [`${EXTENSION}/copy.js`], screens: SCREENS, why: 'the words of every screen' },
   { paths: [`${EXTENSION}/manifest.json`], screens: SCREENS, why: 'the permissions and code policy every screen runs under' },
-  { paths: [`${EXTENSION}/icons/`], screens: ['start', 'start-notice', 'library', 'library-filters', 'remove'], why: 'the icon on the first screen' },
+  { paths: [`${EXTENSION}/icons/`], screens: ['start', 'start-notice', 'library', 'library-filters', 'library-copies', 'remove'], why: 'the icon on the first screen' },
   {
     paths: [`${EXTENSION}/note-worker.js`, `${EXTENSION}/worker.js`, `${EXTENSION}/reader.js`],
     screens: OPENS, why: 'the reader that every note opened goes through',
@@ -50,11 +50,11 @@ const RULES = [
   { paths: [`${APP}/NoteFormat/Tests/NoteFormatTests/Fixtures/`], screens: OPENS, why: 'the sample notes the screens open' },
   {
     paths: [`${EXTENSION}/library.js`, `${EXTENSION}/store.js`, `${EXTENSION}/backups.js`],
-    screens: ['start', 'reading', 'library', 'library-filters', 'remove'], why: 'keeps each note opened, which the first screen lists',
+    screens: ['start', 'reading', 'library', 'library-filters', 'library-copies', 'remove'], why: 'keeps each note opened, which the first screen lists',
   },
   {
     paths: [`${EXTENSION}/covers.js`, `${EXTENSION}/filters.js`],
-    screens: ['start', 'library', 'library-filters', 'remove'], why: 'the pictures and the filters of the library',
+    screens: ['start', 'library', 'library-filters', 'library-copies', 'remove'], why: 'the pictures and the filters of the library',
   },
   {
     paths: [

@@ -193,6 +193,43 @@ test('a worker stopped in the middle of a send, then Brave closed and opened aga
   }
 })
 
+test('edits made while the connection is away wait through a closed Brave, then arrive once each, in order (#360)', options, async () => {
+  let profile = null
+  let running = null
+  try {
+    const away = await drive(copy)
+    running = away.brave
+    profile = away.brave.profile
+    await inPage(away, 'await fake.plan({ off: true })')
+    const note = await keptNote(away, 'Away.note', 'fake')
+    const keys = [1, 2, 3].map((at) => `away-${at}`)
+    for (const [at, key] of keys.entries()) {
+      await inPage(away, `await queue.saveEdit({ note: ${JSON.stringify(note)}, base: 'base', change: { at: ${at} } }, ${JSON.stringify(key)})`)
+    }
+    const states = (on) => inPage(on, `await chrome.runtime.sendMessage({ call: 'send' })
+      return (await queue.waitingEdits()).filter(({ note }) => note === ${JSON.stringify(note)}).map(({ key, state }) => [key, state])`)
+    const waiting = keys.map((key) => [key, 'waiting'])
+    assert.deepEqual(await states(away), waiting, 'away: every edit waits, none in doubt')
+    await away.brave.quit()
+    running = null
+
+    // Brave opens again on the same profile, as after a restart of the computer; the connection is still away.
+    const again = await drive(copy, { profile })
+    running = again.brave
+    assert.deepEqual(await states(again), waiting, 'after Brave opened again')
+    // The connection comes back: the next send takes every edit.
+    await inPage(again, 'await fake.plan({})')
+    await states(again)
+    await eventually(again, `return (await queue.waitingEdits()).every(({ note }) => note !== ${JSON.stringify(note)})`, 'the edits arrived')
+    const sent = await inPage(again, 'return { applied: await fake.applied(), order: await fake.order() }')
+    assert.deepEqual(sent.order, keys, 'in the order they were made')
+    for (const key of keys) assert.equal(sent.applied[key], 1, `${key} applied ${sent.applied[key] ?? 0} times`)
+  } finally {
+    await running?.quit()
+    if (profile) fs.rmSync(profile, REMOVE)
+  }
+})
+
 /** In the worker, which cannot import a module: waits until the note has no edit, then reads the stand-in's ledger. */
 async function countInWorker(worker, note) {
   const { result, exceptionDetails } = await worker.send('Runtime.evaluate', {

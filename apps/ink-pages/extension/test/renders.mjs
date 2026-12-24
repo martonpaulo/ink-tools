@@ -111,6 +111,34 @@ const STATES = {
     await page.evaluate("Object.assign(document.getElementById('date'), { value: 'range' }).dispatchEvent(new Event('change'))")
     await page.until("[...document.querySelectorAll('#kept img.cover')].every((one) => one.complete && one.naturalWidth > 0)")
   },
+  // A note changed on both sides kept as two copies, and a note whose session ended (#360): kept notes of the
+  // tablet, which is not paired here, so nothing is sent.
+  'library-copies': async (page) => {
+    await STATES.library(page)
+    await page.evaluate(`(async () => {
+      const [library, { answer, transaction }] = await Promise.all([import('./library.js'), import('./store.js')])
+      const [ended, edited] = await library.listNotes()
+      const { copy } = await library.noteOf(edited.id)
+      await transaction(['notes'], 'readwrite', async ({ notes }) => {
+        for (const { id } of [ended, edited]) {
+          const note = await answer(notes.get(id))
+          await answer(notes.put({ ...note, route: 'tablet', where: 'Note/Tests/' + note.name }))
+        }
+      })
+      await library.keepBeside(edited.id, { copy, hash: 'the tablet copy', words: [] })
+      const edit = (note, state, reason) => ({ key: crypto.randomUUID(), note: note.id, base: note.hash, target: null, change: {},
+        made: Date.now(), state, backup: null, reason })
+      await transaction(['edits'], 'readwrite', async ({ edits }) => {
+        await answer(edits.add(edit(edited, 'refused', 'changed')))
+        await answer(edits.add(edit(ended, 'sending', 'signedOut')))
+        await answer(edits.add(edit(ended, 'waiting', null)))
+      })
+    })()`)
+    await page.send('Page.reload')
+    await page.until("document.documentElement?.dataset.ready === 'true' && document.querySelectorAll('#kept li').length === 3")
+    await page.until("[...document.querySelectorAll('#kept img.cover')].every((one) => one.complete && one.naturalWidth > 0)"
+      + " && ![...document.querySelectorAll('.place')].some(({ dataset }) => dataset.state === 'looking')")
+  },
   remove: async (page) => {
     await STATES.library(page)
     await page.evaluate("document.querySelector('#kept li .remove').click()")

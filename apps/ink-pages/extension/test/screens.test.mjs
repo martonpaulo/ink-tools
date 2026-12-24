@@ -21,7 +21,7 @@ const files = (folder) => fs.readdirSync(path.join(ROOT, folder), { recursive: t
   .filter((entry) => entry.isFile()).map((entry) => path.relative(ROOT, path.join(entry.parentPath, entry.name)))
 
 test('a change to one part draws only the screens that part shows, and says why', () => {
-  const kept = ['start', 'reading', 'library', 'library-filters', 'remove']
+  const kept = ['start', 'reading', 'library', 'library-filters', 'library-copies', 'remove']
   const { draw, skip, quiet } = affected([`${APP}/extension/library.js`, 'docs/product.md'])
   assert.deepEqual(draw.map(({ screen }) => screen), kept)
   assert.match(draw[0].why, /extension\/library\.js \(keeps each note opened/)

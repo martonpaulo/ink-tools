@@ -6,7 +6,13 @@
 // the moment it is made until it is sent. Only then is it aimed, on the note's copy as it is at that moment,
 // so pages added, removed or moved meanwhile never move it to another page; a target that is gone is never
 // sent, and the edit stays, refused with the part that is missing.
-import { backUp } from './library.js'
+//
+// A note that changed on both sides (#360) keeps two whole copies, never a merged one: its edit is refused
+// as `changed` and stays, with its own copy, and the other side's copy is read through the connection and
+// kept beside it (`keepBeside`). Comparing the two is #909. A connection whose session ended keeps its
+// edits waiting, each marked `signedOut` until an answer comes, so the page says «Sign in again».
+import { REFUSED, SIGNED_OUT } from './connection.js'
+import { backUp, keepBeside } from './library.js'
 import { answer, transaction } from './store.js'
 
 /** An edit's states while it is in the queue; a sent one leaves it. */
@@ -78,9 +84,10 @@ let again = false
  * Sends every waiting edit through the connection of its note's route (`destinations.js`), one at a time,
  * each note's in the order they were made. A note whose connection is missing or off keeps its edits
  * waiting. Calls made while it runs make it run once more at the end. `aim(note, target)` resolves where
- * a target is on a kept note's copy now, as the reader's `aim` answers (`aim.js`).
+ * a target is on a kept note's copy now, as the reader's `aim` answers, and `words(bytes)` a copy's words
+ * (`aim.js`).
  */
-export function sendWaiting(destinations, aim) {
+export function sendWaiting(destinations, aim, words) {
   if (running) {
     again = true
     return running
@@ -89,7 +96,7 @@ export function sendWaiting(destinations, aim) {
     try {
       do {
         again = false
-        await sendRound(destinations, aim)
+        await sendRound(destinations, aim, words)
       } while (again)
     } finally {
       running = null
@@ -98,23 +105,25 @@ export function sendWaiting(destinations, aim) {
   return running
 }
 
-async function sendRound(destinations, aim) {
+async function sendRound(destinations, aim, words) {
   const edits = await waitingEdits()
   const notes = [...new Set(edits.map(({ note }) => note))]
   for (const id of notes) {
     const note = await transaction(['notes'], 'readonly', ({ notes: kept }) => answer(kept.get(id)))
     const destination = note && Object.hasOwn(destinations, note.route) ? destinations[note.route] : null
     // An edit sent through a connection that is off would only fall in doubt.
-    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note, aim)
+    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note, aim, words)
   }
 }
 
 /** Sends one note's edits until one stops the others: a refusal, an answer lost, an edit nobody can tell. */
-async function sendNote(destination, note, aim) {
+async function sendNote(destination, note, aim, words) {
   const subject = { id: note.id, name: note.name, route: note.route }
   for (;;) {
     const [edit] = (await waitingEdits()).filter((one) => one.note === note.id)
-    if (!edit || edit.state === STATE.unknown || edit.state === STATE.refused) return
+    if (!edit || edit.state === STATE.unknown) return
+    // The other copy waits to be kept while it cannot be read; each round tries again.
+    if (edit.state === STATE.refused) return edit.reason === REFUSED.changed ? keepBoth(destination, note.id, words) : undefined
     const sent = { key: edit.key, note: subject, base: edit.base, change: edit.change }
     if (edit.state === STATE.sending) {
       // A worker stopped in the middle of this send: the connection says whether it has the edit. One
@@ -122,8 +131,8 @@ async function sendNote(destination, note, aim) {
       let known
       try {
         known = await destination.knows(sent)
-      } catch {
-        return
+      } catch (error) {
+        return lost(edit, error)
       }
       if (known === 'applied') {
         await finish(edit)
@@ -143,14 +152,51 @@ async function sendNote(destination, note, aim) {
     let result
     try {
       result = await destination.send({ ...sent, ...at })
-    } catch {
+    } catch (error) {
       // A lost answer is never a refusal: the edit stays in doubt for `knows` on the next round.
-      return
+      return lost(edit, error)
     }
-    if (result?.applied === true) await finish(edit)
-    else return mark(edit, STATE.refused, String(result?.refused ?? 'refused'))
+    if (result?.applied === true) {
+      await finish(edit)
+      continue
+    }
+    const reason = String(result?.refused ?? 'refused')
+    await mark(edit, STATE.refused, reason)
+    if (reason === REFUSED.changed) await keepBoth(destination, note.id, words)
+    return
   }
 }
+
+/**
+ * Keeps the other side's copy beside a note whose edit was refused because it changed there: read whole
+ * through the connection, at the note's address, and never merged. One that cannot be read now waits for
+ * the next round; a note with no address there has only its own copy in the extension.
+ */
+async function keepBoth(destination, id, words) {
+  const note = await transaction(['notes'], 'readonly', ({ notes }) => answer(notes.get(id)))
+  if (!note || note.conflict || typeof note.where !== 'string') return
+  let bytes
+  try {
+    bytes = new Uint8Array((await destination.read(note.where)).bytes)
+  } catch {
+    return
+  }
+  const copy = new Blob([bytes])
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+    .map((byte) => byte.toString(16).padStart(2, '0')).join('')
+  // A copy the reader cannot read is still kept whole; Find only has none of its words.
+  const pages = await words(bytes).catch(() => [])
+  // A copy that cannot be kept now, on a full disk for one, is tried again on the next round; the other
+  // notes of this round still go.
+  await keepBeside(id, { copy, hash, words: pages }).catch(console.error)
+}
+
+/** An answer lost leaves the edit as it is, marked `signedOut` while its connection's session has ended. */
+const lost = (edit, error) => transaction(['edits'], 'readwrite', async ({ edits }) => {
+  const reason = error?.kind === SIGNED_OUT ? SIGNED_OUT : null
+  const current = await answer(edits.get(edit.seq))
+  if (current && current.reason !== reason) await answer(edits.put({ ...current, reason }))
+})
 
 /**
  * Where an edit with a target is on its note's copy now: `{ base, aimed: { page, elements } }`, `base` the

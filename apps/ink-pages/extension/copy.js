@@ -142,8 +142,14 @@ export const COPY = {
     noDrawing: `This page has typed text, which Ink Pages cannot show in the browser yet. ${UNCHANGED}`,
   })[kind] ?? `This page could not be shown, because the reader stopped. ${UNCHANGED}`,
 
-  kept: ({ size: bytes, opened, edits }) => [size(bytes), `Opened ${when.format(opened)}`,
-    edits > 0 && `${counted(edits, 'edit')} waiting`].filter(Boolean).join(' · '),
+  // A note changed on both sides is two kept notes, and an ended session keeps the edits waiting (#360):
+  // that comes first, so a narrow row still shows it.
+  kept: ({ size: bytes, opened, edits, signIn, conflict, route }) => [
+    signIn && `Sign in again to send ${counted(edits, 'edit')}`,
+    conflict?.side === 'edited' && 'Two copies: changed on both sides',
+    conflict?.side === 'place' && `Two copies: the newer one from ${placeTitle(route)}`,
+    size(bytes), `Opened ${when.format(opened)}`, !signIn && edits > 0 && `${counted(edits, 'edit')} waiting`,
+  ].filter(Boolean).join(' · '),
   space: ({ notes, backups, edits, usage }) => [
     `${capital(counted(notes, 'note'))}, ${counted(backups, 'backup')} and ${counted(edits, 'edit')} waiting.`,
     usage === null ? '' : ` Brave counts ${size(usage)} for Ink Pages.`,

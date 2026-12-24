@@ -9,6 +9,10 @@
 // its send and its ledger out of reach until the next plan. `plan({ unlisted: true })` makes its list of notes
 // out of reach, as a tablet that is away (#333). `sentOf(key)` is the base and
 // the aim an applied edit came with (#892).
+// For #360: `plan({ off: true })` turns it off, as a connection that is away; `plan({ signedOut: true })`
+// ends its session, so every call rejects with the kind `signedOut` until the next plan; `theirs`, an array
+// of bytes, is the note `read` gives, as the other side changed it. `order()` is the keys in the order
+// they were applied.
 import { ConnectionError, connected } from './connection.js'
 
 const NAME = 'fake-destination'
@@ -55,31 +59,50 @@ export const plan = (value) => run('plan', (store) => store.put(value, 'plan'))
 
 const never = () => new Promise(() => {})
 
+/** The keys in the order they were applied. */
+export const order = async () => (await run('plan', (store) => store.get('order'))) ?? []
+
 async function apply(key) {
   const count = await run('applied', (store) => store.get(key))
   await run('applied', (store) => store.put((count ?? 0) + 1, key))
+  const done = await order()
+  await run('plan', (store) => store.put([...done, key], 'order'))
 }
 
-const gone = async () => {
-  throw new ConnectionError('gone')
+const planned = async () => {
+  const value = await run('plan', (store) => store.get('plan'))
+  if (value?.signedOut) throw new ConnectionError('signedOut')
+  return value
 }
+
+const sha256 = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+  .map((byte) => byte.toString(16).padStart(2, '0')).join('')
 
 export const fakeConnection = {
   route: 'fake',
-  on: async () => true,
-  state: async () => ({ is: 'on', account: {} }),
+  on: async () => !(await run('plan', (store) => store.get('plan')))?.off,
+  async state() {
+    return { is: await this.on() ? 'on' : 'off', account: {} }
+  },
   turn: async () => {},
   forget: async () => {},
   steps: [],
   async list() {
-    const planned = await run('plan', (store) => store.get('plan'))
-    if (planned?.unlisted) throw new ConnectionError('unreachable')
+    if ((await planned())?.unlisted) throw new ConnectionError('unreachable')
     return { notes: [], more: true }
   },
-  read: gone,
-  look: gone,
+  async read() {
+    const theirs = (await planned())?.theirs
+    if (!theirs) throw new ConnectionError('gone')
+    const bytes = new Uint8Array(theirs)
+    return { bytes, hash: await sha256(bytes) }
+  },
+  async look(where) {
+    return (await this.read(where)).hash
+  },
   async send({ key, base, aimed }) {
     const planned = await run('plan', (store) => store.get('plan'))
+    if (planned?.signedOut) throw new ConnectionError('signedOut')
     if (planned?.at === key && planned.refuse) return { refused: planned.refuse }
     if (planned?.at === key && planned.lost) throw new ConnectionError('unreachable')
     const hang = planned?.at === key && !planned.done ? planned.hang : null
@@ -92,6 +115,7 @@ export const fakeConnection = {
   },
   async knows({ key }) {
     const planned = await run('plan', (store) => store.get('plan'))
+    if (planned?.signedOut) throw new ConnectionError('signedOut')
     if (planned?.at === key && planned.lost) throw new ConnectionError('unreachable')
     return (await run('applied', (store) => store.get(key))) ? 'applied' : 'absent'
   },

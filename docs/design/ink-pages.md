@@ -83,7 +83,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | No recognized words | the caption «Page 2 · No recognized words»; Find says «No recognized words» for a whole note |
 | No result | «No results», and the pages that have no words to look in |
 | A page that cannot be read | «This page is damaged and cannot be shown.» in its place; the other pages stay |
-| A page that needs text drawing ([#911](https://github.com/martonpaulo/ink-tools/issues/911)) | a sentence in its place, never a page with the text left out |
+| A page that needs text drawing ([#976](https://github.com/martonpaulo/ink-tools/issues/976)) | a sentence in its place, never a page with the text left out |
 | A template the reader does not draw | the page, with «Template not shown» in its caption |
 | A note the reader cannot write back exactly ([#891](https://github.com/martonpaulo/ink-tools/issues/891)) | the note opens; the bar names the page and the part, and says that Ink Pages never writes the note and that it can still be read and searched |
 | Check Note | the bar says «Check Note: no problem found.», or names the page and the part |
@@ -106,7 +106,9 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | A tablet asleep, on another network or with Receive closed | one sentence with one action: «The tablet did not answer. On the tablet, on this Wi-Fi, open Import & Export › Receive, then try again.», in the pairing dialog or under On the Tablet with Reload |
 | An address off the home network | «That is not the address of a device on a home network…»; nothing is sent |
 | Forgetting the tablet | a dialog: «Forget the tablet?», that the notes and waiting edits stay; Cancel is the default |
-| Signed out | does not apply yet: Supernote Cloud is [#363](https://github.com/martonpaulo/ink-tools/issues/363) |
+| A connection away | its edits wait in the row's count, through a closed Brave, and leave when the page opens or comes to the front ([#360](https://github.com/martonpaulo/ink-tools/issues/360)) |
+| A session that ended | the row starts with «Sign in again to send 2 edits»; the edits wait ([#360](https://github.com/martonpaulo/ink-tools/issues/360)) |
+| A note changed on both sides | two rows, both whole: «Two copies: changed on both sides» on the edited one, with its edits, and «Two copies: the newer one from the tablet»; comparing them is [#909](https://github.com/martonpaulo/ink-tools/issues/909) |
 
 ### Keyboard and screen reader
 

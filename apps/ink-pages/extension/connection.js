@@ -35,8 +35,9 @@
 // edit made on a page also has `aimed`, { page, elements }: where its target is on the copy `base` names, the
 // page's place from 0 and each element's number from 1, found by the queue just before the send (#892).
 // A call that cannot answer rejects with an error whose `kind` names why. `gone` is the kind every
-// connection gives alike, for a note that is not there; any other rejection is a connection out of reach
-// or failing, never a missing note.
+// connection gives alike, for a note that is not there, and `signedOut` for a session that ended, so the
+// person signs in again (#360); any other rejection is a connection out of reach or failing, never a
+// missing note. The queue treats `signedOut` as an answer lost: the edit waits, and `knows` settles it.
 
 /** The calls every connection gives. */
 export const CALLS = Object.freeze(['on', 'list', 'read', 'look', 'send', 'knows', 'state', 'turn', 'forget'])
@@ -49,6 +50,9 @@ export const REFUSED = Object.freeze({ changed: 'changed', gone: 'gone', invalid
 
 /** What a connection knows of an edit whose answer was lost: applied, never there, or nobody can tell. */
 export const KNOWS = Object.freeze({ applied: 'applied', absent: 'absent', unknown: 'unknown' })
+
+/** The kind of a rejection when the connection's session ended: its edits wait until the person signs in again. */
+export const SIGNED_OUT = 'signedOut'
 
 /** A call of a connection that could not answer; `kind` names why. */
 export class ConnectionError extends Error {
