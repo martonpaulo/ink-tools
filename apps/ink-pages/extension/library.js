@@ -5,6 +5,7 @@ import { SIGNED_OUT } from './connection.js'
 import { forgetHistory, heldIn } from './history.js'
 import { answer, transaction } from './store.js'
 import { Index } from './search.js'
+import { downloadedAll } from './sync.js'
 import { zip } from './zip.js'
 
 /** Where a note came from, the connection its edits go back through (#360). Only files today. */
@@ -100,7 +101,8 @@ export function renewCopy(id, { from, copy, hash, words, targets = {} }) {
 
 /**
  * Every kept note, the last opened first, with its star, its counts of backups and waiting edits, and
- * `signIn`, true while one of its edits waits for its connection's session (#360); no bytes are read.
+ * `signIn`, true while one of its edits waits for its connection's session (#360), and `notDownloaded`, true
+ * for a note only on this computer while an edit is in no downloaded copy (#683); no bytes are read.
  */
 export function listNotes() {
   return transaction(['notes', 'backups', 'edits'], 'readonly', async ({ notes, backups, edits }) => {
@@ -110,8 +112,24 @@ export function listNotes() {
     return all.map(({ copy, ...note }) => ({
       ...note, starred: note.starred === true, backups: count(saved, note.id), edits: count(waiting, note.id),
       signIn: waiting.some(({ note: of, reason }) => of === note.id && reason === SIGNED_OUT),
+      // A note only on this computer has its edits in a file once Download a Copy held them all (#683).
+      notDownloaded: note.route === COMPUTER && count(waiting, note.id) > 0
+        && !downloadedAll(waiting.filter(({ note: of }) => of === note.id).map(({ key }) => key), note.downloaded),
     }))
       .sort((one, other) => other.opened - one.opened)
+  })
+}
+
+/**
+ * Keeps on a note's record `keys`, the edits that the copy Download a Copy just gave held (#683): a field of its
+ * record, so no store changes. The library and the status line then read the note as downloaded until an edit
+ * is made or taken back.
+ */
+export function markDownloaded(id, keys) {
+  return transaction(['notes'], 'readwrite', async ({ notes }) => {
+    const note = await answer(notes.get(id))
+    if (!note) throw failure('gone')
+    await answer(notes.put({ ...note, downloaded: [...keys] }))
   })
 }
 

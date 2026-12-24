@@ -13,6 +13,7 @@ export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'read-only', 'checked', 'download',
   'notice', 'library', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
+  'not-downloaded', 'downloaded',
   'edit-waiting', 'edit-refused',
 ]
 /** The main screens: only these have approved pictures, light and dark, at the default size (owner, 2026-12-15). */
@@ -30,7 +31,7 @@ const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'setti
 /** A selection on a page, while it moves, its menu (#898), and Delete and Cut that remove nothing (#883). */
 const SELECT = ['selected', 'moving', 'menu', 'edit-menu', 'delete-refused', 'cut-failed']
 /** The status line of an open note and its recent sends (#448). */
-const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot']
+const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'not-downloaded', 'downloaded']
 /** An edit drawn at once with Undo, and a refused one with Try Again (#314). */
 const EDITS = ['edit-waiting', 'edit-refused']
 /**

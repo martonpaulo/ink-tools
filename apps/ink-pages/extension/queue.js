@@ -123,10 +123,11 @@ export const editsAhead = async (note) => (await unsent(note))
 
 /**
  * The edits of `note` that Download a Copy writes into its copy (#887): the same ones as `editsAhead`, and
- * those of the whole note too, with no target, so the page names every one the copy cannot hold.
+ * those of the whole note too, with no target, so the page names every one the copy cannot hold. Each keeps
+ * its `key`, which a note only on this computer keeps as downloaded (#683); the reader's `copy` reads the rest.
  */
 export const editsToCopy = async (note) => (await unsent(note))
-  .map(({ target, effect }) => ({ target: target ?? null, effect: effect ?? null }))
+  .map(({ key, target, effect }) => ({ key, target: target ?? null, effect: effect ?? null }))
 
 // MARK: The worker's side
 

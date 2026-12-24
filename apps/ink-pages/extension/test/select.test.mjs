@@ -212,27 +212,30 @@ const inPage = (body) => page.evaluate(`(async () => {
  * nothing waiting or applied from an earlier test. `held` makes the stand-in hold the note at an address and
  * write each move into it, as the tablet does, so the page reads the note again after each send (#992).
  */
-async function openEditable(name, { on = true, held = false } = {}) {
+async function openEditable(name, { on = true, held = false, route = 'fake' } = {}) {
   await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
   await page.reload("document.body.dataset.view === 'start'")
   await inPage(`
     ${on ? 'await editing.turnOnEditing()' : ''}
     const bytes = new Uint8Array(await (await fetch('${name}.note')).arrayBuffer())
-    await library.keepNote({ name: '${name}.note', copy: new Blob([bytes]), hash: '${sha256(sample(name).bytes)}', words: [], route: 'fake'${held ? ", where: '/Note/Tests/Moved.note'" : ''} })
+    await library.keepNote({ name: '${name}.note', copy: new Blob([bytes]), hash: '${sha256(sample(name).bytes)}', words: [], route: '${route}'${held ? ", where: '/Note/Tests/Moved.note'" : ''} })
     await fake.plan({ writes: ${held} })
     ${held ? 'await fake.hold(bytes)' : ''}`)
   await page.reload("document.querySelector('#kept .kept-note')")
   await page.evaluate("document.querySelector('#kept .kept-note').click()")
-  await page.until(`document.getElementById('name').textContent === '${name}.note'
-    && [...document.querySelectorAll('.sheet > canvas')].some(({ width }) => width > 0)`)
+  await drawn(name)
 }
 
-/** Opens `name` from a file, as a note of this computer, which Ink Pages only reads. */
+/** Waits until note `name` is open with a page drawn: a drag before that finds no element. */
+const drawn = (name) => page.until(`document.getElementById('name').textContent === '${name}.note'
+  && [...document.querySelectorAll('.sheet > canvas')].some(({ width }) => width > 0)`)
+
+/** Opens `name` from a file, as a note of this computer, whose edits leave only as a downloaded copy (#683). */
 async function openFile(name) {
   await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
   await page.reload("document.body.dataset.view === 'start'")
   await page.choose(sample(name).file)
-  await page.until(`document.getElementById('name').textContent === '${name}.note'`)
+  await drawn(name)
 }
 
 /** The point of the view at the middle of box `frame` of page `at`, in page pixels, scrolled into view. */
@@ -551,17 +554,16 @@ test('the first drag shows the notice before the first edit, and Cancel keeps no
   assert.deepEqual(await applied(), [])
 })
 
-test('a note of this computer is read only: a drag moves nothing, and the bar says why', inBrave, async () => {
+test('a note of this computer is edited: a drag keeps one edit, and the line says it is not downloaded (#683)', inBrave, async () => {
   reader.open(sample(AREAS).bytes)
   const [, picture] = reader.elements(0)
   await openFile(AREAS)
-  assert.match(await page.evaluate("document.getElementById('place').textContent"), /Read-Only/)
+  await inPage('await editing.turnOnEditing()')
+  assert.doesNotMatch(await page.evaluate("document.getElementById('place').textContent"), /Read-Only/)
   const point = await pointOf(0, picture.frame)
   await page.mouse(point, { through: through(point, DRAG) })
-  await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.readOnlyHere)}`)
-  assert.equal(await page.evaluate("'moving' in document.body.dataset"), false)
-  assert.equal(await waiting(), 0)
-  assert.equal(await boxes(0), 1, 'it can still be selected')
+  await eventually('return (await queue.waitingEdits()).length === 1', 'the drag keeps one edit')
+  await page.until(`document.getElementById('sync-word').textContent === ${JSON.stringify(COPY.sync({ is: 'waiting', count: 1, download: true }))}`)
 })
 
 test('a command uses the page of the selection, not the page in view', inBrave, async () => {
@@ -825,7 +827,7 @@ test('nothing is removed while the person types in a field or picks in a list', 
 test('a read-only note says why Delete and Cut remove nothing', inBrave, async () => {
   const start = sample(STROKES).bytes
   const [first] = strokes(start)
-  await openFile(STROKES)
+  await openEditable(STROKES, { route: 'gone' })
   await watchClipboard()
   await selectStrokes(start, [first])
   await page.press('Delete')

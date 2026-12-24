@@ -128,6 +128,7 @@ test('every kind of edit not written has its words, with its page from 1', () =>
   assert.match(COPY.unwritten({ kind: 'move', page: 2 }), /\bpage 3\b/)
   assert.doesNotMatch(COPY.unwritten({ kind: 'change', page: null }), /\bpage \d/)
   assert.equal(COPY.copyName('Plans.note'), 'Plans copy.note')
+  assert.notEqual(COPY.copyName('Plans.note'), 'Plans.note', 'an edited note downloads under a new name (#683)')
 })
 
 // MARK: The page, in Brave
@@ -221,6 +222,26 @@ test('Download a Copy names the edit it cannot write, Cancel downloads nothing, 
   // The file, the kept copy and the queue are byte for byte as they were.
   assert.equal(sha256(fs.readFileSync(file)), original)
   assert.deepEqual(await state(id), kept)
+
+  // A note of this computer (#683): the move is in no downloaded file, so the note is not downloaded yet.
+  const notDownloaded = () => inPage(`return (await library.listNotes()).find(({ id }) => id === ${JSON.stringify(id)}).notDownloaded`)
+  const word = (download) => JSON.stringify(COPY.sync({ is: download ? 'synced' : 'waiting', count: 1, download: true }))
+  assert.equal(await notDownloaded(), true)
+  // Once the move is taken back, a copy holds every edit: Downloaded, on the line and in the library.
+  await inPage(`await queue.drop(${JSON.stringify(kept.edits.find(({ effect }) => Array.isArray(effect)).key)})`)
+  await page.until("!document.getElementById('download').hasAttribute('aria-disabled')")
+  await click('download')
+  await page.until('globalThis.downloads.length === 2')
+  assert.equal(await page.evaluate("document.getElementById('unwritten').open"), false)
+  await page.until(`document.getElementById('sync-word').textContent === ${word(true)}`)
+  assert.equal(await notDownloaded(), false)
+  // Brave keeps it: the page opened again reads the same.
+  await page.reload("document.body.dataset.view === 'reading'")
+  await page.until(`document.getElementById('sync-word').textContent === ${word(true)}`)
+  assert.equal(await notDownloaded(), false)
+  // A new edit is in no file yet.
+  await inPage(`await queue.saveEdit({ note: ${JSON.stringify(id)}, base: 'base', target: ${JSON.stringify(moved)}, effect: 'removed', change: { kind: 'delete' } })`)
+  assert.equal(await notDownloaded(), true)
 })
 
 test('a note with no edit waiting downloads at once, its own bytes', inBrave, async () => {

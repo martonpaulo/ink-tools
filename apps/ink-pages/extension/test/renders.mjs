@@ -269,6 +269,9 @@ const STATES = {
   'sync-sending': syncing({ edits: [['sending', null], ['waiting', null]], events: ['sent'] }),
   'sync-waiting': syncing({ edits: [['waiting', null], ['waiting', null], ['waiting', null]], events: [] }),
   'sync-cannot': syncing({ edits: [['refused', 'changed']], events: ['sent', 'refused'], list: true }),
+  // A note only on this computer: its edits are in no downloaded copy, then in the last one (#683).
+  'not-downloaded': syncing({ edits: [['waiting', null], ['waiting', null]], events: [], route: 'computer' }),
+  downloaded: syncing({ edits: [['waiting', null], ['waiting', null]], events: [], route: 'computer', held: true }),
   // An edit drawn at once, Undo ready with its focus, and a move the writer does not draw yet named on its page (#314).
   'edit-waiting': async (page) => {
     await openTabletNote(INK)(page)
@@ -330,7 +333,7 @@ const pictureMiddle = (page) => page.evaluate(`(() => {
  * Opens a sample, makes it a note of the tablet with `edits`, [state, reason] each, and `events`, oldest first,
  * a minute apart, then waits for the status line; `list` opens the recent sends.
  */
-function syncing({ edits, events, list = false }) {
+function syncing({ edits, events, list = false, route = 'tablet', held = false }) {
   return async (page) => {
     await open(WITH_WORDS)(page)
     await page.until("import('./library.js').then(async ({ listNotes }) => (await listNotes()).length === 1)")
@@ -339,7 +342,8 @@ function syncing({ edits, events, list = false }) {
       const [note] = await library.listNotes()
       const start = Date.now() - ${events.length} * 60_000
       await transaction(['notes', 'edits', 'events'], 'readwrite', async (stores) => {
-        await answer(stores.notes.put({ ...(await answer(stores.notes.get(note.id))), route: 'tablet', where: 'Note/Tests/' + note.name }))
+        await answer(stores.notes.put({ ...(await answer(stores.notes.get(note.id))), route: '${route}',
+          where: ${route === 'tablet' ? "'Note/Tests/' + note.name" : 'null'} }))
         for (const [state, reason] of ${JSON.stringify(edits)}) {
           await answer(stores.edits.add({ key: crypto.randomUUID(), note: note.id, base: note.hash, target: null, change: {},
             made: Date.now(), state, backup: null, reason }))
@@ -348,6 +352,7 @@ function syncing({ edits, events, list = false }) {
           await sync.record(stores, { note: note.id, route: 'tablet', kind, reason: kind === 'refused' ? 'changed' : null }, start + at * 60_000)
         }
       })
+      if (${held}) await library.markDownloaded(note.id, (await transaction(['edits'], 'readonly', ({ edits }) => answer(edits.getAll()))).map(({ key }) => key))
       sync.announce()
     })()`)
     await page.until("!document.getElementById('sync').hidden")

@@ -10,12 +10,12 @@ import { STATES } from './connection.js'
 import { destinations } from './destinations.js'
 import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
-import { backupsZip, COMPUTER, keepNote, listNotes, noteOf, removeNote, space, starNote } from './library.js'
+import { backupsZip, COMPUTER, keepNote, listNotes, markDownloaded, noteOf, removeNote, space, starNote } from './library.js'
 import { NoteWorker } from './note-worker.js'
 import { editsAhead, EDITING_OFF, editsToCopy, MISSING, saveEdit } from './queue.js'
 import { PARTS } from './reader.js'
 import { showSettings, startSettings } from './settings.js'
-import { CHANNEL, syncOf, syncState } from './sync.js'
+import { CHANNEL, downloadState, syncOf, syncState } from './sync.js'
 import { follow as followQueue, followEdits, made } from './undo.js'
 
 /** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
@@ -110,8 +110,9 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, rout
   note?.worker.end()
   near.disconnect()
   nearInList.disconnect()
-  // A note is edited only through a connection, and never one the reader cannot write again unchanged (#891).
-  const editable = Object.hasOwn(destinations, route) && !check.problem
+  // A note is edited through a connection, or on this computer, where Download a Copy is how its edits leave
+  // (#683); never one the reader cannot write again unchanged (#891).
+  const editable = (route === COMPUTER || Object.hasOwn(destinations, route)) && !check.problem
   note = {
     name, worker, steps, words, check, route, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
     selection: NONE, elements: new Map(), painted: null, saving: false, lifted: null, drag: null,
@@ -1238,8 +1239,8 @@ const said = $('sync-said')
 
 /**
  * The status line of the open note (#448): Synced, Sending, Waiting or Cannot Sync, from its edits in the
- * queue and its recent sends, with the list of those sends behind the button. A note with neither, such as
- * one only on this computer, shows no line.
+ * queue and its recent sends, with the list of those sends behind the button. A note with neither shows no
+ * line; one only on this computer says Not Downloaded or Downloaded once it has an edit (#683).
  */
 async function showSync() {
   const shown = note
@@ -1254,7 +1255,8 @@ async function showSync() {
     }
   }
   if (shown !== note) return
-  const state = kept && syncState(kept.edits, kept.events)
+  // A note only on this computer has no connection: its line says whether a downloaded copy holds its edits (#683).
+  const state = kept && (kept.route === COMPUTER ? downloadState(kept.edits, kept.downloaded) : syncState(kept.edits, kept.events))
   const { route, events } = kept ?? {}
   $('sync').hidden = !state
   if (!state) {
@@ -1619,18 +1621,36 @@ async function downloadCopy() {
   button.setAttribute('aria-disabled', 'true')
   try {
     const edits = shown.id ? await editsToCopy(shown.id) : []
-    const { bytes, refused } = await shown.worker.call('copy', edits)
+    const { bytes, refused } = await shown.worker.call('copy', edits.map(({ target, effect }) => ({ target, effect })))
     if (shown !== note || (refused.length > 0 && !await askUnwritten(shown.name, refused))) return
     const address = URL.createObjectURL(new Blob([bytes]))
     element('a', { href: address, download: COPY.copyName(shown.name) }).click()
     // The download has its own copy once it started.
     setTimeout(() => URL.revokeObjectURL(address), LINK_LIFE)
+    if (shown.route === COMPUTER && shown.id) await keptDownloaded(shown, edits, refused)
   } catch (error) {
     console.error(error)
     if (shown === note) say(COPY.copyFailure(error.kind, shown.name))
   } finally {
     button.removeAttribute('aria-disabled')
   }
+}
+
+/**
+ * Keeps which edits of a note only on this computer the downloaded copy holds (#683), every one of `edits` but
+ * those `refused` names, so the line and the library say so after a restart too. A failure leaves the note as
+ * not downloaded, which is true of no file it cannot name, and says so.
+ */
+async function keptDownloaded(shown, edits, refused) {
+  const left = new Set(refused.map(({ edit }) => edit))
+  try {
+    await markDownloaded(shown.id, edits.filter((_, at) => !left.has(at)).map(({ key }) => key))
+  } catch (error) {
+    console.error(error)
+    if (shown === note) say(COPY.downloadedNotKept(shown.name))
+  }
+  void showSync()
+  void showLibrary()
 }
 
 /** Asks in a dialog whether to download a copy without the edits `refused`; Cancel is the default and Escape cancels. */
