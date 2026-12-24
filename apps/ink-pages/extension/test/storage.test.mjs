@@ -653,3 +653,45 @@ test('nothing left this computer', options, () => {
   const inside = (url) => url.startsWith('data:') || url.replace(/^blob:/u, '').startsWith('chrome-extension://')
   assert.deepEqual(page.requests.filter((url) => !inside(url)), [])
 })
+
+test('Brave closed and opened again shows the last note, or the library when it is gone or cannot be read (#867)', options, async () => {
+  let profile = null
+  let running = null
+  const name = sample(WITH_WORDS).name
+  const shows = (on, expression) => on.until(expression)
+  try {
+    const first = await drive(copy)
+    running = first.brave
+    profile = first.brave.profile
+    await first.choose(sample(WITH_WORDS).file)
+    await shows(first, `document.getElementById('name').textContent === ${JSON.stringify(`${name}.note`)}`)
+    await eventually(first, 'return (await library.listNotes()).length > 0', 'the note kept')
+    await first.brave.quit()
+    running = null
+
+    // Closed and opened again: the last note opens, with no click.
+    const again = await drive(copy, { profile })
+    running = again.brave
+    await shows(again, `document.body.dataset.view === 'reading' && document.getElementById('name').textContent === ${JSON.stringify(`${name}.note`)}`)
+
+    // A note that is gone: the library, with no sentence of failure.
+    await inPage(again, 'for (const { id } of await library.listNotes()) await library.removeNote(id)')
+    await again.brave.quit()
+    running = null
+    const empty = await drive(copy, { profile })
+    running = empty.brave
+    assert.equal(await empty.evaluate('document.body.dataset.view'), 'start')
+
+    // A copy the reader cannot read: the library and one sentence.
+    await keptNote(empty, 'Unreadable.note', 'computer')
+    await empty.brave.quit()
+    running = null
+    const broken = await drive(copy, { profile })
+    running = broken.brave
+    await shows(broken, "document.getElementById('start-notice').textContent !== ''")
+    assert.equal(await broken.evaluate('document.body.dataset.view'), 'start')
+  } finally {
+    await running?.quit()
+    if (profile) fs.rmSync(profile, REMOVE)
+  }
+})

@@ -864,11 +864,29 @@ addEventListener('drop', (event) => {
   else say(COPY.oneNote)
 })
 
+/**
+ * The note read last opens again when the page starts (#867): the kept note opened most recently, never the
+ * other copy of a conflict. With none, or once the person opened a file or Settings, the library stays; a
+ * note that cannot be opened again says one sentence over the library.
+ */
+async function reopenLast() {
+  const last = keptNotes.find(({ conflict }) => !conflict)
+  if (!last || openings > 0 || note || document.body.dataset.view !== 'start') return
+  try {
+    const { copy } = await noteOf(last.id)
+    await open(new File([copy], last.name), { route: last.route, where: last.where })
+  } catch (error) {
+    console.error(error)
+    say(COPY.lastNoteGone(last.name))
+  }
+}
+
 // Edits waiting since Brave was closed leave when a page opens, as at Brave's start (#971).
 chrome.runtime.sendMessage({ call: 'send' }).catch(() => {})
 // `page.html#settings` opens on Settings.
 if (location.hash === '#settings') openSettings()
 // Ready once every part has drawn or failed, never before the slowest.
 Promise.allSettled([showLibrary(), document.body.dataset.view === 'settings' && showSettings()])
+  .then((parts) => { void reopenLast(); return parts })
   .then((parts) => parts.filter(({ status }) => status === 'rejected').forEach(({ reason }) => console.error(reason)))
   .finally(() => { document.documentElement.dataset.ready = 'true' })
