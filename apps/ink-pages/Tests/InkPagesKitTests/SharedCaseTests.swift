@@ -20,7 +20,8 @@ struct SharedCaseTests {
     static let search: [SearchCase] = {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("SharedCases/search.json")
-        guard let data = try? Data(contentsOf: file), let table = try? JSONDecoder().decode(SearchTable.self, from: data)
+        guard let data = try? Data(contentsOf: file),
+            let table = try? JSONDecoder().decode(SearchTable.self, from: data)
         else { return [] }
         return table.cases
     }()
