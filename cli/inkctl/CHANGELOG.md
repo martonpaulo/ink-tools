@@ -2,7 +2,7 @@
 
 Each version of the PyPI package `inkctl`, newest first; the tag `inkctl-v<version>` releases it.
 
-## 0.1.0 (not released yet)
+## 0.1.0 (2026-12-24)
 
 - First package: `pipx install inkctl` installs the command, with its sign-in page's icon and styles and the Todoist and Google addresses it reads ([#982](https://github.com/martonpaulo/ink-tools/issues/982)).
 - `inkctl --version` prints the package version.

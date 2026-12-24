@@ -28,7 +28,7 @@ The other commands that change the tablet are covered by contract tests and stil
 
 Needs macOS or Linux, Python 3.9 or later, `adb` on your `PATH`, and Sideloading turned on in the tablet's settings ([how](docs/research/2026-11-adb-on-supernote.md#steps)). Windows is not supported.
 
-Install the package with [pipx](https://pipx.pypa.io/). Its first version on PyPI is 0.1.0; until that version is out, use the clone below ([#982](https://github.com/martonpaulo/ink-tools/issues/982)):
+Install the package with [pipx](https://pipx.pypa.io/):
 
 ```bash
 pipx install inkctl
