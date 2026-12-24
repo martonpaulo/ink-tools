@@ -147,6 +147,4 @@ PDF into a new note with its pages as backgrounds. Settings › Connect an Accou
 - Each path of the module's file, picture and PDF methods passes `RelayPaths.check`: the shared root or the plugin's private folder, from the registry's `pluginhost.file-sandbox`, with no `..`; else it rejects `BAD_PATH` or `OUTSIDE_ROOTS` ([#302](https://github.com/martonpaulo/ink-tools/issues/302), owner D179 A).
 - Keep React Native 0.79.2, React 19.0.0 and `sn-plugin-lib` 0.2.3 exact: PluginHost fixes them.
   Never change `pluginID`.
-- Before an `sn-plugin-lib` call, read the recorded gotchas in `../../docs/research/plugin-brief/brief.md`.
-
-**Pairing code on screen** ([#977](https://github.com/martonpaulo/ink-tools/issues/977)): a pairing's code (Ink Pages in the browser, or a Mac over LocalSend) and its end go to `src/receive/pairingNotice.ts`, never to `onItem`'s toast. The Receive view shows the code for `PAIR_CODE_MS` or until the pairing ends, opens by itself for a background receive, and takes the place of Settings while a code is valid. Built, not yet on the device.
+- Before an `sn-plugin-lib` call, read the recorded gotchas in `../../docs/research/plugin-brief/brief.md`. A pairing's code and end ([#977](https://github.com/martonpaulo/ink-tools/issues/977)) go to `src/receive/pairingNotice.ts`, never `onItem`'s toast: the Receive view shows the code for `PAIR_CODE_MS`, opens itself in the background, and comes before Settings. Not yet on the device.
