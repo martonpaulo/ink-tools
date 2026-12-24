@@ -322,8 +322,9 @@ import Testing
         }
     }
 
-    @Test func testALandscapePageIsRefused() throws {
-        let file = try Self.note("landscape-tablet.note")
+    /// A landscape page of 1090 takes a stroke (`LandscapeWriterTests`); one of 1270 is not measured (#923).
+    @Test func testALandscapePageTurnedTo1270IsRefused() throws {
+        let file = try LandscapeWriterTests.note(turn: "1270")
         let index = try #require(file.pages.firstIndex { $0.isHorizontal })
         #expect(throws: NoteFormatError.self) {
             try NoteWriter.addStrokes(

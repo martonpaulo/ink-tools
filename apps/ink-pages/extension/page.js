@@ -105,7 +105,7 @@ async function keep(file, { hash, words }, { route, where }) {
   void showLibrary()
 }
 
-function show(name, worker, { pages, words, steps, check, hash }, route) {
+function show(name, worker, { pages, words, steps, check, hash, copyOnly }, route) {
   closeMenu()
   note?.worker.end()
   near.disconnect()
@@ -122,8 +122,9 @@ function show(name, worker, { pages, words, steps, check, hash }, route) {
   document.body.dataset.view = 'reading'
   document.title = COPY.title(name)
   $('name').textContent = $('name').title = name
-  // A note the reader cannot write again unchanged says why at once (#891).
-  say(check.problem ? COPY.readOnly(check) : '')
+  // A note the reader cannot write again unchanged says why at once (#891), and so does one whose edits go
+  // only into a copy (#923).
+  say(check.problem ? COPY.readOnly(check) : editable && copyOnly ? COPY.copyOnly(name) : '')
   view.replaceChildren(...note.pages.map(({ section }) => section))
   list.replaceChildren(...note.pages.map(({ item }) => item))
   zoomMenu.replaceChildren(...[...zoomMenu.options].filter(({ value }) => FITS.includes(value)),

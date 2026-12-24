@@ -46,6 +46,40 @@ test('a deletion waiting is in the copy: the copy opens, passes the check, and t
   assert.deepEqual(reader.aim(kept), { page: 0, elements: [MOVED] })
 })
 
+/** The synthetic note of another model than the Manta (NomadWriterTests), and the note with a landscape page. */
+const [NOMAD, LANDSCAPE] = ['nomad', 'landscape-tablet']
+const deletion = (nums) => ({ path: '/Note/Tests/Sample.note', ops: [{ op: 'deleteElements', page: 0, nums }] })
+
+test('a note of another model is written only into a copy, which holds the deletion, and never over the note (#923)', needsBuild, () => {
+  const { targets: [deleted, kept] } = targetsOf(NOMAD, 1, 2)
+  assert.equal(reader.copyOnly(), true)
+  assert.equal(reader.written(deleted, deletion([1])).length, 0, 'no whole note to put over it')
+  const { bytes: copied, refused } = reader.copy([{ target: deleted, effect: 'removed' }])
+  assert.deepEqual(refused, [])
+  reader.open(copied)
+  assert.deepEqual(reader.check(), { problem: null, part: null, page: null })
+  assert.deepEqual(reader.aim(deleted), { missing: 'element' })
+  assert.deepEqual(reader.aim(kept), { page: 0, elements: [2] })
+  for (const name of [INK, LANDSCAPE, PARTS]) {
+    reader.open(sample(name).bytes)
+    assert.equal(reader.copyOnly(), false, name)
+  }
+})
+
+test('a deletion on a landscape page is in the copy and in the note written over it (#923)', needsBuild, () => {
+  const { bytes } = sample(LANDSCAPE)
+  const { pages } = reader.open(bytes)
+  assert.ok(pages[0].width > pages[0].height)
+  const target = reader.target(0, [11])
+  const { bytes: copied, refused } = reader.copy([{ target, effect: 'removed' }])
+  assert.deepEqual(refused, [])
+  reader.open(bytes)
+  assert.deepEqual([...reader.written(target, deletion([11]))], [...copied])
+  reader.open(copied)
+  assert.deepEqual(reader.aim(target), { missing: 'element' })
+  assert.equal(reader.elements(0).length, 10)
+})
+
 test('an edit the writer cannot make is named with its page, and the copy holds the others', needsBuild, () => {
   const { bytes, targets: [deleted, moved] } = targetsOf(INK, DELETED, MOVED)
   const edits = [

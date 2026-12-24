@@ -50,16 +50,16 @@ extension NoteWriter {
     /// `DISABLE`; a Heading adds its `TITLE_` footer key and block with the picture of the ink it
     /// covers; a keyword adds its `KEYWORD_` footer key, block and text and no record. Every old
     /// block keeps its bytes.
-    /// shortcut: a portrait Manta page only, as `addStrokes`; a text box is one line.
+    /// shortcut: a portrait Manta page only: no note here holds one of these on a landscape page (#923); a text
+    /// box is one line.
     public static func addElements(
         _ file: NoteFile, page index: Int, elements: [NewElement], now: Date = Date()
     ) throws -> [UInt8] {
         guard file.pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
         let page = file.pages[index]
         let (width, height) = file.pageSize
-        guard (width, height) == StrokeRecord.mantaPage, !page.isHorizontal else {
-            throw NoteFormatError.badElement(
-                page: index, reason: "only a portrait page of a Manta note takes an element")
+        if let reason = unmeasured(.area, on: file, page: index) {
+            throw NoteFormatError.badElement(page: index, reason: reason)
         }
         guard !elements.isEmpty else { throw NoteFormatError.badElement(page: index, reason: "no element to add") }
         let strokes = try file.elements(page: index).filter { $0.kind == .stroke && $0.layer == 0 }

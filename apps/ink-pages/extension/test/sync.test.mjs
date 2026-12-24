@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { WAITS } from '../connection.js'
 import { COPY } from '../copy.js'
-import { EVENTS, SYNC, syncState } from '../sync.js'
+import { COPY_ONLY, EVENTS, SYNC, syncState } from '../sync.js'
 
 const edit = (state, reason = null, more = {}) => ({ key: crypto.randomUUID(), state, reason, ...more })
 const event = (kind) => ({ note: 'n', route: 'tablet', kind, reason: null, at: Date.UTC(2026, 11, 24, 9, 30) })
@@ -55,6 +55,17 @@ test('an edit that waits for an open note is shown as waiting, never stopped, wi
   // Sent again, it is on its way; one that stopped still comes first.
   assert.equal(syncState([edit('sending')], []).is, SYNC.sending)
   assert.equal(syncState([waits, edit('refused', 'changed')], []).is, SYNC.cannot)
+})
+
+test('an edit of a note written only as a copy is shown as waiting, with the sentence that names the copy (#923)', () => {
+  const waits = edit('waiting', COPY_ONLY)
+  const state = syncState([edit('waiting'), waits], [])
+  assert.deepEqual(state, { is: SYNC.waiting, count: 2, edit: waits })
+  const failure = COPY.editFailure(waits, { name: 'Plan.note', route: 'tablet' })
+  assert.match(failure, /only into a copy/)
+  assert.match(failure, /Download a Copy/)
+  assert.match(failure, /“Plan copy\.note”/)
+  assert.equal(COPY.copyOnly('Plan.note'), failure, 'the page says the same when the note opens')
 })
 
 test('every event has its words, with its place', () => {

@@ -101,7 +101,10 @@ struct OpenNote {
         }
     }
 
-    var pages: [Page] {
+    var pages: [Page] { Self.pages(of: note) }
+
+    /// The size of every page of `note`, each as it is turned.
+    private static func pages(of note: NoteFile) -> [Page] {
         let (width, height) = note.pageSize
         return note.pages.map {
             $0.isHorizontal ? Page(width: height, height: width) : Page(width: width, height: height)
@@ -109,6 +112,10 @@ struct OpenNote {
     }
 
     var check: Check { Check(problem) }
+
+    /// Whether the shared writer may write this note only as a copy, never over it: a note of another model than
+    /// the Manta, the Nomad first (#923).
+    var copyOnly: Bool { NoteWriter.writesOnlyACopy(note) }
 
     var lines: [Lines] { recognized.map { Lines(lines: $0?.map(Self.text)) } }
 
@@ -441,7 +448,8 @@ struct OpenNote {
                 continue
             }
             do {
-                guard let change = Self.change(effect, around: target.elements, page: file.pageSize) else {
+                let size = Self.pages(of: file)[page]
+                guard let change = Self.change(effect, around: target.elements, page: (size.width, size.height)) else {
                     throw PageFailure.damaged
                 }
                 file = try NoteFile(
@@ -456,9 +464,10 @@ struct OpenNote {
     }
 
     /// This note with one waiting edit written in, as `copy` writes it, for a note that is closed on the tablet
-    /// (#878); nil when the edit asks more than its effect says, or the writer cannot make it.
+    /// (#878); nil when the edit asks more than its effect says, the writer cannot make it, or the note is
+    /// `copyOnly`, which this never replaces (#923).
     func written(_ change: WaitingChange, on target: EditTarget) throws -> [UInt8]? {
-        guard let effect = change.effect(on: target) else { return nil }
+        guard !copyOnly, let effect = change.effect(on: target) else { return nil }
         var made = self
         let bytes = try made.copy([CopiedEdit(target: target, effect: effect)])
         return made.unwritten.isEmpty ? bytes : nil

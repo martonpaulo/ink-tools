@@ -102,8 +102,16 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
     `NoteWriter.change` leaves the marks firmware 3.32.46 leaves, measured on the owner's reference notes ([#911](https://github.com/martonpaulo/ink-tools/issues/911),
     [`docs/research/2026-11-note-format.md`](../../docs/research/2026-11-note-format.md#element-records)), and refuses with the missing measurement
     a new tone or text, a move of anything else, and a picture's, a text box's or a shape's erase or Delete.
+  - a landscape Manta page of `ORIENTATION` 1090: `NoteWriter.addStrokes` and a whole erase or lasso Delete of ink, whose
+    records store the page turned ([#923](https://github.com/martonpaulo/ink-tools/issues/923), [`docs/research/2026-11-note-format.md`](../../docs/research/2026-11-note-format.md#element-records)); a page of 1270,
+    and a text box, a picture, a Heading, a keyword, a partial erase or a move on a landscape page, are refused by name.
+  - a note of another model than the Manta, the Nomad first: a whole erase or lasso Delete of ink only, and only as a copy
+    (`NoteWriter.writesOnlyACopy`, owner 2026-12-15). The reader's `written` never replaces it, the queue sends it no edit
+    (`copyOnly`), and Download a Copy holds its edits. No connection can put a new note beside it yet ([#923](https://github.com/martonpaulo/ink-tools/issues/923)).
   - a template change: a scratch page added last stores a template no other page has; the computer points the pages
     at it, leaves it out (or the helper removes it on a failure) and replaces the note, keeping `PAGEID` ([#337](https://github.com/martonpaulo/ink-tools/issues/337), [`docs/supernote.md`](../../docs/supernote.md#note-file-format)).
+  Every write is read back before it counts (`NoteWriter.readBack`, `NoteCheck.misplaced`): each element it did not name keeps
+  its box, its points in their order and its outline, and each new stroke reads back along its points.
   Firmware watch: [#318](https://github.com/martonpaulo/ink-tools/issues/318). The tablet's caches follow a pushed note at its next open, a push to an open note asks to reopen it, and the tablet never restores a pushed file from its backup, so `NoteBackups` is the way back ([#441](https://github.com/martonpaulo/ink-tools/issues/441), [`docs/supernote.md`](../../docs/supernote.md#files-and-sync)).
 - Edit without waiting ([#314](https://github.com/martonpaulo/ink-tools/issues/314)): `BackgroundSender` queues each drawn edit and sends it in the
   background, one at a time; a run of nudges on the same elements is one request when it ends; a

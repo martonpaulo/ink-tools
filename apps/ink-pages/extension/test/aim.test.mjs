@@ -25,6 +25,8 @@ const inBrave = { skip: needsBuild.skip || (!braveIsHere && 'no Brave on this co
 const reader = extension && new Reader(new WebAssembly.Module(fs.readFileSync(path.join(extension, 'page-reader.wasm'))))
 /** The note an edit is made on, and a note that has none of its pages. */
 const [MADE, OTHER] = ['content', 'templates']
+/** The synthetic note of another model than the Manta, written only as a copy (#923). */
+const NOMAD = 'nomad'
 /** The most element numbers looked for on a page. */
 const NUMBERS = 64
 const NOWHERE = { left: 0, top: 0, right: 1, bottom: 1 }
@@ -108,7 +110,7 @@ let folder, copy, page
 
 before(async () => {
   if (inBrave.skip) return
-  ;({ folder, copy, page } = await driveFakeCopy(extension, 'ink-pages-aim-', [MADE, OTHER].map(sample)))
+  ;({ folder, copy, page } = await driveFakeCopy(extension, 'ink-pages-aim-', [MADE, OTHER, NOMAD].map(sample)))
 })
 after(() => leave(page, folder))
 
@@ -126,7 +128,7 @@ const inPage = (body) => page.evaluate(`(async () => {
   ${body}
 })()`)
 
-const hashes = () => Object.fromEntries([MADE, OTHER].map((name) => [name, sha256(sample(name).bytes)]))
+const hashes = () => Object.fromEntries([MADE, OTHER, NOMAD].map((name) => [name, sha256(sample(name).bytes)]))
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex')
 
 /** Waits until `body`, run in the page, resolves true. */
@@ -328,6 +330,62 @@ test('an edit the writer cannot make waits for an open note, says so, and is sen
     await chrome.runtime.sendMessage({ call: 'send' })`)
   await eventually(`return !(await editOf('${key}'))`, 'the edit left the queue')
   assert.equal(await inPage(`return (await fake.applied())['${key}']`), 1, 'sent once')
+})
+
+test('an edit of a note of another model is never sent: it waits, as one written only into a copy (#923)', inBrave, async () => {
+  reader.open(sample(NOMAD).bytes)
+  const target = reader.target(0, [1])
+  const change = { path: '/Note/Nomad.note', ops: [{ op: 'deleteElements', page: 0, nums: [1] }] }
+  const [saves, sends] = await inPage('return Promise.all([fake.saves(), fake.sends()])')
+  const key = await inPage(`
+    await fake.plan({})
+    await store.transaction(['notes', 'edits'], 'readwrite', async ({ notes, edits }) => {
+      await store.answer(edits.clear())
+      await store.answer(notes.clear())
+    })
+    const note = await library.keepNote({ name: 'Nomad.note', copy: new Blob([await bytesOf('${NOMAD}')]), hash: HASH['${NOMAD}'],
+      words: [], route: 'fake', where: '/Note/Nomad.note' })
+    return queue.saveEdit(${JSON.stringify({ base: hashes()[NOMAD], target, effect: 'removed', change }).replace('{', '{ note, ')})`)
+  await eventually(`return (await editOf('${key}'))?.reason === 'copyOnly'`, 'the edit waits as one written only into a copy')
+  await inPage(`
+    await chrome.runtime.sendMessage({ call: 'send' })
+    await chrome.runtime.sendMessage({ call: 'send' })`)
+  const edit = await inPage(`return editOf('${key}')`)
+  assert.deepEqual([edit?.state, edit?.reason], ['waiting', 'copyOnly'], 'asked again, it still waits')
+  assert.deepEqual(await inPage('return Promise.all([fake.saves(), fake.sends()])'), [saves, sends], 'nothing was sent or saved')
+  assert.equal(await inPage(`return (await fake.applied())['${key}'] ?? 0`), 0)
+  const state = await inPage(`
+    const { syncOf, syncState } = await import('./sync.js')
+    const { edits, events } = await syncOf((await editOf('${key}')).note)
+    return syncState(edits, events)`)
+  assert.deepEqual([state.is, state.edit?.key], ['waiting', key])
+})
+
+test('a reader that cannot open keeps its note\'s edit waiting, and the other notes\' edits still go (#923)', inBrave, async () => {
+  const { sent, left, keys } = await inPage(`
+    await store.transaction(['notes', 'edits'], 'readwrite', async ({ notes, edits }) => {
+      await store.answer(edits.clear())
+      await store.answer(notes.clear())
+    })
+    const ids = []
+    const keys = []
+    for (const name of ['One.note', 'Two.note']) {
+      const note = await library.keepNote({ name, copy: new Blob([name]), hash: name, words: [], route: 'fake', where: '/Note/' + name })
+      ids.push(note)
+      // Kept without the worker, which would send it before this page's round.
+      keys.push(await queue.keep({ key: crypto.randomUUID(), note, base: HASH['${NOMAD}'], change: { path: '/Note/' + name, ops: [] } }))
+    }
+    const sent = []
+    const connection = {
+      on: async () => true,
+      send: async ({ key }) => { sent.push(key); return { applied: true } },
+      read: async () => ({ bytes: new ArrayBuffer(4) }),
+    }
+    const closed = async ({ id }) => { if (id === ids[0]) throw new TypeError('Failed to fetch'); return false }
+    await queue.sendWaiting({ fake: connection }, null, async () => [], null, null, closed)
+    return { sent, keys, left: (await queue.waitingEdits()).map(({ key, state, reason }) => [key, state, reason]) }`)
+  assert.deepEqual(sent, [keys[1]])
+  assert.deepEqual(left, [[keys[0], 'waiting', null]])
 })
 
 test('nothing left this computer', inBrave, () => {

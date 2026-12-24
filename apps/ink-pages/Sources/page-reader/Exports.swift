@@ -127,6 +127,11 @@ func selectAll(page: Int32) -> Int32 { answer { try json(opened().selectAll(page
 @_cdecl("page_reader_move")
 func move() -> Int32 { answer { try json(opened().move(decoded(takeInput()))) } }
 
+/// Whether the shared writer may write the open note only as a copy, as JSON (#923).
+@_expose(wasm, "copyOnly")
+@_cdecl("page_reader_copy_only")
+func copyOnly() -> Int32 { answer { try json(opened().copyOnly) } }
+
 /// 1 when the page `draw` gave last is without its template.
 @_expose(wasm, "templateMissing")
 @_cdecl("page_reader_template_missing")

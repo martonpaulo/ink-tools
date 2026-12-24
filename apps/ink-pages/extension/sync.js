@@ -10,6 +10,11 @@
 import { SIGNED_OUT, WAITS } from './connection.js'
 import { answer, transaction } from './store.js'
 
+/** Why an edit waits and is never sent: its note may be written only as a copy (#923), the queue's reason. */
+export const COPY_ONLY = 'copyOnly'
+/** The reasons a waiting edit gives for why it waits, which the status line says. */
+const WAITING_WHY = [WAITS.noNote, COPY_ONLY]
+
 /** What happened to one send: applied by the connection, refused, nobody can tell, or no answer. */
 export const EVENTS = Object.freeze({ sent: 'sent', refused: 'refused', unknown: 'unknown', lost: 'lost' })
 /** The four states of a note with a connection. */
@@ -56,7 +61,8 @@ export function announce() {
 /**
  * The state of a note from its edits in the queue and its events, newest first: `{ is, count, edit }`, `is`
  * one of SYNC, `count` its edits not yet applied and `edit`, for Cannot Sync, the one that stopped, and
- * for Waiting, the one that waits for an open note there (#878). Null for a note with no edit and no send,
+ * for Waiting, the one that says why it waits: for an open note there (#878), or because its note is written
+ * only as a copy (#923). Null for a note with no edit and no send,
  * such as one only on this computer.
  * shortcut: an edit sent again after `knows` answered `absent` reads Waiting until its answer, as its earlier
  * loss is still marked; mark a new attempt on the edit if that wait is ever long.
@@ -65,6 +71,6 @@ export function syncState(edits, events) {
   const stopped = edits.find(({ state, reason }) => state === 'refused' || state === 'unknown' || reason === SIGNED_OUT)
   if (stopped) return { is: SYNC.cannot, count: edits.length, edit: stopped }
   if (edits.some(({ state, lost }) => state === 'sending' && !lost)) return { is: SYNC.sending, count: edits.length, edit: null }
-  if (edits.length > 0) return { is: SYNC.waiting, count: edits.length, edit: edits.find(({ reason }) => reason === WAITS.noNote) ?? null }
+  if (edits.length > 0) return { is: SYNC.waiting, count: edits.length, edit: edits.find(({ reason }) => WAITING_WHY.includes(reason)) ?? null }
   return events[0]?.kind === EVENTS.sent ? { is: SYNC.synced, count: 0, edit: null } : null
 }

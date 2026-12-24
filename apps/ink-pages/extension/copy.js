@@ -188,6 +188,8 @@ export const FAILURES = {
     partly: ({ name, place }) => `Only part of this edit reached “${name}” on ${place}, so the page shows the note as ${place} has it now. Make the rest of the edit again.`,
     signedOut: ({ place }) => `${capital(place)} ended the session, so the edits wait here. Sign in again in Settings.`,
     'no-note-open': ({ name, place }) => `No note is open on ${place}, so the edits wait here. Open “${name}” there, then come back to Ink Pages.`,
+    // A note of another model than the Manta, the Nomad first (#923): its edits are never sent.
+    copyOnly: ({ name }) => `“${name}” was made on a model Ink Pages is not tested on yet, so it writes the edits only into a copy and never into the note. Choose Download a Copy to get “${COPY.copyName(name)}”.`,
     notSaved: () => 'Ink Pages could not keep this edit, so it was not sent. Reload this page and make the edit again.',
     editingOff: () => 'Editing is not turned on, so this edit was not kept. Make the edit again and choose Turn On Editing.',
     backup: ({ name }) => `Ink Pages could not keep a backup of “${name}”, so nothing was sent. Free some space, then try again.`,
@@ -236,6 +238,8 @@ export const COPY = {
   wordsNotRead: 'Its words could not be read',
   templateMissing: 'Template not shown',
 
+  // A note whose edits go only into a copy (#923) says why when it opens.
+  copyOnly: (name) => FAILURES.edit.copyOnly({ name }),
   readOnly: (check) => `${capital(problem(check))}, so Ink Pages never writes this note. You can still read it and find words in it.`,
   checked: (check) => (check.problem ? `Check Note: ${problem(check)}. Ink Pages never writes this note.` : 'Check Note: no problem found.'),
 

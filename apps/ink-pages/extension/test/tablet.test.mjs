@@ -15,6 +15,9 @@ import { BRAVE, openBrave } from '../../../../trials/brave-extension/open.mjs'
 import { callTablet, finishPairing, nextCounter, PORT, startPairing, tabletAddress, TabletError } from '../tablet.js'
 
 const EXTENSION = path.join(import.meta.dirname, '..')
+/** The reader is a product of the build, so it comes from there (#923). */
+const BUILT = process.env.INK_PAGES_EXTENSION
+const READER = 'page-reader.wasm'
 const DEVICE_LINK = path.join(import.meta.dirname, '../../../../plugins/device-link/native')
 const onPath = (name) => ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, name)))
 const java = { skip: !onPath('javac') && 'no javac on this computer' }
@@ -224,6 +227,7 @@ function testBuild({ widened = true, worker = true } = {}) {
   for (const name of fs.readdirSync(EXTENSION)) {
     if (/\.(js|html|css|json)$/.test(name)) fs.copyFileSync(path.join(EXTENSION, name), path.join(copy, name))
   }
+  if (BUILT) fs.copyFileSync(path.join(BUILT, READER), path.join(copy, READER))
   fs.cpSync(path.join(EXTENSION, 'icons'), path.join(copy, 'icons'), { recursive: true })
   const manifest = JSON.parse(fs.readFileSync(path.join(copy, 'manifest.json'), 'utf8'))
   const csp = manifest.content_security_policy.extension_pages
@@ -299,7 +303,7 @@ test('in Brave: version 5 of the database keeps the notes of version 1 and adds 
   })()`), { stores: ['backups', 'edits', 'events', 'history', 'notes', 'settings', 'tablets', 'words'], notes: ['old'] })
 })
 
-test('in Brave: pairs, pulls, reads the open page and sends a waiting edit through the queue', brave, async (t) => {
+test('in Brave: pairs, pulls, reads the open page and sends a waiting edit through the queue', { skip: brave.skip || (!BUILT && 'no build: make extension') }, async (t) => {
   const browser = await openBrave({ extension: testBuild(), args: ['--headless=new'] })
   t.after(() => browser.finish())
   const id = await workerId(browser)

@@ -28,6 +28,23 @@ export async function aimOnCopy(note, target) {
 }
 
 /**
+ * Whether `note`'s copy may be written only as a copy, never over the note there (#923), as the reader's `copyOnly`;
+ * null when the reader cannot read the copy, so its model is not known. The shared writer never writes such a copy.
+ * shortcut: opens the copy again for each round, as `aimOnCopy` does; keep the answer with the note once a round of
+ * many notes is measured against the 3 s ceiling of #263.
+ */
+export async function copyOnlyCopy(note) {
+  const open = await reader()
+  try {
+    open.open(new Uint8Array(await note.copy.arrayBuffer()))
+    return open.copyOnly()
+  } catch (error) {
+    if (error instanceof ReaderError) return null
+    throw error
+  }
+}
+
+/**
  * `note`'s copy with the edit `change` made on `target` by the shared writer (#878), or null when the writer
  * cannot make it. A reader that failed on this note or this change is also null: the edit then waits.
  */

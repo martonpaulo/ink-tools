@@ -41,19 +41,26 @@ extension NoteWriter {
     /// Writes `change` to the elements `records` of page `index` (from 0), each named by
     /// `PageElement.record`, as the tablet's own tool leaves it, and draws the layer again. Every old
     /// block keeps its bytes; the page points at a new element block, layer and page block.
-    /// shortcut: a portrait Manta page only, and only the measured marks: ink strokes erased or
-    /// deleted whole, strokes and polygons cut, one text box moved. A picture's, a text box's or a
-    /// shape's erase or Delete, a move of anything else, a new tone and a new text are refused until
-    /// a device round measures the tablet's marks.
+    /// The result is read back before it counts (`readBack`).
+    /// shortcut: only the measured marks: ink strokes erased or deleted whole, strokes and polygons cut, one
+    /// text box moved, on a portrait Manta page; on a landscape Manta page of `measuredLandscape` and on a page of
+    /// another model, ink strokes erased or deleted whole only (#923). A picture's, a text box's or a shape's
+    /// erase or Delete, a move of anything else, a new tone and a new text are refused until a device round
+    /// measures the tablet's marks.
     public static func change(
         _ file: NoteFile, page index: Int, records: [Int], _ change: ElementChange
     ) throws -> [UInt8] {
         guard file.pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
         func refuse(_ reason: String) -> NoteFormatError { .badChange(page: index, reason: reason) }
-        let (width, height) = file.pageSize
-        guard (width, height) == StrokeRecord.mantaPage, !file.pages[index].isHorizontal else {
-            throw refuse("only a portrait page of a Manta note is measured")
-        }
+        let write: Write? =
+            switch change {
+            case .erase, .delete: .removal
+            case .eraseAlong: .cut
+            case .move: .move
+            case .restyle, .changeText: nil
+            }
+        if let write, let reason = unmeasured(write, on: file, page: index) { throw refuse(reason) }
+        let (width, height) = drawnSize(file, page: index)
         guard !records.isEmpty, Set(records).count == records.count else {
             throw refuse("no element is named, or one is named twice")
         }
@@ -63,19 +70,24 @@ extension NoteWriter {
             else { throw refuse("the tool's path needs two points or more, all on the page") }
             return path
         }
+        let written: [UInt8]
+        var removed: Set<Int> = []
         switch change {
         case .erase(let path), .delete(let path):
             _ = try onPage(path)
-            return try remove(file, page: index, records: records, refuse: refuse)
+            written = try remove(file, page: index, records: records, refuse: refuse)
+            removed = Set(records)
         case .eraseAlong(let path):
-            return try cut(file, page: index, records: records, along: try onPage(path), refuse: refuse)
+            written = try cut(file, page: index, records: records, along: try onPage(path), refuse: refuse)
         case .move(let dx, let dy):
-            return try moveTextBox(file, page: index, records: records, dx: dx, dy: dy, refuse: refuse)
+            written = try moveTextBox(file, page: index, records: records, dx: dx, dy: dy, refuse: refuse)
         case .restyle:
             throw refuse("a new tone is not measured: what the tablet leaves in the file for it")
         case .changeText:
             throw refuse("a text box's new text is not measured: what the tablet leaves in the file for it")
         }
+        return try readBack(
+            written, from: file, page: index, named: Set(records), removed: removed, added: nil, refuse: refuse)
     }
 
     /// The whole-stroke erase and the lasso's Delete: the records leave the block, which keeps every
@@ -134,7 +146,7 @@ extension NoteWriter {
         _ file: NoteFile, page index: Int, without targets: [PageElement], elements: [PageElement],
         block: [UInt8], only area: Set<Int>? = nil
     ) throws -> [UInt8] {
-        let (width, height) = file.pageSize
+        let (width, height) = drawnSize(file, page: index)
         func refuse(_ reason: String) -> NoteFormatError { .badChange(page: index, reason: reason) }
         let layer = targets[0].layer
         let named = Set(targets.map(\.record))

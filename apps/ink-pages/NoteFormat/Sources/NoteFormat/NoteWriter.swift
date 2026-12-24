@@ -106,15 +106,14 @@ public enum NoteWriter {
     /// geometry the records hold, so the tablet's first paint and its redraw agree (device round
     /// 13 of #362). Every old block keeps its bytes; the page points at a new element block, layer
     /// and page block.
-    /// shortcut: a portrait Manta page only, where the record's screen units were measured; a
-    /// landscape page or another model is refused until a device round measures it.
+    /// The result is read back before it counts (`readBack`).
+    /// shortcut: a Manta page, portrait or landscape of `measuredLandscape`, where the record's frame was
+    /// measured; a page of 1270 or of another model is refused until a note that holds one measures it (#923).
     public static func addStrokes(_ file: NoteFile, page index: Int, strokes: [PenStroke]) throws -> [UInt8] {
         guard file.pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
         let page = file.pages[index]
-        let (width, height) = file.pageSize
-        guard (width, height) == StrokeRecord.mantaPage, !page.isHorizontal else {
-            throw NoteFormatError.badStroke("only a portrait page of a Manta note takes a stroke")
-        }
+        if let reason = unmeasured(.stroke, on: file, page: index) { throw NoteFormatError.badStroke(reason) }
+        let (width, height) = drawnSize(file, page: index)
         guard let layer = strokes.first?.layer else { throw NoteFormatError.badStroke("no stroke to add") }
         for stroke in strokes {
             guard Registry.NotefileWriterByteEdit.penTones.contains(stroke.tone) else {
@@ -134,13 +133,14 @@ public enum NoteWriter {
         }
         let old = elementsAddress == 0 ? word(0) : Array(try file.block(at: elementsAddress))
         let first = try ElementRecord.highestNumber(old, page: index) + 1
+        let recordFrame = frame(file, page: index)
         let records = strokes.enumerated().flatMap { offset, stroke in
-            lengthPrefixed(StrokeRecord.bytes(stroke, page: index + 1, number: first + offset))
+            lengthPrefixed(StrokeRecord.bytes(stroke, page: index + 1, number: first + offset, frame: recordFrame))
         }
         let count = NoteFile.word(old, at: 0) + strokes.count
         let elements = word(count) + old[NoteFile.wordSize...] + records
         let key = layer == 0 ? NoteFile.mainLayer : "LAYER\(layer)"
-        return try replaceLayer(
+        let written = try replaceLayer(
             file, page: index, key: key,
             edit: { pixels, width in
                 for stroke in strokes { try StrokeRecord.draw(stroke, into: &pixels, width: width) }
@@ -150,6 +150,8 @@ public enum NoteWriter {
                 out += lengthPrefixed(elements)
                 return [(ElementRecord.key, String(address))]
             })
+        return try readBack(
+            written, from: file, page: index, named: [], added: strokes, refuse: NoteFormatError.badStroke)
     }
 
     // MARK: - Blocks
@@ -342,8 +344,21 @@ enum StrokeRecord {
     static let mantaPage = (1920, 2560)
     static let nameLength = ElementRecord.nameLength
     static let kind = "others"
-    /// A record's page size, after the outline (section 4 of the format notes).
-    static let recordPage = [1920, 2560]
+    /// The page a record is written for, width first: its size in page pixels, which the record stores after
+    /// its outline (section 4 of the format notes), and in screen units, which its points are in.
+    struct Frame {
+        let page: (width: Int, height: Int)
+        let screen: (width: Int, height: Int)
+
+        /// A portrait Manta page.
+        static let manta = Frame(
+            page: mantaPage,
+            screen: (Registry.NotefileWriterByteEdit.screenUnits[0], Registry.NotefileWriterByteEdit.screenUnits[1]))
+
+        /// The same page turned, as a landscape page of `ORIENTATION` 1090 stores it: both sizes swap (measured on
+        /// `landscape-tablet.note` and the public sample `layout-n5-20230015-horizontal-1090.note`, #923).
+        var turned: Frame { Frame(page: (page.height, page.width), screen: (screen.height, screen.width)) }
+    }
     /// The trail status words after the five arrays: drawn, the copy count, the element number,
     /// then fixed values.
     static let trailTail = [0, 0, 0, 0, 1, 1, 0, 0, 1, 1]
@@ -363,10 +378,13 @@ enum StrokeRecord {
     /// rest on the owner's reference notes), with the tablet's head words, the box of its outline
     /// and the box's centre, an angle per point, the numbers of the elements it acted on, its
     /// outline and the tablet's ending.
-    static func bytes(_ stroke: PenStroke, page: Int, number: Int, tool: ToolMark? = nil) -> [UInt8] {
+    /// `frame` is the page the record is written for (#923): a portrait Manta page by default.
+    static func bytes(
+        _ stroke: PenStroke, page: Int, number: Int, tool: ToolMark? = nil, frame: Frame = .manta
+    ) -> [UInt8] {
         let values = Registry.NotefileWriterByteEdit.self
-        let (screenWidth, screenHeight) = (values.screenUnits[0], values.screenUnits[1])
-        let (pageWidth, pageHeight) = mantaPage
+        let (screenWidth, screenHeight) = frame.screen
+        let (pageWidth, pageHeight) = frame.page
         let box = tool.map { ringBox($0.outline) } ?? bounds(stroke)
         var out: [UInt8] = []
         func int(_ value: Int) { out += NoteWriter.word(value) }
@@ -436,7 +454,7 @@ enum StrokeRecord {
         out.append(0)
         int(0)
         int(0)
-        for value in recordPage + [0] { int(value) }
+        for value in [pageWidth, pageHeight, 0] { int(value) }
         out.append(0)
         // The data: `none`, one more `none`, then the record's end.
         for text in ["none", "none"] {
@@ -568,5 +586,109 @@ extension ElementRecord {
     /// so a new record never takes a used number; 0 with none.
     static func highestNumber(_ block: [UInt8], page: Int) throws -> Int {
         try trails(block, page: page).map(\.number).max() ?? 0
+    }
+}
+
+// MARK: - Where each write is measured (#923)
+
+extension NoteWriter {
+    /// What a write stores on a page: a new stroke; a new text box, picture, Heading or keyword; whole strokes
+    /// taken out; a partial erase; a move.
+    enum Write {
+        case stroke, area, removal, cut, move
+    }
+
+    /// The one landscape turn whose records are measured: `ORIENTATION` 1090, on `landscape-tablet.note` and the
+    /// public sample `layout-n5-20230015-horizontal-1090.note`. No note here holds an element on a page of 1270.
+    static let measuredLandscape = "1090"
+
+    /// Why the writer does not make `write` on page `index` of `file`, naming what is missing; nil when it does.
+    /// A portrait Manta page takes every write. A Manta page of `measuredLandscape` takes a stroke, whose record
+    /// stores the page turned (`StrokeRecord.Frame.turned`), and whole strokes taken out, which store no place.
+    /// A note of another model, the Nomad first, takes only whole strokes taken out, and only as a copy
+    /// (`writesOnlyACopy`).
+    static func unmeasured(_ write: Write, on file: NoteFile, page index: Int) -> String? {
+        let page = file.pages[index]
+        let manta = file.pageSize == StrokeRecord.mantaPage
+        if page.isHorizontal {
+            let turn = page.metadata["ORIENTATION"] ?? ""
+            guard turn == measuredLandscape else {
+                return "a landscape page of ORIENTATION \(turn) is not measured: no note here holds an element on one"
+            }
+            guard manta else { return "a landscape page of a note of another model than the Manta is not measured" }
+            switch write {
+            case .stroke, .removal: return nil
+            case .area:
+                return
+                    "a text box, a picture, a Heading or a keyword on a landscape page is not measured: no note here holds one"
+            case .cut:
+                return
+                    "a partial erase on a landscape page is not measured: no note here holds the eraser's record on one"
+            case .move: return "a move on a landscape page is not measured: no note here holds a text box on one"
+            }
+        }
+        guard manta || write == .removal else {
+            return
+                "a note of another model than the Manta is measured only for a whole erase or a lasso Delete, in a copy"
+        }
+        return nil
+    }
+
+    /// The frame of a new record of page `index`: the Manta's, turned on a landscape page.
+    static func frame(_ file: NoteFile, page index: Int) -> StrokeRecord.Frame {
+        file.pages[index].isHorizontal ? StrokeRecord.Frame.manta.turned : .manta
+    }
+
+    /// The size page `index` is drawn at: a landscape page is wide.
+    static func drawnSize(_ file: NoteFile, page index: Int) -> (width: Int, height: Int) {
+        let (width, height) = file.pageSize
+        return file.pages[index].isHorizontal ? (height, width) : (width, height)
+    }
+
+    /// Whether the writer's result for `file` may go only to a copy, never over the note: a note of any model
+    /// but the Manta, the one tablet the writer is measured on. The owner decided on 2026-12-15 that an edit of
+    /// a Nomad note goes to a copy until an owner of a Nomad confirms the result (#923).
+    public static func writesOnlyACopy(_ file: NoteFile) -> Bool {
+        file.pageSize != StrokeRecord.mantaPage
+    }
+
+    /// How far a new stroke's point may read back from where it was written: half a pixel, more than the
+    /// rounding to screen units, 8.45 to a pixel.
+    static let readBackReach: CGFloat = 0.5
+
+    /// `written`, once it is read back (#923): every element of page `index` that `file` holds and the write did
+    /// not name, by `PageElement.record`, is in it at the same place and in the same direction
+    /// (`NoteCheck.misplaced`), each one `removed` is gone, and the elements it adds are `added`'s strokes, in
+    /// order, along their points. With `added` nil, the new elements are not compared: the pieces of a partial
+    /// erase. A write that fails is refused with `refuse`, so it never counts.
+    static func readBack(
+        _ written: [UInt8], from file: NoteFile, page index: Int, named: Set<Int>, removed: Set<Int> = [],
+        added: [PenStroke]? = [], refuse: (String) -> NoteFormatError
+    ) throws -> [UInt8] {
+        let after = try NoteFile(bytes: written)
+        let address = file.pages[index].metadata.address(ElementRecord.key) ?? 0
+        let highest =
+            address == 0 ? 0 : try ElementRecord.highestNumber(Array(try file.block(at: address)), page: index)
+        let elements = try after.elements(page: index)
+        // A new record takes a number past every one the page stored, so its `record` is `highest` or more.
+        let fresh = elements.filter { $0.record >= highest && !named.contains($0.record) }
+        if let number = try NoteCheck.misplaced(file, after, page: index, except: named.union(fresh.map(\.record))) {
+            throw refuse("element \(number) did not read back where it was")
+        }
+        if let gone = elements.first(where: { removed.contains($0.record) }) {
+            throw refuse("element \(gone.record + 1) is still on the page")
+        }
+        if let added {
+            let readsBack =
+                fresh.count == added.count
+                && zip(fresh, added).allSatisfy { element, stroke in
+                    element.points.count == stroke.points.count
+                        && zip(element.points, stroke.points).allSatisfy {
+                            abs($0.x - $1.x) <= readBackReach && abs($0.y - $1.y) <= readBackReach
+                        }
+                }
+            guard readsBack else { throw refuse("a new stroke did not read back along its points") }
+        }
+        return written
     }
 }

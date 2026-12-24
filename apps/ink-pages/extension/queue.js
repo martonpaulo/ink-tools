@@ -23,6 +23,9 @@
 // now holds. While that copy cannot be read, the note's edits wait. A note with no address there has only
 // its own copy, and is never marked.
 //
+// A note the shared writer may write only as a copy (#923), one of another model than the Manta, is never sent
+// an edit: each one waits as COPY_ONLY, and Download a Copy holds them.
+//
 // A connection with no note open writes nothing and says so (#878). An edit that the shared writer can make is
 // then written on the kept copy and replaces the note through the connection (`save.js`); any other one goes
 // back to waiting, with that reason, and each later round, at the moments that send already, asks again. A
@@ -45,7 +48,7 @@ import { applied as historyApplied } from './history.js'
 import { backUp, keepBeside, renewCopy } from './library.js'
 import { replaceNote, sha256 } from './save.js'
 import { answer, transaction } from './store.js'
-import { announce, EVENTS, record } from './sync.js'
+import { announce, COPY_ONLY, EVENTS, record } from './sync.js'
 
 /** An edit's states while it is in the queue; a sent one leaves it. */
 export const STATE = { waiting: 'waiting', sending: 'sending', unknown: 'unknown', refused: 'refused' }
@@ -172,8 +175,9 @@ let again = false
  * a target is on a kept note's copy now, as the reader's `aim` answers, `words(bytes)` a copy's words, and
  * `write(note, target, change)` the whole note with an edit made by the shared writer, or null, and
  * `placed(target, edits)` where a target's elements are after edits, as the reader's `placed` (`aim.js`).
+ * `copyOnly(note)` whether its copy may be written only as a copy, null when that is not known (`aim.js`).
  */
-export function sendWaiting(destinations, aim, words, write, placed) {
+export function sendWaiting(destinations, aim, words, write, placed, copyOnly) {
   if (running) {
     again = true
     return running
@@ -182,7 +186,7 @@ export function sendWaiting(destinations, aim, words, write, placed) {
     try {
       do {
         again = false
-        await sendRound(destinations, aim, words, write, placed)
+        await sendRound(destinations, aim, words, write, placed, copyOnly)
       } while (again)
     } finally {
       running = null
@@ -191,14 +195,14 @@ export function sendWaiting(destinations, aim, words, write, placed) {
   return running
 }
 
-async function sendRound(destinations, aim, words, write, placed) {
+async function sendRound(destinations, aim, words, write, placed, copyOnly) {
   const edits = await waitingEdits()
   const notes = [...new Set(edits.map(({ note }) => note))]
   for (const id of notes) {
     const note = await transaction(['notes'], 'readonly', ({ notes: kept }) => answer(kept.get(id)))
     const destination = note && Object.hasOwn(destinations, note.route) ? destinations[note.route] : null
     // An edit sent through a connection that is off would only fall in doubt.
-    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note, aim, words, write, placed)
+    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note, aim, words, write, placed, copyOnly)
   }
 }
 
@@ -206,7 +210,7 @@ async function sendRound(destinations, aim, words, write, placed) {
  * Sends one note's edits until one stops the others: a note changed on the other side, an answer lost, an edit
  * nobody can tell, one that has to wait. A refused edit stops none (#314): the next one goes.
  */
-async function sendNote(destination, note, aim, words, write, placed) {
+async function sendNote(destination, note, aim, words, write, placed, copyOnly) {
   const subject = { id: note.id, name: note.name, route: note.route, where: note.where }
   const { route } = note
   for (;;) {
@@ -239,13 +243,19 @@ async function sendNote(destination, note, aim, words, write, placed) {
       // The next answer is the connection's own again, so its ledger settles it.
       if (edit.whole) await amend(edit, { whole: null })
     }
+    // Nothing leaves for a note written only as a copy (#923); the edit waits, once marked so. A copy the reader
+    // cannot read has no known model, and its edit goes on as before: the shared writer never writes it.
+    let only
     let at
     try {
-      at = await aimOf(edit, note.id, aim)
+      only = await copyOnly(note) === true
+      if (!only) at = await aimOf(edit, note.id, aim)
     } catch {
-      // The copy cannot be read now: the edit waits for the next round, never sent unaimed.
+      // The reader or the copy cannot be opened now: the edit waits for the next round, never sent unaimed, and
+      // the other notes' edits still go.
       return
     }
+    if (only) return edit.reason === COPY_ONLY ? undefined : backToWaiting(edit, COPY_ONLY)
     if (at.missing) {
       await refuse(edit, route, at.missing)
       continue

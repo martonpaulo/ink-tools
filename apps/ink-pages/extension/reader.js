@@ -49,6 +49,14 @@ export class Reader {
   }
 
   /**
+   * Whether the shared writer may write the open note only as a copy, never over it (#923): a note of another
+   * model than the Manta, the Nomad first. Its edits are never sent; Download a Copy holds them.
+   */
+  copyOnly() {
+    return this.#json('copyOnly') === true
+  }
+
+  /**
    * Draws page `page`: its grey pixels. `greys` turns a PNG into `{ width, height, pixels }`. `part` is one of
    * PARTS: the whole page, its ink alone on white, or its template alone, for a selection that moves (#898).
    */

@@ -110,6 +110,17 @@ lay out [community documentation, measured]. What this study adds on Manta files
     block's `KEYWORDSITE` points at its text, the block before it.
 - Points are stored down from the top and in from the right, in screen units: `21632` high and
   `16224` wide on a Manta page [measured].
+- A landscape Manta page of `ORIENTATION` `1090` stores its records turned, in the page as it is drawn,
+  2560 wide and 1920 high: the record's size in screen units at bytes 132 and 136 is `16224, 21632`,
+  and its page size in section 4 is `2560, 1920`. Word for word, a stroke the file API wrote there differs
+  from one on a portrait page in these two pairs and in its content (box and points) only; points are still
+  down from the top and in from the right, at the same 8.45 units to a pixel. The strokes drawn with the pen
+  on the public sample `layout-n5-20230015-horizontal-1090.note` store the same pairs [measured on
+  `landscape-tablet.note` and that sample, [#923](https://github.com/martonpaulo/ink-tools/issues/923)].
+  No note here holds an element on a page of `ORIENTATION` `1270`, nor a text box, a picture, a Heading, a
+  shape or an eraser's record on a landscape page; the writer refuses each by name until one is measured.
+- The public A6X samples (1404 x 1872 pages) store `11864, 15819` screen units, the same 8.45 to a pixel
+  [measured on `blank-a6x-3.15.27-shapes-rtr.note`]. No Nomad note is in the repository.
 - The outline the tablet keeps per stroke (rings of float points in page pixels) and a 16-byte
   `0xFF` entry per outline ring follow the arrays [measured]. The tablet makes the outline only
   when a stroke or element is created (by the pen, the lasso or the file API) and when it upgrades an

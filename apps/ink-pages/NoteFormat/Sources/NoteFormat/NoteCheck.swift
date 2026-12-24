@@ -146,3 +146,22 @@ public enum NoteCheck {
         }
     }
 }
+
+extension NoteCheck {
+    /// The first element of page `index`, by its number from 1, that `after` does not hold where `before` holds
+    /// it, in the same direction; nil when every one is there (#923). Every element both notes hold but those
+    /// `changed` names, by `PageElement.record`, must read back the same, in the same drawing order: its box, its
+    /// points in their order, its outline, its layer and what it holds. An element only `after` holds that
+    /// `changed` does not name is one too. It reads both notes with the reader, so it holds on a landscape page
+    /// of either turn as on a portrait one.
+    public static func misplaced(
+        _ before: NoteFile, _ after: NoteFile, page index: Int, except changed: Set<Int>
+    ) throws -> Int? {
+        let old = try before.elements(page: index).filter { !changed.contains($0.record) }
+        let new = try after.elements(page: index).filter { !changed.contains($0.record) }
+        for (place, element) in old.enumerated() where !new.indices.contains(place) || new[place] != element {
+            return element.record + 1
+        }
+        return new.dropFirst(old.count).first.map { $0.record + 1 }
+    }
+}
