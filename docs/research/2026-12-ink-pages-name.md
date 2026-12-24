@@ -19,24 +19,30 @@ reliable answer.
 ## Method
 
 - When: 2026-12-24, from 01:54 to 02:05 UTC.
-- From where: a cloud session whose network allows only a short list of hosts.
+- From where: a cloud session whose network allows only a short list of hosts, for the web search.
 - Terms: «Ink Pages», «InkPages» and «PAGES» alone, in software: Nice classes 9 (downloadable software)
   and 42 (software as a service).
-- How: a direct HTTPS request to each register's search page, then the same address through the
-  session's page fetcher. A register that refused both is written as «not reached». Nothing below is
-  guessed from memory.
+- How: that session's network refused every register and the Chrome Web Store. The same day a second
+  session searched TMview in a browser on the owner's computer, and read the public search page of the
+  Chrome Web Store. Nothing below is guessed from memory.
 
 ## What each register returned
 
-| Register | Address tried | Searched | Result |
-| :--- | :--- | :--- | :--- |
-| European Union: EUIPO eSearch and TMview | `euipo.europa.eu/eSearch/`, `www.tmdn.org/tmview/` | «Ink Pages», «PAGES» | **not reached**: the session's network refused both hosts (HTTP 403 at the proxy; the name did not resolve for the fetcher) |
-| United States: USPTO Trademark Search and TSDR | `tmsearch.uspto.gov`, `tsdr.uspto.gov` | «Ink Pages», «PAGES» | **not reached**: refused the same way |
-| Brazil: INPI pePI | `busca.inpi.gov.br/pePI/` | «Ink Pages», «PAGES» | **not reached**: refused the same way |
-| WIPO Global Brand Database (all three, as a cross-check) | `branddb.wipo.int` | «Ink Pages», «PAGES» | **not reached**: refused the same way |
-| Chrome Web Store | `chromewebstore.google.com/search/ink%20pages` | «Ink Pages» | **not reached**: refused the same way |
+A second session read these on 2026-12-24 from a browser on the owner's computer. TMview is EUIPO's
+joint search over the offices' own data (last update 2026-12-23). It is not the official register of
+any office, and the two USPTO sites, INPI's pePI and WIPO's database were not opened themselves.
 
-No register gave a result. No register row above says the name is free or taken.
+| Where | Searched | Result |
+| :--- | :--- | :--- |
+| TMview, offices European Union, United States and Brazil | «Ink Pages» (contains) | 17 records, all from the United States. None is «Ink Pages»: they are names that contain the letters, such as PINK PAGES, BLINKPAGES (class 42, filed 2026-11-20, serial 50229748, website software) and XL MORE INK MORE PAGES (class 2, inks) |
+| TMview, same offices | «InkPages» (contains) | 2 records: BLINKPAGES (filed) and LINKPAGES.NET (ended). No InkPages mark |
+| TMview, same offices, classes 9 and 42 | «PAGES» | 471 records: United States 381, European Union 64, Brazil 26. 66 are registered and 22 are filed |
+| Chrome Web Store, its own search | «ink pages» | No item named Ink Pages or InkPages among the results |
+
+Apple Inc. holds live PAGES marks in all three regions: United States 78425029 (class 9) and 90333927
+(class 42), European Union 003853421 (class 9), Brazil 907487076 (class 9) and 501617180 (class 42).
+Other owners hold marks with the same word: PAGES of the United States Department of Energy
+(88284288, class 42) and POWER PAGES of Microsoft (United States 97440406, European Union 018714429).
 
 ## What a web search showed
 
@@ -49,8 +55,7 @@ for the real search, not findings.
   e-ink devices, version 1.0.9, updated 2026-02-02
   ([listing](https://addons.mozilla.org/en-US/firefox/addon/inkpages-reader/)). The same search showed
   no Chrome Web Store item named «Ink Pages»; nearby names were «Ink — A quiet place to write», «EZ Ink»,
-  «E-ink Viewable» and «Eink Mode». The search is not the store's own search, so «no Chrome item» is
-  not proven.
+  «E-ink Viewable» and «Eink Mode».
 - «Ink Pages» as a mark: the search showed no trademark record.
 - «PAGES» alone: the search showed a United States mark PAGES owned by Apple Inc., serial 78425029,
   registration 3044896, class 9, filed 2004-05-25, with a second renewal in 2025
@@ -72,22 +77,18 @@ Reasons, strongest first:
    e-ink devices. Ink Pages would be a browser extension for reading pages of an e-ink tablet's notes.
    In a store, people would confuse the two, and the other one was public first. This holds whether
    or not anyone registered the mark.
-2. **«PAGES» in software is a strong, defended mark.** The index shows Apple's PAGES registered in
-   class 9 since 2006 and opposed by Apple when others file it. «Ink Pages» adds a common word to it,
-   for a product that also shows documents. That raises the risk of an objection, and the cost of a
+2. **«PAGES» in software is a strong, defended mark.** Apple holds it in classes 9 and 42 in the
+   United States and Brazil and in class 9 in the European Union, and opposes others who file it.
+   «Ink Pages» adds a common word to it, for a product that also shows documents. The cost of a
    rename grows after release.
-3. **Nothing was cleared.** Every register refused this network, so no evidence supports keeping the
-   name.
 
-The best reason against: none of this is a register record. InkPages may be a small hobby add-on with
-no registered mark, and Apple's mark covers a word processor, not a note reader. A real register
-search could show that «Ink Pages» is free in all three regions. Even then, reason 1 stays, because
-it is about the store, not the register.
+The best reason against: no mark «Ink Pages» or «InkPages» appeared in the three regions, and marks
+of other owners with the word PAGES live beside Apple's. InkPages is a small add-on with no
+registered mark found. Reason 1 stays all the same, because it is about the store, not the register.
 
-Cheapest next step: run the five searches in the table from a browser on the owner's computer (each
-takes a few minutes), add the results to this note, and choose a new name with the same searches.
+If the name changes, the new one gets the same four searches before it is used.
 
 ## What is still open
 
-- Every register row: «not reached» from this session, still to be searched from a normal network.
-- The owner's answer, keep or change, before the extension is published: asked by the owner's Mac run.
+- The owner's answer, keep or change, before the extension is published.
+- Unregistered use beyond the two add-on stores and the web search was not checked.
