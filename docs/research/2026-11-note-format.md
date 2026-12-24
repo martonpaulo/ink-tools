@@ -121,6 +121,25 @@ lay out [community documentation, measured]. What this study adds on Manta files
   follow as new records; `-3` moved, the moved copy is a later record [community documentation;
   `-16` measured on `realtime-text-tablet.note`]; `-5` removed by an undo, or replaced by the fill
   tool [observed on the device; measured on test notes after undo rounds].
+- The tablet's own erase and lasso Delete on a Manta note of format `20260016` (the public sample
+  `erase-n5-20260016-all-mechanisms.note`) [measured,
+  [#911](https://github.com/martonpaulo/ink-tools/issues/911)]:
+  - Each changed stroke keeps its record and its place in the block; only its trail status changes,
+    to `-99` after the stroke eraser or the area eraser over the whole stroke, `-16` after the lasso's
+    Delete.
+  - One record per eraser gesture follows, numbered past every other: the eraser's path in the
+    layout of a pen stroke, with the head words `10, 0, 32, -1`, the box's centre between its
+    corners, a pressure and an angle per point, the operation `601` (stroke eraser) or `603` (area
+    eraser), then the count and the stored numbers of the strokes it erased in the words after the
+    trail, the ten bytes before the outline nine zeros and a `1`, no outline ring and no ring end,
+    and after the data the words `0, 3, 2, 0, 0, 0, 0, 0`.
+  - A lasso Delete leaves two such records with the same loop: operation `604` naming nothing, then
+    operation `14` naming the deleted strokes.
+  - Every inked pixel of the sample's main layer lies inside a drawn stroke's outline or within 2
+    pixels of it: 5,626 of 223,644 lie outside, nearly all light grey `254`.
+  - Not in any sample read here: a partial erase on a Manta (an A6X note of firmware 3.15 marks the
+    cut stroke `-4` and lists the pieces' records in the ink pen eraser's record, operation `602`), a
+    lasso move (`-3` and its copy), an erase on a shape, and a new tone or text made on the tablet.
 
 ## Per feature: how the tablet does it and how the editor does it
 
@@ -136,8 +155,8 @@ The editor's features: [`plugin-scope.md` › Ink Notebook Editor](../plugin-sco
 | Page move | its own move keeps the `PAGEID`, renumbers the page in the `PAGE`, `TITLE_`, `KEYWORD_` and `LINKO_` footer keys, leaves each keyword block's `KEYWORDPAGE` as it was, and rewrites the header; the file API's move is a copy and a delete, so the page gets a new `PAGEID` | route B, `NoteWriter.movePage`: keeps every block and the `PAGEID`, renumbers `TITLE_`, `KEYWORD_`, `LINKO_` and `LINKI_` | matches but for `LINKI_` and the header | observed on the device, measured | [#442](https://github.com/martonpaulo/ink-tools/issues/442) |
 | Page add, duplicate, delete | its own calls; a delete also removes the page's Headings, keywords and links | route T | matches | observed on the device | — |
 | Strokes written on the Mac | records as above, with the outline the lasso uses | route B, `NoteWriter.addStrokes`: file-API records with an outline, after the page's own records and numbered past them, and the layer drawn from the same strokes; the four pen tones only, a portrait Manta page only; `note-tool stroke` writes a test page | matches the reader, and the study writer's record but for point rounding; the lasso and the eraser on the device wait for the device round | measured, observed on the device | [#648](https://github.com/martonpaulo/ink-tools/issues/648) |
-| Eraser and lasso delete | keep the record, set its trail status | route T; the reader now hides them | matches | community documentation, measured | — |
-| Lasso move, resize, rotate, flip | marks the old record moved and writes a moved copy with new outline and shift rectangles | route T | matches | community documentation | — |
+| Eraser and lasso delete | keep the record, set its trail status, and add the tool's records | route T; route B, `NoteWriter.change`: the stroke eraser's and the lasso Delete's marks on ink, the layer drawn again without its ink; a picture, a text box, a shape and a partial erase refused; the reader hides them | matches the public Manta sample's records field for field; the tablet's lasso and eraser on the result wait for the device round | community documentation, measured | [#911](https://github.com/martonpaulo/ink-tools/issues/911) |
+| Lasso move, resize, rotate, flip | marks the old record moved and writes a moved copy with new outline and shift rectangles | route T; route B refuses a move until the copy's record is measured | matches | community documentation | [#911](https://github.com/martonpaulo/ink-tools/issues/911) |
 | Pictures | `bitmap` record with the PNG in its fields, pixels in the main layer | route T; the proof writer writes the same record | matches the reader; the device check confirms | measured | [#362](https://github.com/martonpaulo/ink-tools/issues/362) |
 | Text boxes | `0000` record with text, font size and font path; the page shows the main layer's pixels, and the tablet draws the box again in its font when the box is edited or moved | route T; the proof writer writes the record and its own pixels | the Mac must draw the text in a font the tablet has, or the box changes look on its first edit | observed on the device, measured | [#362](https://github.com/martonpaulo/ink-tools/issues/362) |
 | Headings | a `0001` band record and a footer `TITLE_` block with the picture of the ink under it | route T; the proof writer writes both | matches the reader; the device check confirms | measured | [#362](https://github.com/martonpaulo/ink-tools/issues/362) |

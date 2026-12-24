@@ -98,6 +98,9 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
     `PAGEID` as the tablet's own move does, where the file API's copy and delete gives a new one
     that breaks links to the page ([`docs/research/2026-11-editor-dependency-levels.md`](../../docs/research/2026-11-editor-dependency-levels.md));
   - Revert to Backup: the backup's own bytes through `replaceNote`, compared byte for byte.
+  - an erase or a lasso Delete of ink: `NoteWriter.change` leaves the tablet's own marks, measured on a public Manta
+    sample ([#911](https://github.com/martonpaulo/ink-tools/issues/911), [`docs/research/2026-11-note-format.md`](../../docs/research/2026-11-note-format.md#element-records)),
+    and refuses with the missing measurement a move, a new tone or text, a partial erase, and a picture, a text box or a shape.
   - a template change: a scratch page added last stores a template no other page has; the computer points the pages
     at it, leaves it out (or the helper removes it on a failure) and replaces the note, keeping `PAGEID` ([#337](https://github.com/martonpaulo/ink-tools/issues/337), [`docs/supernote.md`](../../docs/supernote.md#note-file-format)).
   Firmware watch: [#318](https://github.com/martonpaulo/ink-tools/issues/318). The tablet's caches follow a pushed note at its next open, a push to an open note asks to reopen it, and the tablet never restores a pushed file from its backup, so `NoteBackups` is the way back ([#441](https://github.com/martonpaulo/ink-tools/issues/441), [`docs/supernote.md`](../../docs/supernote.md#files-and-sync)).

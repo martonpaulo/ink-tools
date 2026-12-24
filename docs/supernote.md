@@ -1687,8 +1687,10 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   [#324](https://github.com/martonpaulo/ink-tools/issues/324)]. The field layout follows the
   public description in walnut356's post
   [«Inspecting the Supernote .note format»](https://walnut356.github.io/posts/inspecting-the-supernote-note-format); that an eraser
-  stroke is a record of colour 255 is that post's, not yet seen here, and one note with several
-  text boxes and an erased stroke waits for a device round.
+  stroke is a record of colour 255 is that post's, and the public Manta sample
+  `erase-n5-20260016-all-mechanisms.note` holds such records
+  ([#911](https://github.com/martonpaulo/ink-tools/issues/911)); one note with several text boxes and
+  an erased stroke waits for a device round.
 - The lasso's loop stays in the page's record block after a lasso selection: a record whose
   signed role word, 44 bytes from the record's start, is -5 (ink is 5000, an eraser's motion -1,
   -2 or -4). It is no ink and the tablet draws none of it; the public sample

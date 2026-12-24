@@ -357,7 +357,11 @@ enum StrokeRecord {
     static let endWord = 3
     static let endPadding = 5
 
-    static func bytes(_ stroke: PenStroke, page: Int, number: Int) -> [UInt8] {
+    /// The record of `stroke`, or with `tool` the record of the tablet's eraser or lasso drawn along
+    /// `stroke`'s points: the layout of the tablet's own (#911, measured on the public sample
+    /// `erase-n5-20260016-all-mechanisms.note`), with the tablet's head words, the box's centre, an
+    /// angle per point, the numbers of the elements it acted on, no outline and the tablet's ending.
+    static func bytes(_ stroke: PenStroke, page: Int, number: Int, tool: ToolMark? = nil) -> [UInt8] {
         let values = Registry.NotefileWriterByteEdit.self
         let (screenWidth, screenHeight) = (values.screenUnits[0], values.screenUnits[1])
         let (pageWidth, pageHeight) = mantaPage
@@ -369,11 +373,16 @@ enum StrokeRecord {
             out += utf8 + [UInt8](repeating: 0, count: nameLength - utf8.count)
         }
         // The head: 208 bytes.
-        for value in [stroke.pen, stroke.tone, stroke.thickness] + values.strokeHead + [page, 0, 0] { int(value) }
-        int(values.strokeRecordClass)
+        let head = tool == nil ? values.strokeHead : values.toolHead
+        for value in [stroke.pen, stroke.tone, stroke.thickness] + head + [page, 0, 0] { int(value) }
+        int(tool?.role ?? values.strokeRecordClass)
         int(stroke.layer)
         name(kind)
-        for value in [box.left, box.top, 0, 0, box.right, box.bottom, values.strokeBoxWord, screenHeight, screenWidth] {
+        // The tablet stores the box's centre between its corners; the file API stores zeros.
+        let centre = tool == nil ? [0, 0] : [(box.left + box.right) / 2, (box.top + box.bottom) / 2]
+        for value in [box.left, box.top] + centre + [
+            box.right, box.bottom, values.strokeBoxWord, screenHeight, screenWidth,
+        ] {
             int(value)
         }
         name(Registry.NotefileFormatVersions.strokeDocument)
@@ -389,27 +398,38 @@ enum StrokeRecord {
         }
         int(count)
         for _ in 0..<count { out += [UInt8(values.storedPressure & 0xff), UInt8(values.storedPressure >> 8)] }
-        int(0)
+        // The tablet stores an angle per point; the file API none.
+        int(tool == nil ? 0 : count)
+        if tool != nil { out += [UInt8](repeating: 0, count: count * NoteFile.wordSize) }
         int(count)
         out += [UInt8](repeating: 1, count: count)
         int(0)
         int(0)
-        // The trail status, then the control numbers and the group fields.
+        // The trail status, the operation, the element number, then the control numbers, the
+        // numbers of the elements a tool acted on and the group fields, whose last byte a tool sets.
         int(0)
-        int(0)
+        int(tool?.operation ?? 0)
         int(number)
         for value in trailTail { int(value) }
-        int(0)
-        out += [UInt8](repeating: 0, count: groupFields + 1)
-        // The outline, one ring, which the lasso selects by.
-        let ring = outline(stroke)
-        int(1)
-        int(ring.count)
-        for point in ring {
-            out += word(Float(point.x)) + word(Float(point.y))
+        let names = tool?.names ?? []
+        int(names.count)
+        for name in names { int(name) }
+        out += [UInt8](repeating: 0, count: groupFields) + [tool == nil ? 0 : 1]
+        if tool != nil {
+            // A tool's record holds no outline ring and no ring end.
+            int(0)
+            int(0)
+        } else {
+            // The outline, one ring, which the lasso selects by.
+            let ring = outline(stroke)
+            int(1)
+            int(ring.count)
+            for point in ring {
+                out += word(Float(point.x)) + word(Float(point.y))
+            }
+            int(1)
+            out += ringEnd
         }
-        int(1)
-        out += ringEnd
         int(-1)
         out += withUnsafeBytes(of: Double(1).bitPattern.littleEndian, Array.init)
         out.append(0)
@@ -421,6 +441,10 @@ enum StrokeRecord {
         for text in ["none", "none"] {
             int(text.utf8.count)
             out += Array(text.utf8)
+        }
+        if tool != nil {
+            for value in values.toolRecordEnd { int(value) }
+            return out
         }
         int(0)
         int(endWord)
@@ -484,24 +508,30 @@ enum StrokeRecord {
 }
 
 extension ElementRecord {
-    /// The highest element number the records of `block` (a count, then length-prefixed records)
-    /// store, erased and lasso-deleted ones too, so a new record never takes a used number; 0 with
-    /// none.
-    static func highestNumber(_ block: [UInt8], page: Int) throws -> Int {
+    /// Each record of `block` (a count, then length-prefixed records), erased, lasso-deleted and
+    /// the tools' own too: its bytes' place in the block, its stored element number and the place
+    /// in the block of its trail status.
+    static func trails(_ block: [UInt8], page: Int) throws -> [(range: Range<Int>, number: Int, statusAt: Int)] {
         let reader = Reader(bytes: block, page: page)
         var offset = word
-        var highest = 0
-        for number in 0..<(try reader.word(at: 0)) {
+        return try (0..<(try reader.word(at: 0))).map { number in
             let length = try reader.word(at: offset)
             guard length <= block.count - offset - word else {
                 throw reader.failure("element \(number + 1) runs past the block")
             }
-            let record = Reader(bytes: Array(block[offset..<(offset + word + length)]), page: page)
+            let range = offset..<(offset + word + length)
+            let record = Reader(bytes: Array(block[range]), page: page)
             let pointsAt = try record.pointsStart(number: number)
             let points = try record.word(at: pointsAt)
-            highest = max(highest, try record.trail(after: pointsAt + word + points * pointLength).number)
-            offset += word + length
+            let trail = try record.trail(after: pointsAt + word + points * pointLength)
+            offset = range.upperBound
+            return (range, trail.number, range.lowerBound + trail.at)
         }
-        return highest
+    }
+
+    /// The highest element number the records of `block` store, erased and lasso-deleted ones too,
+    /// so a new record never takes a used number; 0 with none.
+    static func highestNumber(_ block: [UInt8], page: Int) throws -> Int {
+        try trails(block, page: page).map(\.number).max() ?? 0
     }
 }

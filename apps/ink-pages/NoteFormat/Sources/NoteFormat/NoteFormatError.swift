@@ -31,6 +31,9 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
     case badTone(Int)
     /// A stroke the writer refuses: why (#648).
     case badStroke(String)
+    /// A change to elements already on a page that the writer refuses: its page, counted from 0, and
+    /// why (#911).
+    case badChange(page: Int, reason: String)
     /// A part of one page cannot be read: its page, counted from 0, and the failure below it (#895).
     indirect case onPage(Int, NoteFormatError)
     /// This system cannot draw: the Mac gave no bitmap, or the host of the reader gave no picture
@@ -74,6 +77,8 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
             return "A stroke's tone \(tone) is not a pen tone of the tablet: 0, 157, 201 or 254."
         case .badStroke(let reason):
             return "A stroke cannot be written: \(reason)."
+        case .badChange(let page, let reason):
+            return "The elements of page \(page + 1) cannot be changed: \(reason)."
         case .onPage(let page, let failure):
             return "Page \(page + 1): \(failure)"
         case .drawingUnavailable:
@@ -92,7 +97,8 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
             return try read()
         } catch let error as NoteFormatError {
             switch error {
-            case .badPage, .badElement, .badRecognition, .onPage, .drawingUnavailable, .textUnavailable: throw error
+            case .badPage, .badElement, .badChange, .badRecognition, .onPage, .drawingUnavailable, .textUnavailable:
+                throw error
             default: throw NoteFormatError.onPage(page, error)
             }
         }

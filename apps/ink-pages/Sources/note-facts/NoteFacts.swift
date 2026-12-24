@@ -16,6 +16,8 @@ struct NoteFacts {
     /// The points of the written stroke, and the box of the written picture.
     private static let wavePoints = 8
     private static let pictureArea = PageRect(x: 300, y: 1000, width: 200, height: 150)
+    /// The eraser's path and the lasso's loop of the changed facts.
+    private static let toolPath = [CGPoint(x: 100, y: 100), CGPoint(x: 900, y: 100), CGPoint(x: 900, y: 900)]
     /// What a failure calls a template's picture.
     private static let templatePicture = "the template"
 
@@ -148,6 +150,35 @@ struct NoteFacts {
             { try NoteWriter.addElements(note, page: 0, elements: elements, now: Date(timeIntervalSince1970: 0)) },
             show: bytes)
         writeDrawn(note, show: bytes)
+        writeChanged(note, show: bytes)
+    }
+
+    /// The first ink stroke of the first page that has one, erased and deleted with the lasso (#911);
+    /// a note with none prints that.
+    private func writeChanged(_ note: NoteFile, show bytes: ([UInt8]) -> String) {
+        let found = note.pages.indices.lazy.compactMap { page -> (Int, PageElement)? in
+            guard let ink = (try? note.elements(page: page))?.first(where: { $0.kind == .stroke && $0.shape == nil })
+            else { return nil }
+            return (page, ink)
+        }.first
+        guard let (page, ink) = found else {
+            print("changed: no ink stroke")
+            return
+        }
+        for (name, change) in [
+            ("erased", ElementChange.erase(path: Self.toolPath)), ("deleted", .delete(loop: Self.toolPath)),
+        ] {
+            let changed = { try NoteWriter.change(note, page: page, records: [ink.record], change) }
+            fact("stroke \(ink.record + 1) of page \(page + 1) \(name)", changed, show: bytes)
+            fact(
+                "stroke \(name) kept", changed,
+                show: { written in
+                    guard let after = try? NoteFile(bytes: written) else { return "unreadable" }
+                    let stray = NoteDiff.untouchedChanged(note, after, edited: [page])
+                    let check = NoteCheck.problem(in: after).map(\.description) ?? "whole"
+                    return "check \(check), untouched pages changed \(stray), elements \(Self.records(after, page))"
+                })
+        }
     }
 
     /// What the proof of a file the computer wrote says (#891): «whole», or the first page that is not
@@ -219,6 +250,11 @@ struct NoteFacts {
     }
 
     // MARK: - Help
+
+    /// The record numbers of the elements page `page` of `note` reads to, or the failure.
+    private static func records(_ note: NoteFile, _ page: Int) -> String {
+        (try? note.elements(page: page).map(\.record)).map { "\($0)" } ?? "unreadable"
+    }
 
     private func reader(page: Int) -> TemplatePictureReader {
         let file = templates?.appending(path: "\(page + 1).grey")

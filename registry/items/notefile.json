@@ -111,8 +111,8 @@
       ],
       "reason": "no API writes a note; the byte layout was learned from supernotelib and test files",
       "evidence": {
-        "source": "NoteWriter.swift; supernotelib; the stroke record of a study note written on the Mac, opened and lassoed on a Manta in device round 13 (2026-11-26); the text box, picture and Heading records of the fixtures elements-tablet.note, picture-tablet.note and headings-tablet.note (#649); the names of the footer, page and layer keys counted over the bundled samples and notes of a Manta (#891)",
-        "date": "2026-12-16"
+        "source": "NoteWriter.swift; supernotelib; the stroke record of a study note written on the Mac, opened and lassoed on a Manta in device round 13 (2026-11-26); the text box, picture and Heading records of the fixtures elements-tablet.note, picture-tablet.note and headings-tablet.note (#649); the names of the footer, page and layer keys counted over the bundled samples and notes of a Manta (#891); the eraser and lasso records and the erased and lasso-deleted strokes of the public sample erase-n5-20260016-all-mechanisms.note (#911)",
+        "date": "2026-12-24"
       },
       "upgradePath": "a documented format or a write API",
       "lastVerified": "unverified",
@@ -125,7 +125,8 @@
         262,
         648,
         649,
-        891
+        891,
+        911
       ],
       "values": {
         "tailMarker": "tail",
@@ -223,6 +224,39 @@
           "LAYERPATH",
           "LAYERVECTORGRAPH",
           "LAYERRECOGN"
+        ],
+        "toolHead": [
+          10,
+          0,
+          32,
+          -1
+        ],
+        "erasedStatus": -99,
+        "lassoDeletedStatus": -16,
+        "strokeEraser": [
+          3,
+          255,
+          400,
+          -2,
+          601
+        ],
+        "lassoMark": [
+          4,
+          0,
+          200,
+          -5,
+          604
+        ],
+        "lassoDeleteOperation": 14,
+        "toolRecordEnd": [
+          0,
+          3,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0
         ]
       }
     },
