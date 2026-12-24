@@ -84,7 +84,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | No recognized words | the caption «Page 2 · No recognized words»; Find says «No recognized words» for a whole note |
 | No result | «No results», and the pages that have no words to look in |
 | A page that cannot be read | «This page is damaged and cannot be shown.» in its place; the other pages stay |
-| A page that needs text drawing ([#976](https://github.com/martonpaulo/ink-tools/issues/976)) | a sentence in its place, never a page with the text left out |
+| A page that needs a drawing the browser lacks ([#976](https://github.com/martonpaulo/ink-tools/issues/976)) | a sentence in its place, never a page with the drawing left out; typed text is not one, as the page's own pixels hold it |
 | A template the reader does not draw | the page, with «Template not shown» in its caption |
 | A note the reader cannot write back exactly ([#891](https://github.com/martonpaulo/ink-tools/issues/891)) | the note opens; the bar names the page and the part, and says that Ink Pages never writes the note and that it can still be read and searched |
 | Check Note | the bar says «Check Note: no problem found.», or names the page and the part |

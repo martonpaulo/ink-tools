@@ -25,11 +25,30 @@ import Testing
 
     @Test(arguments: pages)
     func testPageMatchesTheTablet(note: String, page: Int) throws {
-        let file = try NoteFile(data: try Self.fixture("\(note).note"))
+        try Self.expectMatchesTablet(note: note, page: page, tablet: "\(note)-p\(page).png")
+    }
+
+    /// Page `page` (from 1) of `note.note`, drawn, differs from the tablet's PNG by `tolerance` at most.
+    static func expectMatchesTablet(note: String, page: Int, tablet name: String) throws {
+        let file = try NoteFile(data: try fixture("\(note).note"))
         let drawn = try file.render(page: page - 1)
-        let tablet = try PageBitmap(imageData: try Self.fixture("\(note)-p\(page).png"))
-        let share = try #require(drawn.differingShare(from: tablet, threshold: Self.threshold))
-        #expect(share <= Self.tolerance, "\(note) page \(page): \(share * 100) % differ")
+        let tablet = try PageBitmap(imageData: try fixture(name))
+        let share = try #require(drawn.differingShare(from: tablet, threshold: threshold))
+        #expect(share <= tolerance, "\(note) page \(page): \(share * 100) % differ")
+    }
+
+    /// A page with typed text shows whole on every system, Linux and WebAssembly too (#976): the tablet
+    /// keeps the drawn text in the page's layer, so reading it needs no font. Page 1 of `content.note`
+    /// holds text boxes and matches the tablet's PNG; no call on the way throws a drawing refusal.
+    @Test func aPageWithTypedTextDrawsWithoutAFont() throws {
+        let file = try NoteFile(data: try Self.fixture("content.note"))
+        let hasText = (0..<file.pages.count).contains { page in
+            ((try? file.elements(page: page)) ?? []).contains { $0.kind == .textBox }
+        }
+        #expect(hasText)
+        for page in 1...file.pages.count {
+            try Self.expectMatchesTablet(note: "content", page: page, tablet: "content-p\(page).png")
+        }
     }
 
     /// A picture the tablet inserted (#512): a synthetic grey ramp with a band of greys 97 to 102,
@@ -37,11 +56,7 @@ import Testing
     /// `RattaRLE.pictureCodes`, and every pixel matches; `content.note`'s text box and picture match
     /// with it too.
     @Test func aTabletPictureMatchesTheTablet() throws {
-        let file = try NoteFile(data: try Self.fixture("picture-tablet.note"))
-        let drawn = try file.render(page: 0)
-        let tablet = try PageBitmap(imageData: try Self.fixture("picture-tablet-p1.png"))
-        let share = try #require(drawn.differingShare(from: tablet, threshold: Self.threshold))
-        #expect(share <= Self.tolerance, "picture-tablet page 1: \(share * 100) % differ")
+        try Self.expectMatchesTablet(note: "picture-tablet", page: 1, tablet: "picture-tablet-p1.png")
     }
 
     /// A custom template picked in NOTE's template list (#308): a synthetic PNG copied to MyStyle,

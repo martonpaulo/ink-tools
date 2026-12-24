@@ -45,7 +45,7 @@ The page may also call port 53318, where a paired tablet answers ([#972](https:/
 3. Open `brave://extensions`, turn on Developer mode, choose Load unpacked, and pick the folder.
 4. Choose the Ink Pages button in the toolbar, then Open Note… or drop a file on the page.
 
-A page that needs text drawn, which only Apple systems can do yet ([#976](https://github.com/martonpaulo/ink-tools/issues/976)), says so instead of showing the page without it.
+A page with typed text shows whole, with the text the tablet drew; writing a new text box in the browser is still open ([#976](https://github.com/martonpaulo/ink-tools/issues/976)).
 
 `make wasm-check`, which also needs Node 22 or later, compares its reader with the native one. The tests in Brave need a built folder, and open no window:
 

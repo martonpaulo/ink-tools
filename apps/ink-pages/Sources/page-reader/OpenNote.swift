@@ -8,7 +8,7 @@ enum PageFailure: String, Error {
     case unsupported
     /// A note, or a part of it, that cannot be read.
     case damaged
-    /// The page needs text or shapes drawn, which only a Mac does yet (#976).
+    /// The page needs a drawing this system lacks. Typed text never does: the page's pixels hold it (#976).
     case noDrawing
 
     init(_ error: any Error) {
