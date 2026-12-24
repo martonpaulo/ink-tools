@@ -46,7 +46,7 @@ const RULES = [
   { paths: [`${EXTENSION}/page.css`], screens: SCREENS, why: 'the styles of every screen' },
   { paths: [`${EXTENSION}/page.js`], screens: SCREENS, why: 'the code of every screen' },
   { paths: [`${EXTENSION}/copy.js`], screens: SCREENS, why: 'the words of every screen' },
-  { paths: [`${EXTENSION}/manifest.json`], screens: SCREENS, why: 'the permissions and code policy every screen runs under' },
+  { paths: [`${EXTENSION}/shells/extension/manifest.json`], screens: SCREENS, why: 'the permissions and code policy every screen runs under' },
   { paths: [`${EXTENSION}/icons/`], screens: ['start', 'start-notice', 'library', 'library-filters', 'library-copies', 'remove'], why: 'the icon on the first screen' },
   {
     paths: [`${EXTENSION}/note-worker.js`, `${EXTENSION}/worker.js`, `${EXTENSION}/reader.js`],
@@ -68,7 +68,7 @@ const RULES = [
   },
   {
     paths: [
-      `${EXTENSION}/search.js`, `${EXTENSION}/zip.js`, `${EXTENSION}/background.js`, `${EXTENSION}/aim.js`,
+      `${EXTENSION}/search.js`, `${EXTENSION}/zip.js`, `${EXTENSION}/shells/extension/`, `${EXTENSION}/shell.js`, `${EXTENSION}/aim.js`,
       `${EXTENSION}/save.js`, `${EXTENSION}/edit-limits.js`,
     ],
     screens: START, why: 'loaded with the extension, and no screen shows what it does yet',
@@ -86,6 +86,7 @@ const RULES = [
     paths: [`${EXTENSION}/connection.js`, `${EXTENSION}/destinations.js`, `${EXTENSION}/paired.js`, `${EXTENSION}/tablet.js`],
     screens: ['start', ...CONNECTED], why: 'the connections that Settings and the library show',
   },
+  { paths: [`${EXTENSION}/shells/plain/`], screens: [], why: 'the plain shell, which only its own test loads' },
   { paths: [`${EXTENSION}/store/`], screens: [], why: 'the store\'s text and package, which no screen shows' },
   { paths: [`${EXTENSION}/AGENTS.md`, `${EXTENSION}/CLAUDE.md`], screens: [], why: 'guidance' },
   { paths: [`${EXTENSION}/test/`], screens: [], why: 'a test of another part' },

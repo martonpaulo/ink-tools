@@ -1,9 +1,11 @@
-// The background worker (#970, #971). Brave stops it after 30 s with nothing to do, so it holds nothing
+// The background worker of the extension adapter (#970, #971, #997). The build flattens `../../` to `./`
+// (scripts/extension.sh). Brave stops it after 30 s with nothing to do, so it holds nothing
 // in memory: the waiting edits are in the database, and it sends them when Brave opens again and after
 // each edit it keeps.
-import { aimOnCopy, copyOnlyCopy, placedAfter, wordsOfCopy, writeOnCopy } from './aim.js'
-import { destinations } from './destinations.js'
-import { keep, sendWaiting } from './queue.js'
+import { aimOnCopy, copyOnlyCopy, placedAfter, wordsOfCopy, writeOnCopy } from '../../aim.js'
+import { destinations } from '../../destinations.js'
+import { keep, sendWaiting } from '../../queue.js'
+import { CALLS } from '../../shell.js'
 
 // The toolbar button opens the page in a new tab, one note in each (#970).
 chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: 'page.html' }))
@@ -16,12 +18,12 @@ chrome.runtime.onStartup.addListener(resume)
 chrome.runtime.onInstalled.addListener(resume)
 
 const calls = {
-  keep: async ({ edit }) => {
+  [CALLS.keep]: async ({ edit }) => {
     const kept = await keep(edit)
     void send().catch(console.error)
     return { kept }
   },
-  send: async () => {
+  [CALLS.send]: async () => {
     await send()
     return { sent: true }
   },

@@ -11,6 +11,7 @@ import { backupOf, backUpNote, keepBeside, noteOf, renewCopy } from './library.j
 import { aheadOf, discard, drop, editsAhead, MISSING, PARTLY, REFUSED_BEFORE, retry, saveEdit, STATE, waitingEdits } from './queue.js'
 import { REFUSED } from './connection.js'
 import { replaceNote, sha256 } from './save.js'
+import { shell } from './shell.js'
 import { CHANNEL } from './sync.js'
 
 const $ = (id) => document.getElementById(id)
@@ -377,7 +378,7 @@ async function tryAgain() {
   hideRefused()
   $('pages').focus()
   if (edit) await record(shown, key, edit)
-  if (edit && await retry(key)) chrome.runtime.sendMessage({ call: 'send' }).catch(() => {})
+  if (edit && await retry(key)) void shell.send()
   void follow()
 }
 

@@ -114,6 +114,10 @@ The rules are `docs/architecture.md` › Layer rules:
   (`en_US_POSIX`) is no language fact. The calls that stood when this landed are `PENDING_PLATFORM`
   counts, which only go down.
 
+- `shell`: no file of `apps/ink-pages/extension/` outside `shells/extension/` and its tests calls the
+  extension's own interface (`chrome.` or `browser.` followed by a property): the page asks `shell.js`
+  and an adapter of `shells/` answers (#997). shortcut: a text match on the call, comments left out;
+  upgrade to a parser when the extension gets a lint step.
 - `extension-code`: every file of `apps/ink-pages/extension/*.js` parses as a module, as the browser
   loads it: `node --check` reads it, so a name declared twice fails here, not first in Brave. No object
   literal there writes one key twice, which JavaScript allows and which keeps only the last value: the
@@ -308,7 +312,10 @@ PENDING_LANGUAGE = {
     "plugins/lasso-actions/src/pictureLanguages.ts": 1,
 }
 # The browser extension's code, which only Brave runs: `extension-code` (#970).
-EXTENSION_CODE = re.compile(r"^apps/ink-pages/extension/[^/]+\.js$")
+EXTENSION_CODE = re.compile(r"^apps/ink-pages/extension/(?:[^/]+|shells/[^/]+/[^/]+)\.js$")
+# `shell`: the one folder that may call the extension's own interface, and what that looks like (#997).
+EXTENSION_SHELL = "apps/ink-pages/extension/shells/extension/"
+EXTENSION_CALL = re.compile(r"\b(?:chrome|browser)\s*\.\s*[A-Za-z_$]")
 # How long Node may take to read one file, in seconds.
 NODE_CHECK_SECONDS = 60
 NODE_LINE = re.compile(r"^\[stdin\]:(\d+)", re.M)
@@ -817,6 +824,12 @@ def extension_findings(rel, text):
     return found
 
 
+def shell_findings(rel, text):
+    """`shell` for one file of the browser extension: the extension's own interface is called in its adapter only."""
+    return [(rel, number, "shell", "the extension's own interface is called outside shells/extension/; ask shell.js (#997)")
+            for number, line in enumerate(text.splitlines(), 1) if not line.lstrip().startswith(("*", "/*", "//")) and EXTENSION_CALL.search(line.split("//")[0])]
+
+
 def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=None,
              pending_language=None, pending_platform=None, pending_settings=None, pending_parts=None):
     """[(path, line number, rule, text)] for every broken rule under root."""
@@ -839,7 +852,10 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
     words = kit_words(root)
     for rel, suffix in code_files(root):
         if EXTENSION_CODE.match(rel):
-            found += extension_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace"))
+            body = (root / rel).read_text(encoding="utf-8", errors="replace")
+            found += extension_findings(rel, body)
+            if not rel.startswith(EXTENSION_SHELL):
+                found += shell_findings(rel, body)
         if shared and not is_test(rel) and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]) and rel not in READER_FILES:
             found += shared_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace").splitlines(), shared, literals)
         if literals and not is_test(rel) and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]) and not rel.startswith(PACK_OWNER):

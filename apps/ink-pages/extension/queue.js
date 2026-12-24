@@ -48,6 +48,7 @@ import { helperRequest } from './helper-request.js'
 import { applied as historyApplied, historyOf } from './history.js'
 import { backUp, keepBeside, renewCopy } from './library.js'
 import { replaceNote, sha256 } from './save.js'
+import { shell } from './shell.js'
 import { answer, transaction } from './store.js'
 import { announce, COPY_ONLY, EVENTS, record } from './sync.js'
 
@@ -84,13 +85,9 @@ const PAUSE = 150
  */
 export async function saveEdit({ note, base, target, effect, change }, key = crypto.randomUUID()) {
   let last
+  if (!shell.offers.keep) throw Object.assign(new Error(`the ${shell.name} shell keeps no edit`), { kind: 'notSaved' })
   for (let attempt = 0; attempt < TRIES; attempt += 1) {
-    let reply
-    try {
-      reply = await chrome.runtime.sendMessage({ call: 'keep', edit: { key, note, base, target, effect, change } })
-    } catch (error) {
-      reply = { failure: error.message }
-    }
+    const reply = await shell.keep({ key, note, base, target, effect, change })
     if (reply?.kept === key) return key
     // A refusal is an answer, not a stopped worker: asking again keeps nothing.
     if (reply?.failure === EDITING_OFF || reply?.failure === COPY_CHANGED) throw Object.assign(new Error(reply.failure), { kind: reply.failure })

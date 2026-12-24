@@ -27,4 +27,6 @@ wasm_build note-facts "$scratch/note-facts.wasm"
 node scripts/wasm-compare.mjs "$native" "$scratch/note-facts.wasm" "$scratch/facts" "$NOTES" "$NOTES/corpus"
 
 scripts/extension.sh "$scratch" "$scratch/extension"
-INK_PAGES_EXTENSION="$scratch/extension" INK_PAGES_FACTS="$scratch/facts" node --test extension/test/*.test.mjs
+# The plain shell, the second adapter of the page (#997): a note opens with no extension.
+scripts/extension.sh "$scratch" "$scratch/plain" plain
+INK_PAGES_PLAIN="$scratch/plain" INK_PAGES_EXTENSION="$scratch/extension" INK_PAGES_FACTS="$scratch/facts" node --test extension/test/*.test.mjs

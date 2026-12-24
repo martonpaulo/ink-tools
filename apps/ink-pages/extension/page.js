@@ -17,6 +17,7 @@ import { NoteWorker } from './note-worker.js'
 import { editsAhead, EDITING_OFF, editsToCopy, MISSING, MOST_CHANGE, saveEdit } from './queue.js'
 import { PARTS } from './reader.js'
 import { showSettings, startSettings } from './settings.js'
+import { shell } from './shell.js'
 import { CHANNEL, downloadState, syncOf, syncState } from './sync.js'
 import { follow as followQueue, followEdits, made } from './undo.js'
 
@@ -1792,7 +1793,7 @@ for (const id of ['save-backups', 'editing-backups']) $(id).addEventListener('cl
 // Another tab may have kept or removed a note meanwhile, and a connection may be back: its waiting edits leave (#360).
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return
-  chrome.runtime.sendMessage({ call: 'send' }).catch(() => {})
+  void shell.send()
   void showLibrary()
   void showSync()
 })
@@ -2069,7 +2070,7 @@ async function reopenLast() {
 }
 
 // Edits waiting since Brave was closed leave when a page opens, as at Brave's start (#971).
-chrome.runtime.sendMessage({ call: 'send' }).catch(() => {})
+void shell.send()
 // `page.html#settings` opens on Settings.
 if (location.hash === '#settings') openSettings()
 // Ready once every part has drawn or failed, never before the slowest.

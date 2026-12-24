@@ -500,6 +500,21 @@ class Boundaries(unittest.TestCase):
             ("apps/ink-pages/extension/copy.js", "extension-code"), ("apps/ink-pages/extension/copy.js", "extension-code"),
             ("apps/ink-pages/extension/page.js", "extension-code")])
 
+    def test_extension_interface_is_called_in_its_adapter_only(self):
+        # The page asks shell.js; only shells/extension/ calls chrome.* (#997).
+        ok = {
+            "apps/ink-pages/extension/shells/extension/page-shell.js": "chrome.runtime.sendMessage({})\n",
+            "apps/ink-pages/extension/page.js": "// chrome.runtime is the adapter's\nconst chromeless = 1\n",
+        }
+        bad = {
+            "apps/ink-pages/extension/queue.js": "await chrome.runtime.sendMessage({})\n",
+            "apps/ink-pages/extension/shells/plain/page-shell.js": "browser.tabs.create({})\n",
+        }
+        self.assertEqual(self.tree(ok), [])
+        self.assertEqual(self.tree(bad), [
+            ("apps/ink-pages/extension/queue.js", "shell"),
+            ("apps/ink-pages/extension/shells/plain/page-shell.js", "shell")])
+
     def test_build_folders_are_skipped(self):
         self.assertEqual(self.tree({
             "plugins/a/node_modules/x/index.js": "require('sn-plugin-lib');\n",

@@ -44,10 +44,10 @@ test('every file of the extension, and every input of its screens, has its rule'
 
 test('every module the page loads draws at least one screen', () => {
   const folder = path.join(ROOT, APP, 'extension')
-  const loaded = new Set(['page.js', 'note-worker.js', 'worker.js', 'background.js'])
+  const loaded = new Set(['page.js', 'note-worker.js', 'worker.js', 'shells/extension/background.js', 'shells/extension/page-shell.js'])
   for (const file of loaded) {
     const source = fs.readFileSync(path.join(folder, file), 'utf8')
-    for (const [, imported, worker] of source.matchAll(/from '\.\/([^']+)'|new Worker\('(?:\.\/)?([^']+)'/g)) {
+    for (const [, imported, worker] of source.matchAll(/from '(?:\.\/|\.\.\/\.\.\/)([^']+)'|new Worker\('(?:\.\/)?([^']+)'/g)) {
       loaded.add(imported ?? worker)
     }
   }

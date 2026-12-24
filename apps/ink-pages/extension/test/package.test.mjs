@@ -10,7 +10,7 @@ import { accessOf, pack, problems } from '../store/package.mjs'
 
 const source = new URL('../', import.meta.url)
 const listing = JSON.parse(fs.readFileSync(new URL('store/listing.json', source), 'utf8'))
-const manifest = JSON.parse(fs.readFileSync(new URL('manifest.json', source), 'utf8'))
+const manifest = JSON.parse(fs.readFileSync(new URL('shells/extension/manifest.json', source), 'utf8'))
 const extension = process.env.INK_PAGES_EXTENSION
 
 /** A small extension in a new folder, removed after the test: the real manifest with `change`, and `files`. */

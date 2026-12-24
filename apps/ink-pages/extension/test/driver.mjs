@@ -15,17 +15,23 @@ const OPENED_AGAIN = /context was destroyed|Cannot find context|navigated or clo
 
 /**
  * Opens the page as the toolbar button does. `width` and `height` are the view's, in CSS pixels; `profile`
- * is one an earlier Brave left with `quit()`, else a new one.
+ * is one an earlier Brave left with `quit()`, else a new one. `address` opens the page by that address, for the
+ * plain shell, which has no extension.
  */
-export async function drive(extension, { width = 1200, height = 800, scale = 1, dark = false, profile = null } = {}) {
+export async function drive(extension, { width = 1200, height = 800, scale = 1, dark = false, profile = null, address = null } = {}) {
   // Brave refuses to start as root with its sandbox: only so in a throwaway image, such as CI's (#885).
   const root = process.getuid?.() === 0 ? ['--no-sandbox'] : []
   const brave = await openBrave({ extension, args: ['--headless=new', ...root], profile })
   try {
-    const worker = await target(brave, ({ type, url }) => type === 'service_worker' && url.endsWith('/background.js'))
-    const inWorker = await session(brave, worker.targetId)
-    await inWorker.until('globalThis.chrome?.action?.onClicked.hasListeners()')
-    await inWorker.evaluate('chrome.action.onClicked.dispatch({})')
+    if (address) {
+      // The plain shell (#997): the page by an address, with no extension and no toolbar button.
+      await brave.send('Target.createTarget', { url: address })
+    } else {
+      const worker = await target(brave, ({ type, url }) => type === 'service_worker' && url.endsWith('/background.js'))
+      const inWorker = await session(brave, worker.targetId)
+      await inWorker.until('globalThis.chrome?.action?.onClicked.hasListeners()')
+      await inWorker.evaluate('chrome.action.onClicked.dispatch({})')
+    }
     const { targetId, url } = await target(brave, ({ type, url }) => type === 'page' && url.endsWith('/page.html'))
     const page = await session(brave, targetId)
     const requests = []
