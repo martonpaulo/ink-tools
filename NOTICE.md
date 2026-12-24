@@ -138,7 +138,8 @@ The home page ([#986](https://github.com/martonpaulo/ink-tools/issues/986)) serv
 files from `site/`, all unchanged:
 
 - `fonts/literata-latin-wght-normal.woff2`: Literata, variable weight, Latin letters, copyright 2017
-  The Literata Project Authors, SIL Open Font License 1.1 (`fonts/OFL-Literata.txt`).
+  The Literata Project Authors, SIL Open Font License 1.1 (`fonts/OFL-Literata.txt`). The site library
+  puts a copy inside `styles/accent.css`.
 - `fonts/caveat-latin-600-normal.woff2`: Caveat, copyright 2014 The Caveat Project Authors, SIL Open
   Font License 1.1 (`fonts/OFL-Caveat.txt`).
 - `pictures/tureen.svg`: the same Openclipart drawing as the social card's, CC0 1.0.

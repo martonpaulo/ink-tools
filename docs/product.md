@@ -154,8 +154,21 @@ browser extension's ZIP; the owner uploads and publishes it ([#974](https://gith
 ## Landing page
 
 Static pages in `site/`, with the privacy policy at `/privacy/`. `validate-site.yml` checks them and
-deploys them to GitHub Pages ([#371](https://github.com/martonpaulo/ink-tools/issues/371)). The site
-runs two client scripts and no other. The Todoist and Google sign-ins' forwarding pages under `/callback/` share one
+deploys them to GitHub Pages ([#371](https://github.com/martonpaulo/ink-tools/issues/371)).
+
+Workbench's site library builds every page from `site-source/`: `site.json` holds the pages, header,
+footer and look, `fragments/` the content, and `site/styles/site.css` what is Ink Tools' own
+([#988](https://github.com/martonpaulo/ink-tools/issues/988)). Never edit a built page. To change one:
+
+1. Edit its fragment. The lists of tools, packs, downloads and credits come from
+   `python3 scripts/site_figures.py --root .`, and the gallery from `python3 scripts/site_media.py write`.
+2. Run `node ~/proj/workbench/workbench/skills/bench-setup/scripts/site.mjs build`.
+3. Run `node plugins/device-link/scripts/site-assets.cjs`, which gives the tablet's sign-in result page the same look.
+
+The deploy has no library: `site_figures.py --refresh` writes the tools and packs again between the home
+page's `refresh` comments, from the newest releases.
+
+Beside the library's `/scripts/main.js`, which every page loads, the site runs two client scripts and no other. The Todoist and Google sign-ins' forwarding pages under `/callback/` share one
 ([#770](https://github.com/martonpaulo/ink-tools/issues/770)). The home page's demonstration under
 `/scripts/` has the other, which stores and sends nothing
 ([#986](https://github.com/martonpaulo/ink-tools/issues/986)). `/ink-pages/` opens the Ink Pages card

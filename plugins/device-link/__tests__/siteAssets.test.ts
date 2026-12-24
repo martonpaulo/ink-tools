@@ -6,9 +6,9 @@
  */
 import SITE from '../src/handover/siteAssets.json';
 import RESULT from '../src/handover/signInStates.json';
-import {resultPage, SignInResult, usedStyle} from '../src/handover/signInResult';
+import {resultPage, SignInResult} from '../src/handover/signInResult';
 
-const {siteAssets} = require('../scripts/site-assets.cjs');
+const {siteAssets, usedStyle, FRAME} = require('../scripts/site-assets.cjs');
 
 test('the inline look is the one site/ makes now; run node scripts/site-assets.cjs after a site change', () => {
   expect(siteAssets()).toEqual(SITE);
@@ -24,6 +24,12 @@ test.each(Object.keys(RESULT.states) as SignInResult[])('the %s page loads no as
   expect(page).toContain('<svg aria-hidden="true"');
   const style = page.slice(page.indexOf('<style>'), page.indexOf('</style>'));
   expect(['--', '.site-header{', '.brand{', '.site-footer{', '.skip-link{', 'body{'].filter(part => !style.includes(part))).toEqual([]);
+});
+
+test('the inline style was made for every class the page has, since the tablet filters no rule (#988)', () => {
+  const classes = (html: string) => [...html.matchAll(/class="([^"]*)"/g)].flatMap(list => list[1].split(' '));
+  const kept = new Set(classes(`${FRAME}${SITE.header}${SITE.footer}`));
+  expect(classes(resultPage('signedIn', 'Todoist')).filter(name => !kept.has(name))).toEqual([]);
 });
 
 test('the inline style keeps the rules the page can match and drops the others', () => {

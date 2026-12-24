@@ -12,8 +12,9 @@ that gains network access cannot ship without saying what it sends and where.
 Three more `<h2>` sections must exist, one for each network use or stored secret that is not a plugin
 (`SECTIONS`: language pack downloads, the Ink Pages extension, an Import & Export sign-in token, #505), so a page that drops one fails.
 
-The site runs two client scripts and no other (#371, #770, #986): a `<script>` that is not JSON-LD loads
-a file by `src`, never inline, and that file is either under `/callback/` (`SCRIPT_FOLDER`), loaded by a
+The site runs three kinds of client script and no other (#371, #770, #986, #988): a `<script>` that is not JSON-LD loads
+a file by `src`, never inline, and that file is `/scripts/main.js` (`LIBRARY_SCRIPT`), the site library's
+own, on every page, or under `/callback/` (`SCRIPT_FOLDER`), loaded by a
 page under `site/callback/`, the static page that forwards an OAuth redirect to the tablet, or under
 `/scripts/` (`DEMO_FOLDER`), loaded by the home page only, its demonstration. Every `.js` file of the site
 sits in one of the two folders.
@@ -61,6 +62,8 @@ def networked_plugins(root: pathlib.Path) -> list[tuple[str, str]]:
     return found
 
 
+# The site library's script (#988): every page loads it, and it sends nothing.
+LIBRARY_SCRIPT = "/scripts/main.js"
 # The two places a client script may live, each with the pages that may load it: the sign-in forwarding
 # page (#770), and the home page's demonstration (#986).
 SCRIPT_FOLDER = "callback/"
@@ -73,6 +76,8 @@ JSON_LD = re.compile(r"""\btype\s*=\s*["']application/ld\+json["']""", re.IGNORE
 
 def allowed_script(page: str, source: str) -> bool:
     """True when the page at `page` (relative to site/) may load the script at `source`."""
+    if source == LIBRARY_SCRIPT:
+        return True
     if source.startswith(f"/{SCRIPT_FOLDER}"):
         return page.startswith(SCRIPT_FOLDER)
     if source.startswith(f"/{DEMO_FOLDER}"):

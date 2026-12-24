@@ -19,7 +19,7 @@ SOURCE = "docs/risk-notice.md"
 START = "<!-- risk-notice:start: written by scripts/risk_notice.py from docs/risk-notice.md -->"
 END = "<!-- risk-notice:end -->"
 BLOCK = re.compile(r"<!-- risk-notice:start[^>]*-->\n.*?" + re.escape(END), re.S)
-TARGETS = ("README.md", "docs/install.md", "site/index.html")
+TARGETS = ("README.md", "docs/install.md", "site-source/fragments/independent.html")
 LINK = re.compile(r"\[([^\]]+)\]\((https://[^)\s]+)\)")
 BOLD = re.compile(r"\*\*([^*]+)\*\*")
 

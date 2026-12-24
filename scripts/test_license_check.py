@@ -99,6 +99,12 @@ class LicenseCheck(unittest.TestCase):
         self.assert_names("site/new/page/index.html:3", {"site/new/page/index.html": page(OLD)})
         self.assert_names("site/bare.html:1", {"site/bare.html": "<footer>© 2026</footer>"})
 
+    def test_the_library_s_new_tab_note_is_not_part_of_the_name(self):
+        def noted(licence):
+            return page(licence).replace("</a>", '<span class="visually-hidden"> (opens in a new tab)</span></a>')
+        self.assertEqual(self.problems(files={"site/new/page/index.html": noted("GPL-3.0-or-later")}), [])
+        self.assert_names("site/new/page/index.html:3", {"site/new/page/index.html": noted(OLD)})
+
     def test_the_site_licence_names_its_terms_and_its_scope(self):
         said = GOOD["site/LICENSE"].decode("utf-8")
         for term in license_check.SITE_TERMS:

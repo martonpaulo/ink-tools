@@ -30,41 +30,6 @@ export const resultStatus = (result: SignInResult): number | null => RESULT.stat
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Each class name a selector needs; a class under `:not()` is one the element must lack. */
-const classesOf = (selector: string) => (selector.replace(/:not\([^)]*\)/g, '').match(/\.[A-Za-z][\w-]*/g) ?? []).map(name => name.slice(1));
-
-/**
- * The rules of `css` the page can match: each rule with a selector whose classes all appear in
- * `html`, `:root` and element rules, and each at-rule block that keeps one. shortcut: classes only, so
- * an element rule the page cannot match stays; upgrade to matching elements when the page grows.
- */
-export function usedStyle(css: string, html: string): string {
-  const used = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap(list => list[1].split(' ')));
-  let kept = '';
-  let at = 0;
-  while (at < css.length) {
-    const open = css.indexOf('{', at);
-    if (open < 0) {
-      break;
-    }
-    const prelude = css.slice(at, open).trim();
-    let depth = 1;
-    let close = open + 1;
-    for (; close < css.length && depth > 0; close++) {
-      depth += css[close] === '{' ? 1 : css[close] === '}' ? -1 : 0;
-    }
-    const body = css.slice(open + 1, close - 1);
-    if (prelude.startsWith('@')) {
-      const inner = usedStyle(body, html);
-      kept += inner ? `${prelude}{${inner}}` : '';
-    } else if (prelude.split(',').some(selector => classesOf(selector).every(name => used.has(name)))) {
-      kept += `${prelude}{${body}}`;
-    }
-    at = close;
-  }
-  return kept;
-}
-
 /**
  * The state's page, a whole HTML document the tablet's listener answers the phone with: the site's
  * header, footer, stylesheet and logo (`siteAssets.json`, made from `site/` by
@@ -76,8 +41,9 @@ export function resultPage(result: SignInResult, service: string): string {
   const body = [
     `<a class="skip-link" href="#main">${escape(RESULT.skipLink)}</a>`,
     SITE.header,
-    '<main id="main" class="page"><div class="container">',
-    `<h1>${title}</h1>`,
+    '<main id="main">',
+    `<section class="page-hero" aria-labelledby="page-title"><h1 id="page-title">${title}</h1></section>`,
+    '<div class="page-body">',
     ...lines.map(line => `<p>${line}</p>`),
     `<p><a href="${RESULT.site}${RESULT.privacyPath}">${escape(RESULT.privacyLink)}</a></p>`,
     '</div></main>',
@@ -92,7 +58,7 @@ export function resultPage(result: SignInResult, service: string): string {
     '<meta name="robots" content="noindex">',
     '<meta name="referrer" content="no-referrer">',
     `<title>${title} | ${escape(RESULT.brand)}</title>`,
-    `<style>${usedStyle(SITE.css, body)}</style>`,
+    `<style>${SITE.css}</style>`,
     '</head>',
     '<body>',
     body,

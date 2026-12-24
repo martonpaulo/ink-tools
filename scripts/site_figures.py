@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Write the home page's tool cards, install guide, credits and hero counts from the repository's data (#437, #443), and check the page (#439, #443).
+"""Write the home page's tool cards, install guide, language packs and credits from the repository's data (#437, #443), and check the page (#439, #443).
 
-    site_figures.py [--root DIR] [--check]
+    site_figures.py [--root DIR] [--check | --refresh]
     site_figures.py fetch [--root DIR]
 
 The README's sibling: the same sources, in a landing page's form, so no tool fact is typed twice.
@@ -9,25 +9,31 @@ The README's sibling: the same sources, in a landing page's form, so no tool fac
 - docs/tools.json: the Tools and Developer tools sections, each tool's kind, status and features, and
   `credits`; readme_figures.py's check holds each status to AGENTS.md's README Status values;
 - docs/releases.json: each release prefix's newest stable release, else its newest beta, which `fetch`
-  writes from the GitHub REST API; the Download button links its file, so the page stays static; and
-  the hero's counts (#443): `downloads`, the sum of every release file's download count, and `stars`,
-  the repository's stars, the numbers windowhop.martonpaulo.com shows (its render-download-count.sh);
+  writes from the GitHub REST API; the Download button links its file, so the page stays static. The
+  hero's counts are the shared scripts/render-download-count.sh's, at the deploy only (#988);
 - docs/install.md: every `## Install ...` section, as the page's numbered install guide;
 - site/icons/<icon>.svg: each tool's icon, which scripts/icons.py draws in the plugin icons' style.
 
-Writes four blocks of site/index.html, each between its marker comments. The tools block ends the
-Tools section with a section of the tools' pictures and videos, outside the cards (#757, D185 A); it
-keeps the body of its `<!-- media:gallery -->` block, which scripts/site_media.py owns. --check writes nothing: it exits 1
-when the page differs from a fresh generation, so the `site` gate fails on a page that fell behind.
+Writes the source that Workbench's site library builds the page from (#988, workbench#3144): the whole
+fragments `tools` and `packs` of site-source/fragments/, and one block of `install` and `credits`
+between its marker comments. Then rebuild site/ with the library's `site.mjs build`. The tools fragment
+ends with a section of the tools' pictures and videos, outside the cards (#757, D185 A); it keeps the
+body of its `<!-- media:gallery -->` block, which scripts/site_media.py owns.
+
+--refresh is for the deploy, which has no library: after `fetch` it writes `tools` and `packs` straight
+into site/index.html, between their `<!-- refresh:NAME:start/end -->` comments, the only places where
+`validate-site.sh --refreshed` lets a page differ from what the library wrote.
+
+--check writes nothing: it exits 1 when a fragment differs from a fresh generation, or site/ does not
+hold every fragment as it is, so the `site` gate fails on a page that fell behind.
 It also fails on a repeated fact or a narrowed section (#439):
 
 - a sentence of four words or more, or a link target, that appears twice on a page outside its
   navigation (the site header and any <nav>);
-- a width the layout does not own: every <section> holds one `.container`, `.container` alone is
-  `var(--page-width)` wide, the header's width, and no text takes a width cap (no `max-width`, no
-  `ch` length), so no section's or paragraph's content box is narrower than the header's (#444);
-  the one exception is `.hero-summary`, the centered subtitle directly under a page's `<h1>`, at most
-  one per page, whose `max-width` is `var(--width-subtitle)` (owner, on #444; #443);
+- a width the layout does not own: every block of <main> is a band of the library (`.hero`,
+  `.section`, `.page-hero`) or the text of an inner page (`.page-body`), each padded to the one `--edge`, the
+  header's edge, and no rule of site.css caps the width of a text (no `max-width`, no `ch` length), so no
+  section's or paragraph's content box is narrower than the header's (#444);
 - a tablet interface name the install guide does not show in bold: in each `## Install`, `## Update`
   and `## Remove` section of docs/install.md, every item of a «›» menu path and the button after
   «tap» is `**bold**`; a folder stays `code` (#443);
@@ -59,6 +65,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import readme_figures  # noqa: E402
 
 PAGE = "site/index.html"
+SITE_JSON = "site-source/site.json"
+FRAGMENTS = "site-source/fragments"
+REFRESHED = ("tools", "packs")  # whole fragments, `refresh: true` in site.json; the deploy writes them again
 RELEASES = readme_figures.RELEASES
 SHOTS = "design/site-media/shots.json"
 GALLERY_AFTER = "tools"  # the section the pictures and videos follow (#757)
@@ -66,9 +75,10 @@ from tool_facts import REPOSITORY as REPO  # noqa: E402  the one owner of the na
 REPO_URL = readme_figures.REPO_URL
 SITE_URL = "https://inktools.martonpaulo.com/"
 PAGES = ("site/index.html", "site/privacy/index.html", "site/404.html")
-CSS = "site/styles/main.css"
+CSS = "site/styles/site.css"  # Ink Tools' own sheet, after the library's
+LIBRARY_CSS = "site/styles/main.css"
+NEW_TAB = '<span class="visually-hidden"> (opens in a new tab)</span>'  # as the library's nameNewTabs writes it
 MIN_WORDS = 4  # a shorter run, such as «Download» or «Version 0.1.0», is a label, not a sentence
-BLOCKS = ("stats", "tools", "install", "packs", "credits")
 PACKS = "docs/packs.json"
 PACKS_TAG = "packs-"  # the packs workflow's releases (#802), never a tool's Download
 PACKS_INDEX = "index.json"
@@ -83,8 +93,7 @@ CARD_COMING = 46  # the «Coming» subheading
 MAX_COLUMNS = 3  # a flow's widest column count, on a desktop; the stylesheet narrows it on a tablet and a phone
 INSTALL_HEADING = re.compile(r"^## (Install .+)$", re.M)
 STEP_HEADING = re.compile(r"^## ((?:Install|Update|Remove) .+)$", re.M)
-SUBTITLE = "hero-summary"  # the one text that may take a width cap: the hero subtitle (owner, on #444)
-SUBTITLE_WIDTH = "var(--width-subtitle)"
+SUBTITLE = "hero-summary"  # the line under a page's title
 BOLD = r"\*\*[^*]+\*\*"
 STABLE = re.compile(r"-v(\d+\.\d+\.\d+)$")
 BETA = re.compile(r"-v(\d+\.\d+\.\d+-beta\.\d+)$")
@@ -158,12 +167,6 @@ def pick_releases(releases, prefixes, former=None):
     return chosen
 
 
-def total_downloads(releases):
-    """Every published release file's download count, summed; a draft's files count no download."""
-    return sum(asset.get("download_count", 0) for rel in releases if not rel.get("draft")
-               for asset in rel.get("assets", []))
-
-
 prefix_of = readme_figures.prefix_of
 
 
@@ -178,13 +181,9 @@ def fetch(root):
     releases.sort(key=lambda rel: rel.get("published_at") or "", reverse=True)
     data = json.loads((root / "docs/tools.json").read_text(encoding="utf-8"))
     prefixes = sorted({p for p in map(prefix_of, data["tools"]) if p})
-    stars = json.loads(subprocess.run(["gh", "api", f"repos/{REPO}"], capture_output=True, text=True,
-                                      check=True).stdout)["stargazers_count"]
     body = {"about": "Written by scripts/site_figures.py fetch from the GitHub releases (#437): for each "
                      "release prefix of docs/tools.json, the newest stable release, else the newest beta, "
-                     "and its file. The home page's Download buttons link these files. `downloads` and "
-                     "`stars` are the hero's counts (#443).",
-            "downloads": total_downloads(releases), "stars": stars,
+                     "and its file. The home page's Download buttons link these files.",
             "releases": pick_releases(releases, prefixes, readme_figures.former_prefixes(data["tools"]))}
     (root / RELEASES).write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     tag = newest_packs(releases)
@@ -224,31 +223,6 @@ def catalog(packs):
 
 
 # ---------------------------------------------------------------- blocks
-
-
-def group(number):
-    return f"{number:,}"
-
-
-# The shown-from thresholds of Workbench's landing-page standard, as on martonpaulo.com (#751).
-SHOWN_FROM = {"downloads": 100, "stars": 10}
-
-
-def stats_block(counts):
-    """The hero's one quiet line, «N downloads · ★ M stars on GitHub», with one link per count: the
-    downloads open the repository's releases, the stars its home page, where the Star button is (#751).
-    A count that is missing or under its SHOWN_FROM threshold is left out with its separator, and with
-    neither there is no line."""
-    parts = []
-    for key, word, mark, url, tail in (("downloads", "download", "", f"{REPO_URL}/releases", ""),
-                                       ("stars", "star", "★ ", REPO_URL, " on GitHub")):
-        number = counts.get(key)
-        if isinstance(number, int) and number >= SHOWN_FROM[key]:
-            text = f"{mark}{group(number)} {word}{'' if number == 1 else 's'}{tail}"
-            parts.append(f'<a href="{url}" {EXTERNAL}>{esc(text)}</a>')
-    if not parts:
-        return [""]
-    return ["", f'<p class="hero-stats">{" · ".join(parts)}</p>', ""]
 
 
 def flow_class(count, extra):
@@ -368,8 +342,8 @@ def balanced(tools, releases):
 
 
 def section_head(name, title_html):
-    """The opening lines every generated section shares: the section, its one container and its heading."""
-    return [f'<section class="section" id="{name}" aria-labelledby="{name}-title">', '  <div class="container">',
+    """The opening lines every generated section shares: the section and its heading."""
+    return [f'<section class="section" id="{name}" aria-labelledby="{name}-title">',
             f'  <h2 id="{name}-title">{title_html}</h2>']
 
 
@@ -378,7 +352,7 @@ def gallery(media):
     note, body = media
     return ["", *section_head("gallery", esc("See the tools at work")),
             '  <div class="gallery">', f"    <!-- media:gallery: {note} -->", *("    " + line for line in body),
-            "    <!-- /media:gallery -->", "  </div>", "  </div>", "</section>"]
+            "    <!-- /media:gallery -->", "  </div>", "</section>"]
 
 
 def tools_block(data, releases, media, broken=None):
@@ -386,17 +360,17 @@ def tools_block(data, releases, media, broken=None):
     broken = broken or {}
     out = []
     for section in data["sections"]:
-        out += ["", *section_head(section["id"], esc(section["title"]))]
+        out += ([""] if out else []) + section_head(section["id"], esc(section["title"]))
         if section["intro"]:
             out.append(f'  <p class="lead">{inline(section["intro"])}</p>')
         tools = [t for t in data["tools"] if t["section"] == section["id"]]
         out.append('  <ul class="tools">')
         for tool in balanced(tools, releases):
             out += card(tool, releases, "card tool", broken.get(tool["name"]))
-        out += ["  </ul>", "  </div>", "</section>"]
+        out += ["  </ul>", "</section>"]
         if section["id"] == GALLERY_AFTER:
             out += gallery(media)
-    return out + [""]
+    return out
 
 
 def markdown_steps(text, source):
@@ -436,12 +410,12 @@ def install_block(text):
     heads = md_sections(text, INSTALL_HEADING)
     if not heads or not heads[0][0].lower().endswith("plugin"):
         raise SystemExit("docs/install.md: the first «## Install ...» section must be the plugin's")
-    out = ["", f'<div class="{flow_class(len(heads), "install-grid")}">']
+    out = [f'<div class="{flow_class(len(heads), "install-grid")}">']
     for title, body in heads:
         out += ['  <article class="install">', f"    <h3>{esc(title)}</h3>"]
         out += ["    " + line for line in markdown_steps(body, "docs/install.md")]
         out.append("  </article>")
-    return out + ["</div>", ""]
+    return out + ["</div>"]
 
 
 def packs_block(packs):
@@ -450,12 +424,12 @@ def packs_block(packs):
     if not packs:
         return []
     notice = f"{REPO_URL}/blob/main/NOTICE.md"
-    out = ["", *section_head("packs", "Puzzles language packs"),
+    out = [*section_head("packs", "Puzzles language packs"),
            f'  <p class="lead">Each pack gives Puzzles the words and clues of one language. Their sources are in '
            f'<a href="{esc(notice)}" {EXTERNAL}>the notice</a>.</p>', '  <ul class="credits">']
     out += [f'    <li><a href="{esc(p["url"])}" {EXTERNAL}>{esc(p["name"])}</a>: {p["size"] / MEGABYTE:.2f} MB, '
             f'{" and ".join(f"<code>{esc(licence)}</code>" for licence in p["licences"])}.</li>' for p in packs]
-    return out + ["  </ul>", "  </div>", "</section>", ""]
+    return out + ["  </ul>", "</section>"]
 
 
 def credits_block(credits):
@@ -463,16 +437,16 @@ def credits_block(credits):
     for group in credits["groups"]:
         for row in group["rows"]:
             lines.setdefault(row["url"], []).append(row["text"])
-    out = ["", f"<p>{inline(credits['intro'])}</p>", '<ul class="credits">']
+    out = [f"<p>{inline(credits['intro'])}</p>", '<ul class="credits">']
     out += [f'  <li><a href="{esc(url)}" {EXTERNAL}>{esc(readme_figures.repository_name(url))}</a>: '
             f"{inline(' and '.join(texts))}.</li>" for url, texts in lines.items()]
     # The licence is said once, in the footer of every page (#439).
-    return out + ["</ul>", f"<p>{inline(credits['closing'])}</p>", ""]
+    return out + ["</ul>", f"<p>{inline(credits['closing'])}</p>"]
 
 
-def media_blocks(root, page):
-    """(writer note, body lines) of the media:gallery block: the figures site_media.py wrote on the
-    page, or an empty body for it to fill."""
+def media_blocks(page):
+    """(writer note, body lines) of the media:gallery block: the figures site_media.py wrote in the
+    tools fragment, or an empty body for it to fill."""
     pattern = re.compile(r"^(?P<indent>[ \t]*)<!-- media:gallery: (?P<note>.*?) -->\n(?P<body>.*?)^[ \t]*<!-- /media:gallery -->$", re.M | re.S)
     match = pattern.search(page)
     if not match:
@@ -481,29 +455,72 @@ def media_blocks(root, page):
     return (match["note"], [line.removeprefix(match["indent"]) for line in match["body"].splitlines()])
 
 
-def replace(page, name, lines, indent):
-    start, end = page.find(start_marker(name)), page.find(end_marker(name))
-    if start < 0 or end < start:
-        raise SystemExit(f"{PAGE}: no {start_marker(name)} ... {end_marker(name)} markers")
-    body = "\n".join((indent + line) if line else "" for line in lines)
-    return page[:start] + start_marker(name) + body + indent + end_marker(name) + page[end + len(end_marker(name)):]
+def replace(text, name, lines, source):
+    """`text` with `lines` between the block's marker comments, at their indent."""
+    pattern = re.compile(rf"^([ \t]*){re.escape(start_marker(name))}\n.*?^[ \t]*{re.escape(end_marker(name))}$", re.M | re.S)
+    found = pattern.search(text)
+    if not found:
+        raise SystemExit(f"{source}: no {start_marker(name)} ... {end_marker(name)} markers")
+    body = "\n".join(found[1] + line for line in (start_marker(name), *lines, end_marker(name)))
+    return text[:found.start()] + body + text[found.end():]
+
+
+def fragment(name):
+    return f"{FRAGMENTS}/{name}.html"
 
 
 def generate(root):
-    """The page as a fresh generation would write it."""
-    data = json.loads((root / "docs/tools.json").read_text(encoding="utf-8"))
-    releases = json.loads((root / RELEASES).read_text(encoding="utf-8"))["releases"]
-    page = (root / PAGE).read_text(encoding="utf-8")
-    media = media_blocks(root, page)
-    page = replace(page, "stats", stats_block(json.loads((root / RELEASES).read_text(encoding="utf-8"))), "        ")
-    facts = json.loads((root / readme_figures.FACTS).read_text(encoding="utf-8"))
-    broken = readme_figures.broken_tools(data["tools"], facts, readme_figures.load_off(root))
-    page = replace(page, "tools", tools_block(data, releases, media, broken), "    ")
-    page = replace(page, "install", install_block((root / "docs/install.md").read_text(encoding="utf-8")), "        ")
-    packs = json.loads((root / PACKS).read_text(encoding="utf-8"))["packs"]
-    page = replace(page, "packs", packs_block(packs), "    ")
-    page = replace(page, "credits", credits_block(data["credits"]), "        ")
+    """{path: text} of the four fragments, as a fresh generation would write them."""
+    def text(path):
+        return (root / path).read_text(encoding="utf-8")
+    data = json.loads(text("docs/tools.json"))
+    releases = json.loads(text(RELEASES))["releases"]
+    broken = readme_figures.broken_tools(data["tools"], json.loads(text(readme_figures.FACTS)), readme_figures.load_off(root))
+    tools = tools_block(data, releases, media_blocks(text(fragment("tools"))), broken)
+    packs = packs_block(json.loads(text(PACKS))["packs"])
+    install, credits = fragment("install"), fragment("credits")
+    return {fragment("tools"): "\n".join(tools) + "\n",
+            fragment("packs"): "\n".join(packs) + "\n" if packs else "",
+            install: replace(text(install), "install", install_block(text("docs/install.md")), install),
+            credits: replace(text(credits), "credits", credits_block(data["credits"]), credits)}
+
+
+# ---------------------------------------------------------------- the built page
+
+LINK = re.compile(r'(<a\b[^>]*\btarget="_blank"[^>]*>)(.*?)</a>', re.S)
+
+
+def as_built(text):
+    """A fragment as the library writes it inside <main>: four spaces in, and each link that opens a new
+    tab says so (site.mjs's `ind` and `nameNewTabs`). refresh and stale_problems compare it with the page
+    the library wrote, so a change of the library shows at the next build."""
+    text = LINK.sub(lambda m: m[0] if "new tab" in m[0].lower() else f"{m[1]}{m[2]}{NEW_TAB}</a>", text.rstrip("\n"))
+    return "\n".join("    " + line if line else "" for line in text.split("\n"))
+
+
+def refresh(root):
+    """The built home page with its refresh blocks written again from the data (#988, workbench#3144)."""
+    page, fresh = (root / PAGE).read_text(encoding="utf-8"), generate(root)
+    for name in REFRESHED:
+        start, end = f"    <!-- refresh:{name}:start -->\n", f"    <!-- refresh:{name}:end -->"
+        if page.count(start) != 1 or page.count(end) != 1:
+            raise SystemExit(f"{PAGE}: needs one refresh block {name}; build it with the site library's site.mjs")
+        head, rest = page.split(start)
+        page = head + start + as_built(fresh[fragment(name)]) + "\n" + end + rest.split(end)[1]
     return page
+
+
+def stale_problems(root):
+    """A page of site/ that does not hold a fragment of its source as it is: site/ was not rebuilt."""
+    problems = []
+    for page in json.loads((root / SITE_JSON).read_text(encoding="utf-8"))["pages"]:
+        built = (root / "site" / page["path"]).read_text(encoding="utf-8")
+        for section in page["sections"]:
+            if section["type"] == "fragment":
+                source = fragment(section["name"])
+                if as_built((root / source).read_text(encoding="utf-8")) not in built:
+                    problems.append(f"site/{page['path']}: differs from {source}; rebuild site/ with the site library's site.mjs build")
+    return problems
 
 
 def icon_path(tool):
@@ -520,23 +537,26 @@ def icon_problems(root, data):
 
 BLOCK_TAGS = {"p", "li", "h1", "h2", "h3", "h4", "figcaption", "td", "th", "dt", "dd", "div", "section", "header", "footer", "ul", "ol"}
 SKIPPED = {"head", "header", "nav", "script", "style"}  # the site header is navigation
+VOID = {"br", "hr", "img", "input", "link", "meta", "source"}
+BANDS = {"hero", "section", "page-hero", "page-body"}  # each pads itself to --edge
 
 
 class Reader(HTMLParser):
-    """A page's visible text, one block per line, and its link targets, outside <head>, the site header, <nav> and scripts."""
+    """A page's visible text, one block per line, and its link targets, outside <head>, the site header, <nav>
+    and scripts; and the class of each direct child of <main>."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.text, self.links, self.skip, self.sections = [], [], 0, []
+        self.text, self.links, self.skip, self.bands, self.open = [], [], 0, [], []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if self.open == ["main"]:
+            self.bands.append(attrs.get("class") or "")
+        if tag == "main" or self.open and tag not in VOID:
+            self.open.append(tag)
         if tag in SKIPPED:
             self.skip += 1
-        if tag == "section":
-            self.sections.append([])
-        elif self.sections and tag == "div" and len(self.sections[-1]) == 0:
-            self.sections[-1].append(attrs.get("class") or "")
         if self.skip:
             return
         if tag in BLOCK_TAGS:
@@ -544,7 +564,12 @@ class Reader(HTMLParser):
         if tag == "a" and attrs.get("href"):
             self.links.append(attrs["href"])
 
+    def handle_startendtag(self, tag, attrs):  # an SVG shape: it opens nothing
+        pass
+
     def handle_endtag(self, tag):
+        if self.open and tag not in VOID:
+            self.open.pop()
         if tag in SKIPPED:
             self.skip -= 1
         elif tag in BLOCK_TAGS and not self.skip:
@@ -565,7 +590,7 @@ def sentences(text):
 def repetition_problems(name, page):
     """A sentence or a link target that a page says twice outside its navigation."""
     reader = Reader()
-    reader.feed(page)
+    reader.feed(page.replace(NEW_TAB, ""))  # said once per link by the library, never a fact
     seen, problems = set(), []
     for kind, items in (("sentence", sentences("".join(reader.text))), ("link target", reader.links)):
         for item in items:
@@ -576,11 +601,11 @@ def repetition_problems(name, page):
 
 
 def section_problems(name, page):
-    """A <section> whose first block is not the `.container` that owns the page width."""
+    """A block of <main> that is no band with the page's edge."""
     reader = Reader()
     reader.feed(page)
-    return [f"{name}: a <section> whose first block is not <div class=\"container\">"
-            for first in reader.sections if first != ["container"]]
+    return [f"{name}: a block of <main> with class «{classes}»: each one is a band of the page's width ({', '.join(sorted(BANDS))})"
+            for classes in reader.bands if not BANDS & set(classes.split())]
 
 
 WIDTH = re.compile(r"(?:^|;|\{)\s*(max-width|max-inline-size|width|inline-size)\s*:\s*([^;}]+)")
@@ -589,9 +614,9 @@ SMALL_LENGTH = re.compile(r"^-?[\d.]+(px|em)$|^100%$")  # an icon, a dot, a hidd
 
 
 def width_problems(css):
-    """A width declaration the layout does not own (#439): only `.container` takes `var(--page-width)`,
-    the header's width; no text takes a width cap of its own (#444): no `max-width` or
-    `max-inline-size` at all, and no length in `ch`; any other width is a small fixed size or 100%."""
+    """A width declaration the layout does not own (#439): the page's width is the padding `--edge`, set
+    once in :root; no text takes a width cap of its own (#444): no `max-width` or `max-inline-size` at all,
+    and no length in `ch`; any other width is a small fixed size or 100%."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     problems = []
     for selectors, body in RULE.findall(css):
@@ -600,14 +625,14 @@ def width_problems(css):
             continue
         for prop, value in WIDTH.findall(body):
             value = value.strip()
-            if value == "var(--page-width)" and prop == "width" and selectors == [".container"]:
+            if value == "auto" or prop in ("width", "inline-size") and SMALL_LENGTH.match(value) and not value.endswith("ch"):
                 continue
-            if value == SUBTITLE_WIDTH and prop == "max-width" and selectors == [f".{SUBTITLE}"]:
-                continue
-            if prop in ("width", "inline-size") and SMALL_LENGTH.match(value) and not value.endswith("ch"):
-                continue
-            problems.append(f"{CSS}: {', '.join(selectors)} {{ {prop}: {value} }}: only .container sets the width "
-                            "(var(--page-width)); text never takes a width cap (#444)")
+            problems.append(f"{CSS}: {', '.join(selectors)} {{ {prop}: {value} }}: only --edge sets the page's width; "
+                            "text never takes a width cap (#444)")
+    if len(re.findall(r"--edge\s*:", css)) != 1:
+        problems.append(f"{CSS}: --edge, the one width of the page, is set once, in :root (#439)")
+    if not re.search(r"\.page-body\s*\{[^}]*padding:\s*0 var\(--edge\)", css):
+        problems.append(f"{CSS}: .page-body {{ padding: 0 var(--edge) }}: an inner page's text shares the header's edge (#439)")
     return problems
 
 
@@ -618,7 +643,7 @@ def gutter_problems(css):
     if any(re.search(r"scrollbar-gutter\s*:\s*stable", body)
            for selectors, body in RULE.findall(css) if selectors.strip() in ("html", ":root")):
         return []
-    return [f"{CSS}: no html {{ scrollbar-gutter: stable }}: the page reserves the scrollbar's space "
+    return [f"{LIBRARY_CSS}: no html {{ scrollbar-gutter: stable }}: the page reserves the scrollbar's space "
             "(martonpaulo/workbench#2124)"]
 
 
@@ -749,7 +774,7 @@ def status_problems(name, page):
 
 def page_problems(root):
     css = (root / CSS).read_text(encoding="utf-8")
-    problems = width_problems(css) + box_problems(css) + gutter_problems(css) + arrow_problems(css) + version_problems(css)
+    problems = width_problems(css) + box_problems(css) + gutter_problems((root / LIBRARY_CSS).read_text(encoding="utf-8")) + arrow_problems(css) + version_problems(css)
     problems += install_problems((root / "docs/install.md").read_text(encoding="utf-8"))
     problems += copy_problems(PAGE, (root / PAGE).read_text(encoding="utf-8"))
     problems += status_problems(PAGE, (root / PAGE).read_text(encoding="utf-8"))
@@ -763,22 +788,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", nargs="?", choices=["fetch"])
     parser.add_argument("--root", default=".")
-    parser.add_argument("--check", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--refresh", action="store_true")
     args = parser.parse_args()
     root = Path(args.root)
     if args.command == "fetch":
         fetch(root)
         return 0
     data = json.loads((root / "docs/tools.json").read_text(encoding="utf-8"))
-    written = {PAGE: generate(root),
+    written = {**({PAGE: refresh(root)} if args.refresh else generate(root)),
                CATALOG: catalog(json.loads((root / PACKS).read_text(encoding="utf-8"))["packs"])}
     problems = []
     if args.check:
-        problems = icon_problems(root, data) + page_problems(root)
+        problems = icon_problems(root, data) + page_problems(root) + stale_problems(root)
         for name, body in written.items():
             path = root / name
             if not path.is_file() or path.read_text(encoding="utf-8") != body:
-                problems.append(f"{name}: differs from a fresh generation; run python3 scripts/site_figures.py")
+                problems.append(f"{name}: differs from a fresh generation; run python3 scripts/site_figures.py, then rebuild site/")
     else:
         for name, body in written.items():
             (root / name).parent.mkdir(parents=True, exist_ok=True)

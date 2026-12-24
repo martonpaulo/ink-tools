@@ -7,53 +7,64 @@
   <title>Help | Ink Tools</title>
   <meta name="description" content="How to install, update and remove an Ink Tools plugin, what to do when something goes wrong, and answers to common questions.">
   <link rel="canonical" href="https://inktools.martonpaulo.com/help/">
-  <meta property="og:type" content="article">
+  <meta name="theme-color" content="#f1ece1">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
   <meta property="og:site_name" content="Ink Tools">
-  <meta property="og:url" content="https://inktools.martonpaulo.com/help/">
   <meta property="og:title" content="Help | Ink Tools">
   <meta property="og:description" content="How to install, update and remove an Ink Tools plugin, what to do when something goes wrong, and answers to common questions.">
+  <meta property="og:url" content="https://inktools.martonpaulo.com/help/">
   <meta property="og:image" content="https://inktools.martonpaulo.com/social-card.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Ink Tools: Tools for your Supernote tablet. A tablet page shows the handwritten word soup in a lasso and an engraved soup tureen below it, with a pen at its side.">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Help | Ink Tools">
+  <meta name="twitter:description" content="How to install, update and remove an Ink Tools plugin, what to do when something goes wrong, and answers to common questions.">
   <meta name="twitter:image" content="https://inktools.martonpaulo.com/social-card.jpg">
-  <link rel="icon" href="/favicon.ico" sizes="48x48">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/styles/fonts.css">
   <link rel="stylesheet" href="/styles/main.css">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Ink Tools", "item": "https://inktools.martonpaulo.com/"}, {"@type": "ListItem", "position": 2, "name": "Help", "item": "https://inktools.martonpaulo.com/help/"}]}</script>
+  <link rel="stylesheet" href="/styles/look.css">
+  <link rel="stylesheet" href="/styles/accent.css">
+  <link rel="stylesheet" href="/styles/site.css">
+  <script src="/scripts/main.js" defer></script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ink Tools","item":"https://inktools.martonpaulo.com/"},{"@type":"ListItem","position":2,"name":"Help","item":"https://inktools.martonpaulo.com/help/"}]}
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="container">
-      <a class="brand" href="/"><img src="/favicon.svg" width="28" height="28" alt="">Ink Tools</a>
-      <nav aria-label="Main">
-        <ul>
-          <li><a href="/#tools">Tools</a></li>
-          <li><a href="/#install">Install</a></li>
-          <li><a href="/#credits">Credits</a></li>
-          <li><a href="/privacy/">Privacy</a></li>
-          <li><a href="/help/">Help</a></li>
-        </ul>
+    <div class="site-header-inner">
+      <a class="brand" href="/" aria-label="Ink Tools home">
+        <img src="/favicon.svg" width="36" height="36" alt="">
+        <span>Ink Tools</span>
+      </a>
+      <nav aria-label="Site pages">
+        <a href="/#tools">Tools</a>
+        <a href="/#install">Install</a>
+        <a href="/#credits">Credits</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/help/" aria-current="page">Help</a>
       </nav>
     </div>
   </header>
 
-  <main id="main" class="page">
-    <div class="container">
+  <main id="main">
+    <section class="page-hero" aria-labelledby="page-title">
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <ol>
           <li><a href="/">Ink Tools</a></li>
           <li aria-current="page">Help</li>
         </ol>
       </nav>
-      <h1>Help</h1>
-      <p class="lead">How to install, use and remove Ink Tools, and what to try when something goes wrong. Ink Tools is independent: it is not made or endorsed by Ratta, and a tablet firmware update can break a feature until we fix it.</p>
+      <h1 id="page-title">Help</h1>
+      <p class="hero-summary">How to install, use and remove Ink Tools, and what to try when something goes wrong. Ink Tools is independent: it is not made or endorsed by Ratta, and a tablet firmware update can break a feature until we fix it.</p>
+    </section>
 
+    <div class="page-body">
       <h2 id="install">Install</h2>
       <h3>A plugin on the tablet</h3>
       <ol>
@@ -74,7 +85,7 @@
 
       <h2 id="troubleshooting">Common problems</h2>
       <ul>
-        <li><strong>A feature stopped working after a firmware update.</strong> Some tools use parts of the tablet's software that Ratta does not document. Each tool checks for that when it starts and says which of its features an update turned off. <a href="https://github.com/martonpaulo/ink-tools/issues/new?template=bug_report.yml&amp;title=Ink%20Tools%3A%20" target="_blank" rel="noopener">Report it</a> with your firmware version.</li>
+        <li><strong>A feature stopped working after a firmware update.</strong> Some tools use parts of the tablet's software that Ratta does not document. Each tool checks for that when it starts and says which of its features an update turned off. <a href="https://github.com/martonpaulo/ink-tools/issues/new?template=bug_report.yml&amp;title=Ink%20Tools%3A%20" target="_blank" rel="noopener">Report it<span class="visually-hidden"> (opens in a new tab)</span></a> with your firmware version.</li>
         <li><strong>The plugin does not appear after install.</strong> Check that the file is in the <code>MyStyle</code> folder and that you chose it with <strong>Select Plugin Package</strong>. Then install it again.</li>
         <li><strong>A button does nothing.</strong> Open the tablet's plugin permissions and choose <strong>Always Allow</strong> for the plugin.</li>
         <li><strong>An account does not sync.</strong> Open the plugin's Settings and connect the account again. The <a href="/privacy/">privacy policy</a> says what each connection sends.</li>
@@ -92,17 +103,17 @@
       <p>Each tool sends data only to the service it names, and only when you use that feature. Ink Tools runs no server. See the <a href="/privacy/">privacy policy</a>.</p>
 
       <h2 id="report-a-bug">Report a bug</h2>
-      <p><a href="https://github.com/martonpaulo/ink-tools/issues/new?template=bug_report.yml&amp;title=Ink%20Tools%3A%20" target="_blank" rel="noopener">Report a bug on GitHub</a>.</p>
+      <p><a href="https://github.com/martonpaulo/ink-tools/issues/new?template=bug_report.yml&amp;title=Ink%20Tools%3A%20" target="_blank" rel="noopener">Report a bug on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>.</p>
     </div>
   </main>
 
   <footer class="site-footer">
-    <div class="container">
-      <p><span class="footer-part">Developed by <a href="https://martonpaulo.com" target="_blank" rel="noopener">Marton Paulo</a></span><span class="footer-sep"> · </span><span class="footer-part">© 2026 · Code: <a href="https://github.com/martonpaulo/ink-tools/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0-or-later</a></span><span class="footer-sep"> · </span><span class="footer-part">Words and pictures: <a href="https://github.com/martonpaulo/ink-tools/blob/main/site/LICENSE" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></span></p>
-      <ul>
-        <li><a href="https://github.com/martonpaulo/ink-tools/issues/new?template=bug_report.yml&amp;title=Ink%20Tools%3A%20" target="_blank" rel="noopener">Report a bug</a></li>
-        <li><a href="https://github.com/martonpaulo/ink-tools" target="_blank" rel="noopener">GitHub</a></li>
-      </ul>
+    <div class="site-footer-inner">
+      <p><span class="footer-part">Developed by <a href="https://martonpaulo.com" target="_blank" rel="noopener">Marton Paulo<span class="visually-hidden"> (opens in a new tab)</span></a></span><span class="footer-sep"> · </span><span class="footer-part">© 2026 · Code: <a href="https://github.com/martonpaulo/ink-tools/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0-or-later<span class="visually-hidden"> (opens in a new tab)</span></a></span><span class="footer-sep"> · </span><span class="footer-part">Words and pictures: <a href="https://github.com/martonpaulo/ink-tools/blob/main/site/LICENSE" target="_blank" rel="noopener">CC BY-NC-SA 4.0<span class="visually-hidden"> (opens in a new tab)</span></a></span></p>
+      <nav aria-label="Site links">
+        <a target="_blank" href="https://github.com/martonpaulo/ink-tools/issues/new?template=bug_report.yml&amp;title=Ink%20Tools%3A%20" rel="noopener">Report a bug<span class="visually-hidden"> (opens in a new tab)</span></a>
+        <a target="_blank" href="https://github.com/martonpaulo/ink-tools" rel="noopener">GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
+      </nav>
     </div>
   </footer>
 </body>

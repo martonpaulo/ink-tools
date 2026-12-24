@@ -6,7 +6,8 @@ crop and the steps scripts/site_capture.py takes it with. Every shot has the one
 art box (#689), and a `crop`: the region of the screen that shows the feature, as `left`, `top`
 and `width`, each a fraction of the source's width; its height follows from the art box's ratio.
 A caption says only what the card's bullets do not, so a picture may have none; a video keeps one,
-its text description. The shots live in one block of site/index.html, between
+its text description. The shots live in one block of
+site-source/fragments/tools.html, which the site library builds into the home page (#988), between
 `<!-- media:gallery ... -->` and `<!-- /media:gallery -->`, in the section after the tool list,
 never inside a tool card, which keeps only what the tool does and how to get it (#757, D185 A).
 The block holds, in the order of `slots`, the shots whose files are all in site/media/, so a shot
@@ -39,7 +40,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SHOTS = Path("design/site-media/shots.json")
-PAGE = Path("site/index.html")
+PAGE = Path("site-source/fragments/tools.html")  # the source of the home page's gallery (#988)
 TOOLS = Path("docs/tools.json")
 GALLERY = "gallery"
 MEDIA = Path("site/media")
@@ -324,7 +325,7 @@ def run(root: Path, write: bool) -> list[str]:
         if wanted != page:
             page_path.write_text(wanted, encoding="utf-8")
     elif wanted != page:
-        problems.append(f"{PAGE}'s media:{GALLERY} block is behind {SHOTS} and {MEDIA}/: run python3 scripts/site_media.py write")
+        problems.append(f"{PAGE}'s media:{GALLERY} block is behind {SHOTS} and {MEDIA}/: run python3 scripts/site_media.py write, then rebuild site/")
     return problems
 
 

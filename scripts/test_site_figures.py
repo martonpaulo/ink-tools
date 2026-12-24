@@ -14,7 +14,13 @@ import site_figures  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 INPUTS = ("AGENTS.md", "README.md", "docs/tools.json", "docs/tool-facts.json", "docs/releases.json", "docs/packs.json", "docs/install.md",
-          "design/site-media/shots.json", "site/index.html")
+          "design/site-media/shots.json", "site/index.html", "site-source/site.json",
+          *(site_figures.fragment(name) for name in ("tools", "packs", "install", "credits")))
+
+
+def home(root):
+    """The generated fragments, one after the other, in the page's order."""
+    return "".join(site_figures.generate(root).values())
 
 
 def release(tag, prerelease=True, files=("X.snplg",), draft=False):
@@ -70,8 +76,41 @@ class Page(unittest.TestCase):
             shutil.copy(ROOT / rel, self.tmp / rel)
         shutil.copytree(ROOT / "registry/items", self.tmp / "registry/items")
 
-    def test_the_committed_page_is_a_fresh_generation(self):
-        self.assertEqual(site_figures.generate(self.tmp), (ROOT / "site/index.html").read_text(encoding="utf-8"))
+    def test_the_committed_fragments_are_a_fresh_generation(self):
+        for name, text in site_figures.generate(self.tmp).items():
+            self.assertEqual(text, (ROOT / name).read_text(encoding="utf-8"), name)
+
+    def test_a_refresh_writes_what_the_library_built_and_only_its_blocks(self):
+        # #988, workbench#3144: the deploy has no library, so its page must be the library's page, byte for
+        # byte, with the same data, and must differ only between the refresh comments with newer data.
+        built = (ROOT / site_figures.PAGE).read_text(encoding="utf-8")
+        self.assertEqual(site_figures.refresh(self.tmp), built)
+        releases = self.tmp / site_figures.RELEASES
+        data = json.loads(releases.read_text(encoding="utf-8"))
+        data["releases"]["smart-pen"].update(tag="smart-pen-v9.0.0", version="9.0.0")
+        releases.write_text(json.dumps(data), encoding="utf-8")
+        site_figures.write_packs(self.tmp, None, None)
+        page = site_figures.refresh(self.tmp)
+        self.assertIn("smart-pen-v9.0.0", page)
+        self.assertNotIn('id="packs"', page)
+
+        def rest(text):
+            return re.sub(r"(<!-- refresh:([a-z]+):start -->).*?(<!-- refresh:\2:end -->)", r"\1\3", text, flags=re.S)
+        self.assertEqual(rest(page), rest(built))
+        # Every link that opens a new tab says so, as the library writes it.
+        self.assertEqual(page.count('target="_blank"'), page.count("(opens in a new tab)"))
+
+    def test_a_page_not_rebuilt_after_its_fragment_fails(self):
+        shutil.copytree(ROOT / "site-source", self.tmp / "site-source", dirs_exist_ok=True)
+        for page in (ROOT / "site").rglob("*.html"):
+            target = self.tmp / page.relative_to(ROOT)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(page, target)
+        self.assertEqual(site_figures.stale_problems(self.tmp), [])
+        help_text = self.tmp / site_figures.fragment("help")
+        help_text.write_text(help_text.read_text(encoding="utf-8") + "<p>New line.</p>\n", encoding="utf-8")
+        self.assertEqual(site_figures.stale_problems(self.tmp),
+                         ["site/help/index.html: differs from site-source/fragments/help.html; rebuild site/ with the site library's site.mjs build"])
 
     def test_the_packs_index_becomes_one_section_that_passes_the_page_checks(self):
         # #802: each published pack with its size and licences; no section before the first release.
@@ -81,9 +120,9 @@ class Page(unittest.TestCase):
             {"language": "aa", "name": "Ay", "version": "2026.12.10", "file": "aa-2026.12.10.json", "bytes": 1330000,
              "sha256": "b" * 64, "licences": ["CC-BY-SA-4.0"]}]}
         site_figures.write_packs(self.tmp, None, None)  # the repo's own list is real since packs-2026.12.10
-        self.assertNotIn('id="packs"', site_figures.generate(self.tmp))
+        self.assertNotIn('id="packs"', home(self.tmp))
         site_figures.write_packs(self.tmp, "packs-2026.12.10", index)
-        page = site_figures.generate(self.tmp)
+        page = home(self.tmp)
         section = page[page.index('<section class="section" id="packs"'):]
         section = section[:section.index("</section>")]
         self.assertLess(section.index(">Ay<"), section.index(">Zed<"))
@@ -105,7 +144,7 @@ class Page(unittest.TestCase):
         data = json.loads((self.tmp / "docs/tools.json").read_text(encoding="utf-8"))
         data["tools"][0]["status"] = "Beta"
         (self.tmp / "docs/tools.json").write_text(json.dumps(data), encoding="utf-8")
-        page = site_figures.generate(self.tmp)
+        page = home(self.tmp)
         card = page[page.index(f"<h3>{data['tools'][0]['name']}</h3>"):]
         card = card[:card.index("    </li>")]
         self.assertIn('<a class="button download beta"', card)
@@ -120,7 +159,7 @@ class Page(unittest.TestCase):
 
     def test_an_unreleased_tool_shows_only_the_coming_soon_box_and_a_plain_grey_list(self):
         # #787: «Coming soon» is said once, in the action slot; with every feature coming, no «Coming» heading.
-        page = site_figures.generate(self.tmp)
+        page = home(self.tmp)
         card = page[page.index("<h3>Puzzles</h3>"):]
         card = card[:card.index("    </li>")]
         self.assertEqual(card.count("Coming soon"), 1)
@@ -131,7 +170,7 @@ class Page(unittest.TestCase):
     def test_a_plugin_being_merged_has_no_card_and_its_features_are_coming(self):
         # #816 (owner, 2026-12-10): Image Editing merges into Lasso Actions (#717), so it has no card, and its
         # picture features are Coming features of Lasso Actions, with no second download.
-        page = site_figures.generate(self.tmp)
+        page = home(self.tmp)
         self.assertNotIn("<h3>Image Editing</h3>", page)
         card = page[page.index("<h3>Lasso Actions</h3>"):].split("    </li>")[0]
         coming = card[card.index('<ul class="features coming">'):]
@@ -146,9 +185,7 @@ class Page(unittest.TestCase):
         releases = json.loads((self.tmp / site_figures.RELEASES).read_text(encoding="utf-8"))["releases"]
         values = ["Stable", "Beta", "Coming soon"]
         readme = readme_figures.readme_block(data, values, releases=releases)
-        page = site_figures.generate(self.tmp)
-        # The cards only: another block of the home page may name a tool too (#986).
-        page = page[page.index(site_figures.start_marker("tools")):page.index(site_figures.end_marker("tools"))]
+        page = home(self.tmp)
         kinds = "|".join(readme_figures.KINDS.values())
         fields = re.compile(rf'<img src="/?([^"]+)"|<(?:b|h3)>([^<]+)</(?:b|h3)>|class="kind">([^<]+)<|<a [^>]*>({kinds})</a>|'
                             r'<a[^>]*href="([^"]+)"[^>]*>(?:v[^<]+|Stable|Beta|Download|Download Beta)<|'
@@ -185,7 +222,7 @@ class Page(unittest.TestCase):
         feature = data["tools"][0]["features"][0]
         feature.update(status="Coming soon", issue=901)
         (self.tmp / "docs/tools.json").write_text(json.dumps(data), encoding="utf-8")
-        page = site_figures.generate(self.tmp)
+        page = home(self.tmp)
         card = page[page.index("<h3>" + data["tools"][0]["name"] + "</h3>"):]
         card = card[:card.index("    </li>")]
         self.assertNotIn("<details", card)
@@ -197,7 +234,7 @@ class Page(unittest.TestCase):
 
     def test_each_tool_is_one_full_width_card_with_its_features_under_the_header(self):
         # #781: the Tools section reads in order, one tool per row; only the install boxes flow in columns.
-        page = site_figures.generate(self.tmp)
+        page = home(self.tmp)
         self.assertIn('<ul class="tools">', page)
         self.assertNotIn("cards flow", page)
         card = page[page.index('<li class="card tool" id='):]
@@ -217,33 +254,33 @@ class Page(unittest.TestCase):
         data = json.loads(facts.read_text(encoding="utf-8"))
         data["regressions"] = [{"tool": "Smart Pen", "title": "Pen draws nothing", "number": 901}]
         facts.write_text(json.dumps(data), encoding="utf-8")
-        page = site_figures.generate(self.tmp)
-        card = page[page.index("<h3>Smart Pen</h3>") - 400:page.index("<h3>Smart Pen</h3>") + 2000]
+        page = home(self.tmp)
+        card = page[max(0, page.index("<h3>Smart Pen</h3>") - 400):page.index("<h3>Smart Pen</h3>") + 2000]
         self.assertIn('<a class="button download stable"', card)  # the status stays; a warning line shows
         self.assertIn('class="tool-note"', card)
         self.assertIn('Pen draws nothing (<a href="https://github.com/martonpaulo/ink-tools/issues/901"', card)
 
     def test_media_written_by_site_media_survives_and_is_stable(self):
-        page = self.tmp / "site/index.html"
+        page = self.tmp / site_figures.fragment("tools")
         text = page.read_text(encoding="utf-8")
         marker = "<!-- /media:gallery -->"
         indent = text[:text.index(marker)].rsplit("\n", 1)[1]
         page.write_text(text.replace(indent + marker, f"{indent}  <figure>shot</figure>\n{indent}{marker}"), encoding="utf-8")
-        once = site_figures.generate(self.tmp)
+        once = site_figures.generate(self.tmp)[site_figures.fragment("tools")]
         self.assertIn(f"{indent}  <figure>shot</figure>\n", once)
         page.write_text(once, encoding="utf-8")
-        self.assertEqual(site_figures.generate(self.tmp), once)
+        self.assertEqual(site_figures.generate(self.tmp)[site_figures.fragment("tools")], once)
 
     def test_the_cards_hold_no_media_and_the_gallery_follows_the_tool_list(self):
         # #757 (D185 A): the pictures and videos leave the cards for one section after the Tools section.
-        page = site_figures.generate(self.tmp)
+        page = home(self.tmp)
         tools, rest = page.split('id="gallery"', 1)
         self.assertNotIn("media:", tools)
         self.assertIn("<!-- media:gallery:", rest)
         self.assertLess(rest.index("<!-- /media:gallery -->"), rest.index('id="developer"'))
 
     def test_every_released_tool_offers_its_download_internal_ones_too(self):
-        page = site_figures.generate(self.tmp)
+        page = home(self.tmp)
         self.assertIn("releases/download/ink-tools-helper-v", page)
         self.assertIn("releases/download/smart-pen-v0.1.0/SmartPen-0.1.0.snplg", page)
 
@@ -288,18 +325,22 @@ class PageChecks(unittest.TestCase):
             with self.subTest(bad):
                 self.assertTrue(site_figures.arrow_problems(bad))
 
-    def test_only_the_container_sets_the_width_and_no_text_is_capped(self):
-        good = ".container { width: var(--page-width); } .dot::before { width: 0.5em; } .shot img { width: 100%; }"
-        self.assertEqual(site_figures.width_problems(good), [])
+    def test_only_the_edge_sets_the_width_and_no_text_is_capped(self):
+        edge = ":root { --edge: max(5%, 1rem); } .page-body { padding: 0 var(--edge) 1rem; } "
+        self.assertEqual(site_figures.width_problems(edge + ".dot::before { width: 0.5em; } .shot img { width: 100%; }"), [])
         for bad in (".section p { max-width: var(--measure-prose); }", ".page p { max-width: 70ch; }",  # #444
                     ".hero h1 { max-width: 20ch; }", ".notice { max-width: 46rem; }", ".grid { width: var(--page-width); }",
-                    ".lead { width: 60ch; }"):
+                    ".lead { width: 60ch; }", ".hero-summary { max-width: var(--width-subtitle); }", ".x { --edge: 2rem; }"):
             with self.subTest(bad):
-                self.assertTrue(site_figures.width_problems(bad))
+                self.assertTrue(site_figures.width_problems(edge + bad))
+        self.assertTrue(site_figures.width_problems(edge.replace("padding: 0 var(--edge) 1rem", "padding: 0 2rem")))
 
-    def test_a_section_without_its_container_fails(self):
-        self.assertTrue(site_figures.section_problems("x.html", '<section><div class="narrow"><p>x</p></div></section>'))
-        self.assertEqual(site_figures.section_problems("x.html", '<section><div class="container"><div></div></div></section>'), [])
+    def test_a_block_of_main_that_is_no_band_fails(self):
+        good = ('<header><div class="site-header-inner"></div></header><main id="main"><section class="hero"><div class="x"><br><img src="a"></div></section>'
+                '<section class="section" id="a"><svg><path d="M0 0"/></svg></section><div class="page-body"><p>x</p></div></main><footer class="f"></footer>')
+        self.assertEqual(site_figures.section_problems("x.html", good), [])
+        self.assertEqual(len(site_figures.section_problems("x.html", good.replace('class="page-body"', 'class="narrow"'))), 1)
+        self.assertEqual(len(site_figures.section_problems("x.html", good.replace('class="section" ', ""))), 1)
 
     def test_a_link_to_the_home_page_stays_on_the_page(self):
         self.assertEqual(site_figures.inline("[the tools](https://inktools.martonpaulo.com/#tools)"), '<a href="#tools">the tools</a>')
@@ -314,9 +355,9 @@ class PageChecks(unittest.TestCase):
         page = (ROOT / "site/ink-pages/index.html").read_text(encoding="utf-8")
         target = re.search(r'http-equiv="refresh" content="0; url=/#([a-z-]+)"', page).group(1)
         self.assertIn(f'<li class="card tool" id="{target}">', (ROOT / "site/index.html").read_text(encoding="utf-8"))
-        # The header is sticky: without the margin it covers the name of the card the address opens.
-        styles = (ROOT / "site/styles/main.css").read_text(encoding="utf-8")
-        self.assertRegex(styles, r"\n\.tool \{[^}]*scroll-margin-top: var\(--space-3xl\);")
+        # The header is sticky: the library's scroll padding clears it, and the margin leaves air above the card.
+        styles = (ROOT / site_figures.CSS).read_text(encoding="utf-8")
+        self.assertRegex(styles, r"\n\.tool \{[^}]*scroll-margin-top: var\(--space-m\);")
 
     def test_every_tool_has_its_page_icon(self):
         data = json.loads((ROOT / "docs/tools.json").read_text(encoding="utf-8"))
@@ -324,7 +365,7 @@ class PageChecks(unittest.TestCase):
 
 
 class Layout(unittest.TestCase):
-    """#443 and #687: boxes flow in balanced columns, keep one padding and no title margin; the hero counts."""
+    """#443 and #687: boxes flow in balanced columns, keep one padding and no title margin."""
 
     def test_a_flow_shows_no_more_columns_than_boxes(self):
         expected = {1: "cards flow flow-1", 2: "cards flow flow-2", 3: "cards flow", 8: "cards flow"}
@@ -423,25 +464,6 @@ class Layout(unittest.TestCase):
             self.assertIn(f'<a class="version" href="{site_figures.REPO_URL}/releases/tag/{releases[prefix]["tag"]}"', card(prefix))
             self.assertNotIn("\u2197", card(prefix))
 
-    def test_the_hero_counts(self):
-        """#751: one link per count, to the releases and to the repository; a count under its threshold is left out."""
-        repo = "https://github.com/martonpaulo/ink-tools"
-        both = "".join(site_figures.stats_block({"downloads": 1234, "stars": 12}))
-        self.assertIn(f'<a href="{repo}/releases" target="_blank" rel="noopener">1,234 downloads</a>', both)
-        self.assertIn(f' · <a href="{repo}" target="_blank" rel="noopener">★ 12 stars on GitHub</a></p>', both)
-        few_stars = "".join(site_figures.stats_block({"downloads": 290, "stars": 2}))
-        self.assertIn('rel="noopener">290 downloads</a></p>', few_stars)
-        self.assertNotIn("star", few_stars)
-        self.assertNotIn("·", few_stars)
-        self.assertEqual(site_figures.stats_block({"downloads": 99, "stars": 9}), [""])
-        self.assertEqual(site_figures.stats_block({}), [""])
-        for counts in ({"downloads": 1234, "stars": 12}, {"downloads": 290, "stars": 2}):
-            self.assertNotIn("stargazers", "".join(site_figures.stats_block(counts)))
-
-    def test_downloads_sum_every_published_file(self):
-        rows = [{"assets": [{"download_count": 3}, {"download_count": 4}]}, {"draft": True, "assets": [{"download_count": 9}]}]
-        self.assertEqual(site_figures.total_downloads(rows), 7)
-
     def test_the_plugin_guide_is_short_and_plain(self):
         text = (ROOT / "docs/install.md").read_text(encoding="utf-8")
         body = text.split("## Install a plugin", 1)[1].split("\n## ", 1)[0]
@@ -472,8 +494,8 @@ class Copy(unittest.TestCase):
     """#691: the home page never says «ship», and names developer terms only in Developer tools."""
 
     def test_ship_and_developer_terms(self):
-        dev = '<section class="section" id="developer"><div class="container"><p>inkctl and the Firmware watch.</p></div></section>'
-        good = '<section class="section" id="tools"><div class="container"><p>Ink Pages is in beta.</p></div></section>' + dev
+        dev = '<section class="section" id="developer"><p>inkctl and the Firmware watch.</p></section>'
+        good = '<section class="section" id="tools"><p>Ink Pages is in beta.</p></section>' + dev
         self.assertEqual(site_figures.copy_problems("x.html", good), [])
         for bad in (good.replace("is in beta", "ships as a beta"), good.replace("is in beta", "was shipped"),
                     good.replace("is in beta", "copies through <code>inkctl</code>"),
@@ -486,16 +508,7 @@ class Copy(unittest.TestCase):
 
 
 class Subtitle(unittest.TestCase):
-    """Owner, on #444: the centered hero subtitle is the one text that may keep a width cap."""
-
-    def test_only_the_hero_summary_takes_the_subtitle_width(self):
-        self.assertEqual(site_figures.width_problems(".hero-summary { max-width: var(--width-subtitle); }"), [])
-        for bad in (".hero-summary { max-width: 40rem; }", ".hero-summary { max-width: 60ch; }",
-                    ".lead { max-width: var(--width-subtitle); }", ".hero p { max-width: var(--width-subtitle); }",
-                    ".hero-summary, .lead { max-width: var(--width-subtitle); }",
-                    ".hero-summary { width: var(--width-subtitle); }"):
-            with self.subTest(bad):
-                self.assertTrue(site_figures.width_problems(bad))
+    """The line under a page's title, one per page."""
 
     def test_the_class_marks_only_the_paragraph_under_the_title(self):
         good = '<h1 id="t">Title</h1>\n  <p class="hero-summary">Short line.</p><p>Body text.</p>'

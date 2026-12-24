@@ -32,7 +32,8 @@ SITE_LICENSE = "site/LICENSE"
 # What site/LICENSE must say: its licence, the words and pictures it covers, and the rest's licence.
 SITE_TERMS = ("CC BY-NC-SA 4.0", "https://creativecommons.org/licenses/by-nc-sa/4.0/", "words",
               "`media/`", "`social-card.jpg`", NAME)
-FOOTER_LINK = re.compile(r'/blob/main/LICENSE"[^>]*>([^<]*)</a>')
+# The licence's name in the link, before the hidden note of a new tab that the site library adds (#988).
+FOOTER_LINK = re.compile(r'/blob/main/LICENSE"[^>]*>([^<]*)(?:<span class="visually-hidden">[^<]*</span>)?</a>')
 # The places that must exist, so a deleted file or line is not a pass.
 REQUIRED = ("LICENSE", SITE_LICENSE, "AGENTS.md", "README.md", "CONTRIBUTING.md", "NOTICE.md")
 SHOWN_CHARS = 80  # how much of a bad line is printed

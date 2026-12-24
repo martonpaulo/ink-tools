@@ -167,6 +167,9 @@ PACKAGED_FILES = (
     "packages/sync-core/src/services.json",
     "design/icon.svg",
     "site/styles/main.css",
+    "site/styles/look.css",
+    "site/styles/accent.css",
+    "site/styles/site.css",
     "site/CNAME",
 )
 
@@ -5060,9 +5063,13 @@ VERIFIER_BYTES = 64  # 86 characters, inside PKCE's 43 to 128
 # reaches the Keychain line, so that line needs no quoting.
 REFRESH_TOKEN_SHAPE = re.compile(r"[A-Za-z0-9._/~+-]+")
 PROJECT_ICON = repository_file("design/icon.svg")  # the one copy of the icon (#97)
-# The Ink Tools site (#371) owns the page's look and its address: its stylesheet is inlined as it
-# is, and its CNAME names the host, so the page copies no value (#413).
-SITE_STYLES = repository_file("site/styles/main.css")
+# The Ink Tools site (#371) owns the page's look and its address: its stylesheets are inlined, in the
+# order every page of the site links them (#988), and its CNAME names the host, so the page copies no
+# value (#413).
+SITE_STYLES = tuple(repository_file(f"site/styles/{name}.css") for name in ("main", "look", "accent", "site"))
+# What the stylesheets load or carry as data: the font files and the drawings. The page's policy is to
+# load nothing, and the system's own serif and the page's own marks serve it.
+STYLE_ASSETS = re.compile(r"""@font-face\s*\{[^}]*\}|[\w-]+\s*:\s*url\("[^"]*"\)\s*;""")
 SITE_HOST = repository_file("site/CNAME")
 PRIVACY_PATH = "/privacy/"
 GOOGLE_PUSH_STEP = f"security find-generic-password -s {KEYCHAIN_SERVICE} -a {GOOGLE_TOKEN_ACCOUNT} -w | inkctl secret set google"
@@ -5083,17 +5090,19 @@ LOGIN_PAGE = """<!doctype html>
 .mark {{ flex: none; display: inline-flex; align-items: center; justify-content: center;
   width: var(--glyph-tile); height: var(--glyph-tile); border: medium solid currentColor;
   border-radius: var(--radius-pill); font-size: var(--text-xl); }}
-.failed .mark {{ border-radius: var(--radius-m); }}
+.failed .mark {{ border-radius: var(--space-xs); }}
 .brand svg {{ width: var(--space-l); height: var(--space-l); }}
 </style>
 </head>
 <body class="{state}">
 <header class="site-header">
-<div class="container"><div class="brand"><span aria-hidden="true">{icon}</span><span>Ink Tools</span></div></div>
+<div class="site-header-inner"><div class="brand"><span aria-hidden="true">{icon}</span><span>Ink Tools</span></div></div>
 </header>
-<main class="page">
-<div class="container">
+<main>
+<section class="page-hero">
 <h1 class="state"><span class="mark" aria-hidden="true">{mark}</span><span>{title}</span></h1>
+</section>
+<div class="page-body">
 <p class="lead">{detail}</p>
 <p class="notice"><strong>Next:</strong> {next}</p>
 {privacy}
@@ -5197,6 +5206,11 @@ def site_file(path: Path) -> str:
         return ""
 
 
+def site_styles() -> str:
+    """The site's stylesheets as one, without the rules that load a file or carry a picture."""
+    return STYLE_ASSETS.sub("", "\n".join(site_file(sheet) for sheet in SITE_STYLES))
+
+
 def privacy_link() -> str:
     """The privacy policy's link on the site, from the site's own CNAME; none without a site."""
     host = site_file(SITE_HOST).strip()
@@ -5221,7 +5235,7 @@ def login_page(failure: Failure | None) -> bytes:
             "next": "Close this tab and run <code>inkctl google login</code> again in the terminal.",
             "privacy": "",
         }
-    return LOGIN_PAGE.format(icon=site_file(PROJECT_ICON), styles=site_file(SITE_STYLES), **fields).encode()
+    return LOGIN_PAGE.format(icon=site_file(PROJECT_ICON), styles=site_styles(), **fields).encode()
 
 
 def open_consent(address: str) -> None:

@@ -9,6 +9,7 @@
    "**/buildPlugin.ps1",
    "scripts/skd/**",
    "scripts/validate-site.sh",
+   "site/scripts/main.js",
    "scripts/version-site-assets.sh",
    "scripts/render-download-count.sh",
    "scripts/social-card.sh",

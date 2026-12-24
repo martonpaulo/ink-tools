@@ -12,6 +12,11 @@
 #   - Every indexed page: canonical and og:url equal its URL, sitemap.xml lists it, it has a title
 #     and a description, og:title and og:description equal them, twitter:title and
 #     twitter:description equal them when present, and no two indexed pages share a title.
+#   - Search (#2956), every indexed page: a title of at most 60 characters, a description of 110 to 160
+#     that no other page has, the card tags of public-pages.md with a local 1200x630 JPEG, and one h1
+#     with no heading level skipped. index.html has a WebSite node named as og:site_name and a
+#     SoftwareApplication node with its system and price, and its version when it has a download.
+#     No page has rating or review data, and every img has an alt, a width and a height.
 #   - Every page: its title, og:title and twitter:title use « | », never « · », as a separator (#2449).
 #   - sitemap.xml lists only indexed pages, or paths under a --generated prefix.
 #   - Every page: each external <a> has target="_blank" and rel="noopener"; each local src, href
@@ -31,8 +36,11 @@
 #     of such a site also carries the appearance pre-paint script, an inline <script> in <head>
 #     before the first stylesheet that reads localStorage in try/catch and sets data-theme, and
 #     every page but an update page carries the System / Light / Dark control in its header, a
-#     named role="radiogroup" whose radios are system, light and dark (#420). A manifest that says
-#     `"appearance": "light"` (a light-only site, workbench#2238) needs neither.
+#     named <select> whose options are system, light and dark (#420). A manifest that says
+#     `"appearance": "light"` (a light-only site, workbench#2238) needs neither, and a page it lists
+#     under `"noInlineScript"` needs no pre-paint script (workbench#3143). With --refreshed, for the
+#     deploy job after it wrote a page's refresh blocks again from newer data, the blocks the manifest
+#     names under `"refresh"` may differ, and the rest of the page may not (workbench#3144).
 #   - Update pages: release-notes/<version>/update/index.html is the version section alone, for
 #     Sparkle's update window (render-release-notes.sh). It is exempt from header and footer parity
 #     and from the breadcrumb, and from nothing else (#385).
@@ -48,10 +56,12 @@ cd "$(dirname "$0")/.."
 
 usage() {
   cat <<'USAGE'
-usage: scripts/validate-site.sh [--site <dir>] [--generated <path>...]
+usage: scripts/validate-site.sh [--site <dir>] [--generated <path>...] [--refreshed]
   --site <dir>        the folder to check, relative to the repository root or absolute (default: site)
   --generated <path>  a site path prefix, such as release-notes/, that only the deploy writes; a page
                       may link below it and the sitemap may list it before it exists; repeatable
+  --refreshed         the deploy wrote the site's refresh blocks again: accept a page that differs from
+                      .site-library.json only inside the blocks it names; never for a committed site
   --help              show this help
 USAGE
 }
@@ -60,10 +70,12 @@ fail() { echo "validate-site: $1" >&2; exit 1; }
 
 DOCS=site
 generated=()
+refreshed=0
 while [[ $# -gt 0 ]]; do
   case $1 in
     --site) need_value "$@"; DOCS=${2%/}; shift 2 ;;
     --generated) need_value "$@"; generated+=("$2"); shift 2 ;;
+    --refreshed) refreshed=1; shift ;;
     --help) usage; exit 0 ;;
     *) fail_usage "unknown option $1" ;;
   esac
@@ -82,7 +94,7 @@ grep -qF "Sitemap: ${URL}sitemap.xml" "$DOCS/robots.txt" || fail "robots.txt mus
 grep -q 'Disallow: /$' "$DOCS/robots.txt" && fail "robots.txt must not disallow the whole site"
 
 # Bash 3.2 treats an empty "${generated[@]}" as unbound under set -u; this form expands to nothing.
-summary=$(python3 - "$DOCS" "$HOST" ${generated[@]+"${generated[@]}"} <<'PY'
+summary=$(python3 - "$DOCS" "$HOST" "$refreshed" ${generated[@]+"${generated[@]}"} <<'PY'
 import html
 import json
 import os
@@ -92,8 +104,8 @@ import sys
 from html.parser import HTMLParser
 from urllib.parse import unquote, urljoin, urlsplit
 
-docs, host = sys.argv[1], sys.argv[2]
-generated = [g.lstrip("/") for g in sys.argv[3:]]
+docs, host, refreshed = sys.argv[1], sys.argv[2], sys.argv[3] == "1"
+generated = [g.lstrip("/") for g in sys.argv[4:]]
 base = "https://%s/" % host
 failures = []
 
@@ -106,32 +118,53 @@ def collapse(text):
     return " ".join((text or "").split())
 
 
+def without_blocks(data, names):
+    """The page with the content of each named refresh block removed, as site.mjs hashes it; None when a block's comments are not there once."""
+    for name in names:
+        start, end = (b"<!-- refresh:%s:%s -->" % (name.encode(), side) for side in (b"start", b"end"))
+        first, last = data.find(start) + len(start), data.find(end)
+        if data.count(start) != 1 or data.count(end) != 1 or last < first:
+            return None
+        data = data[:first] + data[last:]
+    return data
+
+
 def check_site_library():
     manifest_path = os.path.join(docs, ".site-library.json")
     if not os.path.exists(manifest_path):
-        return
+        return False, []
     import hashlib
     try:
         with open(manifest_path, encoding="utf-8") as handle:
             manifest = json.load(handle)
         files = manifest["files"]
         light_only = manifest.get("appearance") == "light"
+        no_inline_script = list(manifest.get("noInlineScript", []))
+        blocks = {rel: (list(row["blocks"]), row["rest"]) for rel, row in manifest.get("refresh", {}).items()} if refreshed else {}
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         fail(".site-library.json", "unreadable: %s" % exc)
-        return
+        return False, []
     for rel, digest in sorted(files.items()):
         path = os.path.join(docs, rel)
         if not os.path.isfile(path):
             fail(rel, "listed in .site-library.json but missing; rebuild with site.mjs")
             continue
         with open(path, "rb") as handle:
-            actual = hashlib.sha256(handle.read()).hexdigest()
-        if actual != digest:
+            data = handle.read()
+        if hashlib.sha256(data).hexdigest() == digest:
+            continue
+        names, rest = blocks.get(rel, ([], ""))
+        kept = without_blocks(data, names) if names else None
+        if kept is not None and hashlib.sha256(kept).hexdigest() == rest:
+            continue
+        if names:
+            fail(rel, "differs outside its refresh blocks (%s) from what site.mjs wrote (.site-library.json); the deploy writes only between their comments" % ", ".join(names))
+        else:
             fail(rel, "differs from what site.mjs wrote (.site-library.json); edit site-source/ and rebuild")
-    return light_only
+    return light_only, no_inline_script
 
 
-light_only_site = check_site_library()
+light_only_site, no_inline_script = check_site_library()
 library_site = os.path.exists(os.path.join(docs, ".site-library.json"))
 
 
@@ -147,11 +180,13 @@ class Page(HTMLParser):
         self.refs = []  # (attribute, value)
         self.ids = set()  # every id, and every legacy <a name>, a #fragment can reach
         self.jsonld = []
+        self.headings = []  # each heading's level, in document order
+        self.images = []  # the attributes of each <img>
         self.header_links = None
         self.footer_links = None
         self.crumb_navs = []  # each a list of <ol>, each a list of <li> dicts
         self.pre_paint = []  # text of each inline <script> in <head> before the first stylesheet
-        self.theme_switches = []  # each the radio values of a role="radiogroup" with a name, in the header
+        self.theme_switches = []  # each the option values of a named <select>, in the header
         self.copies = []  # each [data-copy] element: {"text": [...], "live": bool}
         self._copy = None
         self._copy_tag = None
@@ -177,6 +212,10 @@ class Page(HTMLParser):
             a.setdefault(key, "" if value is None else value)
         if a.get("id"):
             self.ids.add(a["id"])
+        if re.match(r"h[1-6]$", tag):
+            self.headings.append(int(tag[1]))
+        elif tag == "img":
+            self.images.append(a)
         if self._copy is not None:
             if tag == self._copy_tag:
                 self._copy_depth += 1
@@ -210,9 +249,9 @@ class Page(HTMLParser):
         if self._group is not None:
             if tag == self._group_tag:
                 self._group_depth += 1
-            elif tag == "input" and a.get("type", "").lower() == "radio":
+            elif tag == "option":
                 self._group.append(a.get("value", ""))
-        elif (self._header_depth and a.get("role", "").lower() == "radiogroup"
+        elif (self._header_depth and tag == "select"
                 and collapse(a.get("aria-label") or a.get("aria-labelledby"))):
             self._group = []
             self._group_tag = tag
@@ -405,6 +444,87 @@ for rel in sorted(pages):
         if text and " \u00b7 " in collapse(text):
             fail(rel, "%s uses the middle dot separator; use ' | ': %s" % (key, collapse(text)))
 
+def nodes_of(value, kind):
+    """Every JSON-LD node of one type, at any depth."""
+    if isinstance(value, list):
+        return [node for item in value for node in nodes_of(item, kind)]
+    if not isinstance(value, dict):
+        return []
+    kinds = value.get("@type")
+    own = [value] if kind in (kinds if isinstance(kinds, list) else [kinds]) else []
+    return own + [node for item in value.values() for node in nodes_of(item, kind)]
+
+
+# What a search engine needs (#2956). The limits are check_public_page.py's, which reads the live page.
+TITLE_MAX = 60
+DESCRIPTION_MIN, DESCRIPTION_MAX = 110, 160
+CARD = {"og:image:type": "image/jpeg", "og:image:width": "1200", "og:image:height": "630", "twitter:card": "summary_large_image"}
+REVIEW_KEYS = ("aggregateRating", "review", "reviews", "ratingValue")
+descriptions = {}
+
+
+def check_search(rel):
+    page = pages[rel]
+    title, description = page.title or "", collapse(page.metas.get("description"))
+    if len(title) > TITLE_MAX:
+        fail(rel, "search: the title has %d characters, at most %d: %s" % (len(title), TITLE_MAX, title))
+    if not DESCRIPTION_MIN <= len(description) <= DESCRIPTION_MAX:
+        fail(rel, "search: the description has %d characters, not %d to %d" % (len(description), DESCRIPTION_MIN, DESCRIPTION_MAX))
+    if description in descriptions:
+        fail(rel, "search: the description is also %s's" % descriptions[description])
+    descriptions[description] = rel
+    card = collapse(page.metas.get("og:image"))
+    if not card.startswith(base) or not os.path.isfile(os.path.join(docs, card[len(base):].split("?")[0])):
+        fail(rel, "search: og:image must be a file of this site, such as %ssocial-card.jpg" % base)
+    for key, want in CARD.items():
+        if collapse(page.metas.get(key)) != want:
+            fail(rel, "search: %s must be %s" % (key, want))
+    if not collapse(page.metas.get("og:image:alt")):
+        fail(rel, "search: og:image:alt is missing")
+    if page.headings.count(1) != 1:
+        fail(rel, "search: needs exactly one h1, found %d" % page.headings.count(1))
+    for before, after in zip(page.headings, page.headings[1:]):
+        if after > before + 1:
+            fail(rel, "search: an h%d follows an h%d; a heading level is skipped" % (after, before))
+
+
+def check_search_home():
+    nodes = []
+    for block in home.jsonld:
+        try:
+            nodes.append(json.loads(block))
+        except ValueError:
+            return  # the JSON-LD check below names it
+    name = collapse(home.metas.get("og:site_name"))
+    if not any(node.get("name") == name and node.get("url") == base for node in nodes_of(nodes, "WebSite")):
+        fail("index.html", "search: needs a WebSite node named %s with url %s" % (name, base))
+    apps = nodes_of(nodes, "SoftwareApplication")
+    if len(apps) != 1:
+        fail("index.html", "search: needs one SoftwareApplication node, found %d" % len(apps))
+        return
+    app = apps[0]
+    for key in ("name", "applicationCategory", "operatingSystem", "offers") + (("softwareVersion",) if "downloadUrl" in app else ()):
+        if not app.get(key):
+            fail("index.html", "search: the SoftwareApplication node needs %s" % key)
+    if app.get("offers") and not all("price" in offer and "priceCurrency" in offer for offer in (app["offers"] if isinstance(app["offers"], list) else [app["offers"]])):
+        fail("index.html", "search: the offer needs price and priceCurrency")
+
+
+for rel in indexed:
+    check_search(rel)
+check_search_home()
+for rel in rels:
+    for block in pages[rel].jsonld:
+        for key in REVIEW_KEYS:
+            if '"%s"' % key in block:
+                fail(rel, "search: %s is data about reviews, and there are none" % key)
+    for image in pages[rel].images:
+        shown = image.get("src", "")[:60]
+        if "alt" not in image:
+            fail(rel, "search: an image has no alt: %s" % shown)
+        if not (image.get("width") and image.get("height")):
+            fail(rel, "search: an image has no width and height, so the page moves while it loads: %s" % shown)
+
 titles = {}
 for rel in indexed:
     page, url = pages[rel], page_url(rel)
@@ -519,12 +639,12 @@ for rel in rels:
             fail(rel, "footer links differ from index.html: %s, not %s" % (page.footer_links, home.footer_links))
 
     if library_site and not light_only_site:
-        if not any("localStorage" in text and "data-theme" in text and "try" in text for text in page.pre_paint):
+        if rel not in no_inline_script and not any("localStorage" in text and "data-theme" in text and "try" in text for text in page.pre_paint):
             fail(rel, "appearance: needs the inline pre-paint script in <head>, before the stylesheets, "
                       "that applies the stored choice (localStorage in try/catch); rebuild with site.mjs")
         if not chromeless and not any(sorted(values) == ["dark", "light", "system"] for values in page.theme_switches):
             fail(rel, 'appearance: the header needs the System / Light / Dark control, a named '
-                      'role="radiogroup" with radio values system, light and dark; rebuild with site.mjs')
+                      '<select> with the options system, light and dark; rebuild with site.mjs')
 
     nodes = []
     for block in page.jsonld:

@@ -1,15 +1,15 @@
 name: Validate site
 
 # The home page and privacy policy at inktools.martonpaulo.com (#371). Runs only when the site, its
-# checks or a plugin's permissions change, and weekly, so the hero's download and star counts stay
+# checks or a plugin's permissions change, and weekly, so the hero's download count stays
 # fresh (#443). A push to main that passes the gate deploys the site to GitHub Pages; the Pages
 # site's custom domain is set through the Pages API, not by site/CNAME.
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'design/social-card/**', 'scripts/validate-site.sh', 'scripts/text_width_check.py', 'scripts/version-site-assets.sh', 'scripts/render-download-count.sh', 'docs/readme/header/count.json', 'product.json', 'scripts/social-card.sh', 'scripts/lib/**', 'scripts/site_privacy.py', 'scripts/test_site_privacy.py', 'scripts/site_media.py', 'scripts/site_capture.py', 'scripts/test_site_media.py', 'design/site-media/**', 'scripts/site_figures.py', 'scripts/test_site_figures.py', 'scripts/test_site_footer.py', 'scripts/test_site_titles.py', 'scripts/test_site_well_known.py', 'scripts/site_shapes.test.mjs', 'scripts/live_build_check.py', 'SECURITY.md', 'scripts/readme_figures.py', 'docs/tools.json', 'docs/releases.json', 'docs/packs.json', 'docs/install.md', 'README.md', 'design/icons/readme/**', 'design/icons/apps/**', 'plugins/*/PluginConfig.json', 'packages/sn-adapter/src/official/plugin.ts', '.github/workflows/validate-site.yml']
+    paths: ['site/**', 'site-source/**', 'design/social-card/**', 'scripts/validate-site.sh', 'scripts/text_width_check.py', 'scripts/version-site-assets.sh', 'scripts/render-download-count.sh', 'docs/readme/header/count.json', 'product.json', 'scripts/social-card.sh', 'scripts/lib/**', 'scripts/site_privacy.py', 'scripts/test_site_privacy.py', 'scripts/site_media.py', 'scripts/site_capture.py', 'scripts/test_site_media.py', 'design/site-media/**', 'scripts/site_figures.py', 'scripts/test_site_figures.py', 'scripts/test_site_footer.py', 'scripts/test_site_titles.py', 'scripts/test_site_well_known.py', 'scripts/site_shapes.test.mjs', 'scripts/live_build_check.py', 'SECURITY.md', 'scripts/readme_figures.py', 'docs/tools.json', 'docs/releases.json', 'docs/packs.json', 'docs/install.md', 'README.md', 'design/icons/readme/**', 'design/icons/apps/**', 'plugins/*/PluginConfig.json', 'packages/sn-adapter/src/official/plugin.ts', '.github/workflows/validate-site.yml']
   pull_request:
-    paths: ['site/**', 'design/social-card/**', 'scripts/validate-site.sh', 'scripts/text_width_check.py', 'scripts/version-site-assets.sh', 'scripts/render-download-count.sh', 'docs/readme/header/count.json', 'product.json', 'scripts/social-card.sh', 'scripts/lib/**', 'scripts/site_privacy.py', 'scripts/test_site_privacy.py', 'scripts/site_media.py', 'scripts/site_capture.py', 'scripts/test_site_media.py', 'design/site-media/**', 'scripts/site_figures.py', 'scripts/test_site_figures.py', 'scripts/test_site_footer.py', 'scripts/test_site_titles.py', 'scripts/test_site_well_known.py', 'scripts/site_shapes.test.mjs', 'scripts/live_build_check.py', 'SECURITY.md', 'scripts/readme_figures.py', 'docs/tools.json', 'docs/releases.json', 'docs/packs.json', 'docs/install.md', 'README.md', 'design/icons/readme/**', 'design/icons/apps/**', 'plugins/*/PluginConfig.json', 'packages/sn-adapter/src/official/plugin.ts', '.github/workflows/validate-site.yml']
+    paths: ['site/**', 'site-source/**', 'design/social-card/**', 'scripts/validate-site.sh', 'scripts/text_width_check.py', 'scripts/version-site-assets.sh', 'scripts/render-download-count.sh', 'docs/readme/header/count.json', 'product.json', 'scripts/social-card.sh', 'scripts/lib/**', 'scripts/site_privacy.py', 'scripts/test_site_privacy.py', 'scripts/site_media.py', 'scripts/site_capture.py', 'scripts/test_site_media.py', 'design/site-media/**', 'scripts/site_figures.py', 'scripts/test_site_figures.py', 'scripts/test_site_footer.py', 'scripts/test_site_titles.py', 'scripts/test_site_well_known.py', 'scripts/site_shapes.test.mjs', 'scripts/live_build_check.py', 'SECURITY.md', 'scripts/readme_figures.py', 'docs/tools.json', 'docs/releases.json', 'docs/packs.json', 'docs/install.md', 'README.md', 'design/icons/readme/**', 'design/icons/apps/**', 'plugins/*/PluginConfig.json', 'packages/sn-adapter/src/official/plugin.ts', '.github/workflows/validate-site.yml']
   schedule:
     - cron: '23 6 * * 1'
   workflow_dispatch:
@@ -52,20 +52,21 @@ jobs:
 
       # The deploy publishes a staged copy whose asset addresses carry ?v=<md5>, so a changed
       # stylesheet never pairs with cached HTML (Workbench public-pages.md section 10).
-      # The hero's counts and the Download links are read from the GitHub API at each deploy, as
-      # windowhop's deploy does, and written into the staged copy only; the committed page keeps the
-      # counts of the last fetch commit (#443).
+      # The Download links, the versions and the packs are read from the GitHub API at each deploy and
+      # written between the home page's refresh comments, with no library here (#443, #988); the gate's
+      # --refreshed then proves that nothing outside them changed. No commit holds them.
       - name: Stage the site
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/site_figures.py fetch --root .
-          python3 scripts/site_figures.py --root .
+          python3 scripts/site_figures.py --root . --refresh
+          bash scripts/validate-site.sh --refreshed
           cp -R site "$RUNNER_TEMP/site"
-          # stats.json and the count pictures of the README header (#984). Every release file counts, as in
-          # site_figures.py's total_downloads, so the README and the home page show one number.
-          bash scripts/render-download-count.sh --site "$RUNNER_TEMP/site" --installers '.'
+          # The hero's count, stats.json and the count pictures of the README header (#984), one number for
+          # all three. Every release file counts. Ink Tools has no one version, so no record names a download.
+          bash scripts/render-download-count.sh --site "$RUNNER_TEMP/site" --installers '.' --record "$RUNNER_TEMP/no-record.json"
           bash scripts/version-site-assets.sh --site "$RUNNER_TEMP/site"
           # The deployed commit, which the deploy job reads back (Workbench url-standard.md E3, #783).
           printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/site/build.txt"

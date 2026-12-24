@@ -180,15 +180,17 @@
     say(SAY.empty);
   });
 
-  // The HTML's first state is drawn for a wide page; draw it again at the page's own size.
-  svg.replaceChildren();
-  seed();
-  let width = sheet.clientWidth;
-  window.addEventListener('resize', () => {
-    if (sheet.clientWidth === width) return;
-    width = sheet.clientWidth;
+  // The HTML's first state is drawn for a wide page; draw it again at the page's own size, and again when
+  // that size changes: the window, or the stylesheet that arrives after this script.
+  let drawn = '';
+  const redraw = () => {
+    const {w, h} = size();
+    if (drawn === `${w}x${h}`) return;
+    drawn = `${w}x${h}`;
     svg.replaceChildren();
     seed();
-  });
+  };
+  redraw();
+  new ResizeObserver(redraw).observe(sheet);
   for (const button of document.querySelectorAll('[data-demo-control]')) button.hidden = false;
 })();

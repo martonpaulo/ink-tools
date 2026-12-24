@@ -1,7 +1,7 @@
 """The footer's credit line of every site page keeps its names whole (#603).
 
 Each page's footer paragraph holds three `footer-part` spans: the credit, the copyright with the
-license of the code, and the license of the words and pictures (#913). `site/styles/main.css` keeps
+license of the code, and the license of the words and pictures (#913). `site/styles/site.css` keeps
 each unbroken and, where the three do not fit, on its own line, so «GPL-3.0-or-later» never splits.
 """
 from __future__ import annotations
@@ -38,7 +38,7 @@ class SiteFooterTest(unittest.TestCase):
                 self.assertIn("CC BY-NC-SA 4.0", parts[2])
 
     def test_the_parts_stay_whole_and_take_a_line_each_where_they_do_not_fit(self) -> None:
-        css = (SITE / "styles" / "main.css").read_text(encoding="utf-8")
+        css = (SITE / "styles" / "site.css").read_text(encoding="utf-8")
         self.assertIn("white-space: nowrap", css_block(css, ".site-footer .footer-part"))
         narrow = css.find("@media (max-width: 760px) {\n  .site-footer")
         self.assertGreaterEqual(narrow, 0)

@@ -1,0 +1,264 @@
+{
+  "product": {
+    "name": "Ink Tools",
+    "host": "inktools.martonpaulo.com",
+    "icon": "/favicon.svg",
+    "category": "UtilitiesApplication",
+    "operatingSystem": "Supernote (Manta, Nomad), macOS 26 or later",
+    "license": {
+      "name": "GPL-3.0-or-later",
+      "url": "https://www.gnu.org/licenses/gpl-3.0.html"
+    },
+    "author": {
+      "name": "Marton Paulo",
+      "url": "https://martonpaulo.com",
+      "id": "https://martonpaulo.com/#person"
+    },
+    "socialCard": {
+      "path": "/social-card.jpg",
+      "alt": "Ink Tools: Tools for your Supernote tablet. A tablet page shows the handwritten word soup in a lasso and an engraved soup tureen below it, with a pen at its side."
+    }
+  },
+  "theme": {
+    "mode": "light",
+    "look": {
+      "palette": {
+        "light": {
+          "page": "#f1ece1",
+          "band": "#faf8f2",
+          "surface": "#faf8f2",
+          "text": "#14110d",
+          "muted": "#4f483e",
+          "accent": "#14110d",
+          "button": "#14110d",
+          "buttonText": "#faf8f2",
+          "focus": "#14110d",
+          "line": "#d9d1bf"
+        }
+      },
+      "font": {
+        "text": {
+          "family": "Literata",
+          "file": "/fonts/literata-latin-wght-normal.woff2",
+          "weight": "200 900",
+          "license": "/fonts/OFL-Literata.txt"
+        },
+        "titleWeight": "600"
+      },
+      "radius": "255px 18px 225px 18px / 18px 225px 18px 255px"
+    }
+  },
+  "icons": [
+    {
+      "rel": "icon",
+      "href": "/favicon.ico",
+      "sizes": "48x48"
+    },
+    {
+      "rel": "icon",
+      "type": "image/svg+xml",
+      "href": "/favicon.svg"
+    },
+    {
+      "rel": "apple-touch-icon",
+      "href": "/apple-touch-icon.png"
+    }
+  ],
+  "styles": [
+    "/styles/site.css"
+  ],
+  "homeScripts": [
+    "/scripts/shapes.js",
+    "/scripts/demo.js"
+  ],
+  "nav": [
+    {
+      "label": "Tools",
+      "href": "/#tools"
+    },
+    {
+      "label": "Install",
+      "href": "/#install"
+    },
+    {
+      "label": "Credits",
+      "href": "/#credits"
+    },
+    {
+      "label": "Privacy",
+      "href": "/privacy/"
+    },
+    {
+      "label": "Help",
+      "href": "/help/"
+    }
+  ],
+  "footer": {
+    "html": "<span class=\"footer-part\">Developed by <a href=\"https://martonpaulo.com\" target=\"_blank\" rel=\"noopener\">Marton Paulo</a></span><span class=\"footer-sep\"> · </span><span class=\"footer-part\">© 2026 · Code: <a href=\"https://github.com/martonpaulo/ink-tools/blob/main/LICENSE\" target=\"_blank\" rel=\"noopener\">GPL-3.0-or-later</a></span><span class=\"footer-sep\"> · </span><span class=\"footer-part\">Words and pictures: <a href=\"https://github.com/martonpaulo/ink-tools/blob/main/site/LICENSE\" target=\"_blank\" rel=\"noopener\">CC BY-NC-SA 4.0</a></span>",
+    "links": [
+      {
+        "label": "Report a bug",
+        "href": "https://github.com/martonpaulo/ink-tools/issues/new?template=bug_report.yml&title=Ink%20Tools%3A%20"
+      },
+      {
+        "label": "GitHub",
+        "href": "https://github.com/martonpaulo/ink-tools"
+      }
+    ]
+  },
+  "pages": [
+    {
+      "path": "index.html",
+      "title": "Ink Tools | Supernote plugins and computer tools",
+      "description": "Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser.",
+      "inlineScript": false,
+      "sections": [
+        {
+          "type": "fragment",
+          "name": "hero"
+        },
+        {
+          "type": "fragment",
+          "name": "lookup"
+        },
+        {
+          "type": "fragment",
+          "name": "computer"
+        },
+        {
+          "type": "fragment",
+          "name": "tools",
+          "refresh": true
+        },
+        {
+          "type": "fragment",
+          "name": "install"
+        },
+        {
+          "type": "fragment",
+          "name": "packs",
+          "refresh": true
+        },
+        {
+          "type": "fragment",
+          "name": "know"
+        },
+        {
+          "type": "fragment",
+          "name": "credits"
+        },
+        {
+          "type": "fragment",
+          "name": "independent"
+        }
+      ]
+    },
+    {
+      "path": "privacy/index.html",
+      "title": "Privacy policy | Ink Tools",
+      "description": "What each Ink Tools plugin sends, to which service, and where your account tokens are kept. Ink Tools runs no server and collects no data.",
+      "inlineScript": false,
+      "ogType": "article",
+      "crumb": "Privacy policy",
+      "sections": [
+        {
+          "type": "page-hero",
+          "title": "Privacy policy",
+          "summary": "Last updated 23 December 2026. Ink Tools runs no server. It collects no analytics, has no account of its own and sells nothing. Each tool below sends data only to the service named, and only when you use that feature."
+        },
+        {
+          "type": "fragment",
+          "name": "privacy"
+        }
+      ]
+    },
+    {
+      "path": "help/index.html",
+      "title": "Help | Ink Tools",
+      "description": "How to install, update and remove an Ink Tools plugin, what to do when something goes wrong, and answers to common questions.",
+      "inlineScript": false,
+      "crumb": "Help",
+      "sections": [
+        {
+          "type": "page-hero",
+          "title": "Help",
+          "summary": "How to install, use and remove Ink Tools, and what to try when something goes wrong. Ink Tools is independent: it is not made or endorsed by Ratta, and a tablet firmware update can break a feature until we fix it."
+        },
+        {
+          "type": "fragment",
+          "name": "help"
+        }
+      ]
+    },
+    {
+      "path": "404.html",
+      "title": "Page not found | Ink Tools",
+      "description": "This page does not exist on the Ink Tools site. The home page lists every tool.",
+      "inlineScript": false,
+      "noindex": true,
+      "sections": [
+        {
+          "type": "page-hero",
+          "title": "Page not found",
+          "summary": "This page does not exist. It may have moved."
+        },
+        {
+          "type": "fragment",
+          "name": "not-found"
+        }
+      ]
+    },
+    {
+      "path": "ink-pages/index.html",
+      "title": "Ink Pages | Ink Tools",
+      "description": "Ink Pages is a browser extension, in development, to read and edit Supernote notes on a computer. This page opens its card on the Ink Tools home page.",
+      "inlineScript": false,
+      "noindex": true,
+      "contentSecurityPolicy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'",
+      "sections": [
+        {
+          "type": "fragment",
+          "name": "ink-pages"
+        }
+      ]
+    },
+    {
+      "path": "callback/google/index.html",
+      "title": "Connect Google | Ink Tools",
+      "description": "Sends Google's answer to your Supernote on your Wi-Fi, so Account Sync can connect to Google Calendar.",
+      "inlineScript": false,
+      "noindex": true,
+      "contentSecurityPolicy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'",
+      "referrer": "no-referrer",
+      "sections": [
+        {
+          "type": "page-hero",
+          "title": "Connect Google"
+        },
+        {
+          "type": "fragment",
+          "name": "callback-google"
+        }
+      ]
+    },
+    {
+      "path": "callback/todoist/index.html",
+      "title": "Connect Todoist | Ink Tools",
+      "description": "Sends Todoist's answer to your Supernote on your Wi-Fi, so Account Sync can connect to Todoist.",
+      "inlineScript": false,
+      "noindex": true,
+      "contentSecurityPolicy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'",
+      "referrer": "no-referrer",
+      "sections": [
+        {
+          "type": "page-hero",
+          "title": "Connect Todoist"
+        },
+        {
+          "type": "fragment",
+          "name": "callback-todoist"
+        }
+      ]
+    }
+  ]
+}

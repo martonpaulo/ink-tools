@@ -47,7 +47,7 @@ names = sorted(name for name in zipfile.ZipFile(sys.argv[1]).namelist() if not n
 print(" ".join(names))
 PY
 check "the wheel holds only the command and its data files" "$(python3 "$work/contents.py" "$wheel")" \
-    "inkctl/__init__.py inkctl/data/design/icon.svg inkctl/data/packages/sync-core/src/services.json inkctl/data/site/CNAME inkctl/data/site/styles/main.css"
+    "inkctl/__init__.py inkctl/data/design/icon.svg inkctl/data/packages/sync-core/src/services.json inkctl/data/site/CNAME inkctl/data/site/styles/accent.css inkctl/data/site/styles/look.css inkctl/data/site/styles/main.css inkctl/data/site/styles/site.css"
 
 python3 -m venv "$work/env"
 "$work/env/bin/python" -m pip install --quiet --no-deps "$wheel" >"$work/install.log" 2>&1
@@ -62,8 +62,8 @@ check "the installed inkctl --version prints the package version" "$("$work/env/
 cat > "$work/page.py" <<'PY'
 import inkctl
 page = inkctl.login_page(None).decode()
-styles = inkctl.SITE_STYLES.read_text()
-print("<svg" in page, styles[:200] in page, "Privacy policy" in page, inkctl.INSTALLED)
+styles = inkctl.SITE_STYLES[-1].read_text()[-200:].strip()
+print("<svg" in page, styles in page, "Privacy policy" in page, inkctl.INSTALLED)
 print(inkctl.LOCALSEND_FOLDER)
 PY
 check "the installed sign-in page has its icon, styles and privacy link" "$(HOME="$work/home" "$work/env/bin/python" "$work/page.py" | head -1)" "True True True True"

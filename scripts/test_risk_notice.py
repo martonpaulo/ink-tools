@@ -18,9 +18,9 @@ class Notice(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         (self.root / "docs").mkdir()
-        (self.root / "site").mkdir()
         (self.root / risk_notice.SOURCE).write_text(NOTICE)
         for name in risk_notice.TARGETS:
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             (self.root / name).write_text(f"Before.\n\n{EMPTY}\n\nAfter.\n")
 
     def run_quietly(self, write=False):

@@ -1,0 +1,1076 @@
+/*
+ * Ink Tools' own sheet, after the shared library's (site-source/site.json names it): light only, the
+ * approved drawing of #986 (black ink on paper, Literata, corners that look drawn by hand). The library
+ * draws the header, the footer, the titles and the buttons from the tokens below; this file holds the
+ * tokens and rules where Ink Tools differs, and the blocks that only Ink Tools has.
+ * 1 Tokens, 2 Base, 3 Layout, 4 Components, 5 Site chrome, 6 Sections, 7 Home page, 9 Responsive.
+ */
+
+/* The handwriting of the demonstrations; the library carries Literata (NOTICE.md › Website). */
+@font-face {
+  font-family: Caveat;
+  src: url("/fonts/caveat-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 1 Tokens */
+:root {
+  /* The library's own tokens, at this site's values. The pages whose policy loads no font, the two
+     sign-in pages and /ink-pages/, show the serif fallback. */
+  --font-sans: "Literata", "Iowan Old Style", Georgia, serif;
+  /* The one width token (#439): the header, the footer and every section pad themselves to it, and no
+     text carries a width cap of its own (#444). site_figures.py --check holds it. */
+  --edge: max(5%, 1.25rem, (100% - 75rem) / 2);
+  --band-space: clamp(3rem, 6.4vw, 5.75rem);
+  --text-hero: clamp(2.625rem, 6.2vw, 5.125rem);
+  --text-2xl: clamp(2rem, 4.1vw, 3.25rem);
+  --text-page: clamp(2.25rem, 5vw, 3.5rem);
+  --text-xl: 1.75rem;
+  --leading-hero: 1.02;
+  --leading-title: 1.04;
+  --accent-hover: #4f483e;
+  --button-primary-bg-hover: #3a342b;
+  --shadow-button: 0 6px 18px color-mix(in srgb, var(--accent) 18%, transparent);
+  --shadow-button-hover: 0 10px 24px color-mix(in srgb, var(--accent) 24%, transparent);
+  --state-press-shadow: none;
+  --state-press-scale: 1;
+  --z-header: 10;
+
+  /* Ink Tools' own. */
+  --font-hand: Caveat, "Segoe Print", "Bradley Hand", cursive;
+  --control-height-compact: 2.25rem;
+  /* One even padding for every card and install box (#443). */
+  --box-padding: var(--space-m);
+  --radius-shot: 0.75rem;
+  --sheet: #fbfaf5;
+  --bezel: #1b1a18;
+  /* The «Coming» features: quieter than --secondary, still 4.5:1 on every ground (#986). */
+  --coming: #625a4e;
+  /* Download buttons: text and tint per release status (Stable, Beta), AA on their tint; the word is the cue (#787). */
+  --status-stable-fg: #1d5b2c;
+  --status-stable-bg: #e3f1e6;
+  --status-beta-fg: #774800;
+  --status-beta-bg: #fbefd6;
+}
+
+/* 2 Base */
+body {
+  font-size: 1.09375rem;
+  line-height: var(--leading-body);
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: -0.02em;
+}
+
+strong {
+  font-weight: bolder;
+}
+
+a,
+:is(p, li, td) a {
+  overflow-wrap: normal;
+  text-decoration-thickness: auto;
+  text-underline-offset: 0.15em;
+}
+
+a:hover,
+:is(p, li, td) a:hover {
+  color: var(--accent-hover);
+  text-decoration-thickness: auto;
+}
+
+/* One focus ring for every link, button and choice: 3 px of ink, clear of the element (#986). */
+:focus-visible,
+:where(a, button, input):focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* External links: the symbol, a box with an arrow leaving it, is drawn here once, never in the
+   markup. It sits in the padding of an inline box, which the link's underline never reaches (#456).
+   The zero-width joiner keeps it with the label's last word, so it never wraps alone.
+   site_figures.py --check holds both. A polygon draws it, the box first and then the arrow, as the
+   tablet's sign-in page takes this stylesheet and its policy loads no image: the library's own
+   symbol is a picture. A button carries none. */
+a[href^="http"]:not(.button)::after {
+  content: "\200d";
+  min-height: 0;
+  -webkit-mask: none;
+  mask: none;
+  padding-left: 1.15em;
+  background: currentColor;
+  opacity: 0.8;
+  clip-path: polygon(
+    0.654em calc(50% - 0.29em), 0.399em calc(50% - 0.29em), 0.399em calc(50% + 0.326em),
+    1.015em calc(50% + 0.326em), 1.015em calc(50% + 0.071em), 0.93em calc(50% + 0.071em),
+    0.93em calc(50% + 0.241em), 0.484em calc(50% + 0.241em), 0.484em calc(50% - 0.205em),
+    0.654em calc(50% - 0.205em), 0.654em calc(50% - 0.29em),
+    0.796em calc(50% - 0.326em), 1.051em calc(50% - 0.326em), 1.051em calc(50% - 0.071em),
+    0.966em calc(50% - 0.071em), 0.966em calc(50% - 0.181em), 0.72em calc(50% + 0.066em),
+    0.659em calc(50% + 0.005em), 0.906em calc(50% - 0.241em), 0.796em calc(50% - 0.241em),
+    0.796em calc(50% - 0.326em)
+  );
+  forced-color-adjust: preserve-parent-color;
+}
+
+a.button[href]::after {
+  content: none;
+}
+
+code,
+.card code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+/* 3 Layout. The library gives each .section and .hero its bands and its edge; the body of an inner page is
+   one plain text on the page ground, so it takes the browser's own rhythm. */
+body:not(.home) main {
+  background: none;
+}
+
+.page-body {
+  padding: 0 var(--edge) var(--space-3xl);
+}
+
+.page-body h2 {
+  margin: var(--space-xl) 0 var(--space-xs);
+  font-size: var(--text-xl);
+}
+
+.page-body h3 {
+  margin: var(--space-m) 0 var(--space-2xs);
+}
+
+.lead,
+.page-body > .lead {
+  margin: 1em 0;
+  color: var(--secondary);
+  font-size: var(--text-md);
+  line-height: inherit;
+}
+
+/* 4 Components */
+.button {
+  flex-wrap: nowrap;
+  min-height: var(--control-height);
+  padding: var(--space-2xs) var(--space-m);
+  border: 0;
+  border-radius: var(--radius-xl);
+  font-size: inherit;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button.primary {
+  box-shadow: var(--shadow-button);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button.primary:is(:hover, :active) {
+    box-shadow: var(--shadow-button-hover);
+  }
+}
+
+/* Anything beside the main piece stays quieter than it: a drawn line and no fill. */
+.button.secondary {
+  background: none;
+  color: var(--text);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 55%, transparent);
+}
+
+.button.secondary:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Cards and install boxes flow in balanced columns, each as tall as its content (#687): a grid row
+   would stretch a box to the tallest one beside it and leave an empty slot in a short last row.
+   site_figures.py writes flow-N for a list of fewer boxes than columns; its --check holds the rules. */
+.flow {
+  columns: 3;
+  column-gap: var(--space-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow-1 {
+  columns: 1;
+}
+
+.flow-2 {
+  columns: 2;
+}
+
+.flow > * {
+  break-inside: avoid;
+  margin-bottom: var(--space-s);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--box-padding);
+  border: 2px solid var(--text);
+  border-radius: var(--radius-xl);
+}
+
+.card h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  letter-spacing: -0.02em;
+}
+
+.kind {
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+
+/* Two columns of cards, each as tall as its content (#781): the next card sits right under the one
+   above, in the same column; one column at 820 px. */
+.tools {
+  columns: 2;
+  column-gap: var(--space-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tools > li {
+  break-inside: avoid;
+  margin-bottom: var(--space-s);
+}
+
+.tool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-s);
+  /* A link to one card, such as /ink-pages, stops below the sticky header (#931), which the page's own
+     scroll padding already clears. */
+  scroll-margin-top: var(--space-m);
+}
+
+/* A store-listing row (an app store's): the icon, the name over one meta line, and the action at the
+   right; the action drops under the header below 480 px (#781). */
+.tool-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-xs) var(--space-s);
+}
+
+.tool-head img {
+  flex: none;
+}
+
+.card .tool-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3xs) var(--space-2xs);
+  margin: var(--space-3xs) 0 0;
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+
+.tool-action .button,
+.chip {
+  min-height: var(--control-height-compact);
+  padding: var(--space-3xs) var(--space-s);
+  font-size: var(--text-sm);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius-xl);
+  color: var(--secondary);
+  white-space: nowrap;
+}
+
+/* The Download button carries the tool's status (#787): green «Download» for Stable, yellow
+   «Download Beta» for Beta, with no dot (#816); the word is the cue, the colour only repeats it. */
+.button.download {
+  border: 1px solid currentColor;
+  transition: background-color var(--duration-fast) ease-out, border-color var(--duration-fast) ease-out;
+}
+
+.button.download.stable {
+  color: var(--status-stable-fg);
+  background: var(--status-stable-bg);
+}
+
+.button.download.beta {
+  color: var(--status-beta-fg);
+  background: var(--status-beta-bg);
+}
+
+/* Hover: a slightly darker fill and a stronger border in the button's own hue. Focus: a 3 px ring in the
+   same dark hue, 7:1 on the page (#816). The «Coming soon» chip is no link and has neither. */
+.button.download.stable:hover {
+  background: color-mix(in srgb, var(--status-stable-fg) 16%, var(--status-stable-bg));
+  border-color: color-mix(in srgb, var(--status-stable-fg) 80%, black);
+}
+
+.button.download.beta:hover {
+  background: color-mix(in srgb, var(--status-beta-fg) 16%, var(--status-beta-bg));
+  border-color: color-mix(in srgb, var(--status-beta-fg) 80%, black);
+}
+
+.button.download:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+  border-radius: var(--radius-xl);
+}
+
+/* Plain disc bullets, in the text's own colour, no coloured dot (owner, #787). */
+.card .features {
+  margin: 0;
+  padding: 0 0 0 1.25em;
+  list-style: disc;
+  color: var(--secondary);
+}
+
+.card .features li {
+  color: inherit;
+}
+
+.card .features li + li {
+  margin-top: var(--space-3xs);
+}
+
+.card .features strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.card .features.coming {
+  color: var(--coming);
+}
+
+.card .features.coming strong {
+  color: var(--secondary);
+}
+
+.coming-title {
+  margin: 0;
+  color: var(--secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* The version is quiet grey text at rest; its release-notes link shows only on hover or keyboard
+   focus (#758, owner D183 A). The hidden arrow keeps its width, so nothing moves on hover. */
+.version {
+  color: var(--secondary);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+a.version::after {
+  visibility: hidden;
+}
+
+a.version:hover,
+a.version:focus-visible {
+  text-decoration: underline;
+}
+
+a.version:hover::after,
+a.version:focus-visible::after {
+  visibility: visible;
+}
+
+.install {
+  padding: var(--box-padding);
+  border: 2px solid var(--text);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+
+.install h3 {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--text-md);
+}
+
+.install p {
+  margin: 0 0 var(--space-xs);
+  color: var(--secondary);
+}
+
+.steps {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.steps > li::after {
+  content: none;
+}
+
+.steps li + li {
+  margin-top: var(--space-2xs);
+}
+
+/* One list, one credit per row, so every row starts at the same edge (#443). */
+.credits {
+  margin: 0 0 var(--space-m);
+  padding-left: 1.1rem;
+}
+
+.credits li + li {
+  margin-top: var(--space-2xs);
+}
+
+/* The tools' pictures and videos (#414), in their own section after the tool list, never inside a
+   card (#757): scripts/site_media.py writes each figure with its tool's name as the caption's start.
+   Every shot shares the 4:3 art box, so a grid keeps the rows even. */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-m) var(--space-s);
+  align-items: start;
+}
+
+.shot {
+  margin: 0;
+}
+
+/* The link that opens a picture at full size (#837): the picture's own box. */
+.shot-open {
+  display: block;
+}
+
+.shot img,
+.shot video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-shot);
+  background: var(--bg);
+}
+
+.shot figcaption {
+  padding: 0;
+  margin-top: var(--space-2xs);
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+
+.shot figcaption strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--text-md);
+}
+
+.notice {
+  padding: var(--space-m);
+  border: 2px solid var(--text);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+
+.notice p {
+  margin: 1em 0;
+}
+
+.breadcrumb ol {
+  flex-wrap: nowrap;
+  margin: 0 0 var(--space-s);
+  font-size: var(--text-sm);
+  overflow: hidden;
+}
+
+/* 5 Site chrome */
+.site-header {
+  position: sticky;
+  border-bottom: 2px solid var(--text);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(var(--blur-m)) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--blur-m)) saturate(1.4);
+}
+
+.site-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  min-height: 4.5rem;
+  padding-block: 0;
+}
+
+.brand {
+  gap: 0.7rem;
+  min-height: 44px;
+  margin-right: auto;
+  font-size: 1.3125rem;
+  letter-spacing: normal;
+}
+
+.site-header nav {
+  order: 0;
+  justify-content: flex-start;
+  width: auto;
+  gap: 0 var(--space-m);
+}
+
+.site-header nav a {
+  font-size: inherit;
+}
+
+.site-header nav a:hover,
+.site-header nav [aria-current] {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.15em;
+}
+
+/* The footer always lies on the quiet band, whatever ground the page ends on. */
+.site-footer {
+  --bg: var(--band);
+  margin-top: auto;
+  border-top: 2px solid var(--text);
+  font-size: var(--text-sm);
+}
+
+.site-footer-inner {
+  flex-direction: row;
+  align-items: center;
+  gap: 0 var(--space-m);
+  padding-block: var(--space-m);
+}
+
+/* Each part of the credit line keeps its names whole: a narrow line breaks between them (#603). */
+.site-footer .footer-part {
+  white-space: nowrap;
+}
+
+.site-footer nav {
+  gap: 0 var(--space-m);
+}
+
+/* Every footer link is a 44 px target (#986), the links of the credit line too. */
+.site-footer a {
+  color: var(--secondary);
+  font-size: inherit;
+  text-underline-offset: 0.15em;
+}
+
+.site-footer a:hover {
+  color: var(--accent);
+  text-decoration-thickness: auto;
+  text-underline-offset: 0.15em;
+}
+
+/* 6 Sections. The library's grounds alternate, with no line between two sections (#986). */
+.hero {
+  padding-block: clamp(1.375rem, 3.4vw, 3rem) var(--band-space);
+}
+
+.hero h1,
+.section h2 {
+  letter-spacing: -0.03em;
+}
+
+.hero h1 {
+  line-height: var(--leading-hero);
+}
+
+.section h2 {
+  margin: 0 0 var(--space-l);
+}
+
+.section > :where(:not(.eyebrow, h2)) {
+  margin-top: 0;
+}
+
+.section > p:not(.eyebrow) {
+  margin: 1em 0;
+  font-size: inherit;
+}
+
+.section > p.lead:not(.eyebrow) {
+  margin: calc(-1 * var(--space-xs)) 0 var(--space-m);
+  color: var(--secondary);
+  font-size: var(--text-md);
+}
+
+/* The title of an inner page, then its text: one ground, one rhythm. */
+.page-hero {
+  padding-block: var(--space-2xl) 0;
+}
+
+.page-hero h1 {
+  line-height: var(--leading-snug);
+}
+
+.page-hero .hero-summary,
+.page-hero .lead {
+  margin: 1em 0 0;
+  color: var(--secondary);
+  font-size: var(--text-md);
+  line-height: inherit;
+}
+
+/* The downloads and stars line (#443), quiet, as on windowhop.martonpaulo.com. A count carries no
+   new-tab arrow (Workbench landing-pages.md › Links). */
+.hero-stats a {
+  display: inline;
+  padding: 0;
+  color: var(--text);
+}
+
+/* 7 Home page (#986): the first screen and the two demonstrations of the approved drawing. */
+.hero-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.375rem var(--space-xl);
+  align-items: end;
+}
+
+.hero-get {
+  display: grid;
+  gap: 0.625rem;
+  justify-items: end;
+  width: auto;
+  text-align: right;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.hero-get p {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* The main piece: an icon, a small line and a large line, with one centre (workbench#3127, P1). */
+.piece {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 60px;
+  padding: 0 1.25rem 0 0.95rem;
+  border-radius: var(--radius-xl);
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: var(--transition-interactive);
+}
+
+.piece:hover {
+  background: var(--button-primary-bg-hover);
+  color: var(--button-primary-fg);
+}
+
+.piece svg {
+  width: 30px;
+  height: 30px;
+  margin: 0 4px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.piece-text {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.piece small {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.piece b {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.demo-task {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: clamp(1.625rem, 3.4vw, 2.75rem) 0 1.125rem;
+  min-height: var(--control-height);
+}
+
+.demo-ask {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem;
+  align-items: center;
+}
+
+/* The message changes while the visitor draws. Its box always holds the longest message, unseen, and the
+   buttons keep their place before the script shows them, so nothing below ever moves (#990). */
+.demo-say {
+  flex: 1 1 18rem;
+}
+
+.demo-status {
+  display: grid;
+  margin-top: var(--space-2xs);
+}
+
+.demo-status > p,
+.demo-status::after {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.demo-status::after {
+  content: attr(data-longest) / "";
+  visibility: hidden;
+}
+
+[data-demo-control][hidden] {
+  display: inline-flex;
+  visibility: hidden;
+}
+
+/* The tablet: a dark frame around one ruled page, which takes the pointer and never scrolls the page. */
+.tablet {
+  padding: 22px;
+  border-radius: 34px;
+  background: var(--bezel);
+  box-shadow: 0 26px 50px #3b2e1a40;
+}
+
+.sheet {
+  position: relative;
+  aspect-ratio: 12 / 5.6;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--sheet) repeating-linear-gradient(#0000 0 53px, var(--line) 53px 54px);
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.sheet svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sheet path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sheet path.rough {
+  stroke: #c4bcab;
+  stroke-width: 4;
+}
+
+.demo-hint {
+  position: absolute;
+  right: 11%;
+  top: 43%;
+  font: 600 clamp(1.5rem, 3.4vw, 2.75rem) / 1 var(--font-hand);
+  pointer-events: none;
+}
+
+.demo-hint.is-tall {
+  right: 31%;
+  top: 70%;
+}
+
+/* Lasso Actions: the checked choice shows its result, with no script; the sticker shows first. */
+.lookup {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: var(--space-xl);
+  align-items: center;
+}
+
+.lookup-pick {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.lookup-pick legend {
+  padding: 0 0 0.625rem;
+  font-weight: 600;
+}
+
+.lookup-pick label {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 48px;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.lookup-pick input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border: 2.5px solid var(--text);
+  border-radius: 52% 48% 55% 45% / 48% 54% 46% 52%;
+  background: var(--sheet);
+}
+
+.lookup-pick input:checked::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.lookup-page {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-s);
+  min-height: 430px;
+  padding: 1.625rem 1.5rem;
+  border: 2.5px solid var(--text);
+  border-radius: var(--radius-xl);
+  background: var(--sheet) repeating-linear-gradient(#0000 0 47px, var(--line) 47px 48px);
+}
+
+.lookup-word {
+  position: relative;
+  margin: 0;
+  padding: 0.2em 0.6em 0.3em;
+  font: 600 clamp(3.5rem, 13vw, 5.75rem) / 1 var(--font-hand);
+}
+
+.lookup-word svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 3;
+  stroke-dasharray: 11 9;
+  stroke-linecap: round;
+}
+
+/* The three results share one place, so the page keeps the height of the tallest (#990). */
+.lookup-result {
+  grid-area: 2 / 1;
+  display: grid;
+  visibility: hidden;
+  align-content: center;
+  place-items: center;
+  min-height: 250px;
+  text-align: center;
+}
+
+.lookup-result[data-result="sticker"],
+.lookup:has(input[value="definition"]:checked) .lookup-result[data-result="definition"],
+.lookup:has(input[value="translation"]:checked) .lookup-result[data-result="translation"] {
+  visibility: visible;
+}
+
+.lookup:has(input[value="definition"]:checked) .lookup-result[data-result="sticker"],
+.lookup:has(input[value="translation"]:checked) .lookup-result[data-result="sticker"] {
+  visibility: hidden;
+}
+
+/* The drawing's own crop leaves out a stray mark at its right edge. */
+.lookup-result img {
+  width: 16.5em;
+  height: auto;
+  clip-path: polygon(0 0, 100% 0, 100% 56%, 95% 60%, 95% 100%, 0 100%);
+}
+
+.lookup-result p {
+  margin: 0;
+  padding: 0.25rem 0.625rem;
+  background: var(--sheet);
+  font-size: 1.4375rem;
+  line-height: 1.45;
+}
+
+.lookup-result .lookup-big {
+  background: none;
+  font: 600 5rem / 1 var(--font-hand);
+}
+
+.lookup-result .lookup-way {
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+
+.computer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xl);
+}
+
+.computer > div {
+  display: grid;
+  gap: 0.875rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.computer h3 {
+  margin: 0;
+  font-size: 1.4375rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.875rem var(--space-xl);
+  margin: 0;
+}
+
+.facts dt {
+  font-size: 1.3125rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.facts dd {
+  margin: 0.3rem 0 0;
+}
+
+/* 9 Responsive. Breakpoints: 1024, 820, 640 and 480 px. */
+@media (max-width: 1024px) {
+  .flow {
+    columns: 2;
+  }
+
+  .flow-1 {
+    columns: 1;
+  }
+}
+
+@media (max-width: 820px) {
+  .tools {
+    columns: 1;
+  }
+
+  .flow {
+    columns: 1;
+  }
+
+  .hero-head,
+  .lookup,
+  .computer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-head {
+    align-items: start;
+  }
+
+  .hero-get {
+    justify-items: start;
+    text-align: left;
+  }
+
+  .tablet {
+    padding: 12px;
+    border-radius: 22px;
+  }
+
+  .sheet {
+    aspect-ratio: 1 / 1.05;
+  }
+
+  .site-header-inner {
+    gap: 0;
+    padding-block: var(--space-2xs);
+  }
+
+  .site-header nav {
+    gap: 0 1.25rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .tool-action {
+    grid-column: 1 / -1;
+  }
+
+  /* The five links fit on one line at 390 px. */
+  .site-header nav {
+    gap: 0 0.75rem;
+  }
+
+  .lookup-page {
+    padding: 1.25rem 0.75rem;
+  }
+
+  .lookup-result img {
+    width: 11em;
+  }
+}
+
+/* Where the three parts do not fit on one line, each takes its own (#603, #913). */
+@media (max-width: 760px) {
+  .site-footer .footer-sep {
+    display: none;
+  }
+
+  .site-footer .footer-part {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece,
+  .button.download {
+    transition: none;
+  }
+}

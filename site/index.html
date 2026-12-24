@@ -7,122 +7,147 @@
   <title>Ink Tools | Supernote plugins and computer tools</title>
   <meta name="description" content="Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser.">
   <link rel="canonical" href="https://inktools.martonpaulo.com/">
+  <meta name="theme-color" content="#f1ece1">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Ink Tools">
-  <meta property="og:url" content="https://inktools.martonpaulo.com/">
   <meta property="og:title" content="Ink Tools | Supernote plugins and computer tools">
   <meta property="og:description" content="Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser.">
+  <meta property="og:url" content="https://inktools.martonpaulo.com/">
   <meta property="og:image" content="https://inktools.martonpaulo.com/social-card.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Ink Tools: Tools for your Supernote tablet. A tablet page shows the handwritten word soup in a lasso and an engraved soup tureen below it, with a pen at its side.">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Ink Tools | Supernote plugins and computer tools">
+  <meta name="twitter:description" content="Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser.">
   <meta name="twitter:image" content="https://inktools.martonpaulo.com/social-card.jpg">
-  <link rel="icon" href="/favicon.ico" sizes="48x48">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/styles/fonts.css">
   <link rel="stylesheet" href="/styles/main.css">
+  <link rel="stylesheet" href="/styles/look.css">
+  <link rel="stylesheet" href="/styles/accent.css">
+  <link rel="stylesheet" href="/styles/site.css">
+  <script src="/scripts/main.js" defer></script>
   <script src="/scripts/shapes.js" defer></script>
   <script src="/scripts/demo.js" defer></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Ink Tools", "url": "https://inktools.martonpaulo.com/", "description": "Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser.", "author": {"@type": "Person", "@id": "https://martonpaulo.com/#person", "name": "Marton Paulo", "url": "https://martonpaulo.com"}}</script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Ink Tools",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Supernote (Manta, Nomad), macOS 26 or later",
+    "url": "https://inktools.martonpaulo.com/",
+    "description": "Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser.",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "author": {
+      "@type": "Person",
+      "@id": "https://martonpaulo.com/#person",
+      "name": "Marton Paulo",
+      "url": "https://martonpaulo.com"
+    },
+    "image": "https://inktools.martonpaulo.com/social-card.jpg"
+  }
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebSite","name":"Ink Tools","url":"https://inktools.martonpaulo.com/"}
+  </script>
 </head>
-<body>
+<body class="home">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="container">
-      <a class="brand" href="/" aria-current="page"><img src="/favicon.svg" width="28" height="28" alt="">Ink Tools</a>
-      <nav aria-label="Main">
-        <ul>
-          <li><a href="/#tools">Tools</a></li>
-          <li><a href="/#install">Install</a></li>
-          <li><a href="/#credits">Credits</a></li>
-          <li><a href="/privacy/">Privacy</a></li>
-          <li><a href="/help/">Help</a></li>
-        </ul>
+    <div class="site-header-inner">
+      <a class="brand" href="/" aria-label="Ink Tools home">
+        <img src="/favicon.svg" width="36" height="36" alt="">
+        <span>Ink Tools</span>
+      </a>
+      <nav aria-label="Site pages">
+        <a href="/#tools">Tools</a>
+        <a href="/#install">Install</a>
+        <a href="/#credits">Credits</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/help/">Help</a>
       </nav>
     </div>
   </header>
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="container">
-        <div class="hero-head">
-          <h1 id="hero-title">Tools for your Supernote tablet</h1>
-          <div class="hero-get">
-            <a class="piece" href="#install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span class="piece-text"><small>Install on your</small> <b>Supernote</b></span></a>
-            <!-- stores: an official store's own button goes here, after the main piece, only once its page for
-                 this product is public: Ink Pages in the Chrome Web Store (#974), then Ink Tools Control on PyPI
-                 (#982), in the order of the README header (martonpaulo/workbench#3127, P2 and P6). -->
-            <p class="hero-note">Free, for Manta and Nomad</p>
-        <!-- site-stats:start: written by scripts/site_figures.py -->
-        <p class="hero-stats"><a href="https://github.com/martonpaulo/ink-tools/releases" target="_blank" rel="noopener">109 downloads</a></p>
-        <!-- site-stats:end -->
-          </div>
+      <div class="hero-head">
+        <h1 id="hero-title">Tools for your Supernote tablet</h1>
+        <div class="hero-get">
+          <a class="piece" href="#install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span class="piece-text"><small>Install on your</small> <b>Supernote</b></span></a>
+          <!-- stores: an official store's own button goes here, after the main piece, only once its page for
+               this product is public: Ink Pages in the Chrome Web Store (#974), then Ink Tools Control on PyPI
+               (#982), in the order of the README header (martonpaulo/workbench#3127, P2 and P6). -->
+          <p class="hero-note">Free, for Manta and Nomad</p>
+          <p class="hero-stats" id="hero-stats" hidden></p>
         </div>
-        <div class="demo-task">
-          <div class="demo-say">
-            <p class="demo-ask">Draw a square, then hold still</p>
-            <div class="demo-status" data-longest="That line stays as you drew it. Try a square, a circle or a triangle"><p id="demo-status" aria-live="polite">Smart Pen makes the shape clean</p></div>
-          </div>
-          <div class="demo-row">
-            <button class="button secondary" type="button" id="demo-draw" data-demo-control hidden>Draw one for me</button>
-            <button class="button secondary" type="button" id="demo-clear" data-demo-control hidden>Clear the page</button>
-          </div>
+      </div>
+      <div class="demo-task">
+        <div class="demo-say">
+          <p class="demo-ask">Draw a square, then hold still</p>
+          <div class="demo-status" data-longest="That line stays as you drew it. Try a square, a circle or a triangle"><p id="demo-status" aria-live="polite">Smart Pen makes the shape clean</p></div>
         </div>
-        <div class="tablet">
-          <div class="sheet" id="demo-sheet">
-            <svg id="demo-svg" role="img" aria-label="A page with a triangle and a circle drawn by hand, and the clean shapes that Smart Pen made from them."><svg viewBox="0 0 1108 517"><path class="rough" d="M188.4 126.6L206.0 138.9L204.5 153.4L228.4 184.6L237.5 209.3L241.0 219.0L266.8 239.1L268.5 271.5L279.9 290.3L302.5 300.3L300.5 326.2L320.2 356.8L335.5 370.3L299.3 362.5L288.7 372.0L260.0 377.3L229.8 366.5L219.7 363.9L184.3 375.4L162.5 375.0L147.8 363.7L110.1 367.0L96.0 377.5L73.4 371.5L38.5 362.5L64.1 349.9L68.9 335.8L76.4 304.7L101.1 279.6L100.2 269.8L116.3 250.2L135.3 217.8L133.4 198.5L156.5 188.6L167.2 163.2L169.4 132.3Z"/><path d="M188.4 118.9L330.7 370.2L46.0 370.2Z"/><path class="rough" d="M638.2 266.2L645.4 277.0L630.0 289.6L636.1 318.2L623.6 339.1L601.8 343.5L599.7 356.4L571.7 379.6L552.4 386.9L544.0 382.7L511.1 391.8L499.9 402.9L484.4 394.1L452.9 382.1L446.9 384.7L423.0 380.8L398.7 358.2L396.2 341.9L371.3 337.7L363.4 320.2L366.5 290.5L350.5 274.8L361.5 265.8L367.0 240.3L362.2 212.3L384.0 202.4L386.1 192.1L392.4 166.3L417.3 148.3L418.6 147.8L438.9 139.8L464.2 121.4L470.3 118.9L502.3 128.6L521.9 125.5L532.1 119.7L564.3 133.6L571.4 151.1L583.4 153.6L607.2 161.6L604.2 187.9L619.9 208.1L632.9 214.9L626.2 233.9Z"/><path d="M359.01 258.5a139.59 139.59 0 1 0 279.18 0a139.59 139.59 0 1 0 -279.18 0"/></svg></svg>
-            <span class="demo-hint" id="demo-hint" aria-hidden="true">draw here</span>
-          </div>
+        <div class="demo-row">
+          <button class="button secondary" type="button" id="demo-draw" data-demo-control hidden>Draw one for me</button>
+          <button class="button secondary" type="button" id="demo-clear" data-demo-control hidden>Clear the page</button>
+        </div>
+      </div>
+      <div class="tablet">
+        <div class="sheet" id="demo-sheet">
+          <svg id="demo-svg" role="img" aria-label="A page with a triangle and a circle drawn by hand, and the clean shapes that Smart Pen made from them."><svg viewBox="0 0 1108 517"><path class="rough" d="M188.4 126.6L206.0 138.9L204.5 153.4L228.4 184.6L237.5 209.3L241.0 219.0L266.8 239.1L268.5 271.5L279.9 290.3L302.5 300.3L300.5 326.2L320.2 356.8L335.5 370.3L299.3 362.5L288.7 372.0L260.0 377.3L229.8 366.5L219.7 363.9L184.3 375.4L162.5 375.0L147.8 363.7L110.1 367.0L96.0 377.5L73.4 371.5L38.5 362.5L64.1 349.9L68.9 335.8L76.4 304.7L101.1 279.6L100.2 269.8L116.3 250.2L135.3 217.8L133.4 198.5L156.5 188.6L167.2 163.2L169.4 132.3Z"/><path d="M188.4 118.9L330.7 370.2L46.0 370.2Z"/><path class="rough" d="M638.2 266.2L645.4 277.0L630.0 289.6L636.1 318.2L623.6 339.1L601.8 343.5L599.7 356.4L571.7 379.6L552.4 386.9L544.0 382.7L511.1 391.8L499.9 402.9L484.4 394.1L452.9 382.1L446.9 384.7L423.0 380.8L398.7 358.2L396.2 341.9L371.3 337.7L363.4 320.2L366.5 290.5L350.5 274.8L361.5 265.8L367.0 240.3L362.2 212.3L384.0 202.4L386.1 192.1L392.4 166.3L417.3 148.3L418.6 147.8L438.9 139.8L464.2 121.4L470.3 118.9L502.3 128.6L521.9 125.5L532.1 119.7L564.3 133.6L571.4 151.1L583.4 153.6L607.2 161.6L604.2 187.9L619.9 208.1L632.9 214.9L626.2 233.9Z"/><path d="M359.01 258.5a139.59 139.59 0 1 0 279.18 0a139.59 139.59 0 1 0 -279.18 0"/></svg></svg>
+          <span class="demo-hint" id="demo-hint" aria-hidden="true">draw here</span>
         </div>
       </div>
     </section>
 
     <section class="section" id="lookup" aria-labelledby="lookup-title">
-      <div class="container">
-        <h2 id="lookup-title">Circle a word, and choose what you need</h2>
-        <div class="lookup">
-          <fieldset class="lookup-pick">
-            <legend>Lasso Actions puts the result on your page</legend>
-            <label><input type="radio" name="lookup" value="sticker" checked>A sticker</label>
-            <label><input type="radio" name="lookup" value="definition">A definition</label>
-            <label><input type="radio" name="lookup" value="translation">A translation</label>
-          </fieldset>
-          <div class="lookup-page">
-            <p class="lookup-word">soup<svg viewBox="0 0 260 136" preserveAspectRatio="none" aria-hidden="true"><path d="M20 78C6 24 74 8 132 9C196 10 250 26 246 70C242 112 178 128 122 126C64 124 14 112 22 66"/></svg></p>
-            <div class="lookup-result" data-result="sticker"><img src="/pictures/tureen.svg" width="188" height="164" alt="An ink drawing of a bowl of soup with a ladle" loading="lazy"></div>
-            <div class="lookup-result" data-result="definition"><p><b>soup</b>, <i>noun</i><br>A liquid food of vegetables, meat or fish cooked in water.</p></div>
-            <div class="lookup-result" data-result="translation"><p class="lookup-big" lang="es">sopa</p><p class="lookup-way">Translate English → Español</p></div>
-          </div>
+      <h2 id="lookup-title">Circle a word, and choose what you need</h2>
+      <div class="lookup">
+        <fieldset class="lookup-pick">
+          <legend>Lasso Actions puts the result on your page</legend>
+          <label><input type="radio" name="lookup" value="sticker" checked>A sticker</label>
+          <label><input type="radio" name="lookup" value="definition">A definition</label>
+          <label><input type="radio" name="lookup" value="translation">A translation</label>
+        </fieldset>
+        <div class="lookup-page">
+          <p class="lookup-word">soup<svg viewBox="0 0 260 136" preserveAspectRatio="none" aria-hidden="true"><path d="M20 78C6 24 74 8 132 9C196 10 250 26 246 70C242 112 178 128 122 126C64 124 14 112 22 66"/></svg></p>
+          <div class="lookup-result" data-result="sticker"><img src="/pictures/tureen.svg" width="188" height="164" alt="An ink drawing of a bowl of soup with a ladle" loading="lazy"></div>
+          <div class="lookup-result" data-result="definition"><p><b>soup</b>, <i>noun</i><br>A liquid food of vegetables, meat or fish cooked in water.</p></div>
+          <div class="lookup-result" data-result="translation"><p class="lookup-big" lang="es">sopa</p><p class="lookup-way">Translate English → Español</p></div>
         </div>
       </div>
     </section>
 
     <section class="section" id="computer" aria-labelledby="computer-title">
-      <div class="container">
-        <h2 id="computer-title">Your notes, on your computer</h2>
-        <div class="computer">
-          <div>
-            <img src="/icons/ink-pages.svg" width="64" height="64" alt="">
-            <h3>Ink Pages</h3>
-            <p>Opens the notebooks of your tablet in the browser, and finds a word in them. It is coming soon.</p>
-            <!-- stores: the Chrome Web Store's own button, once the listing of Ink Pages is public (#974). -->
-          </div>
-          <div>
-            <img src="/icons/inkctl.svg" width="64" height="64" alt="">
-            <h3>Ink Tools Control</h3>
-            <p>Controls the tablet from the command line, to test plugins or to automate your own work.</p>
-            <!-- stores: the PyPI piece, once Ink Tools Control is public on PyPI (#982). -->
-          </div>
+      <h2 id="computer-title">Your notes, on your computer</h2>
+      <div class="computer">
+        <div>
+          <img src="/icons/ink-pages.svg" width="64" height="64" alt="">
+          <h3>Ink Pages</h3>
+          <p>Opens the notebooks of your tablet in the browser, and finds a word in them. It is coming soon.</p>
+          <!-- stores: the Chrome Web Store's own button, once the listing of Ink Pages is public (#974). -->
+        </div>
+        <div>
+          <img src="/icons/inkctl.svg" width="64" height="64" alt="">
+          <h3>Ink Tools Control</h3>
+          <p>Controls the tablet from the command line, to test plugins or to automate your own work.</p>
+          <!-- stores: the PyPI piece, once Ink Tools Control is public on PyPI (#982). -->
         </div>
       </div>
     </section>
 
-    <!-- site-tools:start: written by scripts/site_figures.py -->
+    <!-- refresh:tools:start -->
     <section class="section" id="tools" aria-labelledby="tools-title">
-      <div class="container">
       <h2 id="tools-title">Tools</h2>
       <p class="lead">For people who use the tablet.</p>
       <ul class="tools">
@@ -131,9 +156,9 @@
             <img src="/icons/smart-pen.svg" width="48" height="48" alt="">
             <div class="tool-title">
               <h3>Smart Pen</h3>
-              <p class="tool-meta"><span class="kind">Plugin</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/smart-pen-v0.1.0" target="_blank" rel="noopener">v0.1.0</a></p>
+              <p class="tool-meta"><span class="kind">Plugin</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/smart-pen-v0.1.0" target="_blank" rel="noopener">v0.1.0<span class="visually-hidden"> (opens in a new tab)</span></a></p>
             </div>
-            <div class="tool-action"><a class="button download stable" href="https://github.com/martonpaulo/ink-tools/releases/download/smart-pen-v0.1.0/SmartPen-0.1.0.snplg" title="Smart Pen 0.1.0" target="_blank" rel="noopener">Download<span class="visually-hidden"> Smart Pen 0.1.0</span></a></div>
+            <div class="tool-action"><a class="button download stable" href="https://github.com/martonpaulo/ink-tools/releases/download/smart-pen-v0.1.0/SmartPen-0.1.0.snplg" title="Smart Pen 0.1.0" target="_blank" rel="noopener">Download<span class="visually-hidden"> Smart Pen 0.1.0</span><span class="visually-hidden"> (opens in a new tab)</span></a></div>
           </div>
           <ul class="features"><li><strong>Smart Shapes</strong>: draw a triangle, circle, square, rectangle or arrow, then hold the pen still. It becomes a clean shape. Letters stay handwriting.</li><li><strong>Real-Time Text</strong>: while it is on, each word you write becomes typed text in its place. Drawings stay handwriting.</li><li><strong>Undo Conversion</strong>: brings the last converted word back as handwriting.</li></ul>
           <h4 class="coming-title">Coming</h4>
@@ -144,9 +169,9 @@
             <img src="/icons/lasso-actions.svg" width="48" height="48" alt="">
             <div class="tool-title">
               <h3>Lasso Actions</h3>
-              <p class="tool-meta"><span class="kind">Plugin</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/lasso-actions-v0.2.0-beta.34" target="_blank" rel="noopener">v0.2.0</a></p>
+              <p class="tool-meta"><span class="kind">Plugin</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/lasso-actions-v0.2.0-beta.34" target="_blank" rel="noopener">v0.2.0<span class="visually-hidden"> (opens in a new tab)</span></a></p>
             </div>
-            <div class="tool-action"><a class="button download beta" href="https://github.com/martonpaulo/ink-tools/releases/download/lasso-actions-v0.2.0-beta.34/LassoActions-0.2.0-beta.34.snplg" title="Lasso Actions 0.2.0-beta.34" target="_blank" rel="noopener">Download Beta<span class="visually-hidden"> Lasso Actions 0.2.0-beta.34</span></a></div>
+            <div class="tool-action"><a class="button download beta" href="https://github.com/martonpaulo/ink-tools/releases/download/lasso-actions-v0.2.0-beta.34/LassoActions-0.2.0-beta.34.snplg" title="Lasso Actions 0.2.0-beta.34" target="_blank" rel="noopener">Download Beta<span class="visually-hidden"> Lasso Actions 0.2.0-beta.34</span><span class="visually-hidden"> (opens in a new tab)</span></a></div>
           </div>
           <ul class="features"><li><strong>Lookup</strong>: lasso a handwritten word, then add a sticker, a photo, a definition or a short Wikipedia summary, or translate it.</li><li><strong>Headings</strong>: turn a lassoed handwritten line into a heading from level 1 to 4, as typed text or as your handwriting.</li><li><strong>Merge into Picture</strong>: turn a lassoed mix of strokes, shapes, text and pictures into one picture in its place.</li></ul>
           <h4 class="coming-title">Coming</h4>
@@ -168,9 +193,9 @@
             <img src="/icons/device-link.svg" width="48" height="48" alt="">
             <div class="tool-title">
               <h3>Send &amp; Insert</h3>
-              <p class="tool-meta"><span class="kind">Plugin</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/device-link-v0.1.0" target="_blank" rel="noopener">v0.1.0</a></p>
+              <p class="tool-meta"><span class="kind">Plugin</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/device-link-v0.1.0" target="_blank" rel="noopener">v0.1.0<span class="visually-hidden"> (opens in a new tab)</span></a></p>
             </div>
-            <div class="tool-action"><a class="button download stable" href="https://github.com/martonpaulo/ink-tools/releases/download/device-link-v0.1.0/Relay-0.1.0.snplg" title="Send &amp; Insert 0.1.0" target="_blank" rel="noopener">Download<span class="visually-hidden"> Send &amp; Insert 0.1.0</span></a></div>
+            <div class="tool-action"><a class="button download stable" href="https://github.com/martonpaulo/ink-tools/releases/download/device-link-v0.1.0/Relay-0.1.0.snplg" title="Send &amp; Insert 0.1.0" target="_blank" rel="noopener">Download<span class="visually-hidden"> Send &amp; Insert 0.1.0</span><span class="visually-hidden"> (opens in a new tab)</span></a></div>
           </div>
           <ul class="features"><li><strong>Send Page</strong>: send the open page to an iPhone or a Mac with the LocalSend app.</li><li><strong>Send Selection</strong>: send a lassoed part as typed text or as an image.</li><li><strong>Send Note</strong>: send the open note whole, as its own note file.</li><li><strong>Send File</strong>: send a PDF, picture, document or note stored on the tablet whole, up to 30 MB.</li><li><strong>Receive</strong>: receive text, an image or a PDF into the open note.</li><li><strong>Insert Picture</strong>: put a PNG or JPEG picture stored on the tablet onto the open page.</li><li><strong>Insert PDF Page</strong>: put one page of a PDF stored on the tablet onto the open page.</li><li><strong>Add Page to Note</strong>: add the PDF or EPUB page open in the Document app to a note.</li></ul>
           <h4 class="coming-title">Coming</h4>
@@ -181,9 +206,9 @@
             <img src="/icons/account-sync.svg" width="48" height="48" alt="">
             <div class="tool-title">
               <h3>Account Sync</h3>
-              <p class="tool-meta"><span class="kind">Plugin</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/account-sync-v0.1.0-beta.31" target="_blank" rel="noopener">v0.1.0</a></p>
+              <p class="tool-meta"><span class="kind">Plugin</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/account-sync-v0.1.0-beta.31" target="_blank" rel="noopener">v0.1.0<span class="visually-hidden"> (opens in a new tab)</span></a></p>
             </div>
-            <div class="tool-action"><a class="button download beta" href="https://github.com/martonpaulo/ink-tools/releases/download/account-sync-v0.1.0-beta.31/Bridge-0.1.0-beta.31.snplg" title="Account Sync 0.1.0-beta.31" target="_blank" rel="noopener">Download Beta<span class="visually-hidden"> Account Sync 0.1.0-beta.31</span></a></div>
+            <div class="tool-action"><a class="button download beta" href="https://github.com/martonpaulo/ink-tools/releases/download/account-sync-v0.1.0-beta.31/Bridge-0.1.0-beta.31.snplg" title="Account Sync 0.1.0-beta.31" target="_blank" rel="noopener">Download Beta<span class="visually-hidden"> Account Sync 0.1.0-beta.31</span><span class="visually-hidden"> (opens in a new tab)</span></a></div>
           </div>
           <ul class="features"><li><strong>To-Do</strong>: sync Todoist and the tablet&#x27;s To-Do both ways, with projects and subtasks. An edit made on each side is kept, field by field.</li><li><strong>Connect by QR Code</strong>: connect Todoist by scanning a code on the tablet with your phone. Nothing is typed on the tablet.</li><li><strong>Automatic sync</strong>: read Todoist every 5 minutes with the plugin closed, and every 20 seconds while the tablet&#x27;s To-Do app is open.</li><li><strong>Calendar</strong>: sync Google and iCloud calendars both ways with the tablet&#x27;s Calendar, and show any calendar link in it.</li></ul>
           <h4 class="coming-title">Coming</h4>
@@ -205,18 +230,16 @@
             <img src="/icons/handwriting-language.svg" width="48" height="48" alt="">
             <div class="tool-title">
               <h3>Handwriting Language</h3>
-              <p class="tool-meta"><span class="kind">Tablet app</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/handwriting-language-v0.1.0-beta.14" target="_blank" rel="noopener">v0.1.0</a></p>
+              <p class="tool-meta"><span class="kind">Tablet app</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/handwriting-language-v0.1.0-beta.14" target="_blank" rel="noopener">v0.1.0<span class="visually-hidden"> (opens in a new tab)</span></a></p>
             </div>
-            <div class="tool-action"><a class="button download beta" href="https://github.com/martonpaulo/ink-tools/releases/download/handwriting-language-v0.1.0-beta.14/lingo-app-0.1.0-beta.14.apk" title="Handwriting Language 0.1.0-beta.14" target="_blank" rel="noopener">Download Beta<span class="visually-hidden"> Handwriting Language 0.1.0-beta.14</span></a></div>
+            <div class="tool-action"><a class="button download beta" href="https://github.com/martonpaulo/ink-tools/releases/download/handwriting-language-v0.1.0-beta.14/lingo-app-0.1.0-beta.14.apk" title="Handwriting Language 0.1.0-beta.14" target="_blank" rel="noopener">Download Beta<span class="visually-hidden"> Handwriting Language 0.1.0-beta.14</span><span class="visually-hidden"> (opens in a new tab)</span></a></div>
           </div>
           <ul class="features"><li><strong>Switch Language</strong>: switch the tablet&#x27;s handwriting language with one tap.</li></ul>
         </li>
       </ul>
-      </div>
     </section>
 
     <section class="section" id="gallery" aria-labelledby="gallery-title">
-      <div class="container">
       <h2 id="gallery-title">See the tools at work</h2>
       <div class="gallery">
         <!-- media:gallery: written by scripts/site_media.py from design/site-media/shots.json -->
@@ -254,11 +277,9 @@
         </figure>
         <!-- /media:gallery -->
       </div>
-      </div>
     </section>
 
     <section class="section" id="developer" aria-labelledby="developer-title">
-      <div class="container">
       <h2 id="developer-title">Developer tools</h2>
       <p class="lead">For people who build or test Ink Tools.</p>
       <ul class="tools">
@@ -269,7 +290,7 @@
               <h3>Ink Tools Control</h3>
               <p class="tool-meta"><span class="kind">Mac command line</span></p>
             </div>
-            <div class="tool-action"><a class="button secondary" href="https://github.com/martonpaulo/ink-tools/tree/main/cli/inkctl/" target="_blank" rel="noopener">View source<span class="visually-hidden"> of Ink Tools Control</span></a></div>
+            <div class="tool-action"><a class="button secondary" href="https://github.com/martonpaulo/ink-tools/tree/main/cli/inkctl/" target="_blank" rel="noopener">View source<span class="visually-hidden"> of Ink Tools Control</span><span class="visually-hidden"> (opens in a new tab)</span></a></div>
           </div>
           <ul class="features"><li><strong>Control</strong>: <code>inkctl</code> controls the tablet over Wi-Fi ADB or USB with direct calls, JSON answers and stable exit codes, without root.</li><li><strong>Plugins</strong>: install, enable, permit and uninstall plugins with no screen.</li><li><strong>Notes and ink</strong>: open notes, write synthetic ink, lasso and read the screen for tests.</li><li><strong>Firmware watch</strong>: on connect, check every device dependency and report what a firmware update broke.</li></ul>
         </li>
@@ -278,9 +299,9 @@
             <img src="/icons/ink-tools-helper.svg" width="48" height="48" alt="">
             <div class="tool-title">
               <h3>Ink Tools Helper</h3>
-              <p class="tool-meta"><span class="kind">Tablet app</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/ink-tools-helper-v0.1.0-beta.9" target="_blank" rel="noopener">v0.1.0</a></p>
+              <p class="tool-meta"><span class="kind">Tablet app</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/ink-tools-helper-v0.1.0-beta.9" target="_blank" rel="noopener">v0.1.0<span class="visually-hidden"> (opens in a new tab)</span></a></p>
             </div>
-            <div class="tool-action"><a class="button download beta" href="https://github.com/martonpaulo/ink-tools/releases/download/ink-tools-helper-v0.1.0-beta.9/ink-tools-helper-0.1.0-beta.9.apk" title="Ink Tools Helper 0.1.0-beta.9" target="_blank" rel="noopener">Download Beta<span class="visually-hidden"> Ink Tools Helper 0.1.0-beta.9</span></a></div>
+            <div class="tool-action"><a class="button download beta" href="https://github.com/martonpaulo/ink-tools/releases/download/ink-tools-helper-v0.1.0-beta.9/ink-tools-helper-0.1.0-beta.9.apk" title="Ink Tools Helper 0.1.0-beta.9" target="_blank" rel="noopener">Download Beta<span class="visually-hidden"> Ink Tools Helper 0.1.0-beta.9</span><span class="visually-hidden"> (opens in a new tab)</span></a></div>
           </div>
           <ul class="features"><li><strong>Plugin settings</strong>: the tablet side of the Plugins commands of <code>inkctl</code>.</li><li><strong>Firmware watch</strong>: runs the Firmware watch of <code>inkctl</code> at boot after a firmware change.</li></ul>
         </li>
@@ -289,102 +310,90 @@
             <img src="/icons/ink-tools-probe.svg" width="48" height="48" alt="">
             <div class="tool-title">
               <h3>Ink Tools Probe</h3>
-              <p class="tool-meta"><span class="kind">Plugin</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/ink-tools-probe-v0.0.2-beta.15" target="_blank" rel="noopener">v0.0.2</a></p>
+              <p class="tool-meta"><span class="kind">Plugin</span><a class="version" href="https://github.com/martonpaulo/ink-tools/releases/tag/ink-tools-probe-v0.0.2-beta.15" target="_blank" rel="noopener">v0.0.2<span class="visually-hidden"> (opens in a new tab)</span></a></p>
             </div>
-            <div class="tool-action"><a class="button download beta" href="https://github.com/martonpaulo/ink-tools/releases/download/ink-tools-probe-v0.0.2-beta.15/Probe-0.0.2-beta.15.snplg" title="Ink Tools Probe 0.0.2-beta.15" target="_blank" rel="noopener">Download Beta<span class="visually-hidden"> Ink Tools Probe 0.0.2-beta.15</span></a></div>
+            <div class="tool-action"><a class="button download beta" href="https://github.com/martonpaulo/ink-tools/releases/download/ink-tools-probe-v0.0.2-beta.15/Probe-0.0.2-beta.15.snplg" title="Ink Tools Probe 0.0.2-beta.15" target="_blank" rel="noopener">Download Beta<span class="visually-hidden"> Ink Tools Probe 0.0.2-beta.15</span><span class="visually-hidden"> (opens in a new tab)</span></a></div>
           </div>
           <ul class="features"><li><strong>Run Command</strong>: the sidebar button <code>inkctl</code> presses to write ink and lasso with no pen.</li><li><strong>Probes</strong>: quick on-device experiments for our tests. Never released.</li></ul>
         </li>
       </ul>
-      </div>
     </section>
-    <!-- site-tools:end -->
+    <!-- refresh:tools:end -->
 
     <section class="section" id="install" aria-labelledby="install-title">
-      <div class="container">
-        <h2 id="install-title">Install in a few minutes</h2>
-        <p class="lead">Most people need only a plugin, so its guide comes first.</p>
-        <!-- site-install:start: written by scripts/site_figures.py -->
-        <div class="install-grid flow flow-1">
-          <article class="install">
-            <h3>Install a plugin</h3>
-            <ol class="steps"><li>Download the plugin&#x27;s <code>.snplg</code> file from <a href="#tools">inktools.martonpaulo.com</a>.</li><li>Copy the file into the tablet&#x27;s <code>MyStyle</code> folder, over a USB cable or Supernote Cloud.</li><li>On the tablet, open <strong>Settings</strong>&nbsp;› <strong>Apps</strong>&nbsp;› <strong>Plugins</strong>&nbsp;› <strong>Select Plugin Package</strong>, choose the file and tap <strong>Install</strong>.</li><li>Open the plugin. When the tablet asks for a permission, choose <strong>Always Allow</strong>.</li></ol>
-          </article>
-        </div>
-        <!-- site-install:end -->
+      <h2 id="install-title">Install in a few minutes</h2>
+      <p class="lead">Most people need only a plugin, so its guide comes first.</p>
+      <!-- site-install:start: written by scripts/site_figures.py -->
+      <div class="install-grid flow flow-1">
+        <article class="install">
+          <h3>Install a plugin</h3>
+          <ol class="steps"><li>Download the plugin&#x27;s <code>.snplg</code> file from <a href="#tools">inktools.martonpaulo.com</a>.</li><li>Copy the file into the tablet&#x27;s <code>MyStyle</code> folder, over a USB cable or Supernote Cloud.</li><li>On the tablet, open <strong>Settings</strong>&nbsp;› <strong>Apps</strong>&nbsp;› <strong>Plugins</strong>&nbsp;› <strong>Select Plugin Package</strong>, choose the file and tap <strong>Install</strong>.</li><li>Open the plugin. When the tablet asks for a permission, choose <strong>Always Allow</strong>.</li></ol>
+        </article>
       </div>
+      <!-- site-install:end -->
     </section>
 
-    <!-- site-packs:start: written by scripts/site_figures.py -->
+    <!-- refresh:packs:start -->
     <section class="section" id="packs" aria-labelledby="packs-title">
-      <div class="container">
       <h2 id="packs-title">Puzzles language packs</h2>
-      <p class="lead">Each pack gives Puzzles the words and clues of one language. Their sources are in <a href="https://github.com/martonpaulo/ink-tools/blob/main/NOTICE.md" target="_blank" rel="noopener">the notice</a>.</p>
+      <p class="lead">Each pack gives Puzzles the words and clues of one language. Their sources are in <a href="https://github.com/martonpaulo/ink-tools/blob/main/NOTICE.md" target="_blank" rel="noopener">the notice<span class="visually-hidden"> (opens in a new tab)</span></a>.</p>
       <ul class="credits">
-        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/en-2026.12.10.json" target="_blank" rel="noopener">English</a>: 1.32 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
-        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/fr-2026.12.10.json" target="_blank" rel="noopener">French</a>: 1.40 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
-        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/de-2026.12.10.json" target="_blank" rel="noopener">German</a>: 1.53 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
-        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/it-2026.12.10.json" target="_blank" rel="noopener">Italian</a>: 1.28 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
-        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/pt-2026.12.10.json" target="_blank" rel="noopener">Portuguese</a>: 1.28 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
-        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/es-2026.12.10.json" target="_blank" rel="noopener">Spanish</a>: 1.51 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
+        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/en-2026.12.10.json" target="_blank" rel="noopener">English<span class="visually-hidden"> (opens in a new tab)</span></a>: 1.32 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
+        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/fr-2026.12.10.json" target="_blank" rel="noopener">French<span class="visually-hidden"> (opens in a new tab)</span></a>: 1.40 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
+        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/de-2026.12.10.json" target="_blank" rel="noopener">German<span class="visually-hidden"> (opens in a new tab)</span></a>: 1.53 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
+        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/it-2026.12.10.json" target="_blank" rel="noopener">Italian<span class="visually-hidden"> (opens in a new tab)</span></a>: 1.28 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
+        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/pt-2026.12.10.json" target="_blank" rel="noopener">Portuguese<span class="visually-hidden"> (opens in a new tab)</span></a>: 1.28 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
+        <li><a href="https://github.com/martonpaulo/ink-tools/releases/download/packs-2026.12.10/es-2026.12.10.json" target="_blank" rel="noopener">Spanish<span class="visually-hidden"> (opens in a new tab)</span></a>: 1.51 MB, <code>CC-BY-2.0-FR</code> and <code>CC-BY-SA-4.0</code> and <code>Unicode-3.0</code>.</li>
       </ul>
-      </div>
     </section>
-    <!-- site-packs:end -->
+    <!-- refresh:packs:end -->
 
     <section class="section" id="know" aria-labelledby="know-title">
-      <div class="container">
-        <h2 id="know-title">Good to know</h2>
-        <dl class="facts">
-          <div><dt>Is it free?</dt><dd>Yes. There is no paid version, and anyone can read the code.</dd></div>
-          <div><dt>Is it private?</dt><dd>Yes. A tool connects to an account only when you connect it yourself in its Settings.</dd></div>
-        </dl>
-      </div>
+      <h2 id="know-title">Good to know</h2>
+      <dl class="facts">
+        <div><dt>Is it free?</dt><dd>Yes. There is no paid version, and anyone can read the code.</dd></div>
+        <div><dt>Is it private?</dt><dd>Yes. A tool connects to an account only when you connect it yourself in its Settings.</dd></div>
+      </dl>
     </section>
 
     <section class="section" id="credits" aria-labelledby="credits-title">
-      <div class="container">
-        <h2 id="credits-title">Built on shared work</h2>
-        <!-- site-credits:start: written by scripts/site_figures.py -->
-        <p>A special thank-you to the authors of these Supernote projects. Some of their code runs inside Ink Tools, and some of their ideas shaped it.</p>
-        <ul class="credits">
-          <li><a href="https://github.com/jya-dev/supernote-tool" target="_blank" rel="noopener">jya-dev/supernote-tool</a>: the <code>.note</code> reader and RLE decoder, ported to Swift.</li>
-          <li><a href="https://github.com/CharlesCheval/supernote-snap" target="_blank" rel="noopener">CharlesCheval/supernote-snap</a>: the Smart Shapes recognizer, hold detection and stroke guard.</li>
-          <li><a href="https://github.com/Keplex/supernote-pic2note" target="_blank" rel="noopener">Keplex/supernote-pic2note</a>: the native build pipeline without Gradle.</li>
-          <li><a href="https://github.com/AgP42/SuperFun" target="_blank" rel="noopener">AgP42/SuperFun</a>: the word-search theme word banks and a set of games inside one plugin.</li>
-          <li><a href="https://github.com/wolfsolver/Supernote-InkGames" target="_blank" rel="noopener">wolfsolver/Supernote-InkGames</a>: puzzles generated for the page, solved with the pen.</li>
-          <li><a href="https://github.com/Laumss/Inkling" target="_blank" rel="noopener">Laumss/Inkling</a>: write an image file, then insert it on the page.</li>
-          <li><a href="https://github.com/Laumss/sn-plugins" target="_blank" rel="noopener">Laumss/sn-plugins</a>: the Settings screen conventions in <code>ui-kit</code>.</li>
-          <li><a href="https://github.com/ridget/supernote-mcp" target="_blank" rel="noopener">ridget/supernote-mcp</a>: Ink Tools Control touches the tablet only when it is called.</li>
-          <li><a href="https://github.com/CRSiegfried/inkbridge" target="_blank" rel="noopener">CRSiegfried/inkbridge</a>: Ink Tools Control leaves transcription to whoever calls it.</li>
-        </ul>
-        <p>Each project&#x27;s license, and what Ink Tools took from it, is in the <code>NOTICE.md</code> of the part that uses it.</p>
-        <!-- site-credits:end -->
-      </div>
+      <h2 id="credits-title">Built on shared work</h2>
+      <!-- site-credits:start: written by scripts/site_figures.py -->
+      <p>A special thank-you to the authors of these Supernote projects. Some of their code runs inside Ink Tools, and some of their ideas shaped it.</p>
+      <ul class="credits">
+        <li><a href="https://github.com/jya-dev/supernote-tool" target="_blank" rel="noopener">jya-dev/supernote-tool<span class="visually-hidden"> (opens in a new tab)</span></a>: the <code>.note</code> reader and RLE decoder, ported to Swift.</li>
+        <li><a href="https://github.com/CharlesCheval/supernote-snap" target="_blank" rel="noopener">CharlesCheval/supernote-snap<span class="visually-hidden"> (opens in a new tab)</span></a>: the Smart Shapes recognizer, hold detection and stroke guard.</li>
+        <li><a href="https://github.com/Keplex/supernote-pic2note" target="_blank" rel="noopener">Keplex/supernote-pic2note<span class="visually-hidden"> (opens in a new tab)</span></a>: the native build pipeline without Gradle.</li>
+        <li><a href="https://github.com/AgP42/SuperFun" target="_blank" rel="noopener">AgP42/SuperFun<span class="visually-hidden"> (opens in a new tab)</span></a>: the word-search theme word banks and a set of games inside one plugin.</li>
+        <li><a href="https://github.com/wolfsolver/Supernote-InkGames" target="_blank" rel="noopener">wolfsolver/Supernote-InkGames<span class="visually-hidden"> (opens in a new tab)</span></a>: puzzles generated for the page, solved with the pen.</li>
+        <li><a href="https://github.com/Laumss/Inkling" target="_blank" rel="noopener">Laumss/Inkling<span class="visually-hidden"> (opens in a new tab)</span></a>: write an image file, then insert it on the page.</li>
+        <li><a href="https://github.com/Laumss/sn-plugins" target="_blank" rel="noopener">Laumss/sn-plugins<span class="visually-hidden"> (opens in a new tab)</span></a>: the Settings screen conventions in <code>ui-kit</code>.</li>
+        <li><a href="https://github.com/ridget/supernote-mcp" target="_blank" rel="noopener">ridget/supernote-mcp<span class="visually-hidden"> (opens in a new tab)</span></a>: Ink Tools Control touches the tablet only when it is called.</li>
+        <li><a href="https://github.com/CRSiegfried/inkbridge" target="_blank" rel="noopener">CRSiegfried/inkbridge<span class="visually-hidden"> (opens in a new tab)</span></a>: Ink Tools Control leaves transcription to whoever calls it.</li>
+      </ul>
+      <p>Each project&#x27;s license, and what Ink Tools took from it, is in the <code>NOTICE.md</code> of the part that uses it.</p>
+      <!-- site-credits:end -->
     </section>
 
     <section class="section" id="independent" aria-labelledby="independent-title">
-      <div class="container">
-        <h2 id="independent-title">Independent project</h2>
-        <div class="notice">
-<!-- risk-notice:start: written by scripts/risk_notice.py from docs/risk-notice.md -->
-<p><strong>Ink Tools is independent.</strong> It is not made, affiliated with, endorsed or reviewed by Ratta. «Supernote» is a trademark of its owner and names the device only.</p>
-<p>Some tools use parts of the tablet's software that Ratta does not document. A firmware update can change those parts and break a feature until we fix it. Each tool on the tablet checks for that when it starts. It then says which of its features an update turned off.</p>
-<p>No tool needs root or modified firmware. Use these tools at your own risk, and keep a backup of your notes before you install or update one.</p>
-<!-- risk-notice:end -->
-        </div>
+      <h2 id="independent-title">Independent project</h2>
+      <div class="notice">
+    <!-- risk-notice:start: written by scripts/risk_notice.py from docs/risk-notice.md -->
+    <p><strong>Ink Tools is independent.</strong> It is not made, affiliated with, endorsed or reviewed by Ratta. «Supernote» is a trademark of its owner and names the device only.</p>
+    <p>Some tools use parts of the tablet's software that Ratta does not document. A firmware update can change those parts and break a feature until we fix it. Each tool on the tablet checks for that when it starts. It then says which of its features an update turned off.</p>
+    <p>No tool needs root or modified firmware. Use these tools at your own risk, and keep a backup of your notes before you install or update one.</p>
+    <!-- risk-notice:end -->
       </div>
     </section>
-
   </main>
 
   <footer class="site-footer">
-    <div class="container">
-      <p><span class="footer-part">Developed by <a href="https://martonpaulo.com" target="_blank" rel="noopener">Marton Paulo</a></span><span class="footer-sep"> · </span><span class="footer-part">© 2026 · Code: <a href="https://github.com/martonpaulo/ink-tools/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0-or-later</a></span><span class="footer-sep"> · </span><span class="footer-part">Words and pictures: <a href="https://github.com/martonpaulo/ink-tools/blob/main/site/LICENSE" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></span></p>
-      <ul>
-        <li><a href="https://github.com/martonpaulo/ink-tools/issues/new?template=bug_report.yml&amp;title=Ink%20Tools%3A%20" target="_blank" rel="noopener">Report a bug</a></li>
-        <li><a href="https://github.com/martonpaulo/ink-tools" target="_blank" rel="noopener">GitHub</a></li>
-      </ul>
+    <div class="site-footer-inner">
+      <p><span class="footer-part">Developed by <a href="https://martonpaulo.com" target="_blank" rel="noopener">Marton Paulo<span class="visually-hidden"> (opens in a new tab)</span></a></span><span class="footer-sep"> · </span><span class="footer-part">© 2026 · Code: <a href="https://github.com/martonpaulo/ink-tools/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0-or-later<span class="visually-hidden"> (opens in a new tab)</span></a></span><span class="footer-sep"> · </span><span class="footer-part">Words and pictures: <a href="https://github.com/martonpaulo/ink-tools/blob/main/site/LICENSE" target="_blank" rel="noopener">CC BY-NC-SA 4.0<span class="visually-hidden"> (opens in a new tab)</span></a></span></p>
+      <nav aria-label="Site links">
+        <a target="_blank" href="https://github.com/martonpaulo/ink-tools/issues/new?template=bug_report.yml&amp;title=Ink%20Tools%3A%20" rel="noopener">Report a bug<span class="visually-hidden"> (opens in a new tab)</span></a>
+        <a target="_blank" href="https://github.com/martonpaulo/ink-tools" rel="noopener">GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>
+      </nav>
     </div>
   </footer>
 </body>

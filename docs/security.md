@@ -151,8 +151,9 @@ person pastes a personal token ([#714](https://github.com/martonpaulo/ink-tools/
   revoked at once and refused. The verifier comes from `SecureRandom` in `Handover.java` and stays in
   memory; Todoist's facts are in `docs/research/2026-12-todoist-oauth.md`.
 - **The redirect.** Todoist accepts only an HTTPS redirect, so it goes to the static page
-  `https://inktools.martonpaulo.com/callback/todoist/`. Its `site/callback/forward.js` and the home page's
-  demonstration (`site/scripts/`) are the only client scripts, and `scripts/site_privacy.py` checks both. The `state` is
+  `https://inktools.martonpaulo.com/callback/todoist/`. Its `site/callback/forward.js`, the home page's
+  demonstration and the site library's `main.js` (both in `site/scripts/`) are the only client scripts, and
+  `scripts/site_privacy.py` checks them. The `state` is
   the listener's address and the one-time page's secret, `<IPv4>.<port>.<path>`; the script forwards
   `code` or `error` with it to `http://<IPv4>:<port>/callback/todoist`, only to a private IPv4 address
   and a 32-hex secret, and stores and sends nothing else. The listener takes one redirect, and only

@@ -1,0 +1,38 @@
+{
+  "generator": "skill-deck skills/bench-setup/scripts/site.mjs",
+  "revision": "2d9528ac007de7cbc9b2a1852223d11d812f8a27",
+  "appearance": "light",
+  "noInlineScript": [
+    "index.html",
+    "privacy/index.html",
+    "help/index.html",
+    "404.html",
+    "ink-pages/index.html",
+    "callback/google/index.html",
+    "callback/todoist/index.html"
+  ],
+  "refresh": {
+    "index.html": {
+      "blocks": [
+        "tools",
+        "packs"
+      ],
+      "rest": "b84bc17727a886db8d3e5e63d217267826b9de62a4986dd5aa0ea24edf897203"
+    }
+  },
+  "files": {
+    "404.html": "ca3dae00557da0eecb879cda6faafd0773d43ab9d003acd7235090022f28a11e",
+    "callback/google/index.html": "1573dd4a4d02ab3b2ba67dd1d44dacdc295dc52b8e3093031279e10543600053",
+    "callback/todoist/index.html": "11667da283843f3cbc52483002a0714381393bdbaa9b92b1bf499391717beecd",
+    "help/index.html": "f537f95be8b1eda41da6652d00e02ce9c18100525169a0d30887ec82da45c8c1",
+    "index.html": "10a8eac15846d867c6d140f035d74b0205c464c9e2a945cdfa352d730f14bc51",
+    "ink-pages/index.html": "e936ea4e991471d71ac34a2b7104b22dd2b126f3f9ec6b9168ce3288c0841516",
+    "privacy/index.html": "15fd87e3b7bf3690c6db16a78d08f6c2ab53dc98755e895c419ca5c5a5d55f67",
+    "robots.txt": "ae27c32690fae1d66ccdd3c5820497d1351b0eada893c7cca8aefab94a8da803",
+    "scripts/main.js": "a0ee0aa65614ce1f473a27deb3813af375ba957e06c2ec7b230417dfdd30ce3b",
+    "sitemap.xml": "c0657a97f1e610dcecb59dd954f1d5618c5c66b94e9bac2c835901fe75473837",
+    "styles/accent.css": "f5fd18e65076d88e3fb6d1f61d1e1fb0f94030c74b6124a65e1dbbde8abafc8a",
+    "styles/look.css": "ef9bc9a382f3536a6f80d1fdd9ce1410486ccca992f730ef55b60841d433e4f8",
+    "styles/main.css": "090c645ba020c412b42b1d8239828af5efcd8fffd14ae2872aa5d7a606db1f61"
+  }
+}

@@ -4,9 +4,9 @@ name: Validate inkctl
 on:
   push:
     branches: [main]
-    paths: ['cli/inkctl/**', 'scripts/dry_check.py', 'scripts/text_check.py', '.github/workflows/validate-inkctl.yml', 'packages/sync-core/src/services.json', 'design/icon.svg', 'site/styles/main.css', 'site/CNAME', '.github/workflows/release-inkctl.yml']
+    paths: ['cli/inkctl/**', 'scripts/dry_check.py', 'scripts/text_check.py', '.github/workflows/validate-inkctl.yml', 'packages/sync-core/src/services.json', 'design/icon.svg', 'site/styles/main.css', 'site/styles/look.css', 'site/styles/accent.css', 'site/styles/site.css', 'site/CNAME', '.github/workflows/release-inkctl.yml']
   pull_request:
-    paths: ['cli/inkctl/**', 'scripts/dry_check.py', 'scripts/text_check.py', '.github/workflows/validate-inkctl.yml', 'packages/sync-core/src/services.json', 'design/icon.svg', 'site/styles/main.css', 'site/CNAME', '.github/workflows/release-inkctl.yml']
+    paths: ['cli/inkctl/**', 'scripts/dry_check.py', 'scripts/text_check.py', '.github/workflows/validate-inkctl.yml', 'packages/sync-core/src/services.json', 'design/icon.svg', 'site/styles/main.css', 'site/styles/look.css', 'site/styles/accent.css', 'site/styles/site.css', 'site/CNAME', '.github/workflows/release-inkctl.yml']
   workflow_dispatch:
     inputs:
       proof:

@@ -2830,7 +2830,15 @@ check "the exchange proves the PKCE verifier" "$(python3 -c 'import sys,hashlib,
 check "the success page names the product and the state" "$(grep -c -e 'Ink Tools</span>' -e '<span>Signed in to Google</span>' "$KEYCHAIN/page.html")" "2"
 check "the page is light only, as the site is (#437)" "$(grep -c -e 'content="light"' -e 'prefers-color-scheme: dark' "$KEYCHAIN/page.html")" "1"
 # #413: the page wears the site's look, from the site's own files, and loads nothing from the network.
-check "the page inlines the site's stylesheet whole, tokens and font stack included" "$(python3 -c 'import sys; page=open(sys.argv[1]).read(); css=open(sys.argv[2]).read(); print(css in page, "--accent:" in page, "font-family: var(--font-text)" in page and "--font-text:" in page)' "$KEYCHAIN/page.html" "$repo_root/../../site/styles/main.css")" "True True True"
+# #988: every stylesheet a page of the site links, in its order, each rule kept but for fonts and pictures.
+cat > "$work/styles.py" <<'PY'
+import pathlib, re, sys
+page, site = open(sys.argv[1]).read(), pathlib.Path(sys.argv[2])
+sheets = re.findall(r'<link rel="stylesheet" href="/([^"]+)"', (site / "privacy/index.html").read_text())
+at = [page.find((site / sheet).read_text().strip()[-200:]) for sheet in sheets]
+print(len(sheets), -1 not in at and at == sorted(at), "--accent:" in page, "font-family: var(--font-sans)" in page and "--font-sans:" in page)
+PY
+check "the page inlines the site's stylesheets in order, tokens and font stack included" "$(python3 "$work/styles.py" "$KEYCHAIN/page.html" "$repo_root/../../site")" "4 True True True"
 check "the success page says it is done and links the site's privacy policy" "$(grep -c -e 'You are done. Close this tab' -e '<a href="https://inktools.martonpaulo.com/privacy/">Privacy policy</a>' "$KEYCHAIN/page.html")" "2"
 check "the page loads nothing: no stylesheet, script, image or other address" "$(grep -c -e '<link' -e '<script' -e '<img' -e 'src=' -e 'url(' "$KEYCHAIN/page.html")$(grep -o 'href="[^"]*"' "$KEYCHAIN/page.html" | sort -u | tr '\n' ' ')" "0href=\"https://inktools.martonpaulo.com/privacy/\" "
 

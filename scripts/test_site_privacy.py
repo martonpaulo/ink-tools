@@ -73,13 +73,20 @@ class SitePrivacyTest(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parent.parent
         self.assertEqual(site_privacy.check(root), [])
 
-    # The site's two client scripts: the sign-in forwarding page's (#770) and the home page's
+    # The site's own two client scripts: the sign-in forwarding page's (#770) and the home page's
     # demonstration (#986). These two tests sat below the main guard, so unittest never ran them (#986).
     def test_json_ld_the_connect_script_and_the_demonstration_pass(self) -> None:
         self.write("site/index.html", '<script type="application/ld+json">{}</script><script src="/scripts/demo.js" defer></script><h1>Home</h1>')
         self.write("site/scripts/demo.js", "draw();")
         self.write("site/callback/forward.js", "location.replace('x');")
         self.write("site/callback/todoist/index.html", '<script src="/callback/forward.js" defer></script>')
+        self.assertEqual(site_privacy.check(self.root), [])
+
+    def test_the_library_script_passes_on_every_page(self) -> None:
+        tag = '<script src="/scripts/main.js" defer></script>'
+        self.write("site/index.html", tag + "<h1>Home</h1>")
+        self.write("site/privacy/index.html", tag + PRIVACY_PAGE)
+        self.write("site/callback/todoist/index.html", tag + '<script src="/callback/forward.js" defer></script>')
         self.assertEqual(site_privacy.check(self.root), [])
 
     def test_a_script_elsewhere_fails(self) -> None:

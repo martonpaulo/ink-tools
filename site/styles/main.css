@@ -1,88 +1,178 @@
-/*
- * Ink Tools site (#371, #437): plain HTML and CSS, light only. The look is the approved drawing of #986:
- * black ink on paper, Literata, and corners that look drawn by hand. The one script is the home page's
- * demonstration (scripts/site_privacy.py), and the two sign-in pages' forwarding script.
- * 1 Tokens, 2 Base, 3 Layout, 4 Components, 5 Site chrome, 6 Sections, 7 Home page, 9 Responsive.
- */
-
-/* 1 Tokens */
+/* Fleet typography standard, 2026-09. This :root block is identical, in this
+   order, in windowhop, mailbell, meantime, smart-desk and orbit: the five sites
+   share one design through the Skill Deck site library, so this block is part of
+   the copied file and the copies cannot drift. The -apple-system stack is deliberate and
+   stays: these are landing pages for Mac apps, so the page wears the platform's
+   own face. */
 :root {
-  color-scheme: light;
-  --space-3xs: 0.25rem;
-  --space-2xs: 0.5rem;
-  --space-xs: 0.75rem;
-  --space-s: 1rem;
-  --space-m: 1.5rem;
-  --space-l: 2rem;
-  --space-xl: 3rem;
-  --space-2xl: 4rem;
-  --space-3xl: 6rem;
-  --radius-m: 0.75rem;
-  --radius-xl: 1.5rem;
-  --radius-pill: 999px;
-  /* A corner drawn by hand (#986): each corner of a box has another curve. */
-  --radius-hand: 255px 18px 225px 18px / 18px 225px 18px 255px;
-  /* The one width token (#439): the header, every section, every grid and all text share it through
-     .container; no text carries a width cap of its own (#444). site_figures.py --check holds it. */
-  --page-width: min(75rem, 90%, 100% - 2.5rem);
-  /* The one exception (owner, on #444): the centered hero subtitle under the page title, .hero-summary. */
-  --width-subtitle: 42rem;
-  --control-height: 3rem;
-  --control-height-compact: 2.25rem;
-  --glyph-tile: 3rem;
-  /* One even padding for every card and install box (#443). */
-  --box-padding: var(--space-m);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --text-xs: 0.75rem;
   --text-sm: 0.875rem;
   --text-md: 1.125rem;
-  --text-xl: 1.75rem;
-  --text-2xl: clamp(2.25rem, 5vw, 3.5rem);
-  --duration-fast: 0.15s;
-  --lift: -2px;
-  --z-header: 10;
-  --blur-m: 22px;
-  --transition-interactive: transform var(--duration-fast) ease-out, box-shadow var(--duration-fast) ease-out,
-    background-color var(--duration-fast) ease-out, border-color var(--duration-fast) ease-out, color var(--duration-fast) ease-out;
-
-  /* Light only (owner, #437). Black ink on paper, the approved drawing's colours (#986); no other colour
-     but the two status tints of the Download buttons (#787). */
-  --bg: #f1ece1;
-  --band: #faf8f2;
-  --surface: #faf8f2;
-  --sheet: #fbfaf5;
-  --bezel: #1b1a18;
-  --text: #14110d;
-  --secondary: #4f483e;
-  /* The «Coming» features: quieter than --secondary, still 4.5:1 on every ground (#986). */
-  --coming: #625a4e;
-  --line: #d9d1bf;
-  --accent: #14110d;
-  --accent-hover: #4f483e;
-  --button-primary-fg: #faf8f2;
-  --button-primary-bg: #14110d;
-  --button-primary-bg-hover: #3a342b;
-  --font-text: Literata, "Iowan Old Style", Georgia, serif;
-  --font-hand: Caveat, "Segoe Print", "Bradley Hand", cursive;
-  --shadow-button: 0 6px 18px color-mix(in srgb, var(--accent) 18%, transparent);
-  --shadow-button-hover: 0 10px 24px color-mix(in srgb, var(--accent) 24%, transparent);
-  /* Download buttons: text and tint per release status (Stable, Beta), AA on their tint; the word is the cue (#787). */
-  --status-stable-fg: #1d5b2c;
-  --status-stable-bg: #e3f1e6;
-  --status-beta-fg: #774800;
-  --status-beta-bg: #fbefd6;
-  --accent-tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  --text-lg: 1.375rem;
+  --text-xl: clamp(1.75rem, 1.25rem + 1.5vw, 2.25rem);
+  --text-2xl: clamp(2.5rem, 1.5rem + 3.5vw, 4rem);
+  --text-3xl: clamp(3rem, 1.25rem + 6.5vw, 6.5rem);
+  --leading-tight: 1.08;
+  --leading-snug: 1.2;
+  --leading-relaxed: 1.4;
+  --leading-body: 1.6;
+  --tracking-display: -0.03em;
+  --tracking-body: -0.01em;
+  --tracking-eyebrow: 0.12em;
+  --weight-body: 400;
+  --weight-strong: 600;
+  --weight-display: 700;
 }
 
-/* 2 Base */
-*,
-*::before,
-*::after {
+/* ==========================================================================
+   Product site styles: the Skill Deck shared site library (#448). Copied
+   unchanged into each site by site.mjs; a site's own rules live in
+   styles/site.css and its accent in styles/accent.css.
+
+   1. Tokens       palette, spacing scale, radii, sizes, motion
+   2. Base         element defaults, focus, skip link
+   3. Layout       page width, section rhythm, grids, showcase
+   4. Components   button, card, keycap, pill, figure
+   5. Site chrome  header, footer
+   6. Sections     hero, hero stats, download, open source, inner pages
+   7. Site-specific  in the site's own styles/site.css, never here
+   8. Motion       scroll-in reveal, hero entrance
+   9. Responsive   one block per breakpoint: 1024px, 820px, 640px, 520px
+
+   Every length comes from a token. The spacing scale is a 0.25rem (4px)
+   grid: 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8 rem. Breakpoints cannot be
+   custom properties in a media query, so their three values are named in
+   section 9 and nowhere else.
+   ========================================================================== */
+
+/* --- 1. Tokens --------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+
+  /* Palette. Accent text (eyebrows, links) is small, so it needs 4.5:1 on
+     --bg: #0067d6 gives 4.9:1. Filled buttons carry their own foreground and
+     background pair, because white on a light accent can miss 4.5:1. */
+  --bg: #f5f5f7;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-strong: #fff;
+  --text: #1d1d1f;
+  --secondary: #6e6e73;
+  --line: rgba(0, 0, 0, 0.08);
+  --accent: #0067d6;
+  --accent-hover: #0b5fbb;
+  --button-primary-fg: #fff;
+  --button-primary-bg: #0a66c8;
+  --button-primary-bg-hover: #0b5fbb;
+  /* The focus ring is the accent itself: the accent reaches 4.5:1 as text, so
+     the ring reaches the 3:1 a non-text indicator needs (site.mjs checks it). */
+  --focus-ring: var(--accent);
+  --accent-tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  /* the "browser" app colour of the demo's drawn icons, reused by illustrations */
+  --app-blue: #2f7df6;
+
+  /* Elevation */
+  --shadow: 0 24px 80px rgba(0, 0, 0, 0.12);
+  --shadow-button: 0 8px 22px color-mix(in srgb, var(--accent) 28%, transparent);
+  --shadow-button-hover: 0 12px 28px color-mix(in srgb, var(--accent) 34%, transparent);
+  --icon-shadow: drop-shadow(0 18px 28px rgba(37, 112, 228, 0.22));
+
+  /* Spacing: a 0.25rem grid */
+  --space-3xs: 0.25rem;  /*   4px */
+  --space-2xs: 0.5rem;   /*   8px */
+  --space-xs: 0.75rem;   /*  12px */
+  --space-s: 1rem;       /*  16px */
+  --space-m: 1.5rem;     /*  24px */
+  --space-l: 2rem;       /*  32px */
+  --space-xl: 3rem;      /*  48px */
+  --space-2xl: 4rem;     /*  64px */
+  --space-3xl: 6rem;     /*  96px */
+  --space-4xl: 8rem;     /* 128px */
+
+  /* Radii */
+  --radius-xs: 0.25rem;
+  --radius-s: 0.5rem;
+  --radius-m: 0.75rem;
+  --radius-l: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-pill: 999px;
+
+  /* Sizes */
+  --page-width: min(73.75rem, 100% - 2.5rem);   /* 1180px, 20px gutters */
+  --width-demo: 65rem;                          /* 1040px */
+  /* Text fills its column, the page width: no paragraph, list or heading takes
+     a width of its own (workbench#2124). The one exception is the centred
+     subtitle under the hero title, .hero-summary, kept short for the title's
+     sake; the gate's croqui_check.py holds both. */
+  --width-subtitle: 44ch;
+  --control-height: 3rem;
+  --control-height-s: 2.25rem;
+  --keycap-height: 3rem;
+  --keycap-min-width: 3.5rem;
+  --glyph-tile: 3rem;
+  --brand-icon: 2.25rem;
+  /* The sticky header's own height (brand icon + padding + hairline): what an
+     in-page link has to clear so its target does not park underneath it.
+     scripts/main.js replaces it with the measured height (#2308). */
+  --header-height: 3.8125rem;
+
+  /* Motion. Only something clickable moves under the pointer: it lifts by
+     --lift, and a key presses down by --press. */
+  --duration-instant: 0.08s;
+  --duration-fast: 0.15s;
+  --duration-medium: 0.3s;
+  --duration-slow: 0.7s;
+  --duration-entrance: 0.8s;
+  --stagger: 0.06s;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --lift: -2px;
+  --press: 3px;
+  --transition-interactive:
+    transform var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    color var(--duration-fast) ease;
+
+  /* Interaction states (#2176): what press, focus and disabled look like on
+     every control family. A current or disabled control never takes the hover
+     or press look; see the state rules in section 4. */
+  --state-press-shadow: 0 2px 6px color-mix(in srgb, var(--accent) 22%, transparent);
+  --state-press-scale: 0.98;
+  --state-disabled-opacity: 0.5;
+  --focus-width: 3px;
+  --focus-offset: var(--space-3xs);
+
+  /* Stacking. The demo screen isolates its own layers (menu bar, windows,
+     switcher, caption), so none of them can rise above the sticky header. */
+  --z-header: 100;
+  --z-skip-link: 200;
+  --z-demo-menubar: 1;
+  --z-demo-panel: 2;
+  --z-demo-caption: 3;
+
+  /* Glass: the blur behind the header, the demo's panel and its controls */
+  --blur-s: 16px;
+  --blur-m: 22px;
+  --blur-l: 28px;
+  --shadow-s: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+
+
+/* --- 2. Base ------------------------------------------------------------------ */
+
+* {
   box-sizing: border-box;
 }
 
-/* The scrollbar's space is always reserved, so a short page and a long page keep one content left
-   edge (martonpaulo/workbench#2124, #443); a browser without scrollbar-gutter always shows the bar.
-   site_figures.py --check holds it. */
+/* The scrollbar's space is always reserved, so a short page and a long page
+   keep one content left edge and nothing shifts sideways between them
+   (workbench#2124); a browser without scrollbar-gutter always shows the bar. */
 html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--header-height);
   scrollbar-gutter: stable;
 }
 
@@ -92,123 +182,293 @@ html {
   }
 }
 
+/* The footer sits at the bottom of the viewport on a short page (the 404 above
+   all). svh keeps mobile browser chrome from pushing it off; vh is the fallback. */
 body {
-  margin: 0;
-  min-height: 100vh;
-  min-height: 100svh;
   display: flex;
   flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-text);
-  font-size: 1.09375rem;
-  line-height: 1.6;
-  -webkit-text-size-adjust: 100%;
-}
-
-h1,
-h2,
-h3 {
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-p,
-li {
-  text-wrap: pretty;
+  font-family: var(--font-sans);
+  font-weight: var(--weight-body);
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-body);
 }
 
 a {
-  color: var(--accent);
-  text-underline-offset: 0.15em;
+  color: inherit;
 }
 
-a:hover {
+/* A link inside running copy shows itself; navigation, buttons and cards carry
+   their own treatment. */
+p a,
+li a,
+td a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  transition: var(--transition-interactive);
+}
+
+/* Every text link changes to the hover accent the same way. */
+:where(p, li, td) a:hover,
+.text-link:hover {
   color: var(--accent-hover);
 }
 
-/* One focus ring for every link, button and choice: 3 px of ink, clear of the element (#986). */
-:focus-visible {
-  outline: 3px solid var(--text);
-  outline-offset: 3px;
-  border-radius: 4px;
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }
 
-/* External links: the symbol, a box with an arrow leaving it, is drawn here once, never in the
-   markup. It sits in the padding of an inline box, which the link's underline never reaches (#456).
-   The zero-width joiner keeps it with the label's last word, so it never wraps alone.
-   site_figures.py --check holds both. A polygon draws it, the box first and then the arrow, as the
-   tablet's sign-in page takes this stylesheet and its policy loads no image. */
-a[href^="http"]:not(.button)::after {
+strong {
+  font-weight: var(--weight-strong);
+}
+
+/* Inline code in running text (a bundle identifier, a command) may break inside a
+   long word on a narrow screen instead of pushing the page wider. */
+p code,
+li code,
+td code {
+  overflow-wrap: anywhere;
+}
+
+/* A command-line option such as --cask never wraps at its own hyphens. */
+code .flag {
+  white-space: nowrap;
+}
+
+/* Headings balance their lines; running text only avoids a short last line,
+   because evening out every line of a long paragraph reads worse. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* Running text fills its column and avoids a last line of one word. List items,
+   table cells and questions are running text too. */
+p,
+figcaption,
+li,
+td,
+th {
+  text-wrap: pretty;
+}
+
+:where(a, button, input, select, [tabindex]):focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-s);
+}
+
+/* Interaction: what the pointer and selection do, in one place.
+   - Anything clickable shows the pointer; nothing else does.
+   - Controls and decorative drawings are not selectable, so a click or a drag
+     never highlights their labels; running text always is. */
+:where(a[href], button, [role="option"], label[for]) {
+  cursor: pointer;
+}
+
+:where(button, .button, .site-header, .pill, .keycap, .glyph-tile, .card-link, .demo) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Every link that leaves the site ends with the same small arrow, drawn here
+   once instead of in the markup of every link. A link to another page of this
+   site never carries it, nor does an absolute link to this site on a page an
+   app shows offline, which site.mjs marks data-site (#2725). */
+/* It is an inline box whose padding holds the symbol, not an inline-block: an
+   inline-block is a line-break opportunity, so the symbol, or punctuation after
+   the link (", "), could wrap onto the next line on its own. Its one character, a
+   zero-width joiner, ties the symbol to the label's last word: with an empty box
+   Chromium leaves the symbol out of the line's width, past the column's edge. */
+a[href^="http"]:not([data-site])::after {
   content: "\200d";
-  padding-left: 1.15em;
+  flex: none;
+  padding-left: 1.15em;  /* 0.3em gap + 0.85em symbol */
+  min-height: 1em;       /* gives it a height inside a flex button; inline text ignores it */
   background: currentColor;
   opacity: 0.8;
-  clip-path: polygon(
-    0.654em calc(50% - 0.29em), 0.399em calc(50% - 0.29em), 0.399em calc(50% + 0.326em),
-    1.015em calc(50% + 0.326em), 1.015em calc(50% + 0.071em), 0.93em calc(50% + 0.071em),
-    0.93em calc(50% + 0.241em), 0.484em calc(50% + 0.241em), 0.484em calc(50% - 0.205em),
-    0.654em calc(50% - 0.205em), 0.654em calc(50% - 0.29em),
-    0.796em calc(50% - 0.326em), 1.051em calc(50% - 0.326em), 1.051em calc(50% - 0.071em),
-    0.966em calc(50% - 0.071em), 0.966em calc(50% - 0.181em), 0.72em calc(50% + 0.066em),
-    0.659em calc(50% + 0.005em), 0.906em calc(50% - 0.241em), 0.796em calc(50% - 0.241em),
-    0.796em calc(50% - 0.326em)
-  );
-  forced-color-adjust: preserve-parent-color;
+  -webkit-mask: var(--external-arrow) right center / 0.85em no-repeat;
+  mask: var(--external-arrow) right center / 0.85em no-repeat;
+  forced-color-adjust: preserve-parent-color;  /* not none: author colour (#2276) */
 }
 
-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.9em;
+:root {
+  --external-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4M14 4h6v6M20 4l-9 9'/%3E%3C/svg%3E");
 }
 
 .skip-link {
-  position: absolute;
+  position: fixed;
+  top: -5rem;
   left: var(--space-s);
-  top: -100%;
-  z-index: calc(var(--z-header) + 1);
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 var(--space-s);
-  background: var(--button-primary-bg);
-  color: var(--button-primary-fg);
-  font-weight: 600;
+  z-index: var(--z-skip-link);
+  padding: var(--space-xs) var(--space-s);
   border-radius: var(--radius-m);
+  background: var(--text);
+  color: var(--bg);
+  text-decoration: none;
 }
 
 .skip-link:focus {
-  top: var(--space-2xs);
+  top: var(--space-s);
 }
 
-/* 3 Layout */
-.container {
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- 3. Layout ---------------------------------------------------------------- */
+
+main {
+  flex: 1 0 auto;
   width: var(--page-width);
   margin-inline: auto;
 }
 
-main {
-  flex: 1 0 auto;
+.eyebrow {
+  margin: 0 0 var(--space-xs);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-display);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-eyebrow);
 }
 
-/* 4 Components */
+/* The rhythm inside a section: eyebrow, heading, an optional lead paragraph,
+   then whatever the section shows. */
+.section {
+  padding: var(--space-4xl) 0;
+  border-top: 1px solid var(--line);
+}
+
+.section h2 {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-display);
+}
+
+.section > :where(:not(.eyebrow, h2)) {
+  margin-top: var(--space-xl);
+}
+
+.section > p:not(.eyebrow),
+.showcase-copy > p:not(.eyebrow),
+.lead {
+  margin: var(--space-m) 0 0;
+  color: var(--secondary);
+  font-size: var(--text-md);
+  line-height: var(--leading-relaxed);
+}
+
+/* A grid never sets its own top margin: the section rhythm above owns the
+   space between a heading and what follows it. */
+.grid {
+  display: grid;
+  gap: var(--space-s);
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+/* Prose paired with one figure: two columns from the tablet breakpoint up.
+   minmax(0, 1fr), not 1fr: a column whose automatic minimum is min-content
+   pushes the grid wider than the page container. */
+.showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 27.5rem);
+  align-items: center;
+  gap: var(--space-3xl);
+}
+
+.showcase > * {
+  min-width: 0;
+  margin-top: 0;
+}
+
+.showcase > :not(.showcase-copy) {
+  justify-self: end;
+}
+
+.showcase-copy h2 {
+  font-size: var(--text-xl);
+}
+
+.showcase.figure-first {
+  grid-template-columns: minmax(17.5rem, 27.5rem) minmax(0, 1fr);
+}
+
+.showcase.figure-first > .showcase-copy {
+  order: 2;
+}
+
+.showcase.figure-first > :not(.showcase-copy) {
+  justify-self: start;
+}
+
+/* --- 4. Components -------------------------------------------------------------- */
+
+/* Button: a short rise on hover with the shadow following on the same curve,
+   and the press putting it back down. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-xs);
+}
+
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: var(--control-height);
-  padding: var(--space-2xs) var(--space-m);
-  border: 0;
-  border-radius: var(--radius-hand);
-  text-align: center;
-  font: inherit;
-  font-weight: 600;
+  padding: 0 var(--space-m);
+  border-radius: var(--radius-pill);
+  font-size: 1rem;
+  font-weight: var(--weight-strong);
   text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
   transition: var(--transition-interactive);
+}
+
+/* The lift is for a pointer that can leave: after a tap, a touch screen would keep the hover. */
+@media (hover: hover) and (pointer: fine) {
+  .button:where(:not([aria-current], [aria-disabled="true"], :disabled)):hover {
+    transform: translateY(var(--lift));
+  }
+}
+
+.button:where(:not([aria-current], [aria-disabled="true"], :disabled)):active {
+  transform: scale(var(--state-press-scale));
+  box-shadow: var(--state-press-shadow);
 }
 
 .button.primary {
@@ -217,633 +477,215 @@ main {
   box-shadow: var(--shadow-button);
 }
 
-.button.primary:hover {
+.button.primary:where(:not([aria-current], [aria-disabled="true"], :disabled)):hover {
   background: var(--button-primary-bg-hover);
-  color: var(--button-primary-fg);
+  box-shadow: var(--shadow-button-hover);
 }
 
-.button:active {
-  transform: none;
+.button.primary:where(:not([aria-current], [aria-disabled="true"], :disabled)):active {
+  box-shadow: var(--state-press-shadow);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .button:hover {
-    transform: translateY(var(--lift));
-  }
-
-  .button.primary:hover {
-    box-shadow: var(--shadow-button-hover);
-  }
-}
-
-/* Anything beside the main piece stays quieter than it: a drawn line and no fill. */
 .button.secondary {
-  background: none;
+  background: var(--surface-strong);
   color: var(--text);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
-.button.secondary:hover {
-  background: var(--surface);
-  color: var(--text);
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.eyebrow {
-  margin: 0 0 var(--space-xs);
-  color: var(--secondary);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-xs);
-}
-
-/* Cards and install boxes flow in balanced columns, each as tall as its content (#687): a grid row
-   would stretch a box to the tallest one beside it and leave an empty slot in a short last row.
-   site_figures.py writes flow-N for a list of fewer boxes than columns; its --check holds the rules. */
-.flow {
-  columns: 3;
-  column-gap: var(--space-s);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.flow-1 {
-  columns: 1;
-}
-
-.flow-2 {
-  columns: 2;
-}
-
-.flow > * {
-  break-inside: avoid;
-  margin-bottom: var(--space-s);
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  padding: var(--box-padding);
-  border: 2px solid var(--text);
-  border-radius: var(--radius-hand);
-  background: var(--surface);
-}
-
-.card h3 {
-  margin: 0;
-  font-size: var(--text-md);
-}
-
-.kind {
-  color: var(--secondary);
+.button.small {
+  gap: var(--space-2xs);
+  min-height: var(--control-height-s);
+  padding: 0 var(--space-s);
   font-size: var(--text-sm);
 }
 
-/* Two columns of cards, each as tall as its content (#781): the next card sits right under the one
-   above, in the same column; one column at 820 px. */
-.tools {
-  columns: 2;
-  column-gap: var(--space-s);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* The version is written into the button's span, so the space before it has to
+   survive an empty span. */
+.button [data-site-version]::before {
+  content: "\00a0";
 }
 
-.tools > li {
-  break-inside: avoid;
-  margin-bottom: var(--space-s);
-}
-
-.tool {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-s);
-  /* A link to one card, such as /ink-pages, stops below the sticky header, two lines on a phone (#931). */
-  scroll-margin-top: var(--space-3xl);
-}
-
-/* A store-listing row (an app store's): the icon, the name over one meta line, and the action at the
-   right; the action drops under the header below 480 px (#781). */
-.tool-head {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: var(--space-xs) var(--space-s);
-}
-
-.tool-head img {
-  flex: none;
-}
-
-.tool-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3xs) var(--space-2xs);
-  margin: var(--space-3xs) 0 0;
-  color: var(--secondary);
-  font-size: var(--text-sm);
-}
-
-.tool-note {
-  margin: 0;
-}
-
-.tool-action .button,
-.chip {
-  min-height: var(--control-height-compact);
-  padding: var(--space-3xs) var(--space-s);
-  font-size: var(--text-sm);
-}
-
-.chip {
+.text-link {
   display: inline-flex;
   align-items: center;
-  border: 2px dashed var(--line);
-  border-radius: var(--radius-hand);
-  color: var(--secondary);
-  white-space: nowrap;
-}
-
-/* The Download button carries the tool's status (#787): green «Download» for Stable, yellow
-   «Download Beta» for Beta, with no dot (#816); the word is the cue, the colour only repeats it. */
-.button.download {
-  border: 1px solid currentColor;
-}
-
-.button.download {
-  transition: background-color var(--duration-fast) ease-out, border-color var(--duration-fast) ease-out;
-}
-
-.button.download.stable {
-  color: var(--status-stable-fg);
-  background: var(--status-stable-bg);
-}
-
-.button.download.beta {
-  color: var(--status-beta-fg);
-  background: var(--status-beta-bg);
-}
-
-/* Hover: a slightly darker fill and a stronger border in the button's own hue. Focus: a 3 px ring in the
-   same dark hue, 7:1 on the page (#816). The «Coming soon» chip is no link and has neither. */
-.button.download.stable:hover {
-  background: color-mix(in srgb, var(--status-stable-fg) 16%, var(--status-stable-bg));
-  border-color: color-mix(in srgb, var(--status-stable-fg) 80%, black);
-}
-
-.button.download.beta:hover {
-  background: color-mix(in srgb, var(--status-beta-fg) 16%, var(--status-beta-bg));
-  border-color: color-mix(in srgb, var(--status-beta-fg) 80%, black);
-}
-
-.button.download:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 2px;
-  border-radius: var(--radius-hand);
-}
-
-/* Plain disc bullets, in the text's own colour, no coloured dot (owner, #787). */
-.features {
-  margin: 0;
-  padding: 0 0 0 1.25em;
-  list-style: disc;
-  color: var(--secondary);
-}
-
-.features li + li {
-  margin-top: var(--space-3xs);
-}
-
-.features strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.features.coming {
-  color: var(--coming);
-}
-
-.features.coming strong {
-  color: var(--secondary);
-}
-
-.coming-title {
-  margin: 0;
-  color: var(--secondary);
+  color: var(--accent);
   font-size: var(--text-sm);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-/* The version is quiet grey text at rest; its release-notes link shows only on hover or keyboard
-   focus (#758, owner D183 A). The hidden arrow keeps its width, so nothing moves on hover. */
-.version {
-  color: var(--secondary);
-  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 
-a.version::after {
-  visibility: hidden;
-}
-
-a.version:hover,
-a.version:focus-visible {
-  text-decoration: underline;
-}
-
-a.version:hover::after,
-a.version:focus-visible::after {
-  visibility: visible;
-}
-
-.install {
-  padding: var(--box-padding);
-  border: 2px solid var(--text);
-  border-radius: var(--radius-hand);
-  background: var(--surface);
-}
-
-.install h3 {
-  margin: 0 0 var(--space-xs);
-  font-size: var(--text-md);
-}
-
-.install p {
-  margin: 0 0 var(--space-xs);
-  color: var(--secondary);
-}
-
-.steps {
+/* Command: one Terminal command to copy, drawn like a terminal line: a "$"
+   prompt, the command, and a copy icon that turns into a check (main.js makes
+   the whole line a button). It scrolls sideways rather than wrapping. */
+.command {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: fit-content;
+  max-width: 100%;
   margin: 0;
-  padding-left: 1.4rem;
-}
-
-.steps li + li {
-  margin-top: var(--space-2xs);
-}
-
-/* One list, one credit per row, so every row starts at the same edge (#443). */
-.credits {
-  margin: 0 0 var(--space-m);
-  padding-left: 1.1rem;
-}
-
-.credits li + li {
-  margin-top: var(--space-2xs);
-}
-
-/* The tools' pictures and videos (#414), in their own section after the tool list, never inside a
-   card (#757): scripts/site_media.py writes each figure with its tool's name as the caption's start.
-   Every shot shares the 4:3 art box, so a grid keeps the rows even. */
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-  gap: var(--space-m) var(--space-s);
-  align-items: start;
-}
-
-.shot {
-  margin: 0;
-}
-
-/* The link that opens a picture at full size (#837): the picture's own box. */
-.shot-open {
-  display: block;
-}
-
-.shot img,
-.shot video {
-  display: block;
-  width: 100%;
-  height: auto;
+  padding: var(--space-xs) var(--space-s);
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
-  background: var(--bg);
-}
-
-.shot figcaption {
-  margin-top: var(--space-2xs);
-  color: var(--secondary);
+  background: #15171c;
+  color: #e6e6e6;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: var(--text-sm);
-}
-
-.shot figcaption strong {
-  display: block;
-  color: var(--text);
-  font-size: var(--text-md);
-}
-
-.notice {
-  padding: var(--space-m);
-  border: 2px solid var(--text);
-  border-radius: var(--radius-hand);
-  background: var(--surface);
-}
-
-.breadcrumb ol {
-  display: flex;
-  gap: var(--space-2xs);
-  margin: 0 0 var(--space-s);
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-  color: var(--secondary);
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.breadcrumb li {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.breadcrumb li + li::before {
-  content: "";
-  display: inline-block;
-  width: 0.4em;
-  height: 0.4em;
-  margin-right: var(--space-2xs);
-  border-top: 1px solid currentColor;
-  border-right: 1px solid currentColor;
-  transform: translateY(-0.1em) rotate(45deg);
-}
-
-.breadcrumb a {
-  color: var(--secondary);
-  text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  color: var(--accent);
-}
-
-/* 5 Site chrome */
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-header);
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(var(--blur-m)) saturate(1.4);
-  -webkit-backdrop-filter: blur(var(--blur-m)) saturate(1.4);
-  border-bottom: 2px solid var(--text);
-}
-
-.site-header .container {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-xs);
-  min-height: 4.5rem;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  min-height: 44px;
-  margin-right: auto;
-  color: var(--text);
-  font-size: 1.3125rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.brand img {
-  width: 36px;
-  height: 36px;
-}
-
-.brand:hover {
-  color: var(--text);
-}
-
-.site-header nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-m);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.site-header nav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--text);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.site-header nav a:hover,
-.site-header nav a[aria-current="page"] {
-  color: var(--text);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-}
-
-.site-footer {
-  margin-top: auto;
-  border-top: 2px solid var(--text);
-  background: var(--band);
-  color: var(--secondary);
-  font-size: var(--text-sm);
-}
-
-.site-footer .container {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 var(--space-m);
-  padding-block: var(--space-m);
-}
-
-.site-footer p {
-  margin: 0;
-}
-
-/* Each part of the credit line keeps its names whole: a narrow line breaks between them (#603). */
-.site-footer .footer-part {
-  white-space: nowrap;
-}
-
-.site-footer ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-m);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Every footer link is a 44 px target (#986), the links of the credit line too. */
-.site-footer a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--secondary);
-  font-weight: 600;
-}
-
-.site-footer a:hover {
-  color: var(--accent);
-}
-
-/* 6 Sections */
-.hero {
-  padding: clamp(1.375rem, 3.4vw, 3rem) 0 clamp(3rem, 6.4vw, 5.75rem);
-}
-
-.hero h1 {
-  margin: 0;
-  font-size: clamp(2.625rem, 6.2vw, 5.125rem);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-}
-
-.hero-summary {
-  max-width: var(--width-subtitle);
-  margin: 0 auto var(--space-l);
-  color: var(--secondary);
-  font-size: var(--text-md);
-}
-
-/* The downloads and stars line (#443), quiet, as on windowhop.martonpaulo.com. */
-.hero-stats {
-  margin: 0;
-}
-
-/* A count carries no new-tab arrow (Workbench landing-pages.md › Links). */
-.hero-stats a {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.hero-stats a::after {
-  display: none;
-}
-
-.hero-stats a:hover {
-  color: var(--text);
-  text-decoration: underline;
-}
-
-/* The home page's blocks lie on two grounds in turn, with no line between them (#986). */
-.section {
-  padding: clamp(3rem, 6.4vw, 5.75rem) 0;
-}
-
-.section:nth-of-type(even) {
-  background: var(--band);
-}
-
-.section h2 {
-  margin: 0 0 var(--space-l);
-  font-size: clamp(2rem, 4.1vw, 3.25rem);
-  line-height: 1.04;
-  letter-spacing: -0.03em;
-}
-
-
-.section .lead {
-  margin: calc(-1 * var(--space-xs)) 0 var(--space-m);
-  color: var(--secondary);
-  font-size: var(--text-md);
-}
-
-.page {
-  padding: var(--space-2xl) 0 var(--space-3xl);
-}
-
-.page h1 {
-  margin: 0 0 var(--space-s);
-  font-size: var(--text-2xl);
-}
-
-.page h2 {
-  margin: var(--space-xl) 0 var(--space-xs);
-  font-size: var(--text-xl);
-}
-
-.page h3 {
-  margin: var(--space-m) 0 var(--space-2xs);
-}
-
-
-.page .lead {
-  color: var(--secondary);
-  font-size: var(--text-md);
-}
-
-/* 7 Home page (#986): the first screen and the two demonstrations of the approved drawing. */
-.hero-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1.375rem var(--space-xl);
-  align-items: end;
-}
-
-.hero-get {
-  display: grid;
-  gap: 0.625rem;
-  justify-items: end;
-  text-align: right;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.hero-get p {
-  margin: 0;
-}
-
-/* The main piece: an icon, a small line and a large line, with one centre (workbench#3127, P1). */
-.piece {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.8rem;
-  min-height: 60px;
-  padding: 0 1.25rem 0 0.95rem;
-  border-radius: var(--radius-hand);
-  background: var(--button-primary-bg);
-  color: var(--button-primary-fg);
   text-align: left;
-  text-decoration: none;
-  white-space: nowrap;
   transition: var(--transition-interactive);
 }
 
-.piece:hover {
-  background: var(--button-primary-bg-hover);
-  color: var(--button-primary-fg);
+/* min-width: 0 lets the command shrink inside the flex line and scroll on its
+   own; without it a phone scrolled the whole page sideways. */
+.command code {
+  min-width: 0;
+  overflow-x: auto;
+  font: inherit;
+  white-space: nowrap;
+  scrollbar-width: none;
 }
 
-.piece svg {
-  width: 30px;
-  height: 30px;
-  margin: 0 4px;
+.command-prompt {
+  flex: none;
+  color: #7ee787;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.command-action {
+  display: none;
+  flex: none;
+  align-items: center;
+  margin-left: var(--space-2xs);
+  color: #9da7b3;
+}
+
+.command.is-copyable {
+  cursor: pointer;
+}
+
+.command.is-copyable:where(:not([aria-current], [aria-disabled="true"], :disabled)):hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .command.is-copyable:where(:not([aria-current], [aria-disabled="true"], :disabled)):hover {
+    transform: translateY(var(--lift));
+  }
+}
+
+.command.is-copyable .command-action {
+  display: inline-flex;
+}
+
+.command-icon {
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  -webkit-mask: var(--copy-glyph) center / contain no-repeat;
+  mask: var(--copy-glyph) center / contain no-repeat;
+  forced-color-adjust: preserve-parent-color;  /* the icon is a background, which forced colors drop */
+}
+
+/* The check has the copy icon's size, so the command never changes its lines. */
+.command.is-copied .command-icon {
+  -webkit-mask-image: var(--copied-glyph);
+  mask-image: var(--copied-glyph);
+}
+
+:root {
+  --copy-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Crect x='5' y='5' width='9' height='9' rx='2'/%3E%3Cpath d='M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5'/%3E%3C/svg%3E");
+  --filled-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22Zm5.2 7.3a1.2 1.2 0 0 0-1.7 0l-5 5.1-2-2a1.2 1.2 0 1 0-1.7 1.7l2.9 2.8a1.2 1.2 0 0 0 1.7 0l5.8-5.9a1.2 1.2 0 0 0 0-1.7Z'/%3E%3C/svg%3E");
+  --cross-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E");
+  --hourglass-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2'/%3E%3C/svg%3E");
+  --copied-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 8.5 3.5 3.5 7.5-8'/%3E%3C/svg%3E");
+}
+
+.section > .command-label {
+  margin-top: var(--space-l);
+  font-size: var(--text-sm);
+}
+
+/* The command is a <p>, so the section's paragraph rule (larger text)
+   would otherwise win and let it grow past a phone's width. */
+.section > p.command {
+  max-width: 100%;
+  margin-top: var(--space-2xs);
+  color: #e6e6e6;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.download > .command {
+  margin-inline: auto;
+}
+
+/* The viewer: a picture, a video or an embed over the page (scripts/main.js). */
+.viewer {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-s);
+  border: 0;
+  background: none;
+  color: #fff;
+  overscroll-behavior: contain;
+}
+
+.viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-s);
+}
+
+.viewer::backdrop {
+  background: rgb(10 14 28 / 97%);
+}
+
+.viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.viewer-bar p {
+  flex: 1;
+  margin: 0;
+  color: inherit;
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+.viewer-bar button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 14%);
+  color: inherit;
+}
+
+.viewer-bar button[hidden] {
+  display: none;
+}
+
+.viewer-bar button:hover {
+  background: rgb(255 255 255 / 26%);
+}
+
+.viewer-bar button:focus-visible {
+  outline-color: #fff;
+}
+
+.viewer-bar svg {
+  width: 1.375rem;
+  height: 1.375rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -851,389 +693,1393 @@ a.version:focus-visible::after {
   stroke-linejoin: round;
 }
 
-.piece-text {
+.viewer-stage {
   display: grid;
-  gap: 0.4rem;
+  place-items: center;
+  min-height: 0;
 }
 
-.piece small {
-  font-size: 0.85rem;
-  font-weight: 600;
-  line-height: 1;
+.viewer-stage :is(img, video) {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  object-fit: contain;
 }
 
-.piece b {
-  font-size: 1.375rem;
-  font-weight: 700;
-  line-height: 1;
+.viewer-stage iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
 }
 
-.demo-task {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
-  align-items: center;
-  justify-content: space-between;
-  margin: clamp(1.625rem, 3.4vw, 2.75rem) 0 1.125rem;
-  min-height: var(--control-height);
+/* Card: the one surface for feature tiles, steps, comparisons, help, FAQ items
+   and figures. */
+.card {
+  padding: var(--space-l);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
 }
 
-.demo-ask {
+.card h3 {
+  margin: 0 0 var(--space-2xs);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+  letter-spacing: var(--tracking-display);
+}
+
+.card p,
+.card li {
   margin: 0;
-  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
-  font-weight: 600;
-  line-height: 1.2;
+  color: var(--secondary);
 }
 
-.demo-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.875rem;
-  align-items: center;
+.card strong {
+  color: var(--text);
 }
 
-/* The message changes while the visitor draws. Its box always holds the longest message, unseen, and the
-   buttons keep their place before the script shows them, so nothing below ever moves (#990). */
-.demo-say {
-  flex: 1 1 18rem;
+.card p + p,
+.card p + ul {
+  margin-top: var(--space-xs);
 }
 
-.demo-status {
-  display: grid;
+.card ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.card li + li {
   margin-top: var(--space-2xs);
 }
 
-.demo-status > p,
-.demo-status::after {
-  grid-area: 1 / 1;
-  margin: 0;
+.card-link {
+  display: block;
+  text-decoration: none;
+  transition: var(--transition-interactive);
 }
 
-.demo-status::after {
-  content: attr(data-longest) / "";
-  visibility: hidden;
+.card-link:where(:not([aria-current], [aria-disabled="true"], :disabled)):hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 
-[data-demo-control][hidden] {
-  display: inline-flex;
-  visibility: hidden;
+@media (hover: hover) and (pointer: fine) {
+  .card-link:where(:not([aria-current], [aria-disabled="true"], :disabled)):hover {
+    transform: translateY(var(--lift));
+  }
 }
 
-/* The tablet: a dark frame around one ruled page, which takes the pointer and never scrolls the page. */
-.tablet {
-  padding: 22px;
-  border-radius: 34px;
-  background: var(--bezel);
-  box-shadow: 0 26px 50px #3b2e1a40;
+.card-link:where(:not([aria-current], [aria-disabled="true"], :disabled)):active {
+  transform: scale(var(--state-press-scale));
+  box-shadow: var(--state-press-shadow);
 }
 
-.sheet {
-  position: relative;
-  aspect-ratio: 12 / 5.6;
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--sheet) repeating-linear-gradient(#0000 0 53px, var(--line) 53px 54px);
-  touch-action: none;
-  cursor: crosshair;
+/* Disabled, for every control family: dimmed, and no pointer or hover look. */
+:where(.button, .card-link, .command.is-copyable):is([aria-disabled="true"], :disabled) {
+  opacity: var(--state-disabled-opacity);
+  cursor: not-allowed;
 }
 
-.sheet svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+.card-link-label {
+  display: inline-block;
+  margin-top: var(--space-s);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
 }
 
-.sheet path {
-  fill: none;
-  stroke: var(--text);
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.sheet path.rough {
-  stroke: #c4bcab;
-  stroke-width: 4;
-}
-
-.demo-hint {
-  position: absolute;
-  right: 11%;
-  top: 43%;
-  font: 600 clamp(1.5rem, 3.4vw, 2.75rem) / 1 var(--font-hand);
-  pointer-events: none;
-}
-
-.demo-hint.is-tall {
-  right: 31%;
-  top: 70%;
-}
-
-/* Lasso Actions: the checked choice shows its result, with no script; the sticker shows first. */
-.lookup {
+/* The square accent tile above a feature card's heading: a glyph or a step
+   number. */
+.glyph-tile {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: var(--space-xl);
-  align-items: center;
+  place-items: center;
+  width: var(--glyph-tile);
+  height: var(--glyph-tile);
+  margin-bottom: var(--space-l);
+  border-radius: var(--radius-m);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: var(--text-md);
+  font-weight: var(--weight-display);
 }
 
-.lookup-pick {
+/* Keycap: an inline key in running text. */
+kbd {
+  padding: 0 0.35em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface-strong);
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+}
+
+/* Keycap: a large key that can be pressed (the demo and the gesture cards). */
+.keycap {
   display: grid;
-  gap: 0.625rem;
-  margin: 0;
-  padding: 0;
+  place-items: center;
+  min-width: var(--keycap-min-width);
+  height: var(--keycap-height);
+  padding: 0 var(--space-s);
   border: 0;
+  border-radius: var(--radius-m);
+  box-shadow: 0 3px 0 var(--line), inset 0 0 0 1px var(--line);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+  transition: var(--transition-interactive);
+  transition-duration: var(--duration-instant);
 }
 
-.lookup-pick legend {
-  padding: 0 0 0.625rem;
-  font-weight: 600;
+.keycap.is-held,
+.keycap.is-down {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-strong));
+  color: var(--accent);
 }
 
-.lookup-pick label {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
-  gap: 0.75rem;
+.keycap.is-down {
+  transform: translateY(var(--press));
+  box-shadow: 0 0 0 var(--line), inset 0 0 0 1px var(--accent);
+}
+
+.keycap-row {
+  display: flex;
+  gap: var(--space-2xs);
+}
+
+/* Pill: a small rounded label, such as the hero's download and star counts. */
+.pill {
+  display: inline-flex;
   align-items: center;
-  min-height: 48px;
-  font-size: 1.25rem;
-  cursor: pointer;
+  gap: var(--space-2xs);
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-pill);
+  background: var(--surface-strong);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--secondary);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
 }
 
-.lookup-pick input {
-  appearance: none;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
+/* Figure: a screenshot on a card. Captures come from `screencapture -l`, so each
+   one already carries the window's own corners and shadow; a CSS radius or
+   shadow on the image would clip or double them. */
+figure {
   margin: 0;
-  border: 2.5px solid var(--text);
-  border-radius: 52% 48% 55% 45% / 48% 54% 46% 52%;
-  background: var(--sheet);
 }
 
-.lookup-pick input:checked::after {
-  content: "";
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--text);
+figure img {
+  margin-inline: auto;
 }
 
-.lookup-page {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: var(--space-s);
-  min-height: 430px;
-  padding: 1.625rem 1.5rem;
-  border: 2.5px solid var(--text);
-  border-radius: var(--radius-hand);
-  background: var(--sheet) repeating-linear-gradient(#0000 0 47px, var(--line) 47px 48px);
+.screens .card {
+  padding: var(--space-m);
 }
 
-.lookup-word {
-  position: relative;
-  margin: 0;
-  padding: 0.2em 0.6em 0.3em;
-  font: 600 clamp(3.5rem, 13vw, 5.75rem) / 1 var(--font-hand);
-}
-
-.lookup-word svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: var(--text);
-  stroke-width: 3;
-  stroke-dasharray: 11 9;
-  stroke-linecap: round;
-}
-
-/* The three results share one place, so the page keeps the height of the tallest (#990). */
-.lookup-result {
-  grid-area: 2 / 1;
-  display: grid;
-  visibility: hidden;
-  align-content: center;
-  place-items: center;
-  min-height: 250px;
-  text-align: center;
-}
-
-.lookup-result[data-result="sticker"],
-.lookup:has(input[value="definition"]:checked) .lookup-result[data-result="definition"],
-.lookup:has(input[value="translation"]:checked) .lookup-result[data-result="translation"] {
-  visibility: visible;
-}
-
-.lookup:has(input[value="definition"]:checked) .lookup-result[data-result="sticker"],
-.lookup:has(input[value="translation"]:checked) .lookup-result[data-result="sticker"] {
-  visibility: hidden;
-}
-
-/* The drawing's own crop leaves out a stray mark at its right edge. */
-.lookup-result img {
-  width: 16.5em;
-  height: auto;
-  clip-path: polygon(0 0, 100% 0, 100% 56%, 95% 60%, 95% 100%, 0 100%);
-}
-
-.lookup-result p {
-  margin: 0;
-  padding: 0.25rem 0.625rem;
-  background: var(--sheet);
-  font-size: 1.4375rem;
-  line-height: 1.45;
-}
-
-.lookup-result .lookup-big {
-  background: none;
-  font: 600 5rem / 1 var(--font-hand);
-}
-
-.lookup-result .lookup-way {
+figcaption {
+  padding: var(--space-s) var(--space-3xs) 0;
   color: var(--secondary);
   font-size: var(--text-sm);
 }
 
-.computer {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-xl);
+/* --- 5. Site chrome --------------------------------------------------------------- */
+
+/* The header's background, blur and hairline span the viewport; only its content
+   sits in the page container, so the brand keeps the left edge of every section. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(var(--blur-m)) saturate(1.4);
+  -webkit-backdrop-filter: blur(var(--blur-m)) saturate(1.4);
 }
 
-.computer > div {
+/* The pages stand in the middle of the window, whatever the two sides hold. */
+.site-header-inner {
   display: grid;
-  gap: 0.875rem;
-  align-content: start;
-  justify-items: start;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-xs) var(--space-m);
+  width: var(--page-width);
+  margin-inline: auto;
+  padding: var(--space-xs) 0;
 }
 
-.computer h3,
-.computer p {
+/* One or two links look lost in the middle: they stand at the right, beside the appearance
+   control (#3138). They stay in the brand's row on a phone, unless they do not fit. */
+.site-header-inner:not(:has(nav a:nth-child(3))) {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.site-header-inner:not(:has(nav a:nth-child(3))) .brand {
+  margin-inline-end: auto;
+}
+
+.site-header-inner:not(:has(nav a:nth-child(3))) nav {
+  order: 0;
+  width: auto;
+}
+
+/* The wordmark is the site's name, not a navigation state: it keeps --text on
+   every page. The icon artwork carries its own corners, so it gets no radius. */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--text);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-display);
+  text-decoration: none;
+}
+
+.brand img {
+  width: var(--brand-icon);
+  height: var(--brand-icon);
+}
+
+.site-header nav,
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-m);
+}
+
+.site-header nav a,
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  color: var(--secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.site-header nav a:hover,
+.site-footer a:hover,
+.site-header nav [aria-current] {
+  color: var(--accent);
+}
+
+.site-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-l);
+  width: var(--page-width);
+  margin-inline: auto;
+  padding: var(--space-l) 0 var(--space-2xl);
+}
+
+.site-footer p {
   margin: 0;
 }
 
-.computer h3 {
-  font-size: 1.4375rem;
+/* --- 6. Sections -------------------------------------------------------------------- */
+
+.hero {
+  padding: var(--space-3xl) 0 var(--space-2xl);
+  overflow: hidden;
+  text-align: center;
 }
 
-.facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.875rem var(--space-xl);
+.hero-copy {
+  margin: 0 auto;
+}
+
+h1 {
+  margin: 0 auto;
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-display);
+}
+
+/* drop-shadow follows the artwork's alpha, so the shadow takes the squircle's
+   shape instead of a square box. */
+.hero-icon {
+  margin: 0 auto var(--space-m);
+  filter: var(--icon-shadow);
+}
+
+.hero-summary {
+  max-width: var(--width-subtitle);
+  margin: var(--space-m) auto var(--space-l);
+  color: var(--secondary);
+  font-size: var(--text-lg);
+  line-height: var(--leading-relaxed);
+}
+
+.compatibility {
+  margin: var(--space-s) 0 0;
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+
+/* Under the Download button: "or", then the Homebrew command component. */
+.hero-or {
+  margin: var(--space-xs) 0 0;
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+
+.hero-copy > .command {
+  margin: var(--space-2xs) auto 0;
+}
+
+.command-note code,
+.card code {
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface-strong);
+  color: var(--text);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.92em;
+}
+
+/* The download and star counts, as quiet text rather than buttons, written at
+   deploy time by scripts/render-download-count.sh. */
+.hero-stats {
+  margin: var(--space-2xs) 0 0;
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+
+.hero-stats > * + *::before {
+  content: "·";
+  margin: 0 var(--space-2xs);
+  color: var(--secondary);
+}
+
+.hero-stats a {
+  color: var(--secondary);
+  text-decoration: none;
+}
+
+.hero-stats a:hover {
+  color: var(--accent);
+}
+
+.section > .command-note {
+  margin: var(--space-xs) auto 0;
+  font-size: var(--text-sm);
+}
+
+/* The "How it works" cards: keys first, then the step. */
+.gesture .keycap-row {
+  margin-bottom: var(--space-m);
+}
+
+/* Features: a bento grid of cards in two widths. One accent colours every icon
+   tile and the soft glow in each corner: the cards differ by drawing, not by
+   colour. */
+.bento {
+  grid-auto-flow: dense;
+}
+
+.span-2 {
+  grid-column: span 2;
+}
+
+.feature {
+  --feature-color: var(--accent);
+  --feature-color-end: var(--button-primary-bg);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.feature::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    circle at 100% 0%,
+    color-mix(in srgb, var(--feature-color) 18%, transparent),
+    transparent 55%
+  );
+}
+
+.feature .glyph-tile {
+  background: linear-gradient(135deg, var(--feature-color), var(--feature-color-end));
+  box-shadow: 0 var(--space-2xs) var(--space-m) color-mix(in srgb, var(--feature-color) 35%, transparent);
+  color: #fff;
+}
+
+.feature .glyph-tile svg {
+  width: 55%;
+  height: 55%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.feature-visual {
+  margin-top: var(--space-l);
+}
+
+.feature .keycap {
+  --keycap-height: 2.5rem;
+  --keycap-min-width: 2.5rem;
+
+  font-size: var(--text-sm);
+}
+
+.card .badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  padding: 0;
+  list-style: none;
+}
+
+.card .badge-row .pill {
   margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
 }
 
-.facts dt {
-  font-size: 1.3125rem;
-  font-weight: 600;
-  line-height: 1.25;
+/* Screenshots of the real app, stacked. */
+.screens {
+  display: grid;
+  gap: var(--space-m);
 }
 
-.facts dd {
-  margin: 0.3rem 0 0;
+.showcase picture img {
+  max-height: 35rem;
+  width: auto;
 }
 
-/* 9 Responsive. Breakpoints: 1024, 820, 640 and 480 px. */
-@media (max-width: 1024px) {
-  .flow {
-    columns: 2;
+/* Install: numbered steps in reading order. The number is a CSS counter, so it
+   cannot drift from the list order; role="list" in the HTML keeps the list
+   announced in WebKit, which drops it without markers. */
+.steps {
+  counter-reset: step;
+}
+
+.steps > li {
+  counter-increment: step;
+}
+
+.steps > li {
+  position: relative;
+}
+
+/* The step number, in the accent, in the card's corner. */
+.steps > li::after {
+  content: counter(step);
+  position: absolute;
+  top: var(--space-m);
+  right: var(--space-m);
+  display: grid;
+  place-items: center;
+  width: var(--space-l);
+  height: var(--space-l);
+  border-radius: var(--radius-pill);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-weight: var(--weight-display);
+}
+
+/* Each step opens on a small drawing of what the screen shows at that moment:
+   neutral surfaces, the real app icon, and the accent only where the eye
+   should go (the progress, the Open button, the switch that is on). */
+.step-visual {
+  display: grid;
+  place-items: center start;
+  height: 5.5rem;
+  margin-bottom: var(--space-m);
+}
+
+.mock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-s);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-s);
+  font-size: var(--text-xs);
+}
+
+/* A mock shrinks with its card: labels end in an ellipsis instead of
+   pushing the card wider. */
+.mock {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.mock b {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: var(--weight-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mock-app,
+.mock-file,
+.mock-button,
+.mock-toggle {
+  flex: none;
+}
+
+.mock-app {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.mock-folder {
+  width: 2.5rem;
+  height: 2.5rem;
+  fill: color-mix(in srgb, var(--accent) 70%, white);
+}
+
+.mock-lines {
+  display: grid;
+  flex: 1;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.mock-lines i {
+  display: block;
+  width: 100%;
+  max-width: 7rem;
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.mock-file {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  color: var(--secondary);
+  font-size: 0.625rem;
+  font-weight: var(--weight-display);
+}
+
+.mock-progress.mock-progress {
+  background: linear-gradient(90deg, var(--accent) 70%, var(--line) 70%);
+}
+
+.mock-finder {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--space-2xs) var(--space-m);
+  padding-top: var(--space-2xs);
+}
+
+.mock-bar {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--space-3xs);
+}
+
+.mock-bar i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.mock-row {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3xs);
+}
+
+.mock-caption {
+  color: var(--secondary);
+}
+
+.mock-arrow {
+  color: var(--accent);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+}
+
+.mock-button {
+  padding: var(--space-3xs) var(--space-xs);
+  border-radius: var(--radius-s);
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+  font-weight: var(--weight-strong);
+}
+
+.mock-toggle {
+  position: relative;
+  width: 2.25rem;
+  height: 1.25rem;
+  margin-left: var(--space-s);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+
+.mock-toggle::after {
+  content: "";
+  position: absolute;
+  top: 0.125rem;
+  right: 0.125rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.mock-keys {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.download {
+  text-align: center;
+}
+
+.download > img {
+  margin: 0 auto var(--space-m);
+}
+
+.download h2,
+.download > p:not(.eyebrow) {
+  margin-inline: auto;
+}
+
+.section.download > p:not(.eyebrow) {
+  margin-block: var(--space-s) var(--space-l);
+}
+
+.section.download > .download-count,
+.section.download > .text-link {
+  margin-top: var(--space-m);
+}
+
+.section.download > .download-count {
+  font-size: var(--text-sm);
+}
+
+/* The Homebrew line sits right above its command, and the help link on its own row. */
+.section.download > p.command-label {
+  margin-block: var(--space-l) 0;
+}
+
+.section.download > .text-link {
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+/* Inner pages (/help/, /alttab-alternative/) open with a left-aligned title. */
+.page-hero {
+  padding: var(--space-3xl) 0 var(--space-2xl);
+}
+
+.page-hero h1 {
+  max-width: none;
+  margin: 0;
+  font-size: var(--text-2xl);
+  text-align: left;
+}
+
+.page-hero .hero-summary {
+  max-width: none;
+  margin: var(--space-m) 0 0;
+}
+
+/* A kit template page's home button (#2725): left, under its text, like the heading. */
+.page-hero .actions {
+  justify-content: flex-start;
+  margin-top: var(--space-l);
+}
+
+.keys-table {
+  width: 100%;
+  overflow: hidden;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+
+.keys-table th,
+.keys-table td {
+  padding: var(--space-s) var(--space-m);
+  text-align: left;
+}
+
+.keys-table tr + tr > *,
+.keys-table tbody tr:first-child > * {
+  border-top: 1px solid var(--line);
+}
+
+.keys-table thead th {
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+
+.keys-table td {
+  color: var(--secondary);
+}
+
+.keys-table td:first-child {
+  color: var(--text);
+  white-space: nowrap;
+}
+
+/* The comparison table on /alttab-alternative/. WindowHop's column is tinted;
+   on a narrow screen the table scrolls sideways inside its own region. */
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+
+.compare-table {
+  width: 100%;
+  min-width: 45rem;
+  border-collapse: collapse;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: var(--space-s) var(--space-m);
+  text-align: left;
+  vertical-align: top;
+}
+
+.compare-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.compare-table thead th {
+  font-size: var(--text-md);
+}
+
+.compare-table tbody th {
+  width: 22%;
+  font-weight: var(--weight-strong);
+}
+
+.compare-table td {
+  color: var(--secondary);
+}
+
+.compare-table .is-ours {
+  background: var(--accent-tint);
+  color: var(--text);
+}
+
+.compare-table thead .is-ours {
+  color: var(--accent);
+}
+
+/* The tab site.mjs puts over the product's column: whose column it is, in the column's own color. */
+.compare-frame {
+  --ours-share: 26%;
+  position: relative;
+  padding-top: 2.25rem;
+}
+
+.compare-frame .table-scroll {
+  border-top-right-radius: 0;
+}
+
+.compare-frame th.is-ours {
+  width: var(--ours-share);
+}
+
+.compare-tab {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--ours-share);
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-m) var(--radius-m) 0 0;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+/* The product's own checks are filled, so its column reads at a glance. */
+.compare-table td.is-ours .yes::before {
+  content: "";
+  display: inline-block;
+  width: 1.375em;
+  height: 1.375em;
+  margin-right: 0.45em;
+  vertical-align: -0.36em;
+  background: var(--accent);
+  -webkit-mask: var(--filled-check) center / contain no-repeat;
+  mask: var(--filled-check) center / contain no-repeat;
+}
+
+.yes,
+.no {
+  font-weight: var(--weight-strong);
+}
+
+.yes::before {
+  content: "✓ ";
+  color: var(--accent);
+}
+
+/* No and not yet are marks of their own, in the text's color: a cross, and an hourglass for
+   something on its way. */
+:is(.no, .soon)::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.35em;
+  vertical-align: -0.12em;
+  background: currentColor;
+  -webkit-mask: var(--mark) center / contain no-repeat;
+  mask: var(--mark) center / contain no-repeat;
+  forced-color-adjust: preserve-parent-color;
+}
+
+.no {
+  --mark: var(--cross-glyph);
+}
+
+.soon {
+  --mark: var(--hourglass-glyph);
+  font-weight: var(--weight-strong);
+}
+
+/* The pills above the comparison table: where WindowHop stands out. */
+.section > .highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs);
+  margin-top: var(--space-m);
+  padding: 0;
+  list-style: none;
+}
+
+.highlights .pill {
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.highlights .pill::before {
+  content: "✓";
+  color: var(--accent);
+}
+
+/* Small print under a full-width table follows the table's width. */
+.section > p.sources {
+  max-width: none;
+  font-size: var(--text-sm);
+}
+
+.card.is-ours {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.faq h3 {
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+.faq .card {
+  padding: var(--space-m);
+}
+
+.faq .card p {
+  margin-top: var(--space-xs);
+}
+
+/* The breadcrumb above an inner page's title, which site.mjs writes (#2725): quiet text
+   at eyebrow size, one line, the accent only on a hovered link. The chevron is drawn,
+   so a screen reader reads only the crumbs. The current page is the one that truncates. */
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2xs);
+  margin: 0 0 var(--space-xs);
+  padding: 0;
+  list-style: none;
+  color: var(--secondary);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.breadcrumb li {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.breadcrumb li:last-child {
+  display: block;
+  flex: initial;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breadcrumb li + li::before {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 0.4em;
+  height: 0.4em;
+  margin-inline-end: var(--space-2xs);
+  border-top: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--accent);
+}
+
+/* Release notes: the kit's pages (site.mjs build --releases, #2725), or the older
+   render-release-notes.sh, both written at deploy time. The web pages are ordinary
+   site pages (page-hero, section). The update page (.is-update) is what Sparkle's
+   update window shows: only the version section, at the window's width, with no
+   page padding for the window to scroll past. */
+/* The page is exactly as tall as its notes, so a fitted window has nothing to scroll. */
+body.is-update {
+  min-height: 0;
+}
+
+.is-update main {
+  width: auto;
+  padding: var(--space-m);
+}
+
+.is-update .section {
+  padding: 0;
+  border-top: 0;
+}
+
+.is-update .section :is(h1, h2:not(.notes-type)) {
+  font-size: var(--text-xl);
+}
+
+/* full lines: WebKit's pretty wrapping shortened them, and every line is window height */
+.is-update .notes-list li {
+  text-wrap: wrap;
+}
+
+/* On the web pages each change type is a heading and a plain list. */
+.section > .notes-type {
+  margin-top: var(--space-l);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-display);
+}
+
+.section > .notes-type + .notes-list {
+  margin-top: var(--space-xs);
+}
+
+/* No 80-character cap here: the items are short and uneven, and the cap read as
+   a margin that is not there. */
+.notes-list {
+  padding-left: 1.2em;
+  color: var(--secondary);
+}
+
+.notes-list li + li {
+  margin-top: var(--space-xs);
+}
+
+.notes-list strong,
+.notes-quote strong {
+  color: var(--text);
+}
+
+.notes-list code,
+.notes-quote code {
+  padding: 0.1em 0.45em;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface-strong);
+  color: var(--text);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.92em;
+}
+
+/* A "> " quote in the changelog, such as a notice above the changes. */
+.notes-quote {
+  margin: var(--space-m) 0 0;
+  padding: var(--space-s) var(--space-m);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--secondary);
+}
+
+.section h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.section h2 a:hover {
+  color: var(--accent);
+}
+
+/* --- 8. Motion ---------------------------------------------------------------------
+   Sections fade up once as they scroll into view (scripts/main.js adds
+   .is-visible). The hidden start exists only with JavaScript (html.js, set in each
+   page's head) and with motion allowed, so nothing is ever hidden from a visitor
+   without scripts or with Reduce Motion. */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-m));
   }
 
-  .flow-1 {
-    columns: 1;
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
-@media (max-width: 820px) {
-  .tools {
-    columns: 1;
+@keyframes land {
+  from {
+    transform: scale(0.97);
   }
 
-  .flow {
-    columns: 1;
+  60% {
+    transform: scale(1.012);
   }
 
-  .hero-head,
-  .lookup,
-  .computer {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .hero-head {
-    align-items: start;
-  }
-
-  .hero-get {
-    justify-items: start;
-    text-align: left;
-  }
-
-  .tablet {
-    padding: 12px;
-    border-radius: 22px;
-  }
-
-  .sheet {
-    aspect-ratio: 1 / 1.05;
-  }
-
-  .site-header .container {
-    gap: 0;
-    padding-block: var(--space-2xs);
-  }
-
-  .site-header nav ul {
-    gap: 0 1.25rem;
+  to {
+    transform: none;
   }
 }
 
-@media (max-width: 640px) {
-  .facts {
-    grid-template-columns: minmax(0, 1fr);
+@keyframes keypress {
+  50% {
+    transform: translateY(var(--press));
+    box-shadow: 0 0 0 var(--line), inset 0 0 0 1px var(--accent);
   }
 }
 
-@media (max-width: 480px) {
-  .tool-action {
-    grid-column: 1 / -1;
+@media (prefers-reduced-motion: no-preference) {
+  .js .reveal {
+    opacity: 0;
+    transform: translateY(var(--space-l));
+    transition:
+      opacity var(--duration-slow) ease,
+      transform var(--duration-slow) var(--ease-out);
   }
 
-  /* The five links fit on one line at 390 px. */
-  .site-header nav ul {
-    gap: 0 0.75rem;
+  .js .reveal.is-visible {
+    opacity: 1;
+    transform: none;
   }
 
-  .lookup-page {
-    padding: 1.25rem 0.75rem;
+  /* The hero's lines enter one after another. */
+  .hero-copy > * {
+    animation: rise var(--duration-entrance) var(--ease-out) both;
+    animation-delay: calc(var(--stagger) * var(--i, 0));
   }
 
-  .lookup-result img {
-    width: 11em;
-  }
-}
+  .hero-copy > :nth-child(2) { --i: 1; }
+  .hero-copy > :nth-child(3) { --i: 2; }
+  .hero-copy > :nth-child(4) { --i: 3; }
+  .hero-copy > :nth-child(n + 5) { --i: 4; }
 
-/* Where the three parts do not fit on one line, each takes its own (#603, #913). */
-@media (max-width: 760px) {
-  .site-footer .footer-sep {
-    display: none;
+  /* bento cards enter one after another */
+  .bento > * { transition-delay: calc(var(--stagger) * var(--i, 0)); }
+  .bento > :nth-child(2) { --i: 1; }
+  .bento > :nth-child(3) { --i: 2; }
+  .bento > :nth-child(4) { --i: 3; }
+  .bento > :nth-child(5) { --i: 4; }
+  .bento > :nth-child(6) { --i: 5; }
+
+  /* the keyboard card types its keys once as it appears */
+  .feature.is-visible .keycap {
+    animation: keypress var(--duration-slow) ease both;
+    animation-delay: calc(var(--duration-medium) * (var(--k, 0) + 1));
   }
 
-  .site-footer .footer-part {
-    display: block;
+  .feature .keycap:nth-child(2) { --k: 1; }
+  .feature .keycap:nth-child(3) { --k: 2; }
+  .feature .keycap:nth-child(4) { --k: 3; }
+  .feature .keycap:nth-child(5) { --k: 4; }
+
+  /* each gesture card presses its keys twice as it appears */
+  .gesture .is-visible .keycap {
+    animation: keypress var(--duration-slow) ease var(--duration-medium) 2;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button,
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  /* As specific as the rules they cancel: inside :where() they would lose to them. */
   .button:hover,
-  .piece,
-  .button.download {
+  .card-link:hover,
+  .command.is-copyable:hover,
+  .button:active,
+  .card-link:active {
     transform: none;
-    transition: none;
+  }
+}
+
+/* --- 9. Responsive ------------------------------------------------------------------
+   1024px: a half-width window or small laptop; three-column grids take two.
+   820px: tablet and below, one column, the header nav on its own row.
+   640px: the comparison table becomes one block per feature; a site's demo may use it too.
+   520px: phone, full-width buttons and tighter cards. */
+
+@media (max-width: 1024px) {
+  .grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .compare-tab {
+    display: none;
+  }
+
+  .compare-frame {
+    padding-top: 0;
+  }
+
+  .compare-frame .table-scroll {
+    border-top-right-radius: var(--radius-xl);
+  }
+
+  :root {
+    --page-width: min(100% - 1.75rem, 73.75rem);  /* 14px gutters */
+    --header-height: 7rem;                          /* the nav wraps to a second row */
+  }
+
+  /* The nav takes a full-width second row. */
+  .site-header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .site-header nav {
+    order: 1;
+    justify-content: center;
+    width: 100%;
+    gap: var(--space-2xs) var(--space-m);
+  }
+
+  .site-footer-inner {
+    flex-direction: column;
+  }
+
+  .hero {
+    padding-top: var(--space-2xl);
+  }
+
+  .hero-icon {
+    width: 7rem;
+    height: 7rem;
+  }
+
+  .section {
+    padding: var(--space-3xl) 0;
+  }
+
+  .page-hero {
+    padding: var(--space-2xl) 0 var(--space-xl);
+  }
+
+  .grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid-2,
+  .grid-3.stack-on-tablet,
+  .bento {
+    grid-template-columns: 1fr;
+  }
+
+  .span-2 {
+    grid-column: auto;
+  }
+
+  .showcase,
+  .showcase.figure-first {
+    grid-template-columns: 1fr;
+    gap: var(--space-xl);
+  }
+
+  .showcase > .showcase-copy {
+    order: -1;
+  }
+
+  .showcase > :not(.showcase-copy) {
+    justify-self: center;
+  }
+
+}
+
+/* The comparison table becomes one block per feature on a phone: the feature
+   as a title, then one labelled line per switcher (the label comes from the
+   cell's data-label), so nothing scrolls sideways or squeezes into columns. */
+@media (max-width: 640px) {
+  .table-scroll {
+    overflow: visible;
+  }
+
+  .compare-table {
+    min-width: 0;
+  }
+
+  .compare-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .compare-table,
+  .compare-table tbody,
+  .compare-table tr,
+  .compare-table th,
+  .compare-table td {
+    display: block;
+    width: auto;
+  }
+
+  .compare-table tbody tr {
+    padding: var(--space-s) var(--space-m);
+  }
+
+  .compare-table tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .compare-table tbody th {
+    width: auto;
+    padding: 0 0 var(--space-2xs);
+    font-size: var(--text-md);
+  }
+
+  /* The label sits in a fixed left column; the value flows as ordinary text,
+     so key caps and words stay on one line together. */
+  .compare-table td {
+    position: relative;
+    padding: var(--space-3xs) 0 var(--space-3xs) 8rem;
+  }
+
+  .compare-table td::before {
+    content: attr(data-label);
+    position: absolute;
+    top: var(--space-3xs);
+    left: 0;
+    width: 7.5rem;
+    color: var(--secondary);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+  }
+
+  .compare-table td.is-ours {
+    margin: 0 calc(var(--space-2xs) * -1);
+    padding-right: var(--space-2xs);
+    padding-left: calc(8rem + var(--space-2xs));
+    border-radius: var(--radius-s);
+  }
+
+  .compare-table td.is-ours::before {
+    left: var(--space-2xs);
+  }
+
+  .compare-table td.is-ours::before {
+    color: var(--accent);
+  }
+}
+
+@media (max-width: 520px) {
+  /* on a phone the whole command stays visible, wrapped, instead of scrolling
+     inside its box: at a space or at the <wbr> site.mjs puts after a package
+     name's separators, and inside a word only when one part is wider than the box (#2189) */
+  .command code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* a wrapped command keeps its $ prompt and copy icon on the first line (#2161) */
+  .command {
+    align-items: flex-start;
+  }
+
+  /* the keys column may wrap on a phone, or the table is wider than the page */
+  .keys-table th,
+  .keys-table td {
+    padding: var(--space-xs) var(--space-s);
+  }
+
+  .keys-table td:first-child {
+    white-space: normal;
+  }
+
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .button {
+    width: 100%;
+  }
+
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: var(--space-m);
   }
 }
