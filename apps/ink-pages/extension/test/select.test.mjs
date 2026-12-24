@@ -506,6 +506,21 @@ test('Escape before a run of arrow presses ends sends nothing, and the arrows ke
   assert.equal(await boxes(0), 1, 'the element stays selected')
 })
 
+test('in a field the arrow keys stay with the field, and the selection does not move (#996)', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const [, picture] = reader.elements(0)
+  await openEditable(AREAS)
+  await page.mouse(await pointOf(0, picture.frame))
+  await page.until("document.querySelector('.chosen .box')")
+  await page.evaluate("document.getElementById('query').focus()")
+  assert.equal(await focused(), 'query')
+  await page.press('ArrowDown')
+  await new Promise((resolve) => setTimeout(resolve, 900))
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [])
+  assert.equal(await boxes(0), 1, 'the element stays selected')
+})
+
 test('the Edit menu moves the selection in each direction (#996)', inBrave, async () => {
   reader.open(sample(AREAS).bytes)
   const [, picture] = reader.elements(0)
