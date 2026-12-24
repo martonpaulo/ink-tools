@@ -156,6 +156,14 @@ func copy() -> Int32 {
 @_cdecl("page_reader_unwritten")
 func unwritten() -> Int32 { answer { try json(opened().unwritten) } }
 
+/// The open note with a waiting edit made on it by the shared writer (#878): the input is JSON,
+/// `{"target", "change"}`; the answer the whole note's bytes, or none when the writer cannot make the edit.
+@_expose(wasm, "written")
+@_cdecl("page_reader_written")
+func written() -> Int32 {
+    answer { try writing(takeInput(), on: opened()) }
+}
+
 /// The next zoom step above (`larger` 1) or below the magnification shown; the same one at the end.
 @_expose(wasm, "zoom")
 @_cdecl("page_reader_zoom")

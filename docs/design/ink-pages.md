@@ -115,6 +115,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | An address off the home network | «That is not the address of a device on a home network…»; nothing is sent |
 | Forgetting the tablet | a dialog: «Forget the tablet?», that the notes and waiting edits stay; Cancel is the default |
 | A connection away | its edits wait in the row's count, through a closed Brave, and leave when the page opens or comes to the front ([#360](https://github.com/martonpaulo/ink-tools/issues/360)) |
+| No note open on the tablet | «2 edits waiting for the tablet. No note is open on the tablet, so the edits wait here. Open the note there, then come back to Ink Pages.»; an edit the shared writer can make is written into the closed note instead, where the connection saves whole notes ([#878](https://github.com/martonpaulo/ink-tools/issues/878)) |
 | A session that ended | the row starts with the connection's own words, «Pair again to send 2 edits» for the tablet, «Sign in again to send 2 edits» for an account; the edits wait ([#360](https://github.com/martonpaulo/ink-tools/issues/360), [#897](https://github.com/martonpaulo/ink-tools/issues/897)) |
 | A note changed on both sides | two rows, both whole: «Two copies: changed on both sides» on the edited one, with its edits, and «Two copies: the newer one from the tablet»; comparing them is [#909](https://github.com/martonpaulo/ink-tools/issues/909) |
 

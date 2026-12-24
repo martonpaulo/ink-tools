@@ -4,8 +4,10 @@
 // place of destinations.js, as storage.test.mjs runs it; nothing connects anywhere.
 //   INK_PAGES_EXTENSION=<folder> node --test extension/test/aim.test.mjs
 // Pages added, removed and moved between the edit and the send are in Tests/InkPagesKitTests/EditTargetTests.swift.
-// Last, a second edit of the same selection (#893): it starts from where the first left it, with the first
+// Then a second edit of the same selection (#893): it starts from where the first left it, with the first
 // waiting, being sent and refused; the sum itself is in Tests/InkPagesKitTests/EditPlaceTests.swift.
+// Last, an edit sent with no note open on the far side (#878): the shared writer makes it on the closed note, or it
+// waits and leaves once.
 import assert from 'node:assert/strict'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -71,6 +73,35 @@ test('a target aimed at a note that has not its page or its element is missing, 
   reader.open(sample(MADE).bytes)
   assert.deepEqual(reader.aim({ page: target.page, elements: [...target.elements, NOWHERE] }), { missing: 'element' })
   assert.deepEqual(reader.aim({ page: null, elements: [NOWHERE] }), { missing: 'element' })
+})
+
+// MARK: The shared writer, with no note open on the far side (#878)
+
+const SHIFT = 20
+/** The helper's request that moves the one element of `target`, its size kept: an edit the writer can make. */
+const moved = ({ elements: [box] }) => ({ path: '/Note/Closed.note', ops: [{
+  op: 'modifyElements', page: 0, num: 1,
+  rect: { left: box.left + SHIFT, top: box.top + SHIFT, right: box.right + SHIFT, bottom: box.bottom + SHIFT } }] })
+/** One it cannot make. */
+const turned = { path: '/Note/Closed.note', ops: [{ op: 'transformElements', page: 0, nums: [1], matrix: [0, 1, -1, 0, 0, 0] }] }
+/** The target of an element of MADE that the writer moves, and the note it writes. */
+function writable() {
+  reader.open(sample(MADE).bytes)
+  for (const number of numbersOn(0)) {
+    const target = reader.target(0, [number])
+    const bytes = reader.written(target, moved(target))
+    if (bytes.length > 0) return { target, bytes: bytes.slice() }
+  }
+  return assert.fail('the writer moves no element of the sample')
+}
+
+test('the shared writer makes a waiting edit on the copy, and gives no bytes for one it cannot make', needsBuild, () => {
+  const { target, bytes } = writable()
+  assert.equal(reader.written(target, turned).length, 0, 'a turn')
+  assert.equal(reader.written({ page: 'P0', elements: target.elements }, moved(target)).length, 0, 'a page that is gone')
+  assert.notEqual(sha256(bytes), hashes()[MADE])
+  reader.open(bytes)
+  assert.deepEqual(reader.aim(target), { missing: 'element' }, 'the element left its place')
 })
 
 // MARK: The queue, in Brave
@@ -262,6 +293,51 @@ for (const kind of Object.keys(SECOND)) {
     })
   }
 }
+
+// Last, as the note the far side holds from here on checks every edit's base.
+
+/** Keeps a copy with an address there and one edit of it, sent while the far side has no note open (#878). */
+const saveClosed = (as, target, change) => inPage(`
+  await fake.hold(await bytesOf('${MADE}'))
+  await fake.plan({ closed: true })
+  // The tests before left a kept copy with these bytes, with no address and with refused edits.
+  await store.transaction(['notes', 'edits'], 'readwrite', async ({ notes, edits }) => {
+    await store.answer(edits.clear())
+    await store.answer(notes.clear())
+  })
+  const note = await library.keepNote({ name: '${as}', copy: new Blob([await bytesOf('${MADE}')]), hash: HASH['${MADE}'],
+    words: [], route: 'fake', where: '/Note/${as}' })
+  return queue.saveEdit(${JSON.stringify({ base: hashes()[MADE], target, change }).replace('{', '{ note, ')})`)
+
+test('an edit the writer can make reaches a note that is closed there', inBrave, async () => {
+  const { target, bytes } = writable()
+  const key = await saveClosed('Closed.note', target, moved(target))
+  await eventually(`return !(await editOf('${key}'))`, 'the edit left the queue')
+  assert.equal(sha256(Uint8Array.from(await inPage('return fake.held()'))), sha256(bytes), 'the note there is the one written')
+  assert.equal(await inPage('return fake.saves()'), 1, 'saved once')
+  assert.equal(await inPage(`return (await fake.applied())['${key}'] ?? 0`), 0, 'not also sent as an edit')
+})
+
+test('an edit the writer cannot make waits for an open note, says so, and is sent once', inBrave, async () => {
+  const { target } = writable()
+  const [saves, sends] = await inPage('return Promise.all([fake.saves(), fake.sends()])')
+  const key = await saveClosed('Waits.note', target, turned)
+  await eventually(`return (await editOf('${key}'))?.reason === 'no-note-open'`, 'the edit waits for an open note')
+  await inPage(`await chrome.runtime.sendMessage({ call: 'send' })`)
+  await eventually(`return await fake.sends() >= ${sends + 2} && (await editOf('${key}'))?.state === 'waiting'`, 'asked again, it still waits')
+  const state = await inPage(`
+    const { syncOf, syncState } = await import('./sync.js')
+    const { edits, events } = await syncOf((await editOf('${key}')).note)
+    return syncState(edits, events)`)
+  assert.deepEqual([state.is, state.count, state.edit?.key], ['waiting', 1, key])
+  assert.equal(await inPage('return fake.saves()'), saves, 'nothing was written')
+  await inPage(`
+    await fake.plan({})
+    await chrome.runtime.sendMessage({ call: 'send' })
+    await chrome.runtime.sendMessage({ call: 'send' })`)
+  await eventually(`return !(await editOf('${key}'))`, 'the edit left the queue')
+  assert.equal(await inPage(`return (await fake.applied())['${key}']`), 1, 'sent once')
+})
 
 test('nothing left this computer', inBrave, () => {
   assert.deepEqual(page.requests.filter((url) => !url.startsWith('chrome-extension://')), [])

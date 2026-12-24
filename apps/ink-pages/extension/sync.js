@@ -7,7 +7,7 @@
 // connection itself said the edit was applied (`send` gave `applied`, or `knows` answered `applied`),
 // never because a request left (#891). Every change is announced on one BroadcastChannel, so an open page
 // shows it with no timer.
-import { SIGNED_OUT } from './connection.js'
+import { SIGNED_OUT, WAITS } from './connection.js'
 import { answer, transaction } from './store.js'
 
 /** What happened to one send: applied by the connection, refused, nobody can tell, or no answer. */
@@ -55,8 +55,9 @@ export function announce() {
 
 /**
  * The state of a note from its edits in the queue and its events, newest first: `{ is, count, edit }`, `is`
- * one of SYNC, `count` its edits not yet applied and `edit`, for Cannot Sync, the one that stopped. Null for
- * a note with no edit and no send, such as one only on this computer.
+ * one of SYNC, `count` its edits not yet applied and `edit`, for Cannot Sync, the one that stopped, and
+ * for Waiting, the one that waits for an open note there (#878). Null for a note with no edit and no send,
+ * such as one only on this computer.
  * shortcut: an edit sent again after `knows` answered `absent` reads Waiting until its answer, as its earlier
  * loss is still marked; mark a new attempt on the edit if that wait is ever long.
  */
@@ -64,6 +65,6 @@ export function syncState(edits, events) {
   const stopped = edits.find(({ state, reason }) => state === 'refused' || state === 'unknown' || reason === SIGNED_OUT)
   if (stopped) return { is: SYNC.cannot, count: edits.length, edit: stopped }
   if (edits.some(({ state, lost }) => state === 'sending' && !lost)) return { is: SYNC.sending, count: edits.length, edit: null }
-  if (edits.length > 0) return { is: SYNC.waiting, count: edits.length, edit: null }
+  if (edits.length > 0) return { is: SYNC.waiting, count: edits.length, edit: edits.find(({ reason }) => reason === WAITS.noNote) ?? null }
   return events[0]?.kind === EVENTS.sent ? { is: SYNC.synced, count: 0, edit: null } : null
 }

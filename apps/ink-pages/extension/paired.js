@@ -1,7 +1,7 @@
 // The paired tablet (#972): the pairing kept in the extension's database (`store.js`, store `tablets`),
 // each request's counter kept before it leaves, and the tablet's connection (`connection.js`, #903),
 // listed in `destinations.js`. The protocol itself is `tablet.js`.
-import { ConnectionError, KNOWS, REFUSED, SIGNED_OUT, STATES } from './connection.js'
+import { ConnectionError, KNOWS, REFUSED, SIGNED_OUT, STATES, WAITS } from './connection.js'
 import { answer, transaction } from './store.js'
 import { callTablet, finishPairing, limitRefusal, nextCounter, startPairing, tabletAddress, TabletError, WAIT } from './tablet.js'
 
@@ -172,6 +172,8 @@ export function connectionOver(askAny, kept, steps = PAIRING_STEPS) {
       const { json } = await ask({ request: 'edit', args: { ...change, edit: await editId(key) }, base })
       if (json.status === STATUS.done && json.ok === true) return { applied: true }
       if (STATUS.refused.includes(json.status)) {
+        // No note is open on the tablet, so its helper wrote nothing: the edit waits for one (#878).
+        if (json.refusal === WAITS.noNote) return { waits: WAITS.noNote }
         if (Object.hasOwn(REFUSAL, json.refusal)) return { refused: REFUSAL[json.refusal] }
         return { refused: REFUSED.invalid, ...(typeof json.refusal === 'string' && { why: json.refusal }) }
       }

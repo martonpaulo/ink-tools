@@ -69,6 +69,9 @@ export const REFUSAL = {
   penDown: 'pen-down',
   saveFailed: 'save-failed',
   tabletRefused: 'tablet-refused',
+  /** No note is open on the tablet, so its file calls answer nothing; the edit can go once one is (#878). */
+  noNoteOpen: 'no-note-open',
+  /** The note an operation needs on screen is not the open one: a Heading (#345). */
   notOpen: 'not-open',
   pageNotShown: 'page-not-shown',
   /** The edit's id did not reach the disk, so nothing was written to the note (#888). */
@@ -157,6 +160,8 @@ export interface EditHost extends EditWrites {
   lasso(rect: EditRect): Promise<Result<boolean>>;
   /** True once the pen is up and quiet; false when it stayed down past the wait. */
   penIdle(): Promise<boolean>;
+  /** Resolves after `ms`, with no view of the plugin open too (sn-adapter's `timerWait`). */
+  wait(ms: number): Promise<void>;
 }
 
 class BadRequest extends Error {}
@@ -833,10 +838,41 @@ function hasPen(element: object): boolean {
   return type === STROKE_TYPE || type === GEOMETRY_TYPE;
 }
 
-/** The open note's path, or null when none is open or the call failed. */
+/**
+ * What every file call answers with no note open, «The handwriting app is not open»; some calls never
+ * answer instead (docs/supernote.md, #878).
+ */
+const NO_NOTE_CODE = 118;
+/**
+ * How long the reads before an edit may take, each. With none answered it ends at twice this, below the
+ * receiver's wait for an answer (`Timeouts.DECIDE_MS`, 10 s), past which the sender reads a 500.
+ */
+export const NOTE_READ_MS = 3000;
+
+/** The answer of `read`, or null when none came in NOTE_READ_MS. */
+function inTime<T>(host: EditHost, read: Promise<Result<T>>): Promise<Result<T> | null> {
+  return Promise.race([read, host.wait(NOTE_READ_MS).then(() => null)]);
+}
+
+/** The open note's path, or null when none is open, the call failed or it never answered. */
 async function openNotePath(host: EditHost): Promise<string | null> {
-  const open = await host.openNote();
-  return open.ok && open.value ? open.value : null;
+  const open = await inTime(host, host.openNote());
+  return open?.ok && open.value ? open.value : null;
+}
+
+/**
+ * Whether the tablet has no note open, asked of a file call: `getCurrentFilePath` still names a note
+ * after hardware Back closed it (#316). A read that fails for another reason is left to its operation.
+ */
+async function noNoteOpen(host: EditHost, path: string): Promise<boolean> {
+  const read = await inTime(host, host.pageCount(path));
+  return read === null || (!read.ok && read.code === NO_NOTE_CODE);
+}
+
+/** The refusal of an edit sent with no note open: nothing was written, so the same edit can be sent again (#878). */
+function refusedWithNoNote(): ActionRefused {
+  const detail = {refusal: REFUSAL.noNoteOpen, openNote: null, ...NOTHING_WRITTEN};
+  return new ActionRefused(`${REFUSAL.noNoteOpen}: no note is open on the tablet; nothing was applied`, undefined, detail);
 }
 
 /**
@@ -1012,6 +1048,9 @@ async function runEdit(request: EditRequest, writes: {host: EditHost; count: () 
   const {host} = writes;
   // NOTE that shows no note has none open: the note goes by path, with no save first (#316).
   const openNote = request.shown === false ? null : await openNotePath(host);
+  if (request.ops.some(operation => operation.op !== 'openNote') && (await noNoteOpen(host, request.path))) {
+    throw refusedWithNoNote();
+  }
   if (!(await host.penIdle())) {
     throw new ActionRefused(`${REFUSAL.penDown}: the pen stayed on the page; nothing was applied`, undefined, {refusal: REFUSAL.penDown, openNote, ...NOTHING_WRITTEN});
   }
@@ -1043,6 +1082,10 @@ async function runEdit(request: EditRequest, writes: {host: EditHost; count: () 
   } catch (error) {
     if (!(error instanceof Stopped)) {
       throw error;
+    }
+    // The note was closed after the first read.
+    if (error.sdkCode === NO_NOTE_CODE && writes.count() === 0) {
+      throw refusedWithNoNote();
     }
     // A save that fails after the last operation stops past the end: it names that operation.
     const step = error.step ?? Math.min(results.length + 1, ops.length);

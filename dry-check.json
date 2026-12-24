@@ -646,6 +646,14 @@
      ]
     },
     {
+     "rule": "Two values that only match: how long Import & Export waits for a read before an edit, 3000 ms (#878), and Ink Tools Probe's answer chunk of 3000 characters",
+     "pattern": "(?:NOTE_READ_MS|ANSWER_CHUNK) = 3000;",
+     "paths": [
+      "plugins/device-link/src/editor/operations.ts",
+      "plugins/ink-tools-probe/src/helper.ts"
+     ]
+    },
+    {
      "rule": "Two values that only match: sn-adapter's geometry element type (sn-plugin-lib TYPE_GEO, 700) and ink-core's word pause of 700 ms (#463)",
      "pattern": "(?:GEOMETRY_TYPE|WORD_PAUSE_MS) = 700;",
      "paths": [
@@ -760,7 +768,7 @@
     "plugins/device-link/native/src/com/relay/localsend/Timeouts.java": 1,
     "plugins/device-link/src/receive/receive.ts": 2,
     "plugins/device-link/src/run.ts": 2,
-    "plugins/ink-tools-probe/src/helper.ts": 4,
+    "plugins/ink-tools-probe/src/helper.ts": 3,
     "plugins/lasso-actions/native/com/retouch/image/Retouch.java": 3,
     "plugins/lasso-actions/src/pictures.ts": 1,
     "plugins/lasso-actions/src/textBox.ts": 1,

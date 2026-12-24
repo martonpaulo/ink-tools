@@ -91,6 +91,14 @@ export class Reader {
     return { bytes, refused: this.#json('unwritten') }
   }
 
+  /**
+   * The whole open note with a waiting edit made on it by the shared writer (#878): `change`, the tablet
+   * helper's request, on the elements of `target`. No bytes when the writer cannot make that edit.
+   */
+  written(target, change) {
+    return this.#bytesOf('written', encoded({ target, change }))
+  }
+
   /** The next zoom step above or below the magnification `shown`; the same one at the end. */
   zoom(shown, larger) {
     return this.#calls.zoom(shown, larger ? 1 : 0)

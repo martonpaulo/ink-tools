@@ -14,7 +14,8 @@
  * - `{"request": "page"}`: 200 with the note open on the tablet and its page from 0, the action `current`.
  * - `{"request": "edit", "args": {...}, "base": ...}`: the editor helper's action `edit`, as over the
  *   LocalSend route (`remote.ts`); with `base`, the SHA-256 of the copy the edit was made on, a note
- *   that changed since is refused 409 `changed` with nothing written.
+ *   that changed since is refused 409 `changed` with nothing written. With no note open on the tablet
+ *   it is refused 422 `no-note-open`, with nothing written, and the same edit can be sent again (#878).
  * - `{"request": "edit-result", "edit": ...}`: the ledger's state of an edit's id (#888).
  * - `{"request": "forget"}`: 200, and Java deletes the pairing.
  *

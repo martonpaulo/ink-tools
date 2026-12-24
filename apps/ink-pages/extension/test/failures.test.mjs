@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
-import { REFUSED, SIGNED_OUT } from '../connection.js'
+import { REFUSED, SIGNED_OUT, WAITS } from '../connection.js'
 import { CONNECTIONS, COPY, FAILURES } from '../copy.js'
 import { destinations } from '../destinations.js'
 import { REFUSAL as CONTRACT_WORDS } from '../paired.js'
@@ -105,7 +105,7 @@ test('every failure of the tablet over Wi-Fi has its row: its protocol, its conn
 
 test('every reason the queue keeps for an edit that was not sent has its row', () => {
   const kinds = unique([...Object.values(REFUSED), ...Object.values(MISSING), REFUSED_BEFORE, EDITING_OFF, STATE.unknown, SIGNED_OUT,
-    ...thrown('queue.js'), ...thrown('save.js')])
+    ...Object.values(WAITS), ...thrown('queue.js'), ...thrown('save.js')])
   assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.edit, kind)), [])
 })
 
@@ -133,6 +133,11 @@ test('a refusal Import & Export names is said in the tablet\'s words, and one it
   assert.equal(COPY.editFailure({ reason: REFUSED.invalid, why: 'pen-down' }, edit), CONNECTIONS.tablet.failures['pen-down'])
   assert.equal(COPY.editFailure({ reason: REFUSED.invalid, why: 'no-such-refusal' }, edit), FAILURES.edit.invalid(FACTS))
   assert.equal(COPY.editFailure({ reason: SIGNED_OUT }, edit), CONNECTIONS.tablet.failures.signedOut)
+  // The edit that waits for an open note says so (#878), and not that another note is open.
+  assert.ok(pluginRefusals.includes(WAITS.noNote), 'Import & Export gives the name the extension waits on')
+  const waits = COPY.editFailure({ reason: WAITS.noNote }, edit)
+  assert.equal(waits, CONNECTIONS.tablet.failures[WAITS.noNote])
+  assert.notEqual(waits, CONNECTIONS.tablet.failures['not-open'])
 })
 
 test('the page an edit that stopped left on the tablet is named, with the step that removes it', () => {

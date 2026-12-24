@@ -11,7 +11,7 @@ import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { CALLS, ConnectionError, connected, KNOWS, REFUSED, SIGNED_OUT, STATES } from '../connection.js'
+import { CALLS, ConnectionError, connected, KNOWS, REFUSED, SIGNED_OUT, STATES, WAITS } from '../connection.js'
 import { connectionOver } from '../paired.js'
 import { callTablet, finishPairing, nextCounter, startPairing, tabletAddress } from '../tablet.js'
 import { contractTests, STOPPED } from './contract.mjs'
@@ -192,6 +192,13 @@ test('a pairing the tablet no longer knows is a session that ended, and forgetti
   } finally {
     close()
   }
+})
+
+test('an edit the tablet answers with no note open waits, and every other refusal is a refusal (#878)', async () => {
+  const sendTo = (json) => connectionOver(async () => ({ json }), {}).send({ key: 'one', base: '0'.repeat(64), change: { path: `${NOTES}/Any.note`, ops: [] } })
+  assert.deepEqual(await sendTo({ status: 422, refusal: 'no-note-open' }), { waits: WAITS.noNote })
+  assert.deepEqual(await sendTo({ status: 422, refusal: 'not-open' }), { refused: REFUSED.invalid, why: 'not-open' })
+  assert.deepEqual(await sendTo({ status: 409, refusal: 'changed' }), { refused: REFUSED.changed })
 })
 
 // MARK: The list of connections

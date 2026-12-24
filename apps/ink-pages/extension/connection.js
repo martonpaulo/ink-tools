@@ -17,9 +17,13 @@
 //   send(edit)    saves one edit: resolves { applied: true }, or { refused } with one of REFUSED when it
 //                 wrote nothing, `why`, the connection's own name of the refusal, which `copy.js` says in
 //                 its words by route (#897), and `reason`, a sentence, when the edit is over a limit (#894).
-//                 A rejection is an answer lost, never a refusal (#888).
+//                 A rejection is an answer lost, never a refusal (#888). { waits } with one of WAITS
+//                 says it wrote nothing and can take the same edit, by the same key, later (#878).
 //   knows(edit)   resolves one of KNOWS, for an edit whose answer was lost: its own ledger of keys, then
 //                 the note. A rejection says it cannot be asked now, and the edit stays in doubt.
+//
+// One that can replace a whole note also gives `stage`, `swap` and `discard`, described in `save.js`; the
+// queue then saves through them an edit that `send` answered { waits } and that the shared writer can make.
 //
 // And for Settings (#921), which lists every connection of `destinations.js` and names none:
 //
@@ -48,6 +52,9 @@ export const STATES = Object.freeze({ on: 'on', off: 'off', needs: 'needs' })
 
 /** Why a save wrote nothing: the note changed since `base`, it is not there, or the change cannot apply. */
 export const REFUSED = Object.freeze({ changed: 'changed', gone: 'gone', invalid: 'invalid' })
+
+/** Why a send wrote nothing yet, so its edit stays in the queue: the far side has no note open (#878). */
+export const WAITS = Object.freeze({ noNote: 'no-note-open' })
 
 /** What a connection knows of an edit whose answer was lost: applied, never there, or nobody can tell. */
 export const KNOWS = Object.freeze({ applied: 'applied', absent: 'absent', unknown: 'unknown' })

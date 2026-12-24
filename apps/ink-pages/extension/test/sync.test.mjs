@@ -3,6 +3,7 @@
 // The events kept in the database, and the line in the page, are in storage.test.mjs.
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { WAITS } from '../connection.js'
 import { COPY } from '../copy.js'
 import { EVENTS, SYNC, syncState } from '../sync.js'
 
@@ -41,6 +42,19 @@ test('each state has its word, and a screen reader hears Cannot Sync with its se
   assert.equal(COPY.syncSaid({ is: SYNC.cannot, count: 1 }, 'tablet', failure), `Cannot sync. ${failure}`)
   assert.match(failure, /kept both copies/)
   for (const is of Object.values(SYNC)) assert.ok(COPY.syncSaid({ is, count: 2 }, 'tablet', failure), is)
+})
+
+test('an edit that waits for an open note is shown as waiting, never stopped, with its sentence (#878)', () => {
+  const waits = edit('waiting', WAITS.noNote)
+  const state = syncState([waits, edit('waiting')], [])
+  assert.deepEqual(state, { is: SYNC.waiting, count: 2, edit: waits })
+  const failure = COPY.editFailure(waits, { name: 'Plan.note', route: 'tablet' })
+  assert.match(failure, /^No note is open on the tablet/)
+  assert.equal(COPY.syncSaid(state, 'tablet', failure), `2 edits waiting for the tablet. ${failure}`)
+  assert.equal(COPY.syncSaid({ is: SYNC.waiting, count: 2 }, 'tablet', ''), '2 edits waiting for the tablet.')
+  // Sent again, it is on its way; one that stopped still comes first.
+  assert.equal(syncState([edit('sending')], []).is, SYNC.sending)
+  assert.equal(syncState([waits, edit('refused', 'changed')], []).is, SYNC.cannot)
 })
 
 test('every event has its words, with its place', () => {

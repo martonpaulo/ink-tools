@@ -21,6 +21,7 @@ import {
   listFolder,
   modifyElements,
   modifyPageElements,
+  nativeTimers,
   noteSystemTemplates,
   onLayer,
   placeElement,
@@ -30,12 +31,13 @@ import {
   retextElement,
   saveCurrentNote,
   setLassoTitle,
+  timerWait,
   transformElement,
   ACTION_FILE,
   getPluginDirPath,
   type Result,
 } from '@ink-tools/sn-adapter/official';
-import type {Relay} from '../native';
+import {type Relay, TICKS_MODULE} from '../native';
 import {EDITOR_FOLDER, PAGE, type EditHost} from './operations';
 import {EditLedger} from './ledger';
 import type {PenGate} from './penGate';
@@ -97,6 +99,7 @@ export function deviceEditHost(pen: PenGate): EditHost & TemplateHost & CurrentH
     lasso: lassoElements,
     setTitle: setLassoTitle,
     penIdle: () => pen.idle(),
+    wait: ms => timerWait(nativeTimers(TICKS_MODULE), ms),
     systemTemplates: noteSystemTemplates,
     listFolder,
   };

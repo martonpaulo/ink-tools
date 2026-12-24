@@ -23,14 +23,21 @@
 // now holds. While that copy cannot be read, the note's edits wait. A note with no address there has only
 // its own copy, and is never marked.
 //
+// A connection with no note open writes nothing and says so (#878). An edit that the shared writer can make is
+// then written on the kept copy and replaces the note through the connection (`save.js`); any other one goes
+// back to waiting, with that reason, and each later round, at the moments that send already, asks again. A
+// note is never opened from here. `whole`, the two digests of such a save, stays on the edit while it is
+// `sending`, so after a lost answer the note itself says which one it holds.
+//
 // Each outcome of a send is an event of `sync.js` (#448), written in the transaction that changes the edit,
 // and every change is announced to the open pages.
 //
 // No edit is kept before the person turned editing on (#927): `keep` is the one door every edit passes,
 // and it refuses one as EDITING_OFF until the choice of `editing.js` is made. The page shows the notice then.
-import { REFUSED, SIGNED_OUT } from './connection.js'
+import { KNOWS, REFUSED, SIGNED_OUT } from './connection.js'
 import { editingIsOn } from './editing.js'
 import { backUp, keepBeside, renewCopy } from './library.js'
+import { replaceNote, sha256 } from './save.js'
 import { answer, transaction } from './store.js'
 import { announce, EVENTS, record } from './sync.js'
 
@@ -144,10 +151,10 @@ let again = false
  * Sends every waiting edit through the connection of its note's route (`destinations.js`), one at a time,
  * each note's in the order they were made. A note whose connection is missing or off keeps its edits
  * waiting. Calls made while it runs make it run once more at the end. `aim(note, target)` resolves where
- * a target is on a kept note's copy now, as the reader's `aim` answers, and `words(bytes)` a copy's words
- * (`aim.js`).
+ * a target is on a kept note's copy now, as the reader's `aim` answers, `words(bytes)` a copy's words, and
+ * `write(note, target, change)` the whole note with an edit made by the shared writer, or null (`aim.js`).
  */
-export function sendWaiting(destinations, aim, words) {
+export function sendWaiting(destinations, aim, words, write) {
   if (running) {
     again = true
     return running
@@ -156,7 +163,7 @@ export function sendWaiting(destinations, aim, words) {
     try {
       do {
         again = false
-        await sendRound(destinations, aim, words)
+        await sendRound(destinations, aim, words, write)
       } while (again)
     } finally {
       running = null
@@ -165,19 +172,19 @@ export function sendWaiting(destinations, aim, words) {
   return running
 }
 
-async function sendRound(destinations, aim, words) {
+async function sendRound(destinations, aim, words, write) {
   const edits = await waitingEdits()
   const notes = [...new Set(edits.map(({ note }) => note))]
   for (const id of notes) {
     const note = await transaction(['notes'], 'readonly', ({ notes: kept }) => answer(kept.get(id)))
     const destination = note && Object.hasOwn(destinations, note.route) ? destinations[note.route] : null
     // An edit sent through a connection that is off would only fall in doubt.
-    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note, aim, words)
+    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note, aim, words, write)
   }
 }
 
 /** Sends one note's edits until one stops the others: a refusal, an answer lost, an edit nobody can tell. */
-async function sendNote(destination, note, aim, words) {
+async function sendNote(destination, note, aim, words, write) {
   const subject = { id: note.id, name: note.name, route: note.route }
   const { route } = note
   for (;;) {
@@ -197,7 +204,7 @@ async function sendNote(destination, note, aim, words) {
       // that cannot be asked now leaves it in doubt for the next round; only its answer makes it unknown.
       let known
       try {
-        known = await destination.knows(sent)
+        known = edit.whole ? await wholeKnown(destination, note.where, edit.whole) : await destination.knows(sent)
       } catch (error) {
         return lost(edit, error, route)
       }
@@ -206,6 +213,8 @@ async function sendNote(destination, note, aim, words) {
         continue
       }
       if (known !== 'absent') return markUnknown(edit, route)
+      // The next answer is the connection's own again, so its ledger settles it.
+      if (edit.whole) await amend(edit, { whole: null })
     }
     let at
     try {
@@ -219,6 +228,7 @@ async function sendNote(destination, note, aim, words) {
     let result
     try {
       result = await destination.send({ ...sent, ...at })
+      if (result?.waits) result = await saveWhole(destination, edit, at, write) ?? result
     } catch (error) {
       // A lost answer is never a refusal: the edit stays in doubt for `knows` on the next round.
       return lost(edit, error, route)
@@ -227,6 +237,7 @@ async function sendNote(destination, note, aim, words) {
       await finish(edit, route)
       continue
     }
+    if (result?.waits) return backToWaiting(edit, String(result.waits))
     const reason = String(result?.refused ?? REFUSED.invalid)
     // `why` is the connection's own name of the refusal, which the page says in its words (#897).
     await refuse(edit, route, reason, result?.why)
@@ -258,9 +269,43 @@ async function keepBoth(destination, id, words) {
   await keepBeside(id, { copy, hash, words: pages }).catch(console.error)
 }
 
-/** The SHA-256 of `bytes` in lowercase hex, as a connection names a copy. */
-const sha256 = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
-  .map((byte) => byte.toString(16).padStart(2, '0')).join('')
+/**
+ * Makes an edit the connection cannot take yet by replacing the whole note (#878): written on the kept copy by
+ * the shared writer, then `replaceNote`. Resolves what `send` resolves, or null when the edit has to wait: the
+ * connection saves no whole note, the writer cannot make the edit, or the note was left as it was. An answer
+ * lost rejects, with `whole` kept on the edit for `wholeKnown`.
+ */
+async function saveWhole(destination, edit, { base }, write) {
+  if (!edit.target || !['stage', 'swap', 'discard'].every((call) => typeof destination[call] === 'function')) return null
+  const note = await transaction(['notes'], 'readonly', ({ notes }) => answer(notes.get(edit.note)))
+  // The copy the edit was aimed on, at the address it was read from; nothing else is written over.
+  if (typeof note?.where !== 'string' || note.hash !== base) return null
+  const bytes = await write(note, edit.target, edit.change).catch(console.error)
+  if (!bytes) return null
+  await amend(edit, { whole: { from: base, to: await sha256(bytes) } })
+  try {
+    // `startSending` kept the backup, in the step that marked the edit as being sent.
+    const saved = await replaceNote(destination, { note: note.where, before: base, bytes, backUp: async () => {} })
+    return saved === 'replaced' ? { applied: true } : { refused: REFUSED.changed }
+  } catch (error) {
+    if (error?.kind === 'notSent') return null
+    // Why it got no answer, a session that ended for one, is the cause.
+    throw error?.cause ?? error
+  }
+}
+
+/** What became of a whole save whose answer was lost: the note at `where` is the new one, the old one, or another. */
+async function wholeKnown(destination, where, { from, to }) {
+  let now
+  try {
+    now = await destination.look(where)
+  } catch (error) {
+    // A note no longer there holds no edit: the send says so.
+    if (error?.kind === REFUSED.gone) return KNOWS.absent
+    throw error
+  }
+  return now === to ? KNOWS.applied : now === from ? KNOWS.absent : KNOWS.unknown
+}
 
 /** What `renew` resolves when it kept a new copy, so the waiting edits are read again. */
 const RENEWED = 'renewed'
@@ -316,13 +361,22 @@ async function aimOf(edit, id, aim) {
   return { base: note.hash, aimed: { page: found.page, elements: found.elements } }
 }
 
+/** Changes `fields` of an edit still in the queue. */
+const amend = (edit, fields) => transaction(['edits'], 'readwrite', async ({ edits }) => {
+  const current = await answer(edits.get(edit.seq))
+  if (current) await answer(edits.put({ ...current, ...fields }))
+}).finally(announce)
+
+/** The connection wrote nothing and can take the edit later: it waits as before, with the reason (#878). */
+const backToWaiting = (edit, reason) => amend(edit, { state: STATE.waiting, reason, lost: null, whole: null })
+
 /** Backs up the note's copy, names that backup in the edit and marks it being sent, in one step. */
 function startSending(edit) {
   return transaction(['notes', 'backups', 'edits'], 'readwrite', async (stores) => {
     const note = await answer(stores.notes.get(edit.note))
     const backup = await backUp(stores, note)
     const current = await answer(stores.edits.get(edit.seq))
-    await answer(stores.edits.put({ ...current, state: STATE.sending, backup }))
+    await answer(stores.edits.put({ ...current, state: STATE.sending, backup, reason: null }))
   }).finally(announce)
 }
 

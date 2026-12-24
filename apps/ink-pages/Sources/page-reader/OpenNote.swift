@@ -246,6 +246,15 @@ struct OpenNote {
         return file.bytes
     }
 
+    /// This note with one waiting edit written in, as `copy` writes it, for a note that is closed on the tablet
+    /// (#878); nil when the edit asks more than its effect says, or the writer cannot make it.
+    func written(_ change: WaitingChange, on target: EditTarget) throws -> [UInt8]? {
+        guard let effect = change.effect(on: target) else { return nil }
+        var made = self
+        let bytes = try made.copy([CopiedEdit(target: target, effect: effect)])
+        return made.unwritten.isEmpty ? bytes : nil
+    }
+
     /// The writer's change for `effect` on elements whose boxes are `boxes`: a deletion with the lasso drawn
     /// around them, on the page, and a move by its shift; nil for a map that is more than a shift.
     private static func change(
@@ -304,6 +313,17 @@ func placing(_ input: [UInt8]) throws -> [UInt8] {
     }
     let asked: Placing = try decoded(input)
     return try json(asked.target.placed(after: asked.edits))
+}
+
+/// The note with the edit in the JSON `{"target", "change"}` made on it (#878); no bytes when the writer
+/// cannot make it.
+func writing(_ input: [UInt8], on note: OpenNote) throws -> [UInt8] {
+    struct Writing: Decodable {
+        let target: EditTarget
+        let change: WaitingChange
+    }
+    let asked: Writing = try decoded(input)
+    return try note.written(asked.change, on: asked.target) ?? []
 }
 
 /// The JSON input of a call; input that is not one is a failure, never a default.

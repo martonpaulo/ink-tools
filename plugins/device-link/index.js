@@ -48,7 +48,7 @@ import {
 } from './src/run';
 import {startTextSend} from './src/send/textSession';
 import {clearNoReceiver} from './src/send/pickSession';
-import {relay} from './src/native';
+import {relay, TICKS_MODULE} from './src/native';
 import {checkFirmware} from './src/firmware';
 import {ensurePermissions, logPermissions} from './src/permissions';
 import {requestSettings, runReceive} from './src/receive/session';
@@ -354,5 +354,5 @@ startActionChannel({
     templates: templatesAction(editHost),
     current: currentAction(editHost),
   },
-  timers: nativeTimers('DeviceLinkTicks'),
+  timers: nativeTimers(TICKS_MODULE),
 });

@@ -14,6 +14,8 @@ import {
 } from '@ink-tools/sn-adapter/official';
 
 export const MODULE_NAME = nativeModules.localSend;
+/** The native timer module `RelayPackage.java` registers, which ticks with no view open (#289). */
+export const TICKS_MODULE = 'DeviceLinkTicks';
 
 export type Datagram = {ip: string; text: string};
 export type HttpAnswer = {status: number; body: string};

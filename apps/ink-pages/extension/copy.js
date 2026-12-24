@@ -1,6 +1,6 @@
 // The words the page writes by itself (#970); those that never change are in page.html. Their design:
 // docs/design/ink-pages.md, The extension page.
-import { SIGNED_OUT } from './connection.js'
+import { SIGNED_OUT, WAITS } from './connection.js'
 
 const number = { format: (value) => String(value).replace(/\B(?=(\d{3})+$)/g, ',') }
 const percent = { format: (share) => `${number.format(Math.round(share * 100))}%` }
@@ -124,6 +124,7 @@ export const CONNECTIONS = {
       'save-failed': 'The tablet did not save the note after the edit. Check the note on the tablet, and make the edit again if it is missing.',
       'tablet-refused': 'The tablet refused this edit, so nothing changed. Make the edit again.',
       'not-open': 'This edit needs the note open on the tablet. Open the note there, then try again.',
+      'no-note-open': 'No note is open on the tablet, so the edits wait here. Open the note there, then come back to Ink Pages.',
       'page-not-shown': 'This edit needs its page on the tablet’s screen. Go to that page on the tablet, then try again.',
       'ledger-failed': 'The tablet could not record this edit, so nothing changed. Try again.',
       'edit-unknown': 'The tablet began this edit before and does not know how it ended. Check the note on the tablet, and make the edit again if it is missing.',
@@ -180,6 +181,7 @@ export const FAILURES = {
     'missing-element': ({ name }) => `What this edit changes is no longer on its page of “${name}”, so it was not sent. Make the edit again.`,
     'refused-before': ({ name }) => `An earlier edit of the same part of “${name}” was not applied, so this one was not sent. Make both edits again.`,
     signedOut: ({ place }) => `${capital(place)} ended the session, so the edits wait here. Sign in again in Settings.`,
+    'no-note-open': ({ name, place }) => `No note is open on ${place}, so the edits wait here. Open “${name}” there, then come back to Ink Pages.`,
     notSaved: () => 'Ink Pages could not keep this edit, so it was not sent. Reload this page and make the edit again.',
     editingOff: () => 'Editing is not turned on, so this edit was not kept. Make the edit again and choose Turn On Editing.',
     backup: ({ name }) => `Ink Pages could not keep a backup of “${name}”, so nothing was sent. Free some space, then try again.`,
@@ -329,8 +331,8 @@ export const COPY = {
    * connection, said in that connection's words when it has them. `page` is the page an edit left, from 1.
    */
   editFailure: ({ reason, why }, { name, route, page }) => {
-    // A session that ended is said as its connection says it, as its edits wait for the same step.
-    const ownKind = typeof why === 'string' ? why : reason === SIGNED_OUT ? SIGNED_OUT : null
+    // A session that ended, or no open note, is said as its connection says it, as its edits wait for that step.
+    const ownKind = typeof why === 'string' ? why : [SIGNED_OUT, WAITS.noNote].includes(reason) ? reason : null
     const own = CONNECTIONS[route]?.failures
     if (ownKind && own && Object.hasOwn(own, ownKind)) return own[ownKind]
     return said('edit', reason, 'invalid', { name, place: placeTitle(route), page })
@@ -343,7 +345,7 @@ export const COPY = {
   syncSaid: ({ is, count }, route, failure) => ({
     synced: `Synced: every edit reached ${placeTitle(route)}.`,
     sending: `Sending ${counted(count, 'edit')} to ${placeTitle(route)}.`,
-    waiting: `${capital(counted(count, 'edit'))} waiting for ${placeTitle(route)}.`,
+    waiting: `${capital(counted(count, 'edit'))} waiting for ${placeTitle(route)}.${failure ? ` ${failure}` : ''}`,
     cannot: `Cannot sync. ${failure}`,
   })[is],
   syncEvent: ({ kind, route }) => ({

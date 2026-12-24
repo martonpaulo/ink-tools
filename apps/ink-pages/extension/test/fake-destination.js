@@ -16,7 +16,11 @@
 // For #992: `hold(bytes)` gives it a note of its own, which `read` gives and `send` checks `base` against as
 // Device Link's `browser.ts` does: an edit on another copy is refused `changed`, and each applied edit
 // changes the note's bytes. `held()` is those bytes; `plan({ unread: true })` makes `read` out of reach.
-import { ConnectionError, connected } from './connection.js'
+// For #878: `plan({ closed: true })` is a tablet with no note open: `send` writes nothing and answers that the
+// edit waits, and `sends()` counts the edits it was asked to save. `stage`, `swap` and `discard` replace the
+// note of `hold` whole, as `save.js` asks, a note open or not; `saves()` counts those, `plan({ swapLost: true })`
+// loses the answer of the next swap after it was made, with the note out of reach until the next plan.
+import { ConnectionError, connected, WAITS } from './connection.js'
 
 const NAME = 'fake-destination'
 
@@ -69,6 +73,15 @@ export const order = async () => (await run('plan', (store) => store.get('order'
 export const held = () => run('plan', (store) => store.get('note'))
 export const hold = (bytes) => run('plan', (store) => store.put([...bytes], 'note'))
 
+const count = async (what) => run('plan', (store) => store.get(what)).then((value) => value ?? 0)
+const countOne = async (what) => {
+  const before = await count(what)
+  await run('plan', (store) => store.put(before + 1, what))
+}
+/** How many times `send` was asked to save an edit, and how many times a whole note was swapped in (#878). */
+export const sends = () => count('sends')
+export const saves = () => count('saves')
+
 async function apply(key) {
   const count = await run('applied', (store) => store.get(key))
   await run('applied', (store) => store.put((count ?? 0) + 1, key))
@@ -111,11 +124,33 @@ export const fakeConnection = {
   async look(where) {
     return (await this.read(where)).hash
   },
+  async stage(_note, bytes) {
+    await planned()
+    await run('plan', (store) => store.put([...bytes], 'part'))
+    return sha256(bytes)
+  },
+  async swap(_note, part, replacing) {
+    const own = await held()
+    if (await sha256(new Uint8Array(own)) !== replacing) return false
+    const staged = await run('plan', (store) => store.get('part'))
+    if (await sha256(new Uint8Array(staged)) !== part) throw new ConnectionError('unreachable')
+    await hold(staged)
+    await countOne('saves')
+    const value = await planned()
+    if (value?.swapLost) {
+      await plan({ ...value, unread: true })
+      throw new ConnectionError('unreachable')
+    }
+    return true
+  },
+  discard: async () => run('plan', (store) => store.delete('part')),
   async send({ key, base, aimed, change }) {
+    await countOne('sends')
     const planned = await run('plan', (store) => store.get('plan'))
     if (planned?.signedOut) throw new ConnectionError('signedOut')
     if (planned?.at === key && planned.refuse) return { refused: planned.refuse, ...(planned.why && { why: planned.why }) }
     if (planned?.at === key && planned.lost) throw new ConnectionError('unreachable')
+    if (planned?.closed) return { waits: WAITS.noNote }
     const hang = planned?.at === key && !planned.done ? planned.hang : null
     if (hang) await plan({ ...planned, done: true })
     if (hang === 'before') return never()

@@ -70,6 +70,7 @@ function host(open: string | null = OTHER, overrides: Partial<EditHost> = {}) {
     lasso: record('lasso', true),
     setTitle: record('setTitle', true),
     penIdle: async () => true,
+    wait: () => new Promise<void>(() => {}),
     ...overrides,
   };
   return {fake, calls};
@@ -711,6 +712,66 @@ describe('each refusal is named, with the open note', () => {
     const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'deleteElements', page: 0, nums: [1]}]}));
     expect(refused.detail).toEqual({refusal: 'pen-down', openNote: OTHER, written: 0, partial: false});
     expect(calls).toEqual([]);
+  });
+});
+
+describe('an edit sent with no note open names that cause (#878)', () => {
+  const remove = {op: 'deleteElements', page: 0, nums: [1]};
+  const NOT_OPEN = fail(118, 'The handwriting app is not open');
+  const never = () => new Promise<never>(() => {});
+  const wrote = (calls: string[]) => calls.some(call => /^(insert|modify|delete|remove|save|setTitle)/.test(call));
+
+  it.each<[string, string | null, Partial<EditHost>]>([
+    ['a file call answers 118', null, {pageCount: async () => NOT_OPEN}],
+    ['a file call answers 118 while the note NOTE closed is still named', NOTE, {pageCount: async () => NOT_OPEN}],
+    ['a file call never answers', null, {pageCount: never, wait: async () => undefined}],
+    ['no call answers at all', null, {openNote: never, pageCount: never, wait: async () => undefined}],
+  ])('%s: no-note-open, with nothing written', async (_, open, overrides) => {
+    const {fake, calls} = host(open, overrides);
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [remove]}));
+    expect(refused.detail).toEqual({refusal: 'no-note-open', openNote: null, written: 0, partial: false});
+    expect(refused.message).toContain('no note is open on the tablet');
+    expect(wrote(calls)).toBe(false);
+  });
+
+  it('a note closed between the first read and the write is no-note-open too', async () => {
+    const {fake} = host(OTHER, {deleteByPath: async () => NOT_OPEN});
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [remove]}));
+    expect(refused.detail).toMatchObject({refusal: 'no-note-open', written: 0, partial: false});
+  });
+
+  it('a note closed after an operation was written stays tablet-refused, since the note changed', async () => {
+    let deletes = 0;
+    const {fake} = host(OTHER, {deleteByPath: async () => (deletes++ === 0 ? ok(true) : NOT_OPEN)});
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [remove, remove]}));
+    expect(refused.detail).toMatchObject({refusal: 'tablet-refused', written: 1});
+  });
+
+  it('is not the name of another open note, whose edit still goes by path, nor of a refusal by the tablet', async () => {
+    const other = host(OTHER);
+    expect(await editAction(other.fake)({path: NOTE, ops: [remove]})).toMatchObject({open: false, openNote: OTHER, written: 1});
+    const failed = host(OTHER, {pageCount: async () => fail(802, 'no such page')});
+    expect((await refusal(editAction(failed.fake)({path: NOTE, ops: [remove]}))).detail).toMatchObject({refusal: 'tablet-refused', sdkCode: 802});
+  });
+
+  it('the same edit id sent again once a note is open runs, once', async () => {
+    let kept: string | null = null;
+    const ledger = new EditLedger({
+      read: async () => ok(kept),
+      write: async next => {
+        kept = next;
+        return ok(true);
+      },
+    });
+    let closed = true;
+    const {fake, calls} = host(OTHER, {pageCount: async () => (closed ? NOT_OPEN : ok(3))});
+    const run = editAction(fake, () => 0, ledger);
+    const request = {path: NOTE, ops: [remove], edit: 'a'.repeat(32)};
+    expect((await refusal(run(request))).detail).toMatchObject({refusal: 'no-note-open', edit: request.edit});
+    closed = false;
+    await run(request);
+    await run(request);
+    expect(calls.filter(call => call.startsWith('deleteByPath'))).toHaveLength(1);
   });
 });
 
