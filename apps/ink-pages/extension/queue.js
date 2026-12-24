@@ -44,6 +44,7 @@
 // made on the old copy keeps its target where the applied edit put its elements (the reader's `placed`).
 import { KNOWS, REFUSED, SIGNED_OUT } from './connection.js'
 import { editingIsOn } from './editing.js'
+import { helperRequest } from './helper-request.js'
 import { applied as historyApplied, historyOf } from './history.js'
 import { backUp, keepBeside, renewCopy } from './library.js'
 import { replaceNote, sha256 } from './save.js'
@@ -119,7 +120,13 @@ const unsent = (note) => transaction(['notes', 'edits'], 'readonly', async ({ no
  */
 export const editsAhead = async (note) => (await unsent(note))
   .filter((edit) => edit.target)
-  .map(({ target, effect }) => ({ target, effect }))
+  .map(aheadOf)
+
+/** What an edit inserts on its target's page (#264), `{ insert }` as the reader's `ahead` and `copy` take it, else nothing. */
+const insertOf = (change) => (Array.isArray(change?.insert) ? { insert: change.insert } : {})
+
+/** An edit as the reader's `ahead` draws it (#314): its target, its effect, and what it inserts (#264). */
+export const aheadOf = ({ target, effect, change }) => ({ target, effect: effect ?? null, ...insertOf(change) })
 
 /**
  * The edits of `note` that Download a Copy writes into its copy (#887): the same ones as `editsAhead`, and
@@ -127,7 +134,7 @@ export const editsAhead = async (note) => (await unsent(note))
  * its `key`, which a note only on this computer keeps as downloaded (#683); the reader's `copy` reads the rest.
  */
 export const editsToCopy = async (note) => (await unsent(note))
-  .map(({ key, target, effect }) => ({ key, target: target ?? null, effect: effect ?? null }))
+  .map(({ key, target, effect, change }) => ({ key, target: target ?? null, effect: effect ?? null, ...insertOf(change) }))
 
 // MARK: The worker's side
 
@@ -144,8 +151,11 @@ const isShift = (effect) => Array.isArray(effect) && effect.length === MAP_VALUE
 /** An effect as `ElementEffect` reads it, on an edit with a target: a map's values, or `'removed'`. */
 const isEffect = (effect, target) => effect === undefined || effect === null || (target !== undefined
   && (effect === 'removed' || (Array.isArray(effect) && effect.length === MAP_VALUES && effect.every(Number.isFinite))))
-/** The most a change may hold, as JSON: an edit carries targets, never a page. */
-const MOST_CHANGE = 1024 * 1024
+/**
+ * The most a change may hold, as JSON: an edit carries targets and, for an inserted picture, its PNG (#264), never a
+ * page. It is also the size limit of an edit that the page makes an inserted picture fit.
+ */
+export const MOST_CHANGE = 1024 * 1024
 
 /**
  * Keeps an edit once by its key: a second call with the same key keeps nothing more. Before the person turned
@@ -162,9 +172,10 @@ export function keep(edit, now = Date.now()) {
     if (await answer(edits.index('key').getKey(key)) !== undefined) return key
     const kept = await answer(notes.get(note))
     if (!kept) throw Object.assign(new Error('no such note'), { kind: 'gone' })
-    // The page read the copy a renewal has just replaced: its target names boxes on that copy, which no renewal
-    // moved (`renewCopy`), so the edit is made again on the new one (#314).
-    if (target && kept.renewedFrom === base && kept.hash !== base) throw Object.assign(new Error('the copy was renewed'), { kind: COPY_CHANGED })
+    // The page read a copy a renewal has replaced since, one renewal ago or more: its target names boxes on that copy,
+    // which no renewal moved (`renewCopy` moves only the edits kept), so the edit is made again on the new one (#314).
+    const replaced = [kept.renewedFrom ?? []].flat()
+    if (target && replaced.includes(base) && kept.hash !== base) throw Object.assign(new Error('the copy was renewed'), { kind: COPY_CHANGED })
     await answer(edits.add({
       key, note, base, target: target ?? null, effect: effect ?? null, change, made: now, state: STATE.waiting, backup: null, reason: null,
     }))
@@ -272,7 +283,7 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly) 
     let result
     try {
       result = await destination.send({ ...sent, ...at, change: changeOf(edit) })
-      if (result?.waits) result = await saveWhole(destination, edit, at, write) ?? result
+      if (result?.waits) result = await saveWhole(destination, edit, at, subject, write) ?? result
     } catch (error) {
       // A lost answer is never a refusal: the edit stays in doubt for `knows` on the next round.
       return lost(edit, error, route)
@@ -316,16 +327,19 @@ async function keepBoth(destination, id, words) {
 
 /**
  * Makes an edit the connection cannot take yet by replacing the whole note (#878): written on the kept copy by
- * the shared writer, then `replaceNote`. Resolves what `send` resolves, or null when the edit has to wait: the
- * connection saves no whole note, the writer cannot make the edit, or the note was left as it was. An answer
- * lost rejects, with `whole` kept on the edit for `wholeKnown`.
+ * the shared writer, then `replaceNote`. The writer reads the edit as the helper's request that the connection
+ * would have sent, from where `at` aimed it on `subject`, the note (`helper-request.js`). Resolves what `send`
+ * resolves, or null when the edit has to wait: the connection saves no whole note, the writer cannot make the edit,
+ * or the note was left as it was. An answer lost rejects, with `whole` kept on the edit for `wholeKnown`.
  */
-async function saveWhole(destination, edit, { base }, write) {
+async function saveWhole(destination, edit, { base, aimed }, subject, write) {
   if (!edit.target || !['stage', 'swap', 'discard'].every((call) => typeof destination[call] === 'function')) return null
   const note = await transaction(['notes'], 'readonly', ({ notes }) => answer(notes.get(edit.note)))
   // The copy the edit was aimed on, at the address it was read from; nothing else is written over.
   if (typeof note?.where !== 'string' || note.hash !== base) return null
-  const bytes = await write(note, edit.target, edit.change).catch(console.error)
+  const request = helperRequest(changeOf(edit), aimed, subject)
+  if (!request) return null
+  const bytes = await write(note, edit.target, request).catch(console.error)
   if (!bytes) return null
   await amend(edit, { whole: { from: base, to: await sha256(bytes) } })
   try {
@@ -372,7 +386,8 @@ async function renew(destination, id, words, placed) {
     const bytes = new Uint8Array((await destination.read(note.where)).bytes)
     const pages = await words(bytes).catch(() => [])
     const targets = {}
-    if (note.applied?.target && note.applied.effect) {
+    // An applied insert moves no element (#264): each waiting edit keeps its target, placed as it was.
+    if (note.applied?.target) {
       const made = (await waitingEdits()).filter((one) => one.note === id && one.base === note.hash && one.target)
       // An edit of the history that an Undo took off the queue (#314) is aimed the same way, for Redo.
       const dropped = Object.values((await historyOf(id)).entries).map(({ now }) => now)
@@ -467,7 +482,10 @@ const finish = (edit, route) => transaction(['notes', 'edits', 'events', 'histor
   await record(stores, { note: edit.note, route, kind: EVENTS.sent })
   await historyApplied(stores, current ?? edit)
   const note = await answer(stores.notes.get(edit.note))
-  const applied = edit.target && edit.effect ? { target: edit.target, effect: edit.effect } : null
+  // An insert stays drawn until the new copy is read (#264): it moves no element, so it re-aims no later edit.
+  const inserted = insertOf(edit.change).insert
+  const applied = edit.target && (edit.effect || inserted)
+    ? { target: edit.target, effect: edit.effect ?? null, ...(inserted && { change: { insert: inserted } }) } : null
   if (typeof note?.where === 'string') await answer(stores.notes.put({ ...note, stale: true, applied }))
 }).finally(announce)
 

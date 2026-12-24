@@ -8,14 +8,14 @@ import { COPY } from './copy.js'
 import { destinations } from './destinations.js'
 import { entryOf, historyOf, keepHistory } from './history.js'
 import { backupOf, backUpNote, keepBeside, noteOf, renewCopy } from './library.js'
-import { discard, drop, editsAhead, MISSING, PARTLY, REFUSED_BEFORE, retry, saveEdit, STATE, waitingEdits } from './queue.js'
+import { aheadOf, discard, drop, editsAhead, MISSING, PARTLY, REFUSED_BEFORE, retry, saveEdit, STATE, waitingEdits } from './queue.js'
 import { REFUSED } from './connection.js'
 import { replaceNote, sha256 } from './save.js'
 import { CHANNEL } from './sync.js'
 
 const $ = (id) => document.getElementById(id)
 /** What the writer leaves out of a page's drawing: an edit it does not make yet, or one with no effect. */
-const NOT_DRAWN = new Set(['move', 'delete', 'change'])
+const NOT_DRAWN = new Set(['move', 'delete', 'change', 'insert'])
 /** Refusals that the same edit, sent again, would meet again: their sentence says what to do instead. */
 const FINAL = new Set([REFUSED.changed, REFUSED.gone, ...Object.values(MISSING), PARTLY, 'no-element', 'page-out-of-range'])
 /** What a step's queue change throws when its target left the queue meanwhile, so the choice is made again. */
@@ -28,7 +28,8 @@ const AGAIN = Symbol('again')
 let page = null
 /** The open note as the page draws it: its worker, the hash of the copy it holds, and the edits ahead drawn. */
 let known = null
-let stepping = false
+/** The presses of Undo and Redo, one step after another: one pressed while a step runs waits for it (#965, rule 8). */
+let steps = Promise.resolve()
 /** The follows asked for, one after another, so none opens a copy while another draws. */
 let following = Promise.resolve()
 
@@ -107,7 +108,7 @@ async function drawAhead(shown, extra = []) {
 export async function made(edit, key, keep) {
   const shown = page.current()
   const ours = shown?.id === edit.note
-  const drawing = ours && edit.target ? drawAhead(shown, [{ target: edit.target, effect: edit.effect ?? null }]) : null
+  const drawing = ours && edit.target ? drawAhead(shown, [aheadOf(edit)]) : null
   try {
     if (ours) await record(shown, key, edit)
     try {
@@ -127,7 +128,9 @@ async function record(shown, key, { target, effect, change, base }) {
   const kept = await historyOf(shown.id)
   const { state } = await shown.worker.call('history', { state: kept.state, action: 'record', key })
   const now = { key, target: target ?? null, effect: effect ?? null, change, base, backup: null }
-  await keepHistory({ ...kept, state, entries: { ...kept.entries, [key]: { now, prev: null, effect: effect ?? null } } })
+  // An insert (#264) is named by what it adds: it moves no element, so it has no effect.
+  const entry = { now, prev: null, effect: effect ?? null, ...(Array.isArray(change?.insert) && { inserted: true }) }
+  await keepHistory({ ...kept, state, entries: { ...kept.entries, [key]: entry } })
 }
 
 /** Takes the edit `key`, never kept, out of the history, as a refused first send. */
@@ -148,11 +151,16 @@ async function stateOf(now) {
   return { [STATE.waiting]: 'waiting', [STATE.sending]: 'onItsWay' }[queued.state] ?? 'missed'
 }
 
+/** Undo, or with `redo` Redo: run after the step before it ends, so no press is dropped. */
+function step(redo) {
+  steps = steps.then(() => stepNow(redo))
+  return steps
+}
+
 /** Undo, or with `redo` Redo, of the open note: what the core's history and choice say, kept, then said. */
-async function step(redo) {
+async function stepNow(redo) {
   const shown = page.current()
-  if (!shown?.id || stepping) return
-  stepping = true
+  if (!shown?.id) return
   if ($('refused').dataset.step) hideRefused()
   const words = { step: COPY.step(redo) }
   try {
@@ -178,7 +186,7 @@ async function step(redo) {
       }
       const at = now.target ? await shown.worker.call('aim', now.target).catch(() => null) : null
       const on = Number.isInteger(at?.page) ? at.page : null
-      const name = COPY.editName(entry.effect)
+      const name = COPY.editName(entry.effect, entry.inserted)
       $('undo-said').textContent = redo ? COPY.redone(name, on) : COPY.undone(name, on)
       if (on !== null) page.show(on)
       return
@@ -187,7 +195,6 @@ async function step(redo) {
     console.error(error)
     stopped(shown, COPY.undoFailed(words))
   } finally {
-    stepping = false
     void follow()
   }
 }
@@ -282,7 +289,7 @@ async function showControls() {
   if (shown !== page?.current()) return
   for (const [id, key, words] of [['undo', look.undo, COPY.undo], ['redo', look.redo, COPY.redo]]) {
     const entry = key && kept?.entries[key]
-    const label = words(entry ? COPY.editName(entry.effect) : null)
+    const label = words(entry ? COPY.editName(entry.effect, entry.inserted) : null)
     $(id).setAttribute('aria-disabled', String(!entry))
     $(id).setAttribute('aria-label', label)
     $(id).title = label

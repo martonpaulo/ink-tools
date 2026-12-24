@@ -16,7 +16,8 @@
  *   LocalSend route (`remote.ts`); with `base`, the SHA-256 of the copy the edit was made on, a note
  *   that changed since is refused 409 `changed` with nothing written. With no note open on the tablet
  *   it is refused 422 `no-note-open`, with nothing written, and the same edit can be sent again (#878).
- *   A `modifyElements` that moves a picture has its bytes as `png`, in base64, and no `file` (#995).
+ *   A `modifyElements` that moves a picture has its bytes as `png`, in base64, and no `file` (#995), and so has
+ *   each picture of an `insertElements` the extension inserts (#264).
  * - `{"request": "edit-result", "edit": ...}`: the ledger's state of an edit's id (#888).
  * - `{"request": "forget"}`: 200, and Java deletes the pairing.
  *
@@ -297,9 +298,10 @@ async function edit(native: Relay, request: Record<string, unknown>, apply: Remo
 const PNG_START = 'iVBORw0KGgo';
 
 /**
- * Runs `work` with every operation's `png` (#995), a picture's bytes in base64, as a file the helper reads:
- * written to `EDITOR_FOLDER` before, removed after. The receive loop answers one request at a time, so a
- * name by the operation's place is never in use twice, and a repeat of an edit asks for the same.
+ * Runs `work` with every operation's `png` (#995), and every inserted element's (#264), a picture's bytes in
+ * base64, as a file the helper reads: written to `EDITOR_FOLDER` before, removed after. The receive loop answers
+ * one request at a time, so a name by the operation's place, and the element's, is never in use twice, and a
+ * repeat of an edit asks for the same.
  */
 async function withPictures(
   native: Relay,
@@ -308,23 +310,48 @@ async function withPictures(
 ): Promise<BrowserAnswer> {
   const files: string[] = [];
   const ops: unknown[] = [];
+  /** `holder` with its `png` as a file named `name`, or the answer of a refusal: no PNG, or a file named too. */
+  const asFile = async (holder: Record<string, unknown>, name: string): Promise<{ready: Record<string, unknown>} | {refused: BrowserAnswer}> => {
+    const {png, ...rest} = holder;
+    if (typeof png !== 'string' || !png.startsWith(PNG_START) || !BASE64.test(png) || rest.file !== undefined) {
+      return {refused: reply(STATUS.badRequest, {refusal: 'bad-request'})};
+    }
+    const file = `${EDITOR_FOLDER}${name}.png`;
+    files.push(file);
+    const written = await native.writePart(file, png, 0);
+    if (!written.ok) {
+      return {refused: reply(STATUS.failed, {ok: false, message: written.message})};
+    }
+    return {ready: {...rest, file}};
+  };
   try {
     for (const op of Array.isArray(args.ops) ? args.ops : []) {
+      const at = ops.length;
+      if (isRecord(op) && Array.isArray(op.elements) && op.elements.some((element) => isRecord(element) && element.png !== undefined)) {
+        const elements: unknown[] = [];
+        for (const element of op.elements) {
+          if (!isRecord(element) || element.png === undefined) {
+            elements.push(element);
+            continue;
+          }
+          const made = await asFile(element, `browser-${at}-${elements.length}`);
+          if ('refused' in made) {
+            return made.refused;
+          }
+          elements.push(made.ready);
+        }
+        ops.push({...op, elements});
+        continue;
+      }
       if (!isRecord(op) || op.png === undefined) {
         ops.push(op);
         continue;
       }
-      const {png, ...rest} = op;
-      if (typeof png !== 'string' || !png.startsWith(PNG_START) || !BASE64.test(png) || rest.file !== undefined) {
-        return reply(STATUS.badRequest, {refusal: 'bad-request'});
+      const made = await asFile(op, `browser-${at}`);
+      if ('refused' in made) {
+        return made.refused;
       }
-      const file = `${EDITOR_FOLDER}browser-${ops.length}.png`;
-      files.push(file);
-      const written = await native.writePart(file, png, 0);
-      if (!written.ok) {
-        return reply(STATUS.failed, {ok: false, message: written.message});
-      }
-      ops.push({...rest, file});
+      ops.push(made.ready);
     }
     return await work(files.length === 0 ? args : {...args, ops});
   } finally {

@@ -86,6 +86,9 @@ struct OpenNote {
     private var editedPages = Set<Int>()
     /// The edits `edited` holds, in order: where a click finds the elements they moved or deleted (#314).
     private var shownEdits: [WaitingEdit] = []
+    /// The boxes of the pictures the edits ahead insert, by page from 0, in order (#264): a click finds them before
+    /// they are sent, though no target can name them yet.
+    private var shownInserts: [Int: [EditRect]] = [:]
 
     init(bytes: [UInt8]) throws {
         let note = try NoteFile(bytes: bytes)
@@ -150,18 +153,70 @@ struct OpenNote {
 
     /// An element of a page as the page selects it (#898): its number, from 1, which names it to the
     /// tablet's helper and to `target`; its frame in page pixels, the box a target names it by (#892); and
-    /// its kind, `stroke`, `picture` or `textBox`.
+    /// its kind, `stroke`, `picture` or `textBox`. `inserted` marks a picture an edit ahead inserts (#264): its
+    /// number comes after the page's own, only until it is sent, and no target names it.
     struct Element: Encodable {
         let number: Int
         let frame: EditRect
         let kind: String
+        let inserted: Bool
     }
 
-    /// The elements of page `page`, in the order the page stores them, the last one on top.
+    /// The elements of page `page`, in the order the page stores them, the last one on top, then the pictures
+    /// the edits ahead insert there.
     func elements(page: Int) throws -> [Element] {
-        try note.elements(page: page).map {
-            Element(number: $0.record + 1, frame: EditRect($0.bounds), kind: "\($0.kind)")
+        let own = try note.elements(page: page).map {
+            Element(number: $0.record + 1, frame: EditRect($0.bounds), kind: "\($0.kind)", inserted: false)
         }
+        let inserted = inserts(page: page, after: own.map(\.number)).map { item in
+            Element(number: item.id, frame: EditRect(item.bounds), kind: InsertedElement.picture, inserted: true)
+        }
+        return own + inserted
+    }
+
+    /// The pictures the edits ahead insert on page `page`, as the selection rules read them, numbered after
+    /// `numbers`, the page's own elements.
+    private func inserts(page: Int, after numbers: [Int]) -> [Selectable] {
+        let first = (numbers.max() ?? 0) + 1
+        return (shownInserts[page] ?? []).enumerated().map { offset, box in
+            let rect = box.rect
+            let corners = [
+                CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
+                CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY),
+            ]
+            return Selectable(
+                id: first + offset, bounds: rect, points: corners, isArea: true, isPicture: true,
+                record: first + offset - 1)
+        }
+    }
+
+    /// Where a picture of `width` by `height` pixels lands (#264, #881): at `at`, where it was dropped, else in the
+    /// middle of what is seen of the page of `seen` that fills more of the view; at most `widest` pixels wide when
+    /// that is given, the size limit of an edit.
+    struct Placing: Decodable {
+        let seen: [SeenPage]
+        let at: InsertPlace.Point?
+        let width: Int
+        let height: Int
+        let widest: Int?
+    }
+
+    /// The page a placed picture lands on, from 0, and its box there in page pixels.
+    struct Placed: Encodable {
+        let page: Int
+        let box: EditRect
+    }
+
+    /// Where a picture lands, by the one place rule of the core (`InsertPlace`); nil when no page is seen or the
+    /// picture has no pixels.
+    func place(_ asked: Placing) throws -> Placed? {
+        guard let point = asked.at ?? InsertPlace.inView(asked.seen) else { return nil }
+        let sizes = pages
+        guard sizes.indices.contains(point.page) else { throw PageFailure.damaged }
+        let size = (width: sizes[point.page].width, height: sizes[point.page].height)
+        let box = InsertPlace.picture(
+            width: asked.width, height: asked.height, at: point, page: size, widest: asked.widest)
+        return box.map { Placed(page: point.page, box: $0) }
     }
 
     /// The PNG file of the picture numbered `number` (from 1) on page `page`, from this copy of the note, or no
@@ -284,7 +339,8 @@ struct OpenNote {
     /// The outlines of the elements of page `page` numbered `numbers`, in that order; a number not on the page
     /// has none.
     func outlines(page: Int, numbers: [Int]) throws -> [Outline] {
-        let items = try selectable(page: page)
+        let own = try selectable(page: page)
+        let items = own + inserts(page: page, after: own.map(\.id))
         return numbers.compactMap { number in
             items.first { $0.id == number }.map { item in
                 Outline(
@@ -362,10 +418,11 @@ struct OpenNote {
     /// writer's order once it does (#911).
     private func shownElements(page: Int) throws -> [Selectable] {
         let items = try selectable(page: page)
+        let inserted = inserts(page: page, after: items.map(\.id))
         guard editedPages.contains(page), let target = try target(page: page, elements: items.map(\.id)) else {
-            return items
+            return items + inserted
         }
-        return zip(items, target.placed(after: shownEdits)).compactMap { item, box in
+        return zip(items, target.placed(after: shownEdits)).compactMap { item, box -> Selectable? in
             guard let box else { return nil }
             // Only a shift is written, so the path moves with its box.
             let from = EditRect(item.bounds)
@@ -376,13 +433,21 @@ struct OpenNote {
                 bounds: CGRect(x: bounds.minX + dx, y: bounds.minY + dy, width: bounds.width, height: bounds.height),
                 points: item.points.map { CGPoint(x: $0.x + dx, y: $0.y + dy) }, isArea: item.isArea,
                 isPicture: item.isPicture, record: item.record)
-        }
+        } + inserted
     }
 
-    /// An edit still on its way, as the extension keeps it: its target and its effect, either one absent.
+    /// An edit still on its way, as the extension keeps it: its target and its effect, either one absent, and the
+    /// elements it inserts on its target's page (#264).
     struct CopiedEdit: Decodable {
         let target: EditTarget?
         let effect: ElementEffect?
+        let insert: [InsertedElement]?
+
+        init(target: EditTarget?, effect: ElementEffect?, insert: [InsertedElement]? = nil) {
+            self.target = target
+            self.effect = effect
+            self.insert = insert
+        }
     }
 
     /// An edit the copy does not hold: its place in the list, its page from 0 when it is found, and why.
@@ -398,6 +463,8 @@ struct OpenNote {
             case missing
             /// The note has a part the reader does not know, so nothing is written into it (#891).
             case readOnly
+            /// An insert the writer refuses on its page: a landscape page, or a note of another model (#264).
+            case insert
         }
 
         let edit: Int
@@ -441,6 +508,19 @@ struct OpenNote {
             guard !left.contains(index), let target = edit.target else { return nil }
             return WaitingEdit(target: target, effect: edit.effect)
         }
+        // Each inserted picture where the working copy holds it, the last records of its page, so its frame is the
+        // one the copy that comes back after the send gives it.
+        var counts: [Int: Int] = [:]
+        for (index, edit) in edits.enumerated() where !left.contains(index) {
+            guard let insert = edit.insert, let target = edit.target,
+                case .aimed(let page, _) = try Self.outline(of: note, { _, id in id == target.page }).aim(target)
+            else { continue }
+            counts[page, default: 0] += insert.count
+        }
+        shownInserts = try counts.reduce(into: [:]) { shown, count in
+            guard let edited else { return }
+            shown[count.key] = try edited.elements(page: count.key).suffix(count.value).map { EditRect($0.bounds) }
+        }
         return Ahead(pages: pages, unwritten: unwritten)
     }
 
@@ -462,6 +542,16 @@ struct OpenNote {
             let aim = try Self.outline(of: file) { _, id in id != nil && id == target.page }.aim(target)
             guard case .aimed(let page, let numbers) = aim else {
                 unwritten.append(Unwritten(edit: index, page: nil, kind: .missing))
+                continue
+            }
+            if let insert = edit.insert, !insert.isEmpty, numbers.isEmpty, !readOnly {
+                do {
+                    let elements = try insert.map(Self.added)
+                    file = try NoteFile(bytes: try NoteWriter.addElements(file, page: page, elements: elements))
+                    written.insert(page)
+                } catch {
+                    unwritten.append(Unwritten(edit: index, page: page, kind: .insert))
+                }
                 continue
             }
             guard !readOnly, let effect = edit.effect, !numbers.isEmpty else {
@@ -488,10 +578,29 @@ struct OpenNote {
     /// (#878); nil when the edit asks more than its effect says, the writer cannot make it, or the note is
     /// `copyOnly`, which this never replaces (#923).
     func written(_ change: WaitingChange, on target: EditTarget) throws -> [UInt8]? {
-        guard !copyOnly, let effect = change.effect(on: target) else { return nil }
+        guard !copyOnly else { return nil }
+        let edit: CopiedEdit
+        if let inserted = change.inserted(on: target) {
+            edit = CopiedEdit(target: target, effect: nil, insert: inserted)
+        } else if let effect = change.effect(on: target) {
+            edit = CopiedEdit(target: target, effect: effect)
+        } else {
+            return nil
+        }
         var made = self
-        let bytes = try made.copy([CopiedEdit(target: target, effect: effect)])
+        let bytes = try made.copy([edit])
         return made.unwritten.isEmpty ? bytes : nil
+    }
+
+    /// The writer's new element for an inserted picture; one whose PNG is not base64 is refused, never left out.
+    private static func added(_ element: InsertedElement) throws -> NewElement {
+        let rect = element.rect
+        guard element.kind == InsertedElement.picture, let png = Data(base64Encoded: element.png) else {
+            throw PageFailure.damaged
+        }
+        return .picture(
+            rect: PageRect(x: rect.left, y: rect.top, width: rect.right - rect.left, height: rect.bottom - rect.top),
+            png: png)
     }
 
     /// The writer's change for `effect` on elements whose boxes are `boxes`: a deletion with the lasso drawn
@@ -543,6 +652,17 @@ func nextZoom(from shown: Double, larger: Bool) -> Double {
 }
 
 func json(_ value: some Encodable) throws -> [UInt8] { [UInt8](try JSONEncoder().encode(value)) }
+
+/// A picture coming in, `width` by `height` RGBA pixels, in the Manta's greys as the tablet will show it (#264): Image
+/// Editing's Photo style (`MantaGreys.photo`), as a grey PNG of the same size.
+func toned(_ rgba: [UInt8], width: Int, height: Int) throws -> [UInt8] {
+    let (pixels, over) = width.multipliedReportingOverflow(by: height)
+    guard width > 0, height > 0, !over, rgba.count / MantaGreys.Channel.count == pixels,
+        rgba.count % MantaGreys.Channel.count == 0
+    else { throw PageFailure.damaged }
+    let greys = MantaGreys.photo(rgba: rgba, width: width, height: height)
+    return [UInt8](try PageBitmap(width: width, height: height, pixels: greys).pngData())
+}
 
 /// Each element's box of the target in the JSON `{"target", "edits"}` after those edits, as JSON (#893).
 func placing(_ input: [UInt8]) throws -> [UInt8] {

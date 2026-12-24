@@ -22,8 +22,8 @@
 // (#314) puts a backup back only on the note the edit left; `saves()` counts those, `plan({ swapLost: true })`
 // loses the answer of the next swap after it was made, with the note out of reach until the next plan.
 // For #314: `plan({ writes: true })` writes an applied edit of elements into the note it holds with the
-// reader's own writer, as the tablet's helper writes it; an edit the writer cannot make changes the bytes as
-// above.
+// reader's own writer, as the tablet's helper writes it, and a picture an edit inserts (#264); an edit the writer
+// cannot make changes the bytes as above.
 import { ConnectionError, connected, WAITS } from './connection.js'
 import { Reader } from './reader.js'
 
@@ -167,7 +167,7 @@ export const fakeConnection = {
     await run('sent', (store) => store.put({ base, aimed: aimed ?? null, ...(effect && { effect }), change }, key))
     await apply(key)
     // The note an applied edit leaves is another copy, with another hash.
-    if (own) await hold(planned?.writes ? await written(own, aimed, effect) : [...own, own.length % 256])
+    if (own) await hold(planned?.writes ? await written(own, aimed, effect, change) : [...own, own.length % 256])
     if (hang === 'after') return never()
     return { applied: true }
   },
@@ -181,14 +181,18 @@ export const fakeConnection = {
 
 let compiled = null
 
-/** `own` with the edit aimed at `aimed` written in by the reader's writer, or one more byte when it cannot be. */
-async function written(own, aimed, effect) {
+/**
+ * `own` with the edit aimed at `aimed` written in by the reader's writer, a picture it inserts too (#264), or one more
+ * byte when it cannot be.
+ */
+async function written(own, aimed, effect, change) {
   const bytes = new Uint8Array(own)
-  if (aimed && effect) {
+  const insert = Array.isArray(change?.insert) ? { insert: change.insert } : {}
+  if (aimed && (effect || insert.insert)) {
     compiled ??= WebAssembly.compileStreaming(fetch('page-reader.wasm'))
     const reader = new Reader(await compiled)
     reader.open(bytes)
-    const { bytes: copy, refused } = reader.copy([{ target: reader.target(aimed.page, aimed.elements), effect }])
+    const { bytes: copy, refused } = reader.copy([{ target: reader.target(aimed.page, aimed.elements), effect: effect ?? null, ...insert }])
     if (refused.length === 0) return [...copy]
   }
   return [...own, own.length % 256]

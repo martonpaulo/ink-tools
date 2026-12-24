@@ -166,3 +166,13 @@ async function session(brave, targetId) {
   }
   return { id: sessionId, send, evaluate, until, reload }
 }
+
+/** Keeps every link `page` clicks, with its file's bytes, instead of downloading it; `downloadsOf` gives them. */
+export const catchDownloads = (page) => page.evaluate(`(() => {
+  globalThis.downloads = []
+  HTMLAnchorElement.prototype.click = function () {
+    const { href, download } = this
+    globalThis.downloads.push(fetch(href).then((answer) => answer.arrayBuffer()).then((bytes) => ({ download, bytes: [...new Uint8Array(bytes)] })))
+  }
+})()`)
+export const downloadsOf = (page) => page.evaluate('Promise.all(globalThis.downloads)')

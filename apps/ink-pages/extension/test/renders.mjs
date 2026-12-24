@@ -291,6 +291,39 @@ const STATES = {
     await page.until("document.getElementById('undo').getAttribute('aria-disabled') === 'false' && document.querySelector('#pages .page h2').textContent.includes('shows once')")
     await page.evaluate("document.getElementById('undo').focus()")
   },
+  // The Insert list (#919): on a note of the tablet, and on a note Ink Pages never writes, which says why in the list.
+  'insert-menu': async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await page.evaluate("document.getElementById('insert').click()")
+    await page.until("document.getElementById('insert-menu').matches(':popover-open')")
+  },
+  'insert-read-only': async (page) => {
+    await open(UNKNOWN)(page)
+    await page.evaluate("document.getElementById('insert').click()")
+    await page.until("document.getElementById('insert-menu').matches(':popover-open') && !document.querySelector('#insert-menu .why').hidden")
+  },
+  // A colour picture pasted (#264, #881): drawn at once in the Manta's greys, selected, and made smaller to fit the page.
+  inserted: async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await page.evaluate(`(async () => {
+      await (await import('./editing.js')).turnOnEditing()
+      const canvas = new OffscreenCanvas(2400, 1600)
+      const context = canvas.getContext('2d')
+      const gradient = context.createLinearGradient(0, 0, 2400, 1600)
+      gradient.addColorStop(0, '#d0342c')
+      gradient.addColorStop(0.5, '#f2c14e')
+      gradient.addColorStop(1, '#2e86ab')
+      context.fillStyle = gradient
+      context.fillRect(0, 0, 2400, 1600)
+      context.fillStyle = '#1b1b1b'
+      context.fillRect(300, 300, 900, 400)
+      const data = new DataTransfer()
+      data.items.add(new File([await canvas.convertToBlob({ type: 'image/png' })], 'Plan.png', { type: 'image/png' }))
+      document.getElementById('pages').focus()
+      document.getElementById('pages').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+    })()`)
+    await page.until("document.querySelectorAll('.chosen .box').length === 1 && document.getElementById('bar-notice').textContent.includes('smaller')")
+  },
   // A refused edit taken back: its sentence and Try Again over the foot of the pages (#314).
   'edit-refused': async (page) => {
     await openTabletNote(WITH_WORDS)(page)

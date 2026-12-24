@@ -55,6 +55,9 @@ const calls = {
   target: (page, numbers) => reader.target(page, numbers),
   aim: (target) => reader.aim(target),
   placed: (target, edits) => reader.placed(target, edits),
+  // Where an inserted picture lands, and the picture in the Manta's greys (#264, #881).
+  place: (asked) => reader.place(asked),
+  toned: (rgba, width, height) => reader.toned(rgba, width, height),
   // The edits ahead that each page is drawn with, and Undo's rules (#314).
   ahead: (edits) => reader.ahead(edits),
   history: (step) => reader.history(step),

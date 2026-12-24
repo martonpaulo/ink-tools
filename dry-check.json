@@ -364,6 +364,20 @@
     "other": "apps/ink-pages/extension/tablet.js",
     "pattern": "(?:PORT = 53318|(?:PAIR|CALL)(?:_PATH)? = ['\"]/inktools/v1/(?:pair|call)['\"]|LABEL = ['\"]inktools-browser/1 ['\"])",
     "golden": "plugins/device-link/native/src/com/relay/localsend/BrowserLink.java"
+   },
+   {
+    "rule": "The page bar's height over a page's bottom, 116 px: ink-core's safe area, copied into Ink Pages' place rule for an inserted picture, as the WebAssembly core reads no TypeScript (#577, #264)",
+    "owner": "packages/ink-core/src/pageArea.ts",
+    "other": "apps/ink-pages/Sources/InkPagesKit/InsertPlace.swift",
+    "pattern": "(?:PAGE_BAR_PX|pageBar) = 116",
+    "golden": "packages/ink-core/src/pageArea.ts"
+   },
+   {
+    "rule": "The note toolbar's band over a page's side, 116 px: ink-core's safe area, copied into Ink Pages' place rule for an inserted picture (#577, #264)",
+    "owner": "packages/ink-core/src/pageArea.ts",
+    "other": "apps/ink-pages/Sources/InkPagesKit/InsertPlace.swift",
+    "pattern": "(?:TOOLBAR_PX|toolbar) = 116",
+    "golden": "packages/ink-core/src/pageArea.ts"
    }
   ]
  },

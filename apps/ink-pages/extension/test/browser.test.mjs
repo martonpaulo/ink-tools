@@ -119,14 +119,14 @@ test('the keyboard reaches every page and every result', options, async () => {
   assert.equal(await focused(), 'pages')
   const order = []
   await page.evaluate("document.getElementById('toggle').focus()")
-  for (let stop = 0; stop < 14; stop += 1) {
+  for (let stop = 0; stop < 15; stop += 1) {
     order.push(await focused())
     await page.press('Tab')
   }
   // Undo and Redo stay in the order of Tab while there is nothing to take back, named so (#314); Edit opens
-  // the menu of the selection (#898).
+  // the menu of the selection (#898), and Insert the list of what can be inserted (#919).
   assert.deepEqual(order, ['Page List', 'Nothing to Undo', 'Nothing to Redo', 'Zoom Out', 'Zoom', 'Zoom In', 'another', 'check', 'download', 'edit',
-    'Find in Note', 'Previous Result', 'Next Result', 'Page 1'])
+    'insert', 'Find in Note', 'Previous Result', 'Next Result', 'Page 1'])
   assert.equal(await focused(), 'pages')
   await page.evaluate("document.querySelector('#list [tabindex=\"0\"]').focus()")
   for (let at = 1; at < words.length; at += 1) {

@@ -371,8 +371,9 @@ header {
 .chosen .frame { position: absolute; outline: var(--hairline) dashed var(--chosen); outline-offset: var(--space-3xs); }
 [data-moving], [data-moving] * { cursor: grabbing; user-select: none; }
 
-/* 7a The commands of the selection (#898): one menu, from the bar's Edit and from a right click. */
-#edit-menu {
+/* 7a The commands of the selection (#898): one menu, from the bar's Edit and from a right click; and the bar's Insert
+   (#919), whose entry says under its name why nothing can be inserted, so the pages never move. */
+#edit-menu, #insert-menu {
   inset: auto;
   min-width: 12rem;
   max-width: calc(100vw - 2 * var(--space-s));
@@ -384,10 +385,16 @@ header {
   color: var(--text);
   box-shadow: var(--shadow);
 }
-#edit-menu button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-l); width: 100%; border-color: transparent; background: transparent; text-align: start; }
-#edit-menu button:hover, #edit-menu button:focus-visible { background: var(--hover); }
-#edit-menu button:focus-visible { outline-offset: calc(-1 * var(--focus)); }
+#edit-menu button, #insert-menu button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-l); width: 100%; border-color: transparent; background: transparent; text-align: start; }
+#edit-menu button:hover, #edit-menu button:focus-visible, #insert-menu button:hover, #insert-menu button:focus-visible { background: var(--hover); }
+#edit-menu button:focus-visible, #insert-menu button:focus-visible { outline-offset: calc(-1 * var(--focus)); }
 #edit-menu .keys { color: var(--secondary); font-size: var(--text-sm); }
+#insert-menu { max-width: min(calc(100vw - 2 * var(--space-s)), 24rem); }
+#insert-menu button { flex-direction: column; align-items: flex-start; gap: var(--space-3xs); height: auto; white-space: normal; }
+#insert-menu .why { color: var(--secondary); font-size: var(--text-sm); }
+#insert-menu .why[hidden] { display: none; }
+/* The note's place leaves the line under the name first, when the line does not fit; the page number stays (#919). */
+#place.tight .where { display: none; }
 
 /* 7b Status line (#448): one button under the pages; its shape and its word say the state, never a colour alone. */
 #sync {
@@ -459,6 +466,8 @@ header {
 @media (width <= 40rem) {
   header { gap: var(--space-2xs); padding-inline: var(--space-2xs); }
   .title { min-width: 0; }
+  /* The note's place leaves first; the page number stays (#919). */
+  #place .where { display: none; }
   .zoom { flex: none; gap: 0; }
   .find { flex-basis: 100%; }
   #side { width: 100%; border-right: 0; }

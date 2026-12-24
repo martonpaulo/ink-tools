@@ -48,4 +48,32 @@ import Testing
         let unknown = "{\"ops\":[{\"op\":\"deleteElements\",\"page\":0,\"nums\":[3],\"layer\":1}]}"
         #expect(try Self.change(json: unknown, on: [Self.box]) == nil)
     }
+
+    /// An insert of pictures alone, as the browser sends it with each PNG (#264), is the only insert written whole.
+    @Test func anInsertOfPicturesAloneGivesItsPictures() throws {
+        let rect = "{\"left\":10,\"top\":20,\"right\":110,\"bottom\":95}"
+        let picture = "{\"kind\":\"picture\",\"rect\":\(rect),\"png\":\"iVBORw0KGgo=\"}"
+        func inserted(_ elements: String, on target: [EditRect] = []) throws -> [InsertedElement]? {
+            let op = "{\"op\":\"insertElements\",\"page\":0,\"elements\":\(elements)}"
+            let json = "{\"path\":\"/Note/Sample.note\",\"ops\":[\(op)]}"
+            let waiting = try JSONDecoder().decode(WaitingChange.self, from: Data(json.utf8))
+            #expect(waiting.effect(on: EditTarget(page: "A", elements: target.isEmpty ? [Self.box] : target)) == nil)
+            return waiting.inserted(on: EditTarget(page: "A", elements: target))
+        }
+        let one = try #require(try inserted("[\(picture)]"))
+        let box = EditRect(left: 10, top: 20, right: 110, bottom: 95)
+        #expect(one == [InsertedElement(picture: box, png: "iVBORw0KGgo=")])
+        #expect(try inserted("[\(picture),\(picture)]")?.count == 2)
+        // A stroke, a text box, a picture named by a file, or a field this does not know is not written whole.
+        let others = [
+            "[\(picture),{\"kind\":\"stroke\",\"points\":[[1,2],[3,4]],\"penColor\":0,\"thickness\":300}]",
+            "[{\"kind\":\"text\",\"text\":\"a\",\"rect\":\(rect),\"fontSize\":40}]",
+            "[{\"kind\":\"picture\",\"rect\":\(rect),\"file\":\"/picture.png\"}]",
+            "[{\"kind\":\"picture\",\"rect\":\(rect),\"png\":\"iVBORw0KGgo=\",\"layer\":1}]",
+            "[]",
+        ]
+        for elements in others { #expect(try inserted(elements) == nil, "\(elements)") }
+        // An insert names no element of its page.
+        #expect(try inserted("[\(picture)]", on: [Self.box]) == nil)
+    }
 }

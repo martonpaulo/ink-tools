@@ -61,6 +61,7 @@ INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/editing.te
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/download.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/select.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/drawn.test.mjs
+INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/insert.test.mjs
 node --test extension/test/keep.test.mjs
 node --test extension/test/connection.test.mjs
 node --test extension/test/sync.test.mjs

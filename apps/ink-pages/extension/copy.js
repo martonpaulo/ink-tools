@@ -221,9 +221,11 @@ const said = (group, kind, fallback, facts) => (Object.hasOwn(FAILURES[group], k
 export const COPY = {
   title: (name) => `${name} - Ink Pages`,
   // «Read-Only» only on a note Ink Pages cannot edit (#898): one whose connection is gone, or one it never writes (#891).
+  // Each part by its name, so a narrow window lets the note's place go first (#919).
   place: (page, pages, route, readOnly = true) => [
-    `Page ${number.format(page + 1)} of ${number.format(pages)}`, readOnly && 'Read-Only', placeName(route),
-  ].filter(Boolean).join(' · '),
+    { part: 'number', words: `Page ${number.format(page + 1)} of ${number.format(pages)}` },
+    readOnly && { part: 'state', words: 'Read-Only' }, { part: 'where', words: placeName(route) },
+  ].filter(Boolean),
   opening: (name) => `Opening “${name}”…`,
   page: (page) => `Page ${number.format(page + 1)}`,
   percent: (step) => percent.format(step),
@@ -288,6 +290,7 @@ export const COPY = {
       change: page === null ? 'A change of the pages of the note' : `A change${on}`,
       missing: 'An edit of something that is no longer in the note',
       readOnly: `An edit${on}: Ink Pages never writes this note`,
+      insert: `A picture${on}`,
     }[kind] ?? `An edit${on}`
   },
   backupsFailed: 'The backups could not be saved. They are still kept in Ink Pages.',
@@ -335,6 +338,20 @@ export const COPY = {
   cutFailed: 'Ink Pages could not copy the selection to the clipboard, so nothing was cut. Try Cut again.',
   deleteRefused: 'Ink Pages cannot delete a picture, a text box, a shape or ink under one yet, so nothing was removed. Delete it on the tablet.',
   editMenu: 'Edit',
+  // Insert (#919, #264): what it lists, and the sentences of a picture picked, dropped or pasted (#881).
+  inserts: { picture: 'Picture…' },
+  insertCopyOnly: (name) => `“${name}” was made on a model Ink Pages is not tested on yet, so a picture cannot be added to it here. Add it on the tablet.`,
+  pictureUnread: (name) => `Ink Pages cannot read “${name}” as a picture, so nothing was inserted. Choose a PNG or a JPEG file.`,
+  pictureTooLarge: (name) => `“${name}” is too large to send to the tablet even when made smaller, so nothing was inserted. Choose a smaller picture.`,
+  pictureSmaller: (width, height, toSend) => `The picture was made smaller to fit ${toSend ? 'one edit' : 'the page'}: it is now ${number.format(width)} × ${number.format(height)} pixels.`,
+  pictureInserted: (page) => `Picture inserted on page ${number.format(page + 1)}. Undo takes it back.`,
+  noPageSeen: 'No page is in view, so nothing was inserted. Scroll to a page, then try again.',
+  onePicture: 'Drop or paste one picture at a time.',
+  // A note of this computer is never sent (#683): its picture is in a downloaded copy alone.
+  insertedWaits: (own) => `The picture you inserted is ${own ? 'not in this note’s file' : 'not sent yet'}, so it cannot be moved or deleted ${own ? 'here' : 'now'}. Undo takes it back.`,
+  pasteCut: 'Ink Pages cannot paste handwriting it cut yet, so nothing changed. Undo puts the cut back in its place.',
+  pasteText: 'Ink Pages cannot paste text on a page yet, so nothing changed. Paste a picture, or type the text on the tablet.',
+  pasteNothing: 'There is nothing on the clipboard that Ink Pages can paste, so nothing changed. Copy a picture, then paste again.',
   selected: (count, page) => (count === 0 ? 'Nothing selected.'
     : `${capital(counted(count, 'element'))} selected on page ${number.format(page + 1)}.`),
   selectFailed: 'Ink Pages could not read what is on this page, so nothing on it can be selected. You can still read it.',
@@ -407,8 +424,8 @@ export const COPY = {
   // Each edit drawn at once, a refused one taken back, and Undo and Redo (#314).
   retry: 'Try Again',
   notShownYet: 'An edit here shows once it is sent',
-  /** An edit's name, by what it does to its elements: a deletion, a shift, any other map, or none. */
-  editName: (effect) => (effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
+  /** An edit's name, by what it does to its elements: an insert of a picture (#264), a deletion, a shift, any other map, or none. */
+  editName: (effect, inserted = false) => (inserted ? 'Insert Picture' : effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
     : effect[0] === 1 && effect[1] === 0 && effect[2] === 0 && effect[3] === 1 ? 'Move' : 'Resize'),
   undo: (name) => (name ? `Undo ${name}` : 'Nothing to Undo'),
   redo: (name) => (name ? `Redo ${name}` : 'Nothing to Redo'),

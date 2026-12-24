@@ -139,6 +139,34 @@ test('the PNG of a moved picture is a file the helper reads, gone once the edit 
   }
 });
 
+// #264: a picture inserted from the browser comes with its PNG on its element, a file while the edit runs.
+const inserted = (picture: object) => ({
+  path: NOTE,
+  ops: [{op: 'insertElements', page: 0, elements: [{kind: 'picture', rect: RECT, ...picture}]}],
+  edit: 'd'.repeat(32),
+});
+
+test('the PNG of an inserted picture is a file the helper reads, gone once the edit ends', async () => {
+  const FILE = `${EDITOR_FOLDER}browser-0-0.png`;
+  const actions = served();
+  const {api, native, calls} = fakeRelay({writePart: jest.fn(async () => true)});
+  actions.edit.mockImplementationOnce(async () => {
+    expect(native.writePart).toHaveBeenCalledWith(FILE, PNG, 0);
+    return {line: '', results: [], written: 1};
+  });
+  const answer = await handleBrowser(api, JSON.stringify({request: 'edit', args: inserted({png: PNG})}), log);
+  expect(parsed(answer).status).toBe(200);
+  expect(actions.edit).toHaveBeenCalledWith(inserted({file: FILE}));
+  expect(() => parseRequest(inserted({file: FILE}))).not.toThrow();
+  expect(calls.removed).toEqual([FILE]);
+  // A picture that is no PNG, or names a file too, runs nothing.
+  for (const bad of [{png: 'AQID'}, {png: PNG, file: `${EDITOR_FOLDER}x.png`}]) {
+    const other = fakeRelay();
+    expect(parsed(await handleBrowser(other.api, JSON.stringify({request: 'edit', args: inserted(bad)}), log))).toEqual({status: 400, refusal: 'bad-request'});
+    expect(other.native.writePart).not.toHaveBeenCalled();
+  }
+});
+
 test('a picture that is no PNG, names a file too, or does not write runs nothing', async () => {
   const actions = served();
   for (const bad of [{png: 7}, {png: 'AQID'}, {png: `${PNG}!`}, {png: PNG, file: `${EDITOR_FOLDER}x.png`}]) {

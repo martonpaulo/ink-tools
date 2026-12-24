@@ -12,7 +12,7 @@ import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY } from '../copy.js'
 import { Reader } from '../reader.js'
-import { drive } from './driver.mjs'
+import { catchDownloads, downloadsOf, drive } from './driver.mjs'
 import { sample, WITH_WORDS, withUnknownPart } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -165,16 +165,6 @@ async function openKept(name, as) {
   return { id, file }
 }
 
-/** Every link the page clicks is kept, with its file's bytes, instead of downloaded. */
-const catchDownloads = () => page.evaluate(`(() => {
-  globalThis.downloads = []
-  HTMLAnchorElement.prototype.click = function () {
-    const { href, download } = this
-    globalThis.downloads.push(fetch(href).then((answer) => answer.arrayBuffer()).then((bytes) => ({ download, bytes: [...new Uint8Array(bytes)] })))
-  }
-})()`)
-const downloads = () => page.evaluate('Promise.all(globalThis.downloads)')
-
 /** What must not change: the kept copy's hash, the queue and the space, as the page reads them. */
 const state = (id) => inPage(`
   const { copy } = await library.noteOf(${JSON.stringify(id)})
@@ -194,7 +184,7 @@ test('Download a Copy names the edit it cannot write, Cancel downloads nothing, 
     await queue.saveEdit({ note: ${JSON.stringify(id)}, base: 'base', target: ${JSON.stringify(moved)}, effect: ${JSON.stringify(shift(30, 40))}, change: { kind: 'move' } })`)
   const kept = await state(id)
   assert.equal(kept.edits.length, 2)
-  await catchDownloads()
+  await catchDownloads(page)
 
   await click('download')
   await page.until("document.getElementById('unwritten').open")
@@ -204,7 +194,7 @@ test('Download a Copy names the edit it cannot write, Cancel downloads nothing, 
   assert.equal(await page.evaluate('document.activeElement.value'), 'cancel', 'Cancel is the default')
   await page.evaluate("document.querySelector('#unwritten button[value=cancel]').click()")
   await page.until("!document.getElementById('unwritten').open")
-  assert.deepEqual(await downloads(), [], 'Cancel downloads nothing')
+  assert.deepEqual(await downloadsOf(page), [], 'Cancel downloads nothing')
 
   // The button takes a click again once the first one ended.
   await page.until("!document.getElementById('download').hasAttribute('aria-disabled')")
@@ -212,7 +202,7 @@ test('Download a Copy names the edit it cannot write, Cancel downloads nothing, 
   await page.until("document.getElementById('unwritten').open")
   await page.evaluate("document.querySelector('#unwritten button[value=download]').click()")
   await page.until('globalThis.downloads.length === 1')
-  const [{ download, bytes }] = await downloads()
+  const [{ download, bytes }] = await downloadsOf(page)
   assert.equal(download, 'Waiting copy.note')
   reader.open(new Uint8Array(bytes))
   assert.equal(reader.check().problem, null)
@@ -246,11 +236,11 @@ test('Download a Copy names the edit it cannot write, Cancel downloads nothing, 
 
 test('a note with no edit waiting downloads at once, its own bytes', inBrave, async () => {
   await openKept(WITH_WORDS, 'Nothing waiting.note')
-  await catchDownloads()
+  await catchDownloads(page)
   await click('download')
   await page.until('globalThis.downloads.length === 1')
   assert.equal(await page.evaluate("document.getElementById('unwritten').open"), false)
-  const [{ download, bytes }] = await downloads()
+  const [{ download, bytes }] = await downloadsOf(page)
   assert.equal(download, 'Nothing waiting copy.note')
   assert.equal(sha256(new Uint8Array(bytes)), sha256(sample(WITH_WORDS).bytes))
 })
@@ -258,7 +248,7 @@ test('a note with no edit waiting downloads at once, its own bytes', inBrave, as
 test('a copy that fails is never downloaded, and the bar says so in one sentence', inBrave, async () => {
   // Another sample: the library knows a note by its bytes, so the same bytes would be the note above.
   await openKept('pages54-tablet', 'Fails.note')
-  await catchDownloads()
+  await catchDownloads(page)
   // The reader's answer to `copy` is a failure, as a copy that does not pass its check gives.
   await page.evaluate(`(() => {
     const post = Worker.prototype.postMessage
@@ -270,5 +260,5 @@ test('a copy that fails is never downloaded, and the bar says so in one sentence
   await click('download')
   await page.until("document.getElementById('bar-notice').textContent")
   assert.equal(await page.evaluate("document.getElementById('bar-notice').textContent"), COPY.copyFailure('damaged', 'Fails.note'))
-  assert.deepEqual(await downloads(), [])
+  assert.deepEqual(await downloadsOf(page), [])
 })

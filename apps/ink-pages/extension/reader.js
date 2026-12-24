@@ -116,6 +116,24 @@ export class Reader {
     return this.#json('step', encoded(asked))
   }
 
+  /**
+   * Where a picture of `width` by `height` pixels lands (#264, #881), by the core's one place rule: `{ seen, at,
+   * width, height, widest }`, `seen` each page in view as `{ page, seen, area }` (the part seen in page pixels, and
+   * how much of the view it fills), `at` the point `{ page, x, y }` it was dropped at, else null, and `widest` the
+   * most pixels it may be wide, else null. Answers `{ page, box }`, or null when no page is seen.
+   */
+  place(asked) {
+    return this.#json('place', encoded({ at: null, widest: null, ...asked }))
+  }
+
+  /**
+   * A picture coming in, `width` by `height` RGBA pixels, in the Manta's greys as the tablet will show it (#264):
+   * the bytes of a grey PNG of the same size, by the core's `MantaGreys`. Needs no open note.
+   */
+  toned(rgba, width, height) {
+    return this.#bytesOf('toned', rgba, width, height)
+  }
+
   /** The places of `text`, in reading order: page, box in page pixels, written line. */
   find(text) {
     return this.#json('find', new TextEncoder().encode(text))

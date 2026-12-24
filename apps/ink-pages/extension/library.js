@@ -1,6 +1,6 @@
 // The library (#971): the notes kept in the extension's own storage, their words for the search, and
 // their whole-note backups (#890). The page and the background worker use it alike, over store.js.
-import { toRemove } from './backups.js'
+import { LIMITS, toRemove } from './backups.js'
 import { SIGNED_OUT } from './connection.js'
 import { forgetHistory, heldIn } from './history.js'
 import { answer, transaction } from './store.js'
@@ -83,8 +83,11 @@ export function renewCopy(id, { from, copy, hash, words, targets = {} }) {
     const own = (await answer(edits.index('note').getAll(id))).filter(({ base }) => base === from)
     const { stale, applied, ...rest } = note
     if (applied && own.some(({ key, target }) => target && !Object.hasOwn(targets, key))) return false
-    // `renewedFrom` is the copy that left: an edit made on it just after is not kept (`keep` of queue.js).
-    await answer(notes.put({ ...rest, copy, hash, size: copy.size, renewedFrom: from }))
+    // `renewedFrom` is each copy a renewal replaced, newest last: an edit made on one of them is not kept (`keep` of
+    // queue.js). A note kept before held one copy there, not a list.
+    // shortcut: the newest as many as a note keeps backups; a page holds a copy far older only when it stopped following.
+    const renewedFrom = [...[rest.renewedFrom ?? []].flat(), from].slice(-LIMITS.perNote)
+    await answer(notes.put({ ...rest, copy, hash, size: copy.size, renewedFrom }))
     await answer(pages.put({ id, pages: words }))
     for (const edit of own) await answer(edits.put({ ...edit, base: hash, ...(targets[edit.key] && { target: targets[edit.key] }) }))
     // An edit that an Undo took off the queue is made again by Redo on the copy then held, so its target moves too.

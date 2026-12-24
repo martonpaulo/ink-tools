@@ -3,16 +3,18 @@
 // own storage, which the first screen lists (#971); nothing is sent. Every edit the page makes goes
 // through `edit`, which shows the notice before the first one (#927). A click selects what is on a page, a
 // drag moves it, and one menu holds the commands of the bar's Edit and of a right click (#898); the reader
-// holds every rule of a selection and a move.
+// holds every rule of a selection and a move. One Insert button lists what can be inserted; a picture comes in by
+// a pick, a drop or a paste, and lands where the core's one place rule says (#919, #264, #881).
 import { COPY } from './copy.js'
 import { coverOf, forgetCover } from './covers.js'
 import { STATES } from './connection.js'
 import { destinations } from './destinations.js'
 import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
+import { base64 } from './helper-request.js'
 import { backupsZip, COMPUTER, keepNote, listNotes, markDownloaded, noteOf, removeNote, space, starNote } from './library.js'
 import { NoteWorker } from './note-worker.js'
-import { editsAhead, EDITING_OFF, editsToCopy, MISSING, saveEdit } from './queue.js'
+import { editsAhead, EDITING_OFF, editsToCopy, MISSING, MOST_CHANGE, saveEdit } from './queue.js'
 import { PARTS } from './reader.js'
 import { showSettings, startSettings } from './settings.js'
 import { CHANNEL, downloadState, syncOf, syncState } from './sync.js'
@@ -115,7 +117,8 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, rout
   const editable = (route === COMPUTER || Object.hasOwn(destinations, route)) && !check.problem
   note = {
     name, worker, steps, words, check, route, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
-    selection: NONE, elements: new Map(), painted: null, saving: false, lifted: null, drag: null,
+    selection: NONE, elements: new Map(), painted: null, saving: false, lifted: null, drag: null, copyOnly: Boolean(copyOnly),
+    inserting: false,
   }
   $('selection-said').textContent = ''
   note.pages = pages.map(makePage)
@@ -296,11 +299,26 @@ function restoreAnchor() {
     anchor.across * view.scrollWidth - view.clientWidth / 2)
 }
 
+/**
+ * The line under the note's name: the page number, «Read-Only» on a note Ink Pages cannot edit, and the note's place.
+ * Each is a part of its own, so a narrow window lets the place go first and keeps the page number (#919).
+ */
 function setCurrent(page) {
   note.page = page
-  $('place').textContent = $('place').title = COPY.place(page, note.pages.length, note.route, !note.editable)
+  const parts = COPY.place(page, note.pages.length, note.route, !note.editable)
+  $('place').replaceChildren(...parts.map(({ part, words }, at) => element('span', { className: part, textContent: at === 0 ? words : ` · ${words}` })))
+  $('place').title = parts.map(({ words }) => words).join(' · ')
+  fitPlace()
   select(list, page)
 }
+
+/** The note's place leaves the line when the whole line does not fit beside the bar, before the page number is cut (#919). */
+function fitPlace() {
+  const line = $('place')
+  line.classList.remove('tight')
+  if (line.scrollWidth > line.clientWidth) line.classList.add('tight')
+}
+new ResizeObserver(fitPlace).observe($('place').parentElement)
 
 /** Makes item `index` of a list the current one, and the one the Tab key reaches. */
 function select(items, index) {
@@ -684,14 +702,20 @@ async function selectAll(page) {
 
 /** The press of the pointer on a page, until it is released. */
 let press = null
+/**
+ * The presses, each asked of the reader after the one before it ended: the reader answers a click after the mouse is
+ * up, so a Shift-click right after a click adds to the selection that click made.
+ */
+let presses = Promise.resolve()
 
 view.addEventListener('pointerdown', (event) => {
   if (!note || event.button !== 0 || event.ctrlKey || event.metaKey || note.drag) return
   const page = pageAt(event)
   if (!page || page.failure) return
   const at = { clientX: event.clientX, clientY: event.clientY }
-  press = { id: event.pointerId, page, start: at, last: at, shift: event.shiftKey, up: false, shown: note, click: null }
-  void pressOn(press)
+  const pressed = { id: event.pointerId, page, start: at, last: at, shift: event.shiftKey, up: false, shown: note, click: null }
+  press = pressed
+  presses = presses.then(() => pressOn(pressed)).catch(console.error)
 })
 
 addEventListener('pointermove', (event) => {
@@ -899,7 +923,7 @@ async function moveSelection(shown, drag) {
   const moved = await shown.worker.call('move', { page: selection.page, boxes: where.boxes, dx, dy })
   if (moved.dx === 0 && moved.dy === 0) return showSelection()
   if (!where.target) {
-    say(COPY.editFailure({ reason: NO_TARGET }, facts))
+    say(await holdsInserted(shown, selection) ? COPY.insertedWaits(shown.route === COMPUTER) : COPY.editFailure({ reason: NO_TARGET }, facts))
     return showSelection()
   }
   if (!shown.id) {
@@ -977,16 +1001,27 @@ addEventListener('keydown', (event) => {
   void nudge(event.key, event.shiftKey)
 })
 
-/** Makes `made` through `edit`, saying why when it is not kept; the selection is not drawn again while it is made. */
+/**
+ * Makes `made` through `edit`, saying why when it is not kept, and resolves whether it was kept; the selection is not
+ * drawn again while it is made.
+ */
 async function makeEdit(shown, facts, made) {
   shown.saving = true
   try {
     await edit(made)
+    return true
   } catch (error) {
     if (error.kind !== EDITING_OFF) say(COPY.editFailure({ reason: error.kind }, facts))
+    return false
   } finally {
     shown.saving = false
   }
+}
+
+/** Whether `selection` holds a picture an edit ahead inserts (#264): no target names it until it is sent. */
+async function holdsInserted(shown, { page, ids }) {
+  const elements = await elementsOf(shown, page).catch(() => [])
+  return elements.some(({ number, inserted }) => inserted && ids.includes(number))
 }
 
 // MARK: Delete, Backspace and Cut
@@ -1013,7 +1048,7 @@ async function removeSelection(cut) {
     if (shown.id && (await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(console.error)
     const where = await whereSelected(shown, selection)
     if (where.boxes.some((box) => box === null)) return say(COPY.editFailure({ reason: MISSING.element }, facts))
-    if (!where.target) return say(COPY.editFailure({ reason: NO_TARGET }, facts))
+    if (!where.target) return say(await holdsInserted(shown, selection) ? COPY.insertedWaits(shown.route === COMPUTER) : COPY.editFailure({ reason: NO_TARGET }, facts))
     if (!shown.id) return say(COPY.libraryFailure('notKept', shown.name))
     const { refused } = await shown.worker.call('copy', [{ target: where.target, effect: 'removed' }])
     if (refused.length > 0) return say(COPY.deleteRefused)
@@ -1035,6 +1070,9 @@ async function removeSelection(cut) {
   }
 }
 
+/** The attribute that marks a selection Ink Pages cut (#883) in the clipboard's HTML, for its own paste (#881). */
+const INK_MARK = 'data-ink-pages'
+
 /**
  * Puts a picture of the selection, its ink alone and cut along each shape, on the clipboard, and resolves whether
  * the clipboard took it. The picture is promised to the clipboard in the same step, so the key press that asked for
@@ -1053,8 +1091,19 @@ async function copyToClipboard(shown, selection) {
     const { ink } = cut(page, ...parts, { dx: 0, dy: 0 })
     return new Promise((done, fail) => ink.toBlob((blob) => (blob ? done(blob) : fail(new Error('no picture'))), 'image/png'))
   })()
+  // The same picture as HTML, marked as Ink Pages' own, so its paste can tell its cut from a picture (#881); other apps
+  // paste the picture from either.
+  const marked = picture.then(async (blob) => {
+    const address = await new Promise((done, fail) => {
+      const reading = new FileReader()
+      reading.addEventListener('load', () => done(reading.result))
+      reading.addEventListener('error', () => fail(reading.error))
+      reading.readAsDataURL(blob)
+    })
+    return new Blob([`<img ${INK_MARK}="ink" alt="" src="${address}">`], { type: 'text/html' })
+  })
   try {
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })])
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture, 'text/html': marked })])
     return true
   } catch (error) {
     console.error(error)
@@ -1080,11 +1129,14 @@ addEventListener('keydown', (event) => {
 // MARK: Commands
 
 const menu = $('edit-menu')
+const insertMenu = $('insert-menu')
+/** The bar's two menus, each with the button that opens it. */
+const MENUS = [[menu, $('edit')], [insertMenu, $('insert')]]
 /**
  * The commands of what is selected (#898), in the order of the menu: one list feeds the bar's Edit and the
  * context menu, so the two never differ. Each one is one entry: its name in `COPY.commands`, its keys,
  * whether it can run now, and what it does on `page`, the page of the selection, else the page pointed at
- * or in view. Insert (#919) is one more entry once it works; Undo and Redo are in the bar (`undo.js`).
+ * or in view. Insert has its own button and list (#919); Undo and Redo are in the bar (`undo.js`).
  */
 const COMMANDS = [
   { name: 'cut', keys: 'Control+X Meta+X', can: () => note.selection.ids.length > 0, run: () => removeSelection(true) },
@@ -1095,6 +1147,11 @@ const COMMANDS = [
   { name: 'selectAll', keys: 'Control+A Meta+A', can: () => true, run: (page) => selectAll(page) },
   { name: 'deselect', keys: 'Escape', can: () => note.selection.ids.length > 0, run: () => setSelection(NONE) },
 ]
+/**
+ * What the Insert button lists (#919), in its order: one entry each, its name in `COPY.inserts` and what it does.
+ * Only what works is listed: typed text joins once the shared writer writes it in the browser (#976).
+ */
+const INSERTS = [{ name: 'picture', run: () => choosePicture() }]
 /** The page the open menu was opened on, for a command when nothing is selected. */
 let menuPage = null
 /** The space between the menu and the window's edge, and between Edit and the menu under it, in CSS pixels. */
@@ -1117,63 +1174,109 @@ for (const command of COMMANDS) {
   menu.append(item)
 }
 
+for (const entry of INSERTS) {
+  // Why nothing can be inserted, under the entry's name: the reason the note already has (#919).
+  const why = element('span', { className: 'why', id: `insert-why-${entry.name}`, hidden: true })
+  const item = element('button', { type: 'button', tabIndex: -1 }, element('span', { textContent: COPY.inserts[entry.name] }), why)
+  item.setAttribute('role', 'menuitem')
+  item.dataset.insert = entry.name
+  item.addEventListener('click', () => {
+    if (item.getAttribute('aria-disabled') === 'true') return
+    insertMenu.hidePopover()
+    void entry.run()
+  })
+  insertMenu.append(item)
+}
+
+/** The items of a menu, in their order. */
+const itemsOf = (which) => [...which.querySelectorAll('[role=menuitem]')]
+
 /**
- * Opens the menu at `anchor`, a point of the window, for the commands of `page`; the focus goes to its first
- * command that can run, and back where it was when it closes.
+ * Shows the menu `which` at `anchor`, a point of the window; the focus goes to its first item that can run, and
+ * back to `opener`, its button in the bar, else where it was, when it closes. Its button says it is open only when it
+ * opened it.
  */
-function openMenu(anchor, page) {
-  if (!note) return
+function showMenu(which, anchor, opener = null) {
   closeMenu()
-  menuPage = page
-  for (const [at, command] of COMMANDS.entries()) menu.children[at].setAttribute('aria-disabled', String(!command.can()))
-  menu.returnTo = document.activeElement
-  menu.showPopover()
-  const { width, height } = menu.getBoundingClientRect()
+  // A press on the button gives it the focus, as a click does, so the browser gives it back there.
+  opener?.focus()
+  which.returnTo = opener ?? document.activeElement
+  which.showPopover()
+  const { width, height } = which.getBoundingClientRect()
   const left = Math.max(Math.min(anchor.x, innerWidth - width - MENU_MARGIN), MENU_MARGIN)
   const top = anchor.y + height <= innerHeight - MENU_MARGIN ? anchor.y : Math.max(anchor.y - height, MENU_MARGIN)
-  Object.assign(menu.style, { left: `${left}px`, top: `${top}px` })
-  $('edit').setAttribute('aria-expanded', String(menu.returnTo === $('edit')))
-  ;(menu.querySelector('[aria-disabled="false"]') ?? menu.firstElementChild).focus()
+  Object.assign(which.style, { left: `${left}px`, top: `${top}px` })
+  for (const [one, button] of MENUS) button.setAttribute('aria-expanded', String(one === which && opener === button))
+  ;(itemsOf(which).find((item) => item.getAttribute('aria-disabled') === 'false') ?? itemsOf(which)[0]).focus()
+}
+
+/** Opens the Edit menu at `anchor`, a point of the window, for the commands of `page`; `opener` is the bar's Edit. */
+function openMenu(anchor, page, opener = null) {
+  if (!note) return
+  menuPage = page
+  for (const [at, command] of COMMANDS.entries()) menu.children[at].setAttribute('aria-disabled', String(!command.can()))
+  showMenu(menu, anchor, opener)
+}
+
+/**
+ * Opens the Insert menu under its button. On a note that cannot take an edit each entry is dimmed and says why,
+ * in the menu, which covers the pages and never moves them (#919).
+ */
+function openInsertMenu() {
+  if (!note) return
+  const why = insertBlocked(note)
+  for (const item of itemsOf(insertMenu)) {
+    const reason = item.querySelector('.why')
+    Object.assign(reason, { textContent: why ?? '', hidden: !why })
+    item.setAttribute('aria-disabled', String(Boolean(why)))
+    if (why) item.setAttribute('aria-describedby', reason.id)
+    else item.removeAttribute('aria-describedby')
+  }
+  const { left, bottom } = $('insert').getBoundingClientRect()
+  showMenu(insertMenu, { x: left, y: bottom + MENU_GAP }, $('insert'))
 }
 
 function closeMenu() {
-  if (menu.matches(':popover-open')) menu.hidePopover()
+  for (const [one] of MENUS) if (one.matches(':popover-open')) one.hidePopover()
 }
 
-menu.addEventListener('toggle', (event) => {
-  if (event.newState !== 'closed') return
-  $('edit').setAttribute('aria-expanded', 'false')
-  // Escape, a command or Tab leave the focus where it was; a click elsewhere keeps the focus it gave.
-  if (menu.contains(document.activeElement) || document.activeElement === document.body) {
-    (menu.returnTo?.isConnected ? menu.returnTo : view).focus()
-  }
-})
+for (const [which, button] of MENUS) {
+  which.addEventListener('toggle', (event) => {
+    if (event.newState !== 'closed') return
+    button.setAttribute('aria-expanded', 'false')
+    // Escape, a command or Tab leave the focus where it was; a click elsewhere keeps the focus it gave.
+    if (which.contains(document.activeElement) || document.activeElement === document.body) {
+      (which.returnTo?.isConnected ? which.returnTo : view).focus()
+    }
+  })
 
-// The arrows, Home and End move in the menu; Tab closes it, as Escape does.
-menu.addEventListener('keydown', (event) => {
-  const items = [...menu.children]
-  const at = items.indexOf(document.activeElement)
-  const last = items.length - 1
-  const to = { ArrowDown: at === last ? 0 : at + 1, ArrowUp: at <= 0 ? last : at - 1, Home: 0, End: last }[event.key]
-  if (to !== undefined) {
-    event.preventDefault()
-    items[to].focus()
-  } else if (event.key === 'Tab') {
-    event.preventDefault()
-    menu.hidePopover()
-  }
-})
+  // The arrows, Home and End move in the menu; Tab closes it, as Escape does.
+  which.addEventListener('keydown', (event) => {
+    const items = itemsOf(which)
+    const at = items.indexOf(document.activeElement)
+    const last = items.length - 1
+    const to = { ArrowDown: at === last ? 0 : at + 1, ArrowUp: at <= 0 ? last : at - 1, Home: 0, End: last }[event.key]
+    if (to !== undefined) {
+      event.preventDefault()
+      items[to].focus()
+    } else if (event.key === 'Tab') {
+      event.preventDefault()
+      which.hidePopover()
+    }
+  })
 
-// The bar's Edit opens the menu under it, and closes it when it is open: a press on it while open closes it first.
-let openAtPress = false
-$('edit').addEventListener('pointerdown', () => { openAtPress = menu.matches(':popover-open') })
-$('edit').addEventListener('click', () => {
-  const wasOpen = openAtPress || menu.matches(':popover-open')
-  openAtPress = false
-  if (wasOpen) return closeMenu()
-  const { left, bottom } = $('edit').getBoundingClientRect()
-  openMenu({ x: left, y: bottom + MENU_GAP }, null)
-})
+  // The bar's button opens its menu under it, and closes it when it is open: a press on it while open closes it first.
+  let openAtPress = false
+  button.addEventListener('pointerdown', () => { openAtPress = which.matches(':popover-open') })
+  button.addEventListener('click', () => {
+    const wasOpen = openAtPress || which.matches(':popover-open')
+    openAtPress = false
+    if (wasOpen) return closeMenu()
+    if (which === insertMenu) return openInsertMenu()
+    const { left, bottom } = button.getBoundingClientRect()
+    openMenu({ x: left, y: bottom + MENU_GAP }, null, button)
+  })
+}
 
 /** A right click on a page selects what is under it, unless it is selected, and opens the menu there. */
 async function contextOn(page, at) {
@@ -1231,6 +1334,160 @@ addEventListener('keydown', (event) => {
   if (isField(event.target) || document.querySelector(OVERLAY) || note.selection.page === null) return
   event.preventDefault()
   void setSelection(NONE)
+})
+
+// MARK: Insert
+
+/**
+ * The most an inserted picture's PNG may be, as base64: the size limit of one edit (`MOST_CHANGE` of queue.js), less
+ * room for the rest of the edit. A larger one is made smaller until it fits (#264).
+ */
+const MOST_PICTURE = MOST_CHANGE - 16 * 1024
+/** How many times a picture is made smaller to fit, and the share it keeps of each step's guess, so the next one fits. */
+const SHRINKS = 6
+const SHRINK = 0.9
+/** The kind of an inserted picture, as the shared writer and the tablet's helper read it. */
+const PICTURE = 'picture'
+
+/** Why the open note takes no insert: the reason the page already has, or none (#919). */
+function insertBlocked(shown) {
+  if (!shown.editable) return shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyHere
+  if (shown.copyOnly) return COPY.insertCopyOnly(shown.name)
+  return null
+}
+
+/** Insert › Picture…: the system's own file dialog, for pictures. */
+function choosePicture() {
+  $('picture').value = ''
+  $('picture').click()
+}
+
+/**
+ * Each page seen in the view, for the core's place rule (#881): its place, the part of it that is seen in page pixels,
+ * and how much of the view it fills, in CSS pixels.
+ */
+function seenPages() {
+  const pane = view.getBoundingClientRect()
+  return note.pages.flatMap((page) => {
+    if (!page.near || page.failure) return []
+    const box = page.sheet.getBoundingClientRect()
+    const [left, top] = [Math.max(box.left, pane.left), Math.max(box.top, pane.top)]
+    const [right, bottom] = [Math.min(box.right, pane.right), Math.min(box.bottom, pane.bottom)]
+    if (right <= left || bottom <= top) return []
+    const [across, down] = [page.width / box.width, page.height / box.height]
+    const at = (length, scale, most) => Math.min(Math.max(Math.round(length * scale), 0), most)
+    return [{
+      page: page.page, area: (right - left) * (bottom - top),
+      seen: {
+        left: at(left - box.left, across, page.width), top: at(top - box.top, down, page.height),
+        right: at(right - box.left, across, page.width), bottom: at(bottom - box.top, down, page.height),
+      },
+    }]
+  })
+}
+
+/** `picture` drawn at the size of `box`, in the Manta's greys by the core's tone rule: a grey PNG's bytes. */
+async function tonedPicture(shown, picture, { left, top, right, bottom }) {
+  const [width, height] = [right - left, bottom - top]
+  const canvas = new OffscreenCanvas(width, height)
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(picture, 0, 0, width, height)
+  return shown.worker.call('toned', context.getImageData(0, 0, width, height).data, width, height)
+}
+
+/** Scrolls the view so that `box` of `page`, in page pixels, is in it, when it is not whole already. */
+function showInView(page, { left, top, right, bottom }) {
+  const sheet = page.sheet.getBoundingClientRect()
+  const pane = view.getBoundingClientRect()
+  const [across, down] = [sheet.width / page.width, sheet.height / page.height]
+  const seen = { left: sheet.left + left * across, top: sheet.top + top * down, right: sheet.left + right * across, bottom: sheet.top + bottom * down }
+  if (seen.left >= pane.left && seen.right <= pane.right && seen.top >= pane.top && seen.bottom <= pane.bottom) return
+  scrollTo(view.scrollTop + (seen.top + seen.bottom) / 2 - (pane.top + pane.bottom) / 2,
+    view.scrollLeft + (seen.left + seen.right) / 2 - (pane.left + pane.right) / 2)
+}
+
+/**
+ * Inserts the picture `file` (#264): placed by the core's one rule, at `dropped`, the point of the window it was
+ * dropped at, else in the middle of what is seen of the page that fills more of the view (#881); made to fit the
+ * page's safe area and the size limit of an edit, and said when it was made smaller; in the Manta's greys. It is
+ * one edit through `edit`, drawn at once, then selected and in view; Undo takes it back.
+ */
+async function insertPicture(file, dropped = null) {
+  const shown = note
+  if (!shown || shown.inserting) return
+  const blocked = insertBlocked(shown)
+  if (blocked) return say(blocked)
+  if (!shown.id) return say(COPY.libraryFailure('notKept', shown.name))
+  const facts = { name: shown.name, route: shown.route }
+  shown.inserting = true
+  let picture = null
+  try {
+    try {
+      picture = await createImageBitmap(file)
+    } catch {
+      return say(COPY.pictureUnread(file.name))
+    }
+    const under = dropped && pageAt(dropped)
+    const at = under && !under.failure ? { page: under.page, ...pointOn(under, dropped) } : null
+    const seen = seenPages()
+    let made = null
+    let widest = null
+    for (let tries = 0; tries < SHRINKS && !made; tries += 1) {
+      const placed = await shown.worker.call('place', { seen, at, width: picture.width, height: picture.height, widest })
+      if (!placed) return say(COPY.noPageSeen)
+      const png = base64(await tonedPicture(shown, picture, placed.box))
+      const wide = placed.box.right - placed.box.left
+      if (png.length <= MOST_PICTURE) made = { ...placed, png }
+      else widest = Math.max(Math.floor(wide * Math.sqrt(MOST_PICTURE / png.length) * SHRINK), 1)
+    }
+    if (!made) return say(COPY.pictureTooLarge(file.name))
+    // A send since the note opened may have left another copy (#314): the edit is made on the one kept now.
+    if ((await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(console.error)
+    if (shown !== note) return
+    const target = await shown.worker.call('target', made.page, [])
+    if (!target) return say(COPY.editFailure({ reason: NO_TARGET }, facts))
+    const insert = [{ kind: PICTURE, rect: made.box, png: made.png }]
+    say('')
+    const kept = await makeEdit(shown, facts, { note: shown.id, base: shown.hash, target, effect: null, change: { insert } })
+    if (!kept || shown !== note) return
+    const { left, top, right, bottom } = made.box
+    const [width, height] = [right - left, bottom - top]
+    // The picture just drawn is the last one the edits ahead insert on its page.
+    shown.elements.delete(made.page)
+    const added = (await elementsOf(shown, made.page)).findLast(({ inserted }) => inserted)
+    if (added) await setSelection({ page: made.page, ids: [added.number] })
+    showInView(shown.pages[made.page], made.box)
+    if (width < picture.width) say(COPY.pictureSmaller(width, height, widest !== null))
+    $('selection-said').textContent = COPY.pictureInserted(made.page)
+  } catch (error) {
+    console.error(error)
+    say(COPY.editFailure({ reason: 'notSaved' }, facts))
+  } finally {
+    picture?.close()
+    shown.inserting = false
+  }
+}
+
+$('picture').addEventListener('change', ({ target }) => { if (target.files[0]) void insertPicture(target.files[0]) })
+
+const isOwnCut = (html) => html.includes(INK_MARK)
+
+/**
+ * Paste on the page in view (#881), by Control or Command with V: a picture lands by the same rule as a pick. A
+ * selection Ink Pages cut, plain text (until #976) and anything else are refused with one sentence, and nothing
+ * changes. A field keeps its own paste.
+ */
+addEventListener('paste', (event) => {
+  if (!note || document.body.dataset.view !== 'reading' || isField(event.target)
+    || event.target.closest?.('[contenteditable]') || document.querySelector('dialog[open]')) return
+  event.preventDefault()
+  const data = event.clipboardData
+  const pictures = [...(data?.files ?? [])].filter(({ type }) => type.startsWith('image/'))
+  if (isOwnCut(data?.getData('text/html') ?? '')) return say(COPY.pasteCut)
+  if (pictures.length === 1) return void insertPicture(pictures[0])
+  if (pictures.length > 1) return say(COPY.onePicture)
+  say(data?.getData('text/plain') ? COPY.pasteText : COPY.pasteNothing)
 })
 
 // MARK: Sync
@@ -1588,7 +1845,10 @@ followEdits({
   current: () => note,
   redraw: (pages) => {
     for (const one of note?.pages ?? []) {
-      if (pages === null || pages.includes(one.page)) Object.assign(one, { drawn: false, pictured: false })
+      if (pages !== null && !pages.includes(one.page)) continue
+      Object.assign(one, { drawn: false, pictured: false })
+      // A page drawn with other edits ahead can hold another picture they insert (#264).
+      note.elements.delete(one.page)
     }
     void draw()
   },
@@ -1621,7 +1881,7 @@ async function downloadCopy() {
   button.setAttribute('aria-disabled', 'true')
   try {
     const edits = shown.id ? await editsToCopy(shown.id) : []
-    const { bytes, refused } = await shown.worker.call('copy', edits.map(({ target, effect }) => ({ target, effect })))
+    const { bytes, refused } = await shown.worker.call('copy', edits)
     if (shown !== note || (refused.length > 0 && !await askUnwritten(shown.name, refused))) return
     const address = URL.createObjectURL(new Blob([bytes]))
     element('a', { href: address, download: COPY.copyName(shown.name) }).click()
@@ -1756,11 +2016,18 @@ addEventListener('dragover', (event) => {
   document.body.dataset.dragging = ''
 })
 addEventListener('dragleave', (event) => { if (!event.relatedTarget) delete document.body.dataset.dragging })
+// A picture dropped on an open note is inserted where it was dropped (#264); any other file opens as a note.
 addEventListener('drop', (event) => {
   if (!holdsFile(event)) return
   event.preventDefault()
   delete document.body.dataset.dragging
-  const { files } = event.dataTransfer
+  const files = [...event.dataTransfer.files]
+  const pictures = files.filter(({ type }) => type.startsWith('image/'))
+  if (note && document.body.dataset.view === 'reading' && pictures.length > 0) {
+    if (files.length === 1) void insertPicture(files[0], { clientX: event.clientX, clientY: event.clientY })
+    else say(COPY.onePicture)
+    return
+  }
   if (files.length === 1) void open(files[0])
   else say(COPY.oneNote)
 })

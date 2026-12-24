@@ -1,0 +1,86 @@
+// Where an inserted element lands on a page (#264, #881): one rule for a pick, a drop and a paste, for every kind.
+// A drop lands where it was dropped; a pick and a paste land in the middle of what is seen of the page that fills
+// more of the view. The element stays inside the page's safe area. Pure: the extension gives what the view shows.
+import PortableFoundation
+
+/// The part of a page a placed element may cover (#577): above the note's page bar, and clear of the note
+/// toolbar's band on either side, as the toolbar can be on either side.
+/// shortcut: these are the measured values of ink-core's `pageArea.ts`, the owner of the safe area; the
+/// extension's `insert.test.mjs` fails when the two differ. Read both from the registry once it has room.
+public enum PageSafeArea {
+    /// The page bar over a page's bottom edge, in page pixels [measured, Manta, #553].
+    public static let pageBar = 116
+    /// The note toolbar's band over a page's side, in page pixels [measured, Manta, #577].
+    public static let toolbar = 116
+    /// The space kept between the toolbar's band and what is placed beside it [measured, Manta, #577].
+    public static let toolbarClearance = 12
+
+    /// The safe area of a page of `width` by `height` page pixels.
+    public static func of(width: Int, height: Int) -> EditRect {
+        let left = min(toolbar + toolbarClearance, width / 2)
+        return EditRect(left: left, top: 0, right: width - left, bottom: max(height - pageBar, 0))
+    }
+}
+
+/// A page as the view shows it: its place in the note, the part of it that is seen, in page pixels, and how much
+/// of the view it fills, in any unit the same for every page.
+public struct SeenPage: Sendable, Equatable, Codable {
+    public let page: Int
+    public let seen: EditRect
+    public let area: Double
+
+    public init(page: Int, seen: EditRect, area: Double) {
+        self.page = page
+        self.seen = seen
+        self.area = area
+    }
+}
+
+public enum InsertPlace {
+    /// A point on page `page`, from 0, in page pixels.
+    public struct Point: Sendable, Equatable, Codable {
+        public let page: Int
+        public let x: Double
+        public let y: Double
+
+        public init(page: Int, x: Double, y: Double) {
+            self.page = page
+            self.x = x
+            self.y = y
+        }
+    }
+
+    /// Where a pick and a paste land: the middle of what is seen of the page that fills more of the view, the
+    /// first one in the note on a tie; nil when no page is seen.
+    public static func inView(_ pages: [SeenPage]) -> Point? {
+        let most = pages.filter { $0.area > 0 }.min { one, other in
+            one.area != other.area ? one.area > other.area : one.page < other.page
+        }
+        guard let most else { return nil }
+        let seen = most.seen
+        return Point(page: most.page, x: Double(seen.left + seen.right) / 2, y: Double(seen.top + seen.bottom) / 2)
+    }
+
+    /// The box of a picture of `width` by `height` pixels centred on `point`, on a page of `page` pixels: at most
+    /// `PicturePlacement.widestShare` of the page's width, and `widest` pixels when it is given (the size limit of
+    /// an edit), its aspect kept, and inside the page's safe area. Nil for a picture with no pixels or a page with no
+    /// safe area.
+    public static func picture(
+        width: Int, height: Int, at point: Point, page: (width: Int, height: Int), widest: Int? = nil
+    ) -> EditRect? {
+        let area = PageSafeArea.of(width: page.width, height: page.height)
+        let room = (width: Double(area.right - area.left), height: Double(area.bottom - area.top))
+        guard width > 0, height > 0, room.width > 0, room.height > 0 else { return nil }
+        let pixels = (width: Double(width), height: Double(height))
+        var wanted = min(pixels.width, Double(page.width) * PicturePlacement.widestShare)
+        if let widest { wanted = min(wanted, Double(max(widest, 1))) }
+        let scale = min(wanted / pixels.width, room.width / pixels.width, room.height / pixels.height)
+        let size = (
+            width: max(Int((pixels.width * scale).rounded(.down)), 1),
+            height: max(Int((pixels.height * scale).rounded(.down)), 1)
+        )
+        let left = min(max(Int((point.x - Double(size.width) / 2).rounded()), area.left), area.right - size.width)
+        let top = min(max(Int((point.y - Double(size.height) / 2).rounded()), area.top), area.bottom - size.height)
+        return EditRect(left: left, top: top, right: left + size.width, bottom: top + size.height)
+    }
+}

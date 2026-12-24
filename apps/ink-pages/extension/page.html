@@ -27,6 +27,7 @@
 </svg>
 
 <input id="file" type="file" accept=".note" hidden>
+<input id="picture" type="file" accept="image/*" hidden>
 
 <main id="start">
   <img src="icons/128.png" alt="" width="80" height="80">
@@ -163,6 +164,7 @@
     <button type="button" id="check">Check Note</button>
     <button type="button" id="download">Download a Copy</button>
     <button type="button" id="edit" aria-haspopup="menu" aria-controls="edit-menu" aria-expanded="false">Edit</button>
+    <button type="button" id="insert" aria-haspopup="menu" aria-controls="insert-menu" aria-expanded="false">Insert</button>
     <form class="find" role="search" aria-label="Find in Note">
       <input id="query" type="search" placeholder="Find in Note" aria-label="Find in Note" aria-describedby="count" autocomplete="off" spellcheck="false">
       <output id="count" for="query"></output>
@@ -194,6 +196,7 @@
     <p id="sync-said" class="unseen" role="status"></p>
   </footer>
   <div id="edit-menu" popover role="menu" aria-labelledby="edit"></div>
+  <div id="insert-menu" popover role="menu" aria-labelledby="insert"></div>
   <p id="selection-said" class="unseen" role="status"></p>
   <div id="sync-events" popover role="dialog" aria-labelledby="sync-title">
     <h2 id="sync-title"></h2>

@@ -2,6 +2,7 @@
 // each request's counter kept before it leaves, and the tablet's connection (`connection.js`, #903),
 // listed in `destinations.js`. The protocol itself is `tablet.js`.
 import { ConnectionError, KNOWS, REFUSED, SIGNED_OUT, STATES, WAITS } from './connection.js'
+import { base64, helperRequest } from './helper-request.js'
 import { answer, transaction } from './store.js'
 import { callTablet, finishPairing, limitRefusal, MOST, nextCounter, startPairing, tabletAddress, TabletError, WAIT } from './tablet.js'
 
@@ -24,15 +25,6 @@ export const REFUSAL = Object.freeze({ changed: REFUSED.changed, 'no-note': REFU
  * 1 MiB of a call (`tablet.js`'s `MOST.call`), so a note of any size goes in parts (#994).
  */
 export const STAGE_PART = 512 * 1024
-const BASE64_SLICE = 0x8000
-
-/** `bytes` as base64, in slices that stay under the argument limit of `String.fromCharCode`. */
-function base64(bytes) {
-  let text = ''
-  for (let at = 0; at < bytes.length; at += BASE64_SLICE) text += String.fromCharCode(...bytes.subarray(at, at + BASE64_SLICE))
-  return btoa(text)
-}
-
 /** A pairing under way, in this page's memory only: its private key never reaches the database. */
 let underWay = null
 
@@ -140,28 +132,6 @@ const PAIRING_STEPS = Object.freeze([
 async function editId(key) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))
   return [...digest.slice(0, 16)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
-}
-
-/**
- * The editor helper's request, `{ path, ops }`, for a change: a move made on a page (#898, `connection.js`)
- * or the Undo of one (#314) places each element where the queue aimed it at its new box, by `modifyElements` at the note's path on the
- * tablet; a removal (#883) is one `deleteElements` of the elements the queue aimed; any other change already is
- * one. Null for one that cannot be: no aim, no path, or a box for each element it does not have.
- */
-function helperRequest(change, aimed, note) {
-  const boxes = change?.move ?? change?.remove
-  if (!Array.isArray(boxes)) return change
-  const { page, elements } = aimed ?? {}
-  if (!Number.isInteger(page) || elements?.length !== boxes.length || typeof note?.where !== 'string') return null
-  if (change.remove) return { path: note.where, ops: [{ op: 'deleteElements', page, nums: [...elements].sort((one, other) => one - other) }] }
-  // A picture moves only with its file (#326): its PNG from the reader's copy goes in the operation as base64.
-  const { pictures } = aimed
-  return {
-    path: note.where,
-    ops: elements.map((num, at) => ({
-      op: 'modifyElements', page, num, rect: change.move[at], ...(pictures?.[at] && { png: base64(pictures[at]) }),
-    })),
-  }
 }
 
 /** Whether the request, as it will leave, fits one call of the tablet's link (`BrowserLink.MAX_CALL_BYTES`) with room for its envelope. */

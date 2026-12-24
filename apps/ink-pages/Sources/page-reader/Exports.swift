@@ -141,6 +141,26 @@ func move() -> Int32 { answer { try json(opened().move(decoded(takeInput()))) } 
 @_cdecl("page_reader_step")
 func step() -> Int32 { answer { try json(opened().step(decoded(takeInput()))) } }
 
+/// Where a picture lands (#264, #881): the input is JSON, `{"seen", "at", "width", "height", "widest"}`, `seen`
+/// each page seen `{"page", "seen", "area"}`, `at` a dropped point `{"page", "x", "y"}` or null; the answer
+/// `{"page", "box"}`, or `null` when no page is seen.
+@_expose(wasm, "place")
+@_cdecl("page_reader_place")
+func place() -> Int32 {
+    answer {
+        let placed: OpenNote.Placed? = try opened().place(decoded(takeInput()))
+        return try json(placed)
+    }
+}
+
+/// A picture coming in, in the Manta's greys (#264): the input is its RGBA pixels, `width` by `height`; the answer a
+/// grey PNG of the same size. Needs no open note.
+@_expose(wasm, "toned")
+@_cdecl("page_reader_toned")
+func toned(width: Int32, height: Int32) -> Int32 {
+    answer { try toned(takeInput(), width: Int(width), height: Int(height)) }
+}
+
 /// Whether the shared writer may write the open note only as a copy, as JSON (#923).
 @_expose(wasm, "copyOnly")
 @_cdecl("page_reader_copy_only")

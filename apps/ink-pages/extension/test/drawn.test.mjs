@@ -403,3 +403,59 @@ test('an edit made on the copy a renewal just replaced is not kept, and one made
   assert.equal(await edit({ note: note.id, base: renewed, target: second, effect: 'removed', change: { kind: 'delete' } }, 'new'), 'new')
   assert.deepEqual((await queued()).map(({ key }) => key), ['new'])
 })
+
+/** Waits until the queue holds no edit. */
+const emptied = () => inPage(`for (const end = Date.now() + 20_000; Date.now() < end; await new Promise((wake) => setTimeout(wake, 20))) {
+    if ((await queue.waitingEdits()).length === 0) return true
+  }
+  return false`)
+
+test('a removal and an inserted picture made on a page reach a note that is closed on the tablet, written whole (#878, #264)', options, async () => {
+  const { first } = targets()
+  const note = await opened({ closed: true })
+  assert.equal(await edit({ note: note.id, base: note.hash, target: first, effect: 'removed', change: { remove: first.elements } }, 'removal'), 'removal')
+  await sendNow()
+  assert.equal(await emptied(), true, 'the removal left the queue')
+  assert.equal(await inPage('return fake.saves()'), 1, 'saved once, as a whole note')
+  reader.open(Uint8Array.from(await held()))
+  assert.deepEqual(reader.aim(first), { missing: 'element' }, 'the stroke is gone from the note there')
+  const pictures = reader.elements(0).filter(({ kind }) => kind === 'picture').length
+  // A picture, as the page inserts it: its box and its PNG in the Manta's greys.
+  const png = Buffer.from(reader.toned(new Uint8Array(40 * 30 * 4).fill(128), 40, 30)).toString('base64')
+  const kept = await inPage(`return library.noteOf(${JSON.stringify(note.id)})`)
+  const insert = [{ kind: 'picture', rect: { left: 400, top: 400, right: 440, bottom: 430 }, png }]
+  assert.equal(await edit({ note: note.id, base: kept.hash, target: reader.target(0, []), effect: null, change: { insert } }, 'insert'), 'insert')
+  await sendNow()
+  assert.equal(await emptied(), true, 'the insert left the queue')
+  assert.equal(await inPage('return fake.saves()'), 2)
+  reader.open(Uint8Array.from(await held()))
+  assert.equal(reader.elements(0).filter(({ kind }) => kind === 'picture').length, pictures + 1, 'the note there holds the picture')
+})
+
+test('an Undo pressed while another Undo runs is kept and runs after it, never dropped in silence (#965, rule 8)', options, async () => {
+  const { first, second } = targets()
+  const note = await opened({ off: true })
+  for (const [target, key] of [[first, 'one'], [second, 'two']]) {
+    assert.equal(await edit({ note: note.id, base: note.hash, target, effect: 'removed', change: { remove: target.elements } }, key), key)
+  }
+  await page.until("document.getElementById('undo').getAttribute('aria-disabled') === 'false'")
+  // Two presses at once: the second comes while the step of the first still runs.
+  await page.evaluate("document.getElementById('undo').click(); document.getElementById('undo').click()")
+  assert.equal(await emptied(), true, 'both edits were taken off the queue')
+  await page.until("document.getElementById('redo').getAttribute('aria-disabled') === 'false'")
+})
+
+test('an edit made on a copy that two renewals replaced is not kept either (#314)', options, async () => {
+  const { first } = targets()
+  const note = await opened({ writes: true })
+  const renewals = ['e'.repeat(64), 'f'.repeat(64)]
+  await inPage(`const id = ${JSON.stringify(note.id)}
+    for (const hash of ${JSON.stringify(renewals)}) {
+      const kept = await library.noteOf(id)
+      await library.renewCopy(id, { from: kept.hash, copy: kept.copy, hash, words: [] })
+    }`)
+  for (const [base, key] of [[note.hash, 'oldest'], [renewals[0], 'older']]) {
+    assert.equal(await edit({ note: note.id, base, target: first, effect: 'removed', change: { remove: first.elements } }, key), 'copyChanged', key)
+  }
+  assert.deepEqual(await queued(), [], 'nothing was kept on an old copy')
+})

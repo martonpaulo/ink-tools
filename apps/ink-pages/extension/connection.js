@@ -49,6 +49,8 @@
 // the effect `'removed'`; the connection removes those elements, and the Undo of one is a backup put back.
 // `aimed.pictures` holds, for each of those elements that is a picture, its PNG from the copy `base` names,
 // else null (#995): the tablet moves a picture only with its file.
+// An insert (#264) is { insert: [{ kind, rect, png }] }, each new element's kind (a picture so far), its box and
+// its PNG as base64, in the Manta's greys, on a target that names its page alone; the Undo of one is a backup put back.
 // A call that cannot answer rejects with an error whose `kind` names why. `gone` is the kind every
 // connection gives alike, for a note that is not there, and `signedOut` for a session that ended, so the
 // person signs in again (#360; the paired tablet's 403, a pairing it forgot, #897); any other rejection is a connection out of reach or failing, never a

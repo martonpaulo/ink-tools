@@ -314,6 +314,16 @@ test('an edit the writer can make reaches a note that is closed there', inBrave,
   assert.equal(await inPage(`return (await fake.applied())['${key}'] ?? 0`), 0, 'not also sent as an edit')
 })
 
+test('a move made on a page reaches a note that is closed there, as the request the tablet would get (#878)', inBrave, async () => {
+  const { target, bytes } = writable()
+  const saves = await inPage('return fake.saves()')
+  // The page's own form of a move: each element's new box (`connection.js`), not the helper's request.
+  const key = await saveClosed('Moved.note', target, { move: moved(target).ops.map(({ rect }) => rect) })
+  await eventually(`return !(await editOf('${key}'))`, 'the move left the queue')
+  assert.equal(sha256(Uint8Array.from(await inPage('return fake.held()'))), sha256(bytes), 'the note there is the one written')
+  assert.equal(await inPage('return fake.saves()'), saves + 1, 'saved once, as a whole note')
+})
+
 test('an edit the writer cannot make waits for an open note, says so, and is sent once', inBrave, async () => {
   const { target } = writable()
   const [saves, sends] = await inPage('return Promise.all([fake.saves(), fake.sends()])')

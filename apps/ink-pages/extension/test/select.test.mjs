@@ -342,6 +342,25 @@ test('a click on the page selects the element the reader names, and draws its fr
   assert.equal(await waiting(), 0, 'a click makes no edit')
 })
 
+test('a Shift-click right after a click adds to the selection that click made: the clicks are taken in order', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const [text, picture] = reader.elements(0)
+  await openEditable(AREAS)
+  await pointOf(0, text.frame)
+  // Both points at once, so nothing scrolls between the two clicks.
+  const [one, two] = await page.evaluate(`(() => {
+    const sheet = document.querySelectorAll('.sheet')[0]
+    const [pageWidth, pageHeight] = ['--width', '--height'].map((name) => Number(sheet.parentElement.style.getPropertyValue(name)))
+    const box = sheet.getBoundingClientRect()
+    return ${JSON.stringify([text.frame, picture.frame])}.map((frame) => ({
+      x: box.left + (frame.left + frame.right) / 2 * box.width / pageWidth, y: box.top + (frame.top + frame.bottom) / 2 * box.height / pageHeight }))
+  })()`)
+  await page.mouse(one)
+  await page.mouse(two, { shift: true })
+  await page.until("document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === 2")
+  assert.equal(await said(), COPY.selected(2, 0))
+})
+
 test('a drag shows the element moving and makes one edit when it ends, which the stand-in applies where the queue aimed it', inBrave, async () => {
   reader.open(sample(AREAS).bytes)
   const [, picture] = reader.elements(0)
@@ -773,7 +792,8 @@ test('Edit › Cut puts a picture of the selection on the clipboard before it re
   await page.evaluate("document.querySelector('#edit-menu [data-command=cut]').click()")
   const one = await delivered(1)
   assert.deepEqual(await page.evaluate('globalThis.writes'), [0], 'the clipboard was asked while no edit was kept')
-  assert.deepEqual(await clipboardTypes(), ['image/png'])
+  // The picture, and the same as HTML marked as Ink Pages' own cut, so its paste can tell it (#881).
+  assert.deepEqual((await clipboardTypes()).sort(), ['image/png', 'text/html'])
   const size = await page.evaluate(`(async () => {
     const [item] = await navigator.clipboard.read()
     const picture = await createImageBitmap(await item.getType('image/png'))
