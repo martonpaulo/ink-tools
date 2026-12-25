@@ -116,7 +116,8 @@ export function SettingsView({
       // switch turned meanwhile is kept.
       const fresh = found.ok ? renamed(await loadSettings(native), found.value) : null;
       if (fresh !== null) {
-        setSettings(shown => (shown === null ? shown : {...shown, pins: fresh.pins, last: fresh.last}));
+        // The saved list too, so a saved device that is not the last pick shows its new alias at once (#98).
+        setSettings(shown => (shown === null ? shown : {...shown, pins: fresh.pins, saved: fresh.saved, last: fresh.last}));
         saveSettings(native, fresh);
       }
     },

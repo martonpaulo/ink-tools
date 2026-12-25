@@ -250,6 +250,21 @@ describe('a renamed receiver (#98)', () => {
     expect(file().last).toEqual(studio);
     view!.unmount();
   });
+
+  test('Settings lists a saved device that is not the last pick under its new alias, right after its search', async () => {
+    const settings: Settings = {...fresh, pins: {Mac: 'mac-fp', iPhone: iphone.fingerprint}, last: iphone, saved: [iphone, mac]};
+    const {api, file} = network([iphone, studio], settings);
+    let view: ReactTestRenderer | undefined;
+    await act(async () => {
+      view = renderer.create(<App native={api} close={() => {}} />);
+    });
+    await act(async () => {});
+    const texts = shownTexts(view!.root);
+    expect(texts).toContain('Studio Mac');
+    expect(texts).not.toContain('Mac');
+    expect(file().saved).toEqual([iphone, studio]);
+    view!.unmount();
+  });
 });
 
 describe('the pinned send', () => {
