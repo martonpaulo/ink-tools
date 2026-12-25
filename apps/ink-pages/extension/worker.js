@@ -43,6 +43,9 @@ const calls = {
     return cover.convertToBlob({ type: 'image/png' })
   },
   find: (text) => reader.find(text),
+  // The note's Headings for the side list, and the picture of one whose words were not recognized (#331).
+  headings: () => reader.headings(),
+  headingPicture: (index) => ({ rgba: rgbaOf(reader.headingPicture(index)) }),
   // A copy of the open note with its edits waiting (#887); the open note stays as it is.
   copy: (edits) => reader.copy(edits),
   // Selecting and moving the elements of a page (#898), and what an edit of them is aimed at (#892, #893).

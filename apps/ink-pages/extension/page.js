@@ -37,7 +37,7 @@ const FIT_WIDTH = 'fitWidth'
 const FITS = [FIT_WIDTH, 'fitPage']
 
 const $ = (id) => document.getElementById(id)
-const [view, side, list, results] = [$('pages'), $('side'), $('list'), $('results')]
+const [view, side, list, results, headings] = [$('pages'), $('side'), $('list'), $('results'), $('headings')]
 const [query, count, zoomMenu] = [$('query'), $('count'), $('zoom')]
 const narrow = matchMedia('(width <= 40rem)')
 
@@ -139,7 +139,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   note = {
     name, worker, steps, words, check, route, where, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
     selection: NONE, elements: new Map(), painted: null, saving: false, lifted: null, drag: null, copyOnly: Boolean(copyOnly),
-    inserting: false,
+    inserting: false, finding: false, headings: null, headingsAsked: false, headingsFailed: false,
   }
   $('selection-said').textContent = ''
   note.pages = pages.map(makePage)
@@ -152,6 +152,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   say(check.problem ? COPY.readOnly(check) : editable && copyOnly ? COPY.copyOnly(name) : '')
   view.replaceChildren(...note.pages.map(({ section }) => section))
   list.replaceChildren(...note.pages.map(({ item }) => item))
+  headings.replaceChildren()
   zoomMenu.replaceChildren(...[...zoomMenu.options].filter(({ value }) => FITS.includes(value)),
     ...steps.map((step) => element('option', { value: String(step), textContent: COPY.percent(step) })))
   showList(!narrow.matches)
@@ -159,6 +160,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   query.value = ''
   clearFind()
   scrollTo(0)
+  if (sideView === HEADINGS) void readHeadings()
   for (const { section, item } of note.pages) {
     near.observe(section)
     nearInList.observe(item)
@@ -382,6 +384,7 @@ view.addEventListener('scroll', () => {
   if (settled !== null && Math.abs(view.scrollTop - settled) < SAME_PLACE) return
   settled = null
   keepAnchor()
+  markSection()
   const middle = view.scrollTop + view.clientHeight / 2
   const page = note.pages.findLast(({ section }) => section.offsetTop <= middle)
   if (page && page.page !== note.page) setCurrent(page.page)
@@ -402,6 +405,91 @@ function moveByKeys(items, go) {
 }
 moveByKeys(list, choose)
 moveByKeys(results, showResult)
+moveByKeys(headings, showHeading)
+
+// MARK: Headings
+
+/** What the side list shows when Find shows no results: the pages, or the note's Headings (#331). */
+const [PAGES, HEADINGS] = ['pages', 'headings']
+let sideView = PAGES
+/**
+ * How far under the view's top a Heading lands when it is chosen, as a part of the view's height: the section whose
+ * Heading is above that line is the current one.
+ */
+const HEADING_ROOM = 1 / 12
+
+$('side-view').addEventListener('change', ({ target }) => {
+  sideView = target.value
+  if (!note) return
+  showSide(note.finding)
+  if (sideView === HEADINGS && !note.headingsAsked) void readHeadings()
+})
+
+/**
+ * Reads the note's Headings from the reader and lists them, each indented by its level, with its recognized words or
+ * else the picture of its handwriting. Read again when the reader holds another copy of the note, so the list follows a
+ * changed note and its current section stays marked.
+ */
+async function readHeadings() {
+  const shown = note
+  shown.headingsAsked = true
+  const read = await shown.worker.call('headings').catch(() => null)
+  if (shown !== note) return
+  shown.headings = read ?? []
+  shown.headingsFailed = read === null
+  headings.replaceChildren(...shown.headings.map(makeHeading))
+  showSide(shown.finding)
+  markSection()
+}
+
+function makeHeading({ page, level, box, words }, index) {
+  const shown = note
+  const label = words === null ? element('canvas', { width: 0, height: 0 }) : element('span', { className: 'line', textContent: words })
+  const button = element('button', { type: 'button', tabIndex: -1 }, label, element('span', { className: 'on', textContent: COPY.page(page) }))
+  button.setAttribute('aria-label', COPY.heading(level, words, page))
+  button.style.setProperty('--level', level)
+  button.addEventListener('click', () => {
+    closeNarrowList()
+    showHeading(index)
+  })
+  if (words === null) {
+    label.setAttribute('aria-hidden', 'true')
+    label.style.setProperty('--width', box.right - box.left)
+    label.style.setProperty('--height', box.bottom - box.top)
+    shown.worker.call('headingPicture', index).then(({ rgba }) => {
+      const [width, height] = [box.right - box.left, box.bottom - box.top]
+      Object.assign(label, { width, height })
+      label.getContext('2d', { alpha: false }).putImageData(new ImageData(rgba, width, height), 0, 0)
+    }, () => { label.title = COPY.headingsFailed })
+  }
+  return element('li', {}, button)
+}
+
+/** Where Heading `heading`'s top is in the view's scroll, in CSS pixels. */
+function headingTop({ page, box }) {
+  const { sheet, width } = note.pages[page]
+  return sheet.offsetTop + box.top * sheet.clientWidth / width
+}
+
+/** Shows Heading `index` near the top of the view, and marks it as the current section. */
+function showHeading(index) {
+  const heading = note.headings?.[index]
+  if (!heading) return
+  scrollTo(headingTop(heading) - view.clientHeight * HEADING_ROOM)
+  setCurrent(heading.page)
+  // Chosen, it is the current section, also where the view cannot scroll it up to the line: near the note's end.
+  select(headings, index)
+  void draw()
+}
+
+/** Marks the section being read: the last Heading above the reading line. Before the first, Tab still reaches the list. */
+function markSection() {
+  if (!note?.headings?.length) return
+  const line = view.scrollTop + view.clientHeight * HEADING_ROOM + SAME_PLACE
+  const current = note.headings.findLastIndex((heading) => headingTop(heading) <= line)
+  select(headings, current)
+  if (current < 0) headings.firstElementChild.firstElementChild.tabIndex = 0
+}
 
 // MARK: Zoom
 
@@ -479,17 +567,24 @@ function clearFind() {
 
 /** The list beside the pages: the pages, or what Find gave. */
 function showSide(finding) {
-  list.hidden = finding
+  note.finding = finding
+  const shows = finding ? 'results' : sideView
+  list.hidden = shows !== PAGES
+  headings.hidden = shows !== HEADINGS
   results.hidden = !finding
-  $('side-title').textContent = finding ? COPY.resultsTitle : COPY.pagesTitle
-  $('toggle').title = finding ? COPY.resultList : COPY.pageList
+  $('side-view').value = sideView
+  $('side-view').hidden = finding
+  $('side-title').classList.toggle('unseen', !finding)
+  $('side-title').textContent = { results: COPY.resultsTitle, [PAGES]: COPY.pagesTitle, [HEADINGS]: COPY.headingsTitle }[shows]
+  $('toggle').title = { results: COPY.resultList, [PAGES]: COPY.pageList, [HEADINGS]: COPY.headingList }[shows]
   $('toggle').setAttribute('aria-label', $('toggle').title)
   const pagesWhere = (test) => note.words.flatMap((lines, page) => (test(lines) ? [page] : []))
   const [empty, failed] = [pagesWhere((lines) => lines?.length === 0), pagesWhere((lines) => lines === null)]
   const sentences = empty.length === note.words.length ? [COPY.nothingToFind]
     : [empty.length > 0 && COPY.without(empty), failed.length > 0 && COPY.wordsFailed(failed)]
-  $('side-note').textContent = sentences.filter(Boolean).join(' ')
-  $('side-note').hidden = !finding || !$('side-note').textContent
+  const headingsSaid = note.headingsFailed ? COPY.headingsFailed : note.headings?.length === 0 ? COPY.noHeadings : ''
+  $('side-note').textContent = finding ? sentences.filter(Boolean).join(' ') : shows === HEADINGS ? headingsSaid : ''
+  $('side-note').hidden = !$('side-note').textContent
 }
 
 /** The boxes over the found words of a page near the view. */
@@ -639,6 +734,7 @@ async function renewed(hash, words) {
   // Find and each page's words are those of the copy now held, not of the one opened first.
   for (const [at, lines] of words.entries()) setWords(shown.pages[at], lines)
   if (query.value.trim()) void find()
+  if (shown.headingsAsked) void readHeadings()
   shown.elements.clear()
   if (selection.page === null) return
   let ids = []

@@ -102,6 +102,16 @@ func draw(page: Int32, width: Int32, height: Int32, withoutInk: Int32, withoutPa
 @_cdecl("page_reader_elements")
 func elements(page: Int32) -> Int32 { answer { try json(opened().elements(page: Int(page))) } }
 
+/// The note's Headings, as JSON: each `{"page", "level", "box", "words"}`, by page, then from the top (#331).
+@_expose(wasm, "headings")
+@_cdecl("page_reader_headings")
+func headings() -> Int32 { answer { try json(opened().headings()) } }
+
+/// The grey pixels of the handwriting under Heading `index` of `headings`, as large as its box (#331).
+@_expose(wasm, "headingPicture")
+@_cdecl("page_reader_heading_picture")
+func headingPicture(index: Int32) -> Int32 { answer { try opened().headingPicture(Int(index)) } }
+
 /// The PNG file of the picture numbered `number` (from 1) on page `page`, from 0, or no bytes for any other
 /// element (#995).
 @_expose(wasm, "picture")
