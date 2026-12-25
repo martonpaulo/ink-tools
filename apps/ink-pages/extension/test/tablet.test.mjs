@@ -241,7 +241,8 @@ function testBuild({ widened = true, worker = true } = {}) {
   // The stand-in takes any free port, so the copy may reach every port, of this computer only.
   if (widened) manifest.content_security_policy.extension_pages = csp.replace(shipped, "connect-src 'self' http://127.0.0.1:* ")
   fs.writeFileSync(path.join(copy, 'manifest.json'), JSON.stringify(manifest))
-  fs.writeFileSync(path.join(copy, 'probe.html'), '<!doctype html><title>probe</title>')
+  // Loads the shell adapter as `page.html` does (#997): `queue.saveEdit` asks `shell.offers`.
+  fs.writeFileSync(path.join(copy, 'probe.html'), '<!doctype html><title>probe</title><script type="module" src="page-shell.js"></script>')
   // With no worker, only the test opens the database, at the version it chooses.
   if (!worker) fs.writeFileSync(path.join(copy, 'background.js'), '')
   return copy
