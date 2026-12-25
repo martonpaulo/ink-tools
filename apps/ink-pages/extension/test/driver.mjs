@@ -16,12 +16,12 @@ const OPENED_AGAIN = /context was destroyed|Cannot find context|navigated or clo
 /**
  * Opens the page as the toolbar button does. `width` and `height` are the view's, in CSS pixels; `profile`
  * is one an earlier Brave left with `quit()`, else a new one. `address` opens the page by that address, for the
- * plain shell, which has no extension.
+ * plain shell, which has no extension; `args` are more of Brave's arguments.
  */
-export async function drive(extension, { width = 1200, height = 800, scale = 1, dark = false, profile = null, address = null } = {}) {
+export async function drive(extension, { width = 1200, height = 800, scale = 1, dark = false, profile = null, address = null, args = [] } = {}) {
   // Brave refuses to start as root with its sandbox: only so in a throwaway image, such as CI's (#885).
   const root = process.getuid?.() === 0 ? ['--no-sandbox'] : []
-  const brave = await openBrave({ extension, args: ['--headless=new', ...root], profile })
+  const brave = await openBrave({ extension, args: ['--headless=new', ...root, ...args], profile })
   try {
     if (address) {
       // The plain shell (#997): the page by an address, with no extension and no toolbar button.

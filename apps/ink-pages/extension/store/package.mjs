@@ -2,7 +2,8 @@
 // one file the owner uploads to the store.
 //   node extension/store/package.mjs <built extension> <folder for the package>
 // It refuses an access of the manifest with no recorded reason, a reason nothing asks for, a site asked for
-// at install, code from outside the package, and a file of a kind the extension does not have.
+// at install, code from outside the package, and a file of a kind the extension does not have. It also writes
+// no package while an access `waits` for a decision; remove that line of listing.json once it is made.
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -84,6 +85,7 @@ export function problems(folder, listing) {
 /** Checks `folder` and writes its package into `out`; the package's path. */
 export async function pack(folder, out, listing = JSON.parse(fs.readFileSync(LISTING, 'utf8'))) {
   const found = problems(folder, listing)
+  for (const [one, { waits }] of Object.entries(listing.access)) if (waits) found.push(`«${one}» waits for ${waits}`)
   if (found.length > 0) throw new Error(`no package written:\n${found.map((one) => `- ${one}`).join('\n')}`)
   const { version } = JSON.parse(fs.readFileSync(path.join(folder, 'manifest.json'), 'utf8'))
   const entries = filesOf(folder).map((name) => ({ name, date: DATE, file: new Blob([fs.readFileSync(path.join(folder, name))]) }))

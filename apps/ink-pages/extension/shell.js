@@ -4,11 +4,15 @@
 // `shells/plain/` opens a note with no extension, for tests only. `scripts/boundaries.py` fails on a call of
 // the extension's interface outside `shells/extension/`.
 //
-// An adapter is `{ name, offers, keep(edit), send() }`:
+// An adapter is `{ name, offers, keep(edit), send(), allowSites(origins), dropSites(origins), keepRule(rule), dropRule(id) }`:
 // - `offers`: what the shell can do, so the page hides what it cannot. `keep` is true when the shell can keep
 //   an edit and send it to a tablet in the background.
 // - `keep(edit)` resolves `{ kept: edit.key }`, or `{ failure }`: it never rejects.
 // - `send()` asks the shell to send the waiting edits, at open and when the page is seen again. It never rejects.
+// - `allowSites(origins)` asks the person for a connection's sites, from their press, and resolves whether they
+//   allowed them; `dropSites(origins)` gives them back (#363, #974).
+// - `keepRule(rule)` keeps one request rule for the page's own requests, in place of one with its id, and
+//   `dropRule(id)` removes it (#363: the cloud refuses a request that carries an `Origin`).
 // The way the page is opened (the extension's toolbar button) is the adapter's own, with nothing to call here.
 
 /** The calls of the contract that cross to a shell's background, by name. */
@@ -31,4 +35,8 @@ export const shell = {
   get offers() { return present().offers },
   keep: (edit) => present().keep(edit),
   send: () => present().send(),
+  allowSites: (origins) => present().allowSites(origins),
+  dropSites: (origins) => present().dropSites(origins),
+  keepRule: (rule) => present().keepRule(rule),
+  dropRule: (id) => present().dropRule(id),
 }

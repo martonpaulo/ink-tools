@@ -37,6 +37,9 @@ test('the plain shell offers nothing and sends nothing, with no extension here',
   assert.equal(shell.offers.keep, false)
   assert.deepEqual(await shell.keep(edit), { failure: 'this shell keeps no edit' })
   assert.equal(await shell.send(), undefined)
+  // No connection that needs a site turns on in it (#363).
+  assert.equal(await shell.allowSites(['https://one.example/*']), false)
+  await assert.rejects(() => shell.keepRule({ id: 1 }), /no request rule/)
 })
 
 test('the calls of the contract are the ones the extension worker answers', () => {

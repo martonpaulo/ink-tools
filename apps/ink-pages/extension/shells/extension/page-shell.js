@@ -15,4 +15,11 @@ useShell({
   async send() {
     await chrome.runtime.sendMessage({ call: CALLS.send }).catch(() => {})
   },
+  allowSites: (origins) => chrome.permissions.request({ origins }),
+  dropSites: (origins) => chrome.permissions.remove({ origins }),
+  // Only the extension's own requests: a page of another origin keeps its headers.
+  keepRule: (rule) => chrome.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: [rule.id], addRules: [{ ...rule, condition: { ...rule.condition, initiatorDomains: [chrome.runtime.id] } }],
+  }),
+  dropRule: (id) => chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: [id] }),
 })

@@ -15,6 +15,7 @@ each item of the application-security standard is archived in
 - [Tokens sent from the phone](#tokens-sent-from-the-phone)
 - [The app in front](#the-app-in-front)
 - [Ink Pages over Wi-Fi](#ink-pages-over-wi-fi)
+- [Ink Pages over Supernote Cloud](#ink-pages-over-supernote-cloud)
 
 ## Dependency audit
 
@@ -274,3 +275,35 @@ every byte and can send, drop and change packets.
   [#888](https://github.com/martonpaulo/ink-tools/issues/888) settles it. The extension's manifest
   allows requests to port 53318 on any address, since `connect-src` cannot name a private network:
   `tablet.js` refuses an address outside RFC 1918 and loopback before each request leaves.
+
+## Ink Pages over Supernote Cloud
+
+Ink Pages' browser extension signs in to the person's own Supernote Cloud account, lists the notes and opens
+one ([#363](https://github.com/martonpaulo/ink-tools/issues/363), the reading half). The requests are the ones the
+trial of [#967](https://github.com/martonpaulo/ink-tools/issues/967) made with a real account
+([research note](research/2026-12-browser-extension.md)). Code: `apps/ink-pages/extension/cloud.js`, tested
+against the stand-in `extension/test/fake-cloud.mjs`; no test reaches the service.
+
+- **The password.** It is typed in the sign-in sheet of Settings and given to one call: the sign-in sends
+  only hex(SHA-256(hex(MD5(password)) + salt)), with a salt the service gives for that call. The field is
+  emptied as the request starts, and when the sheet closes. No storage area keeps it: `cloud.test.mjs` reads
+  every database, key store, cache and file of the extension, and every file of the Brave profile, after a
+  refusal, a closed sheet and a sign-in.
+- **The session.** The token, the email, a device id and the date, in the store `sessions` of the extension's
+  own database, and nowhere else. It is sent to the service only, never to the file storage. A session the
+  service ended (401, `E0712`, `E0085`) deletes the token here; the page then says «Sign in again», and the
+  notes kept and the edits waiting stay.
+- **Sign Out.** The service is asked to end the session, and the extension deletes it in any case, with no
+  network too. The trial saw the service keep a token valid after its sign-out, so the deletion here is the
+  part that counts. Sign Out also gives back the cloud's sites.
+- **The sites.** `https://*.supernote.com/*` and `https://*.amazonaws.com/*`, the file storage the service links
+  to, are optional sites: Brave asks for them only from the press of Sign In… or of the switch that turns the
+  connection on ([#974](https://github.com/martonpaulo/ink-tools/issues/974)). A refusal sends nothing.
+- **`Origin`.** The service refuses a request that names the page it came from. Once the sites are allowed,
+  one dynamic rule of `declarativeNetRequest` removes the `Origin` header from requests to
+  `viewer.supernote.com` that Ink Pages itself starts (its own id as the initiator), and from no other page's.
+  This steps around a check of the service, even on the person's own account; the research note says why
+  that is fragile, and the store gets this connection only after Ratta's answer or the owner's decision.
+- **What it does not stop.** Anyone who can read the Brave profile can use the token until the service ends
+  the session, about 30 days. A download is checked against the MD5 the service declares, so a changed or cut
+  file is refused, never opened.

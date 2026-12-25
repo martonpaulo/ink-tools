@@ -79,7 +79,7 @@ body:not([data-view="settings"]) #settings, [data-view="settings"] #start, [data
 }
 
 /* 3 Controls: one height, one corner, one hover. */
-button, select, input[type="search"], input[type="date"], input[type="text"] {
+button, select, input[type="search"], input[type="date"], input[type="text"], input[type="password"] {
   height: var(--control);
   padding: 0 var(--space-xs);
   border: var(--hairline) solid var(--control-line);
@@ -238,7 +238,7 @@ button.destructive:hover { border-color: var(--danger-hover); background: var(--
 #settings details[open] summary { margin-bottom: var(--space-2xs); }
 .place > button { justify-self: start; }
 dialog label { display: block; margin-top: var(--space-s); font-weight: 600; }
-dialog input[type="text"] { width: 100%; margin-top: var(--space-2xs); font-variant-numeric: tabular-nums; }
+dialog input[type="text"], dialog input[type="password"] { width: 100%; margin-top: var(--space-2xs); font-variant-numeric: tabular-nums; }
 dialog .notice { color: var(--text); font-weight: 600; }
 
 /* 5 Toolbar */

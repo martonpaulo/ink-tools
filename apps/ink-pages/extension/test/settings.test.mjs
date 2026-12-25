@@ -98,7 +98,7 @@ after(() => {
   if (work) fs.rmSync(work, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
 })
 
-/** A copy of the build that may reach the stand-in: the shipped one allows port 53318 only. */
+/** A copy of the build that may reach the stand-in: the shipped one allows port 53318 only, on any address. */
 function widened() {
   const copy = path.join(work, 'extension')
   if (fs.existsSync(copy)) return copy
@@ -106,7 +106,7 @@ function widened() {
   const file = path.join(copy, 'manifest.json')
   const manifest = JSON.parse(fs.readFileSync(file, 'utf8'))
   const csp = manifest.content_security_policy.extension_pages
-  manifest.content_security_policy.extension_pages = csp.replace("connect-src 'self' http://*:53318;", "connect-src 'self' http://127.0.0.1:*;")
+  manifest.content_security_policy.extension_pages = csp.replace("connect-src 'self' http://*:53318 ", "connect-src 'self' http://127.0.0.1:* ")
   assert.notEqual(manifest.content_security_policy.extension_pages, csp)
   fs.writeFileSync(file, JSON.stringify(manifest))
   return copy

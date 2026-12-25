@@ -7,7 +7,7 @@
 // a pick, a drop or a paste, and lands where the core's one place rule says (#919, #264, #881).
 import { COPY } from './copy.js'
 import { coverOf, forgetCover } from './covers.js'
-import { STATES } from './connection.js'
+import { SIGNED_OUT, STATES } from './connection.js'
 import { destinations } from './destinations.js'
 import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
@@ -78,7 +78,7 @@ async function open(file, from = { route: COMPUTER }) {
     worker = new NoteWorker(compiled)
     const opened = await worker.call('open', file)
     if (opening !== openings) return worker.end()
-    show(file.name, worker, opened, from.route)
+    show(file.name, worker, opened, from)
     void keep(file, opened, from)
   } catch (error) {
     worker?.end()
@@ -100,6 +100,7 @@ async function keep(file, { hash, words }, { route, where }) {
       localStorage.setItem(LAST_NOTE, JSON.stringify({ id, name: file.name }))
       void showSync()
       void followQueue()
+      void askChanged()
     }
   } catch (error) {
     console.error(error)
@@ -108,16 +109,35 @@ async function keep(file, { hash, words }, { route, where }) {
   void showLibrary()
 }
 
-function show(name, worker, { pages, words, steps, check, hash, copyOnly }, route) {
+/**
+ * Asks the open note's connection whether the note changed there since it was read (#363, #965): when it
+ * opens and when the page gets the focus, never on a timer, as the cloud refuses its change notice to an
+ * extension. A note with edits waiting is the queue's to ask; a question that fails says nothing.
+ */
+async function askChanged() {
+  const shown = note
+  const connection = shown?.where !== undefined && destinations[shown.route]
+  if (!connection || !shown.id) return
+  try {
+    const kept = (await listNotes()).find(({ id }) => id === shown.id)
+    if (!kept || kept.edits > 0 || !await connection.on()) return
+    const now = await connection.look(shown.where)
+    if (shown === note && now !== kept.hash) say(COPY.changedThere({ name: shown.name, route: shown.route }))
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { route, where }) {
   closeMenu()
   note?.worker.end()
   near.disconnect()
   nearInList.disconnect()
-  // A note is edited through a connection, or on this computer, where Download a Copy is how its edits leave
-  // (#683); never one the reader cannot write again unchanged (#891).
-  const editable = (route === COMPUTER || Object.hasOwn(destinations, route)) && !check.problem
+  // A note is edited through a connection that saves, or on this computer, where Download a Copy is how its edits
+  // leave (#683, #363); never one the reader cannot write again unchanged (#891).
+  const editable = (route === COMPUTER || (Object.hasOwn(destinations, route) && !destinations[route].readOnly)) && !check.problem
   note = {
-    name, worker, steps, words, check, route, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
+    name, worker, steps, words, check, route, where, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
     selection: NONE, elements: new Map(), painted: null, saving: false, lifted: null, drag: null, copyOnly: Boolean(copyOnly),
     inserting: false,
   }
@@ -781,7 +801,7 @@ function dragTo(drag) {
     if (Math.hypot(dx, dy) < REACH || drag.refused) return
     if (!shown.editable) {
       drag.refused = true
-      return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyHere)
+      return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyAt(shown.route))
     }
     drag.moving = true
     document.body.dataset.moving = ''
@@ -955,7 +975,7 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
 async function nudge(arrow, shift) {
   const shown = note
   if (!shown || shown.selection.page === null || (shown.drag && !shown.drag.nudged)) return
-  if (!shown.editable) return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyHere)
+  if (!shown.editable) return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyAt(shown.route))
   const page = shown.pages[shown.selection.page]
   let drag = shown.drag
   if (!drag) {
@@ -1041,7 +1061,7 @@ async function removeSelection(cut) {
   const shown = note
   const { selection } = shown
   if (selection.page === null || shown.removing) return
-  if (!shown.editable) return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyHere)
+  if (!shown.editable) return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyAt(shown.route))
   const facts = { name: shown.name, route: shown.route }
   shown.removing = true
   try {
@@ -1355,7 +1375,7 @@ const PICTURE = 'picture'
 
 /** Why the open note takes no insert: the reason the page already has, or none (#919). */
 function insertBlocked(shown) {
-  if (!shown.editable) return shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyHere
+  if (!shown.editable) return shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyAt(shown.route)
   if (shown.copyOnly) return COPY.insertCopyOnly(shown.name)
   return null
 }
@@ -1584,8 +1604,9 @@ async function lookIn(connection, showing) {
   showPlaces()
   let place
   try {
-    const { is } = await connection.state()
-    place = is === STATES.on ? { state: 'listed', ...await connection.list() } : { state: is, notes: [] }
+    const { is, ended } = await connection.state()
+    // A session that ended by itself says to sign in again (#363).
+    place = is === STATES.on ? { state: 'listed', ...await connection.list() } : { state: is, ...(ended && { kind: SIGNED_OUT }), notes: [] }
   } catch (error) {
     place = { state: error.kind === 'unsupported' ? 'noList' : 'out', kind: error.kind, notes: [] }
   }
@@ -1608,7 +1629,7 @@ function showPlaces() {
 function placeList(route, { state, kind, notes, more }, filtered) {
   const title = element('h3', { textContent: COPY.placeName(route) })
   const words = {
-    looking: COPY.placeLooking, [STATES.off]: COPY.placeOff(route), [STATES.needs]: COPY.placeNeeds(route),
+    looking: COPY.placeLooking, [STATES.off]: COPY.placeOff(route), [STATES.needs]: kind ? COPY.connectionFailure(kind, route) : COPY.placeNeeds(route),
     noList: COPY.placeNoList(route), out: COPY.connectionFailure(kind, route),
   }[state] ?? null
   // A place's list gives names only so far: no star and no date (#493, #363).
@@ -1799,6 +1820,7 @@ document.addEventListener('visibilitychange', () => {
   void shell.send()
   void showLibrary()
   void showSync()
+  void askChanged()
 })
 
 // MARK: Editing

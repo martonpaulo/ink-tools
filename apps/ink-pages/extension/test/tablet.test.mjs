@@ -213,10 +213,10 @@ test('no request leaves for an address off the home network, also one a pairing 
   assert.equal(sent.mock.callCount(), 0)
 })
 
-test('the manifest lets the page reach the tablet\'s port and nothing else', () => {
+test('the manifest lets the page reach the tablet\'s port and Supernote Cloud\'s sites (#363), and nothing else', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(SHELL, 'manifest.json'), 'utf8'))
   const connect = /connect-src ([^;]*);/.exec(manifest.content_security_policy.extension_pages)[1]
-  assert.equal(connect, `'self' http://*:${PORT}`)
+  assert.equal(connect, `'self' http://*:${PORT} https://*.supernote.com https://*.amazonaws.com`)
 })
 
 // MARK: In Brave
@@ -236,10 +236,10 @@ function testBuild({ widened = true, worker = true } = {}) {
   fs.cpSync(path.join(EXTENSION, 'icons'), path.join(copy, 'icons'), { recursive: true })
   const manifest = JSON.parse(fs.readFileSync(path.join(copy, 'manifest.json'), 'utf8'))
   const csp = manifest.content_security_policy.extension_pages
-  const shipped = `connect-src 'self' http://*:${PORT};`
+  const shipped = `connect-src 'self' http://*:${PORT} `
   assert.ok(csp.includes(shipped))
   // The stand-in takes any free port, so the copy may reach every port, of this computer only.
-  if (widened) manifest.content_security_policy.extension_pages = csp.replace(shipped, "connect-src 'self' http://127.0.0.1:*;")
+  if (widened) manifest.content_security_policy.extension_pages = csp.replace(shipped, "connect-src 'self' http://127.0.0.1:* ")
   fs.writeFileSync(path.join(copy, 'manifest.json'), JSON.stringify(manifest))
   fs.writeFileSync(path.join(copy, 'probe.html'), '<!doctype html><title>probe</title>')
   // With no worker, only the test opens the database, at the version it chooses.
@@ -279,7 +279,7 @@ async function workerId(browser) {
   throw new Error('Brave did not start the extension')
 }
 
-test('in Brave: version 5 of the database keeps the notes of version 1 and adds the tablet, the sends (#448), the settings (#927) and the histories (#314)', brave, async (t) => {
+test('in Brave: version 6 of the database keeps the notes of version 1 and adds the tablet, the sends (#448), the settings (#927), the histories (#314) and the sessions (#363)', brave, async (t) => {
   const copy = testBuild({ worker: false })
   const browser = await openBrave({ extension: copy, args: ['--headless=new'] })
   t.after(() => browser.finish())
@@ -305,7 +305,7 @@ test('in Brave: version 5 of the database keeps the notes of version 1 and adds 
     const store = await import('./store.js')
     const library = await import('./library.js')
     return { stores: [...(await store.database()).objectStoreNames], notes: (await library.listNotes()).map(({ id }) => id) }
-  })()`), { stores: ['backups', 'edits', 'events', 'history', 'notes', 'settings', 'tablets', 'words'], notes: ['old'] })
+  })()`), { stores: ['backups', 'edits', 'events', 'history', 'notes', 'sessions', 'settings', 'tablets', 'words'], notes: ['old'] })
 })
 
 test('in Brave: pairs, pulls, reads the open page and sends a waiting edit through the queue', { skip: brave.skip || (!BUILT && 'no build: make extension') }, async (t) => {

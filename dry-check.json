@@ -378,6 +378,13 @@
     "other": "apps/ink-pages/Sources/InkPagesKit/InsertPlace.swift",
     "pattern": "(?:TOOLBAR_PX|toolbar) = 116",
     "golden": "packages/ink-core/src/pageArea.ts"
+   },
+   {
+    "rule": "Supernote Cloud's address and the platform a sign-in names: Ink Pages' connection owns them, and the trial of #967 that measured them keeps its own copy until it goes (#363)",
+    "owner": "apps/ink-pages/extension/cloud.js",
+    "other": "trials/brave-extension/extension/cloud.js",
+    "pattern": "(?:API = ['\"]https://viewer\\.supernote\\.com/api/['\"]|PLATFORM = ['\"]MACOS['\"])",
+    "golden": "apps/ink-pages/extension/cloud.js"
    }
   ]
  },
@@ -744,6 +751,14 @@
      "paths": [
       "site/scripts/demo.js",
       "apps/handwriting-language/look/Look.java"
+     ]
+    },
+    {
+     "rule": "Two values that only match: the 30 s an Ink Pages request to Supernote Cloud may take (#363) and the steps a Star Battle solver may try",
+     "pattern": "(?:TIMEOUT_MS = 30_000|STEP_LIMIT = 30000;)",
+     "paths": [
+      "apps/ink-pages/extension/cloud.js",
+      "packages/puzzle-core/src/star-battle.ts"
      ]
     }
    ],

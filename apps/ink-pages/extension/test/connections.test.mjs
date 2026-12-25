@@ -26,7 +26,9 @@ function shippedConnections() {
   const found = [...text.matchAll(/^import \{ (\w+) \} from '\.\/([\w-]+\.js)'$/gmu)]
     .map(([, name, file]) => ({ name, file })).filter(({ file }) => file !== 'connection.js')
   assert.ok(found.length > 0, 'destinations.js lists no connection')
-  assert.match(text, new RegExp(`connected\\(\\[${found.map(({ name }) => name).join(', ')}\\]\\)`), 'destinations.js gives every connection it imports')
+  // In the order of Settings' rows, which need not be the order of the imports.
+  const listed = /connected\(\[([\w, ]+)\]\)/u.exec(text)?.[1].split(', ') ?? []
+  assert.deepEqual([...listed].sort(), found.map(({ name }) => name).sort(), 'destinations.js gives every connection it imports, once')
   return found
 }
 

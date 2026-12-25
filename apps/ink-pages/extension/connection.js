@@ -3,8 +3,8 @@
 // and one line of `destinations.js`, and nothing else names it: one that is missing or turned off leaves
 // the rest of the extension working. `test/contract.mjs` runs the same cases on every connection.
 //
-// The paired tablet over Wi-Fi is `paired.js` (#972; its list of notes comes with #493). Supernote Cloud
-// (#363) and the cable (#918) each add a file that gives this contract, and their line in `destinations.js`.
+// The paired tablet over Wi-Fi is `paired.js` (#972; its list of notes comes with #493), and Supernote Cloud
+// is `cloud.js` (#363). The cable (#918) adds a file that gives this contract, and its line in `destinations.js`.
 //
 // A connection is an object with `route`, the name a note opened through it keeps (`library.js`), and:
 //
@@ -25,16 +25,26 @@
 //
 // One that can replace a whole note also gives `stage`, `swap` and `discard`, described in `save.js`; the
 // queue then saves through them an edit that `send` answered { waits } and that the shared writer can make.
+// One that reads notes and saves none yet says `readOnly: true` (Supernote Cloud until its saving half, #363):
+// the page opens its notes read-only and says the connection's `readOnly` words of `copy.js`, and its `send`
+// refuses every edit as `invalid`, why `read-only`, with no request.
 //
 // And for Settings (#921), which lists every connection of `destinations.js` and names none:
 //
 //   state()       resolves { is, account }: `is` one of STATES, and `account` the facts Settings shows of
 //                 the account or device set up, in the connection's own form (its words are in
-//                 `copy.js`, by route), null while it needs its steps.
+//                 `copy.js`, by route), null while it needs its steps. `ended: true` beside `needs` says
+//                 its session ended by itself, so Settings and the library say its `signIn` (#363).
 //   turn(on)      the person's switch, for one set up: off, the queue sends nothing and its edits wait.
 //   forget()      ends the setup, on the far side too where it can; the kept notes and edits stay.
-//   steps         the setup, in order: [{ ask, go(value) }]. Settings asks for `ask` (its words in
-//                 `copy.js`, by route) and gives the answer to `go`; the last step ends the setup.
+//   steps         the setup, in order: [{ ask, go(value, secret), again }]. Settings asks for `ask` (its
+//                 words in `copy.js`, by route) and gives the answer to `go`; the last step ends the setup,
+//                 and a `go` that resolves { done: true } ends it before. A step whose words name a `secret`
+//                 also asks for one, a password, given as `secret` and kept nowhere. A rejection whose kind
+//                 is in `again` asks the same step again; any other starts the setup from its first step.
+//   allow()       optional: asks the browser for the sites the connection reaches, from the person's press
+//                 that turns it on (Sign In… or its switch), and rejects with the kind `site-refused` when
+//                 the person refuses them (#974). Settings calls it first, before anything else of the press.
 //
 // `edit` is { key, note: { id, name, route, where }, base, change, aimed, effect }: `key` stays the same until the
 // edit ends, `where` is the note's own address at the connection, `base` is the SHA-256 of the copy it was made on,

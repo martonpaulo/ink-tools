@@ -13,6 +13,7 @@ import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY } from '../copy.js'
 import { Reader } from '../reader.js'
 import { drive } from './driver.mjs'
+import { EMAIL, FakeCloud, PASSWORD, toStandIn } from './fake-cloud.mjs'
 import { sample, WITH_WORDS, withUnknownPart } from './samples.mjs'
 import { affected, APPROVED, APPROVED_SIZE, changedSince, differing, FONTS, MAIN, MEASURE, SCREENS } from './screens.mjs'
 
@@ -268,6 +269,37 @@ const STATES = {
     await keepPairing(page, false)
     await page.until("document.querySelector('#places .place[data-state=out] button')")
   },
+  // Signing in to Supernote Cloud (#363), against the stand-in: the empty sheet, the code the service asks for,
+  // a wrong password, the account signed in, and a session that ended.
+  'cloud-sign-in': async (page) => {
+    await openSettings(page)
+    await page.send('Runtime.evaluate', { expression: `${CLOUD_ROW}.querySelector('.controls button').click()`, userGesture: true })
+    await page.until("document.getElementById('setup').open")
+  },
+  'cloud-code': async (page) => {
+    cloud.wantCode = true
+    await STATES['cloud-sign-in'](page)
+    await answerCloud(page, PASSWORD)
+    await page.until("document.getElementById('setup-secret').hidden")
+  },
+  'cloud-refused': async (page) => {
+    await STATES['cloud-sign-in'](page)
+    await answerCloud(page, `${PASSWORD}-wrong`)
+    await page.until("document.getElementById('setup-notice').textContent")
+  },
+  'cloud-signed-in': async (page) => {
+    cloud.wantCode = false
+    await STATES['cloud-sign-in'](page)
+    await answerCloud(page, PASSWORD)
+    await page.until(`!document.getElementById('setup').open && ${CLOUD_ROW}.querySelector('.status').textContent === 'On'`)
+  },
+  'cloud-again': async (page) => {
+    await STATES['cloud-signed-in'](page)
+    cloud.expire()
+    await page.reload("document.querySelector('#places .place[data-route=cloud][data-state=out]')")
+    await openSettings(page)
+    await page.until(`${CLOUD_ROW}.querySelector('.status').textContent === 'Sign in again'`)
+  },
   // The status line of a note of the tablet, which is not paired here, so nothing is sent (#448). Synced and
   // Cannot Sync open the list of recent sends.
   synced: syncing({ edits: [], events: ['refused', 'lost', 'sent'], list: true }),
@@ -406,6 +438,29 @@ async function openSettings(page) {
   await page.until("document.body.dataset.view === 'settings' && document.querySelector('#connections li .controls')")
 }
 
+/** The row of Supernote Cloud in Settings. */
+const CLOUD_ROW = "document.getElementById('connection-cloud-status').closest('li')"
+
+/** Types the stand-in's email and `password` into the cloud's sheet, and submits it. */
+async function answerCloud(page, password) {
+  await page.evaluate(`document.getElementById('setup-field').value = '${EMAIL}'; document.getElementById('setup-secret').value = '${password}'`)
+  await page.evaluate("document.getElementById('setup-go').click()")
+}
+
+/**
+ * The build with Supernote Cloud's sites allowed at install, in a folder the run removes: Brave's own
+ * question cannot be answered headless, and it answers at once for a site allowed. Nothing else changes.
+ */
+function allowedCopy(build) {
+  const copy = path.join(unknownFolder, 'extension')
+  fs.cpSync(build, copy, { recursive: true })
+  const manifest = JSON.parse(fs.readFileSync(path.join(copy, 'manifest.json'), 'utf8'))
+  manifest.host_permissions = manifest.optional_host_permissions
+  delete manifest.optional_host_permissions
+  fs.writeFileSync(path.join(copy, 'manifest.json'), JSON.stringify(manifest))
+  return copy
+}
+
 /** Keeps a pairing to 192.168.1.20 with no keys, on or off, and opens the page again. */
 async function keepPairing(page, off) {
   await page.evaluate(`import('./store.js').then((store) => store.transaction(['tablets'], 'readwrite', ({ tablets }) =>
@@ -462,6 +517,10 @@ if (since) {
 const problems = []
 let compared = 0
 let fonts
+// Supernote Cloud's stand-in on this computer, and Brave told to find the cloud's hosts there only (#363).
+const cloud = new FakeCloud()
+const served = await cloud.serve()
+const allowed = allowedCopy(extension)
 if (check) {
   // Only fontconfig takes the repository's fonts: Brave on macOS draws text with the system's own (#885).
   if (process.platform !== 'linux') throw new Error('--check and --approve run on Linux only, as CI does')
@@ -478,7 +537,7 @@ if (check) {
 try {
   for (const window of forStore ? [STORE] : SIZES) {
     if (wanted.length === 0) break
-    const page = await drive(extension, window)
+    const page = await drive(allowed, { ...window, args: toStandIn(served.port) })
     try {
       await page.send('Emulation.setTimezoneOverride', { timezoneId: 'UTC' })
       await page.send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK })
@@ -512,6 +571,7 @@ try {
   }
 } finally {
   if (fonts) fs.rmSync(fonts, { recursive: true, force: true })
+  await served.close()
 }
 if (check) {
   for (const problem of problems) console.error(`renders: ${problem}`)

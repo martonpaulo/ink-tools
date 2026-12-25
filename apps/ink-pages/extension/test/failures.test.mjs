@@ -1,7 +1,7 @@
 // Every failure Ink Pages can give has one plain sentence with one action (#897). In Node, with no browser:
 // each kind is read from the code that gives it, never from a list written here: the reader's `PageFailure`
 // (Sources/page-reader/OpenNote.swift), the kinds the extension's own files throw, the lists the contract,
-// the queue and the tablet's connection export, and the refusals Import & Export answers
+// the queue and the tablet's connection export, Supernote Cloud's kinds, and the refusals Import & Export answers
 // (plugins/device-link). A kind with no row in `copy.js` fails here, and so does a sentence that holds a
 // code, a file path or the name of an internal part.
 //   node --test extension/test/failures.test.mjs
@@ -102,6 +102,14 @@ test('every failure of the tablet over Wi-Fi has its row: its protocol, its conn
   const kinds = unique([...thrown('tablet.js'), ...thrown('paired.js'), ...statusKinds, ...pluginRefusals.filter((kind) => !contract.has(kind))])
   const own = CONNECTIONS.tablet.failures
   assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(own, kind) || Object.hasOwn(FAILURES.connection, kind)), [])
+})
+
+test('every failure of Supernote Cloud has its row: signing in, each request, and the edit it refuses (#363)', () => {
+  const kinds = thrown('cloud.js')
+  assert.ok(kinds.includes('site-refused') && kinds.includes('read-only'), kinds.join(', '))
+  const own = CONNECTIONS.cloud.failures
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(own, kind) || Object.hasOwn(FAILURES.connection, kind)), [])
+  assert.equal(COPY.editFailure({ reason: REFUSED.invalid, why: 'read-only' }, { ...FACTS, route: 'cloud' }), own['read-only'])
 })
 
 test('every reason the queue keeps for an edit that was not sent has its row', () => {

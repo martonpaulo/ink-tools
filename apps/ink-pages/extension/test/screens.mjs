@@ -12,7 +12,8 @@ const EXTENSION = `${APP}/extension`
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'read-only', 'checked', 'download',
   'notice', 'library', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'pair', 'pair-failed',
-  'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
+  'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
+  'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
   'not-downloaded', 'downloaded',
   'edit-waiting', 'insert-menu', 'insert-read-only', 'inserted', 'edit-refused',
 ]
@@ -26,8 +27,9 @@ export const FONTS = path.join(ROOT, 'design/fonts/fonts.conf')
 
 const OPENS = SCREENS.filter((screen) => screen !== 'start')
 const START = ['start']
-/** The screens of Settings and of a tablet that does not answer (#921, #493). */
-const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'settings-paired', 'settings-off', 'forget', 'start-tablet-failed']
+/** The screens of Settings, of a tablet that does not answer (#921, #493), and of signing in to Supernote Cloud (#363). */
+const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'settings-paired', 'settings-off', 'forget', 'start-tablet-failed',
+  'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in', 'cloud-again']
 /** A selection on a page, while it moves, its menu (#898), and Delete and Cut that remove nothing (#883). */
 const SELECT = ['selected', 'moving', 'menu', 'edit-menu', 'delete-refused', 'cut-failed']
 /** The status line of an open note and its recent sends (#448). */
@@ -83,7 +85,10 @@ const RULES = [
   { paths: [`${EXTENSION}/settings.js`], screens: ['start', ...CONNECTED], why: 'the code of Settings' },
   { paths: [`${EXTENSION}/sync.js`], screens: ['start', ...SYNC], why: 'the state of the status line and its recent sends' },
   {
-    paths: [`${EXTENSION}/connection.js`, `${EXTENSION}/destinations.js`, `${EXTENSION}/paired.js`, `${EXTENSION}/tablet.js`],
+    paths: [
+      `${EXTENSION}/connection.js`, `${EXTENSION}/destinations.js`, `${EXTENSION}/paired.js`, `${EXTENSION}/tablet.js`,
+      `${EXTENSION}/cloud.js`, `${EXTENSION}/md5.js`,
+    ],
     screens: ['start', ...CONNECTED], why: 'the connections that Settings and the library show',
   },
   { paths: [`${EXTENSION}/shells/plain/`], screens: [], why: 'the plain shell, which only its own test loads' },
@@ -93,7 +98,7 @@ const RULES = [
   {
     paths: [
       `${EXTENSION}/test/renders.mjs`, `${EXTENSION}/test/screens.mjs`, `${EXTENSION}/test/driver.mjs`,
-      `${EXTENSION}/test/samples.mjs`, `${EXTENSION}/test/approved/`, `${APP}/scripts/lib/png.mjs`,
+      `${EXTENSION}/test/samples.mjs`, `${EXTENSION}/test/fake-cloud.mjs`, `${EXTENSION}/test/approved/`, `${APP}/scripts/lib/png.mjs`,
       `${APP}/scripts/extension.sh`, `${APP}/scripts/brave.sh`, 'trials/brave-extension/open.mjs', 'design/fonts/',
     ],
     screens: SCREENS, why: 'the drawing and comparing itself',

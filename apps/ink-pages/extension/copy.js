@@ -134,6 +134,44 @@ export const CONNECTIONS = {
       'edit-unknown': 'The tablet began this edit before and does not know how it ended. Check the note on the tablet, and make the edit again if it is missing.',
     },
   },
+  // Supernote Cloud (#363), reading only until its saving half: `cloud.js`.
+  cloud: {
+    name: 'Supernote Cloud',
+    place: 'Supernote Cloud',
+    signIn: 'Sign in again',
+    needs: 'Not signed in',
+    account: ({ email }) => `Signed in as ${email}`,
+    details: ({ email, made }) => `Supernote Cloud: signed in as ${email} on ${when.format(made)}. Ink Pages keeps the session on this computer, and never the password.`,
+    setUp: 'Sign In…',
+    setUpTitle: 'Sign In to Supernote Cloud',
+    forget: 'Sign Out…',
+    forgetTitle: 'Sign out of Supernote Cloud?',
+    forgetDetail: 'Ink Pages deletes its session on this computer and stops reaching Supernote Cloud. The notes kept here stay.',
+    forgetGo: 'Sign Out',
+    forgetFailed: 'Supernote Cloud did not answer, so the session may stay open there until it ends by itself. Ink Pages deleted it on this computer.',
+    listTitle: 'On Supernote Cloud',
+    readOnly: 'Ink Pages cannot save to Supernote Cloud yet, so this note opens for reading only. To edit it, open it from the tablet.',
+    steps: {
+      account: {
+        label: 'Email',
+        hint: 'The email and password of your Supernote account. Ink Pages sends the password to Supernote Cloud only, and never keeps it.',
+        secret: 'Password',
+        action: 'Sign In',
+      },
+      code: { label: 'Code from the email', hint: 'Supernote Cloud sent a code to your email. Type it here.', action: 'Sign In' },
+    },
+    failures: {
+      // Signing in, and each request to the cloud (`cloud.js`).
+      'site-refused': 'Brave did not let Ink Pages reach Supernote Cloud, so nothing changed. To sign in, choose Sign In… again and allow it.',
+      refused: 'Supernote Cloud did not accept that email and password. Check them, then try again.',
+      'wrong-code': 'That code does not match. Type the code from the latest email from Supernote Cloud.',
+      blocked: 'Supernote Cloud refused the request from Ink Pages. In Settings, turn Supernote Cloud off and on again, then try again.',
+      signedOut: 'Supernote Cloud ended the session. Sign in again in Settings; the edits waiting stay here.',
+      unreachable: 'Supernote Cloud did not answer. Check the connection to the internet, then try again.',
+      incomplete: 'The note did not arrive whole from Supernote Cloud, so it was not opened. Try again.',
+      'read-only': 'Ink Pages cannot save to Supernote Cloud yet, so this edit was not sent. To edit the note, open it from the tablet.',
+    },
+  },
 }
 
 /**
@@ -356,6 +394,10 @@ export const COPY = {
     : `${capital(counted(count, 'element'))} selected on page ${number.format(page + 1)}.`),
   selectFailed: 'Ink Pages could not read what is on this page, so nothing on it can be selected. You can still read it.',
   readOnlyHere: 'This note is read-only, as Ink Pages has no connection to its place. Open its file again from this computer.',
+  /** Why a note of `route` is read-only: its connection's own words, else those of a note with no connection. */
+  readOnlyAt: (route) => CONNECTIONS[route]?.readOnly ?? COPY.readOnlyHere,
+  /** The open note changed at its connection since Ink Pages read it (#363). */
+  changedThere: ({ name, route }) => `“${name}” changed on ${placeTitle(route)} since Ink Pages read it. Open it again from the list ${placeName(route)} to see the new copy.`,
   count: (index, total) => (total === 0 ? 'No results' : `${number.format(index + 1)} of ${number.format(total)}`),
   notRead: (pages) => `, ${number.format(pages)} ${pages === 1 ? 'page' : 'pages'} not read`,
   nothingToFind: 'This note has no recognized words, so there is nothing to find.',

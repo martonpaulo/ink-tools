@@ -22,9 +22,12 @@ const noteBytes = (seed, size = 4096) => new Uint8Array(size).map((_, at) => (at
  *   gone              the `where` of a note the far side does not have
  *   change(where)     one edit's change of the note at `where`, in the connection's own form
  *   close()           ends what the rig started
- * `skip` is node:test's; `unlisted` says why the connection cannot list its notes yet.
+ * `skip` is node:test's; `unlisted` says why the connection cannot list its notes yet, and `reads` why it
+ * reads notes and saves none yet (`readOnly` of `connection.js`): its cases of a save are skipped with that
+ * reason, and one case proves that it refuses every edit and sends nothing.
  */
-export function contractTests(name, start, { skip, unlisted } = {}) {
+export function contractTests(name, start, { skip, unlisted, reads } = {}) {
+  const saves = { skip: reads }
   describe(`the contract on ${name}`, { skip }, () => {
     let rig
     before(async () => { rig = await start() })
@@ -52,7 +55,7 @@ export function contractTests(name, start, { skip, unlisted } = {}) {
       await assert.rejects(rig.connection.look(rig.gone), { kind: 'gone' })
     })
 
-    test('saves an edit, then knows it, and knows one never sent is absent', async () => {
+    test('saves an edit, then knows it, and knows one never sent is absent', saves, async () => {
       const bytes = noteBytes(5)
       const where = await rig.hold('Save.note', bytes)
       const edit = editOf(where, sha256(bytes))
@@ -61,7 +64,7 @@ export function contractTests(name, start, { skip, unlisted } = {}) {
       assert.equal(await rig.connection.knows(editOf(where, sha256(bytes))), KNOWS.absent)
     })
 
-    test('a note changed meanwhile refuses the save, writes nothing, and both notes stay whole', async () => {
+    test('a note changed meanwhile refuses the save, writes nothing, and both notes stay whole', saves, async () => {
       const kept = noteBytes(7)
       const where = await rig.hold('Changed.note', kept)
       const base = sha256(kept)
@@ -78,7 +81,7 @@ export function contractTests(name, start, { skip, unlisted } = {}) {
       assert.equal(sha256(kept), base)
     })
 
-    test('a lost connection is an answer lost, never a refusal or a missing note', async () => {
+    test('a lost connection is an answer lost, never a refusal or a missing note', saves, async () => {
       const bytes = noteBytes(13)
       const where = await rig.hold('Lost.note', bytes)
       const edit = editOf(where, sha256(bytes))
@@ -91,7 +94,7 @@ export function contractTests(name, start, { skip, unlisted } = {}) {
       assert.deepEqual(await rig.connection.send(edit), { applied: true })
     })
 
-    test('a refused edit is named by the contract and leaves nothing to settle', async () => {
+    test('a refused edit is named by the contract and leaves nothing to settle', saves, async () => {
       const edit = editOf(rig.gone, sha256(noteBytes(17)))
       const answer = await rig.connection.send(edit)
       assert.deepEqual(answer, { refused: REFUSED.gone })
@@ -99,12 +102,29 @@ export function contractTests(name, start, { skip, unlisted } = {}) {
       assert.equal(await rig.connection.knows(edit), KNOWS.absent)
     })
 
-    test('an edit the far side stopped half-way is unknown, never absent', async () => {
+    test('an edit the far side stopped half-way is unknown, never absent', saves, async () => {
       const bytes = noteBytes(19)
       const where = await rig.hold(STOPPED, bytes)
       const edit = editOf(where, sha256(bytes))
       await assert.rejects(rig.connection.send(edit), 'a stopped edit gives no answer')
       assert.equal(await rig.connection.knows(edit), KNOWS.unknown)
+    })
+
+    test('reads only: every edit is refused, nothing is sent, and none is left in doubt', { skip: !reads && 'it saves' }, async () => {
+      const bytes = noteBytes(31)
+      const where = await rig.hold('Reads.note', bytes)
+      assert.equal(rig.connection.readOnly, true)
+      const edit = editOf(where, sha256(bytes))
+      // Its far side out of reach answers the same: the refusal needs no request.
+      for (const connection of [rig.connection, rig.lost]) {
+        const answer = await connection.send(edit)
+        assert.equal(answer.refused, REFUSED.invalid)
+        assert.equal(await connection.knows(edit), KNOWS.absent)
+      }
+      assert.notEqual(await rig.connection.look(where), undefined)
+      await assert.rejects(rig.lost.read(where), (error) => error.kind !== 'gone')
+      await assert.rejects(rig.lost.look(where), (error) => error.kind !== 'gone')
+      assert.deepEqual(new Uint8Array((await rig.connection.read(where)).bytes), bytes, 'the note is as it was')
     })
 
     test('lists its notes', { todo: unlisted }, async () => {
@@ -119,7 +139,7 @@ export function contractTests(name, start, { skip, unlisted } = {}) {
       const bytes = noteBytes(29)
       const where = await rig.hold('Turned.note', bytes)
       const edit = editOf(where, sha256(bytes))
-      assert.deepEqual(await rig.connection.send(edit), { applied: true })
+      if (!reads) assert.deepEqual(await rig.connection.send(edit), { applied: true })
       const on = await rig.connection.state()
       assert.equal(on.is, STATES.on)
       assert.notEqual(on.account, null, 'a connection that is on names its account')
@@ -129,7 +149,7 @@ export function contractTests(name, start, { skip, unlisted } = {}) {
       await rig.connection.turn(true)
       assert.deepEqual(await rig.connection.state(), on)
       assert.equal(await rig.connection.on(), true)
-      assert.equal(await rig.connection.knows(edit), KNOWS.applied)
+      assert.equal(await rig.connection.knows(edit), reads ? KNOWS.absent : KNOWS.applied)
       const { hash } = await rig.connection.read(where)
       assert.equal(await rig.connection.look(where), hash, 'the note is still there, the edit in it')
     })

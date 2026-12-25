@@ -23,5 +23,6 @@ test('the tablet\'s port is the same in tablet.js and in the manifest, and has n
   assert.equal(Number(code[1]), PORT)
   const manifest = JSON.parse(read('shells/extension/manifest.json'))
   const connect = /connect-src ([^;]*);/.exec(manifest.content_security_policy.extension_pages)[1]
-  assert.equal(connect, `'self' http://*:${PORT}`)
+  // Only the port is frozen here; what else the page may reach is tablet.test.mjs's (#363).
+  assert.ok(connect.split(' ').includes(`http://*:${PORT}`), connect)
 })

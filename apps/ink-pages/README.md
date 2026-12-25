@@ -10,7 +10,7 @@ the tag [`retired/ink-pages-mac`](https://github.com/martonpaulo/ink-tools/tree/
 ## The browser extension
 
 It opens, shows and searches a `.note` file in Brave, on macOS and Linux ([#970](https://github.com/martonpaulo/ink-tools/issues/970)). It never changes the
-file you open. It asks for one permission, `unlimitedStorage`, which shows no warning when it is installed, and reads no site.
+file you open. It asks for two permissions when it is installed, `unlimitedStorage` and `declarativeNetRequestWithHostAccess`, which show no warning, and reads no site. Supernote Cloud's sites are optional: Brave asks for them only when you sign in to Supernote Cloud in Settings ([#363](https://github.com/martonpaulo/ink-tools/issues/363)), and the second permission only removes the `Origin` header of Ink Pages' own requests to that site, which the cloud refuses otherwise. Notes from Supernote Cloud open for reading only, until saving there exists.
 
 It keeps a copy of each note it opened in Brave's storage for the extension, on this computer, and lists them on its first
 screen with the space Brave counts ([#971](https://github.com/martonpaulo/ink-tools/issues/971)), each with a picture of its first page, a star, and filters by name, star and date ([#333](https://github.com/martonpaulo/ink-tools/issues/333)). There it keeps the words of each note for a search over all of them, the
@@ -62,6 +62,7 @@ INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/download.t
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/select.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/drawn.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/insert.test.mjs
+INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/cloud.test.mjs
 node --test extension/test/keep.test.mjs
 node --test extension/test/connection.test.mjs
 node --test extension/test/sync.test.mjs

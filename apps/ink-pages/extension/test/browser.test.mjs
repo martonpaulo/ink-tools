@@ -45,10 +45,12 @@ after(async () => {
   if (folder) fs.rmSync(folder, { recursive: true })
 })
 
-test('the extension asks for its storage only, and for no site', options, () => {
+test('the extension asks for its storage and the rule of Supernote Cloud\'s requests at install, and for no site', options, () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(extension, 'manifest.json'), 'utf8'))
-  assert.deepEqual(manifest.permissions, ['unlimitedStorage'])
-  for (const key of ['optional_permissions', 'host_permissions', 'optional_host_permissions', 'content_scripts']) {
+  assert.deepEqual(manifest.permissions, ['unlimitedStorage', 'declarativeNetRequestWithHostAccess'])
+  // The cloud's sites are asked for only when the person signs in (#363, #974).
+  assert.deepEqual(manifest.optional_host_permissions, ['https://*.supernote.com/*', 'https://*.amazonaws.com/*'])
+  for (const key of ['optional_permissions', 'host_permissions', 'content_scripts']) {
     assert.equal(manifest[key], undefined, key)
   }
 })

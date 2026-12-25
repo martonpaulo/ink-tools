@@ -125,7 +125,8 @@ function typedAddress(text) {
 /** The two steps of a pairing from Settings: the tablet's address, then the code it shows. */
 const PAIRING_STEPS = Object.freeze([
   { ask: 'address', go: async (text) => { const { host, port } = typedAddress(text); await startTabletPairing(host, port) } },
-  { ask: 'code', go: (code) => finishTabletPairing(String(code).replace(/\s/g, '')) },
+  // A code of the wrong form sent nothing, so the same pairing asks for the code again.
+  { ask: 'code', again: ['bad-code'], go: (code) => finishTabletPairing(String(code).replace(/\s/g, '')) },
 ])
 
 /** The tablet's id of an edit: 32 lowercase hex digits, the same for the same key (`ledger.ts`'s `EDIT_ID`). */
