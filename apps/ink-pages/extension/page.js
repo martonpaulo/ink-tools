@@ -1057,10 +1057,11 @@ async function removeSelection(cut) {
     say('')
     const edited = { selection, count: selection.ids.length }
     shown.painted = { selection, target: where.target, boxes: where.boxes }
-    await makeEdit(shown, facts, {
+    const kept = await makeEdit(shown, facts, {
       note: shown.id, base: shown.hash, target: where.target, effect: 'removed', change: { remove: where.frames },
     })
-    if (shown !== note) return
+    // A removal not kept removed nothing (#1004): makeEdit said why, and the selection stays.
+    if (!kept || shown !== note) return
     await setSelection(NONE)
     $('selection-said').textContent = COPY.removed(edited.count, selection.page)
   } catch (error) {

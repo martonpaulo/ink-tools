@@ -826,6 +826,22 @@ test('Edit › Delete is a command too, and runs on the selection of its page', 
   assert.deepEqual(disabled, ['true', 'true'])
 })
 
+test('a removal whose edit is not kept says nothing was removed, and the selection stays (#1004)', inBrave, async () => {
+  const start = sample(STROKES).bytes
+  const [first, second] = strokes(start)
+  // Editing is off: the notice opens, and Cancel keeps no edit.
+  await openEditable(STROKES, { on: false, held: true })
+  await selectStrokes(start, [first, second])
+  await page.press('Delete')
+  await page.until("document.getElementById('editing').open")
+  await page.press('Escape')
+  await page.until("!document.getElementById('editing').open")
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await waiting(), 0)
+  assert.notEqual(await said(), COPY.removed(2, 0))
+  assert.equal(await boxes(0), 2, 'the selection stays')
+})
+
 test('a Cut whose clipboard fails removes nothing, and says so in one sentence', inBrave, async () => {
   const start = sample(STROKES).bytes
   const [first] = strokes(start)
