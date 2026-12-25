@@ -385,6 +385,13 @@
     "other": "trials/brave-extension/extension/cloud.js",
     "pattern": "(?:API = ['\"]https://viewer\\.supernote\\.com/api/['\"]|PLATFORM = ['\"]MACOS['\"])",
     "golden": "apps/ink-pages/extension/cloud.js"
+   },
+   {
+    "rule": "inkctl's start and end words of the command signal, copied into the Ink Tools Helper's mark, which reads the broadcast's extra (#430)",
+    "owner": "cli/inkctl/src/inkctl",
+    "other": "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/Mark.java",
+    "pattern": "(?:ACTIVITY_START|START) = ['\"]start['\"]|(?:ACTIVITY_END|END) = ['\"]end['\"]",
+    "golden": "cli/inkctl/src/inkctl"
    }
   ]
  },
@@ -760,6 +767,24 @@
       "apps/ink-pages/extension/cloud.js",
       "packages/puzzle-core/src/star-battle.ts"
      ]
+    },
+    {
+     "rule": "Values that only match: the Ink Tools Helper mark's Active hold of 5000 ms (#430), inkctl's plugin log window of 5000 lines, picture-search's source timeout and the Probe's point cap, each 5000",
+     "pattern": "(?:ACTIVE_HOLD_MS|PLUGIN_LOG_WINDOW|SOURCE_TIMEOUT_MS|MAX_POINTS) = 5_?000",
+     "paths": [
+      "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/Mark.java",
+      "cli/inkctl/src/inkctl",
+      "packages/picture-search/src/fetcher.ts",
+      "plugins/ink-tools-probe/src/helper.ts"
+     ]
+    },
+    {
+     "rule": "Two values that only match: the Ink Tools Helper mark's stale start of 120000 ms (#430) and the Probe's listen time, each 120000",
+     "pattern": "(?:STALE_START_MS|LISTEN_MS) = 120_?000",
+     "paths": [
+      "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/Mark.java",
+      "plugins/ink-tools-probe/src/command.ts"
+     ]
     }
    ],
    "counts": {
@@ -767,7 +792,7 @@
     "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriter.swift": 1,
     "apps/ink-pages/Sources/InkPagesKit/Tablet.swift": 1,
     "apps/ink-tools-helper/scripts/build.cjs": 4,
-    "cli/inkctl/src/inkctl": 10,
+    "cli/inkctl/src/inkctl": 9,
     "packages/ink-core/src/conversion/shapes.ts": 2,
     "packages/ink-core/src/conversion/typed.ts": 1,
     "packages/ink-core/src/place.ts": 1,
@@ -780,7 +805,7 @@
     "packages/picture-search/native/com/inktools/files/ThumbMeasures.java": 2,
     "packages/picture-search/src/adapters/commons.ts": 1,
     "packages/picture-search/src/adapters/openclipart.ts": 2,
-    "packages/picture-search/src/fetcher.ts": 3,
+    "packages/picture-search/src/fetcher.ts": 2,
     "packages/picture-search/src/insert/measure.ts": 1,
     "packages/picture-search/src/insert/strokes.ts": 1,
     "packages/picture-search/src/measures.ts": 3,
@@ -797,7 +822,7 @@
     "plugins/device-link/native/src/com/relay/localsend/Timeouts.java": 1,
     "plugins/device-link/src/receive/receive.ts": 2,
     "plugins/device-link/src/run.ts": 2,
-    "plugins/ink-tools-probe/src/helper.ts": 3,
+    "plugins/ink-tools-probe/src/helper.ts": 2,
     "plugins/lasso-actions/native/com/retouch/image/Retouch.java": 3,
     "plugins/lasso-actions/src/pictures.ts": 1,
     "plugins/lasso-actions/src/textBox.ts": 1,

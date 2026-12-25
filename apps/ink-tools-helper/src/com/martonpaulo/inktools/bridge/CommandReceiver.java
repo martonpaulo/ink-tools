@@ -11,6 +11,12 @@ import android.util.Log;
  * the shell holds and no installed app can.
  */
 public final class CommandReceiver extends BroadcastReceiver {
+  /**
+   * inkctl's command signals so far (#430). shortcut: held in this process only, and nothing draws it yet;
+   * the overlay that shows the mark's state is the issue's next step.
+   */
+  private static volatile Mark mark = Mark.NONE;
+
   @Override
   public void onReceive(Context context, Intent intent) {
     final PendingResult pending = goAsync();
@@ -23,12 +29,18 @@ public final class CommandReceiver extends BroadcastReceiver {
           intent.getStringExtra("pluginID"),
           intent.getStringExtra("perm"),
           intent.hasExtra("status") ? intent.getIntExtra("status", Command.STATUS_ALWAYS) : null,
-          intent.getBooleanExtra("force", false));
+          intent.getBooleanExtra("force", false),
+          intent.getStringExtra("state"));
     } catch (IllegalArgumentException error) {
       finish(pending, Outcome.of(Outcome.USAGE, error.getMessage()));
       return;
     }
     final Command command = parsed;
+    if (command.op == Command.Op.ACTIVITY) {
+      mark = mark.signal(command.state, System.currentTimeMillis());
+      finish(pending, Outcome.of(Outcome.OK, "activity " + command.state + " running=" + mark.running));
+      return;
+    }
     new Thread(() -> finish(pending, command.op == Command.Op.WATCH
         ? new Probes(app).watch(command.force) : new Bridge(app).run(command)), "ink-tools-helper").start();
   }
