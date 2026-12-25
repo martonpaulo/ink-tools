@@ -19,7 +19,7 @@ The last line answers `result=1, data="ok bridge <version>"`. Then `inkctl plugi
 
 ## Wi-Fi ADB after a restart
 
-Planned for the next test build, not built or run on the tablet yet ([#1](https://github.com/martonpaulo/ink-tools/issues/1)). Android turns
+Built in 0.1.0 beta 10, not run on the tablet yet ([#1](https://github.com/martonpaulo/ink-tools/issues/1)). Android turns
 Wireless debugging (`adb_wifi_enabled`) off at every boot and opens a new port each time (measured
 on a Manta, firmware Chauvet.E103.2610191001.2559). A boot receiver in the Bridge sets
 `adb_wifi_enabled` to 1 again, and `inkctl` finds the new port over mDNS. Writing that setting needs
