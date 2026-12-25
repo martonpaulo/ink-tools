@@ -217,6 +217,20 @@ test('a note larger than one call is sent in parts, and the copy read back is th
   assert.equal(await note.beside(), false)
 })
 
+test('one part of the most a call holds is staged, and one byte over is refused as in Device Link (#994)', java, async () => {
+  const note = await wholeNote('Part.note')
+  const stage = (size) => note.ask({ request: 'stage', path: note.note, offset: 0, data: Buffer.alloc(size, 7).toString('base64'), last: true })
+  // `stage` of Device Link's `browser.ts` refuses a part of more than `STAGE_MOST.bytes` of note, counted
+  // without the base64 padding: a full part ends in one `=`, and `paired.js` sends parts of exactly that size.
+  const full = await stage(STAGE_PART)
+  assert.equal(full.json.status, 200)
+  assert.equal(full.json.bytes, STAGE_PART)
+  const over = await stage(STAGE_PART + 1)
+  assert.deepEqual({ status: over.json.status, refusal: over.json.refusal }, { status: 400, refusal: 'bad-request' })
+  // The part that was refused wrote nothing: the copy is still the full part.
+  assert.equal(fs.statSync(note.copy).size, STAGE_PART)
+})
+
 test('a connection cut between the parts leaves the old note, and the next try starts the copy anew (#994)', java, async () => {
   const note = await wholeNote('Cut.note')
   const bytes = Uint8Array.from({ length: STAGE_PART * 2 + 9 }, (_, at) => at % 199)

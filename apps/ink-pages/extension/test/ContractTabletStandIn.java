@@ -23,9 +23,10 @@ import java.util.regex.Pattern;
  * `edit` answers 404 `no-note` for a missing note, 409 `changed` when `base` is not the note's SHA-256,
  * and else applies once per id. An edit of a note named `Stopped.note` stops half-way: the ledger keeps it
  * `started` and the answer is 500, as when the helper stops in the middle. `edit-result` answers `done`,
- * `started` or `none`. `stage`, `swap` and `discard` save a whole note as `browser.ts` does (#994): the copy
- * is the hidden file `.<name>.part` beside the note, and a note named `Open.note` is the one open on the
- * tablet, which a swap refuses. It stops when its standard input closes.
+ * `started` or `none`. `stage`, `swap` and `discard` save a whole note as `browser.ts` does (#994): a `stage`
+ * part of more than 512 KiB of note is refused 400 `bad-request`; the copy is the hidden file
+ * `.<name>.part` beside the note, and a note named `Open.note` is the one open on the tablet, which a swap
+ * refuses. It stops when its standard input closes.
  */
 public final class ContractTabletStandIn {
   private static final Pattern EDIT_ID = Pattern.compile("\"edit\":\"([0-9a-f]{32})\"");
@@ -35,6 +36,8 @@ public final class ContractTabletStandIn {
   private static final Pattern DATA = Pattern.compile("\"data\":\"([A-Za-z0-9+/=]*)\"");
   private static final Pattern PART = Pattern.compile("\"part\":\"([0-9a-f]{64})\"");
   private static final Pattern REPLACING = Pattern.compile("\"replacing\":(null|\"[0-9a-f]{64}\")");
+  /** The most one `stage` part holds, in bytes of note: `STAGE_MOST.bytes` of `browser.ts` (512 KiB). */
+  private static final int STAGE_MOST = 512 * 1024;
   private static final String STOPPED = "Stopped.note";
   /** A note of this name is the one open on the tablet, which a swap never replaces (#994). */
   private static final String OPEN = "Open.note";
@@ -103,9 +106,13 @@ public final class ContractTabletStandIn {
                   if (at != 0 && (!copy.isFile() || copy.length() != at)) {
                     return answer("{\"status\":409,\"refusal\":\"offset\"}");
                   }
+                  byte[] part = java.util.Base64.getDecoder().decode(data.group(1));
+                  if (part.length > STAGE_MOST) {
+                    return answer("{\"status\":400,\"refusal\":\"bad-request\"}");
+                  }
                   java.io.FileOutputStream out = new java.io.FileOutputStream(copy, at != 0);
                   try {
-                    out.write(java.util.Base64.getDecoder().decode(data.group(1)));
+                    out.write(part);
                   } finally {
                     out.close();
                   }
