@@ -259,6 +259,20 @@ describe('saving a whole note', () => {
     expect(native.fileInfo).toHaveBeenCalledWith(COPY);
   });
 
+  // #1003: the sender's full part, 512 KiB, ends in base64 padding, which is no byte of the note.
+  test('a part of exactly 512 KiB is written, and one byte more is refused', async () => {
+    const PART = 512 * 1024;
+    const full = fakeRelay();
+    const data = Buffer.alloc(PART, 7).toString('base64');
+    expect(data.endsWith('=')).toBe(true);
+    expect(parsed(await ask({request: 'stage', path: NOTE, offset: 0, data}, full.api))).toEqual({status: 200});
+    expect(full.native.writePart).toHaveBeenCalledWith(COPY, data, 0);
+    const over = fakeRelay();
+    const more = Buffer.alloc(PART + 1, 7).toString('base64');
+    expect(parsed(await ask({request: 'stage', path: NOTE, offset: 0, data: more}, over.api))).toEqual({status: 400, refusal: 'bad-request'});
+    expect(over.native.writePart).not.toHaveBeenCalled();
+  });
+
   test('a part that is not where the copy ends, is too large or is not base64 writes nothing wrong', async () => {
     const off = fakeRelay({writePart: jest.fn(async () => false)});
     expect(parsed(await ask({request: 'stage', path: NOTE, offset: 9, data: 'AQID'}, off.api))).toEqual({status: 409, refusal: 'offset'});

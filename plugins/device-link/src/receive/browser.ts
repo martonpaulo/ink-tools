@@ -174,7 +174,9 @@ async function stage(native: Relay, request: Record<string, unknown>): Promise<B
   if (!Number.isInteger(offset) || (offset as number) < 0 || typeof data !== 'string' || !BASE64.test(data) || (last !== undefined && typeof last !== 'boolean')) {
     return reply(STATUS.badRequest, {refusal: 'bad-request'});
   }
-  const size = Math.floor((data.length * BASE64_RATIO.bytes) / BASE64_RATIO.chars);
+  // The `=` padding is no byte of the note: a full part of 512 KiB ends in one (#1003).
+  const padding = data.length - data.replace(/[=]+$/, '').length;
+  const size = Math.floor((data.length * BASE64_RATIO.bytes) / BASE64_RATIO.chars) - padding;
   if (size > STAGE_MOST.bytes) {
     return reply(STATUS.badRequest, {refusal: 'bad-request'});
   }
