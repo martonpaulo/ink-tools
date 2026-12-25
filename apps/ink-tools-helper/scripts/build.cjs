@@ -39,8 +39,8 @@ const TABLET_API = String(
 const MIN_API = TABLET_API;
 const TARGET_API = TABLET_API;
 /** The classes with no Android import, which the JVM tests compile. */
-const PURE = ['HostCalls', 'Command', 'Outcome', 'Fields', 'Callbacks', 'Registry', 'InternalFailure', 'Copy', 'Watch', 'Foreground'];
-const TESTS = ['HostCallsTest', 'CommandTest', 'FieldsTest', 'RegistryTest', 'InternalFailureTest', 'WatchTest', 'CallbacksTest', 'ForegroundTest'];
+const PURE = ['HostCalls', 'Command', 'Outcome', 'Fields', 'Callbacks', 'Registry', 'InternalFailure', 'Copy', 'Watch', 'Foreground', 'WifiAdb'];
+const TESTS = ['HostCallsTest', 'CommandTest', 'FieldsTest', 'RegistryTest', 'InternalFailureTest', 'WatchTest', 'CallbacksTest', 'ForegroundTest', 'WifiAdbTest'];
 /**
  * shortcut: without the stable key, a local debug key in .toolchain/, outside Git and unique to each
  * checkout, as the Lingo app does; an APK from another checkout has another key, so the tablet needs
@@ -121,6 +121,7 @@ function manifest(file, {versionCode, versionName: name}) {
   <uses-sdk android:minSdkVersion="${MIN_API}" android:targetSdkVersion="${TARGET_API}" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+  <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
   <queries>
     <package android:name="${HOST_PACKAGE}" />
 ${WATCHED_PROVIDERS.map(authority => `    <provider android:authorities="${authority}" />`).join('\n')}
