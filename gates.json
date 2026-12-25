@@ -218,6 +218,7 @@
     {"path": "trials/brave-extension/open.mjs", "gates": ["ink-pages-wasm"]},
     {"path": "apps/ink-pages/scripts/wasm-check.sh", "gates": ["ink-pages-wasm"]},
     {"path": "apps/ink-pages/scripts/wasm-compare.mjs", "gates": ["ink-pages-wasm"]},
+    {"path": "apps/ink-pages/scripts/tool-skips.sh", "gates": ["ink-pages-wasm"]},
     {"path": ".github/workflows/validate-ink-pages-wasm.yml", "gates": ["ink-pages-wasm", "setup"]},
     {"path": "cli/inkctl/src/inkctl", "gates": ["ink-pages-core"]},
     {"path": "plugins/lasso-actions/native-tests/fixtures/twin-styles.txt", "gates": ["ink-pages-core"]},

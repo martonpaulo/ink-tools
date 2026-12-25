@@ -41,9 +41,10 @@ lint: ## SwiftLint, then swift-format lint; read-only, fails on any finding
 format: ## Rewrite the sources with swift-format (the only target that edits sources)
 	@swift format format --in-place --recursive $(SWIFT_SOURCES)
 
-validate: ## Invariants that need no compiler (scripts/validate.sh), and core-test.sh over a fake; seconds
+validate: ## Invariants that need no compiler (scripts/validate.sh), core-test.sh over a fake and tool-skips.sh over small reports; seconds
 	@scripts/validate.sh
 	@scripts/test-core-test.sh
+	@scripts/test-tool-skips.sh
 
 check: lint validate core-test ## The core's checks, stopping at the first failure
 

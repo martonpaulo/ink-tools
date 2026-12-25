@@ -2,17 +2,18 @@ name: Validate Ink Pages WebAssembly
 
 # The reader and the rules of Ink Pages as WebAssembly (#969): the same pixels, elements, words and
 # written bytes as the native build on every sample note, in a file of at most 10 MB. Then the browser
-# extension is built and its reader compared with the same results (#970); the tests that need Brave are
-# skipped there by name. Then the Brave of the approved pictures is installed, and `make screens` draws the
-# extension's screens, measures them and compares the main ones with their approved pictures, as on any
-# computer with that Brave (#885). It runs when a path below changes (gates.json, #301).
+# extension is built and every one of its tests runs (#970): a Java compiler and the Brave of the approved
+# pictures are installed first, and a test skipped for a missing `javac` or Brave fails the job, by
+# scripts/tool-skips.sh (#1007). Then `make screens` draws the extension's screens, measures them and
+# compares the main ones with their approved pictures, as on any computer with that Brave (#885). It runs
+# when a path below changes (gates.json, #301).
 # The scripts download the Swift SDK and Binaryen by SHA-256.
 on:
   push:
     branches: [main]
-    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/scripts/brave.sh', 'design/fonts/**', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
+    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/scripts/brave.sh', 'design/fonts/**', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', 'apps/ink-pages/scripts/tool-skips.sh', '.github/workflows/validate-ink-pages-wasm.yml']
   pull_request:
-    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/scripts/brave.sh', 'design/fonts/**', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', '.github/workflows/validate-ink-pages-wasm.yml']
+    paths: ['registry/edit-requests.json', 'apps/ink-pages/NoteFormat/**', 'apps/ink-pages/Package.swift', 'apps/ink-pages/Makefile', 'apps/ink-pages/Sources/**', 'apps/ink-pages/scripts/fail-on-warnings.sh', 'apps/ink-pages/scripts/lib/**', 'apps/ink-pages/scripts/extension.sh', 'apps/ink-pages/scripts/brave.sh', 'design/fonts/**', 'apps/ink-pages/extension/**', 'trials/brave-extension/open.mjs', 'apps/ink-pages/scripts/wasm-check.sh', 'apps/ink-pages/scripts/wasm-compare.mjs', 'apps/ink-pages/scripts/tool-skips.sh', '.github/workflows/validate-ink-pages-wasm.yml']
   workflow_dispatch:
     inputs:
       proof:
@@ -48,14 +49,15 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install make and curl, which the image lacks
-        run: apt-get update && apt-get install -y make curl
-
-      - name: Compare the WebAssembly build with the native build
-        run: make wasm-check
+      - name: Install make, curl and a Java compiler, which the image lacks
+        # The tablet's stand-ins are Device Link's Java, compiled by the tests (tablet, connection, settings).
+        run: apt-get update && apt-get install -y make curl default-jdk-headless
 
       - name: Install the Brave of the approved pictures
         run: scripts/brave.sh
+
+      - name: Compare the WebAssembly build with the native build, and run every extension test
+        run: make wasm-check
 
       - name: Draw, measure and compare the extension's screens
         run: make screens

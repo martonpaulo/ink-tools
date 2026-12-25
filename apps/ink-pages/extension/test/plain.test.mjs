@@ -12,7 +12,7 @@ import { sample, WITH_WORDS } from './samples.mjs'
 
 const build = process.env.INK_PAGES_PLAIN
 const braveIsHere = ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, BRAVE)))
-const options = { skip: !build ? 'no plain build: scripts/extension.sh <build> <folder> plain' : !braveIsHere && 'no browser on this computer' }
+const options = { skip: !build ? 'no plain build: scripts/extension.sh <build> <folder> plain' : !braveIsHere && 'no Brave on this computer' }
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.png': 'image/png' }
 
 let server, page

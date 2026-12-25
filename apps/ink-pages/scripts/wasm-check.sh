@@ -3,6 +3,8 @@
 # and compares what the two make of every sample note with scripts/wasm-compare.mjs, which also
 # checks the size of the WebAssembly file (#969). Then builds the browser extension with
 # scripts/extension.sh and compares what its own calls give with the same native results (#970).
+# In CI (CI=true), which installs `javac` and Brave first, a test skipped for a missing one fails the
+# check, by scripts/tool-skips.sh over the tests' TAP report (#1007).
 #
 # It needs Node 22 or later, and what scripts/lib/wasm.sh needs and downloads.
 #
@@ -29,4 +31,7 @@ node scripts/wasm-compare.mjs "$native" "$scratch/note-facts.wasm" "$scratch/fac
 scripts/extension.sh "$scratch" "$scratch/extension"
 # The plain shell, the second adapter of the page (#997): a note opens with no extension.
 scripts/extension.sh "$scratch" "$scratch/plain" plain
-INK_PAGES_PLAIN="$scratch/plain" INK_PAGES_EXTENSION="$scratch/extension" INK_PAGES_FACTS="$scratch/facts" node --test extension/test/*.test.mjs
+INK_PAGES_PLAIN="$scratch/plain" INK_PAGES_EXTENSION="$scratch/extension" INK_PAGES_FACTS="$scratch/facts" node --test \
+  --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination="$scratch/tests.tap" \
+  extension/test/*.test.mjs
+[[ ${CI:-} != true ]] || scripts/tool-skips.sh "$scratch/tests.tap"
