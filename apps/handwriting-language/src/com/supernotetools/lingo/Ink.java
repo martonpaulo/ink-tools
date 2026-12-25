@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -94,9 +95,10 @@ final class Ink {
 
   /**
    * The black band (ui-kit `TitleBar`): the drawn × at the leading edge, its centre where the native
-   * one sits (#272), and the title centred on the band's full width, as the native title bar centres
-   * it in its parent, so the × never pushes it; the title in the native size and regular weight
-   * (owner, #275).
+   * one sits (#272), then the Ink Tools mark, at the size and place ui-kit's band gives it (#1008),
+   * and the title centred on the band's full width, as the native title bar centres it in its
+   * parent, so neither the × nor the mark pushes it; the title in the native size and regular weight
+   * (owner, #275). The band writes no app name beside the mark: the app's first page already says it.
    */
   static FrameLayout titleBar(Context context, String title, String closeName, Runnable onClose) {
     FrameLayout band = new FrameLayout(context);
@@ -112,6 +114,15 @@ final class Ink {
     int inset = Math.max(0, px(context, Tokens.CLOSE_CENTRE_MM) - target / 2);
     start.setMarginStart(inset);
     band.addView(close, start);
+    int markSize = px(context, Tokens.CLOSE_MARK_MM);
+    int gap = Math.round(markSize * Tokens.INK_MARK_GAP_RATIO);
+    View mark = new View(context);
+    mark.setBackground(new InkToolsMark(markSize));
+    // Spoken, never written, as ui-kit's band says it (#879, D210); it takes no tap.
+    mark.setContentDescription(Tokens.INK_TOOLS_TEXT);
+    FrameLayout.LayoutParams markPlace = new FrameLayout.LayoutParams(markSize, markSize, Gravity.START | Gravity.CENTER_VERTICAL);
+    markPlace.setMarginStart(inset + target + gap);
+    band.addView(mark, markPlace);
     TextView name = text(context, title, Role.BAR_TITLE);
     name.setGravity(Gravity.CENTER);
     // Two lines at most, never cut short (interface rule 9). Over the × and after it, as ui-kit
@@ -119,12 +130,56 @@ final class Ink {
     name.setMaxLines(2);
     name.setClickable(false);
     name.setAccessibilityHeading(true);
-    // Inset by the same width on both sides: centred on the band, never under the ×.
-    int edge = inset + target;
+    // Inset by the same width on both sides: centred on the band, never under the × or the mark,
+    // which keeps the side margin to the title as ui-kit's MARK_SLOT does.
+    int edge = inset + target + gap + markSize + px(context, Tokens.SIDE_MARGIN_MM);
     name.setPadding(edge, 0, edge, 0);
     band.addView(name, new FrameLayout.LayoutParams(
         FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER));
     return band;
+  }
+
+  /**
+   * The Ink Tools mark (ui-kit `InkToolsMark`, #879, #1008): a paper square of `size` with its top
+   * trailing corner cut off in ink and one thick ink slit through its centre at 45 degrees, from the
+   * top trailing side to the bottom leading side, both cut by the square. Its proportions are
+   * tokens.json's, which ui-kit draws with too, so the two marks cannot drift apart.
+   */
+  static final class InkToolsMark extends Mark {
+    private final int size;
+    private final Path corner = new Path();
+
+    InkToolsMark(int size) {
+      super(Math.max(2, Math.round(size * Tokens.INK_MARK_SLIT_RATIO)));
+      this.size = size;
+      paint.setStrokeCap(Paint.Cap.BUTT);
+    }
+
+    @Override
+    public void draw(Canvas canvas) {
+      float left = getBounds().exactCenterX() - size / 2f;
+      float top = getBounds().exactCenterY() - size / 2f;
+      float right = left + size;
+      canvas.save();
+      canvas.clipRect(left, top, right, top + size);
+      paint.setColor(PAPER);
+      canvas.drawRect(left, top, right, top + size, paint);
+      paint.setColor(INK);
+      // ui-kit turns an ink square of twice the cut by 45 degrees over the corner: each leg is its
+      // half diagonal.
+      float leg = (float) (Math.round(size * Tokens.INK_MARK_CUT_RATIO) * Math.sqrt(2));
+      corner.reset();
+      corner.moveTo(right - leg, top);
+      corner.lineTo(right, top);
+      corner.lineTo(right, top + leg);
+      corner.close();
+      canvas.drawPath(corner, paint);
+      float half = (float) (size * Tokens.INK_MARK_SLIT_LENGTH_RATIO / 2 / Math.sqrt(2));
+      float x = left + size / 2f;
+      float y = top + size / 2f;
+      canvas.drawLine(x + half, y - half, x - half, y + half, paint);
+      canvas.restore();
+    }
   }
 
   /**

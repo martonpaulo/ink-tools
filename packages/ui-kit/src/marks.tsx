@@ -223,21 +223,17 @@ const styles = StyleSheet.create({
   caption: {minHeight: metrics.captionHeight, justifyContent: 'flex-end', marginTop: -metrics.sectionGap},
 });
 
-/** The mark's proportions of its size (#879). */
-const MARK_CUT = 0.4;
-const MARK_SLIT = 0.18;
-const MARK_SLIT_RISE = 4;
-const MARK_SLIT_LENGTH = 1.5;
-
 /**
  * The Ink Tools mark (#879): a paper square with one cut corner and one thick ink slit, drawn with
  * views at `size`. Black and white only, no thin line, no grey. It takes no tap and the screen reader
- * skips it: the band says «Ink Tools» for it.
+ * skips it: the band says «Ink Tools» for it. Its proportions are tokens.json's, which the
+ * Handwriting Language app draws its twin from (`Ink.InkToolsMark`, #1008).
  * shortcut: the study's placeholder nib, until a mark is drawn as its own work.
  */
 export function InkToolsMark({size = metrics.inkMark}: {size?: number}): React.JSX.Element {
-  const cut = Math.round(size * MARK_CUT);
-  const slit = Math.max(2, Math.round(size * MARK_SLIT));
+  const cut = Math.round(size * metrics.inkMarkCut);
+  const slit = Math.max(2, Math.round(size * metrics.inkMarkSlit));
+  const length = size * metrics.inkMarkSlitLength;
   return (
     <View
       importantForAccessibility="no-hide-descendants"
@@ -247,7 +243,7 @@ export function InkToolsMark({size = metrics.inkMark}: {size?: number}): React.J
         style={[styles.inkMarkPart, {top: -cut, right: -cut, width: cut * 2, height: cut * 2}]}
       />
       <View
-        style={[styles.inkMarkPart, {left: size / 2 - slit / 2, top: -size / MARK_SLIT_RISE, width: slit, height: size * MARK_SLIT_LENGTH}]}
+        style={[styles.inkMarkPart, {left: size / 2 - slit / 2, top: size / 2 - length / 2, width: slit, height: length}]}
       />
     </View>
   );

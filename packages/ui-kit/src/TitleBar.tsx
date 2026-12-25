@@ -10,7 +10,7 @@
  */
 import React from 'react';
 import {Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle} from 'react-native';
-import {BACK_LABEL} from './controlsCopy';
+import {BACK_LABEL, INK_TOOLS_LABEL} from './controlsCopy';
 import {BackMark, CloseMark, InkToolsMark} from './marks';
 import {metrics, textStyles} from './metrics';
 import {CLOSE_TEXT} from './problem';
@@ -57,9 +57,9 @@ const ACTION_SLOT = metrics.rowButtonWidth + metrics.sideMargin;
 const BACK_SLOT = Math.max(metrics.touchTarget, metrics.sideMargin + metrics.backMarkHeight / 2);
 
 /** What the screen reader calls the mark: the band never writes «Ink Tools» as text (#879, D210). */
-const MARK_LABEL = 'Ink Tools';
+const MARK_LABEL = INK_TOOLS_LABEL;
 /** The wider gap that sets the mark off from the ×, wider than the × itself. */
-const IDENTITY_GAP = metrics.closeMark * 1.5;
+const IDENTITY_GAP = metrics.closeMark * metrics.inkMarkGap;
 /** Between the mark and the name: half the mark, so the two read as one. */
 const NAME_GAP = metrics.inkMark / 2;
 /** The mark with its gap before it, and the side margin that keeps a long title off it. */
