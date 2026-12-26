@@ -307,6 +307,8 @@ public enum NoteWriter {
     /// (Arial's metrics) and these insets match the tablet's own drawing of `elements-tablet.note`'s
     /// two boxes to 2 pixels; a box drawn otherwise moves once the tablet draws it again (#649).
     /// shortcut: measured at font size 40 only; measure another size on the tablet before trusting it.
+    /// Apple's drawing only: the portable drawing places Roboto, the tablet's own font, by the rule measured at
+    /// 40 and 84 px (`PortableText`, #976).
     public static let textInset = (left: 20.0, top: 13.0)
     /// The font the tablet draws a text box's text in, by its widths (#649).
     public static let textFont = "Helvetica"

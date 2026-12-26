@@ -228,6 +228,8 @@
     ],
     "notCredited": [
       "https://github.com/altessa-s/sncloud-swift",
+      "https://github.com/googlefonts/roboto-2",
+      "https://github.com/raphlinus/font-rs",
       "https://github.com/hfg-gmuend/openmoji",
       "https://github.com/muan/emojilib",
       "https://github.com/philips/supernote-typescript",

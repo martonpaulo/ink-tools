@@ -4,7 +4,8 @@ import PortableFoundation
 
 /// One element for `NoteWriter.addElements`, its rectangle in page pixels from the top left.
 public enum NewElement: Sendable, Equatable {
-    /// Typed text, black, in one line at `fontSize` page pixels.
+    /// Typed text, black, at `fontSize` page pixels, drawn by `PageDrawing.textCoverage`: on Linux and in
+    /// WebAssembly in Roboto, its lines broken at the box's width as the tablet breaks them (#976).
     case textBox(rect: PageRect, text: String, fontSize: Double)
     /// A PNG or JPEG drawn into `rect`, rounded to the 16 greys first.
     case picture(rect: PageRect, png: Data)
@@ -51,7 +52,7 @@ extension NoteWriter {
     /// covers; a keyword adds its `KEYWORD_` footer key, block and text and no record. Every old
     /// block keeps its bytes.
     /// shortcut: a portrait Manta page only: no note here holds one of these on a landscape page (#923); a text
-    /// box is one line.
+    /// box holds only the lines its frame fits, where the tablet draws a wrapped line below it (#976).
     public static func addElements(
         _ file: NoteFile, page index: Int, elements: [NewElement], now: Date = Date()
     ) throws -> [UInt8] {

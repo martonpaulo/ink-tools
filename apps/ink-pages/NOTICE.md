@@ -1,13 +1,15 @@
 # Notice
 
 Ink Pages is licensed under GPL-3.0-or-later, as the repository is ([LICENSE](../../LICENSE)). It
-contains code ported from a third-party project and third-party data:
+contains code ported from third-party projects, a third-party font and third-party data:
 
 | Project | License | What it uses | Details |
 | --- | --- | --- | --- |
 | [supernote-tool](https://github.com/jya-dev/supernote-tool) (`supernotelib`) at commit `c1019f1c290ed5b586a9518978dbb78240b882d3` | Apache-2.0 | The `.note` parser, the RATTA_RLE decoder and the layer composition, ported to Swift | [below](#supernote-tool) |
 | [Unicode CLDR](https://github.com/unicode-org/cldr-json) 49.0.0, the npm packages `cldr-core`, `cldr-misc-full` and `cldr-transforms` 49.0.0 | Unicode-3.0 | The language registry's Swift copy, `NoteFormat/Sources/NoteFormat/LanguageData.swift`: codes, grid letters and folding tables, written by `scripts/language_registry.py` ([#500](https://github.com/martonpaulo/ink-tools/issues/500)) | the language registry's pins, `registry/languages/sources.json` |
 | [sncloud-swift](https://github.com/altessa-s/sncloud-swift) at commit `2012f7d7a1c686a25a096379e6f5cb9f162290d1`, through the trial in `trials/brave-extension` | MIT | The requests of Supernote Cloud's sign-in, list and download, and MD5, ported to JavaScript in `extension/cloud.js` and `extension/md5.js` ([#363](https://github.com/martonpaulo/ink-tools/issues/363)) | [below](#sncloud-swift) |
+| [Roboto](https://github.com/googlefonts/roboto-2) 2.001047, `src/hinted/Roboto-Regular.ttf` (SHA-256 `56a45233d29f11b4dfb86d248e921939d115778f87325e7ae8cc108383d6664d`) | Apache-2.0 | The tablet's text font, which the portable drawing writes typed text in: `NoteFormat/Sources/NoteFormat/FontData.swift`, written by `scripts/font_data.py` ([#976](https://github.com/martonpaulo/ink-tools/issues/976)) | [below](#roboto) |
+| [font-rs](https://github.com/raphlinus/font-rs) | Apache-2.0 | The method of the outline fill in `NoteFormat/Sources/NoteFormat/PortableText.swift`: each line's signed area, summed along a row ([#976](https://github.com/martonpaulo/ink-tools/issues/976)) | [below](#roboto) |
 | [supernote-typescript](https://github.com/philips/supernote-typescript) at commit `52dde1ecb0735d76df56e33226e80045339feb06` | Apache-2.0 | 11 public sample notes, test fixtures only, never shipped | [below](#supernote-typescript) |
 
 ## supernote-tool
@@ -115,6 +117,23 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Roboto
+
+Roboto: Copyright 2015 Google Inc. All Rights Reserved. Licensed under the Apache License, Version 2.0; the
+license text is in [`NoteFormat/LICENSE-roboto.txt`](NoteFormat/LICENSE-roboto.txt).
+
+Changed, by `scripts/font_data.py`: only the tables `OS/2`, `cmap`, `glyf`, `head`, `hhea`, `hmtx`, `loca`,
+`maxp`, `name` and `post` are kept; the hinting instructions are taken out; a glyph that no character reaches,
+directly or as a part of another glyph, keeps its number but has no outline; `post` keeps its header only. The
+copy is stored as base64 text in a Swift file: 207,808 bytes of the 515,100. With it, the WebAssembly file
+that `make wasm-check` measures grew from 8,979,801 to 9,292,743 bytes, under its limit of 10,000,000
+(2026-12-26).
+
+font-rs: Copyright 2015 Google Inc., by Raph Levien. Licensed under the Apache License, Version 2.0, the same
+text. Its accumulation rasterizer (`src/raster.rs`) is ported to Swift as `PortableText.Accumulator`; changed:
+each glyph is filled in its own bitmap and kept in the box at its larger cover, and a line outside the bitmap
+is left out.
 
 ## supernote-typescript
 

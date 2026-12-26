@@ -39,7 +39,7 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
     /// This system cannot draw: the Mac gave no bitmap, or the host of the reader gave no picture
     /// reader (#905, #969).
     case drawingUnavailable
-    /// A text cannot be drawn: no font on this system matches the tablet's (#973).
+    /// A text cannot be drawn: the core's copy of the tablet's font cannot be read (#973, #976).
     case textUnavailable
     /// A picture in a format this system does not read, by the format's name (#973).
     case unsupportedPicture(String)
@@ -84,7 +84,7 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
         case .drawingUnavailable:
             return "This system cannot draw a picture, a text or a stroke."
         case .textUnavailable:
-            return "This system has no font that matches the tablet's, so it cannot draw a text."
+            return "The copy of the tablet's font in Ink Pages cannot be read, so it cannot draw a text."
         case .unsupportedPicture(let format):
             return "A \(format) picture cannot be read on this system; give it as a PNG."
         }

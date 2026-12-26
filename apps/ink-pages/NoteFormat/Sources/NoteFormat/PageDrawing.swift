@@ -1,8 +1,18 @@
 // The only part of the module that draws: reading and writing a picture, scaling one, and the
 // pixels a text or a stroke covers. On Apple's systems it uses CoreGraphics, CoreText and ImageIO.
-// Elsewhere, on Linux and in WebAssembly, the portable drawing does the same in plain Swift (#973),
-// but for text, which fails with `textUnavailable`: no font there matches the tablet's (#905).
+// Elsewhere, on Linux and in WebAssembly, the portable drawing does the same in plain Swift (#973), and
+// draws text in Roboto, the tablet's font, by the tablet's measured layout (`PortableText`, #976).
 import PortableFoundation
+
+extension PageDrawing {
+    /// The characters of `text` that Roboto, the tablet's font, has no glyph for, each once and in order: the
+    /// portable drawing draws each as the font's box for a missing character, so the page can say so (#976).
+    /// The whole text when the core's copy of the font cannot be read.
+    public static func missingCharacters(in text: String) -> [Character] {
+        guard let font = TrueTypeFont.roboto else { return Array(text) }
+        return PortableText.missing(in: text, font: font)
+    }
+}
 
 #if canImport(CoreGraphics)
     import CoreGraphics
@@ -128,14 +138,18 @@ import PortableFoundation
         }
     }
 #else
-    /// What draws a page's pictures and strokes on this system: the portable drawing (#973). Text
-    /// fails with `NoteFormatError.textUnavailable`, and a JPEG with `unsupportedPicture`: the
-    /// browser decodes one before it reaches the writer.
+    /// What draws a page's pictures, text and strokes on this system: the portable drawing (#973, #976).
+    /// A JPEG fails with `unsupportedPicture`: the browser decodes one before it reaches the writer.
     public enum PageDrawing {
-        public static let drawsText = false
+        /// Whether this system draws text; a test that draws text is skipped where it does not.
+        public static let drawsText = true
 
+        /// How much of each pixel `text` covers, 0 to 255, in a `width * height` box, in Roboto at
+        /// `fontSize` pixels, its lines broken at the box's width as the tablet breaks them (`PortableText`).
+        /// A character the font lacks is drawn as its box for a missing character (`missingCharacters`).
         static func textCoverage(_ text: String, width: Int, height: Int, fontSize: Double) throws -> [UInt8] {
-            throw NoteFormatError.textUnavailable
+            guard let font = TrueTypeFont.roboto else { throw NoteFormatError.textUnavailable }
+            return try PortableText.coverage(text, width: width, height: height, fontSize: fontSize, font: font)
         }
 
         static func strokeCoverage(_ stroke: PenStroke, width: Int, height: Int) throws -> [UInt8] {

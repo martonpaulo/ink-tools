@@ -55,8 +55,14 @@
    "apps/ink-pages/NoteFormat/Sources/NoteFormat/PageImage.swift": {
     "number": 1
    },
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/PortableText.swift": {
+    "number": 6
+   },
    "apps/ink-pages/NoteFormat/Sources/NoteFormat/RattaRLE.swift": {
     "number": 1
+   },
+   "apps/ink-pages/NoteFormat/Sources/NoteFormat/TrueTypeFont.swift": {
+    "number": 33
    },
    "apps/ink-pages/NoteFormat/Sources/note-tool/main.swift": {
     "number": 26
@@ -78,6 +84,9 @@
    },
    "apps/ink-pages/scripts/compare-snnote.sh": {
     "url": 1
+   },
+   "apps/ink-pages/scripts/font_data.py": {
+    "number": 43
    },
    "packages/ink-core/scripts/build-pinyin-index.cjs": {
     "number": 4

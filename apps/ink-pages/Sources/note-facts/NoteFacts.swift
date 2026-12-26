@@ -225,8 +225,9 @@ struct NoteFacts {
         return page.map { "page \($0) not proved" } ?? "whole"
     }
 
-    /// A stroke, a shape and a picture, which the portable drawing writes the same on Linux and in
-    /// WebAssembly, and a text box, which it refuses (#973).
+    /// A stroke, a shape, a picture and a text box, which the portable drawing writes the same on Linux and in
+    /// WebAssembly (#973, #976); the text box wraps and holds a character the font lacks, and its note passes the
+    /// check with every other page kept.
     private func writeDrawn(_ note: NoteFile, show bytes: ([UInt8]) -> String) {
         let stroke = Self.drawnStroke
         fact("stroke added", { try NoteWriter.addStrokes(note, page: 0, strokes: [stroke]) }, show: bytes)
@@ -240,11 +241,18 @@ struct NoteFacts {
                 try NoteWriter.addElements(
                     note, page: 0, elements: [try Self.drawnPicture()], now: Date(timeIntervalSince1970: 0))
             }, show: bytes)
-        let text = NewElement.textBox(rect: Self.addedArea, text: "Ink", fontSize: Self.textSize)
+        let text = NewElement.textBox(rect: Self.addedArea, text: Self.typedText, fontSize: Self.textSize)
+        let typed = { try NoteWriter.addElements(note, page: 0, elements: [text], now: Date(timeIntervalSince1970: 0)) }
+        fact("text box added", typed, show: bytes)
         fact(
-            "text box added",
-            { try NoteWriter.addElements(note, page: 0, elements: [text], now: Date(timeIntervalSince1970: 0)) },
-            show: bytes)
+            "text box added kept", typed,
+            show: { written in
+                guard let after = try? NoteFile(bytes: written) else { return "unreadable" }
+                let stray = NoteDiff.untouchedChanged(note, after, edited: [0])
+                let check = NoteCheck.problem(in: after).map(\.description) ?? "whole"
+                let missing = String(PageDrawing.missingCharacters(in: Self.typedText))
+                return "check \(check), untouched pages changed \(stray), drawn as a box \(missing)"
+            })
     }
 
     /// `note` with the stroke, the shapes and the picture of the written facts on page `page`, from 0:
@@ -269,6 +277,8 @@ struct NoteFacts {
     /// The written picture's own size, and the text box's font size.
     private static let pictureSize = (width: 64, height: 48)
     private static let textSize = 40.0
+    /// Typed text of more lines than its box is wide, with a character the font lacks.
+    private static let typedText = "Ink Pages writes typed text in the browser 漢"
 
     /// A shape of `drawnShapes` as one black stroke.
     static func shapeStroke(_ drawn: (kind: ShapeKind, from: CGPoint, to: CGPoint)) -> PenStroke {
