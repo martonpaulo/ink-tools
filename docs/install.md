@@ -21,7 +21,7 @@ tablet ([#373](https://github.com/martonpaulo/ink-tools/issues/373)). Read the n
 
 ## What you can install
 
-A tool gets a stable release only when it is ready: the README marks it Beta or Working and no
+A tool gets a stable release only when it is ready: the README marks it Stable or Beta and no
 open P0 or P1 issue names it. Each release lists the permissions the tool asks for and every
 network service it sends data to.
 
@@ -32,7 +32,7 @@ network service it sends data to.
 | Lasso Actions | not yet | | an open P1 issue: [#13](https://github.com/martonpaulo/ink-tools/issues/13) |
 | Account Sync | not yet | | in progress |
 | Image Editing | not yet | | in progress |
-| Puzzles | not yet | | in progress: no game yet ([#376](https://github.com/martonpaulo/ink-tools/issues/376)) |
+| Puzzles | not yet | `Puzzles-<version>.snplg` | its games are built, and test builds ship as prereleases; the README marks it Coming soon |
 | Handwriting Language | not yet | `lingo-app-<version>.apk` | test builds ship as prereleases signed with its release key ([#494](https://github.com/martonpaulo/ink-tools/issues/494)); it is a sideloaded app, not a plugin |
 | Ink Pages | not yet | | in development: a browser extension for a computer, not published yet ([#974](https://github.com/martonpaulo/ink-tools/issues/974)) |
 | Ink Tools Helper, Ink Tools Probe | no release | | developer tools for this project, never offered to others |
