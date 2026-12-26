@@ -356,6 +356,8 @@ struct OpenNote {
         let boxes: [EditRect]
         let dx: Int
         let dy: Int
+        /// A drag with Shift: only across or only down, whichever is larger (#1012). Absent means false.
+        let straight: Bool?
     }
 
     /// The move as the page can make it: its offset, kept on the page, and each element's new box.
@@ -370,7 +372,8 @@ struct OpenNote {
         let sizes = pages
         guard sizes.indices.contains(asked.page) else { throw PageFailure.damaged }
         let elements = asked.boxes.enumerated().map { MovedElement(record: $0.offset, box: $0.element) }
-        let move = ElementMove(page: asked.page, elements: elements, dx: asked.dx, dy: asked.dy)
+        let requested = ElementMove(page: asked.page, elements: elements, dx: asked.dx, dy: asked.dy)
+        let move = (asked.straight == true ? requested.alongOneAxis : requested)
             .clamped(width: sizes[asked.page].width, height: sizes[asked.page].height)
         return Moved(dx: move.dx, dy: move.dy, boxes: move.placements.map(\.rect))
     }

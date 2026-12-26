@@ -28,6 +28,13 @@ import Testing
         #expect(move.dx == keptX && move.dy == keptY)
     }
 
+    /// A drag with Shift (#1012): the larger distance stays and the other is zero; equal distances stay across.
+    @Test(arguments: [(30, 10, 30, 0), (-30, 10, -30, 0), (10, -30, 0, -30), (5, 40, 0, 40), (20, 20, 20, 0), (0, 0, 0, 0)])
+    func aDragWithShiftKeepsTheLargerDistance(dx: Int, dy: Int, keptX: Int, keptY: Int) {
+        let move = ElementMove(page: 0, elements: Self.elements, dx: dx, dy: dy).alongOneAxis
+        #expect(move.dx == keptX && move.dy == keptY)
+    }
+
     @Test func theInverseTakesEachElementBack() {
         let move = ElementMove(page: 1, elements: Self.elements, dx: 12, dy: 7)
         let back = move.inverse

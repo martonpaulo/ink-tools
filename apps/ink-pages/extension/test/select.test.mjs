@@ -149,6 +149,17 @@ test('a move stops at each edge of its page and gives each new box', needsBuild,
   assert.throws(() => reader.move({ page: 0, boxes: 'not boxes', dx: 0, dy: 0 }), (error) => error.kind === 'damaged')
 })
 
+test('a move with straight keeps the larger distance and sets the other to zero (#1012)', needsBuild, () => {
+  reader.open(sample(AREAS).bytes)
+  const [, picture] = reader.elements(0)
+  const { frame } = picture
+  const straight = (dx, dy) => { const { dx: x, dy: y } = reader.move({ page: 0, boxes: [frame], dx, dy, straight: true }); return [x, y] }
+  assert.deepEqual(straight(30, -10), [30, 0])
+  assert.deepEqual(straight(-10, 40), [0, 40])
+  assert.deepEqual(straight(20, 20), [20, 0])
+  assert.deepEqual(reader.move({ page: 0, boxes: [frame], dx: 30, dy: -10, straight: false }).dy, -10)
+})
+
 test('the tablet writes a move made on a page as one modifyElements for each element, where the queue aimed it', async () => {
   const asked = []
   const connection = connectionOver(async (request) => {
@@ -473,6 +484,19 @@ test('the element just moved is moved again from the same open page, and Undo mo
   // Redo of a sent Undo is a move too.
   await page.evaluate("document.getElementById('redo').click()")
   assert.deepEqual(textBox((await delivered(5)).bytes).frame, once)
+})
+
+test('a drag with Shift moves the selection across or down only, whichever is larger (#1012)', inBrave, async () => {
+  const { frame } = textBox(sample(AREAS).bytes)
+  await openEditable(AREAS, { held: true })
+  await inPage('await fake.plan({ off: true, writes: true })')
+  const from = await pointOf(0, frame)
+  // Shift pressed after the press: DRAG is wider than it is tall, so the move is across and the other coordinate stays.
+  await page.mouse(from, { through: through(from, DRAG), shift: 'moves' })
+  await eventually('return (await queue.waitingEdits()).length === 1', 'the straight move waits')
+  const [{ effect }] = await inPage('return queue.waitingEdits()')
+  assert.ok(effect[4] !== 0, 'it moved across')
+  assert.equal(effect[5], 0, 'it did not move down')
 })
 
 test('an element moved twice before anything is sent ends where the second drag left it (#314)', inBrave, async () => {
