@@ -5,6 +5,7 @@ import contextlib
 import io
 import json
 import pathlib
+import re
 import struct
 import sys
 import tempfile
@@ -371,6 +372,21 @@ class SiteCaptureTest(Fixture):
         self.assertFalse(any("hand" in step for step in steps))
         self.assertEqual(steps[0], {"inkctl": ["note", "new", site_capture.SHOT_NOTE]})
         self.assertEqual(steps[-1]["inkctl"][:2], ["wait", "log"])
+
+    def test_repository_lasso_shots_press_only_buttons_lasso_actions_has(self) -> None:
+        # The «Insert Image» button left the plugin and the shots kept pressing it (#754).
+        copy = (REPO / "plugins/lasso-actions/src/copy.ts").read_text(encoding="utf-8")
+        buttons = set(re.findall(r"^\s*'button\.\w+': '([^']+)'", copy, re.MULTILINE))
+        self.assertIn("Insert Sticker", buttons)
+        shots = json.loads((REPO / site_media.SHOTS).read_text(encoding="utf-8"))["shots"]
+        pressed = [(shot["id"], step["inkctl"][2]) for shot in shots
+                   for step in shot.get("steps", []) + shot.get("record", [])
+                   if step.get("inkctl", [])[:2] == ["lasso", "press"]]
+        self.assertTrue(pressed)
+        for shot_id, label in pressed:
+            self.assertIn(label, buttons, shot_id)
+            shot = next(shot for shot in shots if shot["id"] == shot_id)
+            self.assertIn(label, shot["alt"], shot_id)
 
     def test_repository_language_shot_opens_the_app_and_waits_for_its_screen_not_for_enter(self) -> None:
         shots = {shot["id"]: shot for shot in json.loads((REPO / site_media.SHOTS).read_text(encoding="utf-8"))["shots"]}

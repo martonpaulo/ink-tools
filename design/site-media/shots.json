@@ -22,26 +22,26 @@
     },
     {
       "id": "lasso-actions-insert", "slot": "lasso-actions", "kind": "picture", "source": "tablet", "crop": {"left": 0.125, "top": 0.1367, "width": 0.4167},
-      "alt": "The handwritten word «apple» on a Supernote page, with the photo of apple trees that Insert Image placed below it.",
+      "alt": "The handwritten word «apple» on a Supernote page, with the apple sticker that Insert Sticker placed below it.",
       "steps": [
         {"inkctl": ["note", "new", "{shot_note}"]},
         {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
         {"inkctl": ["lasso", "rect", "470", "370", "420", "220"]},
-        {"inkctl": ["lasso", "press", "Insert Image"]},
-        {"inkctl": ["wait", "log", "Insert Image.*: done", "--since", "{shot_start}", "--timeout", "120"]}
+        {"inkctl": ["lasso", "press", "Insert Sticker"]},
+        {"inkctl": ["wait", "log", "Insert Sticker.*: done", "--since", "{shot_start}", "--timeout", "120"]}
       ]
     },
     {
       "id": "lasso-actions-video", "slot": "lasso-actions", "kind": "video", "source": "tablet", "seconds": 8, "posterAt": 2, "crop": {"left": 0.0556, "top": 0.2361, "width": 0.8139},
-      "alt": "Video: the word «apple» is lassoed, Insert Image is pressed and a photo of apple trees appears below it.",
-      "caption": "Lasso the word, press Insert Image in the lasso menu, and a photo lands below the word. Waits are shortened.",
+      "alt": "Video: the word «apple» is lassoed, Insert Sticker is pressed and an apple sticker appears below it.",
+      "caption": "Lasso the word, press Insert Sticker in the lasso menu, and a sticker lands below the word. Waits are shortened.",
       "steps": [
         {"inkctl": ["note", "new", "{shot_note}"]},
         {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
         {"inkctl": ["lasso", "rect", "470", "370", "420", "220"]}
       ],
       "record": [
-        {"inkctl": ["lasso", "press", "Insert Image"]}
+        {"inkctl": ["lasso", "press", "Insert Sticker"]}
       ]
     },
     {
