@@ -257,8 +257,9 @@ issue, wiki page or long-lived comment serves as a decision register.
 ## Ink Notebook Editor scope of 2026-11-26
 
 Every owner decision of 2026-11-26 on the editor, with the documents and the issues that carry it.
-The current rule lives in [`plugin-scope.md` › Ink Notebook Editor](plugin-scope.md#ink-pages)
-and [`apps/ink-pages/AGENTS.md`](../apps/ink-pages/AGENTS.md).
+They were made for the macOS app, which is retired ([#966](https://github.com/martonpaulo/ink-tools/issues/966)), and are history: one holds for the
+browser extension only where its issue in [#965](https://github.com/martonpaulo/ink-tools/issues/965) says so. The current rule lives in
+[`plugin-scope.md` › Ink Pages](plugin-scope.md#ink-pages) and [`apps/ink-pages/AGENTS.md`](../apps/ink-pages/AGENTS.md).
 
 | # | Decision | Issues |
 | ---: | :--- | :--- |

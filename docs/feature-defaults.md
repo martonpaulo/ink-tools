@@ -199,7 +199,11 @@ The app's own screen, titled «Handwriting Language»; settings live in its pref
 | Browser extension › Zoom steps | 25% to 400% | fixed: past them a page is a dot or a few strokes | - |
 | Browser extension › Largest file | 512 MB | fixed: the note is read whole into the tab's memory | - |
 | Browser extension › Find in Note | recognized words, in any case | fixed: the page only reads what the tablet recognized | - |
+| Browser extension › Editing | off: the first edit opens «Turn On Editing?», and once on it stays on ([#927](https://github.com/martonpaulo/ink-tools/issues/927)) | the page › the notice before the first edit › Turn On Editing | `editing` |
+| Browser extension › Connections | each one off until the person turns it on ([#921](https://github.com/martonpaulo/ink-tools/issues/921)) | the page › Settings › Connections | - |
+| Browser extension › Supernote Cloud | read-only: its notes open, and every edit is refused before a request leaves ([#363](https://github.com/martonpaulo/ink-tools/issues/363)) | fixed: its saving half is not built | - |
 | Edit › Backups per note | the 10 newest | fixed: the owner's number | - |
+| Edit › Backups in total | 500 MB for every whole-note backup together, the oldest leaving first ([#890](https://github.com/martonpaulo/ink-tools/issues/890)) | fixed: the owner's number | - |
 
 ## Ink Tools Control
 

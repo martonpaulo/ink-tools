@@ -14,6 +14,7 @@ each item of the application-security standard is archived in
 - [Account Sync sign-in secrets](#account-sync-sign-in-secrets)
 - [Tokens sent from the phone](#tokens-sent-from-the-phone)
 - [The app in front](#the-app-in-front)
+- [The Ink Pages extension](#the-ink-pages-extension)
 - [Ink Pages over Wi-Fi](#ink-pages-over-wi-fi)
 - [Ink Pages over Supernote Cloud](#ink-pages-over-supernote-cloud)
 - [Note names in logs](#note-names-in-logs)
@@ -236,6 +237,34 @@ sync faster while To-Do is open.
 - **Off.** Turning the service off writes `off`, and plugins fall back to their slower defaults;
   uninstalling Helper while the service is on leaves its last file in place, which plugins read as
   on until a new Helper replaces it (a `shortcut:` in `foreground.ts`).
+
+## The Ink Pages extension
+
+What Ink Pages' browser extension keeps, asks for and ships, apart from its two connections below
+([#965](https://github.com/martonpaulo/ink-tools/issues/965)). Code: `apps/ink-pages/extension/`; its rules:
+[`extension/AGENTS.md`](../apps/ink-pages/extension/AGENTS.md).
+
+- **Storage.** One IndexedDB database of the extension's own origin (`store.js`): each note opened, its words,
+  stars, backups and waiting edits, their history and sends, the settings, the pairing and the cloud session.
+  The pictures of first pages are in the origin's private file system (`covers.js`). Nothing is kept outside the
+  browser's profile, and removing the extension removes all of it. `unlimitedStorage` lifts the browser's limit so
+  that a full store cannot lose a waiting edit; the backups stay within 500 MB and 10 per note
+  ([#890](https://github.com/martonpaulo/ink-tools/issues/890)). Anyone who can read the Brave profile reads the
+  notes kept there.
+- **Pairing.** Two Web Crypto keys that cannot be exported, and each request's counter, in the store `tablets`;
+  «Forget» deletes them. The protocol: [Ink Pages over Wi-Fi](#ink-pages-over-wi-fi).
+- **The cloud session.** The token, the email, a device id and the date in the store `sessions`, never the
+  password; Sign Out deletes them. The rules: [Ink Pages over Supernote Cloud](#ink-pages-over-supernote-cloud).
+- **Permissions and code.** Two permissions, `unlimitedStorage` and `declarativeNetRequestWithHostAccess`, and
+  Supernote Cloud's two sites as optional ones, asked for only when the person turns that connection on. The
+  content security policy allows only the package's own scripts and its WebAssembly reader, and requests only to
+  port 53318 and those two sites; no code loads from the network. `browser.test.mjs` and `tablet.test.mjs` fail on
+  any other permission or site.
+- **The store package** ([#974](https://github.com/martonpaulo/ink-tools/issues/974)). `store/package.mjs` writes the
+  file the owner uploads only from a built extension that asks for nothing without a reason in
+  `store/listing.json`, for no site at install, and for no code from outside the package, and writes none while an
+  access waits for a decision. The owner uploads it; no workflow holds a store key.
+- **Logs.** The console only, with no note name, path or search: [Note names in logs](#note-names-in-logs).
 
 ## Ink Pages over Wi-Fi
 

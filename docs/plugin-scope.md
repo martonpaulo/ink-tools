@@ -340,99 +340,40 @@ an image ([#130](https://github.com/martonpaulo/ink-tools/issues/130)).
 Named by the owner on 2026-11-16, a brand-free name; the working name was `desk` ([#175](https://github.com/martonpaulo/ink-tools/issues/175)).
 
 The editor any Supernote owner wants to use on a computer, with no programmer's step (owner, 2026-12-15, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
-A browser extension for macOS and Linux ([#965](https://github.com/martonpaulo/ink-tools/issues/965)) that **reads and edits** `.note` files **without breaking the format**: a
-computer editor for `.note` files, several at once ([#519](https://github.com/martonpaulo/ink-tools/issues/519)), with mouse and keyboard. **The computer shows, and
-the chosen connection writes**. Through the tablet, the first one built, each edit is one request to a helper on the tablet, whose own file API applies it; the
-computer pulls the saved file back and redraws it (owner, 2026-11-26, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
+A browser extension for Brave on macOS and Linux ([#965](https://github.com/martonpaulo/ink-tools/issues/965)) that **reads and edits** `.note` files **without breaking the format**,
+with mouse and keyboard. **The computer shows, and the connection the note came from writes**: through the tablet, each edit is one
+request to the helper inside Import & Export, whose own file API applies it, and the computer pulls the saved note back (owner, 2026-11-26, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
+It took the place of the macOS app, which is retired ([#966](https://github.com/martonpaulo/ink-tools/issues/966), owner, 2026-12-23).
 
-It took the place of the macOS app, which is retired ([#966](https://github.com/martonpaulo/ink-tools/issues/966), owner, 2026-12-23). The lists below were decided for that app
-and hold for the extension where a browser can do the same; [#965](https://github.com/martonpaulo/ink-tools/issues/965) settles each one, and «the Mac» in them is
-the computer. The extension's first part only reads: open a `.note` file from this
-computer, see its pages and page list, zoom, and find recognized words ([#970](https://github.com/martonpaulo/ink-tools/issues/970)). It asks for no site and for one permission, room for its copies (`unlimitedStorage`, [#971](https://github.com/martonpaulo/ink-tools/issues/971)).
+What the core and the extension have today ([`apps/ink-pages/AGENTS.md`](../apps/ink-pages/AGENTS.md), [`extension/AGENTS.md`](../apps/ink-pages/extension/AGENTS.md)):
 
-First release (30 features, each in a sub-issue of [#48](https://github.com/martonpaulo/ink-tools/issues/48)):
+- **Read:** open a `.note` file from this computer, see its pages and page list, zoom, and find the words the tablet recognized ([#970](https://github.com/martonpaulo/ink-tools/issues/970)).
+- **Keep:** a library of each note opened, with its first page, stars, filters and backups, and Save Backups as one ZIP file ([#971](https://github.com/martonpaulo/ink-tools/issues/971), [#333](https://github.com/martonpaulo/ink-tools/issues/333), [#890](https://github.com/martonpaulo/ink-tools/issues/890)).
+- **Connect:** the tablet over Wi-Fi through Import & Export, paired with a code ([#972](https://github.com/martonpaulo/ink-tools/issues/972), [#493](https://github.com/martonpaulo/ink-tools/issues/493)), and Supernote Cloud, for reading only ([#363](https://github.com/martonpaulo/ink-tools/issues/363)). Each is off until the person turns it on in Settings ([#921](https://github.com/martonpaulo/ink-tools/issues/921)).
+- **Edit,** once the person turned editing on after one notice ([#927](https://github.com/martonpaulo/ink-tools/issues/927)): select, move by drag or arrow keys, delete and cut, insert or paste a picture, Undo and Redo, and Download a Copy ([#898](https://github.com/martonpaulo/ink-tools/issues/898), [#883](https://github.com/martonpaulo/ink-tools/issues/883), [#996](https://github.com/martonpaulo/ink-tools/issues/996), [#264](https://github.com/martonpaulo/ink-tools/issues/264), [#881](https://github.com/martonpaulo/ink-tools/issues/881), [#314](https://github.com/martonpaulo/ink-tools/issues/314), [#887](https://github.com/martonpaulo/ink-tools/issues/887)).
+- **Safety:** an edit is drawn at once and sent in the background, a status line says whether it arrived, a note changed on both sides keeps two copies, a note with a part the reader does not know is read-only, and a note of another model than the Manta takes edits only as a copy ([#448](https://github.com/martonpaulo/ink-tools/issues/448), [#360](https://github.com/martonpaulo/ink-tools/issues/360), [#891](https://github.com/martonpaulo/ink-tools/issues/891), [#923](https://github.com/martonpaulo/ink-tools/issues/923)).
 
-- **View:** zoom and continuous scroll, thumbnails and a page grid, follow the note open on the tablet.
-- **Find and take out:** automatic OCR on the Mac, the tablet's own recognition, Find in Note
-  (Command-F), Copy as Text, copy or drag out as an image.
-- **Edit:** select, move, resize, rotate and flip any selection (pictures already in the note
-  included), delete, copy, cut and paste, undo and redo.
-- **Pages:** add, delete, duplicate, reorder.
-- **Insert and structure:** a picture, a typed text box in a font the tablet has, a sidebar of the
-  note's Headings.
-- **Safety and sync:** one write path, a helper on the tablet, a live session over the cable, the
-  open-note guard, conflicts kept as two copies, the 10 newest backups, a firmware watch, and
-  Edit without waiting.
+The rest is planned in [#965](https://github.com/martonpaulo/ink-tools/issues/965), in the order its dependencies ask for, and the later features in
+[#332](https://github.com/martonpaulo/ink-tools/issues/332). The decisions made for the macOS app, its first release of 30 features among them, are history in
+[`decisions.md` › Ink Notebook Editor scope of 2026-11-26](decisions.md#ink-notebook-editor-scope-of-2026-11-26); each holds for the extension
+only where its issue in [#965](https://github.com/martonpaulo/ink-tools/issues/965) says so.
 
-Owner decisions of 2026-11-26 (the checklist with each governing issue is in
-[`decisions.md` › Ink Notebook Editor scope of 2026-11-26](decisions.md#ink-notebook-editor-scope-of-2026-11-26)):
+Decisions that hold for the extension:
 
-- **A power-user editor**, with near-real-time edits both ways between the Mac and the tablet; no
-  handwriting input on the Mac.
-- **OCR and ink-to-text are in.** Mac OCR only reads and indexes; it never writes into the file.
-- **Export is in** as getting his own content out (copy, searchable PDF, Markdown), never sharing.
-- **Headings on both sides:** the tablet's lasso buttons stay
-  ([#252](https://github.com/martonpaulo/ink-tools/issues/252)); the Mac gets its own version. The tablet's Collection module was removed
-  ([#741](https://github.com/martonpaulo/ink-tools/issues/741)).
-- **The tablet helper lives inside an existing plugin** ([#304](https://github.com/martonpaulo/ink-tools/issues/304)), never a new plugin slot:
-  Import & Export (formerly Device Transfer, then Device Link, [#718](https://github.com/martonpaulo/ink-tools/issues/718)), which keeps its `pluginID` and `pluginKey` ([#369](https://github.com/martonpaulo/ink-tools/issues/369), [#312](https://github.com/martonpaulo/ink-tools/issues/312)).
-- **Resize and rotate or flip are in the first release**, for any selection, pictures already in
-  the note included.
-- **Several notes at once.** Find in Note (Command-F) stays; search across all notes, Spotlight
-  indexing, tabs and two notes side by side are in ([#519](https://github.com/martonpaulo/ink-tools/issues/519)).
-- **Speed is a requirement** (Edit without waiting): the Mac draws an edit at once and sends it in
-  the background, undoing it with a message if the tablet refuses; it reads strokes from its own
-  copy of the file and sends only the targets, never reading a whole page on the tablet; a run of
-  edits such as arrow-key nudges becomes one request on release; on the way back it redraws only
-  the edited page. The write-path round times each edit kind on pages of 500 or more strokes
-  against a set ceiling, and a kind over the ceiling stays out of the first release until it is faster.
 - **Only Manta tones.** The editor shows and writes only what the Manta shows: 16 greys on screen
   and the pen colours `#000000`, `#9D9D9D`, `#C9C9C9`, `#FEFEFE` ([`supernote.md` › Greys and
-  colours](supernote.md#greys-and-colours)). A pasted, dragged or captured image is converted to
-  Manta greys on insert and shown exactly as the tablet will show it; ink and text tools offer only
-  the pen tones; no colour enters a note and no colour preview is shown.
-- **Quick capture** (later): a shortcut sends the selection or typed text without leaving the note.
-  To-Do goes to Todoist through its API; Calendar creates the event in Apple Calendar through
-  EventKit and opens it there; Digest goes to the owner's Telegram «Saved Messages», through the official Telegram API (TDLib), never to Panoram. The person
-  chooses text or image on each capture, as [Rules for every feature](#rules-for-every-feature) says. The editor
-  never writes the tablet's database.
-- **Drop a PDF** (later, should, [#403](https://github.com/martonpaulo/ink-tools/issues/403)): on each drop the owner chooses to use its pages as
-  templates (page backgrounds he writes over) or to render it into the note (one note page per PDF
-  page, as native elements or pictures the tablet can lasso); both in Manta tones.
-- **Markdown** (later, should, [#404](https://github.com/martonpaulo/ink-tools/issues/404)): Markdown typed or pasted shows formatted at once; `#` to
-  `####` become the tablet's native Headings; lists, bold, italic, quotes and code are styled within
-  what the tablet's text box supports; what the tablet cannot show is shown as the tablet will show
-  it, so no style is ever lost on the tablet.
-- **Edit through Supernote Cloud** (later): open a note from Supernote Cloud and edit it with no
-  tablet nearby; the Mac writes the `.note` itself, with real vector strokes and elements the tablet
-  can lasso and erase, never a page bitmap alone, and uploads it after a backup; the tablet picks it
-  up on its next sync; a conflict keeps both copies and warns. It is the one exception to «nothing
-  written to Supernote Cloud», for the editor's own note files only, and one of the three cases in
-  which the Mac writes a note file: a new note, created on the tablet or on the Mac as the user picks
-  ([#339](https://github.com/martonpaulo/ink-tools/issues/339)); a whole note sent either way, Mac to tablet or tablet to Mac ([#504](https://github.com/martonpaulo/ink-tools/issues/504)); and an
-  edit through Supernote Cloud.
-- **Where edits are saved** is the place the note came from (owner, 2026-12-15, [#903](https://github.com/martonpaulo/ink-tools/issues/903)); until that lands, [Ink Pages' write path](../apps/ink-pages/AGENTS.md#the-write-path) describes today's setting.
-- **Page history** (later): the Mac keeps a version of each changed page when it receives the note from
-  the tablet. The person sets the age and the disk limit, by default 30 days and 1 GB, the oldest leaving
-  first. A restored version is a new page right after the current one ([#619](https://github.com/martonpaulo/ink-tools/issues/619)).
-- **LocalSend receiver** (later): the app receives what the tablet sends, with no LocalSend app and no
-  `inkctl` ([#842](https://github.com/martonpaulo/ink-tools/issues/842)).
-- **Every later feature is approved work** (38 from the page plus Edit through Supernote Cloud),
-  captured as delivery issues: «should» items P2 before «could» items P3, each blocked by the
-  first-release issue it builds on, all tracked in [#332](https://github.com/martonpaulo/ink-tools/issues/332).
-- **Order of the first release:** the write-path tablet round ([#263](https://github.com/martonpaulo/ink-tools/issues/263)) first; then what only reads
-  (view, find, copy), which does not wait on it; then the helper and the live session; then the edits.
-
+  colours](supernote.md#greys-and-colours)). An inserted image is converted to Manta greys and shown
+  exactly as the tablet will show it; no colour enters a note and no colour preview is shown.
+- **Where edits are saved** is the place the note came from (owner, 2026-12-15, [#903](https://github.com/martonpaulo/ink-tools/issues/903)); [Ink Pages' write path](../apps/ink-pages/AGENTS.md#the-write-path) describes each route.
 - **Three connections**, each an adapter that can be off (owner, 2026-12-15; the synced folder left on 2026-12-21,
   [#904](https://github.com/martonpaulo/ink-tools/issues/904)): Supernote Cloud with sign-in inside the extension ([#363](https://github.com/martonpaulo/ink-tools/issues/363)),
-  the Import & Export plugin over Wi-Fi ([#493](https://github.com/martonpaulo/ink-tools/issues/493)) and plain USB ([#918](https://github.com/martonpaulo/ink-tools/issues/918)).
-  Sideloading stays only in `inkctl`. A note is saved back to where it was opened from ([#903](https://github.com/martonpaulo/ink-tools/issues/903)).
-  The own mirror of the tablet's folder is paused ([#432](https://github.com/martonpaulo/ink-tools/issues/432)).
-- **Pen and eraser** (owner, 2026-12-15) with the tablet's pens and tones, once writing is safe ([#514](https://github.com/martonpaulo/ink-tools/issues/514), [#513](https://github.com/martonpaulo/ink-tools/issues/513)).
+  the Import & Export plugin over Wi-Fi ([#493](https://github.com/martonpaulo/ink-tools/issues/493)) and plain USB ([#918](https://github.com/martonpaulo/ink-tools/issues/918), not built).
+  Sideloading stays only in `inkctl`. The own mirror of the tablet's folder is paused ([#432](https://github.com/martonpaulo/ink-tools/issues/432)).
+- **Pen and eraser** (owner, 2026-12-15) with the tablet's pens and tones, once writing is safe ([#514](https://github.com/martonpaulo/ink-tools/issues/514), [#513](https://github.com/martonpaulo/ink-tools/issues/513)); not built.
 - **Open beta** (owner, 2026-12-15): reading works at once; editing turns on once, after a notice ([#927](https://github.com/martonpaulo/ink-tools/issues/927)). Tests run
   on the Manta only. On a Nomad an edit goes to a copy, with a notice, until an owner confirms it ([#923](https://github.com/martonpaulo/ink-tools/issues/923)).
 - **No server of ours, and no cloud other than Supernote Cloud** (owner, 2026-12-22, [#965](https://github.com/martonpaulo/ink-tools/issues/965)): no Google Drive and no Dropbox.
-- **No data is collected** (owner, 2026-12-15): the app speaks to the tablet, to the cloud the person signed in to, and to the site for updates.
+- **No data is collected** (owner, 2026-12-15): the extension speaks only to the tablet and to the cloud the person signed in to; a report goes out only when the person clicks.
 - **Wait until someone asks** (owner, 2026-12-15): layers ([#334](https://github.com/martonpaulo/ink-tools/issues/334)) and saved pieces ([#353](https://github.com/martonpaulo/ink-tools/issues/353)).
 - Screens, words and rules: [`design/ink-pages.md`](design/ink-pages.md).
 

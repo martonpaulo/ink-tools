@@ -28,7 +28,6 @@ public enum Registry {
         Item(id: "notefile.text-box-font-sizes", level: 5, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the list is only on the Note app's screen; a firmware that changes it leaves the Mac offering the old sizes, which Device Link still accepts", active: "ink-pages InkPagesKit TextDraft.swift", off: nil),
         Item(id: "notefile.stroke-styles", level: 1, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the strokes are checked on the tablet in #510's device round", active: "ink-pages InkPagesKit StrokeStyle.swift", off: nil),
         Item(id: "pen.pen-tones-and-sizes", level: 1, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the tablet's own pen widths are read in #514's device round", active: "ink-pages InkPagesKit StyleSummary.swift", off: nil),
-        Item(id: "storage.helper-channel", level: 2, impact: "tests", owner: "ink-tools-probe", probe: "inkctl helper", unprobed: nil, active: "ink-tools-probe src/helper.ts", off: nil),
     ]
 
     /// Image Editing's styles, style options and edits, in their order, which Ink Pages reads too (image-editing.styles).
@@ -118,15 +117,5 @@ public enum Registry {
         public static let tones: [Int] = [0, 157, 201, 254]
         public static let widths: [Int] = [100, 200, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000, 4000, 5000]
         public static let defaultWidth: Int = 400
-    }
-
-    /// Ink Tools Probe's helper channel: command.json in its folder of the hidden .data/plugin/, the «Run Command» button that runs it, SNPROBE log lines and the page.png render (storage.helper-channel).
-    public enum StorageHelperChannel {
-        public static let folder: String = "/storage/emulated/0/.data/plugin/inktools-probe"
-        public static let commandFile: String = "command.json"
-        public static let answerMark: String = "SNPROBE answer"
-        public static let unknownId: String = "unknown"
-        public static let renderFile: String = "page.png"
-        public static let commandButton: String = "Run Command"
     }
 }

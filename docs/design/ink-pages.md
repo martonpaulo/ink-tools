@@ -4,52 +4,18 @@ Type: reference
 
 The approved design of Ink Pages (owner, 2026-12-15, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
 The study behind it (people, tasks, six structures, the critique and its ratings) is a comment on that issue.
-It was drawn for the macOS app, which is retired ([#966](https://github.com/martonpaulo/ink-tools/issues/966), owner, 2026-12-23). [The extension page](#the-extension-page) is
-what exists now; the other sections are what the extension grows towards, where a browser can do it.
+[The extension page](#the-extension-page) is what the browser extension has now. The design was first drawn for the macOS app,
+which is retired ([#966](https://github.com/martonpaulo/ink-tools/issues/966), owner, 2026-12-23): [that part](#the-macos-apps-design-history) is history,
+and [#965](https://github.com/martonpaulo/ink-tools/issues/965) plans which of it the extension takes, where a browser can do it.
 
 ## Contents
 
-- [Structure](#structure)
-- [Words of the states](#words-of-the-states)
-- [Rules](#rules)
 - [The extension page](#the-extension-page)
-- [Dates](#dates)
-
-## Structure
-
-- **Library**: the first window when there is no last note. Folders of the tablet and of the Mac, each note's first page, search, order, and a filter by date, keyword or star ([#333](https://github.com/martonpaulo/ink-tools/issues/333)).
-- **Note window**: no modes. Selecting, moving, copying and deleting always work. One Insert button adds things ([#919](https://github.com/martonpaulo/ink-tools/issues/919)). A bar for the pen and the eraser shows only while drawing ([#514](https://github.com/martonpaulo/ink-tools/issues/514)).
-- **One inspector** with two tabs, Style and Info. With nothing selected, Style sets the next item ([#915](https://github.com/martonpaulo/ink-tools/issues/915)).
-- **One status line** at the bottom, outside the toolbar, because a toolbar item can overflow. A click opens the recent events ([#448](https://github.com/martonpaulo/ink-tools/issues/448)).
-
-Preview is the reference for the note window, Photos and Notes for the library, Pages and Time Machine for history.
-
-## Words of the states
-
-| Place | Words |
-| :--- | :--- |
-| Subtitle | «Page 3 of 12 · On the Tablet», «Page 3 of 12 · On This Computer», and «Page 3 of 12 · Read-Only · On the Tablet» for a note Ink Pages never writes or whose connection is gone; the page number comes first, so that a narrow window keeps it |
-| Status line | «Synced», «Sending 2 Edits», «3 Edits Waiting», «Cannot Sync»; on a note of this computer «Not Downloaded», «Downloaded» ([#683](https://github.com/martonpaulo/ink-tools/issues/683)) |
-| Closing with work not sent | «3 edits have not reached the tablet»: Cancel (default), Save a Copy…, Discard 3 Edits. An edit whose answer was lost «is not known to have reached the tablet» ([#886](https://github.com/martonpaulo/ink-tools/issues/886)) |
-| A read-only note | «This note is read-only, as Ink Pages has no connection to its place. Open its file again from this computer.», or why Ink Pages never writes it |
-| No way to connect yet | «This beta cannot connect to a tablet on this Mac yet. You can open a .note file that is already here.» |
-
-A failure says what happened, what is safe and one action. The tablet's raw words go only to Copy Report. In the extension every sentence is a row of one table, `FAILURES` in `extension/copy.js`, and each connection's own failures sit in its words there; a test reads every kind from the code and fails on one with no row ([#897](https://github.com/martonpaulo/ink-tools/issues/897)).
-
-## Rules
-
-- Escape leaves a mode and never sends ([#898](https://github.com/martonpaulo/ink-tools/issues/898)).
-- Undo and Redo show the page they changed and say it aloud: «Insert Text Box undone. Page 2.» When the tablet's note changed since the edit and the edit has no exact inverse, both copies stay and the bar says so ([#889](https://github.com/martonpaulo/ink-tools/issues/889)).
-- Closing a window asks on that window; quitting, logging out or shutting down asks once for every note together. An open text box and an image not inserted yet count as edits. A copy that leaves something out closes nothing. The question goes away by itself once every edit arrived; after a refusal the window stays, with the reason ([#886](https://github.com/martonpaulo/ink-tools/issues/886)).
-- In the Contact Sheet one click selects and two open ([#920](https://github.com/martonpaulo/ink-tools/issues/920)).
-- A restored page, and a page taken from a conflict, is a new page after the current one. Replacing the whole note is a separate button that asks first ([#619](https://github.com/martonpaulo/ink-tools/issues/619), [#909](https://github.com/martonpaulo/ink-tools/issues/909)).
-- Settings shows each connection, its account and the disk space; what cannot be changed is behind Details ([#921](https://github.com/martonpaulo/ink-tools/issues/921)). There is no choice of a save place (owner, 2026-12-15).
-- Handwriting is one stop per written line for the keyboard and assistive tools, not one per stroke ([#916](https://github.com/martonpaulo/ink-tools/issues/916)).
-- At 640 points the page list closes first, then items leave the toolbar in a stated order.
+- [The macOS app's design (history)](#the-macos-apps-design-history)
 
 ## The extension page
 
-The screen of the browser extension ([#970](https://github.com/martonpaulo/ink-tools/issues/970)), for macOS and Linux. It opens one note, shows it and finds words in it, and keeps a copy of each note it opened ([#971](https://github.com/martonpaulo/ink-tools/issues/971)).
+The screen of the browser extension ([#970](https://github.com/martonpaulo/ink-tools/issues/970)), for Brave on macOS and Linux. It opens one note per tab, shows it, finds words in it and keeps a copy of each note it opened ([#971](https://github.com/martonpaulo/ink-tools/issues/971)); once the person turns editing on, it edits the note and sends each edit to the connection the note came from ([#927](https://github.com/martonpaulo/ink-tools/issues/927)).
 
 **What it should feel like**: a sheet of paper on a desk, with few controls around it. The person came to read their own handwriting.
 Preview is the reference for the reading view: a page list, a zoom, Find on the right, and one line under the name that says where you are.
@@ -154,7 +120,44 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 - A result is spoken with its page and its line. The current result has an outline as well as a colour.
 - Control or Command with A selects every element of the page of the selection, else of the page in view; Escape clears the selection. The keyboard's menu key and Shift-F10 open the Edit menu from the pages, under the selection; in the menu the arrows, Home and End move, Enter runs a command, and Escape or Tab closes it and gives the focus back. Selecting one element by keyboard is [#916](https://github.com/martonpaulo/ink-tools/issues/916).
 
-## Dates
+## The macOS app's design (history)
+
+Drawn for the macOS app and approved on 2026-12-15 ([#48](https://github.com/martonpaulo/ink-tools/issues/48)). The extension has none of it but what
+[The extension page](#the-extension-page) names; each part comes only through its issue in [#965](https://github.com/martonpaulo/ink-tools/issues/965).
+
+### Structure
+
+- **Library**: the first window when there is no last note. Folders of the tablet and of the Mac, each note's first page, search, order, and a filter by date, keyword or star ([#333](https://github.com/martonpaulo/ink-tools/issues/333)).
+- **Note window**: no modes. Selecting, moving, copying and deleting always work. One Insert button adds things ([#919](https://github.com/martonpaulo/ink-tools/issues/919)). A bar for the pen and the eraser shows only while drawing ([#514](https://github.com/martonpaulo/ink-tools/issues/514)).
+- **One inspector** with two tabs, Style and Info. With nothing selected, Style sets the next item ([#915](https://github.com/martonpaulo/ink-tools/issues/915)).
+- **One status line** at the bottom, outside the toolbar, because a toolbar item can overflow. A click opens the recent events ([#448](https://github.com/martonpaulo/ink-tools/issues/448)).
+
+Preview is the reference for the note window, Photos and Notes for the library, Pages and Time Machine for history.
+
+### Words of the states
+
+| Place | Words |
+| :--- | :--- |
+| Subtitle | «Page 3 of 12 · On the Tablet», «Page 3 of 12 · On This Computer», and «Page 3 of 12 · Read-Only · On the Tablet» for a note Ink Pages never writes or whose connection is gone; the page number comes first, so that a narrow window keeps it |
+| Status line | «Synced», «Sending 2 Edits», «3 Edits Waiting», «Cannot Sync»; on a note of this computer «Not Downloaded», «Downloaded» ([#683](https://github.com/martonpaulo/ink-tools/issues/683)) |
+| Closing with work not sent | «3 edits have not reached the tablet»: Cancel (default), Save a Copy…, Discard 3 Edits. An edit whose answer was lost «is not known to have reached the tablet» ([#886](https://github.com/martonpaulo/ink-tools/issues/886)) |
+| A read-only note | «This note is read-only, as Ink Pages has no connection to its place. Open its file again from this computer.», or why Ink Pages never writes it |
+| No way to connect yet | «This beta cannot connect to a tablet on this Mac yet. You can open a .note file that is already here.» |
+
+A failure says what happened, what is safe and one action. The tablet's raw words go only to Copy Report. In the extension every sentence is a row of one table, `FAILURES` in `extension/copy.js`, and each connection's own failures sit in its words there; a test reads every kind from the code and fails on one with no row ([#897](https://github.com/martonpaulo/ink-tools/issues/897)).
+
+### Rules
+
+- Escape leaves a mode and never sends ([#898](https://github.com/martonpaulo/ink-tools/issues/898)).
+- Undo and Redo show the page they changed and say it aloud: «Insert Text Box undone. Page 2.» When the tablet's note changed since the edit and the edit has no exact inverse, both copies stay and the bar says so ([#889](https://github.com/martonpaulo/ink-tools/issues/889)).
+- Closing a window asks on that window; quitting, logging out or shutting down asks once for every note together. An open text box and an image not inserted yet count as edits. A copy that leaves something out closes nothing. The question goes away by itself once every edit arrived; after a refusal the window stays, with the reason ([#886](https://github.com/martonpaulo/ink-tools/issues/886)).
+- In the Contact Sheet one click selects and two open ([#920](https://github.com/martonpaulo/ink-tools/issues/920)).
+- A restored page, and a page taken from a conflict, is a new page after the current one. Replacing the whole note is a separate button that asks first ([#619](https://github.com/martonpaulo/ink-tools/issues/619), [#909](https://github.com/martonpaulo/ink-tools/issues/909)).
+- Settings shows each connection, its account and the disk space; what cannot be changed is behind Details ([#921](https://github.com/martonpaulo/ink-tools/issues/921)). There is no choice of a save place (owner, 2026-12-15).
+- Handwriting is one stop per written line for the keyboard and assistive tools, not one per stroke ([#916](https://github.com/martonpaulo/ink-tools/issues/916)).
+- At 640 points the page list closes first, then items leave the toolbar in a stated order.
+
+### Dates
 
 MacDatePicker is the control wherever a date is chosen:
 
