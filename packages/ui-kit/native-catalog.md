@@ -160,7 +160,7 @@ Crops: Language & Region, `553, 133, 1367, 410`; Keyboard, `553, 133, 1367, 920`
 | Solid | black, 2 px (`separator`) | after a group's last row; under the title of a menu or a screen's caption row (Manage Pages) | `RowGroup`'s line after its last row |
 | Light | black, 1 px, dotted 3 px on, 4 px off (`lightLine`, `lightDash`, `lightGap`) | between two rows of one group: Apps › Plugins, the Page menu | `RowGroup`'s line between two rows |
 | Dotted | black, 2 px, dashes of 6 px | under each item of the Settings navigation list | `NavList` |
-| Short centred divider | not measured | between side-by-side items, as in the note's sidebar | none yet: [Not measured yet](#not-measured-yet) |
+| Short centred divider | 62 x 1 px (`separator_line`), centred in the 116 px band; its colour not read | between side-by-side items, as in the note's sidebar | none yet: [Not measured yet](#not-measured-yet) |
 
 Where two screens disagree: Language & Region, Keyboard, Handwriting Recognition Language,
 Wi-Fi and Security & Privacy draw the solid line after every row; Apps › Plugins and the note's
@@ -267,8 +267,8 @@ full-screen capture. Crop of the dialog: `320, 513, 1280, 658`.
 
 Where two screens disagree: the confirm dialog's buttons are 198 x 84 px
 ([Component table](#component-table)), the rename dialog's 231 x 85 px. No Ink Tools component
-draws a text-input dialog yet, so none is adopted; the tokens are
-[#272](https://github.com/martonpaulo/ink-tools/issues/272)'s next Task.
+draws a text-input dialog yet, so none is adopted; its tokens land with the component that draws it
+([#287](https://github.com/martonpaulo/ink-tools/issues/287)).
 
 ## Note menu
 
@@ -440,10 +440,18 @@ Measured from the vendor UI library in `com.ratta.settings` (`supernoteuilib`, f
 | `PageSelectView`, `PageJumpView` | the page picker a tap on the pager's number opens | none yet: no Ink Tools screen jumps to a page |
 | `LoadingDialog` | a floating box `dp_px_821` x `dp_px_332`, paper with a `dp_px_2` ink outline, square corners, centred, nothing dimmed around it; «Prompt» `sp_px_34`, then a `dp_px_64` ⓘ and the hint, such as «Loading…», `sp_px_34`, `dp_px_21` after it; it does not close on a tap outside; static | `WorkingStrip`: the same box, the ⓘ and «Loading…» (`loadingWidth`, `loadingPaddingV`, `loadingPaddingH`, `loadingIcon`, `loadingIconGap`), with no «Prompt» line, which says nothing |
 | The Plugins list's loading | under the title bar, on paper: a static mark of eight short round-ended rays, `dp_px_150`, then «Loading…» `sp_px_40` `dp_px_68` under it, both centred | `LoadingView`: the same, drawn (`loadingMark`, `loadingMarkGap`) |
-| Progress dialogs (plugin install, sync) | a box with 12 px corners, a bold `sp_px_40` title over a 1 px line, a bar `dp_px_32` high with round ends, paper with a 1 px outline filling black, Cancel at the trailing edge | none yet: no Ink Tools progress bar ([#287](https://github.com/martonpaulo/ink-tools/issues/287)'s missing list) |
+| Progress dialogs (plugin install, sync) | a box with 12 px corners, a bold `sp_px_40` title over a 1 px line, a bar `dp_px_32` high with round ends, paper with a 1 px outline filling black, Cancel at the trailing edge | `ProgressBar` ([#675](https://github.com/martonpaulo/ink-tools/issues/675)): an ink outline filling with ink, on the switch track's height and stroke until a round reads the native bar on the screen |
 
 ## Not measured yet
 
-Still to read ([#272](https://github.com/martonpaulo/ink-tools/issues/272)): the
-lasso toolbar's More list, and each new component's exact pixel sizes, which the table above
-gives only as element bounds.
+Still to read ([#272](https://github.com/martonpaulo/ink-tools/issues/272)), in one round whose steps are in
+[`docs/research/2026-12-native-controls-left.md`](../../docs/research/2026-12-native-controls-left.md#the-round):
+
+- Settings › My Account, Drive, Battery, System and User Manual.
+- Wi-Fi's signal and lock icons, and the ✓ on a row's leading side.
+- The search field's sizes and the download arrow (Add Language).
+- The rename dialog's and the lasso toolbar's border and corners again: this page reads 1 px, the
+  [pass of 2026-12-03](../../docs/research/2026-12-supernote-native-ui.md#dialogs-and-confirm-buttons) 2 px.
+- The lasso toolbar's More list, and the colour of the sidebar's short divider.
+- A native progress bar on the screen, and the face the tablet draws for `monospace`.
+- Each new component's exact pixel sizes, which the table above gives only as element bounds.
