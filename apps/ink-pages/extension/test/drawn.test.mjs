@@ -459,3 +459,63 @@ test('an edit made on a copy that two renewals replaced is not kept either (#314
   }
   assert.deepEqual(await queued(), [], 'nothing was kept on an old copy')
 })
+
+/** A box no element of a page has, and a sample with none of INK's pages. */
+const NOWHERE = { left: 0, top: 0, right: 1, bottom: 1 }
+const ELSEWHERE = 'templates'
+
+test('an edit whose page or element is gone is refused in one sentence with one action, also under a dialog while the note is replaced (#892)', options, async () => {
+  const { first, second } = targets()
+  /** What the notice over the pages shows: its sentence, the one for `reason`, and which buttons it offers. */
+  const notice = (reason) => inPage(`return {
+    shown: document.getElementById('refused-notice').textContent,
+    sentence: copy.COPY.editFailure({ reason: '${reason}' }, { name: '${INK}.note', route: 'fake' }),
+    retry: !document.getElementById('retry').hidden, close: !document.getElementById('refused-close').hidden }`)
+  const reasonOf = (key) => inPage(`return (await queue.waitingEdits()).find((edit) => edit.key === '${key}')?.reason`)
+  const appliedOf = (key) => inPage(`return (await fake.applied())['${key}'] ?? 0`)
+
+  // The element: its page is there, but no element of it has the box, so the aim at the send finds nothing.
+  let note = await opened({ writes: true })
+  await edit({ note: note.id, base: note.hash, target: { page: first.page, elements: [NOWHERE] }, effect: 'removed', change: { remove: [NOWHERE] } }, 'no-element')
+  await page.until("!document.getElementById('refused').hidden")
+  assert.equal(await reasonOf('no-element'), 'missing-element')
+  let said = await notice('missing-element')
+  assert.equal(said.shown, said.sentence, 'one sentence, the one of its reason')
+  assert.deepEqual([said.retry, said.close], [false, true], 'one action: Close, as Try Again would miss again')
+  assert.equal(await appliedOf('no-element'), 0, 'nothing was sent')
+
+  // The page: the send is held out of reach, a dialog opens, and the note is replaced by a copy with none of
+  // its pages while the dialog stays open; the send then finds no page.
+  note = await opened({ writes: true, at: 'gone-page', lost: true })
+  await edit({ note: note.id, base: note.hash, target: second, effect: 'removed', change: { remove: second.elements } }, 'gone-page')
+  await page.until("document.getElementById('refused').hidden")
+  await inPage(`for (const end = Date.now() + 20_000; Date.now() < end; await new Promise((wake) => setTimeout(wake, 20))) {
+      if ((await queue.waitingEdits()).find((edit) => edit.key === 'gone-page')?.state === 'sending') return
+    }
+    throw new Error('the send was not tried')`)
+  // The dialog stands for any of the page's dialogs: none of them holds a page number (#892).
+  await page.evaluate("document.getElementById('unwritten').showModal()")
+  const { bytes } = sample(ELSEWHERE)
+  await inPage(`const { id } = JSON.parse(localStorage.lastNote)
+    await store.transaction(['notes'], 'readwrite', async ({ notes }) => {
+      const kept = await store.answer(notes.get(id))
+      await store.answer(notes.put({ ...kept, copy: new Blob([new Uint8Array(${JSON.stringify([...bytes])})]), hash: '${sha256Of(bytes)}' }))
+    })
+    await (await import('./undo.js')).follow()
+    await fake.plan({ writes: true })
+    await chrome.runtime.sendMessage({ call: 'send' })`)
+  await page.until("!document.getElementById('refused').hidden")
+  assert.equal(await reasonOf('gone-page'), 'missing-page')
+  said = await notice('missing-page')
+  assert.equal(said.shown, said.sentence, 'one sentence, the one of its reason')
+  assert.deepEqual([said.retry, said.close], [false, true], 'one action: Close')
+  assert.equal(await page.evaluate("document.getElementById('unwritten').open"), true, 'the dialog stays open over the replaced note')
+  assert.equal(await appliedOf('gone-page'), 0, 'nothing was sent')
+
+  // Closing the dialog leaves the sentence; its Close takes the edit off the queue.
+  await page.evaluate("document.getElementById('unwritten').close('cancel')")
+  assert.equal((await notice('missing-page')).shown, said.sentence)
+  await page.evaluate("document.getElementById('refused-close').click()")
+  await page.until("document.getElementById('refused').hidden")
+  assert.deepEqual(await queued(), [])
+})
