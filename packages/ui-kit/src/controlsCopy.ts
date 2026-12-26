@@ -5,6 +5,8 @@ import tokens from './tokens.json';
 export const ON_TEXT = tokens.word.on.value;
 export const OFF_TEXT = tokens.word.off.value;
 export const BACK_LABEL = tokens.word.back.value;
+/** The Ink Tools mark's spoken name in the title bar (#879, #1008). */
+export const INK_TOOLS_LABEL = tokens.word.inkTools.value;
 export const FIRST_PAGE_LABEL = 'First Page';
 export const PREVIOUS_PAGE_LABEL = 'Previous Page';
 export const NEXT_PAGE_LABEL = 'Next Page';

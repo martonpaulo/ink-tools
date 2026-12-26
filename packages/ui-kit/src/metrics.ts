@@ -161,6 +161,12 @@ export const metrics = {
   loadingRayStart: RATIO.loadingRayStart.value,
   loadingRayLength: RATIO.loadingRayLength.value,
   loadingRayStroke: RATIO.loadingRayStroke.value,
+  /** The gap between the title bar's × and the Ink Tools mark, in × sizes (#879, #1008). */
+  inkMarkGap: RATIO.inkMarkGap.value,
+  /** The Ink Tools mark's cut corner, its slit's width and its slit's length, as shares of its size (#879, #1008). */
+  inkMarkCut: RATIO.inkMarkCut.value,
+  inkMarkSlit: RATIO.inkMarkSlit.value,
+  inkMarkSlitLength: RATIO.inkMarkSlitLength.value,
   /** The code block's height as a share of the window's: about half the screen (#405). */
   codeBlockHeight: RATIO.codeBlockHeight.value,
   /** The contrast floor of every text against what is behind it (#575). */
