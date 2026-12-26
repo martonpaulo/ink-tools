@@ -12,7 +12,7 @@ import path from 'node:path'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY } from '../copy.js'
 import { Reader } from '../reader.js'
-import { drive } from './driver.mjs'
+import { clearData, drive } from './driver.mjs'
 import { EMAIL, FakeCloud, PASSWORD, toStandIn } from './fake-cloud.mjs'
 import { sample, WITH_WORDS, withUnknownPart } from './samples.mjs'
 import { affected, APPROVED, APPROVED_SIZE, changedSince, differing, FONTS, MAIN, MEASURE, SCREENS } from './screens.mjs'
@@ -546,7 +546,7 @@ try {
         // A screen that never comes leaves Brave waiting with nothing said: the name says which one.
         console.log(`renders: ${state}, ${window.size}`)
         // Each screen starts with nothing kept, whichever screens were drawn before it.
-        await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+        await clearData(page)
         await page.reload("document.body.dataset.view === 'start'")
         await bounded(reach(page), `${state}, ${window.size}`)
         // A blinking caret in a field would make the picture differ from run to run.

@@ -2,8 +2,8 @@ name: Validate Ink Pages WebAssembly
 
 # The reader and the rules of Ink Pages as WebAssembly (#969): the same pixels, elements, words and
 # written bytes as the native build on every sample note, in a file of at most 10 MB. Then the browser
-# extension is built and every one of its tests runs (#970): a Java compiler and the Brave of the approved
-# pictures are installed first, and a test skipped for a missing `javac` or Brave fails the job, by
+# extension is built and every one of its tests runs (#970): a Java compiler, Python and the Brave of the approved
+# pictures are installed first, and a test skipped for a missing `javac`, Brave or `python3` fails the job, by
 # scripts/tool-skips.sh (#1007). Then `make screens` draws the extension's screens, measures them and
 # compares the main ones with their approved pictures, as on any computer with that Brave (#885). It runs
 # when a path below changes (gates.json, #301).
@@ -49,9 +49,10 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install make, curl and a Java compiler, which the image lacks
+      - name: Install make, curl, Python and a Java compiler, which the image lacks
         # The tablet's stand-ins are Device Link's Java, compiled by the tests (tablet, connection, settings).
-        run: apt-get update && apt-get install -y make curl default-jdk-headless
+        # Python reads back the ZIP that Save Backups writes.
+        run: apt-get update && apt-get install -y make curl python3 default-jdk-headless
 
       - name: Install the Brave of the approved pictures
         run: scripts/brave.sh

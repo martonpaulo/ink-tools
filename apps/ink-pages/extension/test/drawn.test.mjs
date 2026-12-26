@@ -16,7 +16,7 @@ import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { REFUSED } from '../connection.js'
 import { connectionOver } from '../paired.js'
 import { Reader } from '../reader.js'
-import { drive } from './driver.mjs'
+import { clearData, drive } from './driver.mjs'
 import { sample, WITH_WORDS } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -88,7 +88,7 @@ async function changed(than) {
  * opened from the tablet. Resolves the kept note's id and hash.
  */
 async function opened(plan = {}) {
-  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+  await clearData(page)
   await page.reload("document.body.dataset.view === 'start'")
   await page.choose(sample(INK).file)
   await page.until(`document.getElementById('name').textContent === '${INK}.note' && Boolean(localStorage.lastNote)`)
@@ -364,7 +364,7 @@ test('a refusal that wrote part of an edit is not read as one that wrote nothing
 
 test('after a renewed copy of the open note, Find and the page read the words of that copy, not the old ones (#314)', options, async () => {
   const [before, after] = [sample(WITH_WORDS), sample('templates')]
-  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+  await clearData(page)
   await page.reload("document.body.dataset.view === 'start'")
   await page.choose(before.file)
   await page.until(`document.getElementById('name').textContent === '${WITH_WORDS}.note' && Boolean(localStorage.lastNote)`)

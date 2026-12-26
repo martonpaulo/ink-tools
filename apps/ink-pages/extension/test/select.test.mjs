@@ -12,7 +12,7 @@ import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { CONNECTIONS, COPY } from '../copy.js'
 import { connectionOver } from '../paired.js'
 import { Reader } from '../reader.js'
-import { driveFakeCopy, leave } from './driver.mjs'
+import { clearData, driveFakeCopy, leave } from './driver.mjs'
 import { sample, samples, withRecord } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -247,7 +247,7 @@ const inPage = (body) => page.evaluate(`(async () => {
  * write each move into it, as the tablet does, so the page reads the note again after each send (#992).
  */
 async function openEditable(name, { on = true, held = false, route = 'fake' } = {}) {
-  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+  await clearData(page)
   await page.reload("document.body.dataset.view === 'start'")
   await inPage(`
     ${on ? 'await editing.turnOnEditing()' : ''}
@@ -282,7 +282,7 @@ async function openWithPictureSelected() {
 
 /** Opens `name` from a file, as a note of this computer, whose edits leave only as a downloaded copy (#683). */
 async function openFile(name) {
-  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+  await clearData(page)
   await page.reload("document.body.dataset.view === 'start'")
   await page.choose(sample(name).file)
   await drawn(name)
@@ -978,7 +978,7 @@ test('a click on a page whose elements cannot be read says why, and Check Note n
   const polygon = reader.elements(0)[1]
   const file = path.join(folder, 'Unreadable shapes.note')
   fs.writeFileSync(file, withRecord('shapes-tablet', 1, 'broken'))
-  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+  await clearData(page)
   await page.reload("document.body.dataset.view === 'start'")
   await page.choose(file)
   await page.until(`document.getElementById('name').textContent === 'Unreadable shapes.note'

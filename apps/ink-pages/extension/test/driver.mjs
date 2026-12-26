@@ -19,9 +19,7 @@ const OPENED_AGAIN = /context was destroyed|Cannot find context|navigated or clo
  * plain shell, which has no extension; `args` are more of Brave's arguments.
  */
 export async function drive(extension, { width = 1200, height = 800, scale = 1, dark = false, profile = null, address = null, args = [] } = {}) {
-  // Brave refuses to start as root with its sandbox: only so in a throwaway image, such as CI's (#885).
-  const root = process.getuid?.() === 0 ? ['--no-sandbox'] : []
-  const brave = await openBrave({ extension, args: ['--headless=new', ...root, ...args], profile })
+  const brave = await openBrave({ extension, args: ['--headless=new', ...args], profile })
   try {
     if (address) {
       // The plain shell (#997): the page by an address, with no extension and no toolbar button.
@@ -182,3 +180,14 @@ export const catchDownloads = (page) => page.evaluate(`(() => {
   }
 })()`)
 export const downloadsOf = (page) => page.evaluate('Promise.all(globalThis.downloads)')
+
+/**
+ * Clears what `page`'s extension keeps, as a fresh profile has it. Its background worker is stopped first: one
+ * that is reading a kept note's copy when that copy is deleted waits for good, and every later send waits for it.
+ */
+export async function clearData(page, storageTypes = 'indexeddb,local_storage') {
+  await page.send('ServiceWorker.enable')
+  await page.send('ServiceWorker.stopAllWorkers')
+  await page.send('ServiceWorker.disable')
+  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes })
+}

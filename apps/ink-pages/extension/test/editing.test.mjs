@@ -9,7 +9,7 @@ import path from 'node:path'
 import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY } from '../copy.js'
-import { drive } from './driver.mjs'
+import { clearData, drive } from './driver.mjs'
 import { sample, WITH_WORDS } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -129,7 +129,7 @@ test('Turn On Editing keeps the edit, and is never asked again, after a reload t
 
 test('once Brave cleared the extension\'s data, the notice comes back and the background worker keeps the edit after it', options, async () => {
   // Brave closes the worker's open database by itself then; the worker opens it again on the next call.
-  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb' })
+  await clearData(page, 'indexeddb')
   await page.reload("document.body.dataset.view === 'start'")
   await page.choose(sample(WITH_WORDS).file)
   await page.until(`document.getElementById('name').textContent === '${WITH_WORDS}.note'`)

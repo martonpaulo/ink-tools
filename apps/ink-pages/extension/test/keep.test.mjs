@@ -111,7 +111,7 @@ test('a search over 5,000 notes answers in under 0.1 s once loaded', () => {
   }
 })
 
-test('Save Backups writes a ZIP that another program reads back', { skip: !python() && 'no python3' }, async () => {
+test('Save Backups writes a ZIP that another program reads back', { skip: !python() && 'no python3 on this computer' }, async () => {
   assert.equal(crc32(new TextEncoder().encode('123456789')), 0xcbf43926)
   const entries = [
     { name: 'A_B (1a2b3c4d)/2026-12-23 10-00-00.note', bytes: new Uint8Array([1, 2, 3]), date: new Date(2026, 11, 23, 10) },

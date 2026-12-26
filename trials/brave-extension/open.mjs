@@ -36,10 +36,12 @@ export async function openBrave({ args = [], preferences = {}, extension = EXTEN
   }
   // On macOS Brave opens the last session's tabs again, whatever its preferences say; a test wants its own page.
   if (again) fs.rmSync(path.join(profile, "Default", "Sessions"), REMOVE);
+  // Brave refuses to start as root with its sandbox: only so in a throwaway image, such as CI's (#885).
+  const root = process.getuid?.() === 0 ? ["--no-sandbox"] : [];
   const child = spawn(BRAVE, [
     `--user-data-dir=${profile}`, "--remote-debugging-pipe", `--load-extension=${extension}`, "--no-first-run",
     "--no-default-browser-check", "--use-mock-keychain", "--password-store=basic", "--disable-sync",
-    "--disable-breakpad", "--disable-component-update", ...args, "about:blank",
+    "--disable-breakpad", "--disable-component-update", ...root, ...args, "about:blank",
   ], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
   const ended = new Promise((resolve) => { child.once("exit", resolve); child.once("error", resolve); });
   const [input, output] = [child.stdio[3], child.stdio[4]];

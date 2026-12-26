@@ -16,7 +16,7 @@ import { COPY } from '../copy.js'
 import { connectionOver } from '../paired.js'
 import { MOST_CHANGE } from '../queue.js'
 import { Reader } from '../reader.js'
-import { catchDownloads, downloadsOf, driveFakeCopy, leave } from './driver.mjs'
+import { catchDownloads, clearData, downloadsOf, driveFakeCopy, leave } from './driver.mjs'
 import { sample, UNKNOWN_PART, WITH_WORDS, withUnknownPart } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -162,7 +162,7 @@ const eventually = (body, what) => until(() => inPage(`return (async () => { ${b
 /** Clears the extension's storage and starts again on its first screen, at `size`. */
 async function fresh(size = WIDE) {
   await page.resize(size)
-  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+  await clearData(page)
   await page.reload("document.body.dataset.view === 'start'")
 }
 
