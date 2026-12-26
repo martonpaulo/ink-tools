@@ -11,6 +11,7 @@ Type: product definition. Current rules only; decision history lives in `docs/de
 - [What it will never do](#what-it-will-never-do)
 - [How we know it worked](#how-we-know-it-worked)
 - [Constraints](#constraints)
+- [Limits the owner set](#limits-the-owner-set)
 - [Accepted evidence gaps](#accepted-evidence-gaps)
 - [Display names](#display-names)
 - [Product versioning](#product-versioning)
@@ -117,6 +118,13 @@ plugin appears in the native Calendar, and an edit on the tablet reaches the sou
   frees that space in one action. Any tool's Settings shows the shared folder's space item by item,
   and uninstalling one tool never deletes what another uses. Every place is a row of the
   [storage inventory](storage.md), which the `boundaries` gate keeps complete.
+
+## Limits the owner set
+
+| Limit | Value | Set |
+| :--- | :--- | :--- |
+| Time of one Lasso Actions heading press, tap to typed heading, on the Manta | Under 3 s | Owner, 2026-12-10 ([#755](https://github.com/martonpaulo/ink-tools/issues/755)) |
+| Time of one Lasso Actions heading press, tap to typed heading, on the Manta | Under 2 s: replaced by the 3 s row, as recognition alone takes about 1.5 s | Acceptance line, 2026-12-07 ([#755](https://github.com/martonpaulo/ink-tools/issues/755)) |
 
 ## Accepted evidence gaps
 

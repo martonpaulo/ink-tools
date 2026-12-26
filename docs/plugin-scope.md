@@ -54,7 +54,7 @@ Until each move lands, the plugins ship under today's names: Image Editing is st
 Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup's `pluginID` and
 `pluginKey` ([#306](https://github.com/martonpaulo/ink-tools/issues/306)).
 
-- Built: **Lookup** ([lookup](#lookup)), **Headings** («Heading 1» to «Heading 4», [#252](https://github.com/martonpaulo/ink-tools/issues/252); lassoed handwriting becomes a typed heading, [#755](https://github.com/martonpaulo/ink-tools/issues/755)),
+- Built: **Lookup** ([lookup](#lookup)), **Headings** («Make Heading…», [#820](https://github.com/martonpaulo/ink-tools/issues/820), over the levels of [#252](https://github.com/martonpaulo/ink-tools/issues/252); lassoed handwriting becomes a typed heading, [#755](https://github.com/martonpaulo/ink-tools/issues/755)),
   **Merge** («Merge Into Picture» and «Undo Merge», landed, its device check open,
   [#712](https://github.com/martonpaulo/ink-tools/issues/712)).
 - Moving in: **Image Editing** becomes a module, its editor and Settings included, and the Image
