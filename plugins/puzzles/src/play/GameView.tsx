@@ -439,16 +439,21 @@ export function GameView({
         return null;
       }
       times.step('ink');
+      // What the tablet read at each call, in order, so a device round names a misread letter (#398).
+      const reads: string[] = [];
       const recognize = async (elements: object[]) => {
         const start = clock();
         const text = await pages.read(here, elements);
         times.read(clock() - start);
+        const strokes = `${elements.length} ${elements.length === 1 ? 'stroke' : 'strokes'}`;
+        reads.push(text.ok ? `«${text.text ?? ''}» (${strokes})` : `failed: ${text.message} (${strokes})`);
         return text;
       };
       try {
         const found = await use(puzzle, ink.value, recognize);
         times.step(press);
         pages.log(`${game.id}: ${press} ${board.code} timed: ${times.line()}`);
+        if (reads.length > 0) {pages.log(`${game.id}: ${press} ${board.code} reads: ${reads.join(', ')}`);}
         return {board, puzzle, found};
       } catch (error) {
         failed(playCopy['error.check'], retry, String(error));

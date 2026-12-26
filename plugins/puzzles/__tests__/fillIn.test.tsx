@@ -68,6 +68,18 @@ describe('the fill-in game (#398)', () => {
     await expectSolved(FILL_IN, CODE, written());
   });
 
+  test('«Check» logs what the tablet read on one line, so a misread letter is named, never on the screen (#398)', async () => {
+    const [[first]] = OPEN;
+    const {pages, lines} = fakePages({code: CODE, ink: written((cell, letter) => (cell === first ? 'x' : letter)), read: readDigits});
+    const tree = await mount(FILL_IN, pages);
+    await press(tree, playCopy['here.check']);
+    const reads = lines.filter(line => line.startsWith(`fill-in: check ${CODE}`) && line.includes(' reads: '));
+    expect(reads).toHaveLength(1);
+    expect(reads[0]).toMatch(/«[A-Z][A-Z ]*» \(\d+ strokes?\)/);
+    expect(reads[0]).toContain('«» (1 stroke)');
+    expect(shownTexts(tree.root).join(' ')).not.toContain('reads:');
+  });
+
   test('«Show Solution» writes nothing to the note', async () => {
     const {pages, calls} = fakePages({code: CODE});
     const tree = await mount(FILL_IN, pages);
