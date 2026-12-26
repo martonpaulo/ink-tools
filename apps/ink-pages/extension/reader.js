@@ -116,8 +116,8 @@ export class Reader {
   }
 
   /**
-   * A drag of a selection (#898): `{ page, boxes, dx, dy }`, the boxes where the elements are now and the
-   * offset in page pixels. Answers `{ dx, dy, boxes }`: the offset kept on the page, and each new box.
+   * A drag of a selection (#898): `{ page, boxes, dx, dy, straight }`, the boxes where the elements are now and the
+   * offset in page pixels, and `straight: true` for a drag with Shift (#1012): only the larger distance stays. Answers `{ dx, dy, boxes }`: the offset kept on the page, and each new box.
    */
   move(asked) {
     return this.#json('move', encoded(asked))

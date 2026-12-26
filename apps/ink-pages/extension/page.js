@@ -879,6 +879,7 @@ view.addEventListener('pointerdown', (event) => {
 addEventListener('pointermove', (event) => {
   if (press?.id !== event.pointerId) return
   press.last = { clientX: event.clientX, clientY: event.clientY }
+  press.straight = event.shiftKey
   const drag = press.shown.drag
   if (drag?.press === press) dragTo(drag)
 })
@@ -945,7 +946,7 @@ function dragTo(drag) {
     void lift(drag)
   }
   const per = perPixel(page)
-  drag.wanted = { dx: Math.round(dx * per), dy: Math.round(dy * per) }
+  drag.wanted = { dx: Math.round(dx * per), dy: Math.round(dy * per), straight: drag.press.straight === true }
   void follow(drag).catch(logFailure)
 }
 

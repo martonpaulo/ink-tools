@@ -69,6 +69,14 @@ public struct ElementMove: Sendable, Equatable {
         ElementMove(page: page, elements: elements, dx: self.dx + dx, dy: self.dy + dy)
     }
 
+    /// The move kept on one line, as a drag with Shift keeps it (#1012): the larger of the two distances stays,
+    /// the other is zero. When they are equal, the move stays across.
+    public var alongOneAxis: ElementMove {
+        abs(dx) >= abs(dy)
+            ? ElementMove(page: page, elements: elements, dx: dx, dy: 0)
+            : ElementMove(page: page, elements: elements, dx: 0, dy: dy)
+    }
+
     /// The move kept on a page of `width` by `height` pixels: the selection stops at each edge.
     /// A selection wider than the page stays where it is on that axis.
     public func clamped(width: Int, height: Int) -> ElementMove {
