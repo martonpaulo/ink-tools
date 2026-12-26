@@ -9,9 +9,7 @@ import {
   scanName,
   NoteFiles,
 } from '../src/receive/pdfNote';
-import {receiveOne, NoteHost} from '../src/receive/receive';
 import {fakeRelay} from '../test-support/fakeRelay';
-import {pageInsertHost} from '../test-support/pageInsert';
 
 const PDF = '/tmp/received-sess.pdf';
 const AT = new Date(2026, 10, 16, 9, 5);
@@ -97,38 +95,4 @@ test('a failure on a later page removes the half-made note', async () => {
   const host = files({insertNotePage: jest.fn(async () => fail(MODULE_CODE, 'no page'))});
   await expect(run(api, host)).resolves.toBe(copy.pdfNoNote);
   expect(calls.removed).toEqual([NOTE, ...PNGS, PAGES_DIR, PDF]);
-});
-
-test('a PDF that arrives over LocalSend goes to a note, not into the open one', async () => {
-  const {api, calls} = fakeRelay({}, [
-    {
-      kind: 'offer',
-      body: JSON.stringify({files: {p: {fileType: 'application/pdf', size: 100}}}),
-      sessionId: 'sess',
-      token: 'tok',
-    },
-    {kind: 'file', path: PDF},
-  ]);
-  const host: NoteHost = {
-    ...files(),
-    permissions: async () => null,
-    canDelete: async () => true,
-    pluginDir: async () => ok('/plugin'),
-    pageKey: async () => ok('/note.note#0'),
-    occupied: async () => ok({rects: [], complete: true}),
-    log: () => {},
-    closeView: async () => ok(true),
-    insertText: jest.fn(async () => ok(true)),
-    ...pageInsertHost(),
-    lasso: async () => ok(true),
-    insertImage: jest.fn(async () => ok(true)),
-    insertImageAt: jest.fn(async () => ok(true)),
-    imageSize: async () => ok({width: 1, height: 1}),
-    wait: async () => {},
-  };
-  const line = await receiveOne(api, host, 'Supernote');
-  expect(line).toMatch(/^Scan .* made with 2 pages\.$/);
-  expect(calls.answers[0].slice(2)).toEqual(['p', 'pdf']);
-  expect(host.insertImage).not.toHaveBeenCalled();
-  expect(calls.stopped).toBe(1);
 });

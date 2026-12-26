@@ -24,7 +24,7 @@ test('status lines and toasts end with their closing mark', () => {
   const sentences: Record<string, string> = {
     ...namesByKey(
       copy,
-      /^(workingTimeout|readingText|noText|textPreviewHint|noOtherDevices|noSaved|searching|noDevice\w*|nothingSelected|readyHint|starting|received(Text|Image)|pairRefused|nothingArrived|receiveStopped|notAnImage|refusedOffer|tooLarge|noNote|keptForNote|receiveInBackground(Hint|Note)|permissionReason)$/,
+      /^(workingTimeout|readingText|noText|textPreviewHint|noOtherDevices|noSaved|searching|noDevice\w*|nothingSelected|readyHint|starting|received(Text|Image)|pairRefused|nothingArrived|receiveStopped|refusedOffer|tooLarge|noNote|keptForNote|receiveInBackground(Hint|Note)|permissionReason)$/,
     ),
     chosen: copy.chosen(alias),
     sending: copy.sending(alias),
@@ -41,9 +41,8 @@ test('status lines and toasts end with their closing mark', () => {
     paired: copy.paired(alias),
     receivedPdf: copy.receivedPdf('Paper', 2),
     pdfTooManyPages: copy.pdfTooManyPages(200),
-    receivedNote: copy.receivedNote('Plan'),
-    receivedNoteKept: copy.receivedNoteKept('Plan', 'Plan 2'),
-    noteOpen: copy.noteOpen('Plan'),
+    receivedFile: copy.receivedFile('Plan.pdf'),
+    receivedFileKept: copy.receivedFileKept('Plan.pdf', 'Plan 2.pdf'),
     backgroundStopped: copy.backgroundStopped('the network went away'),
     backgroundStoppedWithStop: copy.backgroundStopped('The network went away.'),
     removeQuestion: copy.removeQuestion(alias),

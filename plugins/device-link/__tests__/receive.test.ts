@@ -263,17 +263,17 @@ describe('the received picture is lassoed for another plugin\'s rows (#196)', ()
   });
 });
 
-test('a HEIC photo is refused, the window stays open, and its toast says why', async () => {
+test('an unknown kind is taken as a file, never refused (#1009)', async () => {
   const {api, calls} = fakeRelay({}, [offer({f: {fileType: 'image/heic', size: 9}})]);
   const host = note();
-  await expect(receiveOne(api, host, 'Supernote')).resolves.toBe(copy.notAnImage);
-  expect(calls.answers[0][0]).toBe(403);
+  await receiveOne(api, host, 'Supernote');
+  expect(calls.answers[0][0]).toBe(200);
   expect(host.insertImage).not.toHaveBeenCalled();
 });
 
 test('a background receive shows each refused offer\'s reason as it is refused (#677)', async () => {
   const offers = [
-    offer({h: {fileType: 'image/heic', size: 9}}),
+    offer({h: {fileType: 'image/png', size: 31 * 1024 * 1024}}),
     offer({a: {fileType: 'image/png', size: 9}, b: {fileType: 'image/png', size: 9}}),
     offer({p: {fileType: 'application/pdf', size: 31 * 1024 * 1024}}),
     offer({t: {fileType: 'text/plain', preview: 'after'}}),
@@ -281,7 +281,7 @@ test('a background receive shows each refused offer\'s reason as it is refused (
   const background = fakeRelay({}, [...offers, {kind: 'stopped'}]);
   const lines: string[] = [];
   await expect(receiveOne(background.api, note(), 'Supernote', undefined, undefined, null, line => lines.push(line))).resolves.toBe(copy.receivedText);
-  expect(lines).toEqual([copy.notAnImage, copy.refusedOffer, copy.tooLarge, copy.receivedText]);
+  expect(lines).toEqual([copy.tooLarge, copy.refusedOffer, copy.tooLarge, copy.receivedText]);
 
   // A tap's window keeps its view: a refusal is no landed line, which would close the view.
   const tapped = fakeRelay({}, offers);

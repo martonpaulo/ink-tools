@@ -39,6 +39,8 @@ On beta 12 «Send Selection» reached the Mac's LocalSend 1.18.2 and arrived as 
 selection (2026-11-25). Still to come in [#98](https://github.com/martonpaulo/supernote-tools/issues/98): «Send Page», the iPhone, Back reaching the view and an address field for a device
 discovery cannot see. **Send File built, not yet on the device** ([#761](https://github.com/martonpaulo/ink-tools/issues/761)): «Send File…» (sidebar of a note and of the Document app) opens the tablet's picker (`pickToSend`, `src/send/sendPickedFile.ts`) on `SEND_SUFFIXES`, then the same list, pin and offer as «Send Note…»; the file goes in place under its own name, typed by its suffix (`offerType`), refused over `MAX_FILE_BYTES` before any offer. A tap in the list sends every capture but a selection at once: before [#761](https://github.com/martonpaulo/ink-tools/issues/761), «Send Note…» read the lasso there and sent the selection. To test on the device: whether the picker reaches `EXPORT/` and whether the view opens over the Document app.
 
+**Any file other than text or an image is kept in `INBOX/`** ([#1009](https://github.com/martonpaulo/ink-tools/issues/1009)): `readOffer` answers `file` for it (a PDF, a `.note`, a text file with no preview, an unknown kind), the native receiver saves it as `received-<session>.file`, and `src/receive/inboxFile.ts` moves it into `INBOX/` under the sender's name, never over a file of that name (`name 2.ext`). Only a second file or one over `MAX_FILE_BYTES` is refused. `pdfNote.ts`'s PDF-to-note path and the notes below on a received PDF or `.note` describe what came before.
+
 **Receive half built, not yet on the device** ([#49](https://github.com/martonpaulo/supernote-tools/issues/49)): «Receive» (sidebar, a view) runs
 `native/.../Receiver.java`, an HTTPS LocalSend v2 receiver with the v3 certificate of
 `Identity.java`, for `RECEIVE_WINDOW_MS`; `src/localsend/protocol.ts` decides each offer
@@ -78,14 +80,7 @@ each to send ([#307](https://github.com/martonpaulo/ink-tools/issues/307)), the 
 `preview` is the text (`textOffer`); a 204 is «sent», a 200 uploads the bytes
 (`src/send/sendText.ts`). To test on the device: how the iOS and macOS LocalSend apps show it.
 
-**PDF to note built, not yet on the device** ([#143](https://github.com/martonpaulo/supernote-tools/issues/143)): one `application/pdf` offer is
-saved as `received-<session>.pdf`; `native/.../PdfPages.java` renders it with Android's
-`PdfRenderer` to page-sized PNGs, and `src/receive/pdfNote.ts` creates the note in `Note/` with
-`createNote` (page 1) and `insertNotePage` (each further page), then removes the PDF and the PNGs;
-a failure also removes the note. A received PDF became `Note/Scan <yyyy-MM-dd> <HHmm>.note` in the
-root `Note/` folder, not the open note's folder (measured, 2026-11-17, [#214](https://github.com/martonpaulo/ink-tools/issues/214)). To test on the device: whether `insertNotePage` takes a PNG path
-as its template, its page index base, and whether the note keeps its backgrounds once the PNGs
-are gone.
+**PDF to note** ([#143](https://github.com/martonpaulo/supernote-tools/issues/143)) is no longer reached by a receive since [#1009](https://github.com/martonpaulo/ink-tools/issues/1009): `src/receive/pdfNote.ts` and `PdfPages.java` remain.
 
 **Editor helper built, not yet on the device** ([#312](https://github.com/martonpaulo/ink-tools/issues/312)): Ink Pages' tablet
 helper, the action `edit` of sn-adapter's action channel ([#283](https://github.com/martonpaulo/ink-tools/issues/283)), which ticks on

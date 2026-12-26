@@ -20,13 +20,12 @@ from them straight into the open note.
 - «Receive» in the note's sidebar: for two minutes the tablet shows up in LocalSend as
   «Supernote». The first text arrives as a selected text box, the first PNG or JPEG as a floating
   picture; move it where you want it.
-- Send a scanned PDF the same way: a new note appears in the Note folder, named after the time
-  (`Scan 2026-11-16 0905`), with one page per PDF page as the page's background, so you write on
-  it. Up to 50 pages and 30 MB ([#143](https://github.com/martonpaulo/supernote-tools/issues/143)).
-- Send a whole `.note` file the same way: it goes into the Note folder under its own name. A note
-  of that name already there is kept, and the received one is saved as `Plan 2`, `Plan 3`…; the
-  note open on the screen is refused, with the reason. Up to 30 MB
-  ([#504](https://github.com/martonpaulo/ink-tools/issues/504)).
+- Send any other file the same way (a PDF, a `.note` file, a text file or an unknown kind): it is
+  saved in the tablet's `INBOX/` folder under its own name, and the message names the folder. A name
+  already there is never replaced: the received file is saved as `Plan 2.pdf`, `Plan 3.pdf`…. A
+  file over 30 MB is refused with a sentence that says so
+  ([#1009](https://github.com/martonpaulo/ink-tools/issues/1009)). To make note pages from a PDF,
+  use «Insert PDF Page…».
 - «Send Note» in the note's sidebar: the open note's own `.note` file, whole, saved first
   ([#504](https://github.com/martonpaulo/ink-tools/issues/504)). Both note directions are declared
   with what each needs in `src/capability-table.json`.
@@ -56,7 +55,7 @@ signed for anyone, built from [its source](shortcuts/Send%20to%20Supernote.plist
 
 The Shortcut shows in the Share Sheet for Text, Images, PDFs and Files. It converts an image to
 JPEG (iPhone photos are HEIC, which the note does not take) and passes a text, a PDF, a `.note`
-or any other file on as it is; the tablet refuses a kind it does not take. The PDF and `.note`
+or any other file on as it is; the tablet keeps a file in `INBOX/`. The PDF and `.note`
 sends are not yet checked on a device
 ([#752](https://github.com/martonpaulo/ink-tools/issues/752)). LocalSend for iOS
 has no Shortcuts action

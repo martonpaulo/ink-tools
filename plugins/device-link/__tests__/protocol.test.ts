@@ -3,6 +3,7 @@ import {
   announce,
   announceAnswer,
   decideOffer,
+  inboxName,
   Device,
   MAX_FILE_BYTES,
   readOffer,
@@ -229,29 +230,39 @@ describe('receiving an offer (#49)', () => {
     expect(decision.extension).toBe('jpg');
   });
 
-  test('a PDF opens a session and is saved as .pdf (#143)', () => {
-    const decision = decideOffer(
-      offer({p: {id: 'p', fileName: 'Scan.PDF', size: 10, fileType: 'application/pdf'}}),
-      'sess',
-      'tok',
-    );
+  test.each([
+    ['a PDF', {fileName: 'Scan.PDF', fileType: 'application/pdf'}, 'Scan.PDF'],
+    ['a .note file', {fileName: 'Plan.note', fileType: 'application/octet-stream'}, 'Plan.note'],
+    ['a Word file', {fileName: 'a/b\\Report.docx', fileType: 'application/msword'}, 'Report.docx'],
+    ['an iPhone HEIC photo', {fileName: 'IMG.heic', fileType: 'image/heic'}, 'IMG.heic'],
+    ['a text file with no preview', {fileName: 'a.txt', fileType: 'text/plain'}, 'a.txt'],
+    ['an unknown kind with no name', {fileType: 'x/y'}, 'Received file'],
+  ])('%s is taken for INBOX/ and saved as .file (#1009)', (_what, file, name) => {
+    const decision = decideOffer(offer({p: {id: 'p', size: 10, ...file}}), 'sess', 'tok');
     expect(decision.status).toBe(200);
     expect(JSON.parse(decision.body)).toEqual({sessionId: 'sess', files: {p: 'tok'}});
-    expect(decision.extension).toBe('pdf');
-    expect(decision.taken).toEqual({kind: 'pdf', fileId: 'p'});
+    expect(decision.extension).toBe('file');
+    expect(decision.taken).toEqual({kind: 'file', fileId: 'p', name});
+  });
+
+  test('a long name is cut in its stem and keeps its extension', () => {
+    const name = inboxName(`${'a'.repeat(200)}.pdf`);
+    expect(name.length).toBe(96);
+    expect(name.endsWith('.pdf')).toBe(true);
+    expect(inboxName('..')).toBe('Received file');
+    expect(inboxName('a:b?.txt')).toBe('ab.txt');
   });
 
   test.each([
-    ['a text with no preview', {t: {fileType: 'text/plain', size: 1}}, 'shape'],
     ['an empty preview', {t: {fileType: 'text/plain', preview: '  '}}, 'shape'],
     [
       'two files',
       {a: {fileType: 'image/png', size: 1}, b: {fileType: 'image/png', size: 1}},
       'shape',
     ],
-    ['an iPhone HEIC photo', {f: {fileType: 'image/heic', size: 10}}, 'type'],
-    ['a Word file', {f: {fileType: 'application/msword', size: 10}}, 'type'],
     ['a PDF over the limit', {f: {fileType: 'application/pdf', size: MAX_FILE_BYTES + 1}}, 'size'],
+    ['any file over the limit', {f: {fileType: 'x/y', size: MAX_FILE_BYTES + 1}}, 'size'],
+    ['a file with no size', {f: {fileType: 'x/y'}}, 'size'],
     [
       'two PDFs',
       {a: {fileType: 'application/pdf', size: 1}, b: {fileType: 'application/pdf', size: 1}},

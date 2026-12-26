@@ -4,6 +4,6 @@ import {copy} from '../src/copy';
 const TITLE = /^Unable to [A-Z][^.]*[^.\s]$/;
 
 test('every failure title reads «Unable to <Verb> <What>»', () => {
-  const titles = [copy.noImage, copy.receiveFailed, copy.pdfBroken, copy.pdfNoNote, copy.noteNotSaved('Report'), copy.noNoteFile, copy.insertFailed];
+  const titles = [copy.noImage, copy.receiveFailed, copy.pdfBroken, copy.pdfNoNote, copy.fileNotSaved('Report'), copy.noNoteFile, copy.insertFailed];
   expect(titles.filter(title => !TITLE.test(title))).toEqual([]);
 });

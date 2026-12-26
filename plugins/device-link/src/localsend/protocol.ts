@@ -302,56 +302,60 @@ const IMAGE_TYPES: Record<string, 'png' | 'jpg'> = {
   'image/jpg': 'jpg',
 };
 
-/** A scanned PDF, which becomes a note with its pages as backgrounds (#143). */
-export const PDF_TYPE = 'application/pdf';
-
 /**
  * Ink Pages' own message over LocalSend (#493): one file of this type whose `preview` is the
  * request JSON (`src/receive/remote.ts` reads it). No LocalSend app sends it.
  */
 export const EDITOR_FILE_TYPE = 'application/vnd.inktools.ink-pages+json';
 
-/** A whole note's file name ends `.note` (#504); LocalSend offers it with any `fileType`. */
-const NOTE_FILE_NAME = /\.note$/i;
-/** The longest note name kept from an offer, in characters; a longer one is cut. */
-const NOTE_NAME_CHARACTERS = 96;
+/** The longest file name kept from an offer, in characters; a longer one is cut in its stem. */
+const FILE_NAME_CHARACTERS = 96;
+/** The name given to a file whose offer brought none the tablet can hold. */
+export const UNNAMED_FILE = 'Received file';
 
 /**
- * The note's name from the sender's file name, with no folder and no character a file name on
- * the tablet cannot hold; null when nothing is left (#504).
+ * The name a received file is saved under in `INBOX/` (#1009): the sender's name with no folder
+ * and no character a file name on the tablet cannot hold, its extension kept; `UNNAMED_FILE` when
+ * nothing is left.
  */
-export function noteName(fileName: string): string | null {
+export function inboxName(fileName: string): string {
   const base = fileName.slice(Math.max(fileName.lastIndexOf('/'), fileName.lastIndexOf('\\')) + 1);
-  const name = Array.from(base.replace(NOTE_FILE_NAME, ''))
+  const clean = Array.from(base)
     .filter(char => char.charCodeAt(0) >= 0x20 && !'<>:"|?*'.includes(char))
     .join('')
-    .trim()
-    .slice(0, NOTE_NAME_CHARACTERS)
     .trim();
-  return name.length === 0 || /^\.+$/.test(name) ? null : name;
+  if (clean.length === 0 || /^\.+$/.test(clean)) {
+    return UNNAMED_FILE;
+  }
+  if (clean.length <= FILE_NAME_CHARACTERS) {
+    return clean;
+  }
+  const dot = clean.lastIndexOf('.');
+  const extension = dot > 0 && clean.length - dot <= 16 ? clean.slice(dot) : '';
+  return clean.slice(0, FILE_NAME_CHARACTERS - extension.length).trim() + extension;
 }
 
 /** What an offer brings, or why it is refused. */
 export type Taken =
   | {kind: 'text'; text: string}
   | {kind: 'editor'; message: string; info: unknown}
-  | {kind: 'note'; fileId: string; name: string}
+  | {kind: 'file'; fileId: string; name: string}
   | {kind: 'image'; fileId: string; extension: 'png' | 'jpg'}
-  | {kind: 'pdf'; fileId: string}
-  | {kind: 'refuse'; reason: 'type' | 'size' | 'shape'};
+  | {kind: 'refuse'; reason: 'size' | 'shape'};
 
 /** The answer to one prepare-upload, as `RelayLocalSend.answer` takes it. */
 export type Decision = {
   status: number;
   body: string;
   fileId: string | null;
-  extension: 'png' | 'jpg' | 'pdf' | 'note' | null;
+  extension: 'png' | 'jpg' | 'file' | null;
   taken: Taken;
 };
 
 /**
- * Reads one prepare-upload body: one text message (`text/plain` with its `preview`), one image
- * `insertImage` takes, one PDF that becomes a note (#143), or one whole `.note` (#504). Anything else, two files included, is refused (Plan › Review focus).
+ * Reads one prepare-upload body: one text message (`text/*` with its `preview`), one image
+ * `insertImage` takes, or any other file, kept in `INBOX/` (#1009). Only two files, a file over
+ * the limit or a body of no shape is refused (Plan › Review focus).
  */
 export function readOffer(text: string): Taken {
   const body = parseJson(text);
@@ -373,23 +377,18 @@ export function readOffer(text: string): Taken {
       : {kind: 'refuse', reason: 'shape'};
   }
   const fileName = typeof file.fileName === 'string' ? file.fileName : '';
-  if (NOTE_FILE_NAME.test(fileName)) {
-    return readNoteOffer(fileId, fileName, file.size);
-  }
-  if (fileType.startsWith('text/')) {
-    return typeof file.preview === 'string' && file.preview.trim().length > 0
+  if (fileType.startsWith('text/') && typeof file.preview === 'string') {
+    // A text message; a text file brings no preview and is kept like any other file.
+    return file.preview.trim().length > 0
       ? {kind: 'text', text: file.preview}
       : {kind: 'refuse', reason: 'shape'};
-  }
-  const extension = fileType === PDF_TYPE ? 'pdf' : IMAGE_TYPES[fileType];
-  if (extension === undefined) {
-    return {kind: 'refuse', reason: 'type'};
   }
   if (!fileSize(file.size)) {
     return {kind: 'refuse', reason: 'size'};
   }
-  return extension === 'pdf'
-    ? {kind: 'pdf', fileId}
+  const extension = IMAGE_TYPES[fileType];
+  return extension === undefined
+    ? {kind: 'file', fileId, name: inboxName(fileName)}
     : {kind: 'image', fileId, extension};
 }
 
@@ -397,18 +396,9 @@ function fileSize(size: unknown): boolean {
   return typeof size === 'number' && Number.isInteger(size) && size >= 1 && size <= MAX_FILE_BYTES;
 }
 
-/** A whole `.note` (#504): taken as a file, saved under the decided extension, never its name. */
-function readNoteOffer(fileId: string, fileName: string, size: unknown): Taken {
-  const name = noteName(fileName);
-  if (name === null) {
-    return {kind: 'refuse', reason: 'shape'};
-  }
-  return fileSize(size) ? {kind: 'note', fileId, name} : {kind: 'refuse', reason: 'size'};
-}
-
 /**
  * The answer to an offer: 204 for a text, whose preview is all we need; 200 with the session and
- * the one token for an image or a PDF; 403 otherwise.
+ * the one token for an image or a file; 403 otherwise.
  */
 export function decideOffer(
   text: string,
@@ -423,13 +413,12 @@ export function decideOffer(
       // Answered by `src/receive/remote.ts` once the request ran: this status is never sent.
       return {status: 0, body: '', fileId: null, extension: null, taken};
     case 'image':
-    case 'pdf':
-    case 'note':
+    case 'file':
       return {
         status: 200,
         body: JSON.stringify({sessionId, files: {[taken.fileId]: token}}),
         fileId: taken.fileId,
-        extension: taken.kind === 'image' ? taken.extension : taken.kind,
+        extension: taken.kind === 'image' ? taken.extension : 'file',
         taken,
       };
     case 'refuse':

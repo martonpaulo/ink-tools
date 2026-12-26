@@ -108,6 +108,7 @@ devices and the LocalSend identity stay ([#718](https://github.com/martonpaulo/i
   Document app exported with its handwriting, or a PNG, JPEG, TXT, DOCX, EPUB or note, picked in the
   tablet's own file picker; up to 30 MB. The tablet's export makes the PDF; the plugin only sends it
   ([#761](https://github.com/martonpaulo/ink-tools/issues/761)).
+- Built: a file received over LocalSend that is not a text message or a PNG or JPEG (a PDF, a `.note`, any other kind) is saved in the tablet's `INBOX/` folder under its own name, never over a file of that name, and the message names the folder; only a file over 30 MB is refused ([#1009](https://github.com/martonpaulo/ink-tools/issues/1009)).
 - Built: «Insert Picture…» puts a PNG or JPEG stored on the tablet onto the open page, picked in
   the tablet's own file picker; a WEBP or BMP is refused by name ([#710](https://github.com/martonpaulo/ink-tools/issues/710)).
 - Built: «Insert PDF Page…» puts one page of a PDF stored on the tablet onto the open page,

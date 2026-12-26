@@ -32,8 +32,7 @@ function arrayAfter(key: string): string[] {
 const INPUT_CLASS: Record<Taken['kind'], string | null> = {
   text: 'WFStringContentItem',
   image: 'WFImageContentItem',
-  pdf: 'WFPDFContentItem',
-  note: 'WFGenericFileContentItem',
+  file: 'WFGenericFileContentItem',
   editor: null,
   refuse: null,
 };
@@ -59,7 +58,7 @@ test('the shortcut is offered in the Share Sheet for every kind the receiver tak
   expect(arrayAfter('WFWorkflowTypes')).toEqual(['ActionExtension']);
   const offered = arrayAfter('WFWorkflowInputContentItemClasses');
   const kinds = receiverKinds();
-  expect(kinds).toEqual(expect.arrayContaining(['text', 'image', 'pdf', 'note']));
+  expect(kinds).toEqual(expect.arrayContaining(['text', 'image', 'file']));
   const table: Record<string, string | null | undefined> = INPUT_CLASS;
   kinds.forEach(kind => {
     const inputClass = table[kind];

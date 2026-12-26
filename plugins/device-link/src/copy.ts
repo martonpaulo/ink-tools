@@ -188,20 +188,18 @@ export const copy = {
   nothingArrived: 'Nothing arrived.',
   receiveStopped: 'Receiving stopped.',
   receiveFailed: 'Unable to Start Receiving',
-  notAnImage: 'Send a JPEG, a PNG, a PDF or a note.',
-  refusedOffer: 'Import & Export takes one text, one image, one PDF or one note.',
+  refusedOffer: 'Import & Export takes one file at a time.',
   tooLarge: 'The file is over 30 MB.',
   receivedPdf: (name: string, pages: number) =>
     `${name} made with ${pages} ${pages === 1 ? 'page' : 'pages'}.`,
   pdfBroken: 'Unable to Read the PDF',
   pdfTooManyPages: (max: number) => `The PDF has more than ${max} pages.`,
   pdfNoNote: 'Unable to Make the Note',
-  /** A whole note received (#504). */
-  receivedNote: (name: string) => `${name} saved in Note.`,
-  receivedNoteKept: (name: string, saved: string) =>
-    `${name} is already in Note: kept both, the received one as ${saved}.`,
-  noteOpen: (name: string) => `${name} is open on the screen: close it, then send it again.`,
-  noteNotSaved: (name: string) => `Unable to Save ${name} in Note`,
+  /** Any other file received (#1009): kept in INBOX. */
+  receivedFile: (name: string) => `${name} saved in INBOX.`,
+  receivedFileKept: (name: string, saved: string) =>
+    `${name} is already in INBOX: kept both, the received one as ${saved}.`,
+  fileNotSaved: (name: string) => `Unable to Save ${name} in INBOX`,
   sendNote: 'Send Note',
   noNoteFile: 'Unable to Read the Note',
   /** «Send File…» (#761): the title of the picker and of the device list, and an unreadable pick. */

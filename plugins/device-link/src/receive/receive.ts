@@ -34,8 +34,8 @@ import {
 import {type Arrival, Relay} from '../native';
 import {refusedProblem} from '../permissions';
 import {tempDir} from '../send/sendPng';
-import {openNotePath, placeNote} from './noteFile';
-import {NoteFiles, pdfToNote} from './pdfNote';
+import {placeInboxFile} from './inboxFile';
+import type {NoteFiles} from './pdfNote';
 import {addPending, loadPending, PendingItem, savePending} from './pending';
 import {handleBrowser} from './browser';
 import {endPairing, showPairingCode} from './pairingNotice';
@@ -605,8 +605,6 @@ function refusedLine(taken: Taken | null): string {
     return copy.nothingArrived;
   }
   switch (taken.reason) {
-    case 'type':
-      return copy.notAnImage;
     case 'size':
       return copy.tooLarge;
     case 'shape':
@@ -700,20 +698,18 @@ export async function receiveOne(
     landed(item.kind === 'text' ? await placeText(native, host, dir.value, item.text) : await placeImage(native, host, item.path));
   };
   await placePending(native, host, dir.value, landed);
-  /** The name each accepted note offer brought, by its session, until its file arrives (#504). */
-  const noteNames = new Map<string, string>();
-  const placeReceivedNote = async (path: string) => {
-    const session = path.slice(path.lastIndexOf('/received-') + '/received-'.length, -'.note'.length);
-    const name = noteNames.get(session);
-    noteNames.delete(session);
+  /** The name each accepted file offer brought, by its session, until its file arrives (#1009). */
+  const fileNames = new Map<string, string>();
+  const placeReceivedFile = async (path: string) => {
+    const session = path.slice(path.lastIndexOf('/received-') + '/received-'.length, -'.file'.length);
+    const name = fileNames.get(session);
+    fileNames.delete(session);
     if (name === undefined) {
       await native.remove(path);
       landed(copy.refusedOffer);
       return;
     }
-    // The page key only after the bounded page read: with no note open, a read may never answer.
-    const key = (await host.pageSize()).ok ? await host.pageKey() : null;
-    landed(await placeNote(native, path, name, openNotePath(key?.ok ? key.value : null)));
+    landed(await placeInboxFile(native, path, name));
   };
   try {
     const deadline = windowMs === null ? Number.POSITIVE_INFINITY : now() + windowMs;
@@ -733,10 +729,8 @@ export async function receiveOne(
         return last ?? copy.receiveStopped;
       }
       if (arrival.kind === 'file') {
-        if (arrival.path.endsWith('.note')) {
-          await placeReceivedNote(arrival.path);
-        } else if (arrival.path.endsWith('.pdf')) {
-          landed(await pdfToNote(native, host, arrival.path));
+        if (arrival.path.endsWith('.file')) {
+          await placeReceivedFile(arrival.path);
         } else {
           await placeOrKeep({kind: 'image', path: arrival.path});
         }
@@ -779,8 +773,8 @@ export async function receiveOne(
           decision.fileId,
           decision.extension,
         );
-        if (decision.taken.kind === 'note') {
-          noteNames.set(arrival.sessionId, decision.taken.name);
+        if (decision.taken.kind === 'file') {
+          fileNames.set(arrival.sessionId, decision.taken.name);
         }
         if (decision.taken.kind === 'text') {
           await placeOrKeep({kind: 'text', text: decision.taken.text});

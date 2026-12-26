@@ -177,10 +177,10 @@ public final class ReceiverTest {
 
   /** A chunked body arrives whole; a cut one and one over the limit do not. */
   private static void extensions() {
-    check("pdf".equals(Receiver.extensionOf("pdf")), "a PDF is saved as .pdf");
     check("png".equals(Receiver.extensionOf("png")), "a PNG is saved as .png");
     check("jpg".equals(Receiver.extensionOf("jpg")), "a JPEG is saved as .jpg");
-    check("note".equals(Receiver.extensionOf("note")), "a whole note is saved as .note (#504)");
+    check("file".equals(Receiver.extensionOf("file")), "any other file is saved as .file (#1009)");
+    check("jpg".equals(Receiver.extensionOf("pdf")), "a kind that is no longer decided falls back (#1009)");
     check("jpg".equals(Receiver.extensionOf("../x")), "any other answer is never a path part");
   }
 
