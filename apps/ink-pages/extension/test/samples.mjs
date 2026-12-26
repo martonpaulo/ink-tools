@@ -84,16 +84,18 @@ export function syntheticNotes({ notes, pages, lines, words, rare, rareIn }) {
 
 /** The model a note made by `withUnknownModel` names: a code no Supernote has yet (#928). */
 export const UNKNOWN_MODEL = 'N9'
+/** The Nomad sample, whose page size the reader gives to every model it does not know. */
+export const FROM_NOMAD = 'nomad'
 
 /**
- * Sample `name`, a Manta note, as if a tablet model the reader does not know made it (#928): its header's
+ * The Nomad sample as if a tablet model the reader does not know made it (#928): its header's
  * `APPLY_EQUIPMENT` reads `UNKNOWN_MODEL`, of the same length, so no address moves.
  */
-export function withUnknownModel(name) {
-  const bytes = sample(name).bytes.slice()
-  const [from, to] = [new TextEncoder().encode('<APPLY_EQUIPMENT:N5>'), new TextEncoder().encode(`<APPLY_EQUIPMENT:${UNKNOWN_MODEL}>`)]
+export function withUnknownModel() {
+  const bytes = sample(FROM_NOMAD).bytes.slice()
+  const [from, to] = [new TextEncoder().encode('<APPLY_EQUIPMENT:N6>'), new TextEncoder().encode(`<APPLY_EQUIPMENT:${UNKNOWN_MODEL}>`)]
   const at = bytes.findIndex((_, index) => from.every((byte, offset) => bytes[index + offset] === byte))
-  if (at < 0 || from.length !== to.length) throw new Error(`${name} names no Manta in its header`)
+  if (at < 0 || from.length !== to.length) throw new Error(`${FROM_NOMAD} names no Nomad in its header`)
   bytes.set(to, at)
   return bytes
 }
