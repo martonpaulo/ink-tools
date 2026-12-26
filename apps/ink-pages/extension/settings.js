@@ -7,6 +7,7 @@
 import { STATES } from './connection.js'
 import { COPY } from './copy.js'
 import { destinations } from './destinations.js'
+import { logFailure } from './log.js'
 import { listNotes, space } from './library.js'
 
 const $ = (id) => document.getElementById(id)
@@ -82,7 +83,7 @@ async function turn(route, on) {
     if (on) await destinations[route].allow?.()
     await destinations[route].turn(on)
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     say(error.kind === 'site-refused' ? COPY.connectionFailure(error.kind, route) : COPY.turnFailed)
   }
   await showSettings()
@@ -100,7 +101,7 @@ function setUpConnection(route) {
   const allowed = destinations[route].allow?.() ?? Promise.resolve()
   say()
   allowed.then(() => walkSteps(route), (error) => {
-    console.error(error)
+    logFailure(error)
     say(COPY.connectionFailure(error.kind, route))
   })
 }

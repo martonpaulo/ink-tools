@@ -6,6 +6,7 @@
 // once, `follow` once it kept the open note, and its one door `edit` hands each new edit to `made`.
 import { COPY } from './copy.js'
 import { destinations } from './destinations.js'
+import { logFailure } from './log.js'
 import { entryOf, historyOf, keepHistory } from './history.js'
 import { backupOf, backUpNote, keepBeside, noteOf, renewCopy } from './library.js'
 import { aheadOf, discard, drop, editsAhead, MISSING, PARTLY, REFUSED_BEFORE, retry, saveEdit, STATE, waitingEdits } from './queue.js'
@@ -119,7 +120,7 @@ export async function made(edit, key, keep) {
       throw error
     }
   } finally {
-    await drawing?.catch(console.error)
+    await drawing?.catch(logFailure)
     void follow()
   }
 }
@@ -193,7 +194,7 @@ async function stepNow(redo) {
       return
     }
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     stopped(shown, COPY.undoFailed(words))
   } finally {
     void follow()

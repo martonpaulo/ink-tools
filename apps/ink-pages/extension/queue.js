@@ -47,6 +47,7 @@ import { editingIsOn } from './editing.js'
 import { helperRequest } from './helper-request.js'
 import { applied as historyApplied, historyOf } from './history.js'
 import { backUp, keepBeside, renewCopy } from './library.js'
+import { logFailure } from './log.js'
 import { replaceNote, sha256 } from './save.js'
 import { shell } from './shell.js'
 import { answer, transaction } from './store.js'
@@ -319,7 +320,7 @@ async function keepBoth(destination, id, words) {
   const pages = await words(bytes).catch(() => [])
   // A copy that cannot be kept now, on a full disk for one, is tried again on the next round; the other
   // notes of this round still go.
-  await keepBeside(id, { copy, hash, words: pages }).catch(console.error)
+  await keepBeside(id, { copy, hash, words: pages }).catch(logFailure)
 }
 
 /**
@@ -336,7 +337,7 @@ async function saveWhole(destination, edit, { base, aimed }, subject, write) {
   if (typeof note?.where !== 'string' || note.hash !== base) return null
   const request = helperRequest(changeOf(edit), aimed, subject)
   if (!request) return null
-  const bytes = await write(note, edit.target, request).catch(console.error)
+  const bytes = await write(note, edit.target, request).catch(logFailure)
   if (!bytes) return null
   await amend(edit, { whole: { from: base, to: await sha256(bytes) } })
   try {

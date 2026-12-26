@@ -1,5 +1,6 @@
 // One note's reader, away from the page's thread (#970). A message is one call; the answer has its number.
 import { Reader, greysOf } from './reader.js'
+import { logFailure } from './log.js'
 
 const RGBA = 4
 const ALPHA = 3
@@ -76,7 +77,7 @@ self.addEventListener('message', async ({ data: { id, call, args } }) => {
     const value = await calls[call](...args)
     self.postMessage({ id, value }, value?.rgba ? [value.rgba.buffer] : [])
   } catch (error) {
-    if (!error.kind) console.error(error)
+    if (!error.kind) logFailure(error)
     self.postMessage({ id, failure: error.kind ?? 'stopped' })
   }
 })

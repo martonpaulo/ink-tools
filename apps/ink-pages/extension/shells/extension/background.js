@@ -4,6 +4,7 @@
 // each edit it keeps.
 import { aimOnCopy, copyOnlyCopy, placedAfter, wordsOfCopy, writeOnCopy } from '../../aim.js'
 import { destinations } from '../../destinations.js'
+import { logFailure } from '../../log.js'
 import { keep, sendWaiting } from '../../queue.js'
 import { CALLS } from '../../shell.js'
 
@@ -13,14 +14,14 @@ chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: 'page.html' 
 // Brave's start, and an install or update, which is also what a folder loaded with --load-extension gets
 // at each start: the tests see that one.
 const send = () => sendWaiting(destinations, aimOnCopy, wordsOfCopy, writeOnCopy, placedAfter, copyOnlyCopy)
-const resume = () => void send().catch(console.error)
+const resume = () => void send().catch(logFailure)
 chrome.runtime.onStartup.addListener(resume)
 chrome.runtime.onInstalled.addListener(resume)
 
 const calls = {
   [CALLS.keep]: async ({ edit }) => {
     const kept = await keep(edit)
-    void send().catch(console.error)
+    void send().catch(logFailure)
     return { kept }
   },
   [CALLS.send]: async () => {

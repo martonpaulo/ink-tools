@@ -13,6 +13,7 @@ import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
 import { base64 } from './helper-request.js'
 import { backupsZip, COMPUTER, keepNote, listNotes, markDownloaded, noteOf, removeNote, space, starNote } from './library.js'
+import { logFailure } from './log.js'
 import { NoteWorker } from './note-worker.js'
 import { editsAhead, EDITING_OFF, editsToCopy, MISSING, MOST_CHANGE, saveEdit } from './queue.js'
 import { PARTS } from './reader.js'
@@ -48,7 +49,7 @@ let note = null
 
 const module = WebAssembly.compileStreaming(fetch('page-reader.wasm'))
 module.catch((error) => {
-  console.error(error)
+  logFailure(error)
   say(COPY.failure('start'))
 })
 
@@ -103,7 +104,7 @@ async function keep(file, { hash, words }, { route, where }) {
       void askChanged()
     }
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     say(COPY.libraryFailure(error.kind, file.name))
   }
   void showLibrary()
@@ -124,7 +125,7 @@ async function askChanged() {
     const now = await connection.look(shown.where)
     if (shown === note && now !== kept.hash) say(COPY.changedThere({ name: shown.name, route: shown.route }))
   } catch (error) {
-    console.error(error)
+    logFailure(error)
   }
 }
 
@@ -826,7 +827,7 @@ const clickOn = (shown, page, at, adding) => shown.worker.call('click', {
  * read, or a reader that cannot say, gives the failure of the call that asked.
  */
 async function sayNotSelected(shown, page, error) {
-  console.error(error)
+  logFailure(error)
   const why = await shown.worker.call('unselectable', page)
     .then((found) => found?.cause ?? error.kind ?? 'damaged', (failure) => failure.kind ?? 'stopped')
   if (shown === note) say(COPY.selectFailure(why, page))
@@ -838,7 +839,7 @@ async function checkNote() {
   if (!shown) return
   // A check that could not read the pages says so, never «no problem found».
   const unselectable = await shown.worker.call('unselectablePages').catch((error) => {
-    console.error(error)
+    logFailure(error)
     return null
   })
   if (shown === note) say(COPY.checked(shown.check, unselectable))
@@ -872,7 +873,7 @@ view.addEventListener('pointerdown', (event) => {
   const at = { clientX: event.clientX, clientY: event.clientY }
   const pressed = { id: event.pointerId, page, start: at, last: at, shift: event.shiftKey, up: false, shown: note, click: null }
   press = pressed
-  presses = presses.then(() => pressOn(pressed)).catch(console.error)
+  presses = presses.then(() => pressOn(pressed)).catch(logFailure)
 })
 
 addEventListener('pointermove', (event) => {
@@ -945,7 +946,7 @@ function dragTo(drag) {
   }
   const per = perPixel(page)
   drag.wanted = { dx: Math.round(dx * per), dy: Math.round(dy * per) }
-  void follow(drag).catch(console.error)
+  void follow(drag).catch(logFailure)
 }
 
 /** Asks the reader where the newest place the pointer asked for keeps the selection, one question at a time. */
@@ -995,7 +996,7 @@ async function lift(drag) {
     ])
   } catch (error) {
     // The boxes still move; only the ink stays where it is.
-    return console.error(error)
+    return logFailure(error)
   }
   if (shown !== note || shown.hash !== hash || !sameSelection(shown.selection, selection)) return
   shown.lifted = { selection, ...by, ...cut(page, ...parts, by) }
@@ -1053,7 +1054,7 @@ async function endDrag(drag, cancelled) {
   const { shown, id } = drag.press
   if (view.hasPointerCapture(id)) view.releasePointerCapture(id)
   delete document.body.dataset.moving
-  if (drag.moving && !cancelled) await follow(drag).catch(console.error)
+  if (drag.moving && !cancelled) await follow(drag).catch(logFailure)
   drag.done = true
   if (shown.drag === drag) shown.drag = null
   if (shown !== note) return
@@ -1070,7 +1071,7 @@ async function endDrag(drag, cancelled) {
 async function moveSelection(shown, drag) {
   const facts = { name: shown.name, route: shown.route }
   // A send since the press may have left another copy (#314): the edit is made on the one kept now.
-  if (shown.id && (await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(console.error)
+  if (shown.id && (await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(logFailure)
   const { selection } = shown
   if (selection.page === null) return showSelection()
   const where = await whereSelected(shown, selection).catch(() => null)
@@ -1129,7 +1130,7 @@ async function nudge(arrow, shift) {
   run.dx += ARROWS[arrow][0] * size
   run.dy += ARROWS[arrow][1] * size
   drag.wanted = { dx: run.dx, dy: run.dy }
-  void follow(drag).catch(console.error)
+  void follow(drag).catch(logFailure)
   clearTimeout(run.timer)
   run.timer = setTimeout(() => void endNudge(drag, false), ARROW_RUN_QUIET)
 }
@@ -1140,7 +1141,7 @@ async function endNudge(drag, cancelled) {
   drag.ending = true
   clearTimeout(drag.nudged.timer)
   const { shown } = drag.press
-  if (!cancelled) await follow(drag).catch(console.error)
+  if (!cancelled) await follow(drag).catch(logFailure)
   drag.done = true
   if (shown.drag === drag) shown.drag = null
   if (shown !== note) return
@@ -1203,7 +1204,7 @@ async function removeSelection(cut) {
   shown.removing = true
   try {
     // A send since the selection may have left another copy (#314): the edit is made on the one kept now.
-    if (shown.id && (await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(console.error)
+    if (shown.id && (await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(logFailure)
     const where = await whereSelected(shown, selection)
     if (where.boxes.some((box) => box === null)) return say(COPY.editFailure({ reason: MISSING.element }, facts))
     if (!where.target) return say(await holdsInserted(shown, selection) ? COPY.insertedWaits(shown.route === COMPUTER) : COPY.editFailure({ reason: NO_TARGET }, facts))
@@ -1222,7 +1223,7 @@ async function removeSelection(cut) {
     await setSelection(NONE)
     $('selection-said').textContent = COPY.removed(edited.count, selection.page)
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     say(COPY.editFailure({ reason: 'notSaved' }, facts))
   } finally {
     shown.removing = false
@@ -1265,7 +1266,7 @@ async function copyToClipboard(shown, selection) {
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture, 'text/html': marked })])
     return true
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     return false
   }
 }
@@ -1603,7 +1604,7 @@ async function insertPicture(file, dropped = null) {
     }
     if (!made) return say(COPY.pictureTooLarge(file.name))
     // A send since the note opened may have left another copy (#314): the edit is made on the one kept now.
-    if ((await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(console.error)
+    if ((await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(logFailure)
     if (shown !== note) return
     const target = await shown.worker.call('target', made.page, [])
     if (!target) return say(COPY.editFailure({ reason: NO_TARGET }, facts))
@@ -1621,7 +1622,7 @@ async function insertPicture(file, dropped = null) {
     if (width < picture.width) say(COPY.pictureSmaller(width, height, widest !== null))
     $('selection-said').textContent = COPY.pictureInserted(made.page)
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     say(COPY.editFailure({ reason: 'notSaved' }, facts))
   } finally {
     picture?.close()
@@ -1667,7 +1668,7 @@ async function showSync() {
       kept = await syncOf(shown.id)
     } catch (error) {
       // The line keeps what it showed: a state it cannot read is never shown as Synced.
-      console.error(error)
+      logFailure(error)
       return
     }
   }
@@ -1842,7 +1843,7 @@ async function toggleStar(star, kept) {
     showStar(star, kept)
     showPlaces()
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     say(COPY.starFailure(kept.name))
   }
 }
@@ -1863,7 +1864,7 @@ async function openListed(route, where, name) {
     const { bytes } = await destinations[route].read(where)
     await open(new File([bytes], file), { route, where })
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     say(COPY.connectionFailure(error.kind, route))
   } finally {
     clearTimeout(wait)
@@ -1889,7 +1890,7 @@ function askRemove(kept) {
     if (removing.returnValue !== 'remove') return
     try {
       await removeNote(kept.id)
-      await forgetCover(kept.hash).catch(console.error)
+      await forgetCover(kept.hash).catch(logFailure)
     } catch (error) {
       say(COPY.libraryFailure(error.kind, kept.name))
     }
@@ -1941,7 +1942,7 @@ async function saveBackups(button) {
     // The download has its own copy once it started.
     setTimeout(() => URL.revokeObjectURL(address), LINK_LIFE)
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     say(COPY.backupsFailed)
   } finally {
     button.textContent = label
@@ -1974,10 +1975,10 @@ function askEditing() {
   asking ??= new Promise((resolve) => {
     $('editing-title').textContent = COPY.editingTitle
     $('editing-detail').replaceChildren(...COPY.editingDetail.map((line) => element('p', { textContent: line })))
-    void space().then(({ backups }) => markBackups($('editing-backups'), backups), console.error)
+    void space().then(({ backups }) => markBackups($('editing-backups'), backups), logFailure)
     editing.returnValue = 'cancel'
     editing.onclose = () => resolve(editing.returnValue === 'on' && turnOnEditing().then(() => true, (error) => {
-      console.error(error)
+      logFailure(error)
       say(COPY.turnFailed)
       return false
     }))
@@ -2051,7 +2052,7 @@ async function downloadCopy() {
     setTimeout(() => URL.revokeObjectURL(address), LINK_LIFE)
     if (shown.route === COMPUTER && shown.id) await keptDownloaded(shown, edits, refused)
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     if (shown === note) say(COPY.copyFailure(error.kind, shown.name))
   } finally {
     button.removeAttribute('aria-disabled')
@@ -2068,7 +2069,7 @@ async function keptDownloaded(shown, edits, refused) {
   try {
     await markDownloaded(shown.id, edits.filter((_, at) => !left.has(at)).map(({ key }) => key))
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     if (shown === note) say(COPY.downloadedNotKept(shown.name))
   }
   void showSync()
@@ -2222,7 +2223,7 @@ async function reopenLast() {
     const { copy } = await noteOf(last.id)
     if (!chosen()) await open(new File([copy], last.name), { route, where })
   } catch (error) {
-    console.error(error)
+    logFailure(error)
     localStorage.removeItem(LAST_NOTE)
     if (!chosen()) say(COPY.lastNoteGone(last.name))
   } finally {
@@ -2237,5 +2238,5 @@ if (location.hash === '#settings') openSettings()
 // Ready once every part has drawn or failed, never before the slowest.
 Promise.allSettled([showLibrary(), document.body.dataset.view === 'settings' && showSettings()])
   .then((parts) => { void reopenLast(); return parts })
-  .then((parts) => parts.filter(({ status }) => status === 'rejected').forEach(({ reason }) => console.error(reason)))
+  .then((parts) => parts.filter(({ status }) => status === 'rejected').forEach(({ reason }) => logFailure(reason)))
   .finally(() => { document.documentElement.dataset.ready = 'true' })

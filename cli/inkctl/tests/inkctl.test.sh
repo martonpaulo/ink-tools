@@ -2642,6 +2642,22 @@ check "--log-paths keeps the path" "$(grep -c 'A note' "$history_file")" "1"
 check "--log-paths still masks the address" "$(grep -c 'device-a' "$history_file")" "0"
 run files ls 'Note?password=hunter2' --log-paths >/dev/null 2>&1
 check "the log masks a credential" "$(grep -c 'hunter2' "$history_file")" "0"
+# No note name, path or search reaches the log, in a run that works or fails, with --trace too (#908);
+# the terminal still names what the person asked for.
+rm -f "$history_file"
+mark='Marked Name 7Q4'
+printf 'kept\n' > "$work/local/$mark.txt"
+run note open "Note/Tests/$mark.note" >/dev/null 2>&1
+run note open "Note/A note.note" --trace >/dev/null 2>&1
+run files ls "Note/$mark" >/dev/null 2>"$work/err"
+check "the terminal names the path the person asked for" "$(grep -c "$mark" "$work/err")" "1"
+run snapshot --find "text:$mark" --max-steps 1 >/dev/null 2>&1
+run note edit "Note/Tests/$mark.note" "$work/local/ops.json" >/dev/null 2>&1
+run note insert-text "$mark" --at 1800 200 --size 800 120 >/dev/null 2>&1
+run files push "$work/local/$mark.txt" "INBOX/$mark.txt" >/dev/null 2>&1
+run files pull "Note/Tests/$mark.note" "$work/local/pulled" >/dev/null 2>&1
+check "every run of the marked name has its line" "$(grep -c . "$history_file")" "8"
+check "the log holds no note name, path or search" "$(grep -c "$mark" "$history_file")" "0"
 rm -f "$history_file"
 run files ls Absent >/dev/null 2>&1
 run status >/dev/null

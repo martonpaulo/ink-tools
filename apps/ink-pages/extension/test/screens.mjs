@@ -71,7 +71,7 @@ const RULES = [
   {
     paths: [
       `${EXTENSION}/search.js`, `${EXTENSION}/zip.js`, `${EXTENSION}/shells/extension/`, `${EXTENSION}/shell.js`, `${EXTENSION}/aim.js`,
-      `${EXTENSION}/save.js`, `${EXTENSION}/edit-limits.js`,
+      `${EXTENSION}/save.js`, `${EXTENSION}/edit-limits.js`, `${EXTENSION}/log.js`,
     ],
     screens: START, why: 'loaded with the extension, and no screen shows what it does yet',
   },

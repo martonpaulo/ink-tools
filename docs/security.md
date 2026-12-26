@@ -16,6 +16,7 @@ each item of the application-security standard is archived in
 - [The app in front](#the-app-in-front)
 - [Ink Pages over Wi-Fi](#ink-pages-over-wi-fi)
 - [Ink Pages over Supernote Cloud](#ink-pages-over-supernote-cloud)
+- [Note names in logs](#note-names-in-logs)
 
 ## Dependency audit
 
@@ -307,3 +308,23 @@ against the stand-in `extension/test/fake-cloud.mjs`; no test reaches the servic
 - **What it does not stop.** Anyone who can read the Brave profile can use the token until the service ends
   the session, about 30 days. A download is checked against the MD5 the service declares, so a changed or cut
   file is refused, never opened.
+
+## Note names in logs
+
+No log line of Ink Pages' browser extension or of `inkctl` holds a note's name, a path or a search, so a
+person can send a log without reading it first ([#908](https://github.com/martonpaulo/ink-tools/issues/908)).
+
+- **The extension.** Its one log is the browser's console, and every line goes through `logFailure` of
+  `apps/ink-pages/extension/log.js`: the error's class, its kind and its frames, for it and for each cause,
+  and never a message, which can come from the browser, the reader or a connection. `extension/test/log.test.mjs`
+  writes failures with a marked name, path and search and finds none of them, and fails on any other file that
+  writes to the console. The status line's events keep a reason code, never a text of the note (`sync.js`).
+- **`inkctl`.** The run log, `~/.cache/inkctl/history.jsonl`, keeps the command's name, each ADB call's verb, its
+  time and exit code, and an error's kind, never its message; `--trace` prints the same lines. Only
+  `--log-paths`, which the person passes, keeps a call's arguments, with the address and any credential still
+  masked. A failure's sentence goes to the terminal and names what the person asked for there.
+  `tests/inkctl.test.sh` runs open, search, edit, a send, a pull and their failures with a marked name and
+  finds it in no line.
+- **What comes next.** The log export of [#767](https://github.com/martonpaulo/ink-tools/issues/767) and the bug
+  report of [#659](https://github.com/martonpaulo/ink-tools/issues/659) follow the same rule, each with its test
+  over marked content.
