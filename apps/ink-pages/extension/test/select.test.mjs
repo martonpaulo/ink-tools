@@ -12,7 +12,7 @@ import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { CONNECTIONS, COPY } from '../copy.js'
 import { connectionOver } from '../paired.js'
 import { Reader } from '../reader.js'
-import { clearData, driveFakeCopy, leave } from './driver.mjs'
+import { clearData, driveFakeCopy, leave, stateOf } from './driver.mjs'
 import { sample, samples, withRecord } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -326,7 +326,7 @@ async function eventually(body, what) {
       if (await (async () => { ${body} })()) return true
     }
     return false`)
-  assert.ok(held, `never: ${what}`)
+  if (!held) assert.fail(`never: ${what}; the page: ${await stateOf(page)}`)
 }
 
 test('the tablet writes a removal made on a page as one deleteElements of the elements the queue aimed, lowest first (#883)', async () => {

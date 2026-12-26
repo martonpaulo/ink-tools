@@ -16,7 +16,7 @@ import { COPY } from '../copy.js'
 import { connectionOver } from '../paired.js'
 import { MOST_CHANGE } from '../queue.js'
 import { Reader } from '../reader.js'
-import { catchDownloads, clearData, downloadsOf, driveFakeCopy, leave } from './driver.mjs'
+import { catchDownloads, clearData, downloadsOf, driveFakeCopy, leave, stateOf } from './driver.mjs'
 import { sample, UNKNOWN_PART, WITH_WORDS, withUnknownPart } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -153,7 +153,7 @@ async function until(holds, what) {
   for (const end = Date.now() + WAIT; Date.now() < end; await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN))) {
     if (await holds()) return
   }
-  assert.fail(`never: ${what}`)
+  assert.fail(`never: ${what}; the page: ${await stateOf(page)}`)
 }
 
 /** Waits until `body`, run in the page, returns true. */

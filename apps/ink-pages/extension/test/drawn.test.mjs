@@ -240,6 +240,8 @@ test('Undo and Redo work on a waiting edit and on a sent one, by key and by butt
   await page.evaluate("document.getElementById('redo').click()")
   await page.until(`${PIXELS}() === ${drawn}`)
   assert.equal(await sha256(await held()), sent)
+  // The bar follows the send, so it changes after the tablet has the note.
+  await page.until("document.getElementById('undo').getAttribute('aria-disabled') === 'false'")
   const [undo, redo] = await buttons()
   assert.deepEqual(undo, ['false', 'Undo Delete'])
   assert.equal(redo[0], 'true')

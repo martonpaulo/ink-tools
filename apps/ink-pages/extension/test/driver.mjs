@@ -186,8 +186,48 @@ export const downloadsOf = (page) => page.evaluate('Promise.all(globalThis.downl
  * that is reading a kept note's copy when that copy is deleted waits for good, and every later send waits for it.
  */
 export async function clearData(page, storageTypes = 'indexeddb,local_storage') {
-  await page.send('ServiceWorker.enable')
-  await page.send('ServiceWorker.stopAllWorkers')
-  await page.send('ServiceWorker.disable')
+  await stopWorkers(page)
   await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes })
+}
+
+/**
+ * Stops the extension's background worker, and resolves once it stopped: Brave can answer the command before that.
+ * Brave may be replacing the worker by a second version of it, soon after it starts. That one is let take over
+ * first: else it starts while the data is cleared, or is stopped halfway and answers no message again.
+ */
+async function stopWorkers(page) {
+  const versions = new Map()
+  page.brave.listen(({ method, params, sessionId }) => {
+    if (method !== 'ServiceWorker.workerVersionUpdated' || sessionId !== page.id) return
+    for (const { versionId, runningStatus, status } of params.versions) versions.set(versionId, { runningStatus, status })
+  })
+  const all = (holds) => versions.size > 0 && [...versions.values()].every((version) => version.status === 'redundant' || holds(version))
+  await page.send('ServiceWorker.enable')
+  try {
+    for (const end = Date.now() + WAIT; !all(({ runningStatus, status }) => status === 'activated' && runningStatus === 'stopped');) {
+      if (Date.now() >= end) throw new Error(`the background worker did not stop: ${JSON.stringify([...versions])}`)
+      if (all(({ runningStatus, status }) => status === 'activated' && ['running', 'stopped'].includes(runningStatus))) {
+        await page.send('ServiceWorker.stopAllWorkers')
+      }
+      await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN))
+    }
+  } finally {
+    await page.send('ServiceWorker.disable')
+  }
+}
+
+/** What `page` and its extension are doing, for the message of a wait that failed: the notes are synthetic. */
+export async function stateOf(page) {
+  const { targetInfos } = await page.brave.send('Target.getTargets')
+  const shown = await page.evaluate(`(async () => {
+    const edits = await (await import('./queue.js')).waitingEdits()
+    return {
+      view: document.body.dataset.view, note: document.getElementById('name').textContent,
+      bar: document.getElementById('bar-notice').textContent, said: document.getElementById('selection-said').textContent,
+      selected: document.querySelectorAll('.chosen .box').length, focus: document.activeElement?.id,
+      dialogs: [...document.querySelectorAll('dialog[open]')].map(({ id }) => id),
+      edits: edits.map(({ state, reason }) => ({ state, reason })), loaded: Math.round(performance.now()),
+    }
+  })()`)
+  return JSON.stringify({ ...shown, worker: targetInfos.some(({ type }) => type === 'service_worker') })
 }
