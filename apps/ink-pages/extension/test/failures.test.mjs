@@ -80,6 +80,20 @@ test('every failure of drawing a page has its row: the reader and its worker', (
   assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.page, kind)), [])
 })
 
+/** The causes the reader names for a page whose elements cannot be selected (`Unselectable` of OpenNote.swift). */
+const unselectableCauses = (() => {
+  const source = readRoot('apps/ink-pages/Sources/page-reader/OpenNote.swift')
+  const body = /struct Unselectable: Encodable \{([\s\S]*?)\n {4}\}/.exec(source)?.[1]
+  assert.ok(body, 'OpenNote.swift has no struct Unselectable')
+  return all(body, /static let \w+ = "(\w+)"/g)
+})()
+
+test('every reason a page cannot be selected has its row: the reader\'s causes, its failures and its worker (#459)', () => {
+  assert.ok(unselectableCauses.includes('unreadableRecord'), unselectableCauses.join(', '))
+  const kinds = unique([...unselectableCauses, ...swiftCases, ...thrown('reader.js'), ...thrown('note-worker.js')])
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.select, kind)), [])
+})
+
 test('every failure of Download a Copy has its sentence: the reader\'s copy that fails its check, and one that stops', () => {
   assert.ok(Object.hasOwn(FAILURES.copy, 'damaged') && Object.hasOwn(FAILURES.copy, 'stopped'))
   const rows = Object.values(FAILURES.copy).map(sentence)

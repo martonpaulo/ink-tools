@@ -71,12 +71,13 @@ test('a note with a part the reader does not know says why it stays read-only, a
   assert.equal(await page.evaluate("document.getElementById('bar').hidden"), false)
   await page.evaluate("document.getElementById('dismiss').click()")
   await page.evaluate("document.getElementById('check').click()")
-  assert.equal(await text('bar-notice'),
-    `Check Note: page 1 has a part that Ink Pages does not know, ${UNKNOWN_PART}. Ink Pages never writes this note.`)
+  // Check Note asks the reader which pages cannot be selected too (#459), so its sentence comes a moment later.
+  const checked = `Check Note: page 1 has a part that Ink Pages does not know, ${UNKNOWN_PART}. Ink Pages never writes this note.`
+  await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(checked)}`)
   await choose(sample(WITH_WORDS))
   assert.equal(await page.evaluate("document.getElementById('bar').hidden"), true)
   await page.evaluate("document.getElementById('check').click()")
-  assert.equal(await text('bar-notice'), 'Check Note: no problem found.')
+  await page.until("document.getElementById('bar-notice').textContent === 'Check Note: no problem found.'")
 })
 
 test('every page of every sample note has the reader\'s pixels', options, async () => {

@@ -112,6 +112,17 @@ func headings() -> Int32 { answer { try json(opened().headings()) } }
 @_cdecl("page_reader_heading_picture")
 func headingPicture(index: Int32) -> Int32 { answer { try opened().headingPicture(Int(index)) } }
 
+/// Why nothing on page `page`, from 0, can be selected, as JSON: `{"page", "cause", "position", "kind"}`, or
+/// null when its elements read (#459).
+@_expose(wasm, "unselectable")
+@_cdecl("page_reader_unselectable")
+func unselectable(page: Int32) -> Int32 { answer { try json(opened().unselectable(page: Int(page))) } }
+
+/// Each page whose elements cannot be read, as a JSON list of what `unselectable` answers (#459).
+@_expose(wasm, "unselectablePages")
+@_cdecl("page_reader_unselectable_pages")
+func unselectablePages() -> Int32 { answer { try json(opened().unselectablePages()) } }
+
 /// The PNG file of the picture numbered `number` (from 1) on page `page`, from 0, or no bytes for any other
 /// element (#995).
 @_expose(wasm, "picture")

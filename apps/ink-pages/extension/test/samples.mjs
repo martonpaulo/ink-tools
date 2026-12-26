@@ -124,3 +124,30 @@ export function withUnknownPart(name) {
   }
   return note
 }
+
+/** The record layout a test changes (`ElementRecord` of NoteFormat's PageElements.swift), from a record's length word. */
+const RECORD = { disabledAreas: 212, disabledArea: 24, point: 8, arraysAfterPoints: [2, 4, 1, 8, 4] }
+
+/**
+ * Sample `name` with record `index` (from 0) of its first page changed (#459): `deleted`, its trail status made
+ * negative, as the tablet leaves a record it deleted; or `broken`, its point count made larger than its bytes, so
+ * the page's elements cannot be read. As `withUnknownPart`, only this test helper parses the note.
+ */
+export function withRecord(name, index, change) {
+  const bytes = sample(name).bytes
+  const view = new DataView(bytes.buffer)
+  const word = (at) => view.getUint32(at, true)
+  const text = (at) => new TextDecoder().decode(bytes.slice(at + 4, at + 4 + word(at)))
+  const firstAt = Number(/<PAGE1:(\d+)>/.exec(text(word(bytes.length - 4)))[1])
+  let record = Number(/<TOTALPATH:(\d+)>/.exec(text(firstAt))[1]) + 8
+  for (let skip = 0; skip < index; skip += 1) record += 4 + word(record)
+  const points = record + RECORD.disabledAreas + 4 + word(record + RECORD.disabledAreas) * RECORD.disabledArea
+  if (change === 'broken') {
+    view.setUint32(points, 0xffffff, true)
+    return bytes
+  }
+  let at = points + 4 + word(points) * RECORD.point
+  for (const size of RECORD.arraysAfterPoints) at += 4 + word(at) * size
+  view.setInt32(at, -1, true)
+  return bytes
+}

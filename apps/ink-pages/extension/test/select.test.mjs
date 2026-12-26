@@ -13,7 +13,7 @@ import { CONNECTIONS, COPY } from '../copy.js'
 import { connectionOver } from '../paired.js'
 import { Reader } from '../reader.js'
 import { driveFakeCopy, leave } from './driver.mjs'
-import { sample, samples } from './samples.mjs'
+import { sample, samples, withRecord } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
 const braveIsHere = ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, BRAVE)))
@@ -102,6 +102,40 @@ test('a click finds an element where the edits ahead draw it, and never one they
   assert.deepEqual(reader.ahead([{ target: reader.target(0, [stroke.number]), effect: 'removed' }]).unwritten, [])
   assert.deepEqual(reader.selectAll(0).ids, others.map(({ number }) => number))
   reader.ahead([])
+})
+
+test('a page the tablet deleted a straight line or a geometry shape on can still be selected, the rest of it whole (#459)', needsBuild, () => {
+  reader.open(sample('shapes-tablet').bytes)
+  const shapes = reader.elements(0)
+  assert.equal(shapes.length, 3, 'a line, a rectangle and an ellipse')
+  assert.equal(reader.unselectable(0), null)
+  for (const deleted of [0, 1]) {
+    reader.open(withRecord('shapes-tablet', deleted, 'deleted'))
+    const left = shapes.filter((_, at) => at !== deleted)
+    assert.deepEqual(reader.elements(0), left)
+    assert.deepEqual(reader.selectAll(0), { page: 0, ids: left.map(({ number }) => number) })
+    assert.equal(reader.unselectable(0), null)
+    assert.deepEqual(reader.unselectablePages(), [])
+  }
+})
+
+test('a page whose elements cannot be read says why by the reader\'s cause, with the record\'s place and kind and no word of the note (#459)', needsBuild, () => {
+  reader.open(withRecord('shapes-tablet', 1, 'broken'))
+  assert.throws(() => reader.selectAll(0), (error) => error.kind === 'damaged')
+  const why = { page: 0, cause: 'unreadableRecord', position: 2, kind: 'GEO_polygon' }
+  assert.deepEqual(reader.unselectable(0), why)
+  assert.deepEqual(reader.unselectablePages(), [why])
+  assert.equal(COPY.selectFailure(why.cause, 0), 'Page 1 is Read-Only: Ink Pages cannot read one of its elements, so nothing on it can be selected. The file was not changed. To change this page, edit it on the tablet.')
+  const checked = COPY.checked({ problem: null }, [why])
+  assert.equal(checked, 'Check Note: nothing can be selected on page 1 (element 2, of kind GEO_polygon): Ink Pages cannot read that element.')
+  // The note's name and its words are in neither.
+  const { words } = reader.open(sample('shapes-tablet').bytes)
+  for (const said of [checked, COPY.selectFailure(why.cause, 0)]) {
+    assert.doesNotMatch(said, /shapes-tablet/)
+    for (const word of words.flat().filter(Boolean)) assert.ok(!said.includes(word), word)
+  }
+  assert.equal(COPY.checked({ problem: null }, []), 'Check Note: no problem found.')
+  assert.equal(COPY.checked({ problem: null }, null), 'Check Note: Ink Pages could not check what can be selected on each page.')
 })
 
 test('a move stops at each edge of its page and gives each new box', needsBuild, () => {
@@ -937,4 +971,21 @@ test('one Undo restores every element of one removal in the same place and order
   assert.deepEqual(strokes(again), strokes(one.bytes))
   assert.deepEqual((await sentWithout(one.key)).aimed.elements, [second, third, seventh])
   assert.equal(await inPage('return fake.sends()'), 1)
+})
+
+test('a click on a page whose elements cannot be read says why, and Check Note names the record by its place and kind (#459)', inBrave, async () => {
+  reader.open(sample('shapes-tablet').bytes)
+  const polygon = reader.elements(0)[1]
+  const file = path.join(folder, 'Unreadable shapes.note')
+  fs.writeFileSync(file, withRecord('shapes-tablet', 1, 'broken'))
+  await page.send('Storage.clearDataForOrigin', { origin: `chrome-extension://${new URL(page.url).host}`, storageTypes: 'indexeddb,local_storage' })
+  await page.reload("document.body.dataset.view === 'start'")
+  await page.choose(file)
+  await page.until(`document.getElementById('name').textContent === 'Unreadable shapes.note'
+    && [...document.querySelectorAll('.sheet > canvas')].some(({ width }) => width > 0)`)
+  await page.mouse(await pointOf(0, polygon.frame))
+  await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.selectFailure('unreadableRecord', 0))}`)
+  assert.equal(await page.evaluate("document.querySelectorAll('.chosen .box').length"), 0, 'nothing is selected')
+  await page.evaluate("document.getElementById('check').click()")
+  await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.checked({ problem: null }, [{ page: 0, cause: 'unreadableRecord', position: 2, kind: 'GEO_polygon' }]))}`)
 })

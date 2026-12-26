@@ -79,6 +79,20 @@ export class Reader {
   }
 
   /**
+   * Why nothing on page `page` can be selected (#459): `{ page, cause, position, kind }`, `cause` the reader's name
+   * of it (`unreadableRecord`, a record whose bytes do not hold together), `position` that record's place in the
+   * page from 1 and `kind` its kind name, each null when unknown; null when the page's elements read.
+   */
+  unselectable(page) {
+    return this.#json('unselectable', undefined, page)
+  }
+
+  /** Each page whose elements cannot be read, as `unselectable` answers, in order: for Check Note (#459). */
+  unselectablePages() {
+    return this.#json('unselectablePages')
+  }
+
+  /**
    * What a click selects, by the core's rules (#898): `{ page, x, y, tolerance, adding, selection }`, the
    * point and the tolerance in page pixels, `adding` with Shift, and `selection` `{ page, ids }` as this
    * answers it. Answers `{ selection, hit }`: the new selection, and the number of the element hit, or null.

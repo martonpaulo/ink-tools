@@ -71,6 +71,14 @@ public struct SkippedElement: Sendable, Equatable {
     public let kind: String
 }
 
+/// The record that keeps a page's elements from being read (#459): its place in the page's block,
+/// from 1, nil when the block itself cannot be read; and its kind name, nil when the record does
+/// not hold one the format could carry. Neither holds a word of the note.
+public struct UnreadableRecord: Sendable, Equatable {
+    public let position: Int?
+    public let kind: String?
+}
+
 /// What a page's element block reads to: its elements, and the records of a kind the reader does
 /// not know, stepped over so the rest of the page still selects (#459).
 public struct PageElements: Sendable, Equatable {
@@ -102,6 +110,26 @@ extension NoteFile {
         let height = page.isHorizontal ? size.width : size.height
         return try NoteFormatError.naming(page: index) {
             try ElementRecord.elements(Array(try block(at: address)), pageHeight: height, page: index)
+        }
+    }
+
+    /// Why the elements of page `index` cannot be read, so none of them can be selected (#459): the
+    /// record that fails first, nil when they read. A page outside the note still throws.
+    public func unreadableRecord(page index: Int) throws -> UnreadableRecord? {
+        do {
+            _ = try readElements(page: index)
+            return nil
+        } catch NoteFormatError.badPage(let page) {
+            throw NoteFormatError.badPage(page)
+        } catch {
+            let page = pages[index]
+            guard let address = page.metadata.address(ElementRecord.key), let block = try? block(at: address) else {
+                return UnreadableRecord(position: nil, kind: nil)
+            }
+            let size = pageSize
+            let height = page.isHorizontal ? size.width : size.height
+            return ElementRecord.unreadable(Array(block), pageHeight: height, page: index)
+                ?? UnreadableRecord(position: nil, kind: nil)
         }
     }
 
@@ -182,6 +210,26 @@ enum ElementRecord {
         return PageElements(elements: elements, skipped: skipped, stars: stars)
     }
 
+    /// The first record of the block that does not read, as `elements` walks them; nil when each does.
+    static func unreadable(_ bytes: [UInt8], pageHeight: Int, page: Int) -> UnreadableRecord? {
+        let reader = Reader(bytes: bytes, page: page)
+        guard let count = try? reader.word(at: 0) else { return UnreadableRecord(position: nil, kind: nil) }
+        var offset = word
+        for number in 0..<count {
+            guard let length = try? reader.word(at: offset), length <= bytes.count - offset - word else {
+                return UnreadableRecord(position: number + 1, kind: nil)
+            }
+            let record = Reader(bytes: Array(bytes[offset..<(offset + word + length)]), page: page)
+            do {
+                _ = try record.element(pageHeight: pageHeight, number: number)
+            } catch {
+                return UnreadableRecord(position: number + 1, kind: record.formatName(at: kindName))
+            }
+            offset += word + length
+        }
+        return nil
+    }
+
     /// What one record reads to.
     enum Read {
         case element(PageElement)
@@ -234,6 +282,17 @@ enum ElementRecord {
             guard offset + nameLength <= bytes.count else { throw failure("a record ends inside its names") }
             let field = bytes[offset..<(offset + nameLength)]
             return String(decoding: field.prefix { $0 != 0 }, as: UTF8.self)
+        }
+
+        /// The name at `offset` when it is one the format could carry: letters, digits and `_`, so
+        /// a damaged field never gives a word of the note; nil else.
+        func formatName(at offset: Int) -> String? {
+            guard let named = try? name(at: offset), !named.isEmpty,
+                named.unicodeScalars.allSatisfy({
+                    $0.isASCII && ($0 == "_" || $0.properties.isAlphabetic || ("0"..."9").contains($0))
+                })
+            else { return nil }
+            return named
         }
 
         /// The signed trail status that follows the arrays after the points, which start at

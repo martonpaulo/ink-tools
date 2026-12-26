@@ -60,6 +60,18 @@ function problem({ problem: kind, part, page }) {
     : `${where} has a part that Ink Pages would not write back exactly`
 }
 const capital = (text) => text[0].toUpperCase() + text.slice(1)
+/** The most pages Check Note names one by one; the rest are counted. */
+const NAMED_PAGES = 3
+
+/** The pages whose elements cannot be read (#459), each with the record that fails: its place and its kind. */
+function unreadable(pages) {
+  if (pages.length === 0) return null
+  const each = pages.slice(0, NAMED_PAGES).map(({ page, position, kind }) => `page ${number.format(page + 1)}`
+    + (position === null ? '' : ` (element ${number.format(position)}${kind === null ? '' : `, of kind ${kind}`})`))
+  const rest = pages.length - each.length
+  const named = rest > 0 ? `${each.join(', ')} and ${counted(rest, 'more page')}` : each.join(' and ')
+  return `nothing can be selected on ${named}: Ink Pages cannot read ${pages.length === 1 ? 'that element' : 'those elements'}.`
+}
 /** A place as a sentence names it: «the tablet». */
 const placeTitle = (route) => (route === 'computer' ? 'this computer' : CONNECTIONS[route]?.place ?? route)
 
@@ -199,6 +211,15 @@ export const FAILURES = {
     noDrawing: () => 'This page has typed text, which Ink Pages cannot show in the browser yet. Look at it on the tablet.',
     stopped: () => `Ink Pages stopped while it drew this page. ${UNCHANGED} Open the note again.`,
   },
+  // Selecting on a page (#459): why its elements cannot be selected, the reader's cause (`unselectable`), else the
+  // failure of the call.
+  select: {
+    unreadableRecord: ({ page }) => `Page ${number.format(page)} is Read-Only: Ink Pages cannot read one of its elements, so nothing on it can be selected. ${UNCHANGED} To change this page, edit it on the tablet.`,
+    damaged: () => 'Ink Pages could not read what is on this page, so nothing on it can be selected. You can still read it.',
+    unsupported: () => 'Ink Pages cannot read what is on this page, so nothing on it can be selected. You can still read it.',
+    noDrawing: () => 'Ink Pages cannot read what is on this page, so nothing on it can be selected. You can still read it.',
+    stopped: () => 'Ink Pages stopped while it read this page, so nothing was selected. Open the note again.',
+  },
   // The notes kept in Brave (`library.js`) and their space.
   library: {
     waiting: ({ name }) => `“${name}” has edits waiting, so it stays until they are sent. Turn its connection on in Settings to send them.`,
@@ -289,7 +310,13 @@ export const COPY = {
   // A note whose edits go only into a copy (#923) says why when it opens.
   copyOnly: (name) => FAILURES.edit.copyOnly({ name }),
   readOnly: (check) => `${capital(problem(check))}, so Ink Pages never writes this note. You can still read it and find words in it.`,
-  checked: (check) => (check.problem ? `Check Note: ${problem(check)}. Ink Pages never writes this note.` : 'Check Note: no problem found.'),
+  // Each page whose elements cannot be read is named with the record's place and kind, and no word of the note (#459).
+  // `unselectable` is null when the pages could not be read for it: then nothing is said to be fine.
+  checked: (check, unselectable = []) => (check.problem || unselectable?.length !== 0
+    ? `Check Note: ${[check.problem && `${problem(check)}. Ink Pages never writes this note.`,
+      unselectable === null ? 'Ink Pages could not check what can be selected on each page.' : unreadable(unselectable)]
+      .filter(Boolean).map((part, at) => (at === 0 ? part : capital(part))).join(' ')}`
+    : 'Check Note: no problem found.'),
 
   oneNote: 'Drop one note at a time.',
   // Each failure's sentence, from the one table above (#897).
@@ -398,7 +425,8 @@ export const COPY = {
   pasteNothing: 'There is nothing on the clipboard that Ink Pages can paste, so nothing changed. Copy a picture, then paste again.',
   selected: (count, page) => (count === 0 ? 'Nothing selected.'
     : `${capital(counted(count, 'element'))} selected on page ${number.format(page + 1)}.`),
-  selectFailed: 'Ink Pages could not read what is on this page, so nothing on it can be selected. You can still read it.',
+  /** Why nothing on `page`, from 0, can be selected, by the reader's cause `kind` (#459). */
+  selectFailure: (kind, page) => said('select', kind, 'stopped', { page: page + 1 }),
   readOnlyHere: 'This note is read-only, as Ink Pages has no connection to its place. Open its file again from this computer.',
   /** Why a note of `route` is read-only: its connection's own words, else those of a note with no connection. */
   readOnlyAt: (route) => CONNECTIONS[route]?.readOnly ?? COPY.readOnlyHere,

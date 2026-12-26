@@ -312,6 +312,34 @@ struct OpenNote {
         return Clicked(selection: Selected(selection), hit: hit)
     }
 
+    /// Why nothing on a page can be selected (#459): the reader's cause by its name, `unreadableRecord`, and the
+    /// record that fails, its place in the page's block from 1 and its kind name, each null when unknown. No word
+    /// or name of the note is in it.
+    struct Unselectable: Encodable {
+        static let unreadableRecord = "unreadableRecord"
+        let page: Int
+        let cause: String
+        @OrNull var position: Int?
+        @OrNull var kind: String?
+
+        init(page: Int, _ record: UnreadableRecord) {
+            self.page = page
+            cause = Self.unreadableRecord
+            position = record.position
+            kind = record.kind
+        }
+    }
+
+    /// Why nothing on page `page` can be selected, nil when its elements read (#459).
+    func unselectable(page: Int) throws -> Unselectable? {
+        try note.unreadableRecord(page: page).map { Unselectable(page: page, $0) }
+    }
+
+    /// Each page of the note whose elements cannot be read, in order, for Check Note (#459).
+    func unselectablePages() throws -> [Unselectable] {
+        try note.pages.indices.compactMap { try unselectable(page: $0) }
+    }
+
     /// Select All: every element of page `page`.
     func selectAll(page: Int) throws -> Selected {
         var selection = PageSelection()

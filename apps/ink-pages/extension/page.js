@@ -731,8 +731,7 @@ async function showSelection() {
   try {
     where = await whereSelected(shown, selection)
   } catch (error) {
-    console.error(error)
-    return say(COPY.selectFailed)
+    return sayNotSelected(shown, selection.page, error)
   }
   if (shown !== note || !sameSelection(selection, shown.selection)) return
   shown.painted = { selection, target: where.target, boxes: where.boxes }
@@ -822,6 +821,29 @@ const clickOn = (shown, page, at, adding) => shown.worker.call('click', {
   page: page.page, ...pointOn(page, at), tolerance: REACH * perPixel(page), adding, selection: shown.selection,
 })
 
+/**
+ * Says why nothing on page `page` of `shown` can be selected, by the reader's cause (#459): a page whose elements
+ * read, or a reader that cannot say, gives the failure of the call that asked.
+ */
+async function sayNotSelected(shown, page, error) {
+  console.error(error)
+  const why = await shown.worker.call('unselectable', page)
+    .then((found) => found?.cause ?? error.kind ?? 'damaged', (failure) => failure.kind ?? 'stopped')
+  if (shown === note) say(COPY.selectFailure(why, page))
+}
+
+/** Check Note: the reader's check of the open note, and each page whose elements cannot be read (#891, #459). */
+async function checkNote() {
+  const shown = note
+  if (!shown) return
+  // A check that could not read the pages says so, never «no problem found».
+  const unselectable = await shown.worker.call('unselectablePages').catch((error) => {
+    console.error(error)
+    return null
+  })
+  if (shown === note) say(COPY.checked(shown.check, unselectable))
+}
+
 /** Select All on `page`, the page of the selection or, with none, the one pointed at or in view. */
 async function selectAll(page) {
   const shown = note
@@ -829,8 +851,7 @@ async function selectAll(page) {
     const selection = await shown.worker.call('selectAll', page)
     if (shown === note) await setSelection(selection)
   } catch (error) {
-    console.error(error)
-    say(COPY.selectFailed)
+    await sayNotSelected(shown, page, error)
   }
 }
 
@@ -884,8 +905,7 @@ async function pressOn(pressed) {
   try {
     clicked = await clickOn(shown, page, pressed.start, pressed.shift)
   } catch (error) {
-    console.error(error)
-    if (shown === note) say(COPY.selectFailed)
+    await sayNotSelected(shown, page.page, error)
     return
   }
   if (shown !== note) return
@@ -1427,8 +1447,7 @@ async function contextOn(page, at) {
     const onSelection = hit !== null && shown.selection.page === page.page && shown.selection.ids.includes(hit)
     if (shown === note && !onSelection) await setSelection(selection)
   } catch (error) {
-    console.error(error)
-    say(COPY.selectFailed)
+    await sayNotSelected(shown, page.page, error)
   }
   if (shown === note) openMenu({ x: at.clientX, y: at.clientY }, page.page)
 }
@@ -2102,7 +2121,7 @@ function chooseFile() {
 
 for (const button of document.querySelectorAll('[data-open]')) button.addEventListener('click', chooseFile)
 $('file').addEventListener('change', ({ target }) => { if (target.files[0]) void open(target.files[0]) })
-$('check').addEventListener('click', () => say(COPY.checked(note.check)))
+$('check').addEventListener('click', () => void checkNote())
 $('download').addEventListener('click', () => void downloadCopy())
 $('dismiss').addEventListener('click', () => {
   say()

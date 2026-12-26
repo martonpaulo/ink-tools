@@ -281,6 +281,47 @@ import Testing
                 == "The strokes and elements of page 1 cannot be read: element 1 has more points than bytes.")
     }
 
+    /// The record at `start` of `bytes`, read as the reader reads it, and where its points start.
+    static func recordReader(_ bytes: [UInt8], at start: Int) throws -> (ElementRecord.Reader, points: Int) {
+        let record = ElementRecord.Reader(
+            bytes: Array(bytes[start..<(start + 4 + NoteFile.word(bytes, at: start))]), page: 0)
+        return (record, try record.pointsStart(number: 0))
+    }
+
+    /// A shape the tablet deleted keeps its record with a negative trail status. On `shapes-tablet.note`, a
+    /// deleted straight line and a deleted geometry shape each leave the page's other elements to select, and
+    /// nothing the page cannot read (#459).
+    @Test(arguments: [0, 1]) func aDeletedShapeLeavesThePageSelectable(record index: Int) throws {
+        let before = try Self.note("shapes-tablet").elements(page: 0)
+        var bytes = try Self.bytes("shapes-tablet")
+        let start = Self.records(bytes, from: try Self.block(bytes))[index]
+        let (record, points) = try Self.recordReader(bytes, at: start)
+        let trail = try record.trail(after: points + 4 + (try record.word(at: points)) * ElementRecord.pointLength)
+        bytes.replaceSubrange((start + trail.at)..<(start + trail.at + 4), with: [0xFF, 0xFF, 0xFF, 0xFF])
+        let note = try NoteFile(bytes: bytes)
+        #expect(try note.elements(page: 0) == before.filter { $0.record != before[index].record })
+        #expect(try note.unreadableRecord(page: 0) == nil)
+    }
+
+    /// A page whose elements cannot be read names the record that fails, by its place in the block and its
+    /// kind, and no word of the note (#459); a page that reads names none.
+    @Test func aRecordThatDoesNotReadIsNamedByItsPlaceAndKind() throws {
+        #expect(try Self.note("shapes-tablet").unreadableRecord(page: 0) == nil)
+        var bytes = try Self.bytes("shapes-tablet")
+        let start = Self.records(bytes, from: try Self.block(bytes))[1]
+        let (_, points) = try Self.recordReader(bytes, at: start)
+        bytes.replaceSubrange((start + points)..<(start + points + 4), with: [0xFF, 0xFF, 0xFF, 0x00])
+        let note = try NoteFile(bytes: bytes)
+        #expect(throws: NoteFormatError.badElement(page: 0, reason: "element 2 has more points than bytes")) {
+            try note.elements(page: 0)
+        }
+        #expect(try note.unreadableRecord(page: 0) == UnreadableRecord(position: 2, kind: "GEO_polygon"))
+        // A kind field that holds anything but a format name is not given.
+        Self.write("a word", into: &bytes, at: start + ElementRecord.kindName)
+        #expect(try NoteFile(bytes: bytes).unreadableRecord(page: 0) == UnreadableRecord(position: 2, kind: nil))
+        #expect(throws: NoteFormatError.badPage(9)) { try note.unreadableRecord(page: 9) }
+    }
+
     /// Writes `name` into the 52-byte name field at `offset`, the rest of the field zero.
     static func write(_ name: String, into bytes: inout [UInt8], at offset: Int) {
         let field = Array(name.utf8) + Array(repeating: 0, count: ElementRecord.nameLength - name.utf8.count)

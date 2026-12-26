@@ -93,7 +93,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | A page that needs a drawing the browser lacks ([#976](https://github.com/martonpaulo/ink-tools/issues/976)) | a sentence in its place, never a page with the drawing left out; typed text is not one, as the page's own pixels hold it |
 | A template the reader does not draw | the page, with «Template not shown» in its caption |
 | A note the reader cannot write back exactly ([#891](https://github.com/martonpaulo/ink-tools/issues/891)) | the note opens; the bar names the page and the part, and says that Ink Pages never writes the note and that it can still be read and searched |
-| Check Note | the bar says «Check Note: no problem found.», or names the page and the part |
+| Check Note | the bar says «Check Note: no problem found.», or names the page and the part, and each page whose elements cannot be read with the place and kind of the record that fails, never a word of the note ([#459](https://github.com/martonpaulo/ink-tools/issues/459)) |
 | Download a Copy ([#887](https://github.com/martonpaulo/ink-tools/issues/887)) | the note's file with its edits waiting written in, «<name> copy.note», read back and checked first; nothing is kept and nothing changes |
 | A copy without some edits | a dialog: «Download a copy of “<name>” without 2 edits?», one line for each edit with its page, and that they stay waiting; Cancel is the default, Escape cancels, Download Anyway |
 | A copy that fails its check | nothing is downloaded; the bar says so in one sentence, and that the note and its edits did not change |
