@@ -230,7 +230,7 @@ public enum ImageStyles {
 
 // MARK: Shared arithmetic
 
-let maxGrey = 255
+public let maxGrey = 255
 
 /// An opaque grey pixel.
 func greyPixel(_ grey: Int) -> UInt32 {

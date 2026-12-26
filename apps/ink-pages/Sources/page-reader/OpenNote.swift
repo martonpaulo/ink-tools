@@ -256,7 +256,7 @@ struct OpenNote {
     func headingPicture(_ index: Int) throws -> [UInt8] {
         let headings = try note.headings()
         guard headings.indices.contains(index) else { throw PageFailure.damaged }
-        return try note.image(of: headings[index]).pixels.map { $0 == RattaRLE.Grey.transparent ? 255 : $0 }
+        return try note.image(of: headings[index]).pixels.map { $0 == RattaRLE.Grey.transparent ? UInt8(maxGrey) : $0 }
     }
 
     /// A selection as the page keeps it: the page it is on, nil with none, and its elements' numbers.
