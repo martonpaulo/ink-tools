@@ -11,7 +11,8 @@ Each shot of design/site-media/shots.json runs its `steps` through inkctl, then:
   screen, then scaled to the art box (#689), so the crop stays sharp, and saved as site/media/ID.jpg;
 - a tablet video is a run of `inkctl screen` captures taken one after another for the shot's
   seconds while its `record` steps run, each frame shown until the next one was taken (ffmpeg's
-  concat input with each frame's measured duration), scaled and cropped the same way, muted and
+  concat input with each frame's measured duration; a shot with `recordSeconds` records longer and
+  plays faster, to fit its seconds), scaled and cropped the same way, muted and
   saved as site/media/ID.mp4 with a poster frame site/media/ID-poster.jpg. Not `adb shell
   screenrecord`: on the Manta its MP4 output fails (the muxer crashes, exit 240 or 134) and its
   raw H.264 output has no timing (tablet shift 35). A capture takes about 1.4 s, so a video shows
@@ -56,6 +57,7 @@ SHOT_NOTE_NAME = TEST_NOTES + "Site {id} {stamp}.note"
 START_SLACK_SECONDS = 2  # the Mac's and the tablet's clocks tick apart; a line a little older is still this shot's
 REUSED_PAGES = ("fixture",)  # a Fixtures.note page keeps every earlier shot's inserts
 JPEG_QUALITY = "82"
+EXIT_PROTECTED = 12  # inkctl's exit code for a screen whose note is not proven a test note
 VIDEO_CRF = "30"  # x264 quality: higher is smaller; e-ink frames are flat and stay sharp at 30
 POSTER_QUALITY = "4"  # ffmpeg's JPEG scale, 2 best to 31 worst
 VIDEO_FPS = "10"  # the output's constant rate; each capture is held for its measured time
@@ -66,6 +68,10 @@ MS_PER_SECOND = 1000
 
 class CaptureError(Exception):
     """A shot that cannot be taken, as one sentence that says what to do."""
+
+
+class ScreenRefused(CaptureError):
+    """inkctl refused to read the screen because it could not prove the open note is a test note."""
 
 
 def load_shots(root: Path) -> list[dict]:
@@ -131,7 +137,8 @@ class Runner:
             return
         done = subprocess.run(command, cwd=self.root)
         if done.returncode != 0:
-            raise CaptureError(f"{' '.join(command)} failed with exit code {done.returncode}")
+            refused = done.returncode == EXIT_PROTECTED
+            raise (ScreenRefused if refused else CaptureError)(f"{' '.join(command)} failed with exit code {done.returncode}")
 
     def tool(self, *args: str) -> None:
         self.run([*self.inkctl, *self.fill(list(args))])
@@ -166,16 +173,18 @@ def picture(runner: Runner, raw: Path, out: Path, shot: dict) -> None:
     runner.run([*command, "-quality", JPEG_QUALITY, "-interlace", "Plane", str(out)])
 
 
-def concat_list(frames: list[tuple[str, int]], seconds: float) -> str:
+def concat_list(frames: list[tuple[str, int]], seconds: float, recorded: float | None = None) -> str:
     """ffmpeg's concat input for frames taken at their milliseconds since the start: each frame
     lasts until the next one, the last until the shot's end. The last file is named twice, as the
-    concat input reads a duration only for a file that has a next one."""
+    concat input reads a duration only for a file that has a next one. A recording longer than the
+    shot, `recorded` seconds, is played faster, so its waits are shortened to fit."""
+    recorded = recorded or seconds
     if not frames:
         raise CaptureError("no screen was captured during the recording")
     lines = []
     for index, (name, at) in enumerate(frames):
-        end = frames[index + 1][1] if index + 1 < len(frames) else max(seconds * MS_PER_SECOND, at + 1)
-        lines += [f"file '{name}'", f"duration {(end - at) / MS_PER_SECOND:.3f}"]
+        end = frames[index + 1][1] if index + 1 < len(frames) else max(recorded * MS_PER_SECOND, at + 1)
+        lines += [f"file '{name}'", f"duration {(end - at) / MS_PER_SECOND * seconds / recorded:.3f}"]
     lines.append(f"file '{frames[-1][0]}'")
     return "\n".join(lines) + "\n"
 
@@ -205,7 +214,10 @@ class Frames:
             while (now := self.clock() - started) < self.seconds:
                 at = int(now * MS_PER_SECOND)
                 name = FRAME_NAME.format(at)
-                self.runner.tool("screen", str(self.folder / name))
+                try:
+                    self.runner.tool("screen", str(self.folder / name))
+                except ScreenRefused:
+                    continue  # a menu or a strip hides the note's title for a moment: that frame is left out
                 self.taken.append((name, at))
         except CaptureError as error:
             self.error = error
@@ -220,14 +232,15 @@ class Frames:
 
 def video(runner: Runner, scratch: Path, out: Path, poster: Path, shot: dict, clock=time.monotonic) -> None:
     seconds = shot["seconds"]
+    recorded = shot.get("recordSeconds", seconds)
     folder = scratch / "frames"
-    frames = Frames(runner, folder, seconds, clock)
+    frames = Frames(runner, folder, recorded, clock)
     frames.start()
     runner.steps(shot.get("record", []))
     taken = frames.join()
     listing = folder / CONCAT_LIST
     if not runner.dry_run:
-        listing.write_text(concat_list(taken, seconds), encoding="utf-8")
+        listing.write_text(concat_list(taken, seconds, recorded), encoding="utf-8")
     runner.run([
         "ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-t", str(seconds), "-an",
         "-vf", f"{fit(shot)[1]},fps={VIDEO_FPS}", "-c:v", "libx264", "-crf", VIDEO_CRF,

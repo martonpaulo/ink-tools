@@ -235,6 +235,11 @@ class SiteMediaTest(Fixture):
             site_media.run(self.root, write=False)
 
     def test_poster_outside_the_video_fails(self) -> None:
+        self.shots[1]["recordSeconds"] = SECONDS - 1
+        self.save()
+        with self.assertRaisesRegex(site_media.MediaError, "records for less"):
+            site_media.load(self.root)
+        del self.shots[1]["recordSeconds"]
         self.shots[1]["posterAt"] = SECONDS
         self.save()
         with self.assertRaisesRegex(site_media.MediaError, "posterAt"):
@@ -297,6 +302,8 @@ class SiteCaptureTest(Fixture):
             "file 'f002745.png'", "duration 1.255",
             "file 'f002745.png'",
         ])
+        faster = site_capture.concat_list([("f000000.png", 0), ("f006000.png", 6000)], 4, 16)
+        self.assertEqual([line for line in faster.splitlines() if "duration" in line], ["duration 1.500", "duration 2.500"])
         with self.assertRaisesRegex(site_capture.CaptureError, "no screen was captured"):
             site_capture.concat_list([], 4)
 
@@ -305,14 +312,14 @@ class SiteCaptureTest(Fixture):
             dry_run = False
             inkctl = ["inkctl"]
 
-            def __init__(self, fail_at: int | None = None) -> None:
+            def __init__(self, fail_at: int | None = None, error: type = site_capture.CaptureError) -> None:
                 self.calls: list[tuple[str, ...]] = []
-                self.fail_at = fail_at
+                self.fail_at, self.error = fail_at, error
 
             def tool(self, *args: str) -> None:
                 self.calls.append(args)
                 if len(self.calls) == self.fail_at:
-                    raise site_capture.CaptureError("inkctl screen failed with exit code 12")
+                    raise self.error("inkctl screen failed")
 
         ticks = iter([0.0, 0.0, 1.4, 2.8, 4.2])
         runner = FakeRunner()
@@ -320,6 +327,11 @@ class SiteCaptureTest(Fixture):
         frames.start()
         self.assertEqual(frames.join(), [("f000000.png", 0), ("f001400.png", 1400), ("f002800.png", 2800)])
         self.assertEqual(runner.calls[0], ("screen", str(self.root / "frames" / "f000000.png")))
+        # A frame inkctl refuses to read is left out, never read past the guard (#754).
+        ticks = iter([0.0, 0.0, 1.4, 2.8, 4.2])
+        refused = site_capture.Frames(FakeRunner(2, site_capture.ScreenRefused), self.root / "frames", 4, clock=lambda: next(ticks))
+        refused.start()
+        self.assertEqual(refused.join(), [("f000000.png", 0), ("f002800.png", 2800)])
         failing = site_capture.Frames(FakeRunner(fail_at=1), self.root / "frames", 4, clock=iter([0.0, 0.0]).__next__)
         failing.start()
         with self.assertRaisesRegex(site_capture.CaptureError, "screen capture failed"):

@@ -32,7 +32,12 @@ document.querySelectorAll("[data-copy]").forEach((command) => {
   // name, so VoiceOver on iOS may not say what changes inside one (#2189).
   if (status) command.after(status);
   // A command written without the live span (an older fragment) still copies (#2161).
-  const say = (message) => { if (status) status.textContent = message; };
+  // A failed copy shows its message on the page too, not only to a screen reader (#3134).
+  const say = (message, visible = false) => {
+    if (!status) return;
+    status.textContent = message;
+    status.classList.toggle("visually-hidden", !visible);
+  };
   let timer;
   const copy = async () => {
     try {
@@ -40,7 +45,7 @@ document.querySelectorAll("[data-copy]").forEach((command) => {
       command.classList.add("is-copied");
       say("Copied");
     } catch {
-      say("Could not copy; select the command instead");
+      say("Could not copy; select the command instead", true);
     }
     clearTimeout(timer);
     timer = setTimeout(() => {

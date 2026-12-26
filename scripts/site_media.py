@@ -145,6 +145,8 @@ def load(root: Path) -> tuple[dict, list[str], list[Shot]]:
         if raw["kind"] == "video":
             if not seconds or seconds > budget["videoSeconds"]:
                 raise MediaError(f"video {shot_id} needs seconds, at most {budget['videoSeconds']}")
+            if raw.get("recordSeconds", seconds) < seconds:
+                raise MediaError(f"video {shot_id} records for less than its seconds")
             if not 0 <= raw.get("posterAt", -1) < seconds:
                 raise MediaError(f"video {shot_id} needs a posterAt second inside its length")
         shots.append(Shot(shot_id, raw["slot"], tools[raw["slot"]], raw["kind"], art["width"], art["height"], alt, caption, seconds, crop))
