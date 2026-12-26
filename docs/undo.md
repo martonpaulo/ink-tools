@@ -1,0 +1,104 @@
+# Undo
+
+Which Ink Tools actions can be undone, and how ([#849](https://github.com/martonpaulo/ink-tools/issues/849)). The
+rule is in [`plugin-scope.md` › Rules for every feature](plugin-scope.md#rules-for-every-feature); this page maps
+every action against it. `scripts/undo_map.py` fails, in the `docs` gate, when a feature of `docs/tools.json` or an
+edit command of Ink Pages has no row here, or when a cell says «unknown».
+
+Columns: **Tablet's Undo** is the Undo of the Note app after the action; **Own undo** is the tool's own way back;
+**Evidence** is a test, a measurement with its date, or the device step that checks it (the steps are in the
+State comment of [#849](https://github.com/martonpaulo/ink-tools/issues/849), and land here with their date). A
+feature that is Coming soon is mapped before it ships, so its rule is met when it lands.
+
+## Contents
+
+- [Tablet plugins](#tablet-plugins)
+- [Ink Pages](#ink-pages)
+- [Apps and the command line](#apps-and-the-command-line)
+- [Gaps](#gaps)
+
+## Tablet plugins
+
+| Action | Key | What it changes | Tablet's Undo | Own undo | Evidence |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Smart Pen › Smart Shapes | - | replaces the drawn stroke by a shape | to check: the stroke is deleted through the lasso to keep the undo history, else by its number, which clears it | none | `plugins/smart-pen/src/modules/shapes/snap.ts`, [#253](https://github.com/martonpaulo/ink-tools/issues/253); device step 1 |
+| Smart Pen › Real-Time Text | - | replaces each word's strokes by typed text | to check | «Undo Conversion» | device step 2 |
+| Smart Pen › Undo Conversion | - | brings the last converted word back as handwriting | to check | is itself the way back | device step 2 |
+| Smart Pen › Gestures | - | nothing of the page: picks a pen, the eraser or the lasso, or turns the page | exempt: changes no data | not needed | Coming soon |
+| Smart Pen › Table | - | inserts the lines of a table | to check when it ships | none planned | Coming soon |
+| Lasso Actions › Lookup | - | inserts a sticker, a photo, a definition, a summary or a translation | to check | none | device step 3 |
+| Lasso Actions › Headings | - | removes the lassoed handwriting and writes a heading | yes for the handwriting, by the code's own note | none | `plugins/lasso-actions/src/headings/run.ts`; device step 4 |
+| Lasso Actions › Enhance | - | changes a picture | to check | Undo, Redo and Revert to Original | `plugins/lasso-actions/src/image-editing/history.ts` ([#672](https://github.com/martonpaulo/ink-tools/issues/672)); Coming soon |
+| Lasso Actions › Crop | - | changes a picture | to check | Undo, Redo and Revert to Original | the same history; Coming soon |
+| Lasso Actions › Erase | - | changes a picture | to check | Undo, Redo and Revert to Original | the same history; Coming soon |
+| Lasso Actions › Remove Background | - | changes a picture | to check | Undo, Redo and Revert to Original | the same history; Coming soon |
+| Lasso Actions › Make Sticker | - | changes a picture | to check | Undo, Redo and Revert to Original | the same history; Coming soon |
+| Lasso Actions › Document | - | changes a picture | to check | Undo, Redo and Revert to Original | the same history; Coming soon |
+| Lasso Actions › To Hanzi and To Pinyin | - | replaces handwriting by text | to check when it ships | none planned | Coming soon |
+| Lasso Actions › To Handwriting | - | replaces a picture or a text box by strokes | to check | the last conversion, as «Undo Merge» does | `plugins/lasso-actions/src/breakApart/strokes.ts`; Coming soon |
+| Lasso Actions › Merge into Picture | - | replaces the lassoed elements by one picture | no: it changed nothing on the page and opened another page (measured, Manta, 2026-12-14) | «Undo Merge» put back all 13 elements, 0 pixels changed (measured, Manta, 2026-12-14) | [`supernote.md`](supernote.md) › Merge, [#712](https://github.com/martonpaulo/ink-tools/issues/712) |
+| Lasso Actions › Daily Review | - | adds a review page | to check when it ships | none planned | Coming soon |
+| Lasso Actions › Ask AI | - | nothing of the page: shows an answer | exempt: changes no data | not needed | Coming soon |
+| Send & Insert › Send Page | - | nothing: a copy leaves | exempt: a send to another device changes no data here | not needed | the code reads only |
+| Send & Insert › Send Selection | - | nothing: a copy leaves | exempt: a send | not needed | the code reads only |
+| Send & Insert › Send Note | - | nothing: a copy leaves | exempt: a send | not needed | the code reads only |
+| Send & Insert › Send File | - | nothing: a copy leaves | exempt: a send | not needed | the code reads only |
+| Send & Insert › Receive | - | inserts text, a picture or a PDF page into the open note | to check | none | device step 5 |
+| Send & Insert › Insert Picture | - | inserts a picture on the open page | to check | none | device step 5 |
+| Send & Insert › Insert PDF Page | - | inserts a PDF page's picture on the open page | to check | none | device step 5 |
+| Send & Insert › Add Page to Note | - | adds a page to a note | to check | none | device step 6 |
+| Send & Insert › Editor helper | - | writes Ink Pages' edits into the tablet's note | an insert it applied for Ink Pages left an Undo step on the tablet (measured, Manta, 2026-12-16); each kind of edit to check | Ink Pages' Undo and Redo, below | [`supernote.md`](supernote.md), [#888](https://github.com/martonpaulo/ink-tools/issues/888) |
+| Send & Insert › Share Sheet | - | nothing on a page: a file arrives on the tablet | exempt: a file received, deleted in the File Manager | not needed | Coming soon |
+| Account Sync › To-Do | - | the tablet's To-Do and the Todoist account, both ways | exempt: a sync mirrors an outside account | the change is undone where it was made, and the next pass carries it | the owner's exemption, to approve |
+| Account Sync › Connect by QR Code | - | stores the account's sign-in | exempt: Log Out takes it back | Log Out | Account Sync › Settings |
+| Account Sync › Automatic sync | - | when a pass runs | exempt: a sync mirrors an outside account | the setting itself | the owner's exemption, to approve |
+| Account Sync › Calendar | - | the tablet's Calendar and the Google or iCloud calendar, both ways | exempt: a sync mirrors an outside account | the change is undone where it was made | the owner's exemption, to approve |
+| Account Sync › Digest | - | the tablet's Digest and Telegram «Saved Messages» | exempt: a sync mirrors an outside account | the change is undone where it was made | Coming soon |
+| Puzzles › New game | - | adds a page with a grid | to check when it ships | none planned | Coming soon |
+| Puzzles › Show solution | - | nothing of the page: shows the answer over the plugin | exempt: changes no data | not needed | Coming soon |
+| Puzzles › Check | - | nothing of the page: marks wrong cells over it | exempt: changes no data | not needed | Coming soon |
+| Ink Tools Probe › Run Command | - | runs a test command of `inkctl` | exempt: a developer tool, on `Note/Tests/` only | not needed | [`AGENTS.md`](../AGENTS.md) › Project process rules |
+| Ink Tools Probe › Probes | - | runs an experiment for a test | exempt: a developer tool, never released | not needed | the same |
+
+## Ink Pages
+
+Every edit of the extension is undone by its own Undo, which the core's `EditHistory` orders and its `UndoChoice`
+answers: a waiting edit leaves the queue, a sent one gets its exact inverse, and one with none gets its backup
+back while the note is the one the edit left, else both copies stay ([#314](https://github.com/martonpaulo/ink-tools/issues/314), [#889](https://github.com/martonpaulo/ink-tools/issues/889)). The Key is the command's name in `COMMANDS` or `INSERTS` of `extension/page.js`.
+
+| Action | Key | What it changes | Tablet's Undo | Own undo | Evidence |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Ink Pages › Cut | `cut` | removes the selection, which goes to the clipboard as a picture | to check | Undo | `extension/test/drawn.test.mjs`; device step 7 |
+| Ink Pages › Delete | `delete` | removes the selection | to check | Undo | `extension/test/drawn.test.mjs`; device step 7 |
+| Ink Pages › Move Left | `moveLeft` | moves the selection one step | to check | Undo, a move back | `extension/test/drawn.test.mjs`; device step 7 |
+| Ink Pages › Move Right | `moveRight` | moves the selection one step | to check | Undo, a move back | the same |
+| Ink Pages › Move Up | `moveUp` | moves the selection one step | to check | Undo, a move back | the same |
+| Ink Pages › Move Down | `moveDown` | moves the selection one step | to check | Undo, a move back | the same |
+| Ink Pages › Select All | `selectAll` | nothing of the note | exempt: changes no data | not needed | the page's code |
+| Ink Pages › Deselect | `deselect` | nothing of the note | exempt: changes no data | not needed | the page's code |
+| Ink Pages › Insert Picture | `picture` | inserts a picture; a paste and a drop make the same edit | to check | Undo takes it back | `extension/test/insert.test.mjs`; device step 7 |
+| Ink Pages › Drag | - | moves the selection | to check | Undo, a move back | `extension/test/select.test.mjs`, `drawn.test.mjs` |
+| Ink Pages › Read Notes | - | nothing of the note: a copy is kept in the browser | exempt: changes no data | Remove from the library | `extension/test/keep.test.mjs` |
+| Ink Pages › Edit Notes | - | the edits above | as above | Undo and Redo | as above |
+| Ink Pages › Install from a Page | - | installs the extension | exempt: the browser removes it | not needed | Coming soon |
+| Ink Pages › Remove a kept note | - | removes its copy, its words and its backups from the browser; the file stays | exempt: asks first and says what leaves | none | `extension/test/keep.test.mjs` |
+
+## Apps and the command line
+
+| Action | Key | What it changes | Tablet's Undo | Own undo | Evidence |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Handwriting Language › Switch Language | - | the tablet's handwriting language | exempt: not a page edit | the same switch, back | `apps/handwriting-language/` tests |
+| Ink Tools Control › Control | - | what each command asks | exempt: a developer tool | not needed | [`cli/inkctl/AGENTS.md`](../cli/inkctl/AGENTS.md) |
+| Ink Tools Control › Plugins | - | installs, enables and removes plugins | exempt: a developer tool | the opposite command | the same |
+| Ink Tools Control › Notes and ink | - | writes test notes and ink, only under `Note/Tests/` | exempt: a developer tool, on test notes only (owner, 2026-12-13) | none | the same |
+| Ink Tools Control › Firmware watch | - | nothing: it reads | exempt: changes no data | not needed | the same |
+| Ink Tools Helper › Plugin settings | - | the plugin settings `inkctl` asks for | exempt: a developer tool | the opposite command | the same |
+| Ink Tools Helper › Firmware watch | - | nothing: it reads | exempt: changes no data | not needed | the same |
+
+## Gaps
+
+Each action that breaks the rule has its own issue:
+
+- Smart Pen › Smart Shapes: no own undo, and the fallback delete by number clears the tablet's undo history ([#1013](https://github.com/martonpaulo/ink-tools/issues/1013)).
+- Send & Insert › Receive, Insert Picture, Insert PDF Page and Add Page to Note: no own undo; the tablet's Undo is not checked ([#1014](https://github.com/martonpaulo/ink-tools/issues/1014)).
+- Lasso Actions › Lookup: no own undo; the tablet's Undo is not checked ([#1015](https://github.com/martonpaulo/ink-tools/issues/1015)).

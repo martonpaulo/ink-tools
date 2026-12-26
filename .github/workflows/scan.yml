@@ -56,10 +56,12 @@ jobs:
           python3 scripts/release_notes.py --root . --check
           python3 -B -m unittest scripts/test_risk_notice.py scripts/test_release_notes.py
 
-      - name: Check every tool and feature has its default and decision (#547)
+      - name: Check every tool and feature has its default, its decision and its undo row (#547, #849)
         run: |
           python3 scripts/feature_defaults.py --root .
           python3 -B -m unittest scripts/test_feature_defaults.py
+          python3 scripts/undo_map.py --root .
+          python3 -B -m unittest scripts/test_undo_map.py
 
       - name: Check the docs/architecture.md tree against the subproject folders (#622)
         run: |
