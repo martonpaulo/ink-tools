@@ -151,7 +151,7 @@ One rule for every plugin's copy module ([#529](https://github.com/martonpaulo/i
   is a note, a hint, a reason or a status line, takes sentence case.
 - A name has no closing mark. A sentence ends with a full stop, a status line included, in the
   title bar too («Smart Pen stopped with an error.», «3 pieces in the collection.»); a question
-  ends with its question mark, a wait with «…».
+  ends with its question mark, an exclamation with its exclamation mark, a wait with «…».
 - A failure title is a name in the tablet's own form, «Unable to <Verb> <What>», in title case
   with no closing mark («Unable to Read the PDF», as the tablet's «Unable to Delete Files»; owner
   D155 A). A toast or a reason under the title stays a sentence, as `stoppedText` from

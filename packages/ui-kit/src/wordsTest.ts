@@ -3,6 +3,7 @@
  * a row's title or a button) takes title case and has no closing mark. Kept out of the entry, so
  * out of the bundle, as `backKeyTest` is.
  */
+import {endsSentence} from './controlsCopy';
 
 /**
  * Words a name keeps in lower case inside it: articles, conjunctions and short prepositions, and
@@ -45,10 +46,11 @@ export function namesByKey(copy: object, keys: RegExp): Record<string, string> {
 
 /**
  * The sentences, by key, that break the rule's third line: a status line, a toast or a reason ends
- * with a full stop, a question with its question mark, a wait with «…» (#529).
+ * with a full stop, a question with its question mark, an exclamation with its exclamation mark,
+ * a wait with «…» (#529), as `endsSentence` reads them.
  */
 export function sentencesBreakingRule(sentences: Record<string, string>): string[] {
   return Object.entries(sentences)
-    .filter(([, sentence]) => !/[.?…]$/.test(sentence.trim()))
+    .filter(([, sentence]) => !endsSentence(sentence))
     .map(([key, sentence]) => `${key}: ${sentence}`);
 }

@@ -24,7 +24,7 @@ test('status lines and toasts end with their closing mark', () => {
   const sentences: Record<string, string> = {
     ...namesByKey(
       copy,
-      /^(workingTimeout|readingText|noText|textPreviewHint|noOtherDevices|noSaved|searching|noDevice\w*|nothingSelected|readyHint|starting|received(Text|Image)|pairRefused|nothingArrived|receiveStopped|notAnImage|refusedOffer|tooLarge|noNote|keptForNote|receiveInBackground(Hint|Note))$/,
+      /^(workingTimeout|readingText|noText|textPreviewHint|noOtherDevices|noSaved|searching|noDevice\w*|nothingSelected|readyHint|starting|received(Text|Image)|pairRefused|nothingArrived|receiveStopped|notAnImage|refusedOffer|tooLarge|noNote|keptForNote|receiveInBackground(Hint|Note)|permissionReason)$/,
     ),
     chosen: copy.chosen(alias),
     sending: copy.sending(alias),

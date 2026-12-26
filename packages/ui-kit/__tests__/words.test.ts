@@ -38,6 +38,6 @@ test("the Developer Tools' names are names and their notes sentences (#766)", ()
 
 test('a sentence breaks the rule without its closing mark (#529)', () => {
   expect(
-    sentencesBreakingRule({stop: 'Nothing arrived.', ask: 'Remove it?', wait: 'Sending…', bare: 'Receiving stopped'}),
+    sentencesBreakingRule({stop: 'Nothing arrived.', ask: 'Remove it?', cry: 'Try again!', wait: 'Sending…', bare: 'Receiving stopped'}),
   ).toEqual(['bare: Receiving stopped']);
 });

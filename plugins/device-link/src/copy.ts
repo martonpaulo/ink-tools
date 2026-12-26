@@ -1,12 +1,12 @@
 /** Every line Relay shows (#98, #49), in one place. */
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION, endsSentence, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import {SendResult} from './localsend/protocol';
 import {resultLine} from './handover/signInResult';
 
 /** `text` as a sentence: with its own closing mark, or a full stop (#529). */
 function sentence(text: string): string {
-  return /[.?!…]$/.test(text.trim()) ? text : `${text}.`;
+  return endsSentence(text) ? text : `${text}.`;
 }
 
 export const copy = {
@@ -239,7 +239,7 @@ export const copy = {
   backgroundStopped: (why: string) => `Receiving in the background stopped: ${sentence(why)}`,
   insertFailed: 'Unable to Add It to the Note',
   permissionReason:
-    'Import & Export sends and receives pages, images and texts over LocalSend',
+    'Import & Export sends and receives pages, images and texts over LocalSend.',
   permissionNames: {
     'plugin.permission.INTERNET': 'Network',
     'plugin.permission.FILE:READ': 'File read',

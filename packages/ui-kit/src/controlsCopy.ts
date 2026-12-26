@@ -31,6 +31,11 @@ export const DELETE_LABEL = 'Delete';
 export const DOWNLOAD_LABEL = 'Download';
 /** The Error state's title when a plugin's action stopped on an error, written once (#529). */
 export const stoppedText = (tool: string) => `${tool} stopped with an error.`;
+/**
+ * Whether `text` ends as the Words rule of README.md ends a sentence (#529): a full stop, a question mark,
+ * an exclamation mark or «…». The one test of it, for copy that adds a missing stop and for the words tests.
+ */
+export const endsSentence = (text: string) => /[.?!…]$/.test(text.trim());
 /** The section of a plugin's two-pane Settings that holds its module switches (#705). */
 export const GENERAL_TEXT = 'General';
 /** The last section of a plugin's two-pane Settings, which holds «Report a Bug» (#705). */
