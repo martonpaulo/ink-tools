@@ -265,6 +265,32 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   about 103 px [measured, Manta, tablet row 140, 2026-11-28,
   [#590](https://github.com/martonpaulo/ink-tools/issues/590)]. So ink-core's `typedWidth` counts
   each letter at its Roboto width; the box's inner padding is [unverified].
+- A text box draws its typed text in Roboto Regular, the Roboto 2 of Android (version 2.001047), at the
+  record's font size in page pixels, anti-aliased in the screen's greys [measured on the tablet's own drawing,
+  2026-12-26, [#976](https://github.com/martonpaulo/ink-tools/issues/976)]. Method: each box the tablet drew in
+  the fixtures, one line each (`content.note` page 1 and the two boxes of `elements-tablet.note` at 40 px,
+  `realtime-text-tablet.note` at 84 px), taken from the page's layer and fitted against Roboto drawn by
+  Pillow 13 and by the core's portable drawing, a quarter pixel at a time:
+  - The text's ink is as wide and as tall as Roboto's to 1 px (405 by 30 px for «Notebook editor fixture»,
+    170 by 46 px for «casa»); the tablet draws «fi» as one ligature, and kerning changes no width by more
+    than 1 px, so the portable drawing leaves both out.
+  - The first letter's pen sits 0.475 to 0.494 font sizes right of the frame's left edge; the core uses
+    0.48. The first baseline sits 1.055 to 1.072 font sizes below the frame's top: Roboto's highest point
+    (`head` top, 2163 of 2048 units) rounded up to a whole pixel, 43 px at 40 and 89 px at 84, as Android's
+    whole-pixel font metrics give.
+  - A line holds the frame's width less twice that inset, 0.96 font sizes, and breaks after its last space
+    that fits, or inside a word longer than a line: this gives every break measured on the tablet,
+    «mes» and «a» but whole «hola» and «luna» in a box 3.2 font sizes wide
+    ([#590](https://github.com/martonpaulo/ink-tools/issues/590)), «not» and «es» for «notes» at 40 px in 110 px
+    ([#820](https://github.com/martonpaulo/ink-tools/issues/820)).
+  - The frame keeps the height the writer gave it (53 px at 40, 111 px at 84 in the fixtures), which a one-line
+    box of Roboto fills: 1.32 font sizes. No fixture holds a wrapped box, so the core takes Android's distance
+    between two lines, Roboto's ascender and descender each rounded up, 53 px at 40 [unverified].
+  - Drawn so, each box's ink starts and ends within 1 px of the tablet's, and with each pixel counted as ink
+    at half its grey, 187 of the tablet's 3,090 ink pixels differ at 84 px and 290 to 607 of 1,761 to 3,326
+    at 40 px, all at the letters' edges: at most 0.013 % of the page.
+  - Sizes 8, 12 and 24 are not text box sizes: the Note app offers 36 to 86 px (above), so the rule is
+    measured at 40 and 84 px, the sizes the fixtures hold.
 - A text box keeps the bold, italic and alignment a plugin inserts it with: Device Link's `text`
   element, with `bold`, `italic` and `align` on the element itself, sent sn-plugin-lib's `TextBox`
   fields, and each box showed its style, kept it after the note closed and opened again (the same
