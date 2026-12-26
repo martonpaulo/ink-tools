@@ -235,7 +235,7 @@ describe('the received picture is lassoed for another plugin\'s rows (#196)', ()
     expect(host.wait).toHaveBeenCalledTimes(PLACED_WAIT_MS / PLACED_RETRY_MS);
     expect(host.lasso).toHaveBeenCalledWith(around(PLACED, page));
     expect(host.log).toHaveBeenCalledWith(
-      `receive: the placed picture is not on the page after ${PLACED_WAIT_MS} ms: lasso its centred rect`,
+      `receive: the placed picture is not on the page after ${PLACED_WAIT_MS} ms: lasso its centered rect`,
     );
   });
 

@@ -1,4 +1,4 @@
-# Bundling adb in Note Editor: the licences, checked before the build ships
+# Bundling adb in Note Editor: the licenses, checked before the build ships
 
 Status: research for [#498](https://github.com/martonpaulo/ink-tools/issues/498), 2026-11-28, its
 cloud Task 1. It answers one question: may Note Editor's Advanced mode ship an adb binary inside the
@@ -13,22 +13,22 @@ read in the standalone CMake build of adb named below; **[inference]** reasoned,
 
 - Do not ship Google's platform-tools `adb`. The Android SDK License Agreement, section 3.4, forbids
   to «copy (except for backup purposes), modify, adapt, redistribute» the SDK or any part of it,
-  except where a third-party licence requires otherwise [documented].
+  except where a third-party license requires otherwise [documented].
 - Build adb from source and ship that. adb's own code (AOSP `packages/modules/adb`) and the AOSP
   libraries it links (`libbase`, `libcutils`, `libcrypto_utils`, `diagnose_usb`, `liblog`,
   `libziparchive`) are Apache-2.0 [read in the build files; open: each one's `NOTICE` file]. Apache-2.0
-  allows redistribution inside an app under another licence, if the app carries the licence text,
+  allows redistribution inside an app under another license, if the app carries the license text,
   each `NOTICE` file, and a statement of changes for each changed file (Apache-2.0 section 4)
   [documented].
 - Every other library linked into adb allows the same, with one condition to plan for: **libusb is
   LGPL-2.1** [documented]. Ship it as its own dynamic library in the app bundle, not linked in
-  statically, so a person can replace it (LGPL-2.1 section 6), and ship its licence text and an
-  offer of its source [inference from the licence text].
-- Ink Tools' own licence (CC BY-NC-SA 4.0) covers only Ink Tools' own work. Each bundled binary keeps
-  its own licence; none of them limits commercial use, so the non-commercial term adds a limit on Ink
+  statically, so a person can replace it (LGPL-2.1 section 6), and ship its license text and an
+  offer of its source [inference from the license text].
+- Ink Tools' own license (CC BY-NC-SA 4.0) covers only Ink Tools' own work. Each bundled binary keeps
+  its own license; none of them limits commercial use, so the non-commercial term adds a limit on Ink
   Tools' code only and is no conflict [inference].
 
-The licence check of this Task passes: bundling is allowed, built from source, with the files
+The license check of this Task passes: bundling is allowed, built from source, with the files
 [What ships with the binary](#what-ships-with-the-binary) lists.
 
 ## What adb links
@@ -39,11 +39,11 @@ links the host `adb` from these parts (`vendor/CMakeLists.adb.txt`, `vendor/CMak
 [read in the build files]. On macOS it adds `client/usb_osx.cpp` and the CoreFoundation and IOKit
 frameworks, which are part of macOS and are not shipped.
 
-| Part | Source | Licence | Mark |
+| Part | Source | License | Mark |
 | --- | --- | --- | --- |
 | adb itself (`adb/`, `client/`, `crypto/`, `tls/`, `sysdeps/`) | AOSP `packages/modules/adb` | Apache-2.0 | read in the build files; open: its `NOTICE` |
 | `libbase`, `libcutils`, `libcrypto_utils`, `diagnose_usb`, `liblog`, `libziparchive` | AOSP `system/libbase`, `system/core`, `system/logging`, `system/libziparchive` | Apache-2.0 | read in the build files; open: each `NOTICE` |
-| BoringSSL (`libcrypto`, `libssl`) | `boringssl.googlesource.com` | Apache-2.0 in its current `LICENSE` | documented; inference: an older revision may still carry the OpenSSL and SSLeay licence; open: the `LICENSE` at the pinned revision |
+| BoringSSL (`libcrypto`, `libssl`) | `boringssl.googlesource.com` | Apache-2.0 in its current `LICENSE` | documented; inference: an older revision may still carry the OpenSSL and SSLeay license; open: the `LICENSE` at the pinned revision |
 | libusb | AOSP `external/libusb` (upstream libusb) | LGPL-2.1 | documented |
 | protobuf | protocolbuffers/protobuf | BSD-3-Clause | documented |
 | brotli | google/brotli | MIT | documented |
@@ -54,7 +54,7 @@ frameworks, which are part of macOS and are not shipped.
 
 mDNS discovery is an optional part of the build (`ANDROID_TOOLS_ADB_ENABLE_MDNS`, a Rust crate);
 leave it out, since Advanced mode pairs by USB or by a typed address. If it is built in, its crates'
-licences join this table first.
+licenses join this table first.
 
 ## What ships with the binary
 
@@ -64,7 +64,7 @@ app bundle's resources hold:
 1. The Apache-2.0 text, and every `NOTICE` file of the AOSP parts and BoringSSL, unchanged.
 2. A list of the files changed by the build's patches (the `patches/` of `nmeum/android-tools`,
    and any of ours), as Apache-2.0 section 4(b) asks.
-3. The licence text of libusb (LGPL-2.1), of protobuf, brotli, lz4, zstd and fmt.
+3. The license text of libusb (LGPL-2.1), of protobuf, brotli, lz4, zstd and fmt.
 4. libusb as `libusb-1.0.dylib` in the bundle's `Frameworks/`, linked dynamically, with the exact
    source revision named, so the source offer of LGPL-2.1 section 6 points at it.
 5. The pinned revision of every part, so this table can be read again for that build.

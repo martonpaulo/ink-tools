@@ -18,15 +18,15 @@ Tags: CONFIRMED (seen live here), INFERENCE, UNKNOWN.
 ## Question
 
 Which keyless sources give better pictures for a 16-gray e-ink note: line art, engravings and
-portraits of historical people, and widely recognised symbols for abstract words (cold, idea,
+portraits of historical people, and widely recognized symbols for abstract words (cold, idea,
 happy)? Constraint found on the way: `insertImage` takes only PNG or JPEG (brief section 4.4),
 so an SVG-only source needs a rasterizer on the device.
 
 ## Ranked table
 
-| Rank | Source | Keyless | Licence per item | Limits | Fits | Verdict |
+| Rank | Source | Keyless | License per item | Limits | Fits | Verdict |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | OpenMoji black PNG + bundled keyword index | yes | CC BY-SA 4.0, one licence for all | GitHub raw, no documented limit (UNKNOWN) | abstract words, emotions, common objects | add |
+| 1 | OpenMoji black PNG + bundled keyword index | yes | CC BY-SA 4.0, one license for all | GitHub raw, no documented limit (UNKNOWN) | abstract words, emotions, common objects | add |
 | 2 | Wikipedia search lookup (fix, not a new source) | yes | via Commons | Wikimedia limits | people, misspellings | add: replaces the title lookup |
 | 3 | Commons query `<name> engraving filetype:bitmap` for people | yes | per file (extmetadata) | Wikimedia limits | engraved portraits | add as a people query |
 | 4 | Openverse API | yes | per item, `license` + `attribution` fields | 20/min, 200/day per IP; thumbs 1000/day | museum prints (Rijksmuseum CC0), Flickr Commons | optional, later |
@@ -49,7 +49,7 @@ so an SVG-only source needs a rasterizer on the device.
   PNG 618 x 618, 8-bit palette, 9.5 to 17 KB (`1F976` cold face 16,936 B, `2744` snowflake 9,913 B,
   `1F4A1` light bulb 9,548 B). Black outline on white: viewed `1F976`, clean thick line art.
   Also `color/618x618/`, `black/72x72/`, and `black/svg/` (1 to 3 KB).
-- Licence: `LICENSE.txt` is CC BY-SA 4.0; npm `openmoji@17.0.0` says `CC-BY-SA-4.0`.
+- License: `LICENSE.txt` is CC BY-SA 4.0; npm `openmoji@17.0.0` says `CC-BY-SA-4.0`.
 - `openmoji.org` and the jsDelivr and unpkg CDNs were refused by this session's proxy (UNKNOWN from
   the device).
 - Probe, English index (annotation word first, then tags):
@@ -119,7 +119,7 @@ so an SVG-only source needs a rasterizer on the device.
 
 ### Iconify (CONFIRMED)
 
-- `api.iconify.design/search?query=<w>&limit=64`: 7 to 20 KB JSON with per-set licence.
+- `api.iconify.design/search?query=<w>&limit=64`: 7 to 20 KB JSON with per-set license.
   `&prefixes=` filters sets. Matches icon names only: Napoleon, Cervantes, Lorca, frio, 冷: 0.
 - Good hits: soup → tabler:soup, lucide:soup; cold → ph:thermometer-cold, openmoji:cold-face,
   fluent-emoji-high-contrast:cold-face; angry → tabler:mood-angry; idea → mdi:idea.
@@ -148,16 +148,16 @@ so an SVG-only source needs a rasterizer on the device.
 
 ## Open-source projects with reusable parts
 
-| Project | Licence | Reuse |
+| Project | License | Reuse |
 | :--- | :--- | :--- |
 | hfg-gmuend/openmoji | CC BY-SA 4.0 | black outline PNGs + tagged index (above) |
 | muan/emojilib | MIT | English keyword → emoji map, 51 KB gz |
 | milesj/emojibase (emojibase-data 18.0.0) | MIT (data from CLDR) | per-locale `compact.json` (pt 87 KB gz), shortcodes |
 | nolanlawson/emoji-picker-element | Apache-2.0 | offline multilingual emoji search over emojibase: search rule to copy |
-| iconify/icon-sets (@iconify/json) | MIT packaging, per-set licences | `collections.json` licence table; self-hostable API |
+| iconify/icon-sets (@iconify/json) | MIT packaging, per-set licenses | `collections.json` license table; self-hostable API |
 | carolineec/informative-drawings | MIT | photo → line drawing model: too heavy for the device; idea only |
 | excalidraw/excalidraw-libraries | MIT | 232 libraries, mostly tech diagrams: nothing to reuse |
-| Saber, Rnote (GPL-3.0), tldraw (own licence, not OSS) | - | no image search to reuse |
+| Saber, Rnote (GPL-3.0), tldraw (own license, not OSS) | - | no image search to reuse |
 
 Not verified: KOReader, Boox or reMarkable tools with image search (GitHub search returned nothing
 from this session).

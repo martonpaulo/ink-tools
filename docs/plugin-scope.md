@@ -25,7 +25,7 @@ each feature; the sections after it keep each feature's detail. Architecture (la
 ## The two pains driving everything
 
 The owner's top frictions with the Supernote today are **getting information in** and **getting
-information out** — not organising or search. "Getting out" means pulling his own content off the
+information out** — not organizing or search. "Getting out" means pulling his own content off the
 device into an editable, durable form on the Mac, **not** sharing it with other people.
 
 ## Plugin grouping
@@ -232,7 +232,7 @@ translation plugin, which is removed ([#161](https://github.com/martonpaulo/ink-
 
 - **The app's sidebar entry and screen switch the language**, the one surface (owner,
   [#740](https://github.com/martonpaulo/ink-tools/issues/740), 2026-12-06).
-- **No language line in the other tools**: the plugins that recognise ink do not show the active
+- **No language line in the other tools**: the plugins that recognize ink do not show the active
   language; the app's screen shows it.
 - **Installed languages only**: the cycle holds the tablet's installed language packs, by default
   `pt_BR`, `en_US`, `es_ES`; «Lingo settings» chooses which are in it.
@@ -272,14 +272,14 @@ Status: a Lasso Actions module since [#717](https://github.com/martonpaulo/ink-t
 
 Essential:
 
-- **Enhance for e-ink**, one tap: grey that keeps colour contrast, a gamma step, sharpen, the 16
-  greys ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).
+- **Enhance for e-ink**, one tap: gray that keeps color contrast, a gamma step, sharpen, the 16
+  grays ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).
 - **Lighter** and **Darker** in fixed gamma steps
   ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).
 - **Undo** and **Restore Original** ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).
-- **Style grid**: Photo (16 greys), Line Art (contour, matching `lookup`'s illustration mode, with
+- **Style grid**: Photo (16 grays), Line Art (contour, matching `lookup`'s illustration mode, with
   thicker lines as an option), Black and White (threshold), Dither (Floyd–Steinberg and Atkinson),
-  Poster (four flat greys, [#672](https://github.com/martonpaulo/ink-tools/issues/672)); every style can turn white transparent so the page template shows through; the last style shown
+  Poster (four flat grays, [#672](https://github.com/martonpaulo/ink-tools/issues/672)); every style can turn white transparent so the page template shows through; the last style shown
   first ([#133](https://github.com/martonpaulo/ink-tools/issues/133)).
 - Enhance scales a large picture down to the page width, never up, so the page stays fast
   ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).
@@ -313,8 +313,8 @@ a picture already on the page. What exists:
 | :--- | :--- | :--- | :--- |
 | [supernote-image-insert-plugin](https://github.com/wolfsolver/supernote-image-insert-plugin) | Picks a file under `/sdcard`, crops it with arrows and width and height controls, inserts it; A5 and A6 layouts | not stated in its README | yes, a plugin [inference from its README] |
 | [embedimage](https://github.com/jpmoo/embedimage) | Picks a PNG from `Document/Images` and inserts it; no editing | not stated in its README | yes, a plugin [inference from its README] |
-| [einktools screensaver maker](https://einktools.com/supernote-screensaver) | Web page: crops a photo to the screen, previews e-ink greys, exports a PNG | closed web service | no, a browser on another device |
-| [Jimp](https://github.com/jimp-dev/jimp) | Pure JavaScript image library: crop, rotate, mirror, grey, invert, threshold, a dither plugin | MIT | untested in PluginHost's React Native; whole-image work in JS is slow [inference] |
+| [einktools screensaver maker](https://einktools.com/supernote-screensaver) | Web page: crops a photo to the screen, previews e-ink grays, exports a PNG | closed web service | no, a browser on another device |
+| [Jimp](https://github.com/jimp-dev/jimp) | Pure JavaScript image library: crop, rotate, mirror, gray, invert, threshold, a dither plugin | MIT | untested in PluginHost's React Native; whole-image work in JS is slow [inference] |
 | [OpenCV for Android](https://opencv.org/android/) and [jscanify](https://github.com/ColonelParrot/jscanify) | Deskew and perspective correction of a photographed page | Apache 2.0 (OpenCV 4.5 and later); jscanify MIT | Android 11 runs OpenCV's Java build [inference]; adds tens of MB to the `.snplg` [inference] |
 | [MediaPipe Image Segmenter](https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter/android) | On-device subject or person mask, for background removal | code Apache 2.0; each model has its own terms | to test: needs its native libraries in the plugin and fits the 2 s limit only on a small image [inference] |
 | Ink2Pic's own pixel code (`packages/picture-search/native`: `Contour.java`, `Decolor.java`, `EinkPixels.java`) | Contour drawing, decolouring, e-ink measures in plain Java on `Bitmap` | GPL-3.0-or-later, this repository | yes, measured in Ink2Pic's device rounds |
@@ -323,7 +323,7 @@ Per delivery issue:
 
 - [#130](https://github.com/martonpaulo/ink-tools/issues/130) native resize: reuse the host's lasso; a device check, no code.
 - [#136](https://github.com/martonpaulo/ink-tools/issues/136) scaffold and Enhance: base on Ink2Pic's insert flow and `Decolor.java`/`EinkPixels.java`; build the gamma and sharpen steps, a few lines of Java each, since no plugin does them.
-- [#133](https://github.com/martonpaulo/ink-tools/issues/133) styles: reuse `Contour.java` for Line Art; build threshold and the two dithers in Java (each about 40 lines); Jimp's dither is an ordered dither for 16-bit colour [inference from its README], a style `retouch` does not plan.
+- [#133](https://github.com/martonpaulo/ink-tools/issues/133) styles: reuse `Contour.java` for Line Art; build threshold and the two dithers in Java (each about 40 lines); Jimp's dither is an ordered dither for 16-bit color [inference from its README], a style `retouch` does not plan.
 - [#132](https://github.com/martonpaulo/ink-tools/issues/132) crop and trim: build; image-insert-plugin crops with arrows, not with the pen, and has no trim.
 - [#131](https://github.com/martonpaulo/ink-tools/issues/131) rotate, mirror, invert: built as plain Java loops over the pixels in `Retouch.java`, a few lines each, so the JVM tests run them; Android's `Matrix` would do the same but only on the device, and a library adds nothing.
 - [#134](https://github.com/martonpaulo/ink-tools/issues/134) eraser and cutout: build the eraser; for background removal try MediaPipe's segmenter first, and keep a white-flood cutout as the fallback when it does not load or is too slow.
@@ -360,10 +360,10 @@ only where its issue in [#965](https://github.com/martonpaulo/ink-tools/issues/9
 
 Decisions that hold for the extension:
 
-- **Only Manta tones.** The editor shows and writes only what the Manta shows: 16 greys on screen
-  and the pen colours `#000000`, `#9D9D9D`, `#C9C9C9`, `#FEFEFE` ([`supernote.md` › Greys and
-  colours](supernote.md#greys-and-colours)). An inserted image is converted to Manta greys and shown
-  exactly as the tablet will show it; no colour enters a note and no colour preview is shown.
+- **Only Manta tones.** The editor shows and writes only what the Manta shows: 16 grays on screen
+  and the pen colors `#000000`, `#9D9D9D`, `#C9C9C9`, `#FEFEFE` ([`supernote.md` › Grays and
+  colors](supernote.md#grays-and-colors)). An inserted image is converted to Manta grays and shown
+  exactly as the tablet will show it; no color enters a note and no color preview is shown.
 - **Where edits are saved** is the place the note came from (owner, 2026-12-15, [#903](https://github.com/martonpaulo/ink-tools/issues/903)); [Ink Pages' write path](../apps/ink-pages/AGENTS.md#the-write-path) describes each route.
 - **Three connections**, each an adapter that can be off (owner, 2026-12-15; the synced folder left on 2026-12-21,
   [#904](https://github.com/martonpaulo/ink-tools/issues/904)): Supernote Cloud with sign-in inside the extension ([#363](https://github.com/martonpaulo/ink-tools/issues/363)),
@@ -377,7 +377,7 @@ Decisions that hold for the extension:
 - **Wait until someone asks** (owner, 2026-12-15): layers ([#334](https://github.com/martonpaulo/ink-tools/issues/334)) and saved pieces ([#353](https://github.com/martonpaulo/ink-tools/issues/353)).
 - Screens, words and rules: [`design/ink-pages.md`](design/ink-pages.md).
 
-**Out of scope:** colour in a note, or a colour preview the tablet cannot show; Word Lookup, translation,
+**Out of scope:** color in a note, or a color preview the tablet cannot show; Word Lookup, translation,
 definitions, summaries and AI writing; Real-Time Text, Smart Shapes and pen gestures; managing
 To-Do, Calendar or Digest (Quick capture only sends to them); sharing, collaboration, comments,
 publishing; the Partner app, its database, or any own sync server; writing to Supernote Cloud
@@ -562,11 +562,11 @@ Owner decisions of 2026-11-26:
 ## Design direction
 
 The owner wants prettier Settings interfaces. `ink2pic`'s UI was good — simple, direct, minimal —
-but could use some colour. Reference to study: `Laumss/sn-plugins` configuration UI. This is a
-design direction for every plugin's Settings, within the e-ink constraints (16 greys).
+but could use some color. Reference to study: `Laumss/sn-plugins` configuration UI. This is a
+design direction for every plugin's Settings, within the e-ink constraints (16 grays).
 The conventions, and what was borrowed from that reference (now Notipal), are in
 [`packages/ui-kit/README.md`](../packages/ui-kit/README.md) ([#50](https://github.com/martonpaulo/ink-tools/issues/50)).
-While a no-view action works, every plugin shows the same sign: the native loading box, centred over
+While a no-view action works, every plugin shows the same sign: the native loading box, centered over
 the note, that reads «Loading…», removed when the action ends (owner,
 [#103](https://github.com/martonpaulo/ink-tools/issues/103), [#287](https://github.com/martonpaulo/ink-tools/issues/287)).
 On 2026-11-16 the owner named three more plugins whose Settings look he likes: SnapMark, PC Clipboard

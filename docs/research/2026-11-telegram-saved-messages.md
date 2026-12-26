@@ -26,7 +26,7 @@ Marks, as in [`../supernote.md`](../supernote.md): **[source]** a document or a 
 - **TDLib on the tablet is one native library, about 20 MB for arm64.** A prebuilt Android
   archive holds `libtdjni.so` at 20 373 504 bytes for `arm64-v8a` (9 592 969 compressed) and a
   2.6 MB `classes.jar` with the `org.drinkless.tdlib` Java API [measured]. TDLib is under the Boost
-  Software License 1.0, which the repository's licence allows [source].
+  Software License 1.0, which the repository's license allows [source].
 - **Route A, Account Sync itself,** needs no second install, but loads a 20 MB native library into
   the one PluginHost process that every plugin shares; whether a plugin's native module may load a
   `.so` at all is not measured.
@@ -126,7 +126,7 @@ TDLib only during a sync.
 
 ## Sources
 
-- TDLib, <https://github.com/tdlib/td> (licence BSL-1.0, JNI bindings with `-DTD_ENABLE_JNI=ON`).
+- TDLib, <https://github.com/tdlib/td> (license BSL-1.0, JNI bindings with `-DTD_ENABLE_JNI=ON`).
 - TDLib's Android example, <https://github.com/tdlib/td/blob/master/example/android/README.md>.
 - Telegram X's TDLib bundle, <https://github.com/TGX-Android/tdlib>.
 - `io.github.tdlib-android:core` 0.1.4, <https://repo1.maven.org/maven2/io/github/tdlib-android/core/0.1.4/>,

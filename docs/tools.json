@@ -54,7 +54,7 @@
           {"outside": ["Wikimedia Commons", "Wikidata", "Openclipart", "OpenMoji"], "via": "image sources"},
           {"outside": ["Apertium"], "via": "translator"}
         ],
-        "logic": ["ink-core: write, recognise, insert", "picture-search: rank and pixel measures"],
+        "logic": ["ink-core: write, recognize, insert", "picture-search: rank and pixel measures"],
         "supernote": "ts",
         "tablet": ["the page", "lasso", "image", "sticker", "text"],
         "registry": ["lasso-actions", "picture-search"]

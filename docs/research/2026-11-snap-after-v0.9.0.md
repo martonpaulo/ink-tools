@@ -36,13 +36,13 @@ its code comments and release notes report; **[inference]** reasoned here, not r
 
 | Area | Release, file | Snap's change | What Smart Shapes would gain |
 | :--- | :--- | :--- | :--- |
-| Licence | v0.9.1, `LICENSE`, `package.json` | MIT becomes CC BY-NC-SA 4.0; no code changes in this release [community]. | Nothing. |
+| License | v0.9.1, `LICENSE`, `package.json` | MIT becomes CC BY-NC-SA 4.0; no code changes in this release [community]. | Nothing. |
 | Device support | v0.9.4, `src/pagemap.ts`, `src/snapper.ts` | Pen (EMR) points convert to pixels with the **display** size, then scale to the page's own size by page over display. On an A6X note on a Manta, converting with the page size put the shape 516 px to the left, and the display size alone made it 37 % too large [measured]. | Smart Shapes converts with the page size only (`emrToPage` in `packages/sn-adapter/src/official/elements.ts`), as do Real-Time Conversion and Image Editing [inference]: shapes would land in the wrong spot on a note from another model. The fix is a device fact: [#269](https://github.com/martonpaulo/ink-tools/issues/269). |
 | Supported shapes | v0.9.3, `src/recognize.ts`, `src/settings.ts` | A triangle: the largest triangle on the stroke's convex hull, tried before the rectangle and the circle [community]. | Smart Shapes already has its own triangle (its two farthest points, then the point farthest from their line); no gain from the shape itself. |
 | Recognition quality | v0.9.3, `src/recognize.ts` | Triangle types: a drawn triangle becomes the closest ticked type (right, isosceles, equilateral), or stays as drawn when the option «any» is on and no type is close (corners move less than 7 % of the longest side) [community]. | An optional «make it equilateral, right or isosceles» setting. A new feature, not a fix. |
 | Recognition quality | v0.9.3, `src/recognize.ts` | A triangle with a side within 8 to 12 degrees of the page axes turns so that side is exactly horizontal or vertical, as Snap already did for rectangles [community]. | A level base on a slightly tilted triangle. Small; our rectangle and square already straighten. |
-| Recognition quality | v0.9.4, `src/recognize.ts` | A wide, flat rectangle was taken for a triangle; now the fitted triangle must also cover at least 75 % of the stroke's area, and a stroke with a long tail away from its loop (a square root) is never a triangle [community]. | Our triangle error is relative to the shortest height, so a flat rectangle may already fail it [inference]. A test with a wide, flat rectangle answers it, at no licence cost. |
-| Supported shapes | v0.9.4, `src/symbols.ts`, `src/settings.ts` | An optional dot at the centre of every circle (unit circles), drawn as a tight spiral, since a geometry cannot be filled [community]. | A small option, off by default in Snap. Not asked for. |
+| Recognition quality | v0.9.4, `src/recognize.ts` | A wide, flat rectangle was taken for a triangle; now the fitted triangle must also cover at least 75 % of the stroke's area, and a stroke with a long tail away from its loop (a square root) is never a triangle [community]. | Our triangle error is relative to the shortest height, so a flat rectangle may already fail it [inference]. A test with a wide, flat rectangle answers it, at no license cost. |
+| Supported shapes | v0.9.4, `src/symbols.ts`, `src/settings.ts` | An optional dot at the center of every circle (unit circles), drawn as a tight spiral, since a geometry cannot be filled [community]. | A small option, off by default in Snap. Not asked for. |
 | Supported shapes | v0.9.3, `src/snapper.ts` | Coordinate axes and their ticks become one polyline, so the lasso moves them as one piece [community]. | Nothing: Smart Shapes has no axes, brace or square root. |
 | Bug fix | v0.9.3, `src/snapper.ts` | No more save and reload of the note after a shape: it lost strokes written meanwhile. The page redraws only once the pen rests [community]. | Nothing: Smart Shapes never saves or reloads the note; it deletes through the lasso or by element number. |
 | Hold timing | v0.9.3, `src/hold.ts` | The hold tracker also records the time of the last pen or finger event, and can read the last hold without taking it, for the redraw above [community]. | Nothing: the hold rule itself (still time at the end of the stroke) did not change. |
@@ -68,24 +68,24 @@ What option C would need, so that the choice is made with its cost in view:
 
 - **One folder.** The copied code and everything derived from it stay in `plugins/smart-shapes/`,
   whose `LICENSE` becomes CC BY-NC-SA 4.0, and whose `NOTICE.md` gives the attribution: author,
-  source repository and tag, the licence and its link, and that the code was changed. The rest of
+  source repository and tag, the license and its link, and that the code was changed. The rest of
   the repository stays MIT.
 - **No leak.** Nothing under CC BY-NC-SA reaches `packages/` or another plugin. `scripts/boundaries.py`,
   which already checks the adapter boundaries over every package and plugin, would add one rule: no
   file outside `plugins/smart-shapes/` imports from it, and no file in `packages/` carries its notice.
 - **Non-commercial.** The plugin could never be sold, bundled into a paid product or used to earn
   money (see [workbench#1942](https://github.com/martonpaulo/workbench/issues/1942)), and every
-  derived version must be shared under the same licence.
-- **A licence made for other works.** Creative Commons advises against its licences for software.
+  derived version must be shared under the same license.
+- **A license made for other works.** Creative Commons advises against its licenses for software.
   Here that means: no patent grant, so a contributor could still hold a patent on the method; and no
-  source-code obligation, so the licence does not require anyone to publish the source of what they
-  build from it, unlike a software copyleft licence.
+  source-code obligation, so the license does not require anyone to publish the source of what they
+  build from it, unlike a software copyleft license.
 
 ## Recommendation
 
 **Option B.** The gain from the newer Snap is a device fact and a few geometric refinements, which
 cost little to write ourselves and keep the whole repository MIT. Option C would put a non-commercial
-licence on a plugin for the few hundred lines B replaces. Option A leaves a likely defect.
+license on a plugin for the few hundred lines B replaces. Option A leaves a likely defect.
 
 Order under B:
 

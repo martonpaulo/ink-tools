@@ -2,7 +2,7 @@
 
 The search lab judges the picture search and its ranking on a computer, without the Supernote
 ([#63](https://github.com/martonpaulo/ink2pic/issues/63)). It runs the product's own search code
-over a fixed catalogue of queries against the live sources, and keeps evidence that a person and
+over a fixed catalog of queries against the live sources, and keeps evidence that a person and
 an agent can compare before and after a change.
 
 The lab is not part of the plugin: the bundle holds only what `index.js` imports, and `jest`
@@ -140,7 +140,7 @@ to 8 times slower than a desktop; the device's own `time` lines are the proof th
 
 | File | What it holds |
 | :--- | :--- |
-| `cases.json` | The catalogue: each query's `id`, `category`, `query` and `expect`, what a good page 1 holds. A `line` case holds a written line instead: its words are chosen as Lasso last word chooses them, with the titles check's request counted, then searched; `query` is the words it should choose ([#87](https://github.com/martonpaulo/ink2pic/issues/87)). |
+| `cases.json` | The catalog: each query's `id`, `category`, `query` and `expect`, what a good page 1 holds. A `line` case holds a written line instead: its words are chosen as Lasso last word chooses them, with the titles check's request counted, then searched; `query` is the words it should choose ([#87](https://github.com/martonpaulo/ink2pic/issues/87)). |
 | `out/<run>/results.json` | Not committed, since a picture title can read as private data to the commit scanner. Pages 1 and 2 of each query: id, source, title, MIME type, thumbnail URL, canonical flag and score, with each source's status and the screen's line. |
 | `out/baseline/` | The first run, at 82c29a4, before the search core: `judgment.json`, `metrics.json` and `faults.json`. |
 | `out/<run>/judgment.json` | A person's verdict per query, written by hand (below). |

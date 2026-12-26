@@ -10,7 +10,7 @@ learns one; a plugin's own brief keeps only what is specific to it.
 - [Public wording](#public-wording)
 - [The owner's tablet](#the-owners-tablet)
 - [Screen and units](#screen-and-units)
-- [Greys and colours](#greys-and-colours)
+- [Grays and colors](#grays-and-colors)
 - [Designing for the screen](#designing-for-the-screen)
 - [Plugins](#plugins)
 - [Files and sync](#files-and-sync)
@@ -20,7 +20,7 @@ learns one; a plugin's own brief keeps only what is specific to it.
 ## Public wording
 
 The repository is public: write a device fact by what it is and how it was seen («observed device
-behaviour», «device data», «measured on the tablet»), never by the method used on vendor software,
+behavior», «device data», «measured on the tablet»), never by the method used on vendor software,
 and name a vendor internal only where code needs it; `registry/items/` is the one home of internal
 names. `scripts/public_wording.py` holds the forbidden terms and fails on them (gate `wording`,
 [#408](https://github.com/martonpaulo/ink-tools/issues/408)).
@@ -67,7 +67,7 @@ the Nomad) or `getDeviceType()`, as `inkctl status` does ([#284](https://github.
   Manta, Puzzles 0.1.0 beta 1, 2026-11-27, [#553](https://github.com/martonpaulo/ink-tools/issues/553)].
   So a Puzzles page keeps its footer above the bar (`PAGE_MM.pageBar` and `PAGE_MM.bottom` in
   `packages/puzzle-core/src/page/look.ts`); the bar on a landscape page is not measured yet and
-  takes the same margin [inference]. Layout 2 left only half a millimetre of paper over the bar, and
+  takes the same margin [inference]. Layout 2 left only half a millimeter of paper over the bar, and
   the owner's photo of a Kakuro page showed the rule line against it, so layout 3 keeps 2.5 mm
   (`PAGE_MM.barClearance`) [measured, owner photo, 2026-11-28].
 - Stroke points from `getElements` are page pixels [measured, Probe, 2026-11-17,
@@ -128,24 +128,24 @@ the Nomad) or `getDeviceType()`, as `inkctl status` does ([#284](https://github.
   (`scripts/site_capture.py`) [measured, Manta, tablet shift 35, 2026-11-29,
   [#414](https://github.com/martonpaulo/ink-tools/issues/414)].
 
-## Greys and colours
+## Grays and colors
 
-- The screen shows **16 grey levels**; PDFs are shown in 16 greys since firmware 3.31.45
+- The screen shows **16 gray levels**; PDFs are shown in 16 grays since firmware 3.31.45
   [official changelog].
-- **Pen colours** (handwriting only): `#000000`, `#9D9D9D`, `#C9C9C9`, `#FEFEFE` [official,
+- **Pen colors** (handwriting only): `#000000`, `#9D9D9D`, `#C9C9C9`, `#FEFEFE` [official,
   plugin API types
   [Stroke](https://docs.supernote.com/en/api-reference/supernote-plugin/types/stroke) and
   [PenInfo](https://docs.supernote.com/en/api-reference/supernote-plugin/types/pen-info)].
-- **Ratta's own tones** (no brand colour; greys and one dark blue):
+- **Ratta's own tones** (no brand color; grays and one dark blue):
 
   | Hex | Where | How known |
   | :--- | :--- | :--- |
   | `#EFEFEF`, `#E5E5E5` | supernote.com background, secondary background | [official] site theme |
   | `#050504`, `#000000`, `#4A4A4A` | site accent, text, headings | [official] site theme |
-  | `#919DA9` | site grey-blue button | [official] site theme |
+  | `#919DA9` | site gray-blue button | [official] site theme |
   | `#383838` | ink in the Supernote Partner app icon | [measured] App Store image |
   | `#4F4C5D` | Vegan Leather Folio, Dark Blue | [measured] product photo |
-  | `#484848`, `#BBBDBC`, `#D4D4D4` | Canvas Folio grey, Half Folio light grey, Vegan Leather White | [measured] product photos |
+  | `#484848`, `#BBBDBC`, `#D4D4D4` | Canvas Folio gray, Half Folio light gray, Vegan Leather White | [measured] product photos |
   | `#CCCDCC` | the Manta's e-ink screen in product photos | [measured] product photo |
 
   Photo-measured values are a median of a flat area and can shift with the photo's light. Sources
@@ -155,12 +155,12 @@ the Nomad) or `getDeviceType()`, as `inkctl status` does ([#284](https://github.
 
 Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
 
-- Use only a few greys, far apart: text, rules and borders black; context text `#444`; strong
+- Use only a few grays, far apart: text, rules and borders black; context text `#444`; strong
   fill `#aaa`; highlight `#ccc`; soft panels `#eee`; background white. Never a tint as the only
   cue.
-- Pastel and yellow fills turn white on the screen; a colour must also differ in lightness.
+- Pastel and yellow fills turn white on the screen; a color must also differ in lightness.
 - Lines never thinner than 1 px (1.5 px for borders); body text about 14 px on a 794 px board
-  (about 8 pt on the Manta), 12 px the floor; photos in grey with a little more contrast.
+  (about 8 pt on the Manta), 12 px the floor; photos in gray with a little more contrast.
 - No handwritten font, never italic; Atkinson Hyperlegible reads well.
 - One item per line; frames only where they carry meaning.
 - Study sheets: content only in the top half; the bottom half is for handwriting.
@@ -241,7 +241,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   the Ink Tools icons drawn to the toolbar values 34 to 36 px with a 3.6 px stroke [measured, Manta,
   2026-11-26, [#450](https://github.com/martonpaulo/ink-tools/issues/450)]. Each plugin icon is built
   from Tabler glyphs, scaled so its ink spans the Sticker icon's 44 of 48 on its longer side (a
-  quarter pixel under) and centred, with a stroke of 4 of 48
+  quarter pixel under) and centered, with a stroke of 4 of 48
   ([`decisions.md`](decisions.md#decision-index)).
 - `PluginManager.unregisterButton(id)` of an id the plugin does not hold never answers: the JS
   promise stays pending forever [measured and device data, 2026-11-17, Image Editing 0.1.0 beta 11,
@@ -254,8 +254,8 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
 - A lasso button registered while the plugin already runs shows in that list at once, and
   `insertText` puts a text box on the page [measured, 2026-11-15, [#115](https://github.com/martonpaulo/ink-tools/issues/115)].
 - The Note app's own text box (toolbar › Text › New Text Box) offers exactly the sizes 36, 40,
-  44, 48, 52, 68, 72 and 86, and a new box starts at 72; its bar has no colour or tone control
-  [observed device behaviour, Manta, firmware 2559, 2026-12-01,
+  44, 48, 52, 68, 72 and 86, and a new box starts at 72; its bar has no color or tone control
+  [observed device behavior, Manta, firmware 2559, 2026-12-01,
   [#509](https://github.com/martonpaulo/ink-tools/issues/509)]. The registry item
   `notefile.text-box-font-sizes` holds the list.
 - A text box wraps a word its frame cannot hold on one line, and the wrapped line is drawn below
@@ -266,7 +266,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   [#590](https://github.com/martonpaulo/ink-tools/issues/590)]. So ink-core's `typedWidth` counts
   each letter at its Roboto width; the box's inner padding is [unverified].
 - A text box draws its typed text in Roboto Regular, the Roboto 2 of Android (version 2.001047), at the
-  record's font size in page pixels, anti-aliased in the screen's greys [measured on the tablet's own drawing,
+  record's font size in page pixels, anti-aliased in the screen's grays [measured on the tablet's own drawing,
   2026-12-26, [#976](https://github.com/martonpaulo/ink-tools/issues/976)]. Method: each box the tablet drew in
   the fixtures, one line each (`content.note` page 1 and the two boxes of `elements-tablet.note` at 40 px,
   `realtime-text-tablet.note` at 84 px), taken from the page's layer and fitted against Roboto drawn by
@@ -287,7 +287,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
     box of Roboto fills: 1.32 font sizes. No fixture holds a wrapped box, so the core takes Android's distance
     between two lines, Roboto's ascender and descender each rounded up, 53 px at 40 [unverified].
   - Drawn so, each box's ink starts and ends within 1 px of the tablet's, and with each pixel counted as ink
-    at half its grey, 187 of the tablet's 3,090 ink pixels differ at 84 px and 290 to 607 of 1,761 to 3,326
+    at half its gray, 187 of the tablet's 3,090 ink pixels differ at 84 px and 290 to 607 of 1,761 to 3,326
     at 40 px, all at the letters' edges: at most 0.013 % of the page.
   - Sizes 8, 12 and 24 are not text box sizes: the Note app offers 36 to 86 px (above), so the rule is
     measured at 40 and 84 px, the sizes the fixtures hold.
@@ -304,10 +304,10 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   | Bold | `textBold` 1 | `textBold` 1 | bold |
   | Italic | `textItalics` 1 | `textItalics` 1 | italic |
   | Bold italic | `textBold` 1, `textItalics` 1 | both 1 | bold and italic |
-  | Centre | `textAlign` 1 | `textAlign` 1 | centred in its box |
+  | Center | `textAlign` 1 | `textAlign` 1 | centered in its box |
   | Right | `textAlign` 2 | `textAlign` 2 | against the box's right edge |
 
-  `textAlign` is 0 left, 1 centre, 2 right; each box was `type` 500 at `fontSize` 40. A font was
+  `textAlign` is 0 left, 1 center, 2 right; each box was `type` 500 at `fontSize` 40. A font was
   not sent, so a font per box is [unverified]. A heading is no text style: the tablet's headings are
   titles of lassoed strokes (`setLassoTitle`), so a Markdown heading reaches the heading list only
   as a title, not as a text box's style.
@@ -348,9 +348,9 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   Native view, so its touch responder is taken to get the pen as a pointer [inference, to measure,
   [#226](https://github.com/martonpaulo/ink-tools/issues/226), [#134](https://github.com/martonpaulo/ink-tools/issues/134)]. Image Editing's editor draws Erase and Crop marks that way; the
   marks drawn on the page and lassoed with the picture stay as the fallback.
-- A lasso button whose `editDataTypes` do not match the lasso stays in the «⋯» list, in grey, and
+- A lasso button whose `editDataTypes` do not match the lasso stays in the «⋯» list, in gray, and
   does nothing; it is not hidden [measured, 2026-11-16, a lassoed text box]. A button for pictures
-  alone (`[2]`) is grey for a lasso of a picture with ink over it (`trailNum 6, bitmapNum 1`), so
+  alone (`[2]`) is gray for a lasso of a picture with ink over it (`trailNum 6, bitmapNum 1`), so
   every type the lasso holds must be listed [measured, Image Editing 0.1.0 beta 17, Manta,
   2026-11-27, [#522](https://github.com/martonpaulo/ink-tools/issues/522)]; that a button for every
   type (`[0, 1, 2, 3, 4, 5]`) is live for every lasso. A row is live exactly when its list holds
@@ -361,10 +361,10 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   | :--- | :--- | :--- | :--- | :--- |
   | Strokes alone (`trailNum`) | live | live | live | live |
   | A sticker from «Insert Sticker» (`trailNum 4`: strokes) | live | live | live | live |
-  | A picture alone (`bitmapNum 1`) | grey | grey | live | live |
-  | A picture with ink over it (`trailNum 2, bitmapNum 1`) | grey | grey | live | live |
-  | A text box | grey | live | grey | live |
-  | A geometric shape (`polygonNum 1, geometryNum 1`) | grey | grey | live | live |
+  | A picture alone (`bitmapNum 1`) | gray | gray | live | live |
+  | A picture with ink over it (`trailNum 2, bitmapNum 1`) | gray | gray | live | live |
+  | A text box | gray | live | gray | live |
+  | A geometric shape (`polygonNum 1, geometryNum 1`) | gray | gray | live | live |
 
   So a row for `[2]` would be live for a picture alone only, and one for `[0, 2]` for strokes,
   stickers and pictures with or without ink. A row for `[0, 2, 5]` is live for strokes alone, so
@@ -515,7 +515,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
 - The built-in Sticker plugin pastes a sticker as strokes and leaves it selected in a «pasted»
   state. `getLassoRect` then answers the selection's local rect (`{-40, 0, 140, 181}` for a sticker
   shown near (870, 1190); `{0, 0, 214, 180}`, with no negative side, for one at the Manta's page
-  centre), and Back leaves the note and drops the pasted sticker [measured,
+  center), and Back leaves the note and drops the pasted sticker [measured,
   [#165](https://github.com/martonpaulo/ink-tools/issues/165)].
 - A finger drag (`adb shell input swipe`) on a lassoed selection does not move it [measured].
   Paste needs the pen too: after the lasso toolbar's Cut, the lasso tool's menu shows only «Clear
@@ -669,7 +669,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   [measured, Account Sync 0.1.0 beta 15, [#212](https://github.com/martonpaulo/ink-tools/issues/212)]. Account Sync now writes every column a native
   insert fills (the descriptor's `insertDefaults` and `insertNow`) and its own `taskId`. A list
   whose `taskListId` Account Sync made (`inktools…`) kept it after the native sync (`hasSync = 1`).
-  A task with an empty `taskListId` is an unfiled task, the app's own Inbox [observed device behaviour of
+  A task with an empty `taskListId` is an unfiled task, the app's own Inbox [observed device behavior of
   `DataBaseTools.insert`; a pulled unfiled task is not yet seen on the tablet].
 - After a pass of Account Sync 0.1.0 beta 15, the native To-Do cloud sync left 5 extra rows in a
   list Account Sync made: `hasSync = 1`, a `taskId` of its own, and the list, title and due time of
@@ -835,13 +835,13 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
     shown one [measured, 2026-11-17, [#214](https://github.com/martonpaulo/ink-tools/issues/214)].
   - On 2026-11-17, `createElement(200)` in a plain plugin had no `picture` object (`Cannot set
     property 'picturePath' of undefined`), and `PluginNoteAPI.insertImage(path)` put the picture
-    on the current page, placed by the host near the page centre [measured, [#214](https://github.com/martonpaulo/ink-tools/issues/214)]. Why
+    on the current page, placed by the host near the page center [measured, [#214](https://github.com/martonpaulo/ink-tools/issues/214)]. Why
     this differs from the probe of 2026-11-16 above is [unverified].
 - `PluginFileAPI.insertNotePage` needs a template name from `PluginCommAPI.getNoteSystemTemplates()`
   (for example `style_white`): the name `getNotePageTemplate` returns (`style_white_a5x2`) fails with
   «802 Background template file does not exist!» [measured, 2026-11-17, [#214](https://github.com/martonpaulo/ink-tools/issues/214)].
 - `insertNotePage({notePath, page, template})` also takes the full path of a plugin-made 1920 x 2560
-  greyscale PNG in `MyStyle/` as `template`: it inserts a page with that picture as its background
+  grayscale PNG in `MyStyle/` as `template`: it inserts a page with that picture as its background
   (`{"result":true}`), and the page's style then reads `user_<file name>` as a
   template picked by hand. The bare name (`user_<file name>`, `<file name>` or `<file name>.png`)
   fails with 802. `createNote({template: <that path>, mode: 0, isPortrait: true})` takes the same
@@ -949,7 +949,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
 - Right after a plugin's `PluginCommAPI.jumpToPage`, the next press of the plugins button is lost;
   a wait of about 4 s before it works, and 1.5 s was too short on a page with a picture [measured,
   Probe, 2026-11-17, [#214](https://github.com/martonpaulo/ink-tools/issues/214)].
-- The tablet holds and draws a lasso at least 180 px tall, centred on what it took: a received text
+- The tablet holds and draws a lasso at least 180 px tall, centered on what it took: a received text
   box lassoed by a rect from y 432 to 523 was held from y 388 to 568, and a word from y 300 to 408
   from 289 to 469. So a short element placed PLACE_GAP under writing gets a lasso frame over that
   writing; ink-core's `lassoClearance` keeps the drawn frame clear [measured, Manta, firmware 2559,
@@ -1048,7 +1048,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   - `lassoElements(rect)` selects strokes only: a text box inside the rect stayed out of the lasso
     and so out of the sticker. Whether a sticker keeps a text box or a picture lassoed by hand is
     [unverified].
-  - `insertSticker` on another page pastes the piece at the page centre, selected, in the
+  - `insertSticker` on another page pastes the piece at the page center, selected, in the
     «pasted» state. In that state `getLassoRect` answers 904 in the same sidebar press and the
     local rect `{0, 0, 180, 180}` from a lasso row; `resizeLasso` to a page rect then moves the
     piece exactly there (38 ms).
@@ -1061,7 +1061,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
     [#249](https://github.com/martonpaulo/ink-tools/issues/249)]. Whether every timer stops while no view of the plugin shows is [unverified].
   - With two pieces, the move of the second piece, asked 27 ms after its `insertSticker`,
     answered success at once: the first piece was still lassoed, so the move took it, and NOTE then
-    lassoed the second piece at the page centre. The first piece was gone from the page and the
+    lassoed the second piece at the page center. The first piece was gone from the page and the
     union `lassoElements` answered false [measured, Lasso Actions 0.2.0 beta 33, Manta,
     2026-11-26, [#249](https://github.com/martonpaulo/ink-tools/issues/249)]. So Paste Collection reads `getLassoRect` before each
     `insertSticker` and asks it again at once until it answers another rect, then moves the
@@ -1081,7 +1081,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   - `resizeLassoRect` sent before NOTE has readied a pasted piece answers success and moves
     nothing: in Lasso Actions' paste, just after `closePluginView`, the move went 7 ms after
     `getLassoRect` first answered the piece's local rect and about 300 ms before NOTE's selection
-    was ready, and the save then laid both pieces at the page centre. `getLassoRect` answers the
+    was ready, and the save then laid both pieces at the page center. `getLassoRect` answers the
     same local rect before and after a move, so no call tells a move that took from one that did
     not [measured, Lasso Actions from `c1bf206`, Manta, 2026-11-27,
     [#249](https://github.com/martonpaulo/ink-tools/issues/249)].
@@ -1099,7 +1099,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   `insertImage` picture is [unverified].
 - A picture `insertImage` places is not on the page right away: `getElements` read 23 ms and about
   120 ms after the insert held 0 elements, and later the page held it as `type=200 rect=[498, 680,
-  1421, 1880]`, a 923 x 1200 JPEG centred on the 1920 x 2560 page at its own size [measured,
+  1421, 1880]`, a 923 x 1200 JPEG centered on the 1920 x 2560 page at its own size [measured,
   Device Transfer 0.1.0 beta 8, 2026-11-17, [#196](https://github.com/martonpaulo/ink-tools/issues/196)]. When it lands is [unverified]; Device
   Link reads again every 250 ms for up to 3 s.
 - Permissions of a no-view button [measured, 2026-11-16, Retouch and a probe,
@@ -1148,7 +1148,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
 - PluginHost's log tags for a round: `PluginInstallManager` (install), `PluginContainerService`
   (the `PluginHostService`), `PluginSettingService`, `PluginsContentProvider`, `PluginManager` and
   `PluginPermissionManager` [source, [#214](https://github.com/martonpaulo/ink-tools/issues/214)].
-- PluginHost permission `status` values: 2 Always Allow, 1 While Using, 0 Denied, -1 Cancelled
+- PluginHost permission `status` values: 2 Always Allow, 1 While Using, 0 Denied, -1 Canceled
   [reported by the device round of 2026-11-17, [#214](https://github.com/martonpaulo/ink-tools/issues/214)]; the bridge's `allow` takes any of them,
   and the single-plugin row reads it back.
 - An install through the bridge can answer `onFailed` with error 100, «Plugin [<other id>] is not
@@ -1233,7 +1233,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   name: a log read filtered by the plugin's name as a tag shows nothing [measured].
 - A pressed plugin row moves to the top of the plugin rows in the lasso «⋯» list, which the host
   sorts by last use [measured, 2026-11-16].
-- A greyed lasso «⋯» row, such as Device Link's «Send Selection» with a lasso of two pictures and
+- A grayed lasso «⋯» row, such as Device Link's «Send Selection» with a lasso of two pictures and
   one stroke, has the same screen-tree attributes as an active row (`enabled="true"`,
   `clickable="false"`); a press on it changes nothing on the screen [measured, Manta, 2026-11-29,
   [#643](https://github.com/martonpaulo/ink-tools/issues/643)].
@@ -1245,12 +1245,12 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   picture takes under 1 s (Enhance 941 ms, Lighter 876 ms, Darker 902 ms), and the picture keeps its
   size [measured, Image Editing 0.1.0 beta 16, Manta, 2026-11-26, [#145](https://github.com/martonpaulo/ink-tools/issues/145)].
 - The picture a lassoed-picture edit receives is almost all half transparent: for the 400 x 362
-  apple, Retouch's cutout log read `alpha clear 9 partial 144154 opaque 637`, grey 157/158/254,
+  apple, Retouch's cutout log read `alpha clear 9 partial 144154 opaque 637`, gray 157/158/254,
   so a mask built on opaque pixels clears the object [measured, Image Editing 0.1.0 beta 15, Manta,
   2026-11-25, [#134](https://github.com/martonpaulo/ink-tools/issues/134)].
-- The lasso preview of a grey picture draws each grey as black with its darkness as alpha: the 400 x
+- The lasso preview of a gray picture draws each gray as black with its darkness as alpha: the 400 x
   300 test picture's input held RGB 0 at alphas 0 to 255 and almost no opaque pixel. So an edit that
-  changes the colour and keeps the alpha changes nothing on the page; Invert Colors composites over
+  changes the color and keeps the alpha changes nothing on the page; Invert Colors composites over
   white first [measured, Manta, 2026-11-27 debug input of
   [#132](https://github.com/martonpaulo/ink-tools/issues/132); cause of
   [#735](https://github.com/martonpaulo/ink-tools/issues/735)].
@@ -1334,7 +1334,7 @@ Firmware `Chauvet.E103.2610191001.2559`; detail and file-and-line evidence in
   host process; the host's own plugin view is one full-screen `TYPE_PHONE` window
   (`PluginHostService.initWindowManager`) [source].
 - **The next recognition follows a switch, with no restart.** The Note app's TXT export
-  recognised the same page as «Maa» in `en_US`, «magá» in `es_ES` and «maçã» in `pt_BR`, one
+  recognized the same page as «Maa» in `en_US`, «magá» in `es_ES` and «maçã» in `pt_BR`, one
   export right after each tap of the overlay button, in 2.7 to 2.8 s each, the first no slower
   [measured, 2026-11-16]. The keyboard re-reads the file each time it opens
   (`onStartInputView` → `SkbContainer` → `Recognition.binderEvent` sets `recognizer.lang`; same
@@ -1399,7 +1399,7 @@ Firmware `Chauvet.E103.2610191001.2559`; detail and file-and-line evidence in
     that ends so fails with inkctl's `dump_killed` error, which names these force-stops
     ([#598](https://github.com/martonpaulo/ink-tools/issues/598)).
   - NOTE's toolbar buttons are nodes with stable content descriptions (`pen_1`, `eraser_1`,
-    `lasso`, …), not clickable: `ACTION_CLICK` fails, a `dispatchGesture` tap at the centre selects
+    `lasso`, …), not clickable: `ACTION_CLICK` fails, a `dispatchGesture` tap at the center selects
     the tool in about 100 ms. No node shows which tool is selected. With the tablet asleep the
     tree is empty. An untouchable overlay with `FLAG_WATCH_OUTSIDE_TOUCH` gets each touch-down with
     its source but no position or tool type. The pen (`Wacom-pen`) is source `0x5002`, a
@@ -1436,13 +1436,13 @@ Read on 2026-11-14 for [#103](https://github.com/martonpaulo/ink-tools/issues/10
 
 | Surface | Show and clear | Where it is known from |
 | :--- | :--- | :--- |
-| Toast | `sn-plugin-lib` has none. React Native's own `ToastAndroid` (not the plugin API) shows a text toast with the app context, so it needs no activity; it has no cancel call and disappears after about 2 s or 3.5 s by itself | [official] docs index; React Native 0.79.2 `ToastModule.kt`. A plugin's toast shows at the bottom centre of the note for about 2 s [measured, Relay, 2026-11-16]: a small light-grey pill over the page bar, easy to miss on the e-ink screen, and a capture 3 s after the press no longer holds it; Smart Pen's «Nothing to undo» shows 40 ms after the press and is gone 2 s later [measured, Manta, 2026-11-27, [#532](https://github.com/martonpaulo/ink-tools/issues/532)]. Its text is in no log: logcat shows only `WindowManager: addWindow win:Window{… Toast}` and `NotificationService: Toast already killed. pkg=com.ratta.supernote.pluginhost`, and `dumpsys notification` lists no toast; `inkctl wait toast` reads its accessibility event instead [measured, 2026-11-25, Android 11, [#297](https://github.com/martonpaulo/ink-tools/issues/297)] |
+| Toast | `sn-plugin-lib` has none. React Native's own `ToastAndroid` (not the plugin API) shows a text toast with the app context, so it needs no activity; it has no cancel call and disappears after about 2 s or 3.5 s by itself | [official] docs index; React Native 0.79.2 `ToastModule.kt`. A plugin's toast shows at the bottom center of the note for about 2 s [measured, Relay, 2026-11-16]: a small light-gray pill over the page bar, easy to miss on the e-ink screen, and a capture 3 s after the press no longer holds it; Smart Pen's «Nothing to undo» shows 40 ms after the press and is gone 2 s later [measured, Manta, 2026-11-27, [#532](https://github.com/martonpaulo/ink-tools/issues/532)]. Its text is in no log: logcat shows only `WindowManager: addWindow win:Window{… Toast}` and `NotificationService: Toast already killed. pkg=com.ratta.supernote.pluginhost`, and `dumpsys notification` lists no toast; `inkctl wait toast` reads its accessibility event instead [measured, 2026-11-25, Android 11, [#297](https://github.com/martonpaulo/ink-tools/issues/297)] |
 | Ratta dialog | `NativeUIUtils.showErrorTipDialog(text)` and `showRattaDialog(text, left, right, isSuccess)` open the host's own dialogs; there is no call to close them | [official] SDK source only, not in the docs; the module exists on the device [measured, [`research/plugin-brief/device-tests.md`](research/plugin-brief/device-tests.md)]. Both pass `getCurrentActivity()`, which the host leaves null; on PluginHost 1.00.2610150 `HostUIImpl` swaps a null context for the application context and raises the window to type 2002, so the plugin lives on [device data, 2026-11-25, [`research/2026-11-native-paths.md`](research/2026-11-native-paths.md); device check on [#296](https://github.com/martonpaulo/ink-tools/issues/296)]. Back closes `showRattaDialog`'s dialog with neither button's answer, so its promise never settles [measured, Manta, 2026-11-26, [#296](https://github.com/martonpaulo/ink-tools/issues/296)]; sn-adapter's `confirm` settles that question as a Cancel when the next one is asked. The older note in [`research/plugin-brief/brief.md`](research/plugin-brief/brief.md) section 10.5 predates this host |
 | Plugin view | `showPluginView()` and `closePluginView()` open and close the plugin's own view on command | [official] [showPluginView](https://docs.supernote.com/en/api-reference/supernote-plugin/plugin-manager/show-plugin-view), [closePluginView](https://docs.supernote.com/en/api-reference/supernote-plugin/plugin-manager/close-plugin-view). The SDK's JSDoc names a «center dialog» region with a width and height, which the documented `PluginButton` lacks; but the host sets the window to −1 × −1 for every `showType` but 0, so a plugin view is always full screen [device data, 2026-11-25, [`research/2026-11-native-paths.md`](research/2026-11-native-paths.md)] |
 | Element on the page | `insertPageElements` then `deletePageElements` | [official] API. It writes into the note file: a plugin the host kills leaves it there, and it adds undo steps |
 | Button name or state | `modifyButton`, `setButtonState` | [official] API; the lasso toolbar is hidden while the action runs [inference] |
 
-The plugin view was chosen: the native loading box centred in an otherwise transparent view
+The plugin view was chosen: the native loading box centered in an otherwise transparent view
 ([#103](https://github.com/martonpaulo/ink-tools/issues/103), [#287](https://github.com/martonpaulo/ink-tools/issues/287), `packages/ui-kit/README.md`). Opened from Settings, the host draws that
 view over the screen behind it, which shows around the box undimmed [measured, Ink Tools Probe
 test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/287)]; over a note it is still to test.
@@ -1463,7 +1463,7 @@ test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/2
   (`StickerCollection.java` of picture-search).
 - **A plugin cannot start the tablet's Export to make a PDF**, for a note or a document: both apps
   build the PDF only inside their Export screen, and none of their services, receivers, providers or
-  intents leads there. The Note app's exported recognition services write only recognised text (TXT,
+  intents leads there. The Note app's exported recognition services write only recognized text (TXT,
   DOCX) or save recognition inside the note [device data, Note 1.00.261015, Document 1.02.515,
   2026-12-14]. The tablet's «Original» note PDF is Android's `PdfDocument` over page images from the
   same drawing call `generateNotePng` uses. `generateCurrentDocImage` draws a document page with
@@ -1609,8 +1609,8 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   1920 x 2560 [measured].
 - A page has a main and a background layer, both `RATTA_RLE`; the three other layers are absent
   (address `0`) until used, and `LAYERINFO` lists them as deleted [measured].
-- A layer's colour codes mean black, transparent, the pen greys and the compat greys in ink, but
-  inside a picture or a text box each of those codes swaps with the grey of its own value; the
+- A layer's color codes mean black, transparent, the pen grays and the compat grays in ink, but
+  inside a picture or a text box each of those codes swaps with the gray of its own value; the
   three tables, with their evidence (`picture-tablet.note`, `content.note`), are the registry item
   `notefile.greyscale-codes` [measured, 2026-11-29,
   [#512](https://github.com/martonpaulo/ink-tools/issues/512)].
@@ -1622,7 +1622,7 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   `STYLE_<style><md5>`; `PDFSTYLELIST` lists the styles in base64 [measured, 2026-11-25,
   [#308](https://github.com/martonpaulo/ink-tools/issues/308)].
 - A template's dots and ruled lines are 1 to 3 pixels wide: drawn at a third of the page's size or
-  less, plain resampling leaves a 5 mm dot grid at grey 190 and a thumbnail blank, so the Ink
+  less, plain resampling leaves a 5 mm dot grid at gray 190 and a thumbnail blank, so the Ink
   Pages darkens before it resamples [measured, 2026-11-25,
   [#308](https://github.com/martonpaulo/ink-tools/issues/308)].
 - Each note made by `inkctl note new` has its own file ID. A page the tablet moves
@@ -1672,7 +1672,7 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
 - A page's handwriting recognition, when the note uses Real-Time Recognition, is a block that
   `RECOGNTEXT` points at: base64 JSON whose `elements` of type `Text` hold `words`, each a `label`
   and a `bounding-box` (`x`, `y`, `width`, `height`); a space between words has no box. The box is
-  in millimetres at the page's 300 dpi: on five Manta notes every box ended within 162 x 216 mm,
+  in millimeters at the page's 300 dpi: on five Manta notes every box ended within 162 x 216 mm,
   the 1920 x 2560 page, and a word's box times 300 / 25.4 enclosed its ink. `RECOGNSTATUS` is 1
   when the recognition is done and 2 while it runs; a page at 2 still held the words of an earlier
   run, so Ink Pages reads only pages at 1 [measured on the Mac, 2026-11-26,
@@ -1704,7 +1704,7 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   once and stays after the note app's save [measured, Manta, firmware 2559, 2026-12-02,
   [#346](https://github.com/martonpaulo/ink-tools/issues/346)].
 - A page's strokes, pictures and text boxes are records in the block `TOTALPATH` points at: a
-  count, then one length-prefixed record each, in drawing order. A record holds its pen, colour,
+  count, then one length-prefixed record each, in drawing order. A record holds its pen, color,
   thickness and layer, a kind name (`others` for a pen stroke, `bitmap` for a picture), a box in
   page pixels (left, top, right, bottom), the page's size in screen units, and its points in screen
   units, measured down from the top and in from the right edge; the page height in pixels over
@@ -1717,7 +1717,7 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   [#324](https://github.com/martonpaulo/ink-tools/issues/324)]. The field layout follows the
   public description in walnut356's post
   [«Inspecting the Supernote .note format»](https://walnut356.github.io/posts/inspecting-the-supernote-note-format); that an eraser
-  stroke is a record of colour 255 is that post's, and the public Manta sample
+  stroke is a record of color 255 is that post's, and the public Manta sample
   `erase-n5-20260016-all-mechanisms.note` holds such records
   ([#911](https://github.com/martonpaulo/ink-tools/issues/911)); one note with several text boxes and
   an erased stroke waits for a device round.
@@ -1792,15 +1792,15 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   free number when there is one: after a turn deleted number 2, the flipped copy became number 2
   again [measured, Manta, 2026-11-27, [#326](https://github.com/martonpaulo/ink-tools/issues/326),
   [#471](https://github.com/martonpaulo/ink-tools/issues/471)].
-- An element record's first words after its length are the pen type, the colour and the
+- An element record's first words after its length are the pen type, the color and the
   thickness: `inkctl ink write` strokes read 10, 0 and 400, the stroke Real-Time Text left 4, 0
   and 200. Every record ends with two length-prefixed texts, then 17 bytes; the first text is the
   element's data, `none` for a stroke, and for a text box or a picture 20 comma-separated Base64
   fields: field 4 its frame (`x,y,width,height`), field 10 a text box's font size (`40.000000`,
   the `insert-text` default) and field 12 a text box's text or a picture's PNG file at the
   picture's own size [measured on the Mac on every record of every fixture, 2026-11-26,
-  [#327](https://github.com/martonpaulo/ink-tools/issues/327)]. Only black (colour 0) is seen; the
-  colour of a grey pen waits for a device round.
+  [#327](https://github.com/martonpaulo/ink-tools/issues/327)]. Only black (color 0) is seen; the
+  color of a gray pen waits for a device round.
 - The Mac writes a text box, a picture, a Heading band and a keyword as real elements with the
   values of the tablet's own records; a written picture and band equal the tablet's records byte
   for byte. A Heading band is drawn into the main layer in its style's band and ink tones, and its
@@ -1810,7 +1810,7 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   the tablet lassoes and deletes them, and keeps the band and the text box's look after a redraw,
   waits for a device round.
 - A picture's PNG in a saved note is a whole PNG file, most often stored twice in the record (two
-  Base64 fields), always 8-bit greyscale: 186 PNGs (54 different) in 28 different notes pulled
+  Base64 fields), always 8-bit grayscale: 186 PNGs (54 different) in 28 different notes pulled
   from tablets, of sizes from 153 x 135 to 1745 x 1413. An Image Editing result is stored as its own PNG, a new record
   beside the old one: on `Regress 524 2026-11-27.note`, Lasso Actions' 200 x 133 apple (8875
   bytes) and its Invert result (2454 bytes, 200 x 133), and the same apple has the same bytes in
@@ -1822,7 +1822,7 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   A plugin can read a saved `.note` in `Note/` with File read: Probe's `FileUtils.getFileMD5` of
   `Note/Tests/Image 522 2026-11-27.note` equalled the tablet's own `md5sum`, with no refusal and no
   whitelist line in the log. A 1920 x 2560 PNG Ink Pages inserted is not stored at its source
-  size: the note keeps it scaled to its placed rect, 800 x 1067, 8-bit grey [measured on the
+  size: the note keeps it scaled to its placed rect, 800 x 1067, 8-bit gray [measured on the
   Manta, firmware 2559, 2026-11-27, `inkctl note digest` and the note pulled to the Mac,
   [#522](https://github.com/martonpaulo/ink-tools/issues/522)].
 - Mac OCR with Apple Vision, against the tablet's recognition of the same 25 handwriting pages:
@@ -1873,7 +1873,7 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
     files from `MyStyle/Probe/` at start, with `FILE:DELETE` granted ([#22](https://github.com/martonpaulo/ink-tools/issues/22)).
 - Pen replay ([#298](https://github.com/martonpaulo/ink-tools/issues/298)): a stroke a plugin
   inserts with `insertPageElements` (as `inkctl ink write` does) raises no `event_pen_up`, so no
-  conversion or shape starts from it [observed device behaviour, device rounds of
+  conversion or shape starts from it [observed device behavior, device rounds of
   [#305](https://github.com/martonpaulo/ink-tools/issues/305)]. So a pen-driven plugin records the
   real pen once and replays it itself: sn-adapter's `onPenUp` and `onMotion` keep the plugin's
   listeners in one tap, and a replay inserts each recorded stroke with `createElement` and

@@ -18,7 +18,7 @@ a 72 pt text box «sol» at the word's place [measured].
 
 Limits of that route:
 
-- It needs a lasso selection of handwriting only. The row is greyed out for any other selection
+- It needs a lasso selection of handwriting only. The row is grayed out for any other selection
   [source: the lasso menu enables it only when strokes alone are selected].
 - It taps screen coordinates: «⋯» at (1028, 384) for a lasso at y 480-700, and the row at
   (839, 857). They move with the lasso's place, the rotation and the menu's layout. So a plugin must

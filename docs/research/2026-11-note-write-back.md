@@ -60,7 +60,7 @@ Each is recorded once in [`../supernote.md`](../supernote.md):
 
 Candidates read on 2026-11-25: `allenporter/supernote` (Apache-2.0: `reconstruct`, `merge`,
 `NotebookAuthor.from_notebook()`, an X2 `RATTA_RLE` encoder), `liketheduck/supernote-ocr-enhancer`
-(Apache-2.0), `DigiBugCat/supernote-sync` (no licence, facts only), `philips/supernote-typescript`
+(Apache-2.0), `DigiBugCat/supernote-sync` (no license, facts only), `philips/supernote-typescript`
 (Apache-2.0) and `j-raghavan/supernote-stickers` (MIT).
 
 Choice: keep the project's own `NoteWriter` and port nothing [inference]. With route T as the

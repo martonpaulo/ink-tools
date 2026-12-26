@@ -30,11 +30,11 @@ through its source repository, `github/docs`.
   (read on 2026-11-06 from a copy the owner pasted: the session could not reach Reddit). Its
   rules, in the post's order:
   - Stages: submit, basic inspection, function verification, security review, publish. The review
-    judges the plugin's actual functions and runtime behaviour.
+    judges the plugin's actual functions and runtime behavior.
   - The review checks that the plugin installs and runs; that its functions match its description;
     that the permissions it requests match its functions; that it does no abnormal file or data
     operation; that it uploads or leaks no data without authorization; that it has no obvious
-    malicious behaviour or security risk; that it does not disturb the device's normal use. A plugin
+    malicious behavior or security risk; that it does not disturb the device's normal use. A plugin
     with concerns may get a request for an explanation or a further review.
   - Any technology is allowed (JavaScript, TypeScript, React Native, Java, Kotlin, C, C++, JNI, the
     Plugin API). Simple, small or similar-to-others is no reason to refuse.
@@ -57,20 +57,20 @@ through its source repository, `github/docs`.
     description basically consistent with the functions, no obvious security risk. Not refused for
     being «simple in function» or «low in practicality».
   - Source code is optional. With it, the security review uses it; without it, the review uses the
-    runtime behaviour, permission use, file operations and network behaviour. Providing it helps
+    runtime behavior, permission use, file operations and network behavior. Providing it helps
     transparency and verifiability but does not decide publication.
   - Fails the review: malicious deletion or destruction of user data; unauthorized data collection
     or leakage; clearly bypassing permission controls; malicious code, backdoors or hidden
-    functions; behaviour that seriously affects device stability or normal use; other obvious
+    functions; behavior that seriously affects device stability or normal use; other obvious
     security risks. Unconfirmed concerns bring a request for further explanation.
   - Passing means no obvious issue was found under the current process and tests. Developers stay
     responsible and must fix security issues promptly.
-  - After publishing, Ratta may re-check on user feedback, abnormal behaviour or new security
+  - After publishing, Ratta may re-check on user feedback, abnormal behavior or new security
     information, and may suspend downloads, take the plugin off the shelves, block the version,
     notify affected users, require a fix, or restrict or stop the plugin; emergency measures for a
     serious issue.
   - Principles: use permissions properly, explain functions clearly, protect user data, never
-    engage in malicious behaviour.
+    engage in malicious behavior.
 - Submission channel, from the replies of the subreddit moderator `u/Mulan-sn` under that post
   (2026-09-07 and 2026-09-22): submit the plugin through InkHub itself, not the website and not a
   form. A newer version goes the same way: open the existing plugin's page in InkHub, press Edit,

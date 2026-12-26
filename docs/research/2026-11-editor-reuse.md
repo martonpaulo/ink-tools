@@ -21,7 +21,7 @@ Marks: **[measured]** run here on a note the tablet wrote; **[documented]** a pr
 - [Apple frameworks and Mac PDF editors](#apple-frameworks-and-mac-pdf-editors)
 - [PDFView for the pages of Ink Pages](#pdfview-for-the-pages-of-ink-pages)
 - [Supernote's own apps](#supernotes-own-apps)
-- [Licence fit](#licence-fit)
+- [License fit](#license-fit)
 - [Recommendations](#recommendations)
 - [Sources](#sources)
 
@@ -48,7 +48,7 @@ Marks: **[measured]** run here on a note the tablet wrote; **[documented]** a pr
 - PDFKit's `PDFView` can carry the pages of Ink Pages, but only when the app's own overlay draws each page. As PDFKit
   draws them, an edit does not show and a capture is blank ([the nine measures](#pdfview-for-the-pages-of-ink-pages),
   2026-12-16, [#466](https://github.com/martonpaulo/ink-tools/issues/466)) [measured].
-- No GPL or AGPL code fits the project's licence. MIT, BSD and Apache-2.0 code can be used if its notice is kept, as
+- No GPL or AGPL code fits the project's license. MIT, BSD and Apache-2.0 code can be used if its notice is kept, as
   [`NOTICE.md`](../../NOTICE.md) already does.
 
 ## What the editor relies on today
@@ -84,7 +84,7 @@ Measured on the two copies of the owner's test note. The Mac copy has 33 pages a
     `points`, and `ellipseCenterPoint`, `ellipseMajorAxisRadius`, `ellipseMinorAxisRadius` and `ellipseAngle`;
   - `PluginCommAPI.insertGeometry` and `modifyLassoGeometry` for the open page, and `PluginFileAPI.insertElements`,
     `modifyElements` and `deleteElements` for a note file.
-- So a circle or an ellipse keeps its centre and radii in the model, and its record also carries the outline as points.
+- So a circle or an ellipse keeps its center and radii in the model, and its record also carries the outline as points.
   Selecting it by its points works today. Editing it by its corners
   ([#352](https://github.com/martonpaulo/ink-tools/issues/352)) needs the model's fields [inference].
 - Unknown: whether `insertElements` on a closed note accepts an element of type `700`. Smart Pen uses only
@@ -94,28 +94,28 @@ Measured on the two copies of the owner's test note. The Mac copy has 33 pages a
 
 Activity is the last push on GitHub, read 2026-11-27.
 
-| Project | Licence | Language | Activity | What it reads or writes | For our issues |
+| Project | License | Language | Activity | What it reads or writes | For our issues |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | [jya-dev/supernote-tool](https://github.com/jya-dev/supernote-tool) (`supernotelib`) | Apache-2.0 | Python | 2026-08 | container, bitmaps, PNG, PDF, SVG by tracing the bitmap, text | already ported; no strokes, so nothing for [#459](https://github.com/martonpaulo/ink-tools/issues/459) |
 | [altessa-s/snnote-swift](https://github.com/altessa-s/snnote-swift) on [snnote-lib](https://github.com/altessa-s/snnote-lib) v1.0.0 | MIT | Swift over C23 | created 2026-10, last push 2026-11-21, no stars | container, bitmaps, every stroke record with status, role, kind and outline, Headings, keywords, links, text boxes, recognition, `.mark`, LZ4 stroke logs; read only | read all 54 pages of the test note in 1.6 s, 0 skipped; shapes come back as `other("GEO_circle")` and `other("GEO_polygon")`, drawn; pictures come back as `other("bitmap")` [measured]. Format reference and test oracle for [#459](https://github.com/martonpaulo/ink-tools/issues/459) |
-| [philips/supernote-typescript](https://github.com/philips/supernote-typescript) | Apache-2.0 | TypeScript | 2026-11 | records, `straightLine` and stars, eraser and lasso status, vector ink, SVG, searchable PDF (raster with the recognised words as invisible text), 27 public fixtures | reference for [#365](https://github.com/martonpaulo/ink-tools/issues/365) (`svg.ts`, `vector-ink.ts`) and the corpus for reader tests |
+| [philips/supernote-typescript](https://github.com/philips/supernote-typescript) | Apache-2.0 | TypeScript | 2026-11 | records, `straightLine` and stars, eraser and lasso status, vector ink, SVG, searchable PDF (raster with the recognized words as invisible text), 27 public fixtures | reference for [#365](https://github.com/martonpaulo/ink-tools/issues/365) (`svg.ts`, `vector-ink.ts`) and the corpus for reader tests |
 | [philips/supernote-obsidian-plugin](https://github.com/philips/supernote-obsidian-plugin) | MIT | TypeScript | 2026-10 | a viewer and exporter on `supernote-typescript` | a product reference: view, export and copy as image |
 | [allenporter/supernote](https://github.com/allenporter/supernote) | Apache-2.0 | Python | 2026-11 | a private cloud server and a notebook library: header, footer, keywords, Headings, links, an X2 `RATTA_RLE` encoder, page pictures | reference for a Mac-written file ([#362](https://github.com/martonpaulo/ink-tools/issues/362)); its writer writes pictures, not records |
 | [Walnut356/snlib](https://github.com/Walnut356/snlib) | none | Rust | 2026-02 | records | facts only |
 | [altessa-s/snrender-go](https://github.com/altessa-s/snrender-go), [snnote-go](https://github.com/altessa-s/snnote-go) | MIT | Go over C | 2026-11 | PNG, SVG and PDF output on the same C library | the same author's renderer; not tried here |
-| [dsummersl/sn2md](https://github.com/dsummersl/sn2md) | AGPL-3.0 | Python | 2026-11 | notes to Markdown through `supernotelib` | licence does not fit |
+| [dsummersl/sn2md](https://github.com/dsummersl/sn2md) | AGPL-3.0 | Python | 2026-11 | notes to Markdown through `supernotelib` | license does not fit |
 
 `snnote-swift` checks its pages against the Supernote Private Cloud's own converter, which runs as a container. It
-matches within one grey level [documented]. The same converter could check `NoteFormat` too [inference].
+matches within one gray level [documented]. The same converter could check `NoteFormat` too [inference].
 
 ## Other e-ink note tools
 
-| Project | Licence | Language | Activity | What it gives |
+| Project | License | Language | Activity | What it gives |
 | :--- | :--- | :--- | :--- | :--- |
 | [ricklupton/rmscene](https://github.com/ricklupton/rmscene) | MIT | Python | 2026-04 | reads reMarkable v6 `.rm` files: a scene tree of layers, lines and text, read without loss |
 | [ricklupton/rmc](https://github.com/ricklupton/rmc) | MIT | Python | 2026-11 | converts `.rm` to SVG and PDF, and text to `.rm` |
 | [ax3l/lines-are-rusty](https://github.com/ax3l/lines-are-rusty) | ISC | Rust | 2021 | older `.rm` reader and SVG output |
-| [lucasrla/remarks](https://github.com/lucasrla/remarks) | GPL-3.0 | Python | 2024 | annotations over PDF and EPUB; licence does not fit |
+| [lucasrla/remarks](https://github.com/lucasrla/remarks) | GPL-3.0 | Python | 2024 | annotations over PDF and EPUB; license does not fit |
 
 They solve the same problem for another tablet. The scene is a typed tree that keeps unknown blocks and writes them
 back, and SVG and PDF are written straight from the stroke model. These are design references only. No code is
@@ -148,7 +148,7 @@ PaperKit in detail [documented]:
 - `ShapeMarkup` (27) exposes `shape`, `strokeColor`, `fillColor`, `lineWidth`, the line markers and `attributedText`.
   These are the fields a tablet geometry element or text box needs.
 - `FeatureSet` limits what the toolbar offers. With it, the tools can offer only what the tablet keeps: no fill
-  colour, the Manta tones only, and no inks if handwriting on the Mac stays out of scope.
+  color, the Manta tones only, and no inks if handwriting on the Mac stays out of scope.
 - Unknown until a prototype: how a `PaperMarkupViewController` sits over a `PDFView` page or over the editor's own page
   view, and how its coordinates map to page pixels.
 
@@ -156,7 +156,7 @@ Mac PDF editors:
 
 - [Skim](https://skim-app.sourceforge.io/) (BSD-3-Clause, Objective-C on PDFKit, SourceForge SVN, files released
   2026-11) has its own `PDFView` subclass with note tools, snapshots and a notes panel. It is a reference for toolbar
-  and notes-panel behaviour. Copying is allowed under BSD with its notice. It brings Objective-C and PDF-annotation
+  and notes-panel behavior. Copying is allowed under BSD with its notice. It brings Objective-C and PDF-annotation
   code that a tablet element model does not need.
 - No maintained open-source Swift PDFKit Markup editor was found. The prototype on
   [#460](https://github.com/martonpaulo/ink-tools/issues/460) and PaperKit cover that part.
@@ -191,7 +191,7 @@ within 16.7 ms in the own view and 90 to 95 % in this form.
 What fails when PDFKit draws the page [measured]:
 
 - **An edit does not show.** `annotationsChanged(on:)` asks for no new drawing, and neither does adding a mark,
-  changing the page's bounds or a new layout. `needsDisplay` on the view draws the neighbour page too, after about
+  changing the page's bounds or a new layout. `needsDisplay` on the view draws the neighbor page too, after about
   100 ms more. Replacing the page in the document flashes white.
 - **A capture is blank.** PDFKit draws the page in a layer that `cacheDisplay(in:to:)`, `dataWithPDF(inside:)` and
   `CALayer.render(in:)` do not copy. The app's render tests use the first.
@@ -203,7 +203,7 @@ What the page view must therefore do:
 - The `PDFView` subclass overrides `accessibilityChildren`, or the tree has one page with no name and no overlay.
 - At Fit Width, `pageBreakMargins` is rounded down to a whole page point. PDFKit rounds its document up, which
   leaves up to 1.6 points of sideways travel.
-- The background colour is set, or a capture has no margins.
+- The background color is set, or a capture has no margins.
 
 Costs that stay: PDFKit shows an empty horizontal scroll bar at 640 and 1000 points when macOS always shows scroll
 bars, and the accessibility tree has one more scroll area. PDFKit's drawing of the page is not what the person sees,
@@ -226,18 +226,18 @@ off screen.
   computer, and a vector export. These are [#264](https://github.com/martonpaulo/ink-tools/issues/264),
   [#350](https://github.com/martonpaulo/ink-tools/issues/350) and [#365](https://github.com/martonpaulo/ink-tools/issues/365) [inference].
 
-## Licence fit
+## License fit
 
-This section describes the licence of 2026-11-27. Ink Tools is under GPL-3.0-or-later since 2026-12-15
+This section describes the license of 2026-11-27. Ink Tools is under GPL-3.0-or-later since 2026-12-15
 ([#913](https://github.com/martonpaulo/ink-tools/issues/913)), so check the rule on GPL code again before using any.
 
 - The project is CC BY-NC-SA 4.0 ([`LICENSE`](../../LICENSE)). Each subproject's `NOTICE.md` keeps third-party
-  licences ([`NOTICE.md`](../../NOTICE.md)).
+  licenses ([`NOTICE.md`](../../NOTICE.md)).
 - MIT, BSD, ISC and Apache-2.0 code may be ported or linked into it, if the notice is kept, and for Apache-2.0
   also its change statement. This is what the `supernote-tool` port and Tabler Icons already do.
 - GPL-3.0 and AGPL-3.0 code may not be used. Their copyleft needs the combined work under the GPL, and the
   NonCommercial term is an added restriction the GPL forbids. This excludes `sn2md` and `remarks`.
-- A repository with no licence gives facts only (`snlib`, `olaink`).
+- A repository with no license gives facts only (`snlib`, `olaink`).
 - Apple frameworks are platform APIs and need no notice.
 
 ## Recommendations

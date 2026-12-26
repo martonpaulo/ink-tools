@@ -19,11 +19,11 @@ overlay surface removed there.
   ([#246](https://github.com/martonpaulo/ink-tools/issues/246)). It is drawn with the Supernote's
   native controls, as the plugins' ui-kit draws them ([#275](https://github.com/martonpaulo/ink-tools/issues/275)):
   the black title bar with the drawn × to close at the leading edge (Back closes it too) and the
-  title centred on its full width, the native text style of each role in regular weight, the
+  title centered on its full width, the native text style of each role in regular weight, the
   active language as a value row with «Switch to Next Language» as an action row of its group
   ([#272](https://github.com/martonpaulo/ink-tools/issues/272)), a chevron row «Languages in the Cycle» showing how many are in it, «3 of 6», which opens
   `CycleActivity`, a page of its own with a switch row (the native pill with «ON» or «OFF» beside it) for each installed
-  language, since six of them do not fit the Nomad beside the other rows ([#793](https://github.com/martonpaulo/ink-tools/issues/793)); the row is grey and does not open while the
+  language, since six of them do not fit the Nomad beside the other rows ([#793](https://github.com/martonpaulo/ink-tools/issues/793)); the row is gray and does not open while the
   languages are not read, and the note under it says why; a chevron row that opens Settings › Handwriting Recognition
   Language, a missing permission as ui-kit's Needs state (what is missing in the row-title role, why in the hint style, one primary
   button to the system screen that grants it, [#258](https://github.com/martonpaulo/ink-tools/issues/258)), and a failed switch as its Error state (what failed, the reason, what to try, Retry and Close; the words in `Copy`, `ProblemStatesTest` checks them against `problem.ts`). Another error shows in ink beside the control whose action failed. It is a plain sentence with the
@@ -31,7 +31,7 @@ overlay surface removed there.
   the language folder ([#280](https://github.com/martonpaulo/ink-tools/issues/280), [#294](https://github.com/martonpaulo/ink-tools/issues/294)). A tap redraws only its own rows; the
   page is rebuilt when it shows again or an error or note comes or goes
   ([#281](https://github.com/martonpaulo/ink-tools/issues/281)). Each section is one group,
-  as ui-kit's `RowGroup` draws it: the caption, smaller and grey, at the bottom of its box, its rows of the
+  as ui-kit's `RowGroup` draws it: the caption, smaller and gray, at the bottom of its box, its rows of the
   native height with the light dotted line between two of them, its note under the last row,
   and the solid line after the group; permissions and errors follow under the group. The page
   keeps the native side margin. A language shows only its

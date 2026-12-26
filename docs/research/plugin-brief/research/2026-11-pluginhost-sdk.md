@@ -46,7 +46,7 @@ The firmware part (step 3) ran on the owner's Mac; its findings are in [a commen
 
 ## (a) requestPermission: values, and can it hang
 
-- CONFIRMED values: -1 = cancelled without a choice (not recorded as deny; three-option dialog
+- CONFIRMED values: -1 = canceled without a choice (not recorded as deny; three-option dialog
   shows again next time), 0 = Don't allow, 1 = Allow this time only, 2 = Always allow.
   `src/PluginManager.ts` lines 621-656 (JSDoc), `J/callback/PermissionRequestCallback.java`.
 - CONFIRMED `desc` is shown only in the "previously denied, go to Settings" prompt, not in the

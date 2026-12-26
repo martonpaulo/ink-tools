@@ -38,7 +38,7 @@ entry point to call.
 | Entry point | What it does | PDF? |
 | :--- | :--- | :--- |
 | Note `RecognitionExportService` (action `com.ratta.supernote.recognition.exportservice`, exported, no permission) | Runs handwriting recognition over a list of note paths and saves the result inside each note; reports progress through a callback | No: it writes no file to `EXPORT/` [device data] |
-| Note `RemoteService` (exported, Messenger) | Message 2 writes a TXT or DOCX of a note's recognised text to a given path; other messages run batch and lasso recognition | No: text only [device data] |
+| Note `RemoteService` (exported, Messenger) | Message 2 writes a TXT or DOCX of a note's recognized text to a given path; other messages run batch and lasso recognition | No: text only [device data] |
 | Note `PluginRecognitionService`, `NoteForegroundService`, `PluginClientService`, `NoteService` | Pen recognition for plugins, a foreground keep-alive, and the plugin library's own calls | No [device data] |
 | Note `NoteDataProvider`, `FileStateProvider` | Content providers with no `call` method | No [device data] |
 | Document `SupernoteDocumentService` | Only starts a foreground notification; `onBind` returns nothing | No [device data] |
@@ -57,7 +57,7 @@ Each case answers the questions of [#762](https://github.com/martonpaulo/ink-too
 | Question | Note page | Whole note | Document page | Whole document |
 | :--- | :--- | :--- | :--- | :--- |
 | Can a plugin start the tablet's Export, and through which call? | No call [device data] | No call [device data] | No call [device data] | No call [device data] |
-| Options the Export takes | Pages chosen in the screen; «Original» or «Vector» [device data] | Same | Original or vector, ink colour, all, annotated or chosen pages [documented, support.supernote.com] | Same |
+| Options the Export takes | Pages chosen in the screen; «Original» or «Vector» [device data] | Same | Original or vector, ink color, all, annotated or chosen pages [documented, support.supernote.com] | Same |
 | Where the file lands | Built in the hidden `.data/EXPORT/.export/` folder, then written to `EXPORT/`, a `(n)` added to the name on a clash [device data] | Same | `EXPORT/<document name>`, a `(n)` added on a clash [device data] | Same |
 | Ready to send (finished file, known path and name) | Not reachable from a plugin | Not reachable | Not reachable | Not reachable |
 | Time on the Manta | Not measured: no path to time | Not measured | Not measured | Not measured |

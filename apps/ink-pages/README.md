@@ -128,7 +128,7 @@ It lints, checks the invariants and tests both modules. It needs Swift 6.4.4 and
 
 ## The reader
 
-`NoteFormat/` is a Swift package that reads a `.note` file and draws each page in grey
+`NoteFormat/` is a Swift package that reads a `.note` file and draws each page in gray
 ([#261](https://github.com/martonpaulo/ink-tools/issues/261)). Its `note-render` command draws one
 page to PNG, or compares it with a reference PNG:
 

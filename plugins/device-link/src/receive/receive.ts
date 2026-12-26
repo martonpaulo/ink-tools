@@ -570,7 +570,7 @@ async function placeImage(native: Relay, host: NoteHost, path: string, keep = tr
   if (rect === null && beforeRead?.complete) {
     rect = await expectedRect(host, path);
     if (rect !== null) {
-      host.log(`receive: the placed picture is not on the page after ${PLACED_WAIT_MS} ms: lasso its centred rect`);
+      host.log(`receive: the placed picture is not on the page after ${PLACED_WAIT_MS} ms: lasso its centered rect`);
     }
   }
   if (rect === null) {

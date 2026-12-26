@@ -21,9 +21,9 @@ source; the paper was not read in full), INFERENCE, TO TEST (needs the Manta).
 
 ## 1. Answer in short
 
-1. Use one pixel score, **line art**: Ke et al. simplicity (edge-energy box), Athitsos colour
+1. Use one pixel score, **line art**: Ke et al. simplicity (edge-energy box), Athitsos color
    count, mid-gray share, white share, and a thin-stroke outline term with a solid-fill penalty.
-   Re-sort the 12 thumbnails by `titleScore + 3 x lineArt`, `lineArt` min-max normalised within the
+   Re-sort the 12 thumbnails by `titleScore + 3 x lineArt`, `lineArt` min-max normalized within the
    12. The Wikidata picture keeps its place, and a blank thumbnail goes last.
 2. On 6 real queries (pages 1 and 2 re-sorted): good pictures on page 1 went from **9 to 15** of 36
    tiles. The first tile was good in 5 of 6 queries instead of 4 [CONFIRMED on this set, one judge].
@@ -39,20 +39,20 @@ source; the paper was not read in full), INFERENCE, TO TEST (needs the Manta).
 
 ## 2. Published methods
 
-| Method | Cheap features it uses | Works on 330 to 400 px gray thumbnails? | Cost | Reference code licence | Tag |
+| Method | Cheap features it uses | Works on 330 to 400 px gray thumbnails? | Cost | Reference code license | Tag |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Berg & Berg 2009, "Finding iconic images" (CVPR Workshops, Internet Vision) | Composition: a large object, clearly separated from the background, from proposed object regions; then local-feature appearance clustering to remove off-category images. Learned from labelled Flickr photos | The composition proxies work (border uniformity, object share, centring, largest part). The learned segmentation and local-feature clustering are not light | Proxies: one pass. Original: segmentation plus local features, heavy | None found | REPORTED (abstract, search summaries; PDF host unreachable) |
+| Berg & Berg 2009, "Finding iconic images" (CVPR Workshops, Internet Vision) | Composition: a large object, clearly separated from the background, from proposed object regions; then local-feature appearance clustering to remove off-category images. Learned from labeled Flickr photos | The composition proxies work (border uniformity, object share, centering, largest part). The learned segmentation and local-feature clustering are not light | Proxies: one pass. Original: segmentation plus local features, heavy | None found | REPORTED (abstract, search summaries; PDF host unreachable) |
 | Berg & Forsyth 2007, "Automatic ranking of iconic images" (tech report) | Foreground segmentation learned from a few iconic images; ranks by how well the image shows the category. About half of the Flickr images were poor examples | Same as above | Same | None found | REPORTED |
-| Jing & Baluja 2008, VisualRank (IEEE TPAMI 30(11)) | Local SIFT descriptors; a visual-similarity graph over the results; PageRank on it. Authority = typical. Tested on 2,000 product queries | Yes with global descriptors (gray histogram, edge-orientation histogram, 4 x 4 grids); SIFT is not light | 12 x 12 matrix: microseconds. Descriptors: one Sobel pass | No author code; GitHub reimplementations have no licence | REPORTED (Google Research page, search summaries). Damping value and candidate count not verified |
+| Jing & Baluja 2008, VisualRank (IEEE TPAMI 30(11)) | Local SIFT descriptors; a visual-similarity graph over the results; PageRank on it. Authority = typical. Tested on 2,000 product queries | Yes with global descriptors (gray histogram, edge-orientation histogram, 4 x 4 grids); SIFT is not light | 12 x 12 matrix: microseconds. Descriptors: one Sobel pass | No author code; GitHub reimplementations have no license | REPORTED (Google Research page, search summaries). Damping value and candidate count not verified |
 | Raguram & Lazebnik 2008, "Computing iconic summaries of general visual concepts" (CVPR Workshops) | GIST plus pLSA topics of tags, joint clustering; a variant of the Ke et al. quality rank picks the representative of each cluster | GIST yes, but clustering needs hundreds of images with tags; 12 results are too few | Gabor bank: moderate | None found | REPORTED |
-| Athitsos, Swain & Frankel 1997, photos versus graphics (IEEE CBAIVL) | Number of colours, most frequent colour, farthest-neighbour metric, saturation, size and aspect; decision trees | Yes: colour count is one pass with a 4096-bit set | One pass | None | REPORTED (via US 7,657,089, which calls it "relatively high error rate") |
+| Athitsos, Swain & Frankel 1997, photos versus graphics (IEEE CBAIVL) | Number of colors, most frequent color, farthest-neighbor metric, saturation, size and aspect; decision trees | Yes: color count is one pass with a 4096-bit set | One pass | None | REPORTED (via US 7,657,089, which calls it "relatively high error rate") |
 | Ke, Tang & Jing 2006, high-level features for photo quality (CVPR) | Simplicity: spatial spread of edges (box holding 96.04 % of Laplacian edge energy, that is 98 % per axis), hue count (20 bins), blur, contrast, brightness. 72 % classification, over 90 % precision at low recall | Yes: the edge box and a gray-level count need one pass | One pass | None (a Brown University student reimplementation exists) | REPORTED (abstract; parameters from the student reimplementation) |
-| Kang, Lee & Chui 2007, Coherent Line Drawing (NPAR) | Edge tangent flow plus flow-based DoG | Yes, but several times the cost of XDoG | Iterative ETF smoothing: heavy for a plugin | MIT: `SSARCandy/Coherent-Line-Drawing`, `esimov/colidr` (Go) | CONFIRMED licence (GitHub metadata); method REPORTED |
-| Winnemöller et al. 2011/2012, XDoG | Two Gaussian blurs, soft threshold | Yes | 97 ms at 960 x 1259 on desktop Java (earlier research) | MIT: `heitorrapela/xdog`, `Kazuhito00/XDoG-OpenCV-Sample`; the method is short enough to write from the paper | CONFIRMED licence (GitHub metadata) |
+| Kang, Lee & Chui 2007, Coherent Line Drawing (NPAR) | Edge tangent flow plus flow-based DoG | Yes, but several times the cost of XDoG | Iterative ETF smoothing: heavy for a plugin | MIT: `SSARCandy/Coherent-Line-Drawing`, `esimov/colidr` (Go) | CONFIRMED license (GitHub metadata); method REPORTED |
+| Winnemöller et al. 2011/2012, XDoG | Two Gaussian blurs, soft threshold | Yes | 97 ms at 960 x 1259 on desktop Java (earlier research) | MIT: `heitorrapela/xdog`, `Kazuhito00/XDoG-OpenCV-Sample`; the method is short enough to write from the paper | CONFIRMED license (GitHub metadata) |
 | Potrace (Selinger) | Bitmap to vector tracing | Not needed: the plugin inserts a bitmap | n/a | GPL-2.0-or-later; "Potrace Professional" is proprietary (Icosasoft). Java port `potracej` is GPL. GPL code in an MIT plugin would bind the whole plugin to the GPL [INFERENCE] | REPORTED (Wikipedia, Potrace README via search) |
 
 Conclusion [INFERENCE]: the iconic-image papers solve "which Flickr photo shows the category
-best". Ink2Pic's sources already return mostly centred objects on white, so composition does
+best". Ink2Pic's sources already return mostly centered objects on white, so composition does
 not separate good from bad here. What separates them is style (outline versus dark fill) and
 subject, and subject needs the title.
 
@@ -74,9 +74,9 @@ subject, and subject needs the title.
     damping 0.85, uniform teleport. A shape-only variant drops the two gray descriptors.
   - Iconic: border uniformity (outer 6 %), object share (pixels more than 24 gray from the border
     median, best 8 to 55 %), centroid offset, share of the largest part (64 x 64 flood fill).
-  - Line art: `0.3 (1 - mid) + 0.2 white + 0.15 (1 - colours) + 0.15 (1 - edgeBox) + 0.2 outline
+  - Line art: `0.3 (1 - mid) + 0.2 white + 0.15 (1 - colors) + 0.15 (1 - edgeBox) + 0.2 outline
     - 0.2 solid - 0.2 faint`. `mid` = share of gray 41 to 214; `white` = share of gray 225 or more;
-    `colours` = log2 of distinct 12-bit colours, 8 is 0 and 1024 is 1; `edgeBox` = Ke box area;
+    `colours` = log2 of distinct 12-bit colors, 8 is 0 and 1024 is 1; `edgeBox` = Ke box area;
     `outline` = 1 when ink (gray below 128) is 1 to 30 % and stroke thickness (ink / boundary ink)
     is 4 or less, 0.5 at 8 or less; `solid` when ink is over 25 % and thickness over 15.
 - Re-sort: within the 12 thumbnails of pages 1 and 2 (what the device can do), and within all 20
@@ -107,7 +107,7 @@ Contact sheets (before on top, after below) were rendered in the session for jud
 
 1. **Wrong-subject line art moves up.** `apple`: the Apple logo outline (Commons "Apple-icon") and
    a decorative frame (Openclipart "Apple Runner") reach page 1. `cold`: "Cold fingers" (lab
-   apparatus). A frame could be caught in pixels (ink box touches all four edges, empty centre)
+   apparatus). A frame could be caught in pixels (ink box touches all four edges, empty center)
    [INFERENCE]; the logo only by title or source.
 2. **Silhouettes.** `rank.ts` gives "silhouette" the line-work bonus, but a silhouette is a solid
    black fill: hard to annotate. 5 of 12 `cat` results are silhouettes. The solid-fill penalty
@@ -148,7 +148,7 @@ Starting weights, to calibrate on the 19-word table of brief section 5.5 [INFERE
 4. Add title words for frames and borders (`frame` is already in `STYLISED`; `border`, `runner`,
    `divider` are not) [INFERENCE].
 5. Keep consensus and iconicity out. Reopen consensus, shape descriptors only, at weight 1, if a
-   larger labelled set shows a gain.
+   larger labeled set shows a gain.
 
 ## 8. Limits of this research
 

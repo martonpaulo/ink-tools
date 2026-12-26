@@ -41,7 +41,7 @@ measured, the variants where two native screens disagree, and the one Ink Tools 
 
 - The tablet: the owner's Manta, 1920 x 2560 px, density 1.875 px per dp, 11.8 px per mm
   (`pxPerMm`). Every value below is in physical pixels of a full-screen
-  `adb exec-out screencap -p`, then in millimetres as `tokens.json` stores it.
+  `adb exec-out screencap -p`, then in millimeters as `tokens.json` stores it.
 - The Settings pages open without a tap: `adb shell am start -n
   com.ratta.settings/.SettingsActivity --es activity_type <page>`, where `<page>` is
   `com.ratta.settings.input.KeyboardSetting`, `com.ratta.settings.input.HWLanguageSetting`,
@@ -49,8 +49,8 @@ measured, the variants where two native screens disagree, and the one Ink Tools 
   `com.ratta.settings.input.DateAndTimeSetting` or
   `com.ratta.settings.application.PluginManagerFragment` (the targets `SettingsActivity`
   routes to, observed on the device).
-- Colours and size names come from `aapt2 dump resources` of `com.ratta.settings`: its
-  `dp_px_*` and `sp_px_*` dimensions (the `sw1024dp` values on the Manta) and its colours
+- Colors and size names come from `aapt2 dump resources` of `com.ratta.settings`: its
+  `dp_px_*` and `sp_px_*` dimensions (the `sw1024dp` values on the Manta) and its colors
   (`black` `#000000`, `gray` `#999999`, `dark` `#666666`).
 - Screens read: Settings › Display & Input › Language & Region, Keyboard, Handwriting
   Recognition Language, Wi-Fi, Security & Privacy, Date & Time, Apps › Plugins; a note's
@@ -66,11 +66,11 @@ measured, the variants where two native screens disagree, and the one Ink Tools 
 ([#299](https://github.com/martonpaulo/ink-tools/issues/299)) measures a picture of one of our screens, 1920 px wide
 or any other width, against the values of this page, which `tokens.json` holds: the black bar, the
 rule to rule height of a row, a caption's box and its row, the solid and dotted rules, both side margins, the
-switch's track and the radio ring, and the text grey and its contrast. It prints each value as `same`, `differs` or
+switch's track and the radio ring, and the text gray and its contrast. It prints each value as `same`, `differs` or
 `no native` (the native screen has none, such as a switch on a screen of radio rows), the native value then ours, and draws one sheet: our picture with its rules and their pitch marked, the native rhythm
 drawn from these values (a native row where ours is a row; ours kept, hatched, where the catalog has no
 value, such as a note), and the table. The values are in pixels of the Manta (11.8 px per mm) at any picture
-width, since every token is in millimetres. `--native NATIVE.png` takes a screencap of the native screen
+width, since every token is in millimeters. `--native NATIVE.png` takes a screencap of the native screen
 and measures it the same way, in place of the catalog's values; on a two-pane Settings screen it measures the pane
 right of the menu's divider. A screen where no gap between two rules is a row, such as Image Editing's editor, is
 `not a list screen`: the check says so and reads nothing from its rules, and the two edges of a box drawn round a picture
@@ -102,11 +102,11 @@ cannot change now, which is `gray` `#999999` (Date & Time › Time Zone under ne
 | A section caption: «Installed Languages», «Added Keyboards (Up to 7)», «About This Plugin» | `sp_px_34` | Handwriting Recognition Language, Keyboard, a plugin's page | none: Ink Tools takes the Plugins list's smaller caption |
 | A row's subtitle and value, a description, the switch's word | `sp_px_30`, 18.63 sp, 34.9 px | Keyboard, Language & Region, `plugin_detail_desc`, Wi-Fi | `subtitle` |
 | A plugin's «By:», version and size lines | `sp_px_26`, 16.15 sp, 30.3 px | `plugin_detail_developer`, `plugin_detail_code`, `plugin_detail_size` | `subtitle`: the native size is under `minFont` |
-| The caption of the Plugins list, «Enabled (8/10)» | `sp_px_30` (`tv_hub_section_title`, a 47 px line box against the rows' 54 px) | Apps › Plugins | `caption`, in the context grey: Ink Tools adopts this smaller one so a caption never reads as a row (owner, 2026-11-25) |
+| The caption of the Plugins list, «Enabled (8/10)» | `sp_px_30` (`tv_hub_section_title`, a 47 px line box against the rows' 54 px) | Apps › Plugins | `caption`, in the context gray: Ink Tools adopts this smaller one so a caption never reads as a row (owner, 2026-11-25) |
 | A plugin's «Delete» row | `sp_px_36`, 22.36 sp | `plugin_detail_delete` | none yet |
 | A menu's title, «Page» | about 32 px glyph height, bold | the note's Page menu | none yet: no Ink Tools menu |
 | A menu's item | about 32 px glyph height, regular | the note's Page menu | none yet |
-| Ink Tools' own hints and status lines | none: the native Settings show no grey hint but a value that cannot change, `sp_px_30` | | `hint`, the subtitle's size in the context grey |
+| Ink Tools' own hints and status lines | none: the native Settings show no gray hint but a value that cannot change, `sp_px_30` | | `hint`, the subtitle's size in the context gray |
 
 ## Title bar
 
@@ -114,14 +114,14 @@ Crop: Language & Region, `0, 0, 1920, 133`.
 
 - The band: black, 133 px tall (`dp_px_114`, `titleBarHeight`), the full screen width.
 - The ×: a drawn square of two crossing strokes, 48 px (`closeMark`), its strokes about 5 px
-  (`markStroke`), its centre 70 px from the leading edge (`closeCentre`), centred on the band's
+  (`markStroke`), its center 70 px from the leading edge (`closeCentre`), centered on the band's
   height.
 - Two levels («× Settings ‹ Language & Region»): the left pane's part is 552 px wide
   (`navPaneWidth`), the × then the pane's title starting at 142 px (Ink Tools puts its mark
   and the plugin's name there, [#879](https://github.com/martonpaulo/ink-tools/issues/879)); the page's part starts after
   the 2 px pane divider, its ‹ (31 x 56 px, `backMarkHeight`) starting 51 px in, in line with the
-  rows' text, and its title centred on that part, not on the screen.
-- One level, as an Ink Tools plugin's screen: the × at the leading edge and the title centred on
+  rows' text, and its title centered on that part, not on the screen.
+- One level, as an Ink Tools plugin's screen: the × at the leading edge and the title centered on
   the full width; the × never pushes it.
 
 ## Navigation list
@@ -132,7 +132,7 @@ Crop: Language & Region, `0, 133, 553, 1700`.
   at 140 px (`navLabelStart`), `rowTitle`; one item every 152 px (`navItemPitch`). Every item has
   its icon; ui-kit draws them in the outline style with the mark stroke (`NavIcon`,
   [#773](https://github.com/martonpaulo/ink-tools/issues/773)).
-- The line under each item, the last too: dotted, 2 px (a 1 px black line between two half-grey
+- The line under each item, the last too: dotted, 2 px (a 1 px black line between two half-gray
   ones), dashes of 6 px and gaps of about 6 px.
 - The open item: a black bar 9 px wide (`navMarkWidth`), 147 px tall, at the item's trailing
   edge, beside the pane divider.
@@ -160,7 +160,7 @@ Crops: Language & Region, `553, 133, 1367, 410`; Keyboard, `553, 133, 1367, 920`
 | Solid | black, 2 px (`separator`) | after a group's last row; under the title of a menu or a screen's caption row (Manage Pages) | `RowGroup`'s line after its last row |
 | Light | black, 1 px, dotted 3 px on, 4 px off (`lightLine`, `lightDash`, `lightGap`) | between two rows of one group: Apps › Plugins, the Page menu | `RowGroup`'s line between two rows |
 | Dotted | black, 2 px, dashes of 6 px | under each item of the Settings navigation list | `NavList` |
-| Short centred divider | 62 x 1 px (`separator_line`), centred in the 116 px band; its colour not read | between side-by-side items, as in the note's sidebar | none yet: [Not measured yet](#not-measured-yet) |
+| Short centered divider | 62 x 1 px (`separator_line`), centered in the 116 px band; its color not read | between side-by-side items, as in the note's sidebar | none yet: [Not measured yet](#not-measured-yet) |
 
 Where two screens disagree: Language & Region, Keyboard, Handwriting Recognition Language,
 Wi-Fi and Security & Privacy draw the solid line after every row; Apps › Plugins and the note's
@@ -176,7 +176,7 @@ Crops: Keyboard, `553, 133, 1367, 99`; Handwriting Recognition Language, `553, 1
   [#416](https://github.com/martonpaulo/ink-tools/issues/416)), so a first caption's baseline
   sits where Keyboard's does. Its text at the
   bottom, no line under it. The
-  native text is black; Ink Tools draws it in the context grey at the subtitle's size, as the
+  native text is black; Ink Tools draws it in the context gray at the subtitle's size, as the
   Plugins list's smaller caption ([Text styles](#text-styles)).
 - Keyboard starts its text in line with the rows' text; Handwriting Recognition Language 12 px
   further in. Ink Tools adopts Keyboard's.
@@ -212,7 +212,7 @@ Crop: Handwriting Recognition Language, `1770, 290, 80, 80`.
 Crops: Apps › Plugins, `600, 1120, 1300, 120`; the Page menu, `230, 600, 560, 90`.
 
 - A plugin's row: a 56 px icon box (`rowIcon`) at the side margin, its icon drawn about 48 px,
-  centred on the row's height; the title 23 px after the box (`iconGap`); the › at the trailing
+  centered on the row's height; the title 23 px after the box (`iconGap`); the › at the trailing
   margin.
 - A menu item: a 58 px icon, the label 80 px after it; one item every 141 px.
 - A row's trailing controls (Handwriting Recognition Language): the cloud download or the trash
@@ -257,7 +257,7 @@ full-screen capture. Crop of the dialog: `320, 513, 1280, 658`.
 - The box: 1280 x 658 px, a 1 px ink border, small rounded corners. The Loading dialog has square
   corners ([How the native widgets draw](#how-the-native-widgets-draw)).
 - The title band: from y 513 to about 690, closed by a 1 px ink line. The title «Rename»
-  (`tv_rename_title`, `873, 570, 172, 63`) is bold and centred.
+  (`tv_rename_title`, `873, 570, 172, 63`) is bold and centered.
 - The field (`et_rename`, `400, 784, 1118, 102`): a 1 px ink border, with a clear ⊗ at its
   trailing end.
 - A 1 px line above the button row.
@@ -293,7 +293,7 @@ Read 2026-11-26 from a tap on the selected eraser. Crop: `171, 709, 675, 786`.
 
 - The popup (`eraserSelectView`): 675 x 786 px.
 - The title band (`rl_eraser_title`, `171, 709, 675, 133`): 133 px, the title «Regular Eraser»
-  centred (`392, 752, 233, 47`).
+  centered (`392, 752, 233, 47`).
 - Four size rows, 144 to 145 px high, from x 232 to 785 (61 px in from the box), each a 512 x
   102 px image of the stroke.
 - A 1 px separator (`232, 1023, 553, 1`).
@@ -308,7 +308,7 @@ pixel along a row or a column. ui-kit's `ToolPopup` draws it.
 - The box: 675 px wide in both (`popupWidth`; the eraser menu `171, 709, 675, 786`, the pen
   popover `171, 143, 675, 386`), a 2 px ink border (`border`), corners of about 14 px
   (`popupRadius`), and no shadow: the paper is white right past the border.
-- The title band: 133 px (`popupTitleHeight`), the title centred, then a 1 px line in the pen
+- The title band: 133 px (`popupTitleHeight`), the title centered, then a 1 px line in the pen
   popover (y 276); the eraser menu draws none there.
 - The content: 61 to 62 px in from the box's outer edge (`popupInset`; the pen popover's first
   cell at x 233, the eraser's rows at x 232).
@@ -316,13 +316,13 @@ pixel along a row or a column. ui-kit's `ToolPopup` draws it.
   19 px in all (`pointerLength`; the pen popover `273, 548, 19, 42`, down to its second box; the
   eraser `134, 770, 38, 19`, at the box's left). The dot stands 18 px from what opened the popup
   (`pointerGap`; the eraser's tool ends at x 115, the pen popover's first box at y 529), so the
-  box stands 60 px from it; the pointer is centred on it.
+  box stands 60 px from it; the pointer is centered on it.
 - A grid cell: a ring of 100 px (`popupCell`) with a 1 px line (`lightLine`), one cell every
   150 px (`popupCellPitch`; the pen types at x 282, 432, 582 and 733), four to a row. The chosen
   cell's ring is about 7 px; ui-kit draws it in the selection border's stroke
   ([Selection border](#selection-border)), as every chosen item.
 - A row action, «Restore Defaults»: 130 px high (`popupActionHeight`, `171, 1220, 675, 130`) under
-  a 1 px line, its label centred.
+  a 1 px line, its label centered.
 - Ink Tools opens it below a Settings row, or above it when it does not fit there, never beside
   it, since the row spans its pane; the pen popover's second box opens below its first the same
   way. The renders fail a popup off the screen, over its row, or whose pointer does not stand
@@ -333,7 +333,7 @@ pixel along a row or a column. ui-kit's `ToolPopup` draws it.
 Read 2026-12-09 from the To-Do app's list of a test project, on the Manta, from a full-screen
 capture ([#776](https://github.com/martonpaulo/ink-tools/issues/776)). Crop of one task: `591, 551, 330, 50`.
 
-- An open task's ring: 50 px across (`taskRing`), its stroke 4 to 5 px (`markStroke`), centred on
+- An open task's ring: 50 px across (`taskRing`), its stroke 4 to 5 px (`markStroke`), centered on
   the title's first line.
 - The title: `rowTitle` (a cap height of 29 px, as the Settings rows), 33 px after the ring
   (`taskRingGap`); a date under it in `subtitle`.
@@ -346,7 +346,7 @@ Read 2026-11-26 from a lasso selection in a note. Crop: `193, 222, 936, 114`.
 
 - Eight buttons of 116 x 114 px each, from Copy (`193, 222, 116, 114`) to More
   (`1013, 222, 116, 114`).
-- Each icon 63 x 63 px, centred (26 px in from the sides, 25 px from the top).
+- Each icon 63 x 63 px, centered (26 px in from the sides, 25 px from the top).
 - A 2 px gap between groups: after Cut (x 541, Title at 543) and after Link (x 893, Delete at
   895).
 - The toolbar box: a 1 px border, small rounded corners.
@@ -355,8 +355,8 @@ Read 2026-11-26 from a lasso selection in a note. Crop: `193, 222, 936, 114`.
 
 Read 2026-11-26 from «Real-Time Text on» (Real-Time Conversion). Crop: `811, 2423, 297, 92`.
 
-- A pill of 297 x 92 px with fully rounded ends, filled grey 240 (`#F0F0F0`), no border.
-- Dark text about 25 px high, centred on x 960.
+- A pill of 297 x 92 px with fully rounded ends, filled gray 240 (`#F0F0F0`), no border.
+- Dark text about 25 px high, centered on x 960.
 - It sits just above the page bar, which starts at y 2444.
 - Ink Tools: `showToast` shows this system toast; nothing redraws it ([#775](https://github.com/martonpaulo/ink-tools/issues/775)).
 
@@ -367,7 +367,7 @@ the screen tree, so every value comes from the capture. Crop: `0, 1745, 1920, 81
 
 - Its bar: between two 1 px ink lines at y 1745 and 1862 (117 px).
 - At the leading side: a globe, space and a return glyph.
-- In the centre: «Handwriting» in bold over the language name.
+- In the center: «Handwriting» in bold over the language name.
 - At the trailing side: ←, →, delete and a closing chevron.
 - Under the bar, the writing area, paper, to the bottom of the screen.
 
@@ -383,7 +383,7 @@ is translucent and a capture shows the note under it), by `screencap` and `inkct
   32 px, about a 44 px type size.
 - One hint drawing at `900, 800` to `1896, 1760` (ink x 1079 to 1895, y 931 to 1597): a line
   drawing about 4 px thick, black, with dotted parts in 6 px dashes, right of and below the text.
-- Only black and paper: no grey.
+- Only black and paper: no gray.
 
 Nothing Ink Tools draws mirrors this screen. What it gives a tool's empty state: bold text of about
 44 px on a 70 px pitch in a column of about 604 px, and a hint drawing beside it.
@@ -403,7 +403,7 @@ native element met maps to one Ink Tools component, or to «new».
 | List row | every Settings page (162 px); Apps › Plugins (`tv_name`, 176 px with an icon); Add Keyboard, Add Language (two lines, 162 px) | [List row](#list-row) | `ListRow` |
 | Value row | Language & Region («English ›»), Date & Time | value `sp_px_30`, 26 px before › | `ListRow` with a trailing value (Android: `Ink.valueRow`) |
 | Section caption | Plugins (`tv_hub_section_title`, 47 px line box); Handwriting Recognition Language, Keyboard (54 px) | [Section caption](#section-caption) | `SectionCaption` in `RowGroup` |
-| Lines | [Lines](#lines); the sidebar (`separator_line` 62 x 1, centred in 116); Digest (`item_divider` 503 x 1) | solid 2 px, light dotted 1 px, nav dotted 2 px, short centred 62 x 1 px | `RowGroup`, `NavList`; the short divider is new |
+| Lines | [Lines](#lines); the sidebar (`separator_line` 62 x 1, centered in 116); Digest (`item_divider` 503 x 1) | solid 2 px, light dotted 1 px, nav dotted 2 px, short centered 62 x 1 px | `RowGroup`, `NavList`; the short divider is new |
 | Switch | Wi-Fi, Security & Privacy, My Device (Bluetooth, Pogo Pin), a plugin's page | [Switch](#switch) | `Switch`, `SwitchRow`, `SwitchGroup` |
 | Radio button | Handwriting Recognition Language | [Radio button](#radio-button) | `Radio`, `ChoiceList` |
 | Add and remove | Add Keyboard (⊕ per row), Keyboard (⊖), Add Language (download arrow), Handwriting Recognition Language (cloud, trash) | icons 52 to 60 px | `IconButton` (`remove`, `delete`, `download`); ⊕ is new |
@@ -413,11 +413,11 @@ native element met maps to one Ink Tools component, or to «new».
 | Small filled button | Wi-Fi («Scan» 193 x 79) | [Small filled button](#small-filled-button) | `Button` with `kind="primary"`; at a row's trailing edge, `ActionRow`'s `row` button ([#411](https://github.com/martonpaulo/ink-tools/issues/411)) |
 | Confirm dialog | a note's Delete This Page (`parentPanel` 1382 x 445; title «Prompt»; `dialog_tips_img` 75 x 75; `dialog_tips_message`; `dialog_cancel` and `dialog_fix` 198 x 84) | the cancel outlined, the action filled black, both 198 x 84 at the trailing edge | `showRattaDialog` (the host draws it) |
 | Menu popup | a note's sidebar › Page (`tv_title` «Page», items `tv_button` 448 x 139) | bordered box, bold title with a solid line under it, items 141 px, light lines in a group, solid between groups | new |
-| Tool popup | a document's pen menu («Pens»: sizes, a ⊖ slider ⊕, colour swatches, «Restore Defaults») | [Tool popup](#tool-popup) | `ToolPopup` with `PopupGrid` and `PopupAction` ([#777](https://github.com/martonpaulo/ink-tools/issues/777)) |
+| Tool popup | a document's pen menu («Pens»: sizes, a ⊖ slider ⊕, color swatches, «Restore Defaults») | [Tool popup](#tool-popup) | `ToolPopup` with `PopupGrid` and `PopupAction` ([#777](https://github.com/martonpaulo/ink-tools/issues/777)) |
 | Sidebar button | a note (`button_container` 116 x 141, icon 63, `button_tag`); a document (119 x 116) | icon 63 px; the open tool in the selection border | none: plugins register their icon, the host draws it |
 | Selection border | the sidebar's open tool; Manage Pages' current page; the apps' open nav item (To-Do, Digest, Mail) | [Selection border](#selection-border) | tokens only; [#287](https://github.com/martonpaulo/ink-tools/issues/287) |
 | Pager | Add Language (first, previous, «1 / 5», next, last); Mail; Manage Pages; a document's page bar (`side_pageBar` 1920 x 116) | the current page underlined | `Pager` |
-| Search field | Add Language («Enter language name» with a magnifier); To-Do («Enter task» with a calendar icon and a grey «Add») | underline only, no box | `SearchField` |
+| Search field | Add Language («Enter language name» with a magnifier); To-Do («Enter task» with a calendar icon and a gray «Add») | underline only, no box | `SearchField` |
 | Empty state | Digest («No Digests Yet», a large icon over a bold line) | icon about 90 px, bold `sp_px_30` | new |
 | Badge | a plugin's «Official» (Apps › Plugins); InkHub's like and download counts | small rounded outline | new |
 | Calendar grid | Calendar (month, `big_date` with ‹ ›, today ringed in a square) | day cells about 165 x 175 px | none needed yet |
@@ -432,14 +432,14 @@ Measured from the vendor UI library in `com.ratta.settings` (`supernoteuilib`, f
 | Native widget | How it draws | Ink Tools |
 | :--- | :--- | :--- |
 | `RattaSwitch` | a row: the word, `sp_px_30`, then the track `2 x dp_px_60` by `dp_px_60` with a `dp_px_4` ink outline and round ends, the knob `dp_px_40` moved from the start to the end; on fills the track black and turns the knob white; only the track takes the tap; no animation | `Switch`: the same shape and sizes; the whole row of word and track is the target, at least `touchTarget` |
-| `TitleBar` | the black band `dp_px_114` high, the title `sp_px_40` white centred on the full width; the back target a square of the band's height at the leading edge, its ‹ `dp_px_27` x `dp_px_50` centred in it; an optional text action at the trailing edge, `sp_px_36` | `TitleBar`: the × and ‹ targets take the band's full height; `action`, the text action at `barActionFont` ([#411](https://github.com/martonpaulo/ink-tools/issues/411)) |
+| `TitleBar` | the black band `dp_px_114` high, the title `sp_px_40` white centered on the full width; the back target a square of the band's height at the leading edge, its ‹ `dp_px_27` x `dp_px_50` centered in it; an optional text action at the trailing edge, `sp_px_36` | `TitleBar`: the × and ‹ targets take the band's full height; `action`, the text action at `barActionFont` ([#411](https://github.com/martonpaulo/ink-tools/issues/411)) |
 | `TurnPageBar` | \|‹ ‹ number › ›\|: four image arrows, `dp_px_36` on the Manta, each in a `dp_px_88` target; `dp_px_68` between the arrows and «3 / 12», whose current page is bold; out of range, the arrows turn pale and stop taking taps; a 2 px line under the number only where tapping it opens a page jump | `Pager`: drawn arrows at `pagerArrow`, «page / total» with the current page bold, `pagerNumberGap`; the targets keep `touchTarget` |
-| `TextView_BlackLine_fit_Text` | the bordered button: paper with a `dp_px_2` ink outline (`black_rectangle`), label `sp_px_30`; while a finger is down it draws a thick ink line along its bottom edge, half of a `dp_px_14` stroke visible; disabled, a grey `#aaaaaa` outline and `#999999` label; the label shrinks to fit one line | `Button`: the 2 px border (`border`) and the press bar (`pressBar`); disabled stays the dashed `#444444` outline, since `#999999` is under 7:1 on paper ([#233](https://github.com/martonpaulo/ink-tools/issues/233)); the label wraps instead of shrinking, so it never falls under `minFont` |
+| `TextView_BlackLine_fit_Text` | the bordered button: paper with a `dp_px_2` ink outline (`black_rectangle`), label `sp_px_30`; while a finger is down it draws a thick ink line along its bottom edge, half of a `dp_px_14` stroke visible; disabled, a gray `#aaaaaa` outline and `#999999` label; the label shrinks to fit one line | `Button`: the 2 px border (`border`) and the press bar (`pressBar`); disabled stays the dashed `#444444` outline, since `#999999` is under 7:1 on paper ([#233](https://github.com/martonpaulo/ink-tools/issues/233)); the label wraps instead of shrinking, so it never falls under `minFont` |
 | `MenuItemView` | a row `dp_px_139` high: the title `sp_px_34` black, a › image `dp_px_22` x `dp_px_36` at the trailing edge, then a solid `dp_px_2` line | `ListRow` with `Chevron` in a `RowGroup`, already the same |
 | `RattaEditText` | a text field with no box of its own (the screen draws it), text `sp_px_34`; a × `dp_px_48` at its trailing edge that clears the text, shown only while it has focus and text; its own cursor and no long-press menu | `SearchField`: the × that clears (`clearMark`), shown while the field has text, focus or not, since a tap outside the input ends the focus first |
 | `PageSelectView`, `PageJumpView` | the page picker a tap on the pager's number opens | none yet: no Ink Tools screen jumps to a page |
-| `LoadingDialog` | a floating box `dp_px_821` x `dp_px_332`, paper with a `dp_px_2` ink outline, square corners, centred, nothing dimmed around it; «Prompt» `sp_px_34`, then a `dp_px_64` ⓘ and the hint, such as «Loading…», `sp_px_34`, `dp_px_21` after it; it does not close on a tap outside; static | `WorkingStrip`: the same box, the ⓘ and «Loading…» (`loadingWidth`, `loadingPaddingV`, `loadingPaddingH`, `loadingIcon`, `loadingIconGap`), with no «Prompt» line, which says nothing |
-| The Plugins list's loading | under the title bar, on paper: a static mark of eight short round-ended rays, `dp_px_150`, then «Loading…» `sp_px_40` `dp_px_68` under it, both centred | `LoadingView`: the same, drawn (`loadingMark`, `loadingMarkGap`) |
+| `LoadingDialog` | a floating box `dp_px_821` x `dp_px_332`, paper with a `dp_px_2` ink outline, square corners, centered, nothing dimmed around it; «Prompt» `sp_px_34`, then a `dp_px_64` ⓘ and the hint, such as «Loading…», `sp_px_34`, `dp_px_21` after it; it does not close on a tap outside; static | `WorkingStrip`: the same box, the ⓘ and «Loading…» (`loadingWidth`, `loadingPaddingV`, `loadingPaddingH`, `loadingIcon`, `loadingIconGap`), with no «Prompt» line, which says nothing |
+| The Plugins list's loading | under the title bar, on paper: a static mark of eight short round-ended rays, `dp_px_150`, then «Loading…» `sp_px_40` `dp_px_68` under it, both centered | `LoadingView`: the same, drawn (`loadingMark`, `loadingMarkGap`) |
 | Progress dialogs (plugin install, sync) | a box with 12 px corners, a bold `sp_px_40` title over a 1 px line, a bar `dp_px_32` high with round ends, paper with a 1 px outline filling black, Cancel at the trailing edge | `ProgressBar` ([#675](https://github.com/martonpaulo/ink-tools/issues/675)): an ink outline filling with ink, on the switch track's height and stroke until a round reads the native bar on the screen |
 
 ## Not measured yet
@@ -452,6 +452,6 @@ Still to read ([#272](https://github.com/martonpaulo/ink-tools/issues/272)), in 
 - The search field's sizes and the download arrow (Add Language).
 - The rename dialog's and the lasso toolbar's border and corners again: this page reads 1 px, the
   [pass of 2026-12-03](../../docs/research/2026-12-supernote-native-ui.md#dialogs-and-confirm-buttons) 2 px.
-- The lasso toolbar's More list, and the colour of the sidebar's short divider.
+- The lasso toolbar's More list, and the color of the sidebar's short divider.
 - A native progress bar on the screen, and the face the tablet draws for `monospace`.
 - Each new component's exact pixel sizes, which the table above gives only as element bounds.

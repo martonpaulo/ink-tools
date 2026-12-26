@@ -174,7 +174,7 @@ export const metrics = {
 
   ink: COLOUR.ink.value,
   paper: COLOUR.paper.value,
-  /** Section headings, hints and values: the context grey, 9.7:1 on paper (README › Grey as colour, #50). */
+  /** Section headings, hints and values: the context grey, 9.7:1 on paper (README › Gray as color, #50). */
   context: COLOUR.context.value,
   /** The field's placeholder: a grey that keeps 7:1 contrast on paper (interface rule 3). */
   placeholder: COLOUR.placeholder.value,

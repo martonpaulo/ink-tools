@@ -5,7 +5,7 @@ a decision request: no `packages/ui-kit` component changes before the owner choo
 `db7dafc`: `packages/ui-kit/README.md`, `packages/ui-kit/native-catalog.md`, `packages/ui-kit/src/TitleBar.tsx`,
 every `plugins/*/App.tsx`, `apps/handwriting-language/src/`, `docs/decisions.md` and
 [`2026-12-supernote-native-ui.md`](2026-12-supernote-native-ui.md). No tablet round was run for this note:
-every judgement of how a mockup reads on e-ink is **[inference]** until the owner looks at it on the tablet.
+every judgment of how a mockup reads on e-ink is **[inference]** until the owner looks at it on the tablet.
 Method: Workbench's interface design method, steps 1 to 9.
 
 ## Contents
@@ -36,7 +36,7 @@ that is hard to operate. The assumption holds.
   [#273](https://github.com/martonpaulo/ink-tools/issues/273)) and the one Settings standard (2026-12-09,
   [#772](https://github.com/martonpaulo/ink-tools/issues/772)): two panes, a section list with icons, native rows,
   native toasts.
-- `TitleBar`: the native black band, the × at the leading edge and the title centred in the native size and
+- `TitleBar`: the native black band, the × at the leading edge and the title centered in the native size and
   regular weight. With `paneTitle` it reads «× Settings ‹ Page», the exact shape of the tablet's own
   Settings. Nothing on the band names Ink Tools.
 - The measured native look: black on white, one sans family, 116 px bars, 147 px navigation rows with dotted
@@ -69,7 +69,7 @@ Each pain is tagged with the rule it breaks.
    Pain P2: weak information scent between two lookalike hierarchies (information scent; Nielsen 4,
    consistency, here working against the user).
 3. **Reading a toast.** A passing result is a native toast. «Saved» from a plugin and from the tablet are the
-   same. Pain P3: the source of a message is unknown (Nielsen 9, help users recognise and recover; error-message
+   same. Pain P3: the source of a message is unknown (Nielsen 9, help users recognize and recover; error-message
    guidelines: name who speaks).
 4. **A needs or error state.** ui-kit's `ProblemView` explains a firmware problem in the native look. The new
    user reads it as a tablet error and fears for the tablet. Pain P4: a third-party problem reads as a system
@@ -123,10 +123,10 @@ Why the losers lose:
 - **C** puts the mark where the eye lands last (bottom corner), and on the Nomad the corner competes with the
   `Pager`; a small mark in a corner also falls under the touch-target and minimum-size rules if anyone taps it.
 - **D** is the most distinct, but it throws away the familiarity the owner chose on 2026-11-25, makes people
-  learn a second look, and its grey inner rules and rounded groups need a new set of ui-kit components and
+  learn a second look, and its gray inner rules and rounded groups need a new set of ui-kit components and
   render rules: a large cost for a gain B gets mostly for free.
 - **E** is cheap, but the prefix takes the band's width: on the Nomad «Ink Tools › Lasso Actions» crowds the
-  centred title and the trailing action («Sync Now»), and it does nothing for toasts.
+  centered title and the trailing action («Sync Now»), and it does nothing for toasts.
 
 ## 6. Disagreement with the current decision
 
@@ -139,13 +139,13 @@ changes only what the band and the messages say.
 
 Weaknesses of the first draft of B, and what each changed:
 
-1. **The wordmark crowds the Nomad band** (Fitts, Tesler): at 1404 px the mark, «Ink Tools» and a centred long
-   title can meet. Change: the wordmark is the `caption` size (41 px), the title stays centred on the full width
+1. **The wordmark crowds the Nomad band** (Fitts, Tesler): at 1404 px the mark, «Ink Tools» and a centered long
+   title can meet. Change: the wordmark is the `caption` size (41 px), the title stays centered on the full width
    as `TitleBar` does today, and below a measured width the wordmark drops and only the mark stays.
 2. **The mark near the × could read as a second button** (Norman, signifiers): change: the mark takes no tap and
    sits after the × with a gap wider than the × itself.
 3. **A white mark on black may smear on e-ink** (WCAG 1.4.11 contrast is met, but e-ink ghosting is not
-   measured): change: the mark is a solid shape with one thick cut, no thin line, no grey.
+   measured): change: the mark is a solid shape with one thick cut, no thin line, no gray.
 4. **Toasts stay unnamed** (P3): the band alone does not cover them. Change: B also prefixes a toast that does not
    already name its plugin with the plugin's name, which `toast.ts` can do in one place.
 5. **`ProblemView` stays ambiguous** (P4): change: its first line names the plugin and Ink Tools as the speaker.
@@ -165,10 +165,10 @@ Severity 0 (none) to 4 (catastrophe), for B with the critique's changes:
 | 3 User control and freedom | The × stays where it was | 0 |
 | 4 Consistency and standards | Controls stay native; only the band differs | 1 |
 | 5 Error prevention | Fewer wrong-place visits; not measured | 1 |
-| 6 Recognition over recall | The mark is learnt once and seen everywhere | 0 |
+| 6 Recognition over recall | The mark is learned once and seen everywhere | 0 |
 | 7 Flexibility and efficiency | No change | 0 |
 | 8 Aesthetic and minimalist design | One mark and one word added to the band | 1 |
-| 9 Recognise and recover from errors | Problems name who speaks | 0 |
+| 9 Recognize and recover from errors | Problems name who speaks | 0 |
 | 10 Help and documentation | Captures in forums identify Ink Tools | 0 |
 
 No item reaches severity 2, so no issue follows from this evaluation.

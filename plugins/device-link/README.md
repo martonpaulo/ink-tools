@@ -13,7 +13,7 @@ from them straight into the open note.
 
 - «Send Page» in the note's sidebar: the current page as a PNG.
 - «Send Selection» in the lasso toolbar: only the selection as a PNG.
-- «Send Text» in the lasso toolbar: the lassoed handwriting, recognised as text, which you read
+- «Send Text» in the lasso toolbar: the lassoed handwriting, recognized as text, which you read
   before you tap a device or «Cancel»; LocalSend shows it on the iPhone or the Mac as a message.
 - Each send lists the LocalSend devices found, the last one you picked first; one tap sends.
   Settings picks the device listed first.

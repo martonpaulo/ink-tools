@@ -163,7 +163,7 @@ English-first works because there is no English match (CONFIRMED for 2 words).
 
 Today: Openclipart 1 + Commons drawings 1 (+1 plain) + Wikidata 1 + Commons files 1.
 
-0. **Normalise** (no request): NFC, newlines and repeated spaces to one space, trim punctuation.
+0. **Normalize** (no request): NFC, newlines and repeated spaces to one space, trim punctuation.
    Keep the typed case for display; never lowercase for a lookup (search APIs ignore case).
 1. **Entity request** (replaces `wbgetentities`, same count, about 1/150 of the bytes): on the
    Wikipedia of the query language, `action=query&list=search&srsearch=<q>&srlimit=1&srinfo=suggestion&srprop=&generator=search&gsrsearch=<q>&gsrlimit=1&prop=pageprops|pageimages&ppprop=wikibase_item|disambiguation&piprop=original|name&redirects=1`.

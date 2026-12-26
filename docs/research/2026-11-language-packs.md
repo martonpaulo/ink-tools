@@ -92,7 +92,7 @@ the `puzzle-core` tests run: 1,856 passed and 13 failed. The repository's lists 
 | Coverage | 657 locales with `characters.json`, 597 of them with an `index` set; 2 `-ASCII` transforms (`Latin-ASCII`, `de-ASCII`) among 375 [measured, CLDR 49] | every language with sentences on Tatoeba; the size varies widely [measured: English 23.8 MB, Italian 9.2 MB, Portuguese 6.1 MB compressed] | every language the English Wiktionary describes [measured: Italian 743 MB, Portuguese 582 MB JSONL] |
 | Size | `cldr-misc-full` 8.5 MB, `cldr-transforms` 1.7 MB, `cldr-core` 3.5 MB unpacked [measured, npm 49.0.0]; CLDR common 32.6 MB [measured, Clarify] | per language, above | per language, above |
 | Update cadence | two releases a year, version 49.0.0 on npm [measured] | a weekly export (`build_word_lists.py --refresh`) | rebuilt from Wiktionary dumps [inference]; pin each file by SHA-256 as `words/sources.json` does |
-| Licence | Unicode License v3 (`Unicode-3.0`) | CC BY 2.0 FR | CC BY-SA 4.0 (Wiktionary's text) |
+| License | Unicode License v3 (`Unicode-3.0`) | CC BY 2.0 FR | CC BY-SA 4.0 (Wiktionary's text) |
 | Reached from the cloud | yes, npm registry [measured] | no, the proxy refuses it [measured, Clarify] | no, the proxy refuses it [measured, Clarify] |
 
 ## What each feature needs
@@ -136,7 +136,7 @@ the `puzzle-core` tests run: 1,856 passed and 13 failed. The repository's lists 
 - One JSON object per line: `word`, `pos`, `lang_code`, `senses` (each with `glosses` and `tags`)
   and `tags` [inference, from the wiktextract documentation].
 - A word stays only when Wiktionary has an entry for it that is not a proper noun; this replaces
-  SCOWL for English and the capitalisation guess of `proper_nouns` for every language (the
+  SCOWL for English and the capitalization guess of `proper_nouns` for every language (the
   Clarify, from [#479](https://github.com/martonpaulo/ink-tools/issues/479)).
 - kaikki marks its per-language files of the English extraction, which this build read, as
   deprecated [measured, 2026-12-10]. Its raw data, one file of every language (3.1 GB gz), replaces
@@ -152,8 +152,8 @@ the `puzzle-core` tests run: 1,856 passed and 13 failed. The repository's lists 
   (`[あ か さ た な は ま や ら わ]`) [measured, CLDR 49]. Chinese, Japanese and Thai need ICU word
   splitting and another grid model, as the Clarify says; the pipeline today serves languages whose
   `index` set is their letters.
-- Each source keeps its licence: the pack's manifest lists each file with its SHA-256 and licence,
-  apart from the Ink Tools code licence (Clarify, 2026-11-27). CC BY-SA 4.0 applies to the pack,
+- Each source keeps its license: the pack's manifest lists each file with its SHA-256 and license,
+  apart from the Ink Tools code license (Clarify, 2026-11-27). CC BY-SA 4.0 applies to the pack,
   which is a release asset, never a file of the repository.
 - A build needs the compressed downloads on disk: under 600 MB for English, about 100 MB for
   another language [measured].

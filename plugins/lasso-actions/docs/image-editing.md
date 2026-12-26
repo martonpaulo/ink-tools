@@ -23,7 +23,7 @@ a button; each tap replaces the picture in place ([#226](https://github.com/mart
 ## Who it is for
 
 A Supernote Manta owner who puts photos, screenshots and drawings in notes and finds them faded
-or too dark on the 16-grey screen.
+or too dark on the 16-gray screen.
 
 ## What it does
 
@@ -103,7 +103,7 @@ Moved from the retired Image Editing plugin's guidance when it became a Lasso Ac
 
 **Built, device round pending** ([#136](https://github.com/martonpaulo/supernote-tools/issues/136)): lasso one picture on the page and press
 **Image Editing**, the module's one lasso button ([#226](https://github.com/martonpaulo/ink-tools/issues/226), `src/image-editing/buttons.ts`), live for a lasso of
-any data type, since a row for pictures alone stays grey when ink lies over the picture
+any data type, since a row for pictures alone stays gray when ink lies over the picture
 ([#522](https://github.com/martonpaulo/ink-tools/issues/522)), also a note
 toolbar button the owner can pin, which with nothing lassoed shows ui-kit's Needs state
 ([#248](https://github.com/martonpaulo/ink-tools/issues/248)); its full view,

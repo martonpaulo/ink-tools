@@ -5,7 +5,7 @@
 // owner 2026-11-26).
 import PortableFoundation
 
-/// The Manta's four pen tones (`docs/supernote.md` › Greys and colours), by the value the tablet
+/// The Manta's four pen tones (`docs/supernote.md` › Grays and colors), by the value the tablet
 /// helper's stroke insert takes; no other colour can be written (#327).
 public enum PenTone: Int, Sendable, Equatable, Codable, CaseIterable {
     case black = 0x00

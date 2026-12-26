@@ -14,7 +14,7 @@ records how far they agree and how long Vision takes.
 
 ## Answer in short
 
-- Vision found 70.0 % of the words the tablet recognised on 25 handwriting pages, with the Mac's
+- Vision found 70.0 % of the words the tablet recognized on 25 handwriting pages, with the Mac's
   preferred languages (English, Portuguese of Brazil, Spanish, Danish); 77.6 % on Spanish pages,
   78.4 % on Portuguese pages, 36.1 % on Chinese pages, which those languages do not cover.
 - Vision returned about twice as many words as the tablet (1880 against 911). Without a typed
@@ -26,10 +26,10 @@ records how far they agree and how long Vision takes.
 
 ## Method
 
-- Pages: the 25 first pages with five or more recognised words, up to six per note, of the owner's
+- Pages: the 25 first pages with five or more recognized words, up to six per note, of the owner's
   five Manta notes with Real-Time Recognition on (Spanish, Portuguese and Chinese). They were read
   on the Mac only and are not committed, as `apps/note-editor/AGENTS.md` says.
-- Each page was drawn at 1920 x 2560 in greys and read by Vision's `RecognizeTextRequest` at the
+- Each page was drawn at 1920 x 2560 in grays and read by Vision's `RecognizeTextRequest` at the
   accurate level with language correction, the setting the editor uses.
 - A tablet word counts as found when Vision returned the same word on the page, with case,
   accents and punctuation folded, each Vision word used once.
@@ -65,4 +65,4 @@ tablet's block of that page is the committed fixture `recognition-tablet-block.t
 ## What is left
 
 - More handwriting test pages with a typed transcript, written with the pen during a device round,
-  for a rate per language; synthetic strokes are never recognised, so each needs the pen.
+  for a rate per language; synthetic strokes are never recognized, so each needs the pen.

@@ -389,7 +389,7 @@ function placeGeometry(placed: Placed, geometry: StoredGeometry, rect: EditRect)
     const major = geometry.ellipseMajorAxisRadius ?? 0;
     const minor = geometry.ellipseMinorAxisRadius ?? 0;
     if (!center || !(major > 0) || !(minor > 0)) {
-      return fail(THROWN_CODE, 'the shape has no centre or radii');
+      return fail(THROWN_CODE, 'the shape has no center or radii');
     }
     const circle = major === minor;
     if (!circle && !isUnturned(geometry.ellipseAngle)) {

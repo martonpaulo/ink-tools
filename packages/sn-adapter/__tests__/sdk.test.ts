@@ -543,7 +543,7 @@ describe('the editor helper calls (#312)', () => {
     expect(await page.placeElement({type: 700, geometry: {type: 'straightLine', points: []}}, 0, rect)).toMatchObject({ok: false, message: 'the shape has no points'});
     expect(await page.placeElement({type: 700, geometry: {type: 'GEO_circle', ellipseCenterPoint: null}}, 0, rect)).toMatchObject({
       ok: false,
-      message: 'the shape has no centre or radii',
+      message: 'the shape has no center or radii',
     });
     const turned = {type: 'GEO_ellipse', ellipseCenterPoint: {x: 50, y: 50}, ellipseMajorAxisRadius: 50, ellipseMinorAxisRadius: 20, ellipseAngle: 30};
     expect(await page.placeElement({type: 700, geometry: turned}, 0, rect)).toMatchObject({

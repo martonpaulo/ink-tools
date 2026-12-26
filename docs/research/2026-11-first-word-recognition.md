@@ -13,7 +13,7 @@ reasoned, not run.
 ## Answer in short
 
 - **The first call is not the cause.** In four replayed runs of a three-word line, the first word was
-  always recognised and converted: right after Real-Time Text was switched on (after a plugin host
+  always recognized and converted: right after Real-Time Text was switched on (after a plugin host
   restart), on the same page again, after a page change, and with a pen dot before the line
   [measured].
 - **`recognizeElements` answers `null` when the strokes it gets do not read as text.** On the owner's

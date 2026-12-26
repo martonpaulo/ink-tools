@@ -104,7 +104,7 @@ only, so the note never changes. Sudoku has it, from puzzle-core's `hintSudoku` 
    `src/play/languages.ts`'s `languageOption`, never a list written in the plugin. It opens on its
    kept language, else the first of My Languages it can play, in `resolveLanguages()`'s order
    (`preferLanguages`, read as the game opens, [#726](https://github.com/martonpaulo/ink-tools/issues/726)). A language with no list, or with letters
-   the page font lacks, is a greyed-out choice with its reason (ui-kit's `Choice.unavailable`),
+   the page font lacks, is a grayed-out choice with its reason (ui-kit's `Choice.unavailable`),
    which the view never picks ([#484](https://github.com/martonpaulo/ink-tools/issues/484),
    [#398](https://github.com/martonpaulo/ink-tools/issues/398)). The lists come from
    `@ink-tools/puzzle-core/word-lists`, which the main entry leaves out for its size.

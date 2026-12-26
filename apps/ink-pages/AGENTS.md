@@ -32,10 +32,10 @@ The macOS app that used this core is retired and its code has left ([#966](https
 - Edit without waiting: an edit is drawn at once and sent in the background, a run of edits is one request, and
   only the edited page is drawn again.
 - Recognition only reads and indexes: it never writes into the file.
-- Only Manta tones: the 16 screen greys and the pen colours of
-  [`docs/supernote.md` › Greys and colours](../../docs/supernote.md#greys-and-colours). An inserted
-  image is converted to Manta greys and shown as the tablet will show it; ink and text tools offer
-  only the pen tones; no colour enters a note and no colour preview is shown.
+- Only Manta tones: the 16 screen grays and the pen colors of
+  [`docs/supernote.md` › Grays and colors](../../docs/supernote.md#grays-and-colors). An inserted
+  image is converted to Manta grays and shown as the tablet will show it; ink and text tools offer
+  only the pen tones; no color enters a note and no color preview is shown.
 - The owner's decisions of 2026-11-26, each with its issue:
   [`docs/decisions.md` › Ink Notebook Editor scope of 2026-11-26](../../docs/decisions.md#ink-notebook-editor-scope-of-2026-11-26).
 

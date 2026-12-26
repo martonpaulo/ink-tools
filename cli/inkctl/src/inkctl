@@ -677,7 +677,7 @@ FIXTURES = (
     {"name": "full-name", "page": 7, "content": "a full name at the end of a line, and the name alone", "rects": {"line": [50, 373, 1878, 568], "name": [290, 890, 1325, 1085]}, "ink": {"line": [58, 381, 1870, 560], "name": [298, 898, 1317, 1077]}, "serves": ["#18"]},
     {"name": "no-letters", "page": 8, "content": "a selection with no letters: one synthetic zigzag stroke", "rects": {"zigzag": [390, 490, 1010, 590]}, "ink": {"zigzag": [398, 498, 1002, 582]}, "serves": ["#165", "#166"]},
     {"name": "marks", "page": 9, "content": "an arrow and a scribble, handwritten; a drawing is still to be made with the pen", "rects": {"arrow": [290, 490, 551, 543], "scribble": [890, 440, 1358, 631]}, "ink": {"arrow": [298, 498, 543, 535], "scribble": [898, 448, 1350, 623]}, "serves": ["#165", "Real-Time Conversion non-words"]},
-    {"name": "photo", "page": 10, "content": "an inserted apple photo, 960 x 870, placed by the host near the page centre; its rect is not measured", "rects": {}, "serves": ["#170", "#182", "#137", "#196", "#145", "#134"]},
+    {"name": "photo", "page": 10, "content": "an inserted apple photo, 960 x 870, placed by the host near the page center; its rect is not measured", "rects": {}, "serves": ["#170", "#182", "#137", "#196", "#145", "#134"]},
     {"name": "illustration", "page": 11, "content": "an inserted banana line drawing", "rects": {"drawing": [640, 1053, 1280, 1506]}, "serves": ["Image Editing on clipart", "#134"]},
     {"name": "blank", "page": 12, "content": "label only", "rects": {}, "serves": ["Smart Pen pen tests"]},
     {"name": "below-word", "page": 13, "content": "handwriting right below a word", "rects": {"word": [490, 390, 736, 528], "line": [490, 550, 1262, 671]}, "ink": {"word": [498, 398, 728, 520], "line": [498, 558, 1254, 663]}, "serves": ["#152", "#168"]},
@@ -2639,7 +2639,7 @@ def scroll_until_found(device: Device, selector: str, limit: int):
 
 
 def inside(element: dict, box: dict) -> bool:
-    """Whether an element's centre lies within another element's bounds."""
+    """Whether an element's center lies within another element's bounds."""
     left, top, right, bottom = box["bounds"]
     return left <= element["x"] <= right and top <= element["y"] <= bottom
 
@@ -2768,7 +2768,7 @@ def press_opened_something(device: Device, before: list[tuple], activity: str, l
 
 def command_lasso_press(device: Device, args: argparse.Namespace):
     """shortcut: the first row of that name wins; check for twins when two plugins share a button name.
-    shortcut: a row is judged dead from the screen tree alone, not the row's grey text; read a capture's
+    shortcut: a row is judged dead from the screen tree alone, not the row's gray text; read a capture's
     pixels if a working row ever leaves the screen as it was."""
     open_lasso_list(device, args.step_timeout)
     names, match = walk_lasso_list(device, args.max_steps, args.row)

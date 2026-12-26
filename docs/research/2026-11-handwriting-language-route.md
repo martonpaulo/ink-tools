@@ -2,7 +2,7 @@
 
 Status: research for [#615](https://github.com/martonpaulo/ink-tools/issues/615), measured on 2026-11-29 on the Supernote Manta (firmware `Chauvet.E103.2610191001.2559_release`). No code changed. It follows [`2026-11-handwriting-language.md`](2026-11-handwriting-language.md).
 
-Marks: **[measured]** seen on the tablet by observed device behaviour; **[official]** the `sn-plugin-lib` 0.2.3 sources; **[inference]** reasoned, not run.
+Marks: **[measured]** seen on the tablet by observed device behavior; **[official]** the `sn-plugin-lib` 0.2.3 sources; **[inference]** reasoned, not run.
 
 ## Answer in short
 

@@ -161,7 +161,7 @@ extension NoteWriter {
     }
 
     /// `picture` with each grey rounded to the nearest of the screen's 16, evenly spaced from black
-    /// to white (`docs/supernote.md` › Greys and colours).
+    /// to white (`docs/supernote.md` › Grays and colors).
     static func mantaGreys(_ picture: PageBitmap) -> PageBitmap {
         let step = 17
         let pixels = picture.pixels.map { UInt8((Int($0) + step / 2) / step * step) }

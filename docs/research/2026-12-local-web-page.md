@@ -20,13 +20,13 @@ A `.note` file already stores the pixels the tablet drew. `NoteFormat` decodes t
 
 | Way | Against the tablet | Verdict |
 | :--- | :--- | :--- |
-| Stored pixels, decoded by the program, put on a canvas | 11 of 11 pages on the Mac and 10 of 10 on Linux: no pixel differs by more than 16 greys **[run]** | use it |
+| Stored pixels, decoded by the program, put on a canvas | 11 of 11 pages on the Mac and 10 of 10 on Linux: no pixel differs by more than 16 grays **[run]** | use it |
 | Browser fills the stroke outlines the note stores | 17 to 35 % of the ink's pixels differ on four pages of plain strokes and shapes, all within 1 pixel of the edge **[run]** | only for a preview, such as a drag |
 | Browser draws a line through the stroke's points | 16 to 28 % differ on the same pages **[run]** | only for a preview |
 
 - The first row compares with the tablet's own pictures. The other two compare with the ink layer the tablet stored.
 - Headings, text boxes, pictures and erased ink are not in the strokes, so a page redrawn from strokes alone misses them **[run]**.
-- Below 16 greys, up to 3.3 % of a page's pixels differ, as in the app today **[run]**.
+- Below 16 grays, up to 3.3 % of a page's pixels differ, as in the app today **[run]**.
 - A page takes 4 ms to decode on the Mac and 19 ms on Linux. Fetching and showing it takes 30 to 220 ms **[run]**.
 - The eleventh page has a custom template, stored as a PNG. Linux cannot read it until the portable drawing lands.
 
@@ -99,7 +99,7 @@ What the trial changes in the first proposal:
 | Apple Vision, accurate | 11 | not measured |
 | Tesseract 5.5.5 (Portuguese, English, Spanish) | 2 | 0.2 to 0.3 s |
 
-Tesseract read typed text boxes well, but no one needs that: the note stores their text. So the page searches **the words the tablet recognised**, typed text and keywords, and says when a page has none. On the Mac, Vision can stay as an extra behind the same port. A neural reader on Linux was not tried; the sample is too small to choose one.
+Tesseract read typed text boxes well, but no one needs that: the note stores their text. So the page searches **the words the tablet recognized**, typed text and keywords, and says when a page has none. On the Mac, Vision can stay as an extra behind the same port. A neural reader on Linux was not tried; the sample is too small to choose one.
 
 ## Language and parts
 

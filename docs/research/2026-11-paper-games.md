@@ -32,8 +32,8 @@ not built), and each game is a new page after the current one with its grid as t
 
 ## 1. Device constraints
 
-- **Page.** 1920 x 2560 px at 300 ppi, 10.7-inch Carta 1300 panel, 16 greys, no front light
-  ([Supernote Manta](https://supernote.com/products/supernote-manta)). One millimetre is 11.8 px.
+- **Page.** 1920 x 2560 px at 300 ppi, 10.7-inch Carta 1300 panel, 16 grays, no front light
+  ([Supernote Manta](https://supernote.com/products/supernote-manta)). One millimeter is 11.8 px.
   The page is 162.6 x 216.7 mm; with margins, the usable area is about 150 x 200 mm.
 - **Cell sizes for pen input.**
   - A handwritten digit or letter needs a cell of 7 mm (83 px) at the least; 10 to 15 mm is
@@ -41,9 +41,9 @@ not built), and each game is a new page after the current one with its grid as t
   - A shading mark (fill, dot, cross) works down to 5 to 6 mm.
   - So the largest grids are about 21 x 28 cells at 7 mm, 15 x 20 cells at 10 mm, and 10 x 13 cells at
     15 mm.
-- **Greys.** Use only the 16 native levels (multiples of 17: 0x00, 0x11 … 0xFF) so the panel does
-  not dither. Givens in black, grid lines in dark grey, region shading (sudoku boxes, cages,
-  arrowword clue cells) in a light grey that ink still reads over.
+- **Grays.** Use only the 16 native levels (multiples of 17: 0x00, 0x11 … 0xFF) so the panel does
+  not dither. Givens in black, grid lines in dark gray, region shading (sudoku boxes, cages,
+  arrowword clue cells) in a light gray that ink still reads over.
 - **No animation, no timer.** Every game must be static or turn-based.
 - **Erasing.** Games that need many corrections (heavy candidate notes, moving pieces) fit worse.
   If the puzzle is the page background (a template) or an inserted picture, erasing ink should not
@@ -65,7 +65,7 @@ not built), and each game is a new page after the current one with its grid as t
 
 - **Pl:** 1 = solo, 2 = two players (passing the tablet, or the plugin as the opponent).
 - **Generation:** E = easy, M = medium, H = hard. "U" = a solver can prove a unique solution.
-  "n/a" = no single solution (a game, not a puzzle). Known code is named with its licence.
+  "n/a" = no single solution (a game, not a puzzle). Known code is named with its license.
 - **Words:** what language data is needed.
 - **E-ink and pen:** a fitting grid size on the Manta page, and how much erasing it needs.
 - **Check:**
@@ -89,18 +89,18 @@ not built), and each game is a new page after the current one with its grid as t
 | 1 | Sudoku (Number Place; 数独 Sūdoku; same name in PT, ES, DE, FR) | 1 | E, U. [tdoku](https://github.com/t-dillon/tdoku) BSD-2-Clause (solver and generator); Tatham Solo MIT (generator with difficulty grades); [QQwing](https://ostermiller.org/qqwing/about.html) GPL-2.0-or-later | none | 9 x 9 at 15 mm; candidates fit; light erasing | A, Cr (digits) | 3 |
 | 2 | Mini sudoku 4 x 4 and 6 x 6 (for children) | 1 | E, U; same code with smaller boxes | none | 20 to 25 mm cells, very readable | A, Cr | 2 |
 | 3 | Large sudoku 12 x 12 and 16 x 16 (Hexadoku, Super Sudoku) | 1 | M, U; Tatham Solo handles other box sizes | none | 16 x 16 at 9 mm; letters A-G or two-digit numbers | A, Cr | 2 |
-| 4 | Jigsaw sudoku (Irregular, Nonomino, Puzzle sudoku) | 1 | M, U; Tatham Solo "jigsaw" mode | none | 9 x 9; regions drawn as thick lines or grey | A, Cr | 3 |
-| 5 | Killer sudoku (Sum sudoku; Samunamupure) | 1 | M, U; Tatham Solo "killer" mode | none | 9 x 9 at 15 mm; dashed cages in grey, small sums | A, Cr | 3 |
-| 6 | Sudoku X (Diagonal sudoku) | 1 | E, U; add the diagonal rule to the solver | none | 9 x 9; diagonals in light grey | A, Cr | 2 |
-| 7 | Hyper sudoku (Windoku, NRC sudoku) | 1 | E, U | none | 9 x 9; four extra grey boxes | A, Cr | 1 |
+| 4 | Jigsaw sudoku (Irregular, Nonomino, Puzzle sudoku) | 1 | M, U; Tatham Solo "jigsaw" mode | none | 9 x 9; regions drawn as thick lines or gray | A, Cr | 3 |
+| 5 | Killer sudoku (Sum sudoku; Samunamupure) | 1 | M, U; Tatham Solo "killer" mode | none | 9 x 9 at 15 mm; dashed cages in gray, small sums | A, Cr | 3 |
+| 6 | Sudoku X (Diagonal sudoku) | 1 | E, U; add the diagonal rule to the solver | none | 9 x 9; diagonals in light gray | A, Cr | 2 |
+| 7 | Hyper sudoku (Windoku, NRC sudoku) | 1 | E, U | none | 9 x 9; four extra gray boxes | A, Cr | 1 |
 | 8 | Samurai sudoku (Gattai-5, Sudoku Samurai) | 1 | M, U; overlapping solver | none | 21 x 21 at 7 mm: tight, no candidates | A, Cr | 2 |
 | 9 | Kropki sudoku (dots: consecutive or double) | 1 | M, U; constraint solver | none | 9 x 9; white and black dots on edges | A, Cr | 2 |
-| 10 | Thermo sudoku | 1 | M, U | none | 9 x 9; grey thermometers | A, Cr | 2 |
-| 11 | Arrow sudoku | 1 | M, U | none | 9 x 9; grey arrows | A, Cr | 1 |
+| 10 | Thermo sudoku | 1 | M, U | none | 9 x 9; gray thermometers | A, Cr | 2 |
+| 11 | Arrow sudoku | 1 | M, U | none | 9 x 9; gray arrows | A, Cr | 1 |
 | 12 | Sandwich sudoku | 1 | M, U | none | 9 x 9 with outside clues | A, Cr | 2 |
 | 13 | Anti-knight and anti-king sudoku | 1 | M, U | none | 9 x 9 | A, Cr | 1 |
 | 14 | Greater-than sudoku (Comparison sudoku) | 1 | M, U | none | 9 x 9 with signs between cells | A, Cr | 1 |
-| 15 | Even-odd sudoku | 1 | E, U | none | 9 x 9; grey circles or squares | A, Cr | 1 |
+| 15 | Even-odd sudoku | 1 | E, U | none | 9 x 9; gray circles or squares | A, Cr | 1 |
 | 16 | Futoshiki (Unequal; 不等式 futōshiki) | 1 | E, U; Tatham Unequal | none | 5 x 5 to 7 x 7 at 15 mm | A, Cr | 3 |
 | 17 | Calcudoku (KenKen and KenDoku are trademarks; MathDoku, Inky) | 1 | M, U; Tatham Keen | none | 4 x 4 to 7 x 7; cages with operator | A, Cr | 3 |
 | 18 | Skyscrapers (Towers, Building puzzle; 摩天楼) | 1 | M, U; Tatham Towers | none | 4 x 4 to 7 x 7 with outside clues | A, Cr | 3 |
@@ -120,10 +120,10 @@ not built), and each game is a new page after the current one with its grid as t
 
 | # | Game (local names) | Pl | Generation and uniqueness | Words | E-ink and pen | Check | Val |
 |---|---|---|---|---|---|---|---|
-| 30 | Nonogram (Picross is a Nintendo trademark; Griddlers, Hanjie, Paint by Numbers, Illust-Logic, Nonogramm DE, Nonograma PT/ES, Logimage FR) | 1 | M. Random grids: Tatham Pattern MIT, U. Picture grids need source art, then a uniqueness check: [nonny](https://github.com/gkikola/nonny) GPL-3.0+, [pbnsolve](https://github.com/mikix/nonogram-db) (licence to verify), the `nonogram` Rust crate MIT | none | 15 x 15 at 8 mm, 20 x 20 at 6 mm, plus clue margins; fill or cross | A, Ci | 3 |
+| 30 | Nonogram (Picross is a Nintendo trademark; Griddlers, Hanjie, Paint by Numbers, Illust-Logic, Nonogramm DE, Nonograma PT/ES, Logimage FR) | 1 | M. Random grids: Tatham Pattern MIT, U. Picture grids need source art, then a uniqueness check: [nonny](https://github.com/gkikola/nonny) GPL-3.0+, [pbnsolve](https://github.com/mikix/nonogram-db) (license to verify), the `nonogram` Rust crate MIT | none | 15 x 15 at 8 mm, 20 x 20 at 6 mm, plus clue margins; fill or cross | A, Ci | 3 |
 | 31 | Binairo (Takuzu, Binero, Binary puzzle, 0h h1; Tatham Unruly) | 1 | E, U; Tatham Unruly | none | 8 x 8 to 12 x 12; write 0/1 or shade for 1 | A, Ci if 1 = shaded, else Cr | 3 |
 | 32 | Star Battle (Two Not Touch) | 1 | M, U; constraint solver | none | 8 x 8 to 10 x 10; draw a dot or star | A, Ci | 3 |
-| 33 | Tents (Tents and Trees, Zeltlager DE) | 1 | E, U; Tatham Tents | none | 8 x 8 to 12 x 12; tree icons in grey | A, Ci | 3 |
+| 33 | Tents (Tents and Trees, Zeltlager DE) | 1 | E, U; Tatham Tents | none | 8 x 8 to 12 x 12; tree icons in gray | A, Ci | 3 |
 | 34 | Battleship solitaire (Bimaru, Yubotu, Schiffe versenken solitaire) | 1 | M, U; constraint solver | none | 10 x 10 with row and column counts | A, Ci | 3 |
 | 35 | Hitori (Tatham Singles) | 1 | E, U; Tatham Singles | none | 6 x 6 to 10 x 10; shade cells | A, Ci | 3 |
 | 36 | Light Up (Akari, Bijutsukan) | 1 | M, U; Tatham Light Up | none | 7 x 7 to 12 x 12; draw a dot for a bulb | A, Ci | 3 |
@@ -159,7 +159,7 @@ not built), and each game is a new page after the current one with its grid as t
 | 61 | Signpost (arrow path; Tatham Signpost) | 1 | M, U; Tatham Signpost | none | 5 x 5 to 7 x 7; write numbers | A, Cr | 2 |
 | 62 | Palisade (Tatham Palisade), Sashigane, Double Choco, Tatamibari | 1 | M, U; Tatham Palisade; the rest have no known generators | none | 6 x 6 to 10 x 10; draw borders | A, Ci | 1 |
 | 63 | Country Road, Suraromu, Yajisan-Kazusan, Hotaru Beam, Mid-loop, Nagareru, Dotchi-Loop (smaller Nikoli loop genres) | 1 | H, U; no open generators known; pzprjs MIT checks rules | none | 8 x 8 to 10 x 10 | A, Ci | 1 |
-| 64 | Map colouring (Four Colour; Tatham Map) | 1 | M, U; Tatham Map | none | 20 to 30 regions; colour with pen greys or symbols | A, Ci (shade levels) | 2 |
+| 64 | Map coloring (Four Color; Tatham Map) | 1 | M, U; Tatham Map | none | 20 to 30 regions; color with pen grays or symbols | A, Ci (shade levels) | 2 |
 
 ### 3.4 Deduction puzzles
 
@@ -187,10 +187,10 @@ The word pipeline (section 14) must apply these rules per language.
 
 | # | Game (local names) | Pl | Generation and uniqueness | Words | E-ink and pen | Check | Val |
 |---|---|---|---|---|---|---|---|
-| 68 | Crossword, blocked, symmetric (American style; British blocked; Palavras cruzadas PT; Crucigrama ES; Kreuzworträtsel DE; Mots croisés FR) | 1 | H. Grid fill is a search over a scored word list; it is solvable at 5 x 5 to 13 x 13. Clues are the hard part: they need a clue bank per language. Code: [genxword](https://github.com/riverrun/genxword) GPL-3.0, [Exet](https://github.com/viresh-ratnakar/exet) (licence to verify) | scored word list plus a clue per word | 13 x 13 at 9 mm leaves half a page for clues; 15 x 15 needs clues on a facing page | A, Cr (letters) | 3 |
+| 68 | Crossword, blocked, symmetric (American style; British blocked; Palavras cruzadas PT; Crucigrama ES; Kreuzworträtsel DE; Mots croisés FR) | 1 | H. Grid fill is a search over a scored word list; it is solvable at 5 x 5 to 13 x 13. Clues are the hard part: they need a clue bank per language. Code: [genxword](https://github.com/riverrun/genxword) GPL-3.0, [Exet](https://github.com/viresh-ratnakar/exet) (license to verify) | scored word list plus a clue per word | 13 x 13 at 9 mm leaves half a page for clues; 15 x 15 needs clues on a facing page | A, Cr (letters) | 3 |
 | 69 | Mini crossword 5 x 5 (NYT Mini style) | 1 | M; small fill is easy, clues still needed | as above | 5 x 5 at 20 mm with clues on the same page | A, Cr | 3 |
 | 70 | European-style crossword (Mots croisés with Roman-numbered rows, German grids with many black cells) | 1 | H; freer fill rules than American | as above | 10 x 10 to 13 x 13 | A, Cr | 2 |
-| 71 | Arrowword (Scandinavian style; Palavras cruzadas diretas PT, the Coquetel format popular in Brazil; Autodefinido ES; Schwedenrätsel or Pfeilrätsel DE; Mots fléchés FR; Korsord SV) | 1 | H. Clues sit inside grid cells, so each clue must be very short (one to three words). Fill and clue fit are searched together. Open example: [Mots Fléchés](https://leo-nicolle.github.io/mots-fleches) (licence to verify) | short clue bank per language | 10 x 14 cells at 10 mm; clue text at 6 to 7 pt is readable at 300 ppi | A, Cr | 3 |
+| 71 | Arrowword (Scandinavian style; Palavras cruzadas diretas PT, the Coquetel format popular in Brazil; Autodefinido ES; Schwedenrätsel or Pfeilrätsel DE; Mots fléchés FR; Korsord SV) | 1 | H. Clues sit inside grid cells, so each clue must be very short (one to three words). Fill and clue fit are searched together. Open example: [Mots Fléchés](https://leo-nicolle.github.io/mots-fleches) (license to verify) | short clue bank per language | 10 x 14 cells at 10 mm; clue text at 6 to 7 pt is readable at 300 ppi | A, Cr | 3 |
 | 72 | Cryptic crossword (British cryptic; Um die Ecke gedacht DE) | 1 | H: clue writing is beyond reliable generation; an open dataset of published clues, [cryptics.georgeho.org](https://cryptics.georgeho.org/), holds publishers' copyrighted clues | English only, realistically | 13 x 13 to 15 x 15 | A, Cr | 1 |
 | 73 | Barred crossword (Listener style) | 1 | H | as above | 12 x 12 | A, Cr | 1 |
 | 74 | Codeword (Cipher crossword; Nankuro; Mots codés FR; Zahlenkreuzworträtsel or Codewort DE; Criptograma or palavras cruzadas codificadas PT; Crucigrama codificado ES) | 1 | M, U: a dense fill from a word list, then check that the letter-to-number map has one solution. **No clues needed** | word list only | 13 x 13 at 10 mm plus an A-Z key | A, Cr | 3 |
@@ -251,7 +251,7 @@ opponent's move from the new stroke (section 14).
 | 109 | Domineering (Crossram) and Cram | 2 | n/a; 8 x 8 board | none | draw dominoes | — | 2 |
 | 110 | Nim and Marienbad (matchstick rows) | 2, or 1 against the plugin | n/a; random row sizes | none | strike sticks | — | 2 |
 | 111 | Chomp | 2 | n/a | none | 4 x 7 bar | — | 1 |
-| 112 | Col and Snort (map colouring games) | 2 | M: generate a map | none | shade regions | — | 1 |
+| 112 | Col and Snort (map coloring games) | 2 | M: generate a map | none | shade regions | — | 1 |
 | 113 | Hackenbush (blue-red) | 2 | M: generate a drawing | none | erase edges: poor fit | — | 1 |
 | 114 | Join Five (Morpion solitaire) | 1 | n/a; the starting cross on a grid | none | 30 x 40 at 5 mm; lines only | — | 3 |
 | 115 | Bulls and Cows, Mastermind on paper (two players) | 2 | n/a | none | a score table | — | 2 |
@@ -272,7 +272,7 @@ opponent's move from the new stroke (section 14).
 | 123 | Shape maze (a maze clipped to a silhouette: a heart, a country, a letter) | 1 | M, U: mask from an image | none | full page | A, Ci | 2 |
 | 124 | Weave maze (passages cross over and under) | 1 | M, U | none | 15 x 20 | A, Ci | 2 |
 | 125 | Multi-level maze (stairs between floors) | 1 | M, U | none | two or three floors on one page | A, Ci | 1 |
-| 126 | Logic maze: number jump maze, arrow maze, alternating-colour maze (Abbott style) | 1 | M, U: breadth-first search proves one shortest path | none | 6 x 6 to 10 x 10 | A, Ci | 2 |
+| 126 | Logic maze: number jump maze, arrow maze, alternating-color maze (Abbott style) | 1 | M, U: breadth-first search proves one shortest path | none | 6 x 6 to 10 x 10 | A, Ci | 2 |
 | 127 | One-stroke drawing (Hitofude-gaki; Eulerian path: trace every line once without lifting the pen) | 1 | E: generate a graph with zero or two odd vertices | none | a figure of 10 to 30 edges | A, Ci | 2 |
 | 128 | Knight's tour and other move puzzles (visit every square once) | 1 | E | none | 6 x 6 to 8 x 8; write move numbers | A, Cr | 1 |
 | 129 | Tangled lines (which start leads to which end) | 1 | E | none | 5 to 10 lines | A | 2 |
@@ -286,9 +286,9 @@ opponent's move from the new stroke (section 14).
 | # | Game (local names) | Pl | Generation and uniqueness | Words | E-ink and pen | Check | Val |
 |---|---|---|---|---|---|---|---|
 | 132 | Connect the dots (Dot to dot; Ligue os pontos PT; Une los puntos ES; Verbinde die Punkte DE; Relier les points FR; Ten tsunagi) | 1 | M: sample points along line art; needs source drawings (CC0 clip art, such as Openclipart) | none | 50 to 200 numbered dots; numbers at 6 pt | A (the drawing) | 2 |
-| 133 | Spot the difference (Jogo dos 7 erros PT; Encuentra las diferencias ES; Fehlersuchbild DE; Jeu des 7 erreurs FR) | 1 | M: generate a scene from shapes, then change N details (add, remove, move, re-grey) | none | two pictures stacked; 16 greys help | A (circled changes), Ci (a circle near each change) | 2 |
+| 133 | Spot the difference (Jogo dos 7 erros PT; Encuentra las diferencias ES; Fehlersuchbild DE; Jeu des 7 erreurs FR) | 1 | M: generate a scene from shapes, then change N details (add, remove, move, re-gray) | none | two pictures stacked; 16 grays help | A (circled changes), Ci (a circle near each change) | 2 |
 | 134 | Grid copy and symmetry completion (draw the mirror half; Spiegelbild DE) | 1 | E: from pixel art or random patterns | none | 12 x 12 at 6 mm per half | A, Ci | 2 |
-| 135 | Shade by number (paint by numbers with greys) | 1 | M: quantise an image to 3 or 4 greys | none | regions at least 5 mm | A | 1 |
+| 135 | Shade by number (paint by numbers with grays) | 1 | M: quantise an image to 3 or 4 grays | none | regions at least 5 mm | A | 1 |
 | 136 | Counting puzzles (how many triangles or squares in a figure) | 1 | E: count by enumeration | none | one figure | A | 1 |
 | 137 | Odd one out and find-the-pair among shapes | 1 | E | none | a 6 x 6 field of shapes | A, Ci | 1 |
 | 138 | Hidden object (Where's Wally is a trademark) | 1 | H: needs art | none | full page | A | 1 |
@@ -299,7 +299,7 @@ opponent's move from the new stroke (section 14).
 
 | # | Game (local names) | Pl | Generation and uniqueness | Words | E-ink and pen | Check | Val |
 |---|---|---|---|---|---|---|---|
-| 139 | Kakuro (Cross Sums, Kakro; Kakkuro) | 1 | M, U: make a black-white pattern, fill digits, then check uniqueness with a solver; no known permissive open generator, so build on the shared solver | none | 10 x 10 to 12 x 12 at 12 mm; diagonal clue cells in grey | A, Cr | 3 |
+| 139 | Kakuro (Cross Sums, Kakro; Kakkuro) | 1 | M, U: make a black-white pattern, fill digits, then check uniqueness with a solver; no known permissive open generator, so build on the shared solver | none | 10 x 10 to 12 x 12 at 12 mm; diagonal clue cells in gray | A, Cr | 3 |
 | 140 | Number crossword (Cross-figure, Cross Number; Kreuzzahlrätsel DE) | 1 | M: arithmetic clues for each entry | none | 9 x 9 to 11 x 11 | A, Cr | 2 |
 | 141 | Math grid (Crossmath, math square: rows and columns are equations with blanks) | 1 | E, U with a solver | none | 5 x 5 to 7 x 7 at 15 mm | A, Cr | 3 |
 | 142 | Number fill-in (Nansuke; Zahlen-Ausfüllrätsel DE: place a given list of numbers) | 1 | M, U | none | 13 x 13 | A, Cr | 2 |
@@ -335,24 +335,24 @@ These need motion, hidden state or frequent piece moves, which pen and e-ink han
 
 ## 10. What already exists for the Supernote
 
-| What | Link | What it does | How it is made | Price or licence | What we learn or reuse |
+| What | Link | What it does | How it is made | Price or license | What we learn or reuse |
 |---|---|---|---|---|---|
 | SuperFun (plugin) | [github.com/AgP42/SuperFun](https://github.com/AgP42/SuperFun) | About 20 games as an app inside a plugin: sudoku, nonogram, minesweeper, word search, 2048, Fifteen, Mastermind, peg solitaire, memory; chess, ultimate tic-tac-toe, Connect Four, reversi, checkers, draughts, dots and boxes, tic-tac-toe and battleship against an AI; 2-4 player hot-seat | Generated on the device. Sudoku is unique; nonograms are hand-drawn pictures checked for uniqueness; word search has 68 themes in EN, DE, FR, ES, IT; the AI uses minimax, alpha-beta or MCTS. Finger-first taps, with handwritten sudoku entries mentioned | Free, MIT. v1.0.1 for Chauvet 3.29.43 (Manta, Nomad), v0.28.7 for older firmware | The closest competitor. It plays in its own screen, not on the note. Its MIT code (sudoku generator, nonogram checker, word lists, AIs) can be reused with attribution. Gaps: no Portuguese, no logic genres beyond sudoku and nonogram, no crosswords |
-| InkGames (plugin) | [github.com/wolfsolver/Supernote-InkGames](https://github.com/wolfsolver/Supernote-InkGames) | A "digital printing house": generates a puzzle and inserts it as a picture into the current note, to solve by hand | On the device: sudoku (sudoku.js, or the online Dosuku API), mazes (amaze, codebox mazes), word search (WordFind), nonograms. No timers, no automatic checks | Licence not stated: its code cannot be reused until that is settled; 11 stars, 14 commits, 5 open issues | The same idea as ours, in an early state. No answer page, no check, four games. Our advantage must be breadth, an answer page, the ink check and languages |
-| xunafay/sudoku | [github.com/xunafay/sudoku](https://github.com/xunafay/sudoku) | A Flutter sudoku app for the A5 X | Generated; handwriting input planned | Open source (licence to verify); work in progress | Shows demand for handwriting entry |
+| InkGames (plugin) | [github.com/wolfsolver/Supernote-InkGames](https://github.com/wolfsolver/Supernote-InkGames) | A "digital printing house": generates a puzzle and inserts it as a picture into the current note, to solve by hand | On the device: sudoku (sudoku.js, or the online Dosuku API), mazes (amaze, codebox mazes), word search (WordFind), nonograms. No timers, no automatic checks | License not stated: its code cannot be reused until that is settled; 11 stars, 14 commits, 5 open issues | The same idea as ours, in an early state. No answer page, no check, four games. Our advantage must be breadth, an answer page, the ink check and languages |
+| xunafay/sudoku | [github.com/xunafay/sudoku](https://github.com/xunafay/sudoku) | A Flutter sudoku app for the A5 X | Generated; handwriting input planned | Open source (license to verify); work in progress | Shows demand for handwriting entry |
 | "Sudoku - Paperlike!" (sideloaded APK) | [r/Supernote thread, May 2024](https://axebps-redlib.hf.space/r/Supernote/comments/1d0tyfq/sudoku_supernote) | Sudoku with handwritten digit recognition | Generated; sideloaded Android app | Unknown | Users want to write digits, not tap them |
 | NYT crossword to Supernote | [nathanbuchar.com guide](https://nathanbuchar.com/automatically-uploading-the-nyt-crossword-supernote/), [gist](https://gist.github.com/nathanbuchar/8c7a87a8383ee83c7c636f861b0d86a0), [arichiv/supernote-crossword](https://github.com/arichiv/supernote-crossword) | Downloads tomorrow's NYT crossword PDF into a Dropbox folder that the Supernote syncs | Static: the NYT's own PDF. Node.js server or GitHub Actions; needs an NYT subscription and a browser cookie; does not work with Supernote Cloud | Script MIT (arichiv); the puzzle needs a paid NYT subscription | People want a daily crossword so much that they build cookie scripts. A daily generated puzzle without a subscription meets the same need |
 | OnPlanners Supernote puzzle books | [Sudoku](https://onplanners.com/template/supernote-sudoku-puzzles), [Word search](https://onplanners.com/template/supernote-word-search-puzzles) | Configurable PDF books with an index, puzzles and hyperlinked solutions | Generated on their website: 16 sudoku types, sizes 4 x 4 to 16 x 16, five difficulty levels, eight interface languages, left- or right-handed layout, up to 250 pages | $8 per planner, $19.97 for all 19 Supernote planners, one-time; personal use only | Hyperlinked solutions, difficulty choice and handedness are expected features. Static once downloaded |
 | Etsy puzzle PDFs | [Supernote puzzle bundle](https://www.etsy.com/listing/1559452768), [Supernote word search book](https://www.etsy.com/listing/1806143912) | Bundles of sudoku, mazes, kakuro, crosswords and word searches sized for the A5 X, A6 X and Nomad | Static PDFs, mostly generated by the seller; hyperlinked index | About $5 to $30; personal use | A market exists. Sellers warn that some hyperlink features do not behave like native templates |
 | InkHub (built in) | [Supernote support: InkHub](https://support.supernote.com/en_US/supernote-inkhub-share-discover-and-get-more-from-your-device), [InkHub monthly picks](https://supernote.com/blogs/supernote-blog/inkhub-monthly-picks-vol-1-the-practical-edit) | The device's community library for notes, templates, drawings, digests, stickers, and plugins later | User uploads from the device (Export and Share, then Share to InkHub); Chauvet 3.28.42 and later | Free | A distribution channel for puzzle template packs, and later for the plugin itself. No puzzle packs were found there in this search (InkHub is only browsable on the device) |
-| Template collections and generators | [awesome-supernote](https://github.com/fharper/awesome-supernote), [supernote-templates.mostlyuseful.tech](https://supernote-templates.mostlyuseful.tech/), [diaryGenerator](https://github.com/jacrify/diaryGenerator), [NoTeTO](https://github.com/dynobo/noteto) | Free PNG templates (lined, planners) and hyperlinked PDF notebook generators | Static PNGs; generator scripts | Free, licences vary | The MyStyle PNG template route is well known to users; no puzzle templates are listed apart from InkGames and the NYT scripts |
+| Template collections and generators | [awesome-supernote](https://github.com/fharper/awesome-supernote), [supernote-templates.mostlyuseful.tech](https://supernote-templates.mostlyuseful.tech/), [diaryGenerator](https://github.com/jacrify/diaryGenerator), [NoTeTO](https://github.com/dynobo/noteto) | Free PNG templates (lined, planners) and hyperlinked PDF notebook generators | Static PNGs; generator scripts | Free, licenses vary | The MyStyle PNG template route is well known to users; no puzzle templates are listed apart from InkGames and the NYT scripts |
 
 ## 11. Other e-ink tablets
 
-| Device | What | Link | What it does | How it is made | Price or licence | What we learn or reuse |
+| Device | What | Link | What it does | How it is made | Price or license | What we learn or reuse |
 |---|---|---|---|---|---|---|
 | reMarkable | Toltec "puzzles" | [toltec-dev.org/stable](https://toltec-dev.org/stable/) | A port of Tatham's collection | Generated on the device; needs Toltec, a community package system that installs over SSH and lags behind new OS releases | MIT | Tatham's generators run fine on e-ink hardware; the interaction is app-style taps |
-| reMarkable | remarkable-sudoku | [ecosyste.ms entry](https://awesome.ecosyste.ms/projects/github.com%2Fhookedbehemoth%2Fremarkable-sudoku) | A Rust sudoku app | Generated; Toltec | Open source (licence to verify) | — |
+| reMarkable | remarkable-sudoku | [ecosyste.ms entry](https://awesome.ecosyste.ms/projects/github.com%2Fhookedbehemoth%2Fremarkable-sudoku) | A Rust sudoku app | Generated; Toltec | Open source (license to verify) | — |
 | reMarkable | recrossable | [github.com/sandsmark/recrossable](https://github.com/sandsmark/recrossable) | A crossword game with handwritten answers | Generated with CWC; a small dlib neural network reads letters; ships `nyt.tsv` and a jargon list (origin not documented) | GPL-2.0; 74 stars | Proof that pen letters in crossword cells can be read on e-ink. Its word list's origin is unclear: do not reuse it |
 | reMarkable | remarkable-crosswords, remarkable-crossword-dl, getxword, Val Town scripts | [shapeshed](https://awesome.ecosyste.ms/projects/github.com%2Fshapeshed%2Fremarkable-crosswords), [ruebeckscube](https://uithub.com/ruebeckscube/remarkable-crossword-dl), [getxword](https://awesome.ecosyste.ms/projects/github.com%2Fjdan%2Fgetxword), [Val Town](https://www.val.town/x/bmalicoat/reMarkableXNYTCrossword), [Notion guide](https://uxthoughts.notion.site/NYT-Daily-Crossword-to-reMarkable-228c78fafcc880b68aa5e79ce7505b28) | Fetch the Guardian or NYT crossword daily and upload it with [rmapi](https://github.com/juruen/rmapi) | Static newspaper PDFs; scheduled scripts; [xword-dl](https://github.com/thisisparker/xword-dl) gets .puz files | Scripts are open source; NYT needs a subscription | The biggest e-ink puzzle habit is the daily newspaper crossword, delivered by script |
 | reMarkable | Etsy puzzle books | [Sudoku book for reMarkable](https://www.etsy.com/listing/1889755264) | 100-puzzle PDF books, sized for reMarkable 2, Paper Pro and Kindle Scribe, with a tappable index | Static, seller-generated | A few dollars; personal use | Same market as on the Supernote; reMarkable templates have the same size as the Supernote's, per [sugoi-supernote](https://github.com/dwongdev/sugoi-supernote) |
@@ -376,14 +376,14 @@ What nobody does yet, and our generator could do on the Supernote:
 2. **Solving with the pen on the note, then a check.** No Supernote tool checks a hand-solved
    page. The API reads strokes in page pixels, so shading, loop, path and word-search puzzles can be
    checked from ink alone; digit and letter puzzles can use `recognizeElements`. Errors can be
-   marked with an inserted grey circle.
+   marked with an inserted gray circle.
 3. **Word puzzles in Portuguese, Spanish, German and French with each tradition's own format.**
    No e-ink tool generates palavras cruzadas diretas, autodefinidos, Schwedenrätsel or mots
    fléchés. SuperFun's word search has no Portuguese. Codeword and fill-in need no clues, so they
    can be the first multilingual crossword-like games.
 4. **A daily puzzle without a subscription or a cookie script.** A puzzle seeded by the date
    gives every user the same daily grid; a short code lets friends share one puzzle.
-5. **Manta-tuned pages.** Exact 16-grey levels, cell sizes chosen for the pen, grid and clues on one
+5. **Manta-tuned pages.** Exact 16-gray levels, cell sizes chosen for the pen, grid and clues on one
    page, left- or right-handed layout, and the puzzle as a background that erasing cannot damage.
 6. **Graded help instead of only a full answer.** Reveal one cell, show the next logical step, or
    check one row. Puzzle Genius only toggles the full solution; OnPlanners only links to it.
@@ -419,7 +419,7 @@ languages.
 | 14 | Bridges (Hashiwokakero) | Drawing lines suits the pen | Tatham Bridges | A, Ci |
 | 15 | Jigsaw sudoku | A cheap variant once sudoku exists | Tatham Solo jigsaw mode | A, Cr |
 | 16 | Fill-in (criss-cross) in 5 languages | A crossword feel with no clues needed | Word pipeline | A, Cr |
-| 17 | Codeword in 5 languages | No clues needed, a newspaper favourite | Word pipeline | A, Cr |
+| 17 | Codeword in 5 languages | No clues needed, a newspaper favorite | Word pipeline | A, Cr |
 | 18 | Crossword with clues (mini 5 x 5 up to 13 x 13), 5 languages | The owner named it; needs a clue bank | Word pipeline plus clue bank | A, Cr |
 | 19 | Arrowword (palavras cruzadas diretas, Schwedenrätsel, mots fléchés, autodefinido) | The most popular format in Brazil, Germany and France | Word pipeline plus short-clue bank | A, Cr |
 | 20 | Dots and boxes (plus gomoku and ultimate tic-tac-toe boards) | Two-player boards cost almost nothing; the plugin can later play | Grid renderer only | — |
@@ -430,7 +430,7 @@ Sea battle against the plugin, Racetrack, Hex, Word wheel.
 ## 14. Shared building blocks
 
 1. **Page renderer.**
-   - It writes a 1920 x 2560 greyscale PNG using only the 16 native levels, with lines snapped to
+   - It writes a 1920 x 2560 grayscale PNG using only the 16 native levels, with lines snapped to
      whole pixels.
    - Its primitives are square, hex and triangle lattices, dot lattices, thick region borders,
      cages, outside clues, small clue text in cells and icons (tree, pearl, arrow).
@@ -450,7 +450,7 @@ Sea battle against the plugin, Racetrack, Hex, Word wheel.
    pairs, then chains). The hardest technique needed sets the level, as in Tatham's games. Tests
    pin the level of known puzzles.
 5. **Word pipeline per language (EN, PT, ES, DE, FR).**
-   - Source lists are normalised to Unicode NFC, then uppercased. Each language's grid convention
+   - Source lists are normalized to Unicode NFC, then uppercased. Each language's grid convention
      is applied (section 4).
    - Filters remove offensive words, proper nouns and rare words, using a frequency cut-off.
    - Words are scored for crossword fill. Theme lists feed word search.
@@ -463,7 +463,7 @@ Sea battle against the plugin, Racetrack, Hex, Word wheel.
      path (mazes, word search strikes).
    - For digits and letters it sends the strokes of each cell to `recognizeElements`, which takes
      0.9 to 2.6 s per call, or uses a small digit-only classifier.
-   - It compares the result with the stored solution and marks errors by inserting grey strokes.
+   - It compares the result with the stored solution and marks errors by inserting gray strokes.
 7. **Answer page and booklet composer.** It builds the answer page (a later page in the note, or
    small and upside-down) and N puzzles per note with an index page.
 8. **Rule cards and copy.** One short rule text per game in each interface language, written by us.
@@ -472,20 +472,20 @@ Sea battle against the plugin, Racetrack, Hex, Word wheel.
 
 ## 15. Licensing risks
 
-1. **The project licence is CC BY-NC-SA 4.0** (`LICENSE`). GPL code cannot be combined with it,
+1. **The project license is CC BY-NC-SA 4.0** (`LICENSE`). GPL code cannot be combined with it,
    because the GPL forbids the extra non-commercial restriction. So do not bundle QQwing
    (GPL-2.0+), genxword (GPL-3.0), nonny (GPL-3.0+), nonogram-rs (GPL-3.0), recrossable or CWC
    (GPL). Use MIT and BSD code instead: Tatham, tdoku, SuperFun, pzprjs, Collaborative Word List.
    A clean-room rewrite from the rules is also safe.
 2. **CC BY-SA data cannot be relicensed under BY-NC-SA.** This covers Wiktionary and its kaikki.org
    extracts, wordfreq's data, Lexique (French) and OdeNet (German). BY-SA 4.0 lets an adaptation
-   carry only BY-SA or a licence Creative Commons lists as compatible, and BY-NC-SA is not on that
+   carry only BY-SA or a license Creative Commons lists as compatible, and BY-NC-SA is not on that
    list.
-   - Options: ship such a list as a separate file under its own licence, with attribution (an
+   - Options: ship such a list as a separate file under its own license, with attribution (an
      aggregation); or use a build-time source whose output is facts only (a bare word list),
      after legal review.
    - Clue texts copied from Wiktionary are an adaptation and must stay BY-SA.
-3. **Spell-check dictionaries carry copyleft licences.**
+3. **Spell-check dictionaries carry copyleft licenses.**
    - The Brazilian Portuguese VERO dictionary is LGPL-3 and MPL-2 (per packagers).
    - The Spanish, German and French Hunspell dictionaries each have their own terms (MPL, LGPL,
      GPL): verify each folder in [LibreOffice/dictionaries](https://github.com/LibreOffice/dictionaries).
@@ -508,11 +508,11 @@ Sea battle against the plugin, Racetrack, Hex, Word wheel.
    - Boggle, Scrabble, Yahtzee, Kniffel, Jumble, Wordle, Spelling Bee, Flow Free, Where's Wally and
      Scattergories are all trademarks.
    - Nikoli holds "数独" (Sudoku) as a trademark in Japan; the word is generic elsewhere.
-7. **Code with no stated licence cannot be reused:** InkGames, Mots Fléchés, Exet, pbnsolve,
-   nonogram-db, remarkable-sudoku and xunafay/sudoku until their licences are confirmed.
+7. **Code with no stated license cannot be reused:** InkGames, Mots Fléchés, Exet, pbnsolve,
+   nonogram-db, remarkable-sudoku and xunafay/sudoku until their licenses are confirmed.
 8. **Pictures for nonograms, dot-to-dot and spot the difference** must be self-made or CC0
    (Openclipart); never traced from copyrighted art.
-9. **Fonts** in rendered pages need an open licence such as SIL OFL.
+9. **Fonts** in rendered pages need an open license such as SIL OFL.
 
 ---
 
@@ -570,7 +570,7 @@ Trademarks:
 - Hidato: https://en.wikipedia.org/wiki/Hidato
 - Numbrix: https://trademark.justia.com/766/90/numbrix-76690127.html
 
-Not verified in this pass (marked "to verify" above): the licences of Exet, pbnsolve, nonogram-db,
-InkGames, Mots Fléchés, remarkable-sudoku and xunafay/sudoku; wordfreq's data licence; each
-non-Portuguese Hunspell dictionary's licence; the Str8ts trademark; Krazydad's terms; whether
+Not verified in this pass (marked "to verify" above): the licenses of Exet, pbnsolve, nonogram-db,
+InkGames, Mots Fléchés, remarkable-sudoku and xunafay/sudoku; wordfreq's data license; each
+non-Portuguese Hunspell dictionary's license; the Str8ts trademark; Krazydad's terms; whether
 PluginHost runs WebAssembly; whether erasing ink can damage a puzzle picture or template.

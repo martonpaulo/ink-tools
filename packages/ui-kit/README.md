@@ -4,7 +4,7 @@ The Settings look every plugin shares ([#50](https://github.com/martonpaulo/supe
 Supernote's own native controls, one shared component each (owner, 2026-11-25,
 [#273](https://github.com/martonpaulo/ink-tools/issues/273)); the measured catalog of those controls is
 [`native-catalog.md`](native-catalog.md) ([#272](https://github.com/martonpaulo/ink-tools/issues/272)). Each component follows how the
-vendor's own widget works, learnt from the device's screens and from measuring the vendor's own controls,
+vendor's own widget works, learned from the device's screens and from measuring the vendor's own controls,
 and redrawn in our own code, names and tokens: no vendor code, vendor text or
 drawable enters the repository, and no vendor widget is loaded at runtime, since the controls stay
 at the highest dependency level that serves ([`docs/architecture.md` › Layer rules](../../docs/architecture.md#layer-rules); owner, 2026-11-25,
@@ -26,7 +26,7 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
 - [Layout](#layout)
 - [Type](#type)
 - [Words](#words)
-- [Grey as colour](#grey-as-colour)
+- [Gray as color](#gray-as-color)
 - [Controls](#controls)
 - [The «Loading…» box](#the-loading-box)
 - [Needs, Error and Close](#needs-error-and-close)
@@ -63,16 +63,16 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
   parent leaves, so a fixed part under it, such as a screen's main button, keeps its own room and
   never lies over a row ([#578](https://github.com/martonpaulo/ink-tools/issues/578)). The renders fail a list that ends inside a row, rows that
   scroll past their view and a control over a row.
-- An image shows in a `MediaFrame`: fitted at its own proportions and centred on both axes in the
+- An image shows in a `MediaFrame`: fitted at its own proportions and centered on both axes in the
   space it is given. An `Image` sized by `aspectRatio` beside `flex` lands at the leading edge on the
-  device, so the renders fail it, and fail an image off-centre in its frame
+  device, so the renders fail it, and fail an image off-center in its frame
   ([#576](https://github.com/martonpaulo/ink-tools/issues/576)).
 - A choice row's radio ring ends where the list's lines end, `radioListTrailingMargin` from the
   screen's edge, as the native list of radio rows draws it; the ring sits at the trailing edge of
   its touch target, and the renders fail a ring off that end (owner D112, [#546](https://github.com/martonpaulo/ink-tools/issues/546)).
 - Three levels, as the native screens group them (owner, [#275](https://github.com/martonpaulo/ink-tools/issues/275);
   measured in [`native-catalog.md` › Lines](native-catalog.md#lines)): the caption (the subtitle's
-  size in the context grey, at the bottom of its `captionHeight` box, no line under it), its rows of the native fixed
+  size in the context gray, at the bottom of its `captionHeight` box, no line under it), its rows of the native fixed
   `rowHeight`, the light dotted line (`lightLine`) between two rows of one group, and the solid line
   (`separator`) after the group's last row. The group's `note` sits under its last row, above the
   solid line, never between a caption and its rows. `RowGroup` draws all of it; the caption's box
@@ -131,14 +131,14 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
   `textStyles` ([`native-catalog.md` › Text styles](native-catalog.md#text-styles)): `barTitle` (the
   black bar's titles, `shared.barTitle`), `barAction` (the bar's text action, `shared.barAction`), `caption` (`shared.heading`), `rowTitle` (row titles and
   body text, `shared.text`), `subtitle` (a row's subtitle or value, a group's note, a description,
-  the switch's word, `shared.subtitle`) and `hint` (Ink Tools' own grey hints and status lines,
+  the switch's word, `shared.subtitle`) and `hint` (Ink Tools' own gray hints and status lines,
   `shared.hint`); a screen's own title, where it has no title bar yet, takes `fontTitle`
   (`shared.title`); nothing under `minFont`. The values are the Manta's (`sw1024dp`); on a narrower
   screen the native Settings use smaller ones, which Ink Tools does not follow, since its row would
   fall under `minFont`.
 - The ×, ‹ and › are drawn strokes at the native size (`closeMark`, `backMarkHeight`,
   `chevronHeight`, `markStroke`), never text glyphs. No italic, no handwritten font.
-- The title bar centres its title on its full width, as the native one does: the × and ‹ never
+- The title bar centers its title on its full width, as the native one does: the × and ‹ never
   push it aside.
 
 ## Words
@@ -146,7 +146,7 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
 One rule for every plugin's copy module ([#529](https://github.com/martonpaulo/ink-tools/issues/529)):
 
 - Letter case follows the tablet's own buttons (owner D99 A): a name, which is a title, a caption,
-  a row's title or a button, takes title case, each word capitalised but an article, a conjunction
+  a row's title or a button, takes title case, each word capitalized but an article, a conjunction
   or a short preposition inside it («Heading Size», «Full Width», «Insert Sticker»). A sentence, which
   is a note, a hint, a reason or a status line, takes sentence case.
 - A name has no closing mark. A sentence ends with a full stop, a status line included, in the
@@ -164,12 +164,12 @@ One rule for every plugin's copy module ([#529](https://github.com/martonpaulo/i
   and a language its name, never its code (owner D102 A): «Translate Español → Português».
   ink-core's `LANGUAGE_NAMES` owns the names.
 
-## Grey as colour
+## Gray as color
 
-The screen shows 16 greys, so «some colour» (the owner, 2026-11-14) means a few greys used as
+The screen shows 16 grays, so «some colour» (the owner, 2026-11-14) means a few grays used as
 accents, each with a fixed role, never as the only cue:
 
-| Grey | Role |
+| Gray | Role |
 | :--- | :--- |
 | `#000000` | text, borders, the primary button's fill |
 | `#444444` | Ink Tools' own hints and status lines: 9.7:1 on paper (`metrics.context`); a disabled control's label and dashed border. Section captions too, smaller than the rows, so the levels read apart (owner, [#275](https://github.com/martonpaulo/ink-tools/issues/275)); the native subtitles and values are ink ([#272](https://github.com/martonpaulo/ink-tools/issues/272)) |
@@ -178,11 +178,11 @@ accents, each with a fixed role, never as the only cue:
 | `#eeeeee` | a soft panel: a block of help text, an empty state |
 | `#ffffff` | paper |
 
-A grey that marks a state also changes a shape or a word: a selected toggle wears the selection border, a
+A gray that marks a state also changes a shape or a word: a selected toggle wears the selection border, a
 disabled control its label. Every text keeps at least `textContrast`, 7:1, against what is behind
-it: the token test fails a text colour under it and the renders fail a drawn text under it (interface
-rule 3, [#575](https://github.com/martonpaulo/ink-tools/issues/575)). Lighter greys than `#444444` never carry text a person must read; the
-field's placeholder (`#595959`) is the one exception, at 7:1. A grey joins `metrics.ts` as a
+it: the token test fails a text color under it and the renders fail a drawn text under it (interface
+rule 3, [#575](https://github.com/martonpaulo/ink-tools/issues/575)). Lighter grays than `#444444` never carry text a person must read; the
+field's placeholder (`#595959`) is the one exception, at 7:1. A gray joins `metrics.ts` as a
 token when the first screen uses it, named by its role.
 
 ## Controls
@@ -197,14 +197,14 @@ never a redrawn copy; sn-adapter does not wrap them yet, so no plugin calls them
 
 | Component | What it draws |
 | :--- | :--- |
-| `TitleBar` | the black band: the drawn × to close (`onClose`), ‹ to go back (`onBack`), each a target the band's full height, the title centred; with `paneTitle`, the native two levels, «× mark Puzzles ‹ My Languages»; with `action`, the screen's one action as text at its trailing edge, such as «Sync Now» ([#411](https://github.com/martonpaulo/ink-tools/issues/411)) |
+| `TitleBar` | the black band: the drawn × to close (`onClose`), ‹ to go back (`onBack`), each a target the band's full height, the title centered; with `paneTitle`, the native two levels, «× mark Puzzles ‹ My Languages»; with `action`, the screen's one action as text at its trailing edge, such as «Sync Now» ([#411](https://github.com/martonpaulo/ink-tools/issues/411)) |
 | `NavList` | the left navigation list: an icon and a label per item, the icon required, the dotted line under each, the open item marked by an ink bar at its trailing edge |
 | `NavIcon` | a Settings menu item's icon in the native outline style, drawn with views: one per function a section holds (`NavIconName`), never a service's ([#773](https://github.com/martonpaulo/ink-tools/issues/773)) |
 | `ToolPopup` | a small choice in a native popup anchored to its row (`useAnchor`), below it or above it, never over it: a title band, the caller's rows, `PopupGrid` and `PopupAction`; a tap outside or Back closes it. `SplitSettings` holds its `PopupLayer` ([#777](https://github.com/martonpaulo/ink-tools/issues/777)) |
 | `Tabs` | tabs over one screen's content: an outlined button per tab in a row that wraps, the open one in the selection border, the row's role `tablist` ([#665](https://github.com/martonpaulo/ink-tools/issues/665)) |
 | `SegmentedTabs` | an editor's tabs: equal segments in one rounded outline in one row, a label that wraps and is never cut (a third line grows the row), the open one filled black with its label in white bold and its `selected` state, the role `tablist`; `disabled` turns every tab off while a pen mode runs ([#719](https://github.com/martonpaulo/ink-tools/issues/719)) |
-| `HistoryPill` | an editor's Revert, Undo and Redo, in that order, as one group with the segmented tabs' outline and height, on the tab row; an empty step is off, its word grey and spoken as disabled; Revert is spoken «Revert to Original»; `disabled` turns every step off, while a pen mode keeps Undo and Redo on for its strokes and turns only Revert off ([#719](https://github.com/martonpaulo/ink-tools/issues/719)) |
-| `OptionCard`, `OptionGrid` | an editor's option: a rounded outlined card, a fixed picture over a short label that is never cut (a third line grows its card), every card one width per tablet (`metrics.optionCard`), spoken by its full name; in a pen mode its tool's card is `active` (black) and the others `disabled`; the grid sets them centred and from the top, wrapping when full ([#719](https://github.com/martonpaulo/ink-tools/issues/719)) |
+| `HistoryPill` | an editor's Revert, Undo and Redo, in that order, as one group with the segmented tabs' outline and height, on the tab row; an empty step is off, its word gray and spoken as disabled; Revert is spoken «Revert to Original»; `disabled` turns every step off, while a pen mode keeps Undo and Redo on for its strokes and turns only Revert off ([#719](https://github.com/martonpaulo/ink-tools/issues/719)) |
+| `OptionCard`, `OptionGrid` | an editor's option: a rounded outlined card, a fixed picture over a short label that is never cut (a third line grows its card), every card one width per tablet (`metrics.optionCard`), spoken by its full name; in a pen mode its tool's card is `active` (black) and the others `disabled`; the grid sets them centered and from the top, wrapping when full ([#719](https://github.com/martonpaulo/ink-tools/issues/719)) |
 | `StatusLine` | a view's one status line: after every action, what happened and how to take it back, in ink; it keeps two lines of room (owner D174 B), empty or not, so a long failure sentence fits whole and nothing under it moves, and is read as a polite live region ([#719](https://github.com/martonpaulo/ink-tools/issues/719)) |
 | `ListRow` | a title, an optional subtitle, a `leading` slot (the ✓) and a `trailing` slot (its control), at the native `rowHeight`, with no line of its own; with `onPress` the whole row is one button |
 | `ListRow` with `value` | the native Value row, «English ›»: the current value at the trailing edge, in the `subtitle` size, `markGap` before its control, spoken «title, value»; a `SplitSettings` sub-page row and a service row, «Todoist tester@example.com Log Out», draw theirs here, never as a subtitle ([#779](https://github.com/martonpaulo/ink-tools/issues/779)) |
@@ -213,8 +213,8 @@ never a redrawn copy; sn-adapter does not wrap them yet, so no plugin calls them
 | `Radio` | an ink ring, with a filled dot when `checked`; role `radio` |
 | `CheckMark` | the ✓ on the leading side of a chosen row; unchecked, the same width empty |
 | `Chevron` | the › that says a row opens a page |
-| `SearchField` | a bordered field with a drawn magnifier and a grey placeholder, its spoken name; a × that clears the text while the field has text |
-| `Pager` | \|‹ ‹ page / total › ›\| with drawn arrows, the current page in bold; a button that would leave the range is disabled, its arrow grey |
+| `SearchField` | a bordered field with a drawn magnifier and a gray placeholder, its spoken name; a × that clears the text while the field has text |
+| `Pager` | \|‹ ‹ page / total › ›\| with drawn arrows, the current page in bold; a button that would leave the range is disabled, its arrow gray |
 | `IconButton` | `remove` (⊖), `delete` (a trash) and `download` (an arrow over a tray), each with its spoken name |
 | `Button` | one button hierarchy ([#411](https://github.com/martonpaulo/ink-tools/issues/411)): `kind` `primary`, the small filled black button such as «Scan», the one main action of a screen; `secondary` (the default), an outlined button as wide as its label; `row`, a settings row's action, `rowButtonWidth` wide; `destructive`, the outlined button that spans the width at a page's end, as the native «Uninstall» |
 | `ActionRow` | a setting with an action instead of a switch, such as an account and its «Log Out»: a `ListRow` whose trailing control is a `row` button, with an optional second one, such as Cancel while it asks to confirm |
@@ -223,7 +223,7 @@ never a redrawn copy; sn-adapter does not wrap them yet, so no plugin calls them
 | `ModuleRow` | a module's own row: a `SwitchRow` whose status line says the module's state in one plain sentence, at most two lines cut at their end, a polite live region, and a thin bar (`moduleBar`, `ProgressTrack`) while a pass has a count, the count also the row's value; one fixed `rowHeight` in every state, the switch always shown ([#774](https://github.com/martonpaulo/ink-tools/issues/774)) |
 | `SwitchGroup` | an on/off setting with no caption: a `SwitchRow` that is its own `RowGroup`, closed by the solid line |
 | `ChoiceList` | one value out of several: a `RowGroup` with one `ListRow` per value, each `Radio` spoken «setting: value», and an optional `note` |
-| `PreviewFrame`, `TaskPreview` | a Settings preview: the 2 px ink border under a grey «Preview» caption around what the plugin draws, never a button; a sample task is the To-Do ring (`taskRing`) before its title on one line ([#776](https://github.com/martonpaulo/ink-tools/issues/776)) |
+| `PreviewFrame`, `TaskPreview` | a Settings preview: the 2 px ink border under a gray «Preview» caption around what the plugin draws, never a button; a sample task is the To-Do ring (`taskRing`) before its title on one line ([#776](https://github.com/martonpaulo/ink-tools/issues/776)) |
 
 - One `Button` for every other action, at least `touchTarget` high: black on white with the native
   2 px ink border. Its `kind` sets its level; only a `destructive` button spans the width, a row's
@@ -249,7 +249,7 @@ never a redrawn copy; sn-adapter does not wrap them yet, so no plugin calls them
 
 ## The «Loading…» box
 
-While a no-view button works, the plugin shows the native loading box centred over the note: paper
+While a no-view button works, the plugin shows the native loading box centered over the note: paper
 with the 2 px ink border, the ⓘ and «Loading…», nothing dimmed around it (owner,
 [#103](https://github.com/martonpaulo/ink-tools/issues/103), [#287](https://github.com/martonpaulo/ink-tools/issues/287)).
 
@@ -283,7 +283,7 @@ Every tool reports what it needs after a check and what failed after a failure i
 - `ErrorView` shows what failed, the reason, the fix, and Retry when the caller gives `onRetry`.
   It is an alert and stays until the owner closes it.
 - `LoadingView` is a full view that loads, as the native Plugins list loads: its title bar, then
-  the static loading mark and «Loading…» centred under it ([#287](https://github.com/martonpaulo/ink-tools/issues/287)).
+  the static loading mark and «Loading…» centered under it ([#287](https://github.com/martonpaulo/ink-tools/issues/287)).
   Its `text` names a longer wait in place of «Loading…», such as Puzzles' «Preparing the puzzle…»
   ([#595](https://github.com/martonpaulo/ink-tools/issues/595)).
 - Close is the `TitleBar`'s × at the leading edge of the title bar, in every full view these

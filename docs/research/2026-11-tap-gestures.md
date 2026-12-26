@@ -27,7 +27,7 @@ project; **[inference]** reasoned, not run.
 
 - **Pressing NOTE's toolbar works from an accessibility service.** Each toolbar button is a node
   with a stable content description (`pen_1`, `pen_2`, `pen_3`, `eraser_1`, `eraser_3`, `lasso`,
-  `undo` per SnToggle). A tap gesture (`dispatchGesture`) at the node's centre selects the tool:
+  `undo` per SnToggle). A tap gesture (`dispatchGesture`) at the node's center selects the tool:
   finding the node took 19 to 40 ms, the gesture ended 62 to 84 ms after the command, and NOTE
   reported the new selection 46 to 47 ms after the tap [measured]. `ACTION_CLICK` on the node fails
   (`performAction` returns false; the nodes are not clickable) [measured].
@@ -66,7 +66,7 @@ project; **[inference]** reasoned, not run.
   descriptions above, in the order the owner arranged them (here `pen_1`, `pen_3`, `pen_2`)
   [measured]. Finding by description, not by position, keeps working when the owner moves or
   reorders the toolbar [inference; community: SnToggle relies on it].
-- Tap gesture at the node's centre (40 ms stroke): eraser then pen 1 were selected, shown by the
+- Tap gesture at the node's center (40 ms stroke): eraser then pen 1 were selected, shown by the
   outlined box on the button in the screenshots [measured]. Total from the command to NOTE's
   content change: about 90 to 130 ms, before the e-ink refresh [measured].
 - No node reports which tool is selected (`isSelected` and `isChecked` false on every button,

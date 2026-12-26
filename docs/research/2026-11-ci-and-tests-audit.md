@@ -34,7 +34,7 @@ The fix shows in the prerelease runs: the last 50 pushes before 23:10 UTC starte
 
 ## Tests
 
-6 dead or unrun, about 40 weak, about 20 duplicated, 5 costly, about 15 important behaviours untested. Test time is small next to `npm ci` and builds.
+6 dead or unrun, about 40 weak, about 20 duplicated, 5 costly, about 15 important behaviors untested. Test time is small next to `npm ci` and builds.
 
 1. Never run in CI: `test_license_check.py`, `test_icons.py`, `test_quick_check.py`, `license_check.py`, `icons.py --check`.
 2. The sleep guard skips `packages/*/native-tests/` (`ThumbGateTest.java:28,38`).
@@ -47,4 +47,4 @@ The fix shows in the prerelease runs: the last 50 pushes before 23:10 UTC starte
 9. inkctl polls with a fixed 0.5 s sleep; an environment override would save about 15–25 s of its 93 s suite.
 10. Values written twice across languages with no parity check: Bridge result codes, the language cycle, upload limits, the duplicate threshold.
 11. Seven `pluginConfig.test.ts` copy `PluginConfig.json`; three `version.test.ts` repeat `scan.yml`.
-12. Plugin tests that test package code (wrong layer); wrapper-only and self-checking tests (`sdk.test.ts` `describe.each`, `deviceRows.test.ts`, `Button.test.tsx` colours, `shape.test.ts` `expect(true)`).
+12. Plugin tests that test package code (wrong layer); wrapper-only and self-checking tests (`sdk.test.ts` `describe.each`, `deviceRows.test.ts`, `Button.test.tsx` colors, `shape.test.ts` `expect(true)`).

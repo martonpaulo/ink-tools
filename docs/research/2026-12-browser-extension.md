@@ -128,7 +128,7 @@ The folder left the plan on 2026-12-21 ([#904](https://github.com/martonpaulo/in
 
 ## Handwriting
 
-- **The tablet's own recognition is not enough.** Of the 101 sample pages, 1 stores recognised words. A person's own notes may differ; none was opened.
+- **The tablet's own recognition is not enough.** Of the 101 sample pages, 1 stores recognized words. A person's own notes may differ; none was opened.
 - A model in the browser, TrOCR small (MIT), read 32 of 40 words on four pages of public handwriting **[run]**. Apple Vision read 36 of the same words on the Mac.
 - It took 0.3 s for each line on the laptop, 322 MB of memory and 79 MB in the extension.
 - Its limits: English only, and the lines were cut by hand. Portuguese and Spanish need another model.
@@ -173,9 +173,9 @@ Sources: [`plugin-scope.md`](../plugin-scope.md#ink-pages), [`design/ink-pages.m
 
 | Feature | Source | Extension alone | What limits it | Checked | A small program adds |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Find in a note: words the tablet recognised, typed text | [#321](https://github.com/martonpaulo/ink-tools/issues/321), [#322](https://github.com/martonpaulo/ink-tools/issues/322) | yes | Only pages the tablet recognised | tested | nothing |
+| Find in a note: words the tablet recognized, typed text | [#321](https://github.com/martonpaulo/ink-tools/issues/321), [#322](https://github.com/martonpaulo/ink-tools/issues/322) | yes | Only pages the tablet recognized | tested | nothing |
 | Search every note | [#519](https://github.com/martonpaulo/ink-tools/issues/519) | yes | Only notes that have a copy in the library | tested | nothing |
-| Read handwriting the tablet did not recognise | [#321](https://github.com/martonpaulo/ink-tools/issues/321) | partly | No Apple Vision. A model in the browser reads less, in English only | tested | Apple Vision on macOS; on Linux the same model |
+| Read handwriting the tablet did not recognize | [#321](https://github.com/martonpaulo/ink-tools/issues/321) | partly | No Apple Vision. A model in the browser reads less, in English only | tested | Apple Vision on macOS; on Linux the same model |
 | Quick Look in Finder, words in Spotlight | [#516](https://github.com/martonpaulo/ink-tools/issues/516) | no | Only an installed macOS app can add them | primary source | only as a macOS app bundle |
 
 ### Take out
@@ -197,12 +197,12 @@ Sources: [`plugin-scope.md`](../plugin-scope.md#ink-pages), [`design/ink-pages.m
 | Select, move, resize, rotate, flip, cut, copy, paste, duplicate, undo | [#324](https://github.com/martonpaulo/ink-tools/issues/324), [#325](https://github.com/martonpaulo/ink-tools/issues/325), [#326](https://github.com/martonpaulo/ink-tools/issues/326), [#327](https://github.com/martonpaulo/ink-tools/issues/327), [#328](https://github.com/martonpaulo/ink-tools/issues/328), [#335](https://github.com/martonpaulo/ink-tools/issues/335), [#898](https://github.com/martonpaulo/ink-tools/issues/898) | yes | Without the tablet it needs the writer of [#911](https://github.com/martonpaulo/ink-tools/issues/911) | inference | nothing |
 | Pen and shapes | [#514](https://github.com/martonpaulo/ink-tools/issues/514), [#350](https://github.com/martonpaulo/ink-tools/issues/350), [#351](https://github.com/martonpaulo/ink-tools/issues/351), [#352](https://github.com/martonpaulo/ink-tools/issues/352) | yes | nothing | tested (a stroke) | nothing |
 | Eraser | [#513](https://github.com/martonpaulo/ink-tools/issues/513) | yes | Needs [#911](https://github.com/martonpaulo/ink-tools/issues/911) | inference | nothing |
-| Grey, thickness, align, saved pieces | [#336](https://github.com/martonpaulo/ink-tools/issues/336), [#353](https://github.com/martonpaulo/ink-tools/issues/353) | yes | nothing | inference | nothing |
+| Gray, thickness, align, saved pieces | [#336](https://github.com/martonpaulo/ink-tools/issues/336), [#353](https://github.com/martonpaulo/ink-tools/issues/353) | yes | nothing | inference | nothing |
 | Text box, spelling, find and replace | [#264](https://github.com/martonpaulo/ink-tools/issues/264), [#344](https://github.com/martonpaulo/ink-tools/issues/344) | partly | The computer has no font that matches the tablet's text; the tablet can write it over Wi-Fi | primary source (earlier research) | Helvetica on macOS; the same limit on Linux |
 | Make a Heading, keyword, link or contents page | [#345](https://github.com/martonpaulo/ink-tools/issues/345), [#348](https://github.com/martonpaulo/ink-tools/issues/348) | partly | As the text box | inference | as the text box |
 | Markdown into a note | [#404](https://github.com/martonpaulo/ink-tools/issues/404) | partly | As the text box | inference | as the text box |
 | Convert handwriting to text in place | [#342](https://github.com/martonpaulo/ink-tools/issues/342) | partly | The tablet's recognition over Wi-Fi, else the browser's model | inference | Apple Vision on macOS |
-| Insert and replace a picture in the tablet's greys | [#264](https://github.com/martonpaulo/ink-tools/issues/264), [#358](https://github.com/martonpaulo/ink-tools/issues/358) | yes | nothing | inference | nothing |
+| Insert and replace a picture in the tablet's grays | [#264](https://github.com/martonpaulo/ink-tools/issues/264), [#358](https://github.com/martonpaulo/ink-tools/issues/358) | yes | nothing | inference | nothing |
 | Crop, trim, rotate, invert, adjust for e-ink | [#355](https://github.com/martonpaulo/ink-tools/issues/355), [#356](https://github.com/martonpaulo/ink-tools/issues/356) | yes | nothing | inference | nothing |
 | Remove a background, straighten a photo | [#357](https://github.com/martonpaulo/ink-tools/issues/357) | partly | No Apple Vision: corners by hand, or one more model | inference | Apple Vision on macOS |
 | PDF page or picture as a background | [#340](https://github.com/martonpaulo/ink-tools/issues/340), [#403](https://github.com/martonpaulo/ink-tools/issues/403) | yes | Needs a PDF reader inside the extension | inference | nothing |

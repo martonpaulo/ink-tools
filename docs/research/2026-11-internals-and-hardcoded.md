@@ -17,7 +17,7 @@ Not counted: Android public APIs, LocalSend, Google, Todoist and iCloud, ADB, an
 
 | Where | Count | Main internals |
 | :--- | :--- | :--- |
-| `packages/sn-adapter` | 8 | Calendar provider columns and the Calendar app's reading rules (`tag=task`, cancelled for delete, `startDate` format, empty `eventId`); To-Do columns and row rules (`deleted`, `hasSync`, Inbox list, soft delete); Digest provider; pen-up digitizer units; at most 4 element reads at once; `unregisterButton` of an unknown id hangs |
+| `packages/sn-adapter` | 8 | Calendar provider columns and the Calendar app's reading rules (`tag=task`, canceled for delete, `startDate` format, empty `eventId`); To-Do columns and row rules (`deleted`, `hasSync`, Inbox list, soft delete); Digest provider; pen-up digitizer units; at most 4 element reads at once; `unregisterButton` of an unknown id hangs |
 | `packages/ui-kit` | 2 | No `hardwareBackPress` from PluginHost; tokens measured from `com.ratta.settings` |
 | `packages/picture-search` | 2 | Cloud conflict folder name; PluginHost file sandbox rules |
 | Account Sync | 2 | Sign-in drop folder; To-Do twin repair assumptions |

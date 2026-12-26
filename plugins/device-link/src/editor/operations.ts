@@ -55,7 +55,7 @@ export const FONT_SIZES = {min: 8, max: 200};
 export const THICKNESS = {min: 100, max: 5000};
 /** The page's size in pixels on the Manta: registry item system.screen (docs/supernote.md › Screen and units). */
 export const PAGE = {width: REGISTRY.systemScreen.pageWidth, height: REGISTRY.systemScreen.pageHeight};
-/** The Manta's four pen tones (docs/supernote.md › Greys and colours): no other colour enters a note. */
+/** The Manta's four pen tones (docs/supernote.md › Grays and colors): no other colour enters a note. */
 export const PEN_TONES = [0x00, 0x9d, 0xc9, 0xfe];
 /** A note page's layers: 0 the main layer, 1 to 3 the custom ones (sn-plugin-lib's `layerNum`, #334). */
 export const LAYERS = {min: 0, max: 3};
@@ -829,7 +829,7 @@ function readElement(host: EditHost, path: string, page: number, num: number): P
 
 /** The refusal of a restyle of an element with no pen (#510). */
 function noPen(num: number): string {
-  return `element ${num} is not a stroke or a shape: only those take a pen colour or thickness`;
+  return `element ${num} is not a stroke or a shape: only those take a pen color or thickness`;
 }
 
 /** Whether an element is a stroke or a shape, the two kinds with a pen (#510). */

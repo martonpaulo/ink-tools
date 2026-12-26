@@ -1,6 +1,6 @@
 // Only Manta tones (owner, 2026-11-26): an inserted picture is converted to the screen's 16 greys
 // by Image Editing's Photo style (#356) before the Mac draws it or sends it (#264), so the Mac shows
-// it as the tablet will (docs/supernote.md › Greys and colours).
+// it as the tablet will (docs/supernote.md › Grays and colors).
 import PortableFoundation
 
 public enum MantaGreys {

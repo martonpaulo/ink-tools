@@ -109,13 +109,13 @@ Long-running work follows `bench-project-standards`'s `references/long-running-o
 - Before changing an interface, a style, or a visual asset, name what the product should communicate and how it should feel, from the product definition and brand decisions, and judge visual and copy choices by that intent. When none is recorded, state the one you infer and ask before a consequential visual change.
 - Define the layout and the loading, empty, error, disabled, and destructive states that apply. Include keyboard navigation, focus, screen-reader labels, scalable text, contrast, reduced motion, and non-color status cues in the same change.
 - Build every interface to `bench-project-standards`'s `references/interface-standard.md`; an explicit owner request to do otherwise wins and is recorded where this project records decisions.
-- Before showing an interface change to the owner, compare it side by side with its reference and take its sizes and colours from that reference, measured, as `bench-project-standards`'s `references/reference-comparison.md` defines. Interface reference: a reference app: the native platform for an app that runs on it, the web for a web app or page.
+- Before showing an interface change to the owner, compare it side by side with its reference and take its sizes and colors from that reference, measured, as `bench-project-standards`'s `references/reference-comparison.md` defines. Interface reference: a reference app: the native platform for an app that runs on it, the web for a web app or page.
 - Accessibility evidence: the view code, reviewed in each change; `docs/product.md` records the accepted gap under `## Accepted evidence gaps`. Manual screen-reader passes are not run and never block completion, as `bench-capture` defines ([martonpaulo/skill-deck#266](https://github.com/martonpaulo/skill-deck/issues/266)).
 - Keep visible copy centralized and localized. Keep expensive work out of render paths and hot loops. Measure before claiming a performance problem.
 
 ## Code, comments, and documentation
 
-- Write code, comments, commits, filenames, tests, configuration, and developer documentation in English; product copy follows the localization strategy. Write human-facing English in plain international English that non-native readers understand: precise verbs, no idioms, short sentences.
+- Write code, comments, commits, filenames, tests, configuration, and developer documentation in English; product copy follows the localization strategy. Write human-facing English in plain international English that non-native readers understand: precise verbs, no idioms, short sentences. Spell it American, in every text, document and new code name: color, gray, center, recognize (owner, 2026-12-15); a name the tablet or a public API fixes stays, an existing identifier changes only in a file edited anyway, and `scripts/american_english.py` fails on a British form in visible copy ([#932](https://github.com/martonpaulo/ink-tools/issues/932)).
 - Prefer clear types and simple control flow.
 - Comment non-obvious constraints, linking official documentation when a workaround must stay visible.
 - Update the smallest canonical documentation section when a durable contract changes; never create empty documentation.
@@ -126,7 +126,7 @@ Long-running work follows `bench-project-standards`'s `references/long-running-o
 - README Status values: `Stable`, `Beta`, `Coming soon`.
   How the README shows them, how the landing page's Download button carries them with no pill ([#787](https://github.com/martonpaulo/ink-tools/issues/787)), and when a tool is Broken: [`docs/product.md` › README tables](docs/product.md#readme-tables).
 - Every fenced code block you create or materially edit has an explicit language identifier.
-- Never mark an API, a flag or a behaviour `implemented` without running it. Fix or drop a broken script; never ship it documented as working.
+- Never mark an API, a flag or a behavior `implemented` without running it. Fix or drop a broken script; never ship it documented as working.
 - Every issue or pull request reference in Markdown prose is a link to the issue's URL; code,
   quoted lines and quoted commit subjects stay as written. The `bench-setup` skill's
   `assets/issue_links.py` checks it in the gate.
@@ -156,7 +156,7 @@ Project process rules (owner, 2026-11-16, [`docs/decisions.md`](docs/decisions.m
 - Ignore secrets, local environments, logs, caches, and build output. Keep `.env.example` with every variable and a safe placeholder, and secrets only in the platform's secure store. Nothing new in `~` (`project-layout.md`).
 - Add CI, dependency updates, release workflows, and signing only when distribution or risk requires them.
 - The Validate workflow has no `pull_request_target` trigger and reads no stored secret, so it runs on a fork; the `validate-trust` check of `check_repository_conventions.py` fails either ([martonpaulo/skill-deck#801](https://github.com/martonpaulo/skill-deck/issues/801)).
-- Workflows: one per subproject at the root, path-filtered, per the divergence `ci-pipelines`, plus `lab.yml` and `scan.yml`. A workflow outside `bench-setup`'s `references/ci-pipelines.md` is a recorded exception. A Node repository's `validate` script runs exactly what CI runs. Do not add an image-optimisation bot.
+- Workflows: one per subproject at the root, path-filtered, per the divergence `ci-pipelines`, plus `lab.yml` and `scan.yml`. A workflow outside `bench-setup`'s `references/ci-pipelines.md` is a recorded exception. A Node repository's `validate` script runs exactly what CI runs. Do not add an image-optimization bot.
 - The agent rules live in `AGENTS.md`, the one real file; `CLAUDE.md` is a symlink to it. Do not create `GEMINI.md`, `.gemini/rules/agents.md`, or any other alias, and never commit `.claude/settings.local.json`.
 - Change the repository `homepage` only as `bench-setup`'s `references/github-settings.md` describes.
 

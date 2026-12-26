@@ -29,7 +29,7 @@ reasoned, not run. Every fact below is **[measured]** unless it says otherwise.
 
 ## What the screens share
 
-- Black on white only: no colour, no shadow. Depth and state come from border weight, dotted
+- Black on white only: no color, no shadow. Depth and state come from border weight, dotted
   versus solid lines, and black fills.
 - One sans family in regular and bold.
 - A state never moves or hides an item: a selected or disabled item keeps its place and size.
@@ -48,7 +48,7 @@ reasoned, not run. Every fact below is **[measured]** unless it says otherwise.
 
 ## Segmented and selected states
 
-- Pen popover option circles (type, size, colour): 102 px across on a 150 px pitch. Not
+- Pen popover option circles (type, size, color): 102 px across on a 150 px pitch. Not
   selected: a dotted 1 to 2 px outline. Selected: a solid 7 px ring.
 - Export format tiles: 149 x 149 px, 105 px apart. Not selected: a dotted 2 px square border.
   Selected: a solid 7 px border with about 8 px corners.
@@ -58,9 +58,9 @@ reasoned, not run. Every fact below is **[measured]** unless it says otherwise.
 - Choice list (Settings › Font Size): 164 px rows; the chosen row ends in a 61 px filled circle
   with a white check.
 - Search format chips: the selected chip is a 65 px tall black pill with white text; formats
-  that cannot apply are grey text.
+  that cannot apply are gray text.
 - Idea for our plugins: mark the selected option card by stroke weight (dotted 2 px off, solid
-  7 px on), never by a grey fill alone.
+  7 px on), never by a gray fill alone.
 
 ## Toolbars and button rows
 
@@ -70,12 +70,12 @@ reasoned, not run. Every fact below is **[measured]** unless it says otherwise.
 - Lasso toolbar: 936 x 114 px, 2 px border, rounded corners, icons on a 117 px pitch, 2 px
   vertical separators between groups.
 - Page selection mode: a 135 px black bar of white icon-over-label actions; actions that do
-  not apply stay in place in grey.
+  not apply stay in place in gray.
 - Main Toolbar editor footer: three equal buttons, 447 x 94 px, 37 px apart: «Cancel» and
-  «Restore Defaults» outlined, «Done» filled; «Done» stays grey until something changes.
+  «Restore Defaults» outlined, «Done» filled; «Done» stays gray until something changes.
 - Calendar floating toolbar: a pill with a 2 px border; Undo and Redo stacked in one cell.
 - Layers popover: a row of five icon actions (add, rename, up, down, delete) above the list.
-- Idea for our plugins: Revert, Undo and Redo in fixed places, greyed when they cannot run.
+- Idea for our plugins: Revert, Undo and Redo in fixed places, grayed when they cannot run.
 
 ## Icon style
 
@@ -83,7 +83,7 @@ reasoned, not run. Every fact below is **[measured]** unless it says otherwise.
   tools are solid shapes. This matches the 64 px, 4 px stroke Note icons recorded in
   [`../supernote.md`](../supernote.md#plugins).
 - The selected tool: a 5 px black box with about 12 px corners filling the whole cell.
-- A disabled icon is the same drawing in grey; the Document reader and the Calendar draw an
+- A disabled icon is the same drawing in gray; the Document reader and the Calendar draw an
   Undo or Redo that cannot run as a hatched, dotted outline.
 - Labels go under icons only where there is room (tabs, the selection bar).
 - Idea for our plugins: 4 px outline icons in a 64 px box; dim an action, never remove it.
@@ -104,7 +104,7 @@ reasoned, not run. Every fact below is **[measured]** unless it says otherwise.
 ## Popovers and sheets
 
 - A popover is white with a 2 px black border and about 12 px corners, no shadow.
-- Header 133 px with a bold centred title and a 1 px rule; an optional icon at its right.
+- Header 133 px with a bold centered title and a 1 px rule; an optional icon at its right.
 - A dot on the source button and a 5 px stub tie the popover to it; two stacked parts are
   joined the same way.
 - Menu rows 141 px with a 63 px icon; 2 px rules between groups, inset 1 px rules inside one.
@@ -123,12 +123,12 @@ reasoned, not run. Every fact below is **[measured]** unless it says otherwise.
 
 ## Disabled states
 
-- One grey, 153 to 157 (`#999` to `#9D9D9D`), for text and icon, on white and on the black
+- One gray, 153 to 157 (`#999` to `#9D9D9D`), for text and icon, on white and on the black
   selection bar alike.
 - A disabled filled button becomes a `#999` fill with white text and no border.
-- Settings that depend on a switch go grey below it while it is off, so the reason stays in
+- Settings that depend on a switch go gray below it while it is off, so the reason stays in
   view.
-- Idea for our plugins: keep Undo and Redo visible and grey them when there is no history.
+- Idea for our plugins: keep Undo and Redo visible and gray them when there is no history.
 
 ## Status and messages
 
@@ -145,7 +145,7 @@ reasoned, not run. Every fact below is **[measured]** unless it says otherwise.
 
 - Text box heights: screen title 63 px; row label 54 px; popover row and value 47 px; help text
   41 px; captions and versions 35 px.
-- Titles centred in their bar, labels left, values right before a chevron.
+- Titles centered in their bar, labels left, values right before a chevron.
 - Idea for our plugins: three sizes only (54 px labels, 47 px values, 41 px help), bold for
   the title and the selected value.
 
@@ -175,8 +175,8 @@ reasoned, not run. Every fact below is **[measured]** unless it says otherwise.
    8 px corners when on.
 2. For picture options, show the state on the card border and on a radio under it.
 3. Equal tab cells, icon over label, an 8 px bar under the selected tab, 2 px separators.
-4. Revert, Undo and Redo always visible in fixed places, grey (`#9D9D9D`) when they cannot run.
-5. A footer of equal outlined buttons with one filled primary at the right that stays grey
+4. Revert, Undo and Redo always visible in fixed places, gray (`#9D9D9D`) when they cannot run.
+5. A footer of equal outlined buttons with one filled primary at the right that stays gray
    until there is a change.
 6. Confirm Revert with a filled «Revert» button, never «OK», and one sentence on the loss.
 7. A one-line status strip under the title: what is selected, how many, the next press.

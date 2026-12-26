@@ -65,7 +65,7 @@ with no press.
 | Image Editing (`Retouch`) | «Image Editing…»: Enhance, Lighter, Darker, Styles, Rotate, Mirror, Flip, Invert, Trim, Crop, Remove Background, Make Sticker, Erase, Document, Undo, Restore Original | Lasso (any element kind, [#522](https://github.com/martonpaulo/ink-tools/issues/522)) and Toolbar, both open the editor view | the lassoed picture as a PNG (`generateLassoPreview`) | the picture replaced in place; undo history and originals (`history.json`, `styles.json`) in its working folder | ink-core, pack-store, plugin-files, sn-adapter, ui-kit |
 | | Settings: edits shown, Storage | Settings | its working folder | its working folder | same |
 | Device Link (`Relay`) | «Send Page…», «Send Note…» | Toolbar | the page as a PNG; the note file | LocalSend to an iPhone or Mac | ink-core, plugin-files, sn-adapter, ui-kit |
-| | «Send Selection…», «Send Text…» | Lasso | the lasso as a PNG; its recognised text in an editable preview | LocalSend | same |
+| | «Send Selection…», «Send Text…» | Lasso | the lasso as a PNG; its recognized text in an editable preview | LocalSend | same |
 | | «Receive…» and «Receive in the Background» | Toolbar; Background when its switch is on | LocalSend items from the iPhone or Mac | a text box or picture in the open note; pending items for the next note; a PDF as a new note of its own pages | same |
 | | Note Editor helper ([#493](https://github.com/martonpaulo/ink-tools/issues/493), [#312](https://github.com/martonpaulo/ink-tools/issues/312)) | Background, requests from the Mac | requests in `inktools-device-link` | the note, through the tablet's own file API | same |
 | | Settings: saved devices and their fingerprints, background switch | Settings | its private folder (TLS identity, settings) | same | same |

@@ -18,7 +18,7 @@ themselves stay in [`packages/ui-kit/native-catalog.md`](../../packages/ui-kit/n
 
 | Control | State | Where |
 | :--- | :--- | :--- |
-| Title bar: ×, ‹, centred title, pane title | measured | catalog › Title bar |
+| Title bar: ×, ‹, centered title, pane title | measured | catalog › Title bar |
 | Navigation list | measured | catalog › Navigation list |
 | List row, value row | measured | catalog › List row |
 | ›, switch with its word, radio | measured | catalog › Chevron, Switch, Radio button |
@@ -26,7 +26,7 @@ themselves stay in [`packages/ui-kit/native-catalog.md`](../../packages/ui-kit/n
 | Download arrow (Add Language) | bounds only, «52 to 60 px» for every icon | the round, step 3 |
 | ✓ on a row's leading side | not measured | the round, step 2 |
 | Signal and lock icons (Wi-Fi) | not measured | the round, step 2 |
-| Section caption | measured; its grey is the owner's choice ([#275](https://github.com/martonpaulo/ink-tools/issues/275), [#416](https://github.com/martonpaulo/ink-tools/issues/416)) | catalog › Section caption |
+| Section caption | measured; its gray is the owner's choice ([#275](https://github.com/martonpaulo/ink-tools/issues/275), [#416](https://github.com/martonpaulo/ink-tools/issues/416)) | catalog › Section caption |
 | Small filled button | measured | catalog › Small filled button |
 | Search field | «an underline only, no box»; no size | the round, step 3 |
 | Pager | the vendor library's sizes; the current page is bold, and the line under the number shows only where a tap opens a page jump | catalog › How the native widgets draw |
@@ -46,7 +46,7 @@ The round of 2026-11-26 and the pass of 2026-12-03 read some of the same surface
 | Rename dialog, its buttons | 231 x 85 px, outlined | 231 x 86 px, a 2 px border, about 4 px corners | again, in step 4 |
 | Lasso toolbar, its border | 1 px | 2 px | again, in step 4 |
 | A Settings row | 162 px and a 2 px line | 164 px | the same: 164 px is the pitch, line included |
-| The navigation list's dotted line | 2 px: 1 px ink between two half-grey lines | 1 px | the same: the half-grey pixels are the line's soft edge **[inference]** |
+| The navigation list's dotted line | 2 px: 1 px ink between two half-gray lines | 1 px | the same: the half-gray pixels are the line's soft edge **[inference]** |
 
 The tool popup, read pixel by pixel on 2026-12-10, has the 2 px border of the second pass. A 1 px reading may come
 from a threshold, as the switch knob's first reading did (catalog › Switch) **[inference]**.
@@ -63,11 +63,11 @@ repository. Every screen is closed after.
 2. Settings › Wi-Fi: the signal and lock icons and the ✓ on a row's leading side, if the joined network shows it
    **[inference]**. Read the size and the stroke. The network names stay out of the repository.
 3. Settings › Handwriting Recognition Language › Add Language: the search field (its height, the stroke of its
-   underline, the magnifier's size, the placeholder's grey) and the download arrow.
+   underline, the magnifier's size, the placeholder's gray) and the download arrow.
 4. A synthetic note in `Note/Tests`: open its menu › Rename, read the dialog's border, corners, title band and
    buttons by a pixel column and a pixel row, then Cancel. Make a lasso through Ink Tools Probe's command route,
    read the lasso toolbar's border the same way, then press More and read its list. In the same note, read the
-   colour of the sidebar's short divider (`separator_line`, 62 x 1 px).
+   color of the sidebar's short divider (`separator_line`, 62 x 1 px).
 5. If a cloud sync shows a progress bar in the top panel during the round, read its height, stroke and corners;
    `ProgressBar` uses the switch track's numbers until then. If none shows, the bar keeps the vendor library's
    numbers.
@@ -78,7 +78,7 @@ repository. Every screen is closed after.
 
 - The catalog's «Not measured yet» named only two items. Fixed here: it now lists every value above and links this
   round.
-- The catalog's short centred divider said «not measured» while its Component table gives 62 x 1 px. Fixed here.
+- The catalog's short centered divider said «not measured» while its Component table gives 62 x 1 px. Fixed here.
 - The catalog said that Ink Tools has no progress bar. Fixed here: `ProgressBar`
   ([#675](https://github.com/martonpaulo/ink-tools/issues/675)) is one.
 - The issue's Task «Add their tokens» for the rename dialog, note menu, eraser menu, lasso toolbar, toast and keyboard

@@ -216,7 +216,7 @@ export function startHandover(
       return {kind: 'staleLink'};
     }
     if (callback.error === 'access_denied') {
-      ports.log('sign-in cancelled on the phone');
+      ports.log('sign-in canceled on the phone');
       return {kind: 'cancelled'};
     }
     if (callback.error || !callback.code) {

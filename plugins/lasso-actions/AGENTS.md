@@ -15,7 +15,7 @@ The settings file is `{version: 2, modules, lookup}` (`src/settings.ts`); Word L
 ## Headings
 
 One lasso row, «Make Heading…» ([#820](https://github.com/martonpaulo/ink-tools/issues/820), owner D199 A), replaced the four rows «Heading 1» to «Heading 4» ([#252](https://github.com/martonpaulo/ink-tools/issues/252)): `src/headings/menu.ts` reads the lasso, the page size and the lassoed elements with no view, as «Choose Image…» does, keeps them and opens `src/ui/HeadingScreen.tsx`, «Typed Text» or «Ink» (remembered as `headings.form`; a lassoed text box shows one line in its place) over the four levels; a tap makes the heading under the «Loading…» strip, shown at once, whose end closes the view, and × or Back change nothing. The tap reads the lasso again and lassoes the kept rect only when it is gone. «Ink» takes the native title path below with the strokes. `src/headings/levels.ts` maps each level
-to a native title style (1 black, 2 shadow, 3 dark grey, 4 light grey) and places the heading on
+to a native title style (1 black, 2 shadow, 3 dark gray, 4 light gray) and places the heading on
 its own line at the leading margin (`HEADING_MARGIN`, ink-core's `SIDE_MARGIN_PX`, clear of
 the note toolbar's band on either side, [#577](https://github.com/martonpaulo/ink-tools/issues/577)), at the size Settings › «Heading Size» names, saved as
 `headings.size` and read at each press (owner D90): «Own Size», the default, keeps the

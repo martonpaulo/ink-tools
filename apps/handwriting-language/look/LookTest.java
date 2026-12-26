@@ -31,7 +31,7 @@ public final class LookTest {
       check(finding.agrees(), finding.name + ": native " + finding.nativeValue + ", ours " + finding.ours);
     }
     int grey = Look.textGrey(picture, Look.barHeight(picture));
-    check(grey == Tokens.CONTEXT_COLOUR, "text grey is " + Integer.toHexString(grey));
+    check(grey == Tokens.CONTEXT_COLOUR, "text gray is " + Integer.toHexString(grey));
     // The same picture stretched taller: a bar and rows that are too tall are reported as differences.
     BufferedImage tall = new BufferedImage(picture.getWidth(), Math.round(picture.getHeight() * STRETCH), BufferedImage.TYPE_INT_RGB);
     java.awt.Graphics2D stretch = tall.createGraphics();

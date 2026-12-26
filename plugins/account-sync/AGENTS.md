@@ -8,7 +8,7 @@ only what is specific here. A `CLAUDE.md` symlink points at this file.
 **Scaffolded** ([#27](https://github.com/martonpaulo/supernote-tools/issues/27)): settings-only plugin shell (Settings entry, no note button), build to
 `Bridge.snplg`, `npm run validate` green. Modules land with their own issues: sn-adapter ([#43](https://github.com/martonpaulo/supernote-tools/issues/43)),
 calendar ([#28](https://github.com/martonpaulo/supernote-tools/issues/28), [#29](https://github.com/martonpaulo/supernote-tools/issues/29), [#30](https://github.com/martonpaulo/supernote-tools/issues/30)), to-do ([#44](https://github.com/martonpaulo/supernote-tools/issues/44)), Settings ([#40](https://github.com/martonpaulo/supernote-tools/issues/40)). Layers: `../../docs/architecture.md`; shared
-code in `../../packages/`. Every size and colour of a screen comes from `@ink-tools/ui-kit`, never a literal, and each screen's test runs its `screenBreaks` size rule ([#93](https://github.com/martonpaulo/supernote-tools/issues/93)). Validate with `npm run validate`. CI consolidation: [#38](https://github.com/martonpaulo/supernote-tools/issues/38).
+code in `../../packages/`. Every size and color of a screen comes from `@ink-tools/ui-kit`, never a literal, and each screen's test runs its `screenBreaks` size rule ([#93](https://github.com/martonpaulo/supernote-tools/issues/93)). Validate with `npm run validate`. CI consolidation: [#38](https://github.com/martonpaulo/supernote-tools/issues/38).
 
 ## What it is
 
@@ -75,7 +75,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   runner's `removeWritten`, run between passes: sync-core's cleanup removes the Calendar rows tagged
   `task` and the To-Do tasks made from the service, proved by their link or, after a restart, by
   their `inktoolsrt` id (`fromService`). The Calendar's sync time then moves past the removal, so
-  the next pass never sends a cancelled row to the service as a delete.
+  the next pass never sends a canceled row to the service as a delete.
   **Verify Sync** ([#790](https://github.com/martonpaulo/ink-tools/issues/790)): a Developer Tools row (`src/VerifySync.tsx`), the runner's `verify` between passes: it reads Todoist and the To-Do of the mode on now, pairs them as the pass does (sync-core's `verify.ts`), writes to neither side, and saves only counts to `EXPORT/account-sync-verify-<stamp>.txt`. It reads on its own copy of the Todoist cache and reads the done linked tasks through `doneAmong`, a bounded number of requests; a link past that bound counts as `unread` ([#813](https://github.com/martonpaulo/ink-tools/issues/813)). **Copy Diagnostics** ([#778](https://github.com/martonpaulo/ink-tools/issues/778)): the row beside it (`src/developerTools.tsx`) copies plugin-files' `diagnosticsText`, each module's need ids and states and last run counts; no token, account, task text or log line is an input.
   **Test Mode** ([#768](https://github.com/martonpaulo/ink-tools/issues/768), replacing D176 A of [#423](https://github.com/martonpaulo/ink-tools/issues/423)): a page of the Developer Tools (`src/TestMode.tsx`),
   `testMode` in `settings.json`. While on, To-Do sees only the Todoist project `testObjectName` (sync-core's

@@ -45,9 +45,9 @@ summary, paper not read in full), INFERENCE, TO TEST (needs the Manta).
 | Coloring-page tools | Photo to line art with Canny, Sobel or contours; XDoG in ComfyUI preprocessors and several open implementations | Edge filters | REPORTED |
 
 Academic work on «graphic versus photo»: Athitsos, Swain and Frankel (1997) separate web graphics
-from photographs with simple metrics such as the number of colours [REPORTED, paper not reachable
-from this session]; a 2010 Microsoft patent lists number of colours, most frequent colour, a
-farthest-neighbour metric and saturation for the same task [REPORTED]. Lienhart and Hartmann (2002)
+from photographs with simple metrics such as the number of colors [REPORTED, paper not reachable
+from this session]; a 2010 Microsoft patent lists number of colors, most frequent color, a
+farthest-neighbor metric and saturation for the same task [REPORTED]. Lienhart and Hartmann (2002)
 classify web images into photos, graphics, comics and slides [REPORTED, title only].
 
 Conclusion [INFERENCE]: products that serve «a picture to put in a document» either curate one
@@ -68,12 +68,12 @@ Costs are one pass over about 130,000 pixels unless noted.
 | White ratio | share of gray >= 225 | line art on white | standard | same pass |
 | Mid-gray ratio | 1 - dark - white | photos, paintings, gradients (muddy on 16 grays) | standard | same pass |
 | Border white | share of near-white pixels in the outer 5 % frame | clip art and line art on white versus photos and paintings | INFERENCE (cheap proxy for «isolated subject») | under 20 % of a pass |
-| Colour count | distinct 12-bit colours of opaque pixels | graphics versus photos | Athitsos et al. 1997 [REPORTED] | same pass, a 4096-bit set |
+| Color count | distinct 12-bit colors of opaque pixels | graphics versus photos | Athitsos et al. 1997 [REPORTED] | same pass, a 4096-bit set |
 | Edge density | share of pixels with Sobel L1 magnitude > 128 | busy line art and halftone versus flat fills | Sobel operator, standard | 1 pass, 3 x 3 |
 | Ink ratio and ink box | share of gray < 128; tight box around them | how much the picture prints | standard | 1 pass |
 | Line aspect | ink-box width / (ink-box height / number of text bands) | one or more lines of writing, signatures | horizontal projection profile, standard in document layout analysis [INFERENCE: textbook method, no paper read] | 1 pass over the box |
 | Stroke width estimate | 2 x ink pixels / boundary ink pixels | thin uniform strokes (writing) versus fills | cheap stand-in for the Stroke Width Transform, Epshtein, Ofek and Wexler, CVPR 2010 [REPORTED] | 1 pass |
-| Connected components | 8-neighbour flood fill on ink; count, largest share, heights | text (many small similar parts) versus one connected drawing | standard; signature detection by contour saliency is Zhu et al., CVPR 2007 [REPORTED] | 1 pass plus an int array of w x h |
+| Connected components | 8-neighbor flood fill on ink; count, largest share, heights | text (many small similar parts) versus one connected drawing | standard; signature detection by contour saliency is Zhu et al., CVPR 2007 [REPORTED] | 1 pass plus an int array of w x h |
 | Image aspect | width / height of the file | wide strips: signatures, wordmarks, one-line text | Openverse filters on aspect ratio [CONFIRMED]; Commons already returns `width` and `height` with `iiprop=size` [CONFIRMED in `src/sources/commons.ts`] | zero for Commons; bounds decode for Openclipart |
 
 Measured total for every measure above, connected components included: mean 3.5 ms, range 0.7 to
@@ -177,7 +177,7 @@ Proposed rule [INFERENCE; no primary source found that documents a search engine
 2. Subject words decide the subject score, as today. A title missing a style word still counts:
    «Apple» answers «apple logo», but below «Apple logo».
 3. A style word in the query cancels the penalty of its own group and adds +2 to titles that carry
-   it; the pixel penalty of the matching class is cancelled too (`signature` cancels the
+   it; the pixel penalty of the matching class is canceled too (`signature` cancels the
    text-or-signature penalty; `painting` or `photo` cancels too dark and photo-like, and skips the
    contour conversion).
 4. Line-work words in the query (`outline`, `drawing`, `silhouette`) raise the line-work and outline
@@ -225,7 +225,7 @@ place regardless of pixels (brief section 5.5, rule 4).
   Runtime, PyTorch Mobile): rejected by the owner on 2026-11-06, too heavy for the plugin; not
   researched further.
 - A trained small classifier on the pixel features: possible later with the same features, but
-  needs a labelled set; the rules above are the first step.
+  needs a labeled set; the rules above are the first step.
 
 ## 9. Open points and limits of this research
 
@@ -237,7 +237,7 @@ place regardless of pixels (brief section 5.5, rule 4).
 - The thumbnail contour uses the same sigma as the 640 px insert, so it looks busier than the
   insert scaled down [TO TEST whether a sigma scaled by width matches better].
 
-- Sample: 28 thumbnails, labelled by one person (the agent) from a contact sheet. Thresholds are
+- Sample: 28 thumbnails, labeled by one person (the agent) from a contact sheet. Thresholds are
   fitted to them; treat them as starting values.
 - Timings are desktop HotSpot; ART on a Cortex-A55 is not measured [TO TEST: log the time of
   measures and XDoG on the device].
@@ -246,7 +246,7 @@ place regardless of pixels (brief section 5.5, rule 4).
 - Papers (Athitsos 1997, Winnemöller 2012, Epshtein 2010, Zhu 2007, Kang 2007) were not reachable
   from this session (proxy 403); their claims here come from search summaries [REPORTED].
 - Openclipart thumbnails come in many modes (P, LA, RGBA); `BitmapFactory` with ARGB_8888
-  normalises them, as the Java test did with `getRGB`.
+  normalizes them, as the Java test did with `getRGB`.
 - Commons `extmetadata` may carry `Categories` (for example signature categories), a zero-cost
   signal; not checked because the API was throttled [TO TEST].
 

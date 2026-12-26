@@ -69,7 +69,7 @@ Facts worth keeping (each also belongs in `docs/supernote.md`):
 - There is no notification shade.
 
 The full per-area tables (today, what the device offers, the higher path, effort, risk, level now
-and better, probe) are summarised in [Decisions and issues](#decisions-and-issues); every adopted
+and better, probe) are summarized in [Decisions and issues](#decisions-and-issues); every adopted
 item lists its device check on its issue.
 
 ## Double check: why each part was built its way
@@ -81,7 +81,7 @@ misses, not missing paths. Several parts are ours on purpose:
 | :--- | :--- | :--- |
 | Our own LocalSend in Device Transfer | Keep | Owner D42 B and [#98](https://github.com/martonpaulo/ink-tools/issues/98): one tap, no view, a device pinned by fingerprint, received items placed in the note; the official app's share sheet loses all three |
 | Notipal | Keep ours | The owner tested and rejected it on 2026-11-15 (bundled tools, a v1 certificate fails from the iPhone) |
-| Pic2Note vs Image Editing | Keep ours | [#138](https://github.com/martonpaulo/ink-tools/issues/138): ours edits the picture already on the page, with the 16-grey Enhance and undo; borrow single algorithms only (MIT) |
+| Pic2Note vs Image Editing | Keep ours | [#138](https://github.com/martonpaulo/ink-tools/issues/138): ours edits the picture already on the page, with the 16-gray Enhance and undo; borrow single algorithms only (MIT) |
 | SNNote Swift reader | Keep ours | Ours matches the tablet's PNGs to 0.003 % and is the base of the planned write-back ([#261](https://github.com/martonpaulo/ink-tools/issues/261), [#262](https://github.com/martonpaulo/ink-tools/issues/262)) |
 | `openFile` for `inkctl note open` | Keep ours | It sends the same intent as `am start`; try `source_type=2` and a 1-based page from `am start` first |
 | `modifyButtonRes` for Real-Time Conversion on/off | Keep ours | `modifyButton` never notifies the sidebar, so the icon may not change, and its parent-id path never answers |

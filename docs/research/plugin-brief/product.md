@@ -48,7 +48,7 @@ background that cannot move ([brief section 13](brief.md#13-history-of-options-c
 - Lets the person set, from the plugin's own Settings entry, the query languages and their order
   (default: the system language, then English; [#68](https://github.com/martonpaulo/ink2pic/issues/68)), the picture size, where it goes (below, beside, or in place
   of the word, deleted only on their tap), style, sources, data saver, and empty the Library tab;
-  every other default is today's behaviour ([#70](https://github.com/martonpaulo/ink2pic/issues/70)).
+  every other default is today's behavior ([#70](https://github.com/martonpaulo/ink2pic/issues/70)).
 
 ## What it will never do
 

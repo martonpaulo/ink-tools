@@ -22,7 +22,7 @@ The preview of the imitated submenu is the [lasso menu preview](https://claude.a
 
 | Question | Answer | Basis |
 | :--- | :--- | :--- |
-| Reorder or hide the native lasso items? | No. A plugin owns only its own rows. | [source] no call; [measured] a row that does not match stays, grey |
+| Reorder or hide the native lasso items? | No. A plugin owns only its own rows. | [source] no call; [measured] a row that does not match stays, gray |
 | An own lasso (select, then its own menu)? | Selecting by code yes; a menu of its own on the note, only as a full-screen view or a native overlay window. | [source] `lassoElements`; [measured] plugin view and overlay window |
 | An own sidebar or panel? | No sidebar. A full-screen plugin view, a floating overlay, or an app's launcher icon in the sidebar. | [source], [measured] |
 | Firmware risk | Highest for overlay and host-internal calls; lowest for the documented calls. | [inference] |
@@ -39,7 +39,7 @@ No.
 - The «⋯» list is shared by every plugin, in one order the host decides; a plugin's own row can be
   neither moved nor hidden by the plugin, only registered or removed [measured, `supernote.md`,
   2026-11-15, [#107](https://github.com/martonpaulo/ink-tools/issues/107)].
-- A row whose `editDataTypes` do not match the lasso is grey and stays [measured, 2026-11-16]. So a
+- A row whose `editDataTypes` do not match the lasso is gray and stays [measured, 2026-11-16]. So a
   plugin cannot hide even its own row for a lasso; it can only leave it out of registration.
 - A parent with children is not shown on this firmware [measured,
   [#667](https://github.com/martonpaulo/ink-tools/issues/667)].

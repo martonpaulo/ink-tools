@@ -247,8 +247,8 @@ final class LookSheet {
     }
     int grey = Look.textGrey(ours, Look.barHeight(ours));
     g.setColor(INK);
-    String greyLine = grey == 0 ? "Text grey: none found"
-        : String.format("Text grey: ours #%06x, %.1f:1 on paper; native text is black, %.1f:1", grey & RGB_BITS,
+    String greyLine = grey == 0 ? "Text gray: none found"
+        : String.format("Text gray: ours #%06x, %.1f:1 on paper; native text is black, %.1f:1", grey & RGB_BITS,
             Look.contrastOnPaper(grey), Look.contrastOnPaper(Tokens.INK_COLOUR));
     g.setFont(new Font(FONT, Font.PLAIN, SMALL_TEXT_SIZE));
     g.drawString(greyLine, x, y + TEXT_SIZE);

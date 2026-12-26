@@ -74,9 +74,9 @@ lay out [community documentation, measured]. What this study adds on Manta files
 - Pen strokes drawn by hand, per tool, on public Manta samples (`SN_FILE_VER_20260016`): needle pen
   `pen 10`, ink pen `16`, calligraphy pen `15`, marker `11`; all carry the head words `10, 0, 32, -1`,
   record class `5000`, a pressure and an angle per point, and 2 fill-direction entries. Tones: `0`,
-  `157`, `201`, `254`; the marker stores its black as `1` and its dark grey as `158`. Erasers: the
-  stroke eraser `pen 3`, colour `255`, class `-2`, operation `601`; the area eraser `pen 9`, class
-  `-4`, operation `603`; the eraser of the ink pen `pen 16`, colour `255`, class `-1`, operation `602`.
+  `157`, `201`, `254`; the marker stores its black as `1` and its dark gray as `158`. Erasers: the
+  stroke eraser `pen 3`, color `255`, class `-2`, operation `601`; the area eraser `pen 9`, class
+  `-4`, operation `603`; the eraser of the ink pen `pen 16`, color `255`, class `-1`, operation `602`.
   The lasso is `pen 4`, class `-5`, operation `604`, followed by a second record whose operation
   says what the selection did (`14` delete, `4` and `2` move or copy) [measured on community
   samples; the eraser `602` also on a test note of this project].
@@ -140,7 +140,7 @@ lay out [community documentation, measured]. What this study adds on Manta files
     to `-99` after the stroke eraser or the area eraser over the whole stroke, `-16` after the lasso's
     Delete.
   - One record per eraser gesture follows, numbered past every other: the eraser's path in the
-    layout of a pen stroke, with the head words `10, 0, 32, -1`, the box's centre between its
+    layout of a pen stroke, with the head words `10, 0, 32, -1`, the box's center between its
     corners, a pressure and an angle per point, the operation `601` (stroke eraser) or `603` (area
     eraser), then the count and the stored numbers of the strokes it erased in the words after the
     trail, the ten bytes before the outline nine zeros and a `1`, no outline ring and no ring end,
@@ -148,7 +148,7 @@ lay out [community documentation, measured]. What this study adds on Manta files
   - A lasso Delete leaves two such records with the same loop: operation `604` naming nothing, then
     operation `14` naming the deleted strokes.
   - Every inked pixel of the sample's main layer lies inside a drawn stroke's outline or within 2
-    pixels of it: 5,626 of 223,644 lie outside, nearly all light grey `254`.
+    pixels of it: 5,626 of 223,644 lie outside, nearly all light gray `254`.
 - The same changes, and a partial erase, an erase on a shape and a lasso move, on the owner's
   reference notes of firmware 3.32.46 (format `20260016`, made with the real pen on 2026-12-15, one
   change per page; the notes stay private and only their byte layout is written here) [measured on
@@ -159,7 +159,7 @@ lay out [community documentation, measured]. What this study adds on Manta files
     bytes and its place. The public sample above keeps them instead; why the two differ is not
     known. On both pages the writer's element block equals the tablet's byte for byte, and its main
     layer the tablet's pixel for pixel.
-  - The eraser's record (the default eraser): pen `16`, colour `255`, width `2500`, role `-1`,
+  - The eraser's record (the default eraser): pen `16`, color `255`, width `2500`, role `-1`,
     operation `602`. It is the layout of the public sample's `601` record but for three things: the
     ten bytes before the outline are all zero, it holds one outline ring with its links, and one zero
     byte follows the words `0, 3, 2, 0, 0, 0, 0, 0`. Its names are the numbers of the records it cut,
@@ -168,7 +168,7 @@ lay out [community documentation, measured]. What this study adds on Manta files
   - The cut element keeps its record and its place; only its trail status changes, to `-4`.
   - Each piece left is a new record, placed right after the cut element with its other pieces in the
     order of their numbers. It is the cut element's record but for: the kind name `others` (a
-    polygon's `GEO_polygon` too), its own box corners (the centre words stay), no points and five
+    polygon's `GEO_polygon` too), its own box corners (the center words stay), no points and five
     empty arrays, the trail status `0` and its own number (the operation and the fixed words stay),
     its own outline rings and their links, the parent word, which is `-1` in every record that is no
     piece, set to the cut element's number, and the erasers' list, a count then numbers, empty in
@@ -228,7 +228,7 @@ The editor's features: [`plugin-scope.md` › Ink Notebook Editor](../plugin-sco
 | Templates | the page draws the template bitmap stored in the note (`STYLE_`, `BGLAYER`), not the tablet's template file | the proof writer draws its own grid under a built-in name | a Mac-drawn template must equal the tablet's own pixels, or the note shows the Mac's | measured | [#362](https://github.com/martonpaulo/ink-tools/issues/362) |
 | PDF backgrounds | `user_pdf_` style, a PNG in the background layer, `PDFSTYLELIST` | read | matches | measured | — |
 | Layers | `LAYER1` to `LAYER3` blocks, `LAYERINFO` and `LAYERSEQ`, the record's layer number | the proof writer writes Layer 1 | matches the reader | measured | — |
-| Recognition | per page `RECOGNTEXT`, `RECOGNFILE`, their statuses and `IDTABLE` (each stroke number to its recognition id); the tablet sets the status when it edits the page | route B keeps the old blocks; the writer sets `RECOGNSTATUS` to 0 on a page whose ink it changes, so its old words are no longer read, and keeps the blocks | matches, if the tablet recognises a status-0 page again (device round) | measured, observed on the device | [#440](https://github.com/martonpaulo/ink-tools/issues/440) |
+| Recognition | per page `RECOGNTEXT`, `RECOGNFILE`, their statuses and `IDTABLE` (each stroke number to its recognition id); the tablet sets the status when it edits the page | route B keeps the old blocks; the writer sets `RECOGNSTATUS` to 0 on a page whose ink it changes, so its old words are no longer read, and keeps the blocks | matches, if the tablet recognizes a status-0 page again (device round) | measured, observed on the device | [#440](https://github.com/martonpaulo/ink-tools/issues/440) |
 | IDs and checks | random `FILE_ID` and `PAGEID`; per page a stroke number from 1; checks as in the answer above | the writer keeps IDs and makes new ones the same way | matches | measured, observed on the device | — |
 | Backups | keeps its own copy of each note and puts it back when the file does not start with `note`; a thumbnail cache keyed by the note's inode, path and `FILE_ID` | 10 backups on the Mac ([#313](https://github.com/martonpaulo/ink-tools/issues/313)) | whether a pushed file leaves these stale [unknown] | observed on the device | [#441](https://github.com/martonpaulo/ink-tools/issues/441) |
 | Conflicts | a sync conflict keeps a copy and offers a page-by-page merge matched by `PAGEID` | both copies kept ([#317](https://github.com/martonpaulo/ink-tools/issues/317)) | matches while the Mac keeps `PAGEID`s | observed on the device | — |
@@ -295,7 +295,7 @@ fixture `apps/note-editor/NoteFormat/Tests/NoteFormatTests/Fixtures/links-tablet
 
 - [supernote-typescript](https://github.com/philips/supernote-typescript) at `52dde1ec`
   (Apache-2.0): the record layout and the trail status, facts only.
-- [snlib](https://github.com/Walnut356/snlib) at `e576c18a` (no licence: facts only) and
+- [snlib](https://github.com/Walnut356/snlib) at `e576c18a` (no license: facts only) and
   walnut356's post [«Inspecting the Supernote .note format»](https://walnut356.github.io/posts/inspecting-the-supernote-note-format).
 - [allenporter/supernote](https://github.com/allenporter/supernote) at `8414762a` (Apache-2.0):
   the header, footer, keyword, Heading and link blocks; its writer writes pictures of pages, not

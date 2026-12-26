@@ -27,7 +27,7 @@ project audit of 2026-11-06 ([#51](https://github.com/martonpaulo/ink2pic/issues
 | 18 | Bot protection | No public forms | Not applicable | No forms | None |
 | 19 | Restricted uploads | No upload surface | Not applicable | Downloads are capped at 20 MB and decoded by content | None |
 | 20 | Trimmed API responses | No API | Not applicable | No API | None |
-| 21 | No leak in errors or logs | Yes | Met, with a recorded exception | Errors shown on screen carry no code or stack (`src/flow/failure.ts`). The logs in `MyStyle/Ink2Pic/logs/` hold the recognised handwriting and searched words, readable by other plugins with file access and over USB: kept on purpose, because the owner's rule is to log everything useful for a failure report (AGENTS.md); they hold no account, key or location | Log lengths instead of words, if the owner asks |
+| 21 | No leak in errors or logs | Yes | Met, with a recorded exception | Errors shown on screen carry no code or stack (`src/flow/failure.ts`). The logs in `MyStyle/Ink2Pic/logs/` hold the recognized handwriting and searched words, readable by other plugins with file access and over USB: kept on purpose, because the owner's rule is to log everything useful for a failure report (AGENTS.md); they hold no account, key or location | Log lengths instead of words, if the owner asks |
 | 22 | Check packages before installing | Yes | Met | `package-lock.json` with integrity for every package; weekly `npm audit` in `scan.yml`; the native toolchain pinned by SHA-1 | None |
 | 23 | Sensitive data encrypted at rest | Native app | Not applicable | No token or password stored; public pictures and recent words only | None |
 | 24 | RLS audit before delivery | No database | Not applicable | No database | None |
