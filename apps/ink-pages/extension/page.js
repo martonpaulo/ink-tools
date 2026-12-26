@@ -189,6 +189,7 @@ function makePage({ width, height }, page) {
   const made = {
     page, width, height, canvas, marks, chosen, sheet, section, caption, thumbnail, button, remarks, text,
     item: element('li', {}, button), near: false, nearInList: false, drawn: false, pictured: false, failure: null,
+    notice: null, version: 0,
   }
   for (const node of [section, button]) {
     node.style.setProperty('--width', width)
@@ -256,16 +257,34 @@ async function draw() {
   if (!drawing || drawing.drawing) return
   drawing.drawing = true
   for (let page; drawing === note && (page = nextToDraw(drawing));) {
+    // An answer asked for before the page was to be drawn again, from another copy or with other edits ahead, is
+    // older than the page: it is dropped and the page drawn again, so the page and its small picture never go back (#508).
+    const { version } = page
     try {
       const { rgba, templateMissing } = await drawing.worker.call('draw', page.page)
-      if (drawing === note) put(page, rgba, templateMissing)
+      if (drawing === note && page.version === version) put(page, rgba, templateMissing)
     } catch (error) {
+      if (page.version !== version) continue
       page.failure = error.kind
-      page.sheet.append(element('p', { className: 'notice', textContent: COPY.pageFailure(error.kind) }))
+      page.notice = element('p', { className: 'notice', textContent: COPY.pageFailure(error.kind) })
+      page.sheet.append(page.notice)
       page.canvas.remove()
     }
   }
   drawing.drawing = false
+}
+
+/**
+ * Marks `page` to be drawn again, with its small picture, from what the reader holds now: another copy, or other
+ * edits ahead (#314). A drawing on its way is older and is dropped (#508); a page that could not be drawn is tried
+ * again, as the new copy may draw.
+ */
+function drawAgain(page) {
+  Object.assign(page, { drawn: false, pictured: false, version: page.version + 1 })
+  if (!page.failure) return
+  page.failure = null
+  page.notice.remove()
+  page.sheet.prepend(page.canvas)
 }
 
 function put(page, rgba, templateMissing) {
@@ -939,6 +958,8 @@ function showMoved({ moved, page, done }) {
  */
 async function lift(drag) {
   const { page, selection, press: { shown } } = drag
+  // Its parts are drawn from the copy the reader holds: one that another copy replaced meanwhile lifts nothing (#508).
+  const { hash } = shown
   let parts
   let by
   try {
@@ -956,7 +977,7 @@ async function lift(drag) {
     // The boxes still move; only the ink stays where it is.
     return console.error(error)
   }
-  if (shown !== note || !sameSelection(shown.selection, selection)) return
+  if (shown !== note || shown.hash !== hash || !sameSelection(shown.selection, selection)) return
   shown.lifted = { selection, ...by, ...cut(page, ...parts, by) }
   if (drag.done) return void showSelection()
   paint(page, await drag.ready, shown.lifted)
@@ -1968,7 +1989,7 @@ followEdits({
   redraw: (pages) => {
     for (const one of note?.pages ?? []) {
       if (pages !== null && !pages.includes(one.page)) continue
-      Object.assign(one, { drawn: false, pictured: false })
+      drawAgain(one)
       // A page drawn with other edits ahead can hold another picture they insert (#264).
       note.elements.delete(one.page)
     }

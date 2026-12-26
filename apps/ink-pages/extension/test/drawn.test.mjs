@@ -519,3 +519,73 @@ test('an edit whose page or element is gone is refused in one sentence with one 
   await page.until("document.getElementById('refused').hidden")
   assert.deepEqual(await queued(), [])
 })
+
+/** A checksum of the first page's small picture, and of the page's own drawing made that small, as `put` makes it. */
+const PICTURES = `(() => {
+  const [canvas, thumbnail] = [document.querySelector('#pages .page canvas'), document.querySelector('#list canvas')]
+  if (!canvas || canvas.width === 0 || !thumbnail || thumbnail.width === 0) return null
+  const sum = (from) => {
+    const data = from.getContext('2d').getImageData(0, 0, from.width, from.height).data
+    let value = 2166136261
+    for (let at = 0; at < data.length; at += 4) value = Math.imul(value ^ data[at], 16777619)
+    return value >>> 0
+  }
+  const again = Object.assign(document.createElement('canvas'), { width: thumbnail.width, height: thumbnail.height })
+  const context = again.getContext('2d', { alpha: false })
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(canvas, 0, 0, again.width, again.height)
+  return { shown: sum(thumbnail), page: sum(again) }
+})`
+
+test('a drawing of an older copy that arrives after a newer copy never replaces it, in the page or its small picture (#508)', options, async () => {
+  const { first } = targets()
+  const note = await opened({ off: true })
+  const untouched = await pixels()
+  reader.open(sample(INK).bytes)
+  const older = reader.copy([{ target: first, effect: 'removed' }]).bytes
+  const olderWords = reader.open(older).words
+  const newerWords = reader.open(sample(INK).bytes).words
+  // The first drawing of page 1 asked for from now on is held: it is drawn from the older copy, and reaches the
+  // page only after the newer copy is open.
+  await inPage(`const { NoteWorker } = await import('./note-worker.js')
+    const real = NoteWorker.prototype.call
+    let release
+    const gate = new Promise((done) => { release = done })
+    Object.assign(globalThis, { release, held: false })
+    NoteWorker.prototype.call = function (name, ...args) {
+      const answer = real.call(this, name, ...args)
+      if (name !== 'draw' || args.length !== 1 || args[0] !== 0 || globalThis.held) return answer
+      globalThis.held = true
+      return answer.then((value) => gate.then(() => value), (error) => gate.then(() => { throw error }))
+    }`)
+  const renew = (bytes, hash, words) => `const kept = await library.noteOf(${JSON.stringify(note.id)})
+    await library.renewCopy(${JSON.stringify(note.id)}, { from: kept.hash, copy: new Blob([new Uint8Array(${JSON.stringify([...bytes])})]), hash: ${JSON.stringify(hash)}, words: ${JSON.stringify(words)} })
+    await (await import('./undo.js')).follow()`
+  const olderHash = sha256Of(older)
+  await inPage(renew(older, olderHash, olderWords))
+  await showing(olderHash)
+  await page.until('globalThis.held')
+
+  // The newer copy, the note as it was opened, arrives while the older drawing is still on its way.
+  const took = await page.evaluate(`(async () => {
+    const start = performance.now()
+    await (async () => { ${renew(sample(INK).bytes, note.hash, newerWords).replaceAll('library.', '(await import(\'./library.js\')).')} })()
+    globalThis.release()
+    const sum = ${PIXELS}
+    const pictures = ${PICTURES}
+    for (; performance.now() - start < 10_000; await new Promise((wake) => setTimeout(wake, 5))) {
+      const both = pictures()
+      if (sum() === ${untouched} && both && both.shown === both.page) return performance.now() - start
+    }
+    return null
+  })()`)
+  assert.ok(took !== null, 'the page or its small picture kept the older copy')
+  console.log(`Brave: the page and its small picture show the newer copy ${took.toFixed(1)} ms after it was kept`)
+  if (measured) assert.ok(took < 1000, `shown in ${took.toFixed(1)} ms`)
+  // Nothing older comes later.
+  await new Promise((wake) => setTimeout(wake, 300))
+  assert.equal(await pixels(), untouched)
+  const both = await page.evaluate(`${PICTURES}()`)
+  assert.equal(both.shown, both.page, 'the small picture is of the same copy as the page')
+  assert.equal(await page.evaluate("document.getElementById('pages').dataset.copy"), note.hash)
+})

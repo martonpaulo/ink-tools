@@ -477,6 +477,24 @@ test('the picture of a first page is made in a worker and kept by the note\'s ve
   assert.equal(kept, 'PNG')
 })
 
+test('a picture asked for by an older version of a note is never kept under that version once the copy was renewed (#508)', options, async () => {
+  await libraryAgain(page)
+  const kept = await inPage(page, `const covers = await import('./covers.js')
+    const { id, hash: older } = (await library.listNotes()).find(({ name }) => name === '${WITH_WORDS}.note')
+    const note = await library.noteOf(id)
+    // The same bytes under another version: the row asks for the older one after the renewal.
+    const newer = 'e'.repeat(64)
+    await covers.forgetCover(older)
+    await library.renewCopy(id, { from: older, copy: note.copy, hash: newer, words: [] })
+    const module = WebAssembly.compileStreaming(fetch('page-reader.wasm'))
+    const picture = await covers.coverOf({ id, hash: older }, module)
+    const result = { made: picture.size > 0, older: await covers.keptCover(older), newer: Boolean(await covers.keptCover(newer)) }
+    await library.renewCopy(id, { from: newer, copy: note.copy, hash: older, words: [] })
+    await covers.forgetCover(newer)
+    return { ...result, older: result.older !== null }`)
+  assert.deepEqual(kept, { made: true, older: false, newer: true })
+})
+
 test('a place out of reach says so, and the notes on this computer stay usable (#333)', options, async () => {
   await inPage(page, 'await fake.plan({ unlisted: true })')
   try {

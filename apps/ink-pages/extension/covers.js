@@ -41,7 +41,10 @@ export async function keptCover(hash) {
 }
 
 async function make(id, hash, module) {
-  const { copy } = await noteOf(id)
+  const { copy, hash: now } = await noteOf(id)
+  // The note's copy may have been renewed since its row asked (#508): the picture is kept under the version it
+  // shows, never under an older one, which an Undo can bring back; that older one is made again when it is asked.
+  if (now !== hash) asked.delete(hash)
   worker ??= new NoteWorker(await module)
   const picture = await worker.call('cover', copy, COVER_WIDTH).catch((error) => {
     // A stopped reader starts again for the next picture.
@@ -52,7 +55,7 @@ async function make(id, hash, module) {
     throw error
   })
   // Written whole, then swapped in by the browser: a picture is never kept half written.
-  const writing = await (await (await folder()).getFileHandle(fileName(hash), { create: true })).createWritable()
+  const writing = await (await (await folder()).getFileHandle(fileName(now), { create: true })).createWritable()
   await writing.write(picture)
   await writing.close()
   return picture
