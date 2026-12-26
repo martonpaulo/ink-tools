@@ -52,8 +52,14 @@ function pageRanges(pages) {
 
 const ofPages = (pages) => `${pages.length === 1 ? 'page' : 'pages'} ${pageRanges(pages)}`
 
-/** What the reader's check found (#891), from «page 2 has a part…»: `page` counts from 1, null for the note. */
+/**
+ * What the reader's check found (#891), from «page 2 has a part…»: `page` counts from 1, null for the note. A note of a
+ * tablet model the reader does not know names that model's code, or none when the note names none (#928).
+ */
 function problem({ problem: kind, part, page }) {
+  if (kind === 'unknownModel') {
+    return `the note was made on a tablet model that Ink Pages does not know${part ? `, ${part}` : ''}`
+  }
   const where = page === null ? 'the note' : `page ${number.format(page)}`
   return kind === 'unknownPart'
     ? `${where} has a part that Ink Pages does not know, ${part}`

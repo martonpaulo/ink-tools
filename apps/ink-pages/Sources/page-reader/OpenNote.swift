@@ -51,7 +51,8 @@ struct OpenNote {
     }
 
     /// Why the note stays read-only (#891): nil when it survives being written again unchanged. `part`
-    /// is the name of the part the reader does not know; `page` counts from 1, nil for the note itself.
+    /// is the name of the part the reader does not know, or the code of a tablet model it does not know (#928);
+    /// `page` counts from 1, nil for the note itself.
     struct Check: Encodable {
         let problem: String?
         let part: String?
@@ -62,6 +63,7 @@ struct OpenNote {
             case nil: (self.problem, part, page) = (nil, nil, nil)
             case .unknownPart(let name, let page): (self.problem, part, self.page) = ("unknownPart", name, page)
             case .notKept(let page): (self.problem, part, self.page) = ("notKept", nil, page)
+            case .unknownModel(let model): (self.problem, part, self.page) = ("unknownModel", model, nil)
             }
         }
     }
@@ -93,7 +95,7 @@ struct OpenNote {
     init(bytes: [UInt8]) throws {
         let note = try NoteFile(bytes: bytes)
         self.note = note
-        problem = NoteCheck.problem(in: note)
+        problem = NoteCheck.readOnlyReason(in: note)
         recognized = note.pages.indices.map { page in
             guard let words = try? note.recognizedWords(page: page) else { return nil }
             return ReadingOrder.lines(

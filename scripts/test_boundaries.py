@@ -515,6 +515,43 @@ class Boundaries(unittest.TestCase):
             ("apps/ink-pages/extension/queue.js", "shell"),
             ("apps/ink-pages/extension/shells/plain/page-shell.js", "shell")])
 
+    def test_ink_pages_parts_name_only_the_parts_below_them(self):
+        # #928: the file reader names no connection, the core no browser, and no connection another.
+        ext = "apps/ink-pages/extension/"
+        reader = "apps/ink-pages/NoteFormat/Sources/NoteFormat/"
+        rules = "apps/ink-pages/Sources/InkPagesKit/"
+        connections = {
+            ext + "destinations.js": "import { cloudConnection } from './cloud.js'\nimport { connected } from './connection.js'\n"
+                                     "import { tabletConnection } from './paired.js'\n",
+            ext + "paired.js": "import { callTablet } from './tablet.js'\nimport { answer } from './store.js'\n",
+            ext + "tablet.js": "export const callTablet = 1\n",
+            ext + "cloud.js": "import { md5 } from './md5.js'\nimport { ConnectionError } from './connection.js'\n",
+            ext + "md5.js": "export const md5 = 1\n",
+        }
+        ok = {
+            **connections,
+            reader + "NoteFile.swift": "import PortableFoundation\n/// A note the tablet connection sends, read in a browser.\nlet window = 4\n",
+            rules + "WritePath.swift": "import PortableFoundation\npublic protocol TabletConnection {}\n",
+        }
+        self.assertEqual(self.tree(ok), [])
+        bad = {
+            **connections,
+            ext + "cloud.js": "import { md5 } from './md5.js'\nimport { callTablet } from './tablet.js'\n",
+            ext + "md5.js": "import { COPY } from './copy.js'\n",
+            reader + "NoteFile.swift": "import InkPagesKit\nlet sent: any NoteDestination\n",
+            rules + "Store.swift": "import PortableFoundation\nlet kept = localStorage\n",
+            "apps/ink-pages/Sources/page-reader/Exports.swift": "let link = JSObject.global\n",
+        }
+        self.assertEqual(sorted(set(self.tree(bad))), [
+            (reader + "NoteFile.swift", "ink-pages-layers"),
+            (rules + "Store.swift", "ink-pages-layers"),
+            (ext + "cloud.js", "ink-pages-layers"),
+            (ext + "md5.js", "ink-pages-layers"),
+        ])
+        self.assertEqual(len([one for one in self.tree(bad) if one[0] == reader + "NoteFile.swift"]), 2)
+        unlisted = {**connections, ext + "destinations.js": "import { cableConnection } from './cable.js'\n"}
+        self.assertEqual(self.tree(unlisted), [(ext + "destinations.js", "ink-pages-layers")])
+
     def test_build_folders_are_skipped(self):
         self.assertEqual(self.tree({
             "plugins/a/node_modules/x/index.js": "require('sn-plugin-lib');\n",

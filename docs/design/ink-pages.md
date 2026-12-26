@@ -58,6 +58,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | A page that cannot be read | «This page is damaged and cannot be shown.» in its place; the other pages stay |
 | A page that needs a drawing the browser lacks ([#976](https://github.com/martonpaulo/ink-tools/issues/976)) | a sentence in its place, never a page with the drawing left out; typed text is not one, as the page's own pixels hold it |
 | A template the reader does not draw | the page, with «Template not shown» in its caption |
+| A note of a tablet model Ink Pages does not know ([#928](https://github.com/martonpaulo/ink-tools/issues/928)) | the note opens; the bar says «The note was made on a tablet model that Ink Pages does not know, N9, so Ink Pages never writes this note. You can still read it and find words in it.» |
 | A note the reader cannot write back exactly ([#891](https://github.com/martonpaulo/ink-tools/issues/891)) | the note opens; the bar names the page and the part, and says that Ink Pages never writes the note and that it can still be read and searched |
 | Check Note | the bar says «Check Note: no problem found.», or names the page and the part, and each page whose elements cannot be read with the place and kind of the record that fails, never a word of the note ([#459](https://github.com/martonpaulo/ink-tools/issues/459)) |
 | Download a Copy ([#887](https://github.com/martonpaulo/ink-tools/issues/887)) | the note's file with its edits waiting written in, «<name> copy.note», read back and checked first; nothing is kept and nothing changes |

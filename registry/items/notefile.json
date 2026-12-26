@@ -13,7 +13,7 @@
       ],
       "reason": "the .note format is not documented; supernotelib and our reader parse it",
       "evidence": {
-        "source": "supernotelib SupernoteXParser.SN_SIGNATURES; recognition boxes measured against rendered ink on Manta notes; element records measured on the fixtures content.note and landscape-tablet.note; text box, Heading and Heading style records measured on notes made on a Manta (firmware Chauvet.E103.2610191001.2559, 2026-11-26); shape records (the geometry and five-star kinds of sn-plugin-lib 0.2.3 model/Element) measured on a Manta test note, 2026-11-27",
+        "source": "supernotelib SupernoteXParser.SN_SIGNATURES; recognition boxes measured against rendered ink on Manta notes; element records measured on the fixtures content.note and landscape-tablet.note; text box, Heading and Heading style records measured on notes made on a Manta (firmware Chauvet.E103.2610191001.2559, 2026-11-26); shape records (the geometry and five-star kinds of sn-plugin-lib 0.2.3 model/Element) measured on a Manta test note, 2026-11-27; the models by the header's APPLY_EQUIPMENT: N5 on every Manta fixture, N6 on the Nomad fixture, A5X and A6X on the public samples of supernote-typescript (#928)",
         "date": "2026-11-27"
       },
       "upgradePath": "a documented format or an export API",
@@ -29,7 +29,8 @@
         324,
         331,
         359,
-        522
+        522,
+        928
       ],
       "values": {
         "signaturePrefix": "SN_FILE_VER_",
@@ -68,6 +69,15 @@
           "1000000",
           "1157254",
           "1201000"
+        ],
+        "models": [
+          "N5",
+          "N6",
+          "A5X",
+          "A6X"
+        ],
+        "largePageModels": [
+          "N5"
         ]
       }
     },

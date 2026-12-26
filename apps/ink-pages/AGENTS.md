@@ -77,6 +77,7 @@ A SwiftPM package on the owner's Swift standard (`bench-project-standards`'s `sw
   is only in a `+Apple.swift` file (`scripts/validate.sh` checks `InkPagesKit`).
 - The core knows no tool and no browser: a new place to save a note conforms to `NoteDestination`, and a new way to
   reach the tablet is a connection that gives the contract of `extension/connection.js`, one line of `extension/destinations.js` ([#903](https://github.com/martonpaulo/ink-tools/issues/903)). One that is off leaves the rest working.
+- The rule `ink-pages-layers` of `scripts/boundaries.py` holds these borders ([#928](https://github.com/martonpaulo/ink-tools/issues/928)): `NoteFormat/` imports neither `InkPagesKit` nor the door and names no connection, the core names no browser, and a connection of the extension imports no other connection and no file of the page.
 
 ## The write path
 
@@ -105,6 +106,8 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
   - a landscape Manta page of `ORIENTATION` 1090: `NoteWriter.addStrokes` and a whole erase or lasso Delete of ink, whose
     records store the page turned ([#923](https://github.com/martonpaulo/ink-tools/issues/923), [`docs/research/2026-11-note-format.md`](../../docs/research/2026-11-note-format.md#element-records)); a page of 1270,
     and a text box, a picture, a Heading, a keyword, a partial erase or a move on a landscape page, are refused by name.
+  - a note of a tablet model the reader does not know (registry item `notefile.format-versions` › `models`) is read-only,
+    and the page names its model: `NoteCheck.readOnlyReason`, the reader's `check` `unknownModel` ([#928](https://github.com/martonpaulo/ink-tools/issues/928)).
   - a note of another model than the Manta, the Nomad first: a whole erase or lasso Delete of ink only, and only as a copy
     (`NoteWriter.writesOnlyACopy`, owner 2026-12-15). The reader's `written` never replaces it, the queue sends it no edit
     (`copyOnly`), and Download a Copy holds its edits. No connection can put a new note beside it yet ([#923](https://github.com/martonpaulo/ink-tools/issues/923)).

@@ -41,7 +41,8 @@ export class Reader {
   /**
    * Whether the open note survives being written again unchanged (#891): `{ problem: null }`, else
    * `{ problem, part, page }`, `problem` being `unknownPart` (a part the reader does not know, named by
-   * `part`) or `notKept`, and `page` counting from 1, null for the note itself.
+   * `part`), `unknownModel` (a tablet model it does not know, its code in `part`, null when the note names none,
+   * #928) or `notKept`, and `page` counting from 1, null for the note itself.
    */
   check() {
     const { problem = null, part = null, page = null } = this.#json('check')

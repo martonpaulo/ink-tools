@@ -124,6 +124,17 @@ The rules are `docs/architecture.md` › Layer rules:
   words of `copy.js` lost three this way. shortcut: the keys are read by a small tokenizer, not a parser;
   a `/` after `}` is taken as a division; upgrade to a parser when the extension gets a lint step.
 
+- `ink-pages-layers`: the parts of Ink Pages name only parts below them (#928, #965 › Rules for every
+  Ink Pages issue, 1 and 2). The file reader, `NoteFormat/Sources/`, imports neither the rules
+  (`InkPagesKit`) nor the WebAssembly door (`page_reader`) and names no connection (a `…Connection` or
+  `…Destination` type, Device Link's `BrowserLink`). The core, the reader and `Sources/InkPagesKit/`, names
+  no browser (`chrome`, `indexedDB`, `localStorage`, `navigator`, JavaScriptKit's types, Brave,
+  `browser`) and imports no door. A connection of the extension, `INK_PAGES_CONNECTIONS`, imports no file
+  of another connection and no file of the page; each module `destinations.js` imports, but the contract
+  `connection.js`, is the first file of a connection there, so a new one is listed before it lands.
+  shortcut: names are matched as words on code lines, comments left out; upgrade to a parser when a word
+  of the list turns up in honest code.
+
 The host tools' Python under `cli/<tool>/src/` (inkctl is one extensionless file, read by its `#!`
 line, #295) is read for `vendor`, `service` and `dictionary`. The values inkctl still names when
 this landed are `PENDING_HOST` counts, which #295's value moves lower: a count above its row names
@@ -316,6 +327,29 @@ EXTENSION_CODE = re.compile(r"^apps/ink-pages/extension/(?:[^/]+|shells/[^/]+/[^
 # `shell`: the one folder that may call the extension's own interface, and what that looks like (#997).
 EXTENSION_SHELL = "apps/ink-pages/extension/shells/extension/"
 EXTENSION_CALL = re.compile(r"\b(?:chrome|browser)\s*\.\s*[A-Za-z_$]")
+# `ink-pages-layers` (#928): the parts of Ink Pages, lowest first: the file, the rules, the door, the
+# connections, the page.
+INK_PAGES_READER = "apps/ink-pages/NoteFormat/Sources/"
+INK_PAGES_CORE = (INK_PAGES_READER, "apps/ink-pages/Sources/InkPagesKit/")
+INK_PAGES_EXTENSION = "apps/ink-pages/extension/"
+# Each connection of the extension, its own file first, then the files only it imports.
+INK_PAGES_CONNECTIONS = {
+    "tablet": ("paired.js", "tablet.js"),
+    "cloud": ("cloud.js", "md5.js"),
+}
+# The files of the page, which only the page loads; a connection names none.
+INK_PAGES_PAGE = ("page.js", "settings.js", "undo.js", "note-worker.js", "copy.js")
+INK_PAGES_DESTINATIONS = INK_PAGES_EXTENSION + "destinations.js"
+INK_PAGES_CONTRACT = "connection.js"
+SWIFT_IMPORT = re.compile(r"^\s*(?:@testable\s+)?import\s+(\w+)")
+READER_HIGHER = {"InkPagesKit", "page_reader"}
+CORE_HIGHER = {"page_reader"}
+CONNECTION_WORD = re.compile(r"\b(?:\w*Connection|\w*Destination|BrowserLink)\b")
+# `window` and `document` are left out: the core has a Deflate window and an edit named document.
+BROWSER_WORD = re.compile(
+    r"\b(?:JavaScriptKit|JavaScriptEventLoop|JSObject|JSValue|JSPromise|chrome|indexedDB|IndexedDB|localStorage"
+    r"|navigator|Brave|browser)\b")
+LOCAL_IMPORT = re.compile(r"""\bfrom\s+['"](?:\./|\.\./\.\./)([\w.-]+\.js)['"]""")
 # How long Node may take to read one file, in seconds.
 NODE_CHECK_SECONDS = 60
 NODE_LINE = re.compile(r"^\[stdin\]:(\d+)", re.M)
@@ -830,6 +864,59 @@ def shell_findings(rel, text):
             for number, line in enumerate(text.splitlines(), 1) if not line.lstrip().startswith(("*", "/*", "//")) and EXTENSION_CALL.search(line.split("//")[0])]
 
 
+def code_lines(text):
+    """(line number, code) of each line of a Swift or JavaScript file, with its `//` comment left out."""
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith(("//", "*", "/*")):
+            continue
+        yield number, line.split(" //")[0]
+
+
+def ink_pages_core_findings(rel, text):
+    """`ink-pages-layers` for one Swift file of the file reader or the rules (#928)."""
+    reader = rel.startswith(INK_PAGES_READER)
+    higher = READER_HIGHER if reader else CORE_HIGHER
+    found = []
+    for number, line in code_lines(text):
+        imported = SWIFT_IMPORT.match(line)
+        if imported and imported.group(1) in higher:
+            found.append((rel, number, "ink-pages-layers", "imports %s, a part above it; a part names only the parts below it (#928)" % imported.group(1)))
+        if reader and CONNECTION_WORD.search(line):
+            found.append((rel, number, "ink-pages-layers", "the file reader names the connection %s; only the rules and the connections know one (#928)" % CONNECTION_WORD.search(line).group(0)))
+        if BROWSER_WORD.search(line):
+            found.append((rel, number, "ink-pages-layers", "the core names the browser (%s); only the extension knows it (#928)" % BROWSER_WORD.search(line).group(0)))
+    return found
+
+
+def ink_pages_connection_findings(root):
+    """`ink-pages-layers` for the connections of the extension (#928): none imports another or the page, and
+    every connection `destinations.js` loads is listed."""
+    found = []
+    folder = root / INK_PAGES_EXTENSION
+    destinations = root / INK_PAGES_DESTINATIONS
+    if not destinations.is_file():
+        return found  # a tree with no extension, as most fixture trees of the tests
+    owner = {name: route for route, names in INK_PAGES_CONNECTIONS.items() for name in names}
+    for route, names in INK_PAGES_CONNECTIONS.items():
+        for name in names:
+            rel = INK_PAGES_EXTENSION + name
+            if not (folder / name).is_file():
+                found.append((rel, 0, "ink-pages-layers", "INK_PAGES_CONNECTIONS lists a file that is not there; remove it"))
+                continue
+            for number, line in code_lines((folder / name).read_text(encoding="utf-8", errors="replace")):
+                for target in LOCAL_IMPORT.findall(line):
+                    if owner.get(target, route) != route:
+                        found.append((rel, number, "ink-pages-layers", "the connection %s imports %s of the connection %s; a connection can be missing or off, so none names another (#928)" % (route, target, owner[target])))
+                    if target in INK_PAGES_PAGE:
+                        found.append((rel, number, "ink-pages-layers", "the connection %s imports %s of the page; a connection names only the parts below it (#928)" % (route, target)))
+    heads = {names[0] for names in INK_PAGES_CONNECTIONS.values()}
+    for number, line in code_lines(destinations.read_text(encoding="utf-8", errors="replace")):
+        for target in LOCAL_IMPORT.findall(line):
+            if target != INK_PAGES_CONTRACT and target not in heads:
+                found.append((INK_PAGES_DESTINATIONS, number, "ink-pages-layers", "loads the connection %s, which INK_PAGES_CONNECTIONS of scripts/boundaries.py does not list with its files (#928)" % target))
+    return found
+
+
 def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=None,
              pending_language=None, pending_platform=None, pending_settings=None, pending_parts=None):
     """[(path, line number, rule, text)] for every broken rule under root."""
@@ -868,6 +955,8 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
         exempt = rel.startswith(EXEMPT)
         test = is_test(rel)
         if suffix in SWIFT:
+            if rel.startswith(INK_PAGES_CORE):
+                found += ink_pages_core_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace"))
             if not test and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]) and rel not in READER_FILES:
                 found += vendor_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace").splitlines())
             continue
@@ -932,6 +1021,7 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
                     found.append((rel, number, "service", "names the service host %s outside sync-core" % HOST.search(line).group(0)))
                 if DICTIONARY_HOST.search(line) and not test and not rel.startswith("packages/ink-core/src/"):
                     found.append((rel, number, "dictionary", "names the dictionary host wiktionary.org outside ink-core"))
+    found += ink_pages_connection_findings(root)
     found += host_ratchet(host, pending_host)
     found += toast_ratchet(toasts, pending_toasts)
     found += toast_ratchet([item for item in languages if item[2] == "language-code"], pending_language,

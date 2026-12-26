@@ -9,12 +9,16 @@ public enum NoteProblem: Error, Sendable, Equatable, CustomStringConvertible {
     case unknownPart(String, page: Int?)
     /// A part this reader knows does not come back byte for byte; its page counted from 1, or none.
     case notKept(page: Int?)
+    /// The note was made on a tablet model the reader does not know, named by its code, nil when the note names
+    /// none (#928). Its pages may be read, but no measured write fits it.
+    case unknownModel(String?)
 
     /// For the log; the window has its own words.
     public var description: String {
         switch self {
         case .unknownPart(let name, let page): "unknown part \(name)\(Self.place(page))"
         case .notKept(let page): "a part is not kept\(Self.place(page))"
+        case .unknownModel(let model): "unknown model \(model ?? "none")"
         }
     }
 
@@ -24,6 +28,11 @@ public enum NoteProblem: Error, Sendable, Equatable, CustomStringConvertible {
 public enum NoteCheck {
     /// The names a note of the known versions uses (registry item notefile.writer-byte-edit).
     typealias Known = Registry.NotefileWriterByteEdit
+
+    /// Why Ink Pages never writes `file`: a tablet model the reader does not know (#928), else `problem(in:)`.
+    public static func readOnlyReason(in file: NoteFile) -> NoteProblem? {
+        file.knowsModel ? problem(in: file) : .unknownModel(file.model)
+    }
 
     /// The first reason why `file` does not survive an unchanged rewrite; nil when it does.
     /// An element record of an unknown kind is no reason: the writer keeps its bytes.

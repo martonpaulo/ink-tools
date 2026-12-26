@@ -203,3 +203,12 @@ test('no sentence holds a code, a file path or the name of an internal part', ()
   }
   assert.deepEqual(problems, [])
 })
+
+test('a note of a tablet model the reader does not know names the model, and can be read but not edited (#928)', () => {
+  const said = COPY.readOnly({ problem: 'unknownModel', part: 'N9', page: null })
+  assert.match(said, /^The note was made on a tablet model that Ink Pages does not know, N9, so Ink Pages never writes this note\./)
+  assert.match(said, /You can still read it/)
+  const unnamed = COPY.readOnly({ problem: 'unknownModel', part: null, page: null })
+  assert.match(unnamed, /does not know, so Ink Pages never writes/)
+  assert.match(COPY.checked({ problem: 'unknownModel', part: 'N9', page: null }), /^Check Note: the note was made on a tablet model/)
+})

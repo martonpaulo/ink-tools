@@ -82,6 +82,22 @@ export function syntheticNotes({ notes, pages, lines, words, rare, rareIn }) {
   }))
 }
 
+/** The model a note made by `withUnknownModel` names: a code no Supernote has yet (#928). */
+export const UNKNOWN_MODEL = 'N9'
+
+/**
+ * Sample `name`, a Manta note, as if a tablet model the reader does not know made it (#928): its header's
+ * `APPLY_EQUIPMENT` reads `UNKNOWN_MODEL`, of the same length, so no address moves.
+ */
+export function withUnknownModel(name) {
+  const bytes = sample(name).bytes.slice()
+  const [from, to] = [new TextEncoder().encode('<APPLY_EQUIPMENT:N5>'), new TextEncoder().encode(`<APPLY_EQUIPMENT:${UNKNOWN_MODEL}>`)]
+  const at = bytes.findIndex((_, index) => from.every((byte, offset) => bytes[index + offset] === byte))
+  if (at < 0 || from.length !== to.length) throw new Error(`${name} names no Manta in its header`)
+  bytes.set(to, at)
+  return bytes
+}
+
 /** The part a note made by `withUnknownPart` names on its first page: a recording, which the reader does not know. */
 export const UNKNOWN_PART = 'AUDIOTRACK'
 

@@ -186,8 +186,16 @@ public struct NoteFile: Sendable {
 
     /// The page size in pixels, portrait: Manta (`N5`) 1920 x 2560, else 1404 x 1872.
     public var pageSize: (width: Int, height: Int) {
-        header["APPLY_EQUIPMENT"] == "N5" ? (1920, 2560) : (1404, 1872)
+        Registry.NotefileFormatVersions.largePageModels.contains(model ?? "") ? (1920, 2560) : (1404, 1872)
     }
+
+    /// The code of the tablet model the note was made on, the header's `APPLY_EQUIPMENT` (`N5` is the Manta);
+    /// nil when the header names none.
+    public var model: String? { header["APPLY_EQUIPMENT"] }
+
+    /// Whether the reader knows the model the note was made on (registry item notefile.format-versions, #928).
+    /// A note of another model can be read, never written.
+    public var knowsModel: Bool { model.map(Registry.NotefileFormatVersions.models.contains) ?? false }
 
     /// Whether greys are stored with the X2 colour codes.
     public var storesGreyscale: Bool { version >= Self.firstGreyscaleVersion }

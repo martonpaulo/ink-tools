@@ -57,6 +57,8 @@ public final class Registry {
     public static final List<String> SHAPE_KINDS = Collections.unmodifiableList(Arrays.asList("straightLine", "GEO_circle", "GEO_ellipse", "GEO_polygon", "fiveStarsSignal"));
     public static final String STAR_KIND = "fiveStarsSignal";
     public static final List<String> HEADING_STYLES = Collections.unmodifiableList(Arrays.asList("1000254", "1000000", "1157254", "1201000"));
+    public static final List<String> MODELS = Collections.unmodifiableList(Arrays.asList("N5", "N6", "A5X", "A6X"));
+    public static final List<String> LARGE_PAGE_MODELS = Collections.unmodifiableList(Arrays.asList("N5"));
 
     private NotefileFormatVersions() {}
   }

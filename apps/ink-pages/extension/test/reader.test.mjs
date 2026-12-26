@@ -6,7 +6,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { greyPixels, pngSize } from '../../scripts/lib/png.mjs'
 import { Reader } from '../reader.js'
-import { checksum, sample, samples, UNKNOWN_PART, WITH_WORDS, withUnknownPart } from './samples.mjs'
+import { checksum, sample, samples, UNKNOWN_MODEL, UNKNOWN_PART, WITH_WORDS, withUnknownModel, withUnknownPart } from './samples.mjs'
 
 const [extension, facts] = [process.env.INK_PAGES_EXTENSION, process.env.INK_PAGES_FACTS]
 const needsBuild = { skip: extension && facts ? false : 'no build; scripts/wasm-check.sh makes one' }
@@ -46,6 +46,22 @@ test('the check of every sample is the native one, and a part the reader does no
   reader.open(withUnknownPart(WITH_WORDS))
   assert.deepEqual(reader.check(), { problem: 'unknownPart', part: UNKNOWN_PART, page: 1 })
   assert.throws(() => new Reader(module).check(), failure('damaged'))
+})
+
+test('the sample of an unknown model differs from its Manta note in the model alone (#928)', () => {
+  const [manta, unknown] = [sample(WITH_WORDS).bytes, withUnknownModel(WITH_WORDS)]
+  assert.equal(unknown.length, manta.length)
+  const differ = manta.reduce((count, byte, index) => count + (byte === unknown[index] ? 0 : 1), 0)
+  assert.equal(differ, [...'N5'].filter((letter, index) => letter !== UNKNOWN_MODEL[index]).length)
+  assert.ok(new TextDecoder().decode(unknown).includes(`<APPLY_EQUIPMENT:${UNKNOWN_MODEL}>`))
+})
+
+test('a note of a tablet model the reader does not know opens, names its model and takes no edit (#928)', needsBuild, async () => {
+  const reader = new Reader(module)
+  const { pages } = reader.open(withUnknownModel(WITH_WORDS))
+  assert.ok(pages.length > 0)
+  assert.deepEqual(reader.check(), { problem: 'unknownModel', part: UNKNOWN_MODEL, page: null })
+  await reader.draw(0, greys)
 })
 
 test('a template whose picture cannot be read is left out and named', needsBuild, async () => {

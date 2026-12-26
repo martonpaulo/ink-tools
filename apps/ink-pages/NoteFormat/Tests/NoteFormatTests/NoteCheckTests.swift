@@ -5,16 +5,16 @@ import Testing
 
 /// The check every note passes before the app edits it, and the proof of a file the Mac wrote (#891).
 @Suite struct NoteCheckTests {
-    /// A two-page note with `footer`, `page` (the second page) and `layer` pairs beside the usual ones.
-    /// A value of `"block"` becomes the address of a block of three bytes.
+    /// A two-page note with `header`, `footer`, `page` (the second page) and `layer` pairs beside the usual
+    /// ones. A value of `"block"` becomes the address of a block of three bytes.
     static func note(
-        footer: [(String, String)] = [], page: [(String, String)] = [], layer: [(String, String)] = [],
-        raw: String = ""
+        header headerPairs: [(String, String)] = [], footer: [(String, String)] = [], page: [(String, String)] = [],
+        layer: [(String, String)] = [], raw: String = ""
     ) throws -> NoteFile {
         var builder = NoteBuilder()
         let block = String(builder.block([1, 2, 3]))
         let filled = { (pairs: [(String, String)]) in pairs.map { ($0.0, $0.1 == "block" ? block : $0.1) } }
-        let header = builder.metadata([("FILE_TYPE", "NOTE")])
+        let header = builder.metadata([("FILE_TYPE", "NOTE")] + headerPairs)
         let main = builder.metadata([("LAYERNAME", "MAINLAYER"), ("LAYERBITMAP", block)] + filled(layer))
         let first = builder.metadata([("PAGEID", "P1"), ("MAINLAYER", "0")])
         let text = [("PAGEID", "P2"), ("MAINLAYER", String(main))] + filled(page)
@@ -43,6 +43,28 @@ import Testing
         // A title whose page number this reader cannot read would stay behind on a page move.
         #expect(
             NoteCheck.problem(in: try Self.note(footer: [("TITLE_X", "block")])) == .unknownPart("TITLE_X", page: nil))
+    }
+
+    /// A note of a tablet model the reader does not know is read, never written, and names its model (#928).
+    @Test func anUnknownModelIsNamedAndTheNoteStaysReadOnly() throws {
+        for model in Registry.NotefileFormatVersions.models {
+            let known = try Self.note(header: [("APPLY_EQUIPMENT", model)])
+            #expect(known.knowsModel)
+            #expect(NoteCheck.readOnlyReason(in: known) == nil, "\(model)")
+        }
+        #expect(try Self.note(header: [("APPLY_EQUIPMENT", "N5")]).pageSize.width == 1920)
+        let unknown = try Self.note(header: [("APPLY_EQUIPMENT", "N7")])
+        #expect(unknown.pages.count == 2)
+        #expect(unknown.pageSize.width == 1404)
+        #expect(NoteCheck.readOnlyReason(in: unknown) == .unknownModel("N7"))
+        #expect(NoteCheck.readOnlyReason(in: try Self.note()) == .unknownModel(nil))
+        // A model it knows keeps the reasons of the rewrite check.
+        let notKept = try Self.note(header: [("APPLY_EQUIPMENT", "N6")], raw: "left over")
+        #expect(NoteCheck.readOnlyReason(in: notKept) == .notKept(page: 2))
+    }
+
+    @Test(arguments: try DamagedCopiesTests.notes()) func everySampleIsOfAKnownModel(note url: URL) throws {
+        #expect(try NoteFile(data: try Data(contentsOf: url)).knowsModel)
     }
 
     /// An unknown key that names no block is a plain value: the writer keeps it, so the note is edited.

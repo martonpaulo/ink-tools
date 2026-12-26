@@ -88,6 +88,8 @@ export const REGISTRY = {
     shapeKinds: ['straightLine', 'GEO_circle', 'GEO_ellipse', 'GEO_polygon', 'fiveStarsSignal'],
     starKind: 'fiveStarsSignal',
     headingStyles: ['1000254', '1000000', '1157254', '1201000'],
+    models: ['N5', 'N6', 'A5X', 'A6X'],
+    largePageModels: ['N5'],
   },
   notefilePicturePng: {
     payloadField: 12,
