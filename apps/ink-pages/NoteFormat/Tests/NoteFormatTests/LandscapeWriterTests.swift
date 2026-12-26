@@ -261,14 +261,11 @@ import Testing
     @Test func theFixtureIsTheBuiltNote() throws {
         let stored = [UInt8](try FixtureTests.fixture("nomad.note"))
         let built = Self.note()
-        #if arch(x86_64)
-            // CoreGraphics rounds a stroke's edge pixels at half coverage otherwise on an Intel Mac, so a few run
-            // lengths of the picture differ: 11 bytes, measured on macOS 26.7. Elsewhere the two are the same.
-            #expect(stored.count == built.count)
-            #expect(zip(stored, built).count { $0 != $1 } <= 11)
-        #else
-            #expect(stored == built)
-        #endif
+        // CoreGraphics rounds a stroke's edge pixels at half coverage by the system's version and processor, so a
+        // few run lengths of the picture differ: 11 bytes, measured on an Intel Mac with macOS 26.7 and on an Apple
+        // silicon Mac with macOS 27.3. Elsewhere the two are the same.
+        #expect(stored.count == built.count)
+        #expect(zip(stored, built).count { $0 != $1 } <= 11)
         let file = try Self.nomad()
         #expect(file.pageSize == (Self.width, Self.height))
         #expect(NoteCheck.problem(in: file) == nil)

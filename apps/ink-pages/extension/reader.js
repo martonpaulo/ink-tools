@@ -140,6 +140,19 @@ export class Reader {
   }
 
   /**
+   * The note's Headings (#331): `[{ page, level, box, words }]`, by page from 0, then from the top; `level` 1 to 4,
+   * `box` in page pixels, and `words` the recognized words inside the box, null when there are none.
+   */
+  headings() {
+    return this.#json('headings')
+  }
+
+  /** The grey pixels of the handwriting under Heading `index` of `headings`, as large as its box (#331). */
+  headingPicture(index) {
+    return this.#bytesOf('headingPicture', undefined, index)
+  }
+
+  /**
    * The PNG file of the picture numbered `number` (from 1) on page `page`, from 0, as this copy holds it (#995);
    * no bytes for an element that is no picture.
    */

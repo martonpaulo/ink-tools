@@ -275,6 +275,12 @@ export const COPY = {
   resultsTitle: 'Results',
   pageList: 'Page List',
   resultList: 'Result List',
+  // The side list's other view (#331): the note's Headings, with a level of 1 to 4.
+  headingsTitle: 'Headings',
+  headingList: 'Heading List',
+  noHeadings: 'This note has no Headings.',
+  headingsFailed: 'The Headings of this note cannot be read. Its pages still show; look at the Headings on the tablet.',
+  heading: (level, words, page) => `Heading ${number.format(level)}, ${words ?? 'handwriting not recognized'}, page ${number.format(page + 1)}`,
 
   noWords: 'No recognized words',
   wordsNotRead: 'Its words could not be read',

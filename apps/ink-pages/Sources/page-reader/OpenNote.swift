@@ -228,6 +228,37 @@ struct OpenNote {
         return []
     }
 
+    /// One Heading as the side list shows it (#331): its page from 0, its level 1 to 4, its box in page pixels, and
+    /// the recognized words inside its box, nil when the tablet recognized none there.
+    struct HeadingItem: Encodable {
+        let page: Int
+        let level: Int
+        let box: EditRect
+        @OrNull var words: String?
+    }
+
+    /// The note's Headings, by page, then from the top, as `NoteFile.headings` reads them. A word belongs to a
+    /// Heading when its middle is inside the Heading's box, the rule of `NoteSearch`'s Headings.
+    func headings() throws -> [HeadingItem] {
+        try note.headings().map { heading in
+            let box = CGRect(x: heading.box.x, y: heading.box.y, width: heading.box.width, height: heading.box.height)
+            let inside = (recognized[heading.page] ?? []).map { line in
+                line.filter { box.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
+            }
+            let words = inside.filter { !$0.isEmpty }.map(Self.text).joined(separator: " ")
+            return HeadingItem(
+                page: heading.page, level: heading.level, box: EditRect(box), words: words.isEmpty ? nil : words)
+        }
+    }
+
+    /// The grey pixels of the handwriting under Heading `index` of `headings`, as large as its box. What no ink
+    /// covers is `Grey.transparent`, the top grey, which the page draws as its white, so no pixel needs a change.
+    func headingPicture(_ index: Int) throws -> [UInt8] {
+        let headings = try note.headings()
+        guard headings.indices.contains(index) else { throw PageFailure.damaged }
+        return try note.image(of: headings[index]).pixels
+    }
+
     /// A selection as the page keeps it: the page it is on, nil with none, and its elements' numbers.
     struct Selected: Codable {
         @OrNull var page: Int?

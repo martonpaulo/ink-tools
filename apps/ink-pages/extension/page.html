@@ -181,9 +181,16 @@
   </div>
   <main class="panes">
     <nav id="side" aria-labelledby="side-title">
-      <h2 id="side-title">Pages</h2>
+      <div class="side-head">
+        <h2 id="side-title">Pages</h2>
+        <select id="side-view" aria-label="Show in List">
+          <option value="pages">Pages</option>
+          <option value="headings">Headings</option>
+        </select>
+      </div>
       <p id="side-note" hidden></p>
       <ol id="list"></ol>
+      <ol id="headings" hidden></ol>
       <ol id="results" hidden></ol>
     </nav>
     <section id="pages" tabindex="0" aria-labelledby="name"></section>

@@ -307,9 +307,16 @@ header {
   background: var(--paper);
   box-shadow: var(--shadow);
 }
-#side #results button { justify-items: start; text-align: start; }
-#results .line { overflow-wrap: anywhere; }
-#results .on { color: var(--secondary); font-weight: 400; }
+#side #results button, #side #headings button { justify-items: start; text-align: start; }
+#results .line, #headings .line { overflow-wrap: anywhere; }
+#results .on, #headings .on { color: var(--secondary); font-weight: 400; }
+/* The list's view (#331): one native menu in the place of the title, which a screen reader still hears. */
+.side-head { display: flex; align-items: center; min-height: 2rem; padding: 0 var(--space-2xs) var(--space-2xs); }
+#side .side-head h2 { padding: 0; }
+.side-head select { width: 100%; }
+/* Each level of a Heading one step further in, as the tablet's own list shows them. */
+#side #headings button { padding-inline-start: calc(var(--space-2xs) + (var(--level) - 1) * var(--space-s)); }
+#side #headings canvas { width: 100%; max-height: 3rem; object-fit: contain; object-position: left; box-shadow: none; }
 
 /* 7 Pages */
 #pages {
