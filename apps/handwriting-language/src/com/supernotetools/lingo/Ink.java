@@ -413,7 +413,9 @@ final class Ink {
    * #272): the caption in the context grey at the bottom of its native box, then its rows with the light dotted
    * line between two of them and the solid line after the last, none under the caption; the note
    * that explains the group sits under the last row, above the solid line (null for none). The
-   * caption's box is the space above it; a group with no caption (null) starts right after the one above.
+   * group ends one section gap under its solid line, as `RowGroup`'s `marginBottom` does, so a group
+   * with no caption (null) never touches the line above (#299); the caption's box takes that gap back,
+   * as `SectionCaption`'s negative margin does, so a captioned group sits where it did.
    */
   static LinearLayout group(Context context, String caption, List<? extends View> rows, String note) {
     LinearLayout group = new LinearLayout(context);
@@ -423,7 +425,10 @@ final class Ink {
       head.setAccessibilityHeading(true);
       head.setGravity(Gravity.BOTTOM);
       head.setMinHeight(px(context, Tokens.CAPTION_HEIGHT_MM));
-      group.addView(head);
+      LinearLayout.LayoutParams headPlace = new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+      headPlace.topMargin = -space(context);
+      group.addView(head, headPlace);
     }
     for (int index = 0; index < rows.size(); index++) {
       if (index > 0) {
@@ -441,6 +446,7 @@ final class Ink {
     View line = new View(context);
     line.setBackgroundColor(INK);
     group.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, devicePx(Tokens.SEPARATOR_MM)));
+    group.setPadding(0, 0, 0, space(context));
     return group;
   }
 

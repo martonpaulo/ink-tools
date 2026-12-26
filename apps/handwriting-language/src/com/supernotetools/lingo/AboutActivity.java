@@ -80,7 +80,7 @@ public final class AboutActivity extends InkPage {
     }
   }
 
-  /** A group of rows: it carries the gap above it, so the page adds none of its own. */
+  /** A group of rows: it carries the gap under its solid line (#299), so the page adds none of its own. */
   private void addGroup(LinearLayout group) {
     page.addView(group, new LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));

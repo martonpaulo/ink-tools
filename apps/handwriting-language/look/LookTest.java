@@ -39,7 +39,7 @@ public final class LookTest {
     stretch.drawImage(picture, 0, 0, tall.getWidth(), tall.getHeight(), null);
     stretch.dispose();
     for (Look.Finding finding : Look.measure(tall)) {
-      if (finding.name.equals("Title bar height") || finding.name.equals("Row height, rule to rule")) {
+      if (finding.name.equals(Look.BAR_HEIGHT) || finding.name.equals(Look.ROW_HEIGHT)) {
         check(finding.ours >= 0 && !finding.agrees(), finding.name + " of a stretched picture is not reported");
       }
     }
@@ -69,7 +69,7 @@ public final class LookTest {
           + ", alone: " + findings.get(i).ours);
     }
     // A value the native screen does not have is neither the same nor a difference.
-    Look.Finding none = new Look.Finding("Dotted rule thickness", "px", -1, 1, "");
+    Look.Finding none = new Look.Finding(Look.DOTTED_RULE, "px", -1, 1, "");
     check(!none.agrees() && none.verdict().equals("no native"), "a value with no native counterpart agrees");
     // A screen with a switch and no radio row (#299): the knob inside the track is no ring, a ring beside it is.
     int ringSize = Look.px(Tokens.RADIO_SIZE_MM);
@@ -90,6 +90,33 @@ public final class LookTest {
     // A value the measured screen does not have is no difference, and no agreement either (#299).
     Look.Finding missing = new Look.Finding("Switch track width", "px", Look.px(Tokens.SWITCH_WIDTH_MM), -1, "");
     check(!missing.agrees() && missing.verdict().equals("not here"), "a switch missing from our screen reads " + missing.verdict());
+    // A screen with no rows (#299), as Image Editing's editor: our bar over one picture frame. Its frame's edges
+    // are long solid lines, but no gap between them is a row, so it is no list and nothing is read from them.
+    BufferedImage framed = new BufferedImage(picture.getWidth(), picture.getHeight(), BufferedImage.TYPE_INT_RGB);
+    java.awt.Graphics2D frame = framed.createGraphics();
+    frame.setColor(new java.awt.Color(Tokens.PAPER_COLOUR));
+    frame.fillRect(0, 0, framed.getWidth(), framed.getHeight());
+    frame.drawImage(picture.getSubimage(0, 0, picture.getWidth(), bar), 0, 0, null);
+    frame.setColor(new java.awt.Color(Tokens.INK_COLOUR));
+    frame.setStroke(new java.awt.BasicStroke(line));
+    int frameTop = bar + Look.px(Tokens.ROW_HEIGHT_MM);
+    frame.drawRect(side, frameTop, framed.getWidth() - 2 * side, framed.getHeight() / 2);
+    frame.dispose();
+    check(!Look.rules(framed, bar).isEmpty(), "the frame's edges are no rules, so the case tests nothing");
+    java.util.Set<String> fromRules = new java.util.HashSet<>(java.util.Arrays.asList(Look.ROW_HEIGHT,
+        "Caption box and its row", "Solid rule thickness", Look.DOTTED_RULE, "Leading margin", "Trailing margin",
+        "Radio list trailing margin"));
+    int unread = 0;
+    for (Look.Finding finding : Look.measure(framed)) {
+      if (finding.name.equals(Look.BAR_HEIGHT)) {
+        check(finding.agrees(), "a screen with no rows loses its bar: " + finding.ours);
+      } else if (fromRules.contains(finding.name)) {
+        check(finding.note.equals(Look.NOT_A_LIST) && finding.ours < 0, finding.name + " of a screen with no rows reads "
+            + finding.ours + " (" + finding.note + ")");
+        unread++;
+      }
+    }
+    check(unread == fromRules.size(), "a value read from the rules is missing: " + unread);
     System.out.println("LookTest ok: " + findings.size() + " values measured");
   }
 }

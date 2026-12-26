@@ -13,6 +13,15 @@ import java.util.List;
  * tokens are in millimetres.
  */
 final class Look {
+  /**
+   * The note of every value read from the rules when no gap between two of them is a row or a caption and its row:
+   * a screen with no rows, such as Image Editing's editor, whose picture frame is no list (#299).
+   */
+  static final String NOT_A_LIST = "not a list screen";
+  /** The names of the findings a test looks for by name. */
+  static final String BAR_HEIGHT = "Title bar height";
+  static final String ROW_HEIGHT = "Row height, rule to rule";
+  static final String DOTTED_RULE = "Dotted rule thickness";
   /** A pixel darker than this is ink. */
   static final int INK_BELOW = 112;
   /** A rule's pixel: a thin dotted line draws lighter than text. */
@@ -204,6 +213,38 @@ final class Look {
       }
     }
     return found;
+  }
+
+  /**
+   * `rules` without the edges of a frame: two solid rules of the same span joined at both ends by columns of ink
+   * are a box drawn round something, such as the picture of Image Editing's editor, never the lines of a list (#299).
+   */
+  static List<Rule> withoutFrames(BufferedImage picture, List<Rule> rules) {
+    List<Rule> kept = new ArrayList<>(rules);
+    for (int i = 0; i < rules.size(); i++) {
+      for (int j = i + 1; j < rules.size(); j++) {
+        Rule top = rules.get(i);
+        Rule bottom = rules.get(j);
+        if (top.solid && bottom.solid && Math.abs(top.left - bottom.left) <= TOLERANCE_PX
+            && Math.abs(top.right - bottom.right) <= TOLERANCE_PX
+            && isInkDown(picture, top.left, top.y + top.thickness, bottom.y)
+            && isInkDown(picture, top.right, top.y + top.thickness, bottom.y)) {
+          kept.remove(top);
+          kept.remove(bottom);
+        }
+      }
+    }
+    return kept;
+  }
+
+  /** Whether column `x` is ink from `from` down to `to`, that row left out. */
+  private static boolean isInkDown(BufferedImage picture, int x, int from, int to) {
+    for (int y = from; y < to; y++) {
+      if (luminance(picture.getRGB(x, y)) >= RULE_BELOW) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /** {first ink x, last ink x, ink count} of a row, with a count of -1 when it has none. */
@@ -424,8 +465,8 @@ final class Look {
     BufferedImage picture = contentPane(whole);
     List<Finding> findings = new ArrayList<>();
     int bar = barHeight(picture);
-    findings.add(new Finding("Title bar height", "px", px(Tokens.TITLE_BAR_HEIGHT_MM), bar > 0 ? bar : -1, ""));
-    List<Rule> rules = rules(picture, bar);
+    findings.add(new Finding(BAR_HEIGHT, "px", px(Tokens.TITLE_BAR_HEIGHT_MM), bar > 0 ? bar : -1, ""));
+    List<Rule> rules = withoutFrames(picture, rules(picture, bar));
     Rule solid = null;
     int pitchMin = Integer.MAX_VALUE;
     int pitchMax = -1;
@@ -447,28 +488,35 @@ final class Look {
         rows++;
       }
     }
-    String rowNote = rows == 0 ? "no row found" : rows + " rows, " + pitchMin + " to " + pitchMax + " px";
-    findings.add(new Finding("Row height, rule to rule", "px", px(Tokens.ROW_HEIGHT_MM), rows == 0 ? -1 : pitchMax, rowNote));
+    // With no row, the rules are something else's edges, such as a picture's frame: none of them is measured.
+    boolean list = rows > 0 || captionPitch >= 0;
+    String ruleNote = list ? "" : NOT_A_LIST;
+    if (!list) {
+      rules = new ArrayList<>();
+      solid = null;
+    }
+    String rowNote = !list ? NOT_A_LIST : rows == 0 ? "no row found" : rows + " rows, " + pitchMin + " to " + pitchMax + " px";
+    findings.add(new Finding(ROW_HEIGHT, "px", px(Tokens.ROW_HEIGHT_MM), rows == 0 ? -1 : pitchMax, rowNote));
     findings.add(new Finding("Caption box and its row", "px", px(Tokens.CAPTION_HEIGHT_MM) + px(Tokens.ROW_HEIGHT_MM), captionPitch,
-        captionPitch < 0 ? "no caption found" : "rule to rule, the line included"));
-    findings.add(new Finding("Solid rule thickness", "px", px(Tokens.SEPARATOR_MM), solid == null ? -1 : solid.thickness, ""));
+        !list ? NOT_A_LIST : captionPitch < 0 ? "no caption found" : "rule to rule, the line included"));
+    findings.add(new Finding("Solid rule thickness", "px", px(Tokens.SEPARATOR_MM), solid == null ? -1 : solid.thickness, ruleNote));
     Rule dotted = null;
     for (Rule rule : rules) {
       dotted = dotted == null && !rule.solid ? rule : dotted;
     }
-    findings.add(new Finding("Dotted rule thickness", "px", px(Tokens.LIGHT_LINE_MM), dotted == null ? -1 : dotted.thickness, ""));
+    findings.add(new Finding(DOTTED_RULE, "px", px(Tokens.LIGHT_LINE_MM), dotted == null ? -1 : dotted.thickness, ruleNote));
     int side = px(Tokens.SIDE_MARGIN_MM);
     List<Mark> marks = marks(picture, bar);
     Mark pill = switchPill(marks);
     Mark ring = radioRing(marks, pill);
-    findings.add(new Finding("Leading margin", "px", side, solid == null ? -1 : solid.left, ""));
-    findings.add(new Finding("Trailing margin", "px", side, solid == null ? -1 : picture.getWidth() - 1 - solid.right, ""));
+    findings.add(new Finding("Leading margin", "px", side, solid == null ? -1 : solid.left, ruleNote));
+    findings.add(new Finding("Trailing margin", "px", side, solid == null ? -1 : picture.getWidth() - 1 - solid.right, ruleNote));
     findings.add(new Finding("Switch track width", "px", px(Tokens.SWITCH_WIDTH_MM), pill == null ? -1 : pill.width, ""));
     findings.add(new Finding("Switch track height", "px", px(Tokens.SWITCH_HEIGHT_MM), pill == null ? -1 : pill.height, ""));
     findings.add(new Finding("Radio ring", "px", px(Tokens.RADIO_SIZE_MM), ring == null ? -1 : ring.width, ""));
     Rule closing = radioListEnd(rules, ring);
     findings.add(new Finding("Radio list trailing margin", "px", px(Tokens.RADIO_LIST_TRAILING_MARGIN_MM),
-        closing == null ? -1 : picture.getWidth() - 1 - closing.right, "the solid line that closes the group of the first radio ring"));
+        closing == null ? -1 : picture.getWidth() - 1 - closing.right, list ? "the solid line that closes the group of the first radio ring" : NOT_A_LIST));
     return findings;
   }
 }

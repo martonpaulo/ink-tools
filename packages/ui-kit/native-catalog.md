@@ -72,7 +72,9 @@ drawn from these values (a native row where ours is a row; ours kept, hatched, w
 value, such as a note), and the table. The values are in pixels of the Manta (11.8 px per mm) at any picture
 width, since every token is in millimetres. `--native NATIVE.png` takes a screencap of the native screen
 and measures it the same way, in place of the catalog's values; on a two-pane Settings screen it measures the pane
-right of the menu's divider. The JVM test
+right of the menu's divider. A screen where no gap between two rules is a row, such as Image Editing's editor, is
+`not a list screen`: the check says so and reads nothing from its rules, and the two edges of a box drawn round a picture
+are never rules. The JVM test
 (`apps/handwriting-language/look/LookTest.java`) runs the measure over a recorded picture of our own screen.
 What it cannot measure stays for the owner's taste: the order of the rows, the wording and the whitespace of a note.
 

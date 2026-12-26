@@ -75,6 +75,9 @@ final class LookSheet {
     List<Look.Finding> ourFindings = Look.measure(ourPicture);
     List<Look.Finding> nativeFindings = nativePicture == null ? null : Look.measure(nativePicture);
     List<Look.Finding> findings = nativeFindings == null ? ourFindings : against(ourFindings, nativeFindings);
+    if (ourFindings.stream().anyMatch(finding -> finding.note.equals(Look.NOT_A_LIST))) {
+      System.out.println("look-check: " + screen + " is " + Look.NOT_A_LIST + ": its rules are not measured as rows");
+    }
     for (Look.Finding finding : findings) {
       System.out.println(String.format("%-10s", finding.verdict()) + describe(finding));
     }
