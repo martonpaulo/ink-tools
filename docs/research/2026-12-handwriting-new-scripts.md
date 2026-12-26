@@ -81,7 +81,7 @@ language returns for the six letters, and how many Esperanto words come back rig
 correction. Each pack's `.conf` turns on MyScript's `EnableAlienCharacters` [measured, earlier
 note], so a letter outside the language may still come back as itself.
 
-ML Kit has two more costs. Its terms forbid reverse engineering and let Google collect usage
+ML Kit has two more costs. Its terms forbid taking the library apart and let Google collect usage
 metrics, which `docs/security.md` and the privacy policy would have to say [official ML Kit
 terms]. And Ink Tools is under `GPL-3.0-or-later`: a GPL app that ships a closed library needs an
 added permission from the code's copyright holders [inference; not legal advice].
@@ -201,7 +201,7 @@ All read on 2026-12-26.
 - MyScript, [Multilingual text recognition arrives in iink SDK 4.3](https://myscript.com/blog/multilingual-text-recognition-arrives-in-iink-sdk-4-3): a newer engine reads seven Latin languages at once, not Esperanto.
 - Google, [Recognizing digital ink with ML Kit on Android](https://developers.google.com/ml-kit/vision/digital-ink-recognition/android): `com.google.mlkit:digital-ink-recognition:19.0.0`, API 23, about 20 MB per language.
 - Google, [Digital ink base models](https://developers.google.com/ml-kit/vision/digital-ink-recognition/base-models): Esperanto, Latin script, `eo`.
-- Google, [ML Kit terms](https://developers.google.com/ml-kit/terms): the Google APIs terms, on-device processing, usage metrics sent to Google, no reverse engineering.
+- Google, [ML Kit terms](https://developers.google.com/ml-kit/terms): the Google APIs terms, on-device processing, usage metrics sent to Google, no taking the library apart.
 - Google Maven, `digital-ink-recognition-19.0.0.aar` and its `.pom` on `dl.google.com`: 13,912,147 bytes; depends on `play-services-base` and Firebase components.
 - University of Washington, [$P Point-Cloud Recognizer](https://depts.washington.edu/acelab/proj/dollar/pdollar.html) and [$Q](https://depts.washington.edu/acelab/proj/dollar/qdollar.html): New BSD license.
 - [Zinnia](https://taku910.github.io/zinnia/): online handwriting recognition with SVMs, trainable, New BSD license, no model included.
