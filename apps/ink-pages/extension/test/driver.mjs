@@ -78,17 +78,19 @@ export async function drive(extension, { width = 1200, height = 800, scale = 1, 
         await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key, windowsVirtualKeyCode: code, modifiers, ...text })
         await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code, modifiers })
       },
-      /** A press of a mouse button at `x`, `y` of the view, a move to each point of `through`, and the release, unless `hold`. */
+      /** A press of a mouse button at `x`, `y` of the view, a move to each point of `through`, and the release, unless `hold`.
+       * `shift: true` holds Shift from the press; `shift: 'moves'` presses it after the press, as a drag with Shift (#1012). */
       mouse: async ({ x, y }, { through = [], button = 'left', hold = false, shift = false } = {}) => {
-        const modifiers = shift ? MODIFIER.shift : 0
+        const modifiers = shift === true ? MODIFIER.shift : 0
+        const moving = shift ? MODIFIER.shift : 0
         const buttons = button === 'left' ? 1 : 2
         await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button, buttons, clickCount: 1, modifiers })
         for (const point of through) {
-          await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y, button, buttons, modifiers })
+          await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y, button, buttons, modifiers: moving })
         }
         const last = through.at(-1) ?? { x, y }
-        if (!hold) await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...last, button, buttons: 0, clickCount: 1, modifiers })
-        return async () => page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...last, button, buttons: 0, clickCount: 1, modifiers })
+        if (!hold) await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...last, button, buttons: 0, clickCount: 1, modifiers: moving })
+        return async () => page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...last, button, buttons: 0, clickCount: 1, modifiers: moving })
       },
       shot: async () => Buffer.from((await page.send('Page.captureScreenshot')).data, 'base64'),
     }
