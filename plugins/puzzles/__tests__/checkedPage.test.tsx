@@ -31,3 +31,17 @@ test('a solved page says it is right, never «so far»', () => {
   expect(playCopy['verdict.solved']).not.toContain(playCopy['verdict.open']);
   expect(playCopy['verdict.solved']).not.toMatch(/nothing is wrong/i);
 });
+
+test('the Checked Page keeps the puzzle\'s actions, and its «Check» reads the page again (owner, 2026-12-10)', async () => {
+  const fake = fakePages({code: CODE});
+  const tree = await mount(NONOGRAM, fake.pages);
+  await press(tree, playCopy['here.check']);
+  expect(shownTexts(tree.root)).toEqual(expect.arrayContaining([playCopy['verdict.title'], playCopy['here.check'], playCopy['here.answer']]));
+  const reads = fake.calls.filter(call => call === 'ink').length;
+  await press(tree, playCopy['here.check']);
+  expect(fake.calls.filter(call => call === 'ink').length).toBe(reads + 1);
+  expect(shownTexts(tree.root)).toContain(playCopy['verdict.title']);
+  // «Show Solution» from here shows the answer, as from the start screen.
+  await press(tree, playCopy['here.answer']);
+  expect(shownTexts(tree.root)).toContain(playCopy['answer.title']);
+});

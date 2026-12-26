@@ -519,10 +519,12 @@ export function GameView({
     case 'verdict': {
       const back = () => setScreen({kind: 'ready', board: screen.board});
       const note = verdictLine(game, screen.verdict);
+      // The page's actions stay over the checked page, so «Check» reads it again from here (owner, 2026-12-10, #819).
+      const actions = <PuzzleActions game={game} board={screen.board} onCheck={check} onHint={hint} onAnswer={answer} />;
       return screen.verdict.solved ? (
         <Solved note={note} raster={screen.verdict.picture} onBack={back} onClose={onClose} />
       ) : (
-        <Picture title={playCopy['verdict.title']} note={note} raster={screen.verdict.picture} onBack={back} onClose={onClose} />
+        <Picture title={playCopy['verdict.title']} note={note} raster={screen.verdict.picture} actions={actions} onBack={back} onClose={onClose} />
       );
     }
     case 'hint': {
@@ -606,13 +608,7 @@ function Ready({
   // A board's page holds nothing the view reads back, so it has no «This Page» (#402).
   const thisPage = !game.open ? null : board ? (
     <RowGroup caption={playCopy['here.caption']}>
-      <ActionRow
-        title={playCopy['here.title'](game.title, playCopy.bands[parsePuzzleCode(pageCodeParts(board.code).code).difficulty], sizeOf(game, board.code))}
-        subtitle={pageCodeParts(board.code).code}
-        action={{label: playCopy['here.check'], onPress: () => onCheck(board)}}
-        secondAction={{label: playCopy['here.answer'], onPress: () => onAnswer(board)}}
-        nearAction={game.hints ? {label: playCopy['here.hint'], onPress: () => onHint(board)} : undefined}
-      />
+      <PuzzleActions game={game} board={board} onCheck={onCheck} onHint={onHint} onAnswer={onAnswer} />
     </RowGroup>
   ) : (
     <RowGroup caption={playCopy['here.caption']} note={screen.newer ? playCopy['here.newer'] : playCopy['here.none'](game.title)} />
@@ -670,6 +666,35 @@ function Ready({
 }
 
 /**
+ * The puzzle on the page and what can be done with it: «Check», «Hint» where the game has it, and «Show Solution».
+ * The start screen shows it under «Puzzle on This Page», and the Checked Page over its picture (#601, #819).
+ */
+function PuzzleActions({
+  game,
+  board,
+  onCheck,
+  onHint,
+  onAnswer,
+}: {
+  game: PuzzleGame;
+  board: PageBoard;
+  onCheck: (board: PageBoard) => void;
+  onHint: (board: PageBoard) => void;
+  onAnswer: (board: PageBoard) => void;
+}): React.JSX.Element {
+  const {code} = pageCodeParts(board.code);
+  return (
+    <ActionRow
+      title={playCopy['here.title'](game.title, playCopy.bands[parsePuzzleCode(code).difficulty], sizeOf(game, board.code))}
+      subtitle={code}
+      action={{label: playCopy['here.check'], onPress: () => onCheck(board)}}
+      secondAction={{label: playCopy['here.answer'], onPress: () => onAnswer(board)}}
+      nearAction={game.hints ? {label: playCopy['here.hint'], onPress: () => onHint(board)} : undefined}
+    />
+  );
+}
+
+/**
  * The log line of one «Add Page»'s times (#379): making the puzzle, drawing its page and encoding
  * the PNG, each apart, in whole milliseconds. A page whose drawing was not timed says so.
  */
@@ -682,20 +707,24 @@ function addTimes(page: GamePage, createMs: number, encodeMs: number): string {
   return `timed ${page.code}: ${made}, encode ${ms(encodeMs)}`;
 }
 
-/** A page picture the note never gets: the marks of «Check», or the solution. */
+/**
+ * A page picture the note never gets: the marks of «Check», or the solution; `actions`, a row over the note, is
+ * what can be done from here (#819).
+ */
 function Picture({
   title,
   note,
   raster,
+  actions,
   onBack,
   onClose,
-}: GameViewProps & {title: string; note: string; raster: Raster}): React.JSX.Element {
+}: GameViewProps & {title: string; note: string; raster: Raster; actions?: React.ReactNode}): React.JSX.Element {
   useBackKey(onBack);
   const uri = useMemo(() => `data:image/png;base64,${toBase64(encodePng(raster))}`, [raster]);
   return (
     <View style={shared.screen}>
       <TitleBar title={title} onBack={onBack} onClose={onClose} />
-      <RowGroup note={note} />
+      <RowGroup note={note}>{actions}</RowGroup>
       {/* At the top of the room, under the line, never centred below a band of paper (#819). */}
       <TopMediaFrame uri={uri} width={raster.width} height={raster.height} accessibilityLabel={note} />
     </View>
