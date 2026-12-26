@@ -1515,9 +1515,13 @@ test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/2
   values the tools share (My languages, the language packs) live in one shared folder, the
   registry's `storage.shared-folder`, which sn-adapter's `SHARED_FOLDER` and `probeSharedFolder`
   read; a file there outlives the plugin that wrote it, so each tool that writes one names it and
-  the file's owner. Whether Handwriting Language, with `MANAGE_EXTERNAL_STORAGE`, reads and writes
-  that folder is [unverified: no build of it carries the read yet, [#499](https://github.com/martonpaulo/ink-tools/issues/499)];
-  it writes `/sdcard/.data/dictionary/default/`, under the same `.data/` [measured, see Plugins].
+  the file's owner. An Android app of ours with `MANAGE_EXTERNAL_STORAGE` writes there: Ink Tools
+  Helper made `foreground.json` in that folder, through a part file and a rename, and logged each
+  change only after the rename passed [measured, Manta, Helper beta 9, 2026-12-09,
+  [#771](https://github.com/martonpaulo/ink-tools/issues/771)]. Whether Handwriting Language, with the
+  same permission, reads and writes that folder is [unverified: no build of it reads the folder yet,
+  [#499](https://github.com/martonpaulo/ink-tools/issues/499)]; it writes `/sdcard/.data/dictionary/default/`,
+  under the same `.data/` [measured, see Plugins].
 - A sync conflict renames a folder to `<name>_CONFLICT_<17 digits>` [measured, [#22](https://github.com/martonpaulo/ink-tools/issues/22)]. It takes a
   child changed on the tablet since the last sync and the folder deleted and recreated on the
   cloud side (the launcher's `SingleSyncTask`, [#22](https://github.com/martonpaulo/ink-tools/issues/22)), so Word Lookup keeps
