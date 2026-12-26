@@ -4,6 +4,8 @@ Each version of the PyPI package `inkctl`, newest first; the tag `inkctl-v<versi
 
 ## Unreleased
 
+- `ink write` draws Esperanto's six letters: the circumflex on «ĉ ĝ ĥ ĵ ŝ» and the breve on «ŭ», so a round can measure how the tablet reads Esperanto with no pen ([#873](https://github.com/martonpaulo/ink-tools/issues/873)).
+
 - `note edit` refuses an edit over a limit of Device Link's helper before any push, with the limit in the sentence: more than 64 operations, 64 elements in one operation, 500 characters in a text box or 100 in a keyword. The limits come from `registry/edit-requests.json` ([#894](https://github.com/martonpaulo/ink-tools/issues/894)).
 
 ## 0.1.0 (2026-12-24)

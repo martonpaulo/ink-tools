@@ -1915,6 +1915,11 @@ run ink strokes "$work/local/sample.json" --at 500 600 >/dev/null
 check "ink strokes moves a saved sample to --at" "$(command_field "d['strokes'][1][0]")" "[540, 610]"
 not_listening; run ink write "í" --at 100 200 >/dev/null
 check "an accent on i takes the dot's place" "$(command_field "len(d['strokes'])")" "2"
+# Esperanto's six letters: the circumflex on c g h j s, the breve on u (#873).
+not_listening; run ink write "ĉĝĥĵŝŭ" --at 100 200 >/dev/null
+check "ink write draws Esperanto's circumflex and breve letters (#873)" "$?$(command_field "len(d['strokes'])")" "015"
+not_listening; run ink write "ŭ" --at 100 200 >/dev/null
+check "the breve is drawn above the letter, open at the top (#873)" "$(command_field "[min(p[1] for p in s) < 200 + 4 * 12 and s[len(s) // 2][1] > s[0][1] for s in [d['strokes'][2]]][0]")" "True"
 run ink write "Wq!" --at 100 200 >/dev/null 2>&1
 check "a character the font lacks is a usage error before any push" "$?$(called ' push ')" "20"
 run ink write "abc" --at 1900 200 >/dev/null 2>&1

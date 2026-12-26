@@ -1,0 +1,208 @@
+# Handwriting recognition for Esperanto, Moon type and later scripts
+
+Status: research for [#873](https://github.com/martonpaulo/ink-tools/issues/873), 2026-12-26. No
+tablet was touched in this study; each line that needs the tablet names the command that settles
+it. It builds on [`2026-11-handwriting-language.md`](2026-11-handwriting-language.md) and
+[`2026-11-handwriting-language-route.md`](2026-11-handwriting-language-route.md).
+
+Marks, as in [`../supernote.md`](../supernote.md): **[measured]** run or read in this study or in
+an earlier note it names; **[official]** the vendor's or the author's own documents; **[inference]**
+reasoned, not run.
+
+## Contents
+
+- [Answer in short](#answer-in-short)
+- [1. How the tablet recognizes handwriting today](#1-how-the-tablet-recognizes-handwriting-today)
+- [2. Esperanto](#2-esperanto)
+- [3. Moon type](#3-moon-type)
+- [4. Engines side by side](#4-engines-side-by-side)
+- [5. One path for a later language or script](#5-one-path-for-a-later-language-or-script)
+- [6. Measurements left for a tablet round](#6-measurements-left-for-a-tablet-round)
+- [Recommendation](#recommendation)
+- [Outcomes](#outcomes)
+- [Sources](#sources)
+
+## Answer in short
+
+- The tablet has one engine, MyScript iink, with 66 languages, one at a time, chosen by one global
+  file. Esperanto is not one of them, and no plugin call takes a language [measured, official].
+- **Esperanto:** the tablet's engine cannot learn a new language from us. Its language resources
+  belong to the vendor, and a custom word list needs MyScript's own SDK and licence. The cheap path
+  is to write Esperanto in a Latin language the tablet has and fix the result in Ink Tools: the
+  x-system («cx» for «ĉ») maps by rule, and lost accents («cu» for «ĉu») are fixed against an
+  Esperanto word list that the existing language pack pipeline can build. Google ML Kit Digital Ink
+  reads Esperanto (`eo`) itself, but it is a closed Google library of about 14 MB plus about
+  20 MB per language, and it sends usage data to Google.
+- **Moon type:** Moon is not in Unicode, has 26 letters of lines, curves and angles, and its letters
+  differ by orientation. Smart Shapes' recognizer knows only five shapes, so it cannot read Moon as
+  it is. A small template recognizer of the $-family ($P or $Q, New BSD licence, no model file)
+  reads one Moon letter per group of strokes from the stroke points a plugin already reads, and
+  gives the Latin letter, which the Moon Uniform font shows as Moon again.
+- **Later scripts:** one shared rule per script: the tablet's engine when the language is one of
+  the 66; the closest Latin language plus a correction for a Latin language outside them; a
+  template recognizer for a small alphabet of shapes; a second engine only for a large or cursive
+  script, and only on the owner's yes.
+- **Recommendation:** measure first (one round, no pen for Esperanto, one pen step for Moon), then
+  build the Esperanto correction and the Moon template recognizer. Do not add ML Kit now.
+
+## 1. How the tablet recognizes handwriting today
+
+| Question | Answer | Mark |
+| :--- | :--- | :--- |
+| The engine | MyScript iink, inside the firmware's Note app and keyboard | [measured, [`2026-11-handwriting-language.md` § 1](2026-11-handwriting-language.md#1-where-the-language-lives)] |
+| The languages | 66, the same list as MyScript Notes: no Esperanto. The owner's tablet holds six packs (`en_US`, `es_ES`, `pt_BR`, `zh_CN`, `zh_TW`, `ja_JP`), 15 to 18 MB for each Latin one | [official] MyScript Notes list, read 2026-12-26; [measured, § 7 of that note] |
+| Where the packs come from | The Settings app downloads them into `/sdcard/.data/dictionary/resources/`; the vendor ships them, and no public format or tool makes a new one | [measured]; [inference] for the format |
+| The active language | One empty file named by its code in `/sdcard/.data/dictionary/default/`; Handwriting Language (`apps/handwriting-language`) and `inkctl lang set` switch it among the installed packs | [measured, [`2026-11-handwriting-language-route.md`](2026-11-handwriting-language-route.md)] |
+| What Ink Tools calls | `recognizeElements` (sn-adapter's `official/lasso.ts`), used by Lookup's lasso query (`ink-core`'s `lasso.ts`), Headings, and the Puzzles «Check» (`puzzle-core`'s `check/read.ts`). It has no language parameter | [measured] code on `main`; [official] SDK |
+| Lassoed text into a text box | The tablet's own «Recognize as Text»: Lasso Actions' «Convert to Text» was removed for it ([#609](https://github.com/martonpaulo/ink-tools/issues/609)) and Real-Time Text was replaced by a one-tap text box ([#930](https://github.com/martonpaulo/ink-tools/issues/930), [#934](https://github.com/martonpaulo/ink-tools/issues/934)) | [measured] `plugins/lasso-actions/AGENTS.md`, `plugins/smart-pen/AGENTS.md` |
+| Stroke points | A plugin reads a stroke's points in page pixels (`strokePoints`, sn-adapter); Smart Shapes recognizes its shapes from them in pure TypeScript | [measured] `plugins/smart-pen/src/modules/shapes/` |
+| Synthetic ink | `inkctl ink write` draws text as strokes, and the tablet's recognition reads them: «maçã» read as «maçã» in `pt_BR` | [measured, [`../supernote.md`](../supernote.md)] |
+
+So Ink Tools can add recognition in two places only: after the tablet's engine, on the text it
+returns, or beside it, on the stroke points.
+
+## 2. Esperanto
+
+Esperanto writes 28 letters: 22 Latin letters (no q, w, x or y) and six of its own, «ĉ ĝ ĥ ĵ ŝ ŭ».
+CLDR's `eo` exemplar set lists exactly these; its `index` set has no «Ŭ», so a word search grid
+built from it would fold «ŭ» to «U» [measured, CLDR `cldr-json` `main/eo/characters.json`,
+2026-12-26]. The spelling is regular. Two ASCII forms are in common use: the x-system
+(«cx gx hx jx sx ux») and the h-system («ch gh hh jh sh u») [inference].
+
+| Route | Can it work? | Cost | Mark |
+| :--- | :--- | :--- | :--- |
+| A new pack for the tablet's engine | **No.** MyScript lists no Esperanto. The packs and the engine are licensed to the vendor; a new resource needs MyScript's SDK and a licence of our own, and the Settings app lists only its own codes | — | [official] MyScript Notes list; [inference] licence and Settings |
+| A custom word list in the tablet's engine | **No, in practice.** MyScript compiles a «Text Lexicon» with its SDK's `RecognitionAssetsBuilder` and a `.conf` line, inside an engine that holds a MyScript certificate. A forum report says words with letters outside the language's alphabet (Croatian in `en_US`) were not recognized. Writing into `/sdcard/.data/dictionary/conf/` would also change vendor files that every app reads | — | [official] MyScript custom recognition guide and forum; [inference] the rest |
+| A close language plus corrections in Ink Tools | **Yes.** The person writes in `pt_BR`, `es_ES` or `en_US`. A pure function turns the x-system into the six letters by rule. A word list turns a word that lost its accent («cu», «gis») into the listed word («ĉu», «ĝis») | One small `ink-core` function and an Esperanto pack (CLDR `eo`, Tatoeba `epo`, wiktextract), which `packages/puzzle-core/scripts/build_pack.py` builds with no code per language | [measured] the pipeline built six languages that way ([`2026-11-language-packs.md`](2026-11-language-packs.md)); [inference] for Esperanto |
+| Ink Tools' own engine: Google ML Kit Digital Ink | **Yes**, it lists Esperanto (`eo`). An Android library, so it lives in Handwriting Language or a plugin's native module | The library file is 13.9 MB; each language model about 20 MB, downloaded from Google; Android API 23 or later. It depends on Play services client libraries, and whether the download works on the tablet is not measured | [official] ML Kit guide and base models list, read 2026-12-26; [measured] the `.aar` size, 13,912,147 bytes, `dl.google.com`, 2026-12-26 |
+
+Two facts are still open, and the tablet settles them with no pen (§ 6): what each installed
+language returns for the six letters, and how many Esperanto words come back right after the
+correction. Each pack's `.conf` turns on MyScript's `EnableAlienCharacters` [measured, earlier
+note], so a letter outside the language may still come back as itself.
+
+ML Kit has two more costs. Its terms forbid reverse engineering and let Google collect usage
+metrics, which `docs/security.md` and the privacy policy would have to say [official ML Kit
+terms]. And Ink Tools is under `GPL-3.0-or-later`: a GPL app that ships a closed library needs an
+added permission from the code's copyright holders [inference; not legal advice].
+
+## 3. Moon type
+
+Moon is a raised alphabet for blind readers. Its letters are lines, curves and angles, and more
+than half of them look like the print letter. Grade 1 has one sign per Latin letter (26); Grade 2
+adds contractions. It is written left to right today. It is not in Unicode: a preliminary proposal
+exists only [official Wikipedia summary and Duxbury's Moon manual, read 2026-12-26].
+
+So recognized Moon is Latin text. The Note app already shows Latin text as Moon signs: a text box
+in the `MoonUniform` font did so on the owner's tablet [measured, [`../supernote.md`](../supernote.md),
+2026-11-25].
+
+| Route | Can it work? | Cost | Mark |
+| :--- | :--- | :--- | :--- |
+| The tablet's engine reads Moon as Latin letters | **In part.** The letters that look like print may come back right; the others will not, since the engine knows only the 66 languages' letters | None to try | [inference]; measured by § 6 |
+| Smart Shapes' recognizer | **No, as it is.** It classifies one stroke as a rectangle, square, circle, triangle or arrow, and keeps it as ink otherwise. Moon needs about 26 classes that differ by orientation. Its resampling and corner count are reusable | — | [measured] `plugins/smart-pen/src/modules/shapes/recognize.ts` |
+| A $-family template recognizer ($P or $Q) | **Yes.** $P compares a group of strokes as a cloud of points with each stored template and returns the nearest. It does not turn shapes to one angle, so Moon's rotated letters stay apart. $Q is the same method made faster for small devices. Both are a few hundred lines with no model file, under the New BSD licence | One shared TypeScript module; templates as point lists, drawn once in code like `inkctl ink write`'s letters, a few kilobytes | [official] the $P and $Q pages, read 2026-12-26; [inference] size |
+| Zinnia (SVM) | Possible, but too heavy here: a C++ library (New BSD) with a model to train, and the plugin toolchain has no C++ cross-compiler | A native build | [official] Zinnia page; [measured] toolchain, earlier note § 3 |
+
+The person writes one Moon letter per group of strokes; a gap between groups ends a letter, and a
+wider gap ends a word, as Smart Pen's word grouping already measures gaps [inference]. The owner's
+own handwriting stays a local measurement and is never a committed fixture: the templates and the
+tests use synthetic strokes, as `puzzle-core`'s ink check does with `inkctl ink write`'s glyphs.
+
+## 4. Engines side by side
+
+| Engine | Licence | Size | Reads | Runs |
+| :--- | :--- | :--- | :--- | :--- |
+| MyScript iink (the tablet's) | Proprietary, licensed to the vendor | 15 to 18 MB per Latin pack [measured] | The 66 languages, one at a time | In the firmware; `recognizeElements` |
+| Google ML Kit Digital Ink | Proprietary: ML Kit terms and the Google APIs terms | 13.9 MB library [measured] + about 20 MB per language [official] | Over 300 languages and scripts, Esperanto among them | Android API 23 or later; models downloaded from Google |
+| $P / $Q | New BSD | Code only; templates of a few KB [inference] | Any small set of shapes we draw templates for | Pure TypeScript in a plugin |
+| Zinnia | New BSD | Library plus a trained model; not measured | Any character set it is trained on | C++, needs a native build |
+
+## 5. One path for a later language or script
+
+Each language or script takes the first row that fits:
+
+| Kind | Path | Cost of one more |
+| :--- | :--- | :--- |
+| One of the tablet's 66 languages | Install its pack in Settings; switch with Handwriting Language | None |
+| A Latin-script language outside the 66 | Write in the closest installed language; correct with its pack's word list and, when it has one, its ASCII transliteration rule | One pack build and one rule table, if any |
+| A small alphabet of shapes (Moon, a shorthand, a constructed script) | Templates in the shared recognizer; the result as Latin text or as the script's Unicode letters, and a font that shows them | One template table and its tests |
+| A large or cursive script outside the 66 | A second engine (ML Kit) in Handwriting Language, only on the owner's yes to its terms, size and data | The engine once, about 20 MB per language |
+
+The language registry ([#500](https://github.com/martonpaulo/ink-tools/issues/500)) and the pack
+store ([#503](https://github.com/martonpaulo/ink-tools/issues/503)) already own the language list
+and the downloads; each row above adds only what it lacks [inference].
+
+## 6. Measurements left for a tablet round
+
+All on a note under `Note/Tests/`, then the language set back to the one found.
+
+1. Esperanto with no pen, in each installed Latin language:
+
+   ```sh
+   inkctl lang get
+   inkctl note new "Note/Tests/Esperanto 873.note"
+   inkctl lang set pt_BR
+   inkctl ink write "ĉu vi ŝatas ĵaŭdon" --at 200 400
+   inkctl lasso last-insert
+   inkctl lasso press "Recognize as Text"
+   inkctl note element "Note/Tests/Esperanto 873.note" --page 1 --num K
+   ```
+
+   Repeat with `es_ES` and `en_US`, and with the x-system («cxu vi sxatas jxauxdon»). `K` is the new
+   text box's number. It settles what each language returns for the six letters, and so whether
+   the rule and the word list are enough. `ink write` draws the breve of «ŭ» since this study.
+2. Moon type, one pen step: the owner writes the 26 Moon letters once in a test note, one per
+   group. Then, with no pen, `inkctl lasso rect X Y W H` around each letter, `inkctl lasso press
+   "Recognize as Text"` and `inkctl note element` read what the tablet's engine returns, and
+   `inkctl ink save FILE` keeps each letter's strokes on the computer only, to measure the
+   template recognizer's rate. It settles how many Moon letters the tablet's engine already reads.
+3. ML Kit, only if row 1 fails: a throwaway build of Handwriting Language that downloads the `eo`
+   model, with `inkctl wait log` on its download line. It settles whether the model downloads on a
+   tablet without Google Play.
+
+## Recommendation
+
+Build Esperanto as «write in a Latin language, correct in Ink Tools», and Moon type as a small
+template recognizer, after one measurement round. Do not add a second engine now. This keeps every
+new part in pure TypeScript with no new dependency, no new download from a third party and no
+change to the tablet's own files. The best reason against: the correction can only fix what the
+engine returns; if `pt_BR` turns «ĉ» into a random letter, the word list carries all the weight,
+and ML Kit may then be the only good Esperanto reader. The round in § 6 settles that before any
+build. Accepting this also changes the line «Esperanto is out of scope» in
+[`../plugin-scope.md`](../plugin-scope.md#lingo-app) (owner,
+[#151](https://github.com/martonpaulo/ink-tools/issues/151)), which the owner's 2026-12-14 request
+reopens.
+
+## Outcomes
+
+- `inkctl ink write` could not draw «ŭ», so no round could measure Esperanto with no pen: fixed
+  here. It now draws the breve, tested in `cli/inkctl/tests/inkctl.test.sh`.
+- proposed issue: «Measure how the tablet reads Esperanto and Moon type». One round over `inkctl`
+  as § 6 lists, the Moon letters the only pen step; it gates the next three.
+- proposed issue: «Build an Esperanto language pack». `build_pack.py --language eo` from CLDR,
+  Tatoeba `epo` and wiktextract, published as the other packs are.
+- proposed issue: «Turn the x-system and lost accents into Esperanto letters». A pure `ink-core`
+  function over recognized text with the Esperanto pack's words; the owner picks where it shows.
+- proposed issue: «Read Moon type with a template recognizer». A shared $Q module with Moon's 26
+  letters drawn as synthetic templates; returns Latin letters for a Moon Uniform text box.
+- nothing to adopt: a new pack or word list inside the tablet's engine, since its resources and SDK
+  are MyScript's and licensed to the vendor; Zinnia, since it needs a native C++ build; ML Kit for
+  now, since its terms, size and data cost are not needed until the round shows the correction fails.
+
+## Sources
+
+All read on 2026-12-26.
+
+- Unicode CLDR, [`main/eo/characters.json`](https://github.com/unicode-org/cldr-json/blob/main/cldr-json/cldr-misc-full/main/eo/characters.json): Esperanto's exemplar and index letters.
+- MyScript, [Available languages in MyScript Notes](https://help.myscript.com/notes/overview/available-languages/): the 66 recognition languages, no Esperanto.
+- MyScript, [Custom recognition](https://developer.myscript.com/doc/interactive-ink/4.5/android/advanced/custom-recognition/) and [Build custom resources](https://developer.myscript.com/doc/interactive-ink/3.0/android/advanced/build-custom-resources): the «Text Lexicon» built with the SDK (pages render in the browser; their titles and the forum below were read).
+- MyScript developer forum, [How to reference custom lexicon directory](https://developer-support.myscript.com/support/discussions/topics/16000032370): a lexicon is one word per line, added by `AddResource` in a `.conf`.
+- MyScript, [Multilingual text recognition arrives in iink SDK 4.3](https://myscript.com/blog/multilingual-text-recognition-arrives-in-iink-sdk-4-3): a newer engine reads seven Latin languages at once, not Esperanto.
+- Google, [Recognizing digital ink with ML Kit on Android](https://developers.google.com/ml-kit/vision/digital-ink-recognition/android): `com.google.mlkit:digital-ink-recognition:19.0.0`, API 23, about 20 MB per language.
+- Google, [Digital ink base models](https://developers.google.com/ml-kit/vision/digital-ink-recognition/base-models): Esperanto, Latin script, `eo`.
+- Google, [ML Kit terms](https://developers.google.com/ml-kit/terms): the Google APIs terms, on-device processing, usage metrics sent to Google, no reverse engineering.
+- Google Maven, `digital-ink-recognition-19.0.0.aar` and its `.pom` on `dl.google.com`: 13,912,147 bytes; depends on `play-services-base` and Firebase components.
+- University of Washington, [$P Point-Cloud Recognizer](https://depts.washington.edu/acelab/proj/dollar/pdollar.html) and [$Q](https://depts.washington.edu/acelab/proj/dollar/qdollar.html): New BSD licence.
+- [Zinnia](https://taku910.github.io/zinnia/): online handwriting recognition with SVMs, trainable, New BSD licence, no model included.
+- Wikipedia, [Moon type](https://en.wikipedia.org/wiki/Moon_type), and Duxbury Systems, [What Is Moon?](https://duxburysystems.com/documentation/dbt12.5/miscellaneous/Moon/what_is_moon.htm): 26 letters, Grade 1 and 2, lines, curves and angles, a preliminary Unicode proposal only.

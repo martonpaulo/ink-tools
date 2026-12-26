@@ -2805,7 +2805,7 @@ def arc(cx: float, cy: float, rx: float, ry: float, start: float, end: float) ->
 # A single-stroke lowercase hand on a grid: baseline at 0, x-height 5, ascender 9, descender -4.
 # Each glyph is "width|stroke;stroke", a stroke is points "x,y" and arcs "a:cx,cy,rx,ry,from,to"
 # (degrees, counterclockwise when to > from). A mark is drawn around the centre of the letter before it.
-# shortcut: lowercase, digits and the Portuguese and Spanish accents only; add capitals when a round needs them.
+# shortcut: lowercase, digits and the Portuguese, Spanish and Esperanto accents only; add capitals when a round needs them.
 INK_LETTERS = {
     "a": "5|a:2.5,2.5,2.5,2.5,30,360 5,5 5,0",
     "b": "5|0,9 0,0;a:2.5,2.5,2.5,2.5,180,540",
@@ -2851,6 +2851,7 @@ INK_MARKS = {
     "\u0300": "-0.8,7.5 0.7,6",  # grave
     "\u0302": "-1.5,6 0,7.5 1.5,6",  # circumflex
     "\u0303": "-1.8,6.2 -1,7 0,6.4 1,6 1.8,6.8",  # tilde
+    "\u0306": "a:0,7.3,1.4,0.9,180,360",  # breve, for Esperanto's ŭ (#873)
     "\u0308": "-1,6.6 -1,7;1,6.6 1,7",  # diaeresis
     "\u0327": "0,0 0.1,-1 0.9,-1.5 -0.1,-2.4",  # cedilla
 }
@@ -2902,7 +2903,7 @@ def text_strokes(text: str, left: float, top: float, size: float) -> list[list[l
             continue
         if character not in font["letters"]:
             known = "".join(sorted(font["letters"]))
-            raise bad_usage(f"no stroke for {character!r}; ink write knows {known}, space and the accents of á à â ã ç é ê í ó ô õ ú ü ñ")
+            raise bad_usage(f"no stroke for {character!r}; ink write knows {known}, space and the accents of á à â ã ç é ê í ó ô õ ú ü ñ ĉ ĝ ĥ ĵ ŝ ŭ")
         width, glyph = font["letters"][character]
         dot = len(strokes) + len(glyph) - 1 if character in INK_DOTTED else None
         for points in glyph:
