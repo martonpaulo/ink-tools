@@ -112,7 +112,7 @@ Ink Pages' adapter is still to come. **Ink Pages' extension over Wi-Fi** ([#972]
 
 Send the current page, or a lasso selection, as a PNG to an iPhone or a Mac running LocalSend on
 the same network, receive a text or a picture from them into the open note, and turn a received
-PDF into a new note with its pages as backgrounds. Settings › Connect an Account connects Todoist for Account Sync from the phone by OAuth, or a pasted token, through one listener (`src/handover/`, `Handover.java`; [#770](https://github.com/martonpaulo/ink-tools/issues/770); rules in `../../docs/security.md` › Tokens sent from the phone), and Google Calendar by OAuth only, in a build whose `src/handover/googleWebClient.ts` the prerelease workflow wrote from `GOOGLE_WEB_CLIENT`; the committed file stays `null` and that build says Google is unavailable ([#788](https://github.com/martonpaulo/ink-tools/issues/788)). Layers: `../../docs/architecture.md`.
+PDF into a new note with its pages as backgrounds. The accounts Account Sync uses connect in Account Sync, no longer here ([#791](https://github.com/martonpaulo/ink-tools/issues/791)); its listeners read requests through sn-adapter's `HttpRequests`. Layers: `../../docs/architecture.md`.
 
 ## Rules
 

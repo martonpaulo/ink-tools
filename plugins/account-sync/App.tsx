@@ -45,6 +45,7 @@ import {titlesPage} from './src/TitlesPage';
 import {useTestMode} from './src/TestMode';
 import {VerifySyncRow, type SaveText} from './src/VerifySync';
 import {ModuleRow, SettingsShell, ShellState} from './src/SettingsShell';
+import type {TabletPorts} from './src/handover/handover';
 import {createSecretStore, importSecretDrops, signOutOf, type SecretDrop} from './src/secretStore';
 import {Folder, loadSettings, saveSettings} from './src/settingsStore';
 import {bridgeSync, device, useSync} from './src/service';
@@ -138,6 +139,7 @@ export default function App({
   close = () => closePluginView(),
   secrets,
   importDrops,
+  handover,
   foreground = readHelperForeground,
   apps = nativeApps(nativeModules.apps),
   online = () => deviceOnline(),
@@ -158,10 +160,13 @@ export default function App({
    */
   developer?: DeveloperToolsPort & {exportText?: SaveText};
   /**
-   * Moves a sign-in sent from the phone in (#714): Import & Export's one-time page writes the drop
-   * file, so Settings takes it when it opens, not only at the next sync. Tests pass a fake.
+   * Moves a sign-in drop file in (#714): `inkctl secret set` writes one, and an Import & Export
+   * from before #791 still may, so Settings takes it when it opens, not only at the next sync.
+   * Tests pass a fake.
    */
   importDrops?: () => Promise<SecretDrop[]>;
+  /** The phone's sign-in page on the Wi-Fi (#791); tests pass a fake, else `BridgeHandover`'s. */
+  handover?: TabletPorts;
   /** The sign-in secrets in the private folder (#116); tests pass a fake. */
   secrets?: SecretStore;
   /** The network, for Log Out's revoke at the service (#770); tests pass a fake. */
@@ -265,9 +270,9 @@ export default function App({
     }
   };
 
-  // A sign-in sent from the phone waits in the drop folder (#714): take it as Settings opens, so the
-  // account reads connected at once. A drop that did not read is deleted, so the screen asks to send
-  // it again; the reason goes to the log only.
+  // A sign-in drop file waits in the drop folder (#714, #791): take it as Settings opens, so the
+  // account reads connected at once. A drop that did not read is deleted, so the screen asks to
+  // connect again; the reason goes to the log only.
   const [dropNotice, setDropNotice] = useState<{provider: ProviderId; line: string} | null>(null);
   const mounted = useRef(true);
   // One check at a time: a reopen can send two events, and two checks of one drop file would both
@@ -495,6 +500,7 @@ export default function App({
       state={state}
       banner={testMode.banner}
       onClose={exit}
+      handover={handover}
       sections={onConnect =>
         settings
           ? settingsSections({

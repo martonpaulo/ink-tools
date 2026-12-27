@@ -171,7 +171,7 @@ footer and look, `fragments/` the content, and `site/styles/site.css` what is In
 1. Edit its fragment. The lists of tools, packs, downloads and credits come from
    `python3 scripts/site_figures.py --root .`, and the gallery from `python3 scripts/site_media.py write`.
 2. Run `node ~/proj/workbench/workbench/skills/bench-setup/scripts/site.mjs build`.
-3. Run `node plugins/device-link/scripts/site-assets.cjs`, which gives the tablet's sign-in result page the same look.
+3. Run `node plugins/account-sync/scripts/site-assets.cjs`, which gives the tablet's sign-in result page the same look.
 
 The deploy has no library: `site_figures.py --refresh` writes the tools and packs again between the home
 page's `refresh` comments, from the newest releases.

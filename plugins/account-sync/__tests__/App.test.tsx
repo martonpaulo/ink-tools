@@ -21,6 +21,7 @@ import {credentialText} from '@ink-tools/sync-core/oauth';
 import {TODOIST_CLIENT} from '@ink-tools/sync-core/todoistSignIn';
 import {exchangeCode} from '@ink-tools/sync-core/oauth';
 import {fakeTodoistOAuth} from '../../../packages/sync-core/testing/todoistOAuth';
+import {fakePage} from '../testing/fakePage';
 
 const DIR = '/data/plugins/bridge';
 /** Verify Sync's counts (#790): one duplicate, one item missing on each side, two fields that differ. */
@@ -31,6 +32,9 @@ const VERIFIED = {
 const folder = async () => ok(DIR);
 let files: Record<string, string>;
 let refuseWrites: boolean;
+
+/** The tablet's one-time sign-in page: a documentation address (RFC 5737) and a 128-bit path. */
+const PAGE_URL = 'http://192.0.2.20:40000/0f1e2d3c4b5a69788796a5b4c3d2e1f0';
 
 beforeEach(() => {
   forgetOpenSections();
@@ -307,7 +311,8 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
     providers: {...base.providers, todoist: true},
     accounts: {todoist: 'tester@example.com'},
   });
-  const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
+  const page = fakePage(PAGE_URL);
+  const tree = await mountApp(<App folder={folder as never} secrets={secrets} handover={page.ports} />);
   expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist', 'tester@example.com']));
   // No row shows any part of the secret, not even its last characters (#433).
   const shown = texts(tree).join(' ');
@@ -323,23 +328,23 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
   // The sign-out forgets the account it named (#433).
   expect(JSON.parse(files[`${DIR}/settings.json`]).accounts).toEqual({});
   expect(screenBreaks(tree.root)).toEqual([]);
-  // Connect again with nothing typed on the tablet (#714, owner D173 B): the page lists the steps
-  // through Import & Export's one-time page and holds no field; its × goes back to Settings.
+  // Connect again with nothing typed on the tablet (#714, owner D173 B, #791): the page shows the
+  // steps and the code, holds no field, and a token the phone sends is saved where the sync reads it.
   await tap('Connect Todoist');
+  await act(async () => {});
   expect(texts(tree)).toEqual(
-    expect.arrayContaining([
-      'Connect Todoist',
-      copy['connect.todoist.where'],
-      `1. ${copy['connect.phone.step.wifi']}`,
-      copy['connect.todoist.reset'],
-    ]),
+    expect.arrayContaining(['Connect Todoist', `1. ${copy['connect.phone.step.wifi']}`, copy['connect.todoist.reset']]),
   );
   expect(tree.root.findAll(n => typeof n.props.onChangeText === 'function')).toHaveLength(0);
   expect(screenBreaks(tree.root)).toEqual([]);
+  await act(async () => {
+    await page.send('synthetic-token-0000-wxyz');
+  });
+  expect(secrets.write).toHaveBeenCalledWith('todoist', 'synthetic-token-0000-wxyz');
   await act(async () => tree.root.findByProps({accessibilityLabel: CLOSE_TEXT}).props.onPress());
+  expect(page.ports.stop).toHaveBeenCalled();
   expect(texts(tree)).toContain('Todoist');
-  expect(find('Connect Todoist')).toBeDefined();
-  expect(secrets.write).not.toHaveBeenCalled();
+  expect(find('Connect Todoist')).toBeUndefined();
 });
 
 test('a pasted Todoist token says under its row that it works until reset at Todoist, and Log Out asks briefly (#714, #933)', async () => {
@@ -432,7 +437,7 @@ test('a sent token that did not read asks to send it again, with the reason in t
   const importDrops = async () => [{provider: 'todoist' as const, moved: false as const, problem: 'the drop file is empty'}];
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} importDrops={importDrops} log={log} />);
   const shown = tree.root.findAllByType(Text).map(n => n.props.children).join(' ');
-  expect(shown).toContain('The Todoist sign-in sent from the phone did not read, so it was deleted. Send it again from Import & Export.');
+  expect(shown).toContain('The Todoist sign-in sent from the phone did not read, so it was deleted. Connect it again.');
   expect(shown).not.toContain('the drop file is empty');
   expect(log).toHaveBeenCalledWith('[Bridge] secrets: todoist not moved in: the drop file is empty');
   expect(screenBreaks(tree.root)).toEqual([]);

@@ -127,7 +127,7 @@ how to rotate it ([#277](https://github.com/martonpaulo/ink-tools/issues/277)). 
 | `ACCOUNT_SYNC_ICLOUD_PASSWORD` | The iCloud CalDAV sign-in (an app-specific password), through `inkctl secret set icloud`, which takes `<Apple ID>:<password>` from the two items on one line ([#30](https://github.com/martonpaulo/ink-tools/issues/30)) | Revoke it at account.apple.com, create a new one, store it here, send it again. |
 | `ACCOUNT_SYNC_GOOGLE_OAUTH_CLIENT` | `inkctl google login` and `inkctl secret set google-client` | Create a new «Desktop app» client in the Google Cloud console, store its JSON here, delete the old client the same day. |
 | `ACCOUNT_SYNC_GOOGLE_REFRESH_TOKEN` | Written by `inkctl google login`, sent by `inkctl secret set google`; with `calendar.app.created`, `inkctl sandbox google` makes and deletes only the calendars it made ([#297](https://github.com/martonpaulo/ink-tools/issues/297)) | Revoke it at myaccount.google.com/permissions, then run `inkctl google login`. The Google app is published, so the token does not expire after 7 days ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); the consent screen shows «Google hasn't verified this app», and the app is capped at 100 users. |
-| `ACCOUNT_SYNC_GOOGLE_WEB_CLIENT_ID`, `ACCOUNT_SYNC_GOOGLE_WEB_CLIENT_SECRET` | The «Web application» client of Google's sign-in from the phone; their one-line JSON is the Actions secret `GOOGLE_WEB_CLIENT`, which `prerelease-device-link.yml` writes into the build ([#788](https://github.com/martonpaulo/ink-tools/issues/788)) | Add a new secret to the client in the Google Cloud console, store it here and in `GOOGLE_WEB_CLIENT`, build Device Link, then delete the old secret: each sign-in keeps the secret it was made with, so its person connects Google again. |
+| `ACCOUNT_SYNC_GOOGLE_WEB_CLIENT_ID`, `ACCOUNT_SYNC_GOOGLE_WEB_CLIENT_SECRET` | The «Web application» client of Google's sign-in from the phone; their one-line JSON is the Actions secret `GOOGLE_WEB_CLIENT`, which `prerelease-account-sync.yml` writes into the build ([#788](https://github.com/martonpaulo/ink-tools/issues/788), [#791](https://github.com/martonpaulo/ink-tools/issues/791)) | Add a new secret to the client in the Google Cloud console, store it here and in `GOOGLE_WEB_CLIENT`, build Account Sync, then delete the old secret: each sign-in keeps the secret it was made with, so its person connects Google again. |
 
 Account Sync's sync state files, `sync-state.<mode>.json` and `sync-cache.<mode>.json` in the
 private plugin folder, hold task titles, ids and the Todoist sync token, never a sign-in secret: the
@@ -139,12 +139,15 @@ stops the sync with its reason instead of starting with no links.
 ## Tokens sent from the phone
 
 Todoist connects with nothing typed on the tablet and no server of ours ([#770](https://github.com/martonpaulo/ink-tools/issues/770), which replaces
-D173 B's «no OAuth» of [#714](https://github.com/martonpaulo/ink-tools/issues/714)): Import & Export ›
-Settings › Connect an Account › Todoist for Account Sync opens a one-time page on the tablet's Wi-Fi
-address and shows the QR code of Todoist's own sign-in page. Import & Export writes the result as
-Account Sync's sign-in drop file, which Account Sync moves into its private folder and deletes when
-its Settings open or a sync starts. «Use an API Token Instead» shows the same page's code, where the
-person pastes a personal token ([#714](https://github.com/martonpaulo/ink-tools/issues/714)'s route, kept as the fallback).
+D173 B's «no OAuth» of [#714](https://github.com/martonpaulo/ink-tools/issues/714)): Account Sync ›
+Settings › To-Do › Todoist › Connect opens a one-time page on the tablet's Wi-Fi address and shows
+the QR code of Todoist's own sign-in page ([#791](https://github.com/martonpaulo/ink-tools/issues/791)). Account Sync saves the result in its private folder, and
+only then answers the phone with its result page, so the sign-in never crosses shared storage on
+this route. «Use an API Token Instead» shows the same page's code, where the person pastes a
+personal token ([#714](https://github.com/martonpaulo/ink-tools/issues/714)'s route, kept as the fallback). One page runs at a time: a start closes the page
+before it, whose address and `state` then answer nothing. Until [#791](https://github.com/martonpaulo/ink-tools/issues/791)'s Import & Export beta is published, a
+released Import & Export still writes the result as Account Sync's sign-in drop file, which Account
+Sync moves in and deletes when its Settings open or a sync starts, as it does for `inkctl secret set`.
 
 - **OAuth as a public client.** Todoist's authorization code flow with PKCE (S256) and no client
   secret: the client id is the `tdd_` id Todoist's Dynamic Client Registration gave (RFC 7591,
@@ -160,8 +163,8 @@ person pastes a personal token ([#714](https://github.com/martonpaulo/ink-tools/
   the listener's address and the one-time page's secret, `<IPv4>.<port>.<path>`; the script forwards
   `code` or `error` with it to `http://<IPv4>:<port>/callback/todoist`, only to a private IPv4 address
   and a 32-hex secret, and stores and sends nothing else. The listener takes one redirect, and only
-  one whose state ends with its secret; Device Link checks that `state` is its own again, exchanges
-  the code, and answers the phone with its result page (`src/handover/signInStates.json`). Paths,
+  one whose state ends with its secret; Account Sync checks that `state` is its own again, exchanges
+  the code, saves the sign-in, and answers the phone with its result page (`src/handover/signInStates.json`). Paths,
   states and pages follow Workbench's [URL standard](https://github.com/martonpaulo/workbench/blob/main/skills/bench-project-standards/references/url-standard.md)
   ([workbench#2547](https://github.com/martonpaulo/workbench/issues/2547)).
 - **Rotation.** An access token lives 3600 s; each refresh rotates the refresh token, and a used one
@@ -177,7 +180,8 @@ person pastes a personal token ([#714](https://github.com/martonpaulo/ink-tools/
   reaches it; any other path answers 404, and a peer off the local network 403. The page listens only while its view shows, 5 minutes at
   most, takes one token or one redirect and stops: a second one answers 410, a body over 4 KB 413.
   Nothing logs the body, the path, a code, a verifier or a token
-  (`plugins/device-link/native/src/com/relay/localsend/Handover.java`, `src/handover/handover.ts`).
+  (`plugins/account-sync/native/com/bridge/handover/Handover.java`, `src/handover/handover.ts`, with the
+  request reading every listener shares, `packages/sn-adapter/native/com/inktools/http/HttpRequests.java`).
   The code crosses the Wi-Fi in clear too, but it is worthless without the verifier, which never
   leaves the tablet.
 - **Log Out.** Account Sync's Log Out asks Todoist to revoke an OAuth sign-in (`POST /api/v1/revoke`
@@ -190,13 +194,13 @@ person pastes a personal token ([#714](https://github.com/martonpaulo/ink-tools/
   deletes it from the tablet only, and its question says to reset it in Todoist › Settings ›
   Integrations › Developer to stop it working.
 
-Google Calendar connects the same way, from Import & Export › Settings › Connect an Account ›
-Google Calendar for Account Sync ([#788](https://github.com/martonpaulo/ink-tools/issues/788), owner D196 A), with these differences:
+Google Calendar connects the same way, from Account Sync › Settings › Calendar › Google › Connect
+([#788](https://github.com/martonpaulo/ink-tools/issues/788), owner D196 A, [#791](https://github.com/martonpaulo/ink-tools/issues/791)), with these differences:
 
 - **A confidential client in a public build.** Google's «Web application» client needs its secret
   in the code exchange and each refresh, beside PKCE (S256), as `client_secret` in the form. The
-  secret never enters the repository: the committed `plugins/device-link/src/handover/googleWebClient.ts`
-  exports `null` (a test fails on anything else), and `prerelease-device-link.yml` writes the
+  secret never enters the repository: the committed `plugins/account-sync/src/handover/googleWebClient.ts`
+  exports `null` (a test fails on anything else), and `prerelease-account-sync.yml` writes the
   Actions secret `GOOGLE_WEB_CLIENT` into its own checkout before the build. A build without it does
   not offer Google, and its page says so. The secret ships inside the built plugin, so anyone with
   the `.snplg` can read it: accepted (D196), as it lets no one act for a person without that

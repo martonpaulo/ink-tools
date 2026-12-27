@@ -11,6 +11,10 @@ import {DEVELOPER_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 import {SettingsForm} from '../App';
 import {copy} from '../src/copy';
 import {BACKGROUND_DEFAULT, INSERT_DEFAULT} from '../src/settings/device';
+import {SettingsView} from '../src/SettingsView';
+import {fakeRelay} from '../test-support/fakeRelay';
+import {StackedSettings} from '../test-support/stackedSettings';
+import {QR_CODE_ID} from '@ink-tools/ui-kit/QrCode';
 
 // Every Settings section at once: the panes are ui-kit's, tested there (#710, #715).
 jest.mock('@ink-tools/ui-kit', () => require('../test-support/stackedSettings').withStackedSettings());
@@ -75,4 +79,18 @@ test('«Saved Devices» holds its place while the settings are read, so nothing 
   const before = captions(null);
   expect(before[0]).toBe(copy.savedHeading);
   expect(before).toEqual(captions(loaded));
+});
+
+test('Settings has no «Connect an Account» section: Account Sync connects its accounts itself (#791)', async () => {
+  const {api} = fakeRelay({});
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(<SettingsView native={api} close={noop} />);
+  });
+  await act(async () => {});
+  const sections: {key: string; label: string}[] = tree.root.findByType(StackedSettings).props.sections;
+  expect(sections.map(section => section.key)).not.toContain('connect');
+  expect(sections.map(section => section.label)).not.toContain('Connect an Account');
+  expect(tree.root.findAll(node => node.props.nativeID === QR_CODE_ID)).toHaveLength(0);
+  await act(async () => tree.unmount());
 });

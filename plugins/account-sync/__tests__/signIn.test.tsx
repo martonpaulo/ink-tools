@@ -1,19 +1,17 @@
 /**
  * Todoist's sign-in from the phone (#770): the QR code holds Todoist's authorize URL, whose `state`
  * names the one-time page; the redirect the static page forwards is checked, its code exchanged with
- * the verifier against a fake Todoist, and the sign-in written once as Account Sync's drop file.
+ * the verifier against a fake Todoist, and the sign-in saved once through `save` (#791).
  * A cancel, a wrong state, a read-only grant and a network that is down each end with their line and
  * write nothing; no code, verifier or token reaches the log; the token route stays one tap away.
  */
-import React from 'react';
 import {Text} from 'react-native';
-import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
+import {act, ReactTestRenderer} from 'react-test-renderer';
 import {ok} from '@ink-tools/sn-adapter/official';
 import {QR_CODE_ID} from '@ink-tools/ui-kit/QrCode';
-import {copy} from '../src/copy';
+import {copy, format} from '../src/copy';
 import {Callback, callbackState, HandoverPorts, HandoverState, startHandover} from '../src/handover/handover';
-import {HandoverView} from '../src/handover/HandoverView';
-import {SIGN_IN_DROP_FOLDER} from '../src/handover/signInDrop';
+import {mountHandover} from '../testing/mountHandover';
 import {fakeTodoistOAuth, s256} from '../../../packages/sync-core/testing/todoistOAuth';
 
 /** A documentation address (RFC 5737) and a 128-bit path, as `Handover.url` writes them. */
@@ -29,7 +27,7 @@ function fakePorts(grant?: string) {
   const ports = {
     start: jest.fn(async () => ok({url: URL, verifier: VERIFIER, challenge: s256(VERIFIER)})),
     stop: jest.fn(async () => ok(true)),
-    writeText: jest.fn(async (_path: string, _text: string) => ok(null)),
+    save: jest.fn(async (_signIn: string) => {}),
     onToken: jest.fn((listener: (token: string) => void) => {
       listeners.token = listener;
       return () => delete listeners.token;
@@ -80,7 +78,7 @@ test('the open page carries Todoist authorize URL with the state and the S256 ch
   expect(query.get('redirect_uri')).toBe('https://inktools.martonpaulo.com/callback/todoist/');
 });
 
-test('an approved sign-in is exchanged once and written as the drop file, with no secret in the log', async () => {
+test('an approved sign-in is exchanged once and saved, with no secret in the log', async () => {
   const {server, ports, redirect, states, last} = await run();
   const code = server.consent(VERIFIER);
   await act(async () => {
@@ -90,9 +88,8 @@ test('an approved sign-in is exchanged once and written as the drop file, with n
   expect(states.map(s => s.kind)).toEqual(['starting', 'open', 'finishing', 'sent']);
   expect(last()).toEqual({kind: 'sent'});
   expect(ports.stop).toHaveBeenCalledTimes(1);
-  expect(ports.writeText).toHaveBeenCalledTimes(1);
-  const [path, text] = ports.writeText.mock.calls[0];
-  expect(path).toBe(`${SIGN_IN_DROP_FOLDER}/todoist.secret`);
+  expect(ports.save).toHaveBeenCalledTimes(1);
+  const [text] = ports.save.mock.calls[0];
   expect(JSON.parse(text)).toEqual({
     version: 1,
     data: expect.objectContaining({accessToken: 'synthetic-access-1', refreshToken: 'synthetic-refresh-1', scope: ['data:delete', 'data:read_write']}),
@@ -107,7 +104,7 @@ test('a redirect whose state is not this sign-in is refused, and nothing is sent
   await act(async () => redirect({code: 'synthetic-code-1', state: `192.0.2.66.40000.${PATH}`}));
   expect(last()).toEqual({kind: 'staleLink'});
   expect(ports.fetch).not.toHaveBeenCalled();
-  expect(ports.writeText).not.toHaveBeenCalled();
+  expect(ports.save).not.toHaveBeenCalled();
 });
 
 test('a cancel on the phone says so; another error names only its code in the log', async () => {
@@ -118,7 +115,7 @@ test('a cancel on the phone says so; another error names only its code in the lo
   await act(async () => broken.redirect({error: 'server_error<script>', state: STATE}));
   expect(broken.last()).toEqual({kind: 'signInFailed'});
   expect(logged(broken.ports)).toContain('server_errorscript');
-  expect(broken.ports.writeText).not.toHaveBeenCalled();
+  expect(broken.ports.save).not.toHaveBeenCalled();
 });
 
 test('a read-only grant is revoked and refused; a network that is down says so', async () => {
@@ -126,14 +123,14 @@ test('a read-only grant is revoked and refused; a network that is down says so',
   await act(async () => readOnly.redirect({code: readOnly.server.consent(VERIFIER), state: STATE}));
   expect(readOnly.last()).toEqual({kind: 'readOnly'});
   expect(readOnly.server.log.revoked).toContain('access_token');
-  expect(readOnly.ports.writeText).not.toHaveBeenCalled();
+  expect(readOnly.ports.save).not.toHaveBeenCalled();
 
   const offline = await run();
   const code = offline.server.consent(VERIFIER);
   offline.server.log.offline = true;
   await act(async () => offline.redirect({code, state: STATE}));
   expect(offline.last()).toEqual({kind: 'offline'});
-  expect(offline.ports.writeText).not.toHaveBeenCalled();
+  expect(offline.ports.save).not.toHaveBeenCalled();
   expect(logged(offline.ports)).not.toContain(code);
 });
 
@@ -141,21 +138,18 @@ const texts = (tree: ReactTestRenderer) => tree.root.findAllByType(Text).map(nod
 
 test('the view shows Todoist sign-in code first, and the token route is one tap away and back', async () => {
   const {ports} = fakePorts();
-  let tree!: ReactTestRenderer;
-  await act(async () => {
-    tree = renderer.create(<HandoverView ports={ports} provider="todoist" />);
-  });
+  const tree = await mountHandover(ports, 'todoist');
   const code = () => tree.root.find(node => node.props.nativeID === QR_CODE_ID);
-  expect(code().props.accessibilityLabel).toBe(`QR code for ${copy.signInCaption('Todoist')}`);
-  expect(texts(tree)).toEqual(expect.arrayContaining([copy.signInCaption('Todoist'), copy.signInOpen]));
-  expect(texts(tree).some(text => text.includes(copy.signInSteps[2]))).toBe(true);
+  expect(code().props.accessibilityLabel).toBe(`QR code for ${format('handover.signInCaption', {service: 'Todoist'})}`);
+  expect(texts(tree)).toEqual(expect.arrayContaining([format('handover.signInCaption', {service: 'Todoist'}), copy['handover.signInOpen']]));
+  expect(texts(tree).some(text => text.includes(copy['connect.phone.step.allow']))).toBe(true);
   const press = (label: string) =>
     act(async () => tree.root.find(node => node.props.accessibilityLabel === label && typeof node.props.onPress === 'function').props.onPress());
-  await press(copy.useToken);
+  await press(copy['handover.useToken']);
   expect(code().props.accessibilityLabel).toBe(`QR code for ${URL}`);
-  expect(texts(tree)).toEqual(expect.arrayContaining([URL, copy.handoverOpen]));
-  await press(copy.useSignIn('Todoist'));
-  expect(texts(tree)).toContain(copy.signInOpen);
+  expect(texts(tree)).toEqual(expect.arrayContaining([URL, copy['handover.open']]));
+  await press(format('handover.useSignIn', {service: 'Todoist'}));
+  expect(texts(tree)).toContain(copy['handover.signInOpen']);
   // One page serves both routes, so switching never opens a second one.
   expect(ports.start).toHaveBeenCalledTimes(1);
   await act(async () => tree.unmount());

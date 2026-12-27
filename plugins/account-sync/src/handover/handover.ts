@@ -1,15 +1,15 @@
 /**
- * One sign-in handover (#714, #770): Device Link opens its one-time page on the Wi-Fi. For a service
- * with an OAuth sign-in, the phone scans the service's authorize URL, approves there, and the static
- * page `inktools.martonpaulo.com/callback/<service>/` forwards the redirect to the listener's
- * `/callback/<service>` (Workbench's url-standard.md, workbench#2547), which takes it for this page's secret only; Device Link
- * checks `state`, exchanges the code with its PKCE verifier and writes the sign-in once as Account
- * Sync's sign-in drop file (`signInDrop.ts`). The #714 route stays beside it: the same page takes
- * one pasted token. The page closes on the first token or redirect, on the view's close or Back (the
- * caller's `stop`), and after its five-minute window. No token, code or verifier is logged or shown.
+ * One sign-in handover (#714, #770, #791): Account Sync opens its one-time page on the Wi-Fi. For a
+ * service with an OAuth sign-in, the phone scans the service's authorize URL, approves there, and the
+ * static page `inktools.martonpaulo.com/callback/<service>/` forwards the redirect to the listener's
+ * `/callback/<service>` (Workbench's url-standard.md, workbench#2547), which takes it for this page's
+ * secret only; Account Sync checks `state`, exchanges the code with its PKCE verifier and saves the
+ * sign-in once in its private folder through `save`, and only then answers the phone. The #714 route
+ * stays beside it: the same page takes one pasted token. The page closes on the first token or
+ * redirect, on the view's close or Back (the caller's `stop`), and after its five-minute window. No
+ * token, code or verifier is logged or shown.
  */
 import {NativeEventEmitter, NativeModules} from 'react-native';
-import type {Result} from '@ink-tools/sn-adapter/official';
 import type {HttpFetch} from '@ink-tools/sync-core';
 import {
   authorizeUrl,
@@ -19,13 +19,13 @@ import {
   ScopeMissingError,
   UnreachableError,
 } from '@ink-tools/sync-core/oauth';
-import type {SecretProvider} from '@ink-tools/sync-core/secrets';
+import {parseSecret, type SecretProvider} from '@ink-tools/sync-core/secrets';
 import {googleClient} from '@ink-tools/sync-core/googleSignIn';
 import {TODOIST_CLIENT} from '@ink-tools/sync-core/todoistSignIn';
-import {copy} from '../copy';
+import {fail, MODULE_CODE, ok, type Result} from '@ink-tools/sn-adapter/official';
+import {copy, format} from '../copy';
+import nativeModules from '../../native-modules.json';
 import {GOOGLE_WEB_CLIENT} from './googleWebClient';
-import {MODULE_NAME, Relay} from '../native';
-import {signInDrop} from './signInDrop';
 import {resultPage, resultStatus, SignInResult} from './signInResult';
 
 /**
@@ -54,14 +54,15 @@ export type Callback = {code: string; state: string; error: string};
 /** What the page's start answers: its address and a new PKCE pair from the platform's random source. */
 export type Started = {url: string; verifier: string; challenge: string};
 
-/** The calls one handover needs; `relayPorts` binds them to the tablet, tests pass fakes. */
+/** The calls one handover needs; `tabletPorts` binds all but `save` to the tablet, tests pass fakes. */
 export type HandoverPorts = {
   /** Opens the page: the token form, its done page, and the old-link and late result pages (#770). */
   start: (page: string, done: string, old: string, late: string) => Promise<Result<Started>>;
   /** Answers the taken redirect with its result page and status; the phone waits for it. */
   answer: (status: number, page: string) => Promise<Result<boolean>>;
   stop: () => Promise<Result<boolean>>;
-  writeText: (path: string, text: string) => Promise<Result<null>>;
+  /** Saves the sign-in where the sync reads it; throws with the reason when it was not saved (#791). */
+  save: (signIn: string) => Promise<void>;
   /** Listens for the one token; returns the unsubscribe. */
   onToken: (listener: (token: string) => void) => () => void;
   /** Listens for the one OAuth redirect; returns the unsubscribe. */
@@ -74,30 +75,52 @@ export type HandoverPorts = {
   log: (line: string) => void;
 };
 
-/** The tablet's handover: Relay's calls, its module's events and the platform's fetch. */
-export function relayPorts(native: Relay, modules: Record<string, unknown> = NativeModules): HandoverPorts {
-  const module = modules[MODULE_NAME];
+/** The calls of the tablet's page; the view adds `save`, the sign-in's place (#791). */
+export type TabletPorts = Omit<HandoverPorts, 'save'>;
+
+/** `BridgeHandover`'s name, as `BridgeFilesPackage.java` registers it (`native-modules.json`). */
+export const HANDOVER_MODULE = nativeModules.handover;
+
+/**
+ * The tablet's page: `BridgeHandover`'s calls, each a Result whose failure keeps the module's code
+ * (`NO_WIFI`, `TIMEOUT`, `IO`), its events and the platform's fetch. Without the module, as in an older
+ * host, every call fails and the view says the page could not open.
+ */
+export function tabletPorts(modules: Record<string, unknown> = NativeModules): TabletPorts {
+  const module = modules[HANDOVER_MODULE] as Record<string, (...args: unknown[]) => Promise<unknown>> | undefined;
   const emitter = module ? new NativeEventEmitter(module as never) : null;
   const listen = (event: string, listener: (body: Partial<Callback> & {token?: string}) => void) => {
     const subscription = emitter?.addListener(event, listener);
     return () => subscription?.remove();
   };
+  const call =
+    <T>(name: string) =>
+    async (...args: unknown[]): Promise<Result<T>> => {
+      if (!module) {
+        return fail(MODULE_CODE, `${HANDOVER_MODULE} is not available`, 'IO');
+      }
+      try {
+        return ok((await module[name](...args)) as T);
+      } catch (error) {
+        const code = (error as {code?: string}).code ?? 'IO';
+        return fail(MODULE_CODE, (error as {message?: string}).message || code, code);
+      }
+    };
   return {
-    start: (page, done, old, late) => native.startHandover(page, done, old, late),
-    answer: (status, page) => native.answerHandover(status, page),
-    stop: () => native.stopHandover(),
-    writeText: (path, text) => native.writeText(path, text),
+    start: call<Started>('startHandover'),
+    answer: call<boolean>('answerHandover'),
+    stop: call<boolean>('stopHandover'),
     onToken: listener => listen('handoverToken', body => listener(body.token ?? '')),
     onCallback: listener =>
       listen('handoverCallback', body => listener({code: body.code ?? '', state: body.state ?? '', error: body.error ?? ''})),
     onEnded: listener => listen('handoverEnded', () => listener()),
     fetch: (url, init) => fetch(url, init),
     now: () => Date.now(),
-    log: line => console.log(`Relay: handover: ${line}`),
+    log: line => console.log(`[Bridge] handover: ${line}`),
   };
 }
 
-/** The services Settings › Connect an Account offers (#770, #788). */
+/** The services a person connects from the phone (#770, #788). */
 export type SignInProvider = Extract<SecretProvider, 'todoist' | 'google'>;
 
 /**
@@ -191,25 +214,30 @@ export function startHandover(
     stopPage();
   };
   const report = (state: HandoverState) => live && show(state);
-  /** Writes the sign-in for Account Sync once; answers the end state, which the caller reports. */
+  /**
+   * Saves the sign-in once, trimmed of the spaces and line breaks a paste brings; answers the end
+   * state, which the caller reports. An empty one, or one with a control character inside, is refused
+   * and nothing is saved; a save that failed is `writeFailed` (#791).
+   */
   const write = async (text: string, what: string): Promise<HandoverState> => {
-    let drop: {path: string; text: string};
+    let secret: string;
     try {
-      drop = signInDrop(provider, text);
+      secret = parseSecret(text.trim());
     } catch {
       // The message never holds the token.
       ports.log(`${what} refused: empty or not one line`);
       return {kind: 'refused'};
     }
-    const written = await ports.writeText(drop.path, drop.text);
-    if (written.ok) {
-      ports.log(`${what} written for Account Sync`);
-      return {kind: 'sent'};
+    try {
+      await ports.save(secret);
+    } catch (error) {
+      ports.log(`${what} not saved: ${(error as Error).message}`);
+      return {kind: 'writeFailed'};
     }
-    ports.log(`${what} not written: ${written.message}`);
-    return {kind: 'writeFailed'};
+    ports.log(`${what} saved`);
+    return {kind: 'sent'};
   };
-  /** The end of one redirect: its state checked, the code exchanged and the sign-in written. */
+  /** The end of one redirect: its state checked, the code exchanged and the sign-in saved. */
   const redirectEnd = async (callback: Callback): Promise<HandoverState> => {
     if (!client || !started?.state || callback.state !== started.state) {
       ports.log('redirect refused: its state is not this sign-in');
@@ -272,7 +300,7 @@ export function startHandover(
   );
   report({kind: 'starting'});
   const service = serviceName(provider);
-  ports.start(copy.handoverPage(service), copy.handoverDone, resultPage('linkOld', service), resultPage('didNotFinish', service)).then(answer => {
+  ports.start(format('handover.page', {service}), copy['handover.done'], resultPage('linkOld', service), resultPage('didNotFinish', service)).then(answer => {
     if (answer.ok) {
       const state = callbackState(answer.value.url);
       started = {...answer.value, state};

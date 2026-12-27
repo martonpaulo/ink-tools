@@ -1,4 +1,4 @@
-package com.relay.localsend;
+package com.bridge.handover;
 
 import com.inktools.http.HttpRequests;
 import java.io.ByteArrayOutputStream;
@@ -29,7 +29,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * A one-time page on the local network that takes one account token from a phone (#714, owner
- * D173 B): Device Link shows its URL as a QR code, the phone opens it, pastes the token and sends
+ * D173 B): Account Sync shows its URL as a QR code (#791), the phone opens it, pastes the token and sends
  * it. Plain HTTP, since a phone browser shows a full-page warning for the tablet's self-signed
  * certificate; the bounds are the 128-bit random path, the window, the single accept and the LAN
  * peer check, which `docs/security.md` records.
@@ -118,7 +118,7 @@ public final class Handover {
                 serve();
               }
             },
-            "relay-handover");
+            "bridge-handover");
     thread.setDaemon(true);
     thread.start();
   }

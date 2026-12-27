@@ -31,7 +31,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   gated but grantable.
 - **Permissions** ([#83](https://github.com/martonpaulo/ink-tools/issues/83)): each one Bridge declares names its user here;
   `scripts/plugin-config.test.cjs` fails on one that is not listed.
-  - `plugin.permission.INTERNET`: the calendar and to-do providers (Google, iCloud, ICS, Todoist).
+  - `plugin.permission.INTERNET`: the calendar and to-do providers (Google, iCloud, ICS, Todoist), and the phone's sign-in page on the Wi-Fi ([#791](https://github.com/martonpaulo/ink-tools/issues/791)).
   - `plugin.permission.FILE:READ`: the Settings file, `settings.json` in the private plugin folder
     ([#40](https://github.com/martonpaulo/ink-tools/issues/40)). Supernote's Plugin Permissions page says that folder needs no permission; it stays
     until a tablet round shows the read works without it.
@@ -117,12 +117,11 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   earlier name, or the row says «Connected», and the log says why.
   A person connects **iCloud** (Apple ID and app-specific password) on
   the tablet: «Connect…» opens `src/ConnectForm.tsx`, whose fields `src/signInForms.ts` declares,
-  and the secret store writes the file ([#487](https://github.com/martonpaulo/ink-tools/issues/487)). **Todoist** connects from the phone through
-  Import & Export by OAuth with PKCE, or a pasted API token, as `todoist.secret` ([#770](https://github.com/martonpaulo/ink-tools/issues/770)): an OAuth sign-in is
+  and the secret store writes the file ([#487](https://github.com/martonpaulo/ink-tools/issues/487)). **Todoist** connects from the phone by OAuth with PKCE, or a pasted API token, as `todoist.secret` ([#770](https://github.com/martonpaulo/ink-tools/issues/770)): its «Connect…» shows the QR code of a one-time page on the Wi-Fi (`src/handover/`, `native/com/bridge/handover/`, the module `BridgeHandover`, one page at a time; rules in `../../docs/security.md` › Tokens sent from the phone), and the sign-in it takes is saved through the same `onConnect` as a typed one, before the phone is told ([#791](https://github.com/martonpaulo/ink-tools/issues/791)); an OAuth sign-in is
   sync-core's credential document (`oauth.ts`, `todoistSignIn.ts`), refreshed before it expires and written back with `replace`
   (a temporary file, then a move) before the new token is used, and a read takes the `.tmp` a crash left, the newer sign-in, which Connect and the drop-file import delete before they write ([#808](https://github.com/martonpaulo/ink-tools/issues/808), [#815](https://github.com/martonpaulo/ink-tools/issues/815)); writes to one sign-in file run one at a time ([#811](https://github.com/martonpaulo/ink-tools/issues/811)), and a `replace` finding no sign-in throws, so a pass's refresh never writes one back after Log Out ([#809](https://github.com/martonpaulo/ink-tools/issues/809)); Log Out revokes it at Todoist first (`signOutOf`). **Google** connects the same way, as `google.secret`
   ([#788](https://github.com/martonpaulo/ink-tools/issues/788)): its credential keeps the «Web application» client's secret, which Google's refresh asks
-  (`googleSignIn.ts`), so Account Sync holds no copy; Log Out revokes it at Google first, and the developer route's raw refresh
+  (`googleSignIn.ts`), so Account Sync holds no copy; only a build whose `src/handover/googleWebClient.ts` the prerelease workflow wrote from `GOOGLE_WEB_CLIENT` offers it, and the committed file stays `null`; Log Out revokes it at Google first, and the developer route's raw refresh
   token still refreshes with `google-client.secret`. The developer route, `inkctl secret set <provider>` on the Mac, writes the same files
   ([#116](https://github.com/martonpaulo/ink-tools/issues/116)), and its Google refresh token is its own sign-in ([#64](https://github.com/martonpaulo/supernote-tools/issues/64)).
   No user-facing text names `inkctl`. On that route `adb` cannot write the private folder, so the value arrives as a one-shot drop

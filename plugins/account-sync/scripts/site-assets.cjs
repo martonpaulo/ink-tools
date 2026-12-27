@@ -8,7 +8,7 @@
  *   node scripts/site-assets.cjs           writes src/handover/siteAssets.json from site/
  *   node scripts/site-assets.cjs --check   fails when the JSON differs (the site gate, #770)
  *
- * `__tests__/siteAssets.test.ts` checks the same from Device Link's side, so a site change reaches
+ * `__tests__/siteAssets.test.ts` checks the same from Account Sync's side, so a site change reaches
  * the tablet's page with no hand copy.
  */
 const fs = require('fs');
@@ -110,7 +110,7 @@ if (require.main === module) {
   const made = `${JSON.stringify(siteAssets(), null, 2)}\n`;
   if (process.argv.includes('--check')) {
     if (fs.readFileSync(OUT, 'utf8') !== made) {
-      console.error('site-assets: src/handover/siteAssets.json differs from site/; run node plugins/device-link/scripts/site-assets.cjs');
+      console.error('site-assets: src/handover/siteAssets.json differs from site/; run node plugins/account-sync/scripts/site-assets.cjs');
       process.exit(1);
     }
   } else {

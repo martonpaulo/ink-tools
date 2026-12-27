@@ -1,4 +1,4 @@
-package com.relay.localsend;
+package com.bridge.handover;
 
 import com.inktools.http.HttpRequests;
 import java.io.ByteArrayOutputStream;
@@ -10,7 +10,6 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
 import java.nio.charset.Charset;
-import java.util.Collections;
 import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -23,8 +22,7 @@ import java.util.concurrent.TimeUnit;
  */
 public final class HandoverTest {
   private static final Charset UTF_8 = Charset.forName("UTF-8");
-  private static final Map<String, String> FORM =
-      Collections.singletonMap("Content-Type", "application/x-www-form-urlencoded");
+  private static final String FORM = "application/x-www-form-urlencoded";
   private static final String PAGE = "<!doctype html><title>Send</title><form method=post>";
   private static final String DONE = "<!doctype html><title>Sent</title>";
   private static final String OLD = "<!doctype html><title>This sign-in link is old</title>";
@@ -243,23 +241,25 @@ public final class HandoverTest {
   }
 
   private static Answer post(Handover handover, String path, String form) throws Exception {
-    PinnedClient.Response response =
-        PlainHttp.post(
-            URI.create("http://127.0.0.1:" + handover.port() + path),
-            FORM,
-            form.getBytes(UTF_8),
-            null,
-            (int) WAIT_MS,
-            (int) WAIT_MS);
-    return new Answer(response.status, "", response.body);
+    byte[] body = form.getBytes(UTF_8);
+    String head =
+        "POST " + path + " HTTP/1.1\r\nHost: tablet\r\nContent-Type: " + FORM + "\r\nContent-Length: "
+            + body.length + "\r\nConnection: close\r\n\r\n";
+    return exchange(handover, head, body);
   }
 
   private static Answer get(Handover handover, String path) throws Exception {
+    return exchange(handover, "GET " + path + " HTTP/1.1\r\nHost: tablet\r\nConnection: close\r\n\r\n", new byte[0]);
+  }
+
+  /** One request on its own loopback connection, as a phone's browser sends it, read to its end. */
+  private static Answer exchange(Handover handover, String request, byte[] body) throws Exception {
     try (Socket socket = new Socket()) {
       socket.connect(new InetSocketAddress(InetAddress.getLoopbackAddress(), handover.port()), (int) WAIT_MS);
       socket.setSoTimeout((int) WAIT_MS);
       OutputStream out = socket.getOutputStream();
-      out.write(("GET " + path + " HTTP/1.1\r\nHost: tablet\r\nConnection: close\r\n\r\n").getBytes(UTF_8));
+      out.write(request.getBytes(UTF_8));
+      out.write(body);
       out.flush();
       InputStream in = socket.getInputStream();
       ByteArrayOutputStream all = new ByteArrayOutputStream();

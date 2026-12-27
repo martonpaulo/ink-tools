@@ -77,9 +77,6 @@ export function fakeRelay(
       `${outDir}/page-2.png`,
     ]),
     pdfPageCount: jest.fn(async () => 2),
-    startHandover: jest.fn(async () => ({url: '', verifier: '', challenge: ''})),
-    answerHandover: jest.fn(async () => true),
-    stopHandover: jest.fn(async () => true),
     renderPdfPage: jest.fn(async (_pdf: string, png: string) => png),
     ...overrides,
   };

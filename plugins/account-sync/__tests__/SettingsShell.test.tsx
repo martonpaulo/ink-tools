@@ -6,6 +6,7 @@ import React from 'react';
 import {Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
+import {QR_CODE_ID} from '@ink-tools/ui-kit/QrCode';
 import {CLOSE_TEXT, forgetOpenSections, MODULE_ROW_ID, RETRY_TEXT} from '@ink-tools/ui-kit';
 import {findInSections, mockMantaWindow, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
 import {BridgeSettings, defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/settings';
@@ -13,8 +14,12 @@ import {fail, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {Ask, ModuleRow, SettingsShell, ShellState} from '../src/SettingsShell';
 import {settingsSections, signOutQuestion} from '../src/SettingsForm';
 import {copy, format} from '../src/copy';
+import type {TabletPorts} from '../src/handover/handover';
+import {fakePage} from '../testing/fakePage';
 
 const AT = new Date(2026, 10, 14, 14, 5).getTime();
+/** The tablet's one-time sign-in page: a documentation address (RFC 5737) and a 128-bit path. */
+const PAGE_URL = 'http://192.0.2.20:40000/0f1e2d3c4b5a69788796a5b4c3d2e1f0';
 /** The host dialog cannot be shown in a test: by default every question is drawn in the view. */
 const noDialog: Ask = async () => fail(THROWN_CODE, 'no dialog in a test');
 
@@ -24,6 +29,7 @@ function render(
   modules?: ModuleRow[],
   settings: BridgeSettings = defaultSettings(),
   ask: Ask = noDialog,
+  handover: TabletPorts = fakePage(PAGE_URL).ports,
 ) {
   let tree!: ReactTestRenderer;
   act(() => {
@@ -31,6 +37,7 @@ function render(
       <SettingsShell
         state={state}
         onClose={onClose}
+        handover={handover}
         sections={
           modules &&
           (onConnect => settingsSections({settings, onChange: () => {}, modules, onConnect, now: AT, ask}))
@@ -303,38 +310,49 @@ describe('SettingsShell (#93)', () => {
       expect(tree.root.find(n => n.props.accessibilityLabel === 'Apple ID' && typeof n.props.onChangeText === 'function').props.value).toBe('tester@example.com');
     });
 
-    it('Connect… opens the steps, where the code is, then the same Wi-Fi first, with nothing typed and no Sync Now (#779)', async () => {
+    it('Connect… shows the steps, the same Wi-Fi first, and the code, with nothing typed and no Sync Now (#779, #791)', async () => {
+      const page = fakePage(PAGE_URL);
+      const onConnect = jest.fn(async (_secret: string) => {});
       const rows = withSignIns(() => {});
-      rows[1].signIns![0] = {id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: () => {}, onConnect: async () => {}};
-      const tree = render(READY, () => {}, rows, settings);
+      rows[1].signIns![0] = {id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: () => {}, onConnect};
+      const tree = render(READY, () => {}, rows, settings, noDialog, page.ports);
       await press(tree, 'Connect Todoist');
+      await act(async () => {});
       const shown = texts(tree);
-      const where = shown.indexOf(copy['connect.todoist.where']);
-      expect(where).toBeGreaterThanOrEqual(0);
-      expect(shown.slice(where + 1, where + 4)).toEqual([
-        '1. Join the same Wi-Fi as the tablet.',
+      const first = shown.indexOf('1. On your phone, join the same Wi-Fi as the tablet.');
+      expect(first).toBeGreaterThanOrEqual(0);
+      expect(shown.slice(first, first + 3)).toEqual([
+        '1. On your phone, join the same Wi-Fi as the tablet.',
         '2. Scan the code.',
         '3. Sign in and allow all it asks for.',
       ]);
+      expect(tree.root.findAll(n => n.props.nativeID === QR_CODE_ID).length).toBeGreaterThan(0);
+      expect(shown).toContain(copy['connect.todoist.reset']);
       expect(tree.root.findAll(n => typeof n.props.onChangeText === 'function')).toHaveLength(0);
       expect(control(tree, copy['sync.button'])).toBeUndefined();
       expect(screenBreaks(tree.root)).toEqual([]);
+      expect(page.ports.start).toHaveBeenCalledTimes(1);
+      // A token from the phone is saved as a typed sign-in is, through the row's Connect (#791).
+      await act(async () => {
+        await page.send('synthetic-token-0000-wxyz');
+      });
+      expect(onConnect).toHaveBeenCalledWith('synthetic-token-0000-wxyz');
+      expect(texts(tree)).toContain('Todoist is connected. The next sync uses it.');
+      await press(tree, CLOSE_TEXT);
+      expect(page.ports.stop).toHaveBeenCalled();
     });
 
-    it('Connect… for Google opens the phone steps, where its code is in Import & Export, and what Log Out does (#788)', async () => {
+    it('Connect… for Google, in a build with no Google client, says so, opens no page and says what Log Out does (#788, #791)', async () => {
+      const page = fakePage(PAGE_URL);
       const rows = withSignIns(() => {});
       rows[0].signIns![1] = {id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: () => {}, onConnect: async () => {}};
-      const tree = render(READY, () => {}, rows, settings);
+      const tree = render(READY, () => {}, rows, settings, noDialog, page.ports);
       await press(tree, 'Connect Google');
+      await act(async () => {});
       const shown = texts(tree);
-      const where = shown.indexOf(copy['connect.google.where']);
-      expect(where).toBeGreaterThanOrEqual(0);
-      expect(shown.slice(where + 1, where + 4)).toEqual([
-        '1. Join the same Wi-Fi as the tablet.',
-        '2. Scan the code.',
-        '3. Sign in and allow all it asks for.',
-      ]);
+      expect(shown).toContain(copy['connect.google.unavailable']);
       expect(shown).toContain(copy['connect.google.reset']);
+      expect(page.ports.start).not.toHaveBeenCalled();
       expect(tree.root.findAll(n => typeof n.props.onChangeText === 'function')).toHaveLength(0);
       expect(screenBreaks(tree.root)).toEqual([]);
       await press(tree, CLOSE_TEXT);

@@ -1,5 +1,6 @@
 package com.bridge.files;
 
+import com.bridge.handover.HandoverModule;
 import com.bridge.providers.BridgeProvidersModule;
 import com.facebook.react.bridge.NativeModule;
 import com.facebook.react.bridge.ReactApplicationContext;
@@ -16,7 +17,8 @@ import java.util.List;
  * Listed in Bridge's PluginConfig.json `reactPackages` by scripts/native-build.cjs: plugin-files'
  * file module under Bridge's own name, with no image module (#623), so Bridge, Lookup and Ink2Pic installed side by
  * side never register one module name twice (#142). Bridge reads and writes its Settings file with
- * it (#40), and reads the device's providers with `BridgeProviders`, sn-adapter's device reader (#43).
+ * it (#40), reads the device's providers with `BridgeProviders`, sn-adapter's device reader (#43),
+ * and opens the phone's sign-in page with `BridgeHandover` (#791).
  * PluginHost calls the no-argument constructor.
  */
 public class BridgeFilesPackage extends FilesPackage {
@@ -47,6 +49,8 @@ public class BridgeFilesPackage extends FilesPackage {
     modules.add(new BackKeyModule(context, BACK_MODULE));
     // sn-adapter's apps module: Ink Tools Helper's install and service state (#778).
     modules.add(new AppsModule(context, APPS_MODULE));
+    // The sign-in page a phone reaches on the Wi-Fi, for Todoist and Google (#714, #770, #791).
+    modules.add(new HandoverModule(context));
     return modules;
   }
 }

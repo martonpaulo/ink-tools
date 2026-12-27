@@ -35,11 +35,9 @@ from them straight into the open note.
   Document app's ⋯ › Export, then send the PDF from `EXPORT`
   ([#761](https://github.com/martonpaulo/ink-tools/issues/761)).
 
-- Settings › Connect an Account › Todoist for Account Sync: a QR code of Todoist's sign-in page;
-  sign in on your phone, and Account Sync gets the connection with nothing typed on the tablet
-  ([#770](https://github.com/martonpaulo/ink-tools/issues/770)). «Use an API Token Instead» shows the code of a one-time page on the tablet's Wi-Fi
-  where you paste a Todoist token. The tablet takes one answer and stops after 5 minutes
-  ([#714](https://github.com/martonpaulo/ink-tools/issues/714)).
+- Todoist and Google Calendar connect in Account Sync's own Connect… now, no longer here
+  ([#791](https://github.com/martonpaulo/ink-tools/issues/791)). An account connected here before stays connected; to connect one again,
+  update Account Sync.
 
 ## Send from the iPhone with one Shortcut
 

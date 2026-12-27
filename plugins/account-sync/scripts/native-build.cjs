@@ -21,11 +21,16 @@ module.exports = defineBuild(
     hostTools,
     packageClass: 'com.bridge.files.BridgeFilesPackage',
     sources: [nativeSources, adapter.nativeSources, path.join(root, 'native/com')],
-    // The observer's debounce and echo guard (#296): pure Java, no Android type.
+    // The observer's debounce and echo guard (#296) and the phone's sign-in page with the shared HTTP
+    // reading it serves through (#791): pure Java, no Android type.
     test: ({jvmTests}) =>
       jvmTests({
         prefix: 'account-sync',
-        files: [path.join(root, 'native/com/bridge/providers/ChangeGate.java')],
+        files: [
+          path.join(root, 'native/com/bridge/providers/ChangeGate.java'),
+          path.join(root, 'native/com/bridge/handover/Handover.java'),
+          path.join(adapter.nativeSources, 'com/inktools/http/HttpRequests.java'),
+        ],
         tests: path.join(root, 'native/tests'),
       }),
   },

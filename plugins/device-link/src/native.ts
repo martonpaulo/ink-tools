@@ -94,17 +94,6 @@ export type RelayNative = {
   writePart(path: string, base64: string, offset: number): Promise<boolean>;
   /** Puts the staged copy `source` in the place of the note `target` in one rename; false when it is missing or failed (#994). */
   replace(source: string, target: string): Promise<boolean>;
-  /**
-   * Opens the one-time token page on the Wi-Fi address (#714): `page` is the form, `done` the answer
-   * to the accepted token or redirect; rejects `NO_WIFI` with no Wi-Fi address. It answers a new PKCE
-   * pair beside the address (#770). The token comes as the event `handoverToken`, an OAuth redirect
-   * as `handoverCallback`, the window's end as `handoverEnded`.
-   */
-  startHandover(page: string, done: string, old: string, late: string): Promise<{url: string; verifier: string; challenge: string}>;
-  /** The taken OAuth redirect's result page and its HTTP status (#770); false when no handover is open. */
-  answerHandover(status: number, html: string): Promise<boolean>;
-  /** Closes the token page; its URL answers nothing after. */
-  stopHandover(): Promise<boolean>;
   /** The PDF's page count; rejects `BROKEN` (#710). */
   pdfPageCount(pdfPath: string): Promise<number>;
   /** Page `page` (from 1) as a PNG at `pngPath`; rejects `PAGE` past the last or `BROKEN` (#710). */
@@ -171,8 +160,5 @@ export function relay(modules: Record<string, unknown> = NativeModules): Relay {
     renderPdf: call('renderPdf'),
     pdfPageCount: call('pdfPageCount'),
     renderPdfPage: call('renderPdfPage'),
-    startHandover: call('startHandover'),
-    answerHandover: call('answerHandover'),
-    stopHandover: call('stopHandover'),
   } as Relay;
 }

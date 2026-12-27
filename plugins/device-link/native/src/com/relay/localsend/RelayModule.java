@@ -12,7 +12,6 @@ import com.facebook.react.bridge.ReadableMap;
 import com.facebook.react.bridge.ReadableMapKeySetIterator;
 import com.facebook.react.bridge.WritableArray;
 import com.facebook.react.bridge.WritableMap;
-import com.facebook.react.modules.core.DeviceEventManagerModule;
 import com.inktools.http.HttpRequests;
 import java.io.File;
 import java.net.InetAddress;
@@ -47,7 +46,6 @@ public final class RelayModule extends ReactContextBaseJavaModule {
   private final java.util.concurrent.atomic.AtomicLong browserSeq = new java.util.concurrent.atomic.AtomicLong();
   private Receiver receiver;
   private BrowserLink browser;
-  private Handover handover;
   private MulticastSocket multicast;
   private WifiManager.MulticastLock multicastLock;
 
@@ -63,7 +61,6 @@ public final class RelayModule extends ReactContextBaseJavaModule {
   @Override
   public void invalidate() {
     closeReceiver();
-    closeHandover();
     worker.shutdownNow();
     super.invalidate();
   }
@@ -625,116 +622,6 @@ public final class RelayModule extends ReactContextBaseJavaModule {
             promise.resolve(true);
           }
         });
-  }
-
-  /**
-   * Opens the one-time token page of {@link Handover} on the Wi-Fi address for
-   * {@link Handover#WINDOW_MS} (#714) and resolves with `{url, verifier, challenge}`, the last two a new
-   * PKCE pair for an OAuth sign-in (#770); `page` and `done` are its HTML. The one accepted token comes
-   * as the event `handoverToken` (`{token}`), an OAuth redirect as `handoverCallback` (`{code, state,
-   * error}`), the window's end as `handoverEnded`.
-   * Rejects with `NO_WIFI` when the tablet has no site-local address. Never logs the URL or a token.
-   */
-  @ReactMethod
-  public void startHandover(
-      final String page, final String done, final String old, final String late, final Promise promise) {
-    worker.execute(
-        new Runnable() {
-          @Override
-          public void run() {
-            try {
-              closeHandover();
-              InetAddress address = Handover.lanAddress();
-              if (address == null) {
-                promise.reject("NO_WIFI", "the tablet has no Wi-Fi address");
-                return;
-              }
-              handover =
-                  new Handover(
-                      HttpRequests.plainSocket(address, 0),
-                      page,
-                      done,
-                      old,
-                      late,
-                      new Handover.Sink() {
-                        @Override
-                        public void token(String token) {
-                          WritableMap event = Arguments.createMap();
-                          event.putString("token", token);
-                          emit("handoverToken", event);
-                        }
-
-                        @Override
-                        public void callback(String code, String state, String error) {
-                          WritableMap event = Arguments.createMap();
-                          event.putString("code", code);
-                          event.putString("state", state);
-                          event.putString("error", error);
-                          emit("handoverCallback", event);
-                        }
-
-                        @Override
-                        public void expired() {
-                          emit("handoverEnded", Arguments.createMap());
-                        }
-                      },
-                      Handover.WINDOW_MS);
-              WritableMap result = Arguments.createMap();
-              result.putString("url", handover.url(address.getHostAddress()));
-              String[] pkce = Handover.pkce();
-              result.putString("verifier", pkce[0]);
-              result.putString("challenge", pkce[1]);
-              promise.resolve(result);
-            } catch (Throwable error) {
-              closeHandover();
-              reject(promise, error);
-            }
-          }
-        });
-  }
-
-  /** Closes the token page; its URL answers nothing after. */
-  /** Sends the taken redirect's result page with its HTTP status (#770); nothing when none waits. */
-  @ReactMethod
-  public void answerHandover(final int status, final String html, final Promise promise) {
-    Handover current = handover;
-    if (current != null) {
-      current.answer(status, html);
-    }
-    promise.resolve(current != null);
-  }
-
-  @ReactMethod
-  public void stopHandover(final Promise promise) {
-    worker.execute(
-        new Runnable() {
-          @Override
-          public void run() {
-            closeHandover();
-            promise.resolve(true);
-          }
-        });
-  }
-
-  /** NativeEventEmitter's bookkeeping: the handover's events go out with or without it. */
-  @ReactMethod
-  public void removeListeners(double count) {}
-
-  /** As {@link #removeListeners}: nothing to count. */
-  @ReactMethod
-  public void addListener(String eventName) {}
-
-  private void emit(String name, WritableMap body) {
-    getReactApplicationContext()
-        .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter.class)
-        .emit(name, body);
-  }
-
-  private void closeHandover() {
-    if (handover != null) {
-      handover.close();
-      handover = null;
-    }
   }
 
   /** Our TLS server for a discovery's `/register`, or null when it cannot start. */

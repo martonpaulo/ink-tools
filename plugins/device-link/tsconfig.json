@@ -18,10 +18,6 @@
       // The shared folder's places for the Storage group (#645).
       "@ink-tools/pack-store": ["../../packages/pack-store/src"],
       "@ink-tools/ink-core": ["../../packages/ink-core/src"],
-      // sync-core's sign-in file rules, for the token the handover page drops for Account Sync (#714).
-      "@ink-tools/sync-core/*": ["../../packages/sync-core/src/*"],
-      // Its service-neutral types, such as the fetch the code exchange takes (#770).
-      "@ink-tools/sync-core": ["../../packages/sync-core/src"],
       "@ink-tools/ink-core/sendKind": ["../../packages/ink-core/src/sendKind"],
       "*": ["./node_modules/@types/*", "./node_modules/*"]
     }

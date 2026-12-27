@@ -17,6 +17,7 @@
     "postinstall": "node ../../scripts/npm_patches.cjs"
   },
   "dependencies": {
+    "qrcode-generator": "2.0.4",
     "react": "19.0.0",
     "react-native": "0.79.2",
     "sn-plugin-lib": "0.2.3"
@@ -38,7 +39,6 @@
     "eslint": "^8.19.0",
     "jest": "^29.6.3",
     "prettier": "2.8.8",
-    "qrcode-generator": "2.0.4",
     "react-test-renderer": "19.0.0",
     "typescript": "5.9.3"
   },

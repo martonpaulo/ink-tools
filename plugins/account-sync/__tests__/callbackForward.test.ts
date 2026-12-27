@@ -1,6 +1,6 @@
 /**
  * The site's forwarding page (#770), `site/callback/forward.js`, run over a fake page: it sends the
- * service's answer only to the tablet listener Device Link's `state` names, on a private IPv4 address,
+ * service's answer only to the tablet listener Account Sync's `state` names, on a private IPv4 address,
  * at `/callback/<service>` (Workbench's url-standard.md, workbench#2547), with the code or error and the state and nothing else,
  * and sends nothing for any other answer.
  */

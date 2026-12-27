@@ -40,7 +40,7 @@ async function deleteOrThrow(target: string, stillThere: string, files?: TextFil
 
 /**
  * Writes a whole sign-in over `file` after the writes queued before it (#811): Connect on the
- * tablet and the drop-file import. A `.tmp` a stopped `replace` left goes first, as a read takes
+ * tablet, typed or sent from the phone (#791), and the drop-file import. A `.tmp` a stopped `replace` left goes first, as a read takes
  * the `.tmp` before the file, so it would hide this newer sign-in (#815).
  */
 async function writeSecret(file: string, secret: string, files?: TextFiles) {

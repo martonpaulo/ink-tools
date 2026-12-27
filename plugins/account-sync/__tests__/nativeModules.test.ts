@@ -13,6 +13,7 @@ test('the Java registers every module under its golden name', () => {
     files: 'native/com/bridge/files/BridgeFilesPackage.java',
     providers: 'native/com/bridge/providers/BridgeProvidersModule.java',
     apps: 'native/com/bridge/files/BridgeFilesPackage.java',
+    handover: 'native/com/bridge/handover/HandoverModule.java',
   };
   expect(unregisteredNames(path.join(__dirname, '..'), nativeModules, java)).toEqual([]);
 });

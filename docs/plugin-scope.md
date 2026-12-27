@@ -132,7 +132,8 @@ The tablet's To-Do, Calendar and Digest synced with the person's own accounts; u
   ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); «Remove what Account Sync wrote» on the tablet and in batches ([#423](https://github.com/martonpaulo/ink-tools/issues/423), [#685](https://github.com/martonpaulo/ink-tools/issues/685));
   accounts connected on the tablet ([#487](https://github.com/martonpaulo/ink-tools/issues/487)); progress and speed ([#675](https://github.com/martonpaulo/ink-tools/issues/675)); To-Do both ways with
   projects and subtasks, and its title marks in Settings ([#680](https://github.com/martonpaulo/ink-tools/issues/680), [#681](https://github.com/martonpaulo/ink-tools/issues/681)); Todoist by OAuth with
-  a QR code ([#714](https://github.com/martonpaulo/ink-tools/issues/714)).
+  a QR code ([#714](https://github.com/martonpaulo/ink-tools/issues/714)); Todoist and Google Calendar connect from the phone inside Account Sync's own
+  Connect page ([#791](https://github.com/martonpaulo/ink-tools/issues/791)).
 
 ### Plugin: Puzzles
 
@@ -509,7 +510,8 @@ above ([#49](https://github.com/martonpaulo/ink-tools/issues/49)).
   offer decided on 2026-11-16).
 
 Device Link and Account Sync stay two plugins, each with a clear name; they share no flow
-(owner, 2026-11-16).
+(owner, 2026-11-16). Import & Export keeps only sending and receiving: the accounts Account Sync
+uses connect in Account Sync (owner D213 A, [#791](https://github.com/martonpaulo/ink-tools/issues/791)).
 
 ## smart-pen
 

@@ -10,7 +10,7 @@ heading `<h2 id="<folder>">` in the privacy policy that names the plugin by its 
 that gains network access cannot ship without saying what it sends and where.
 
 Three more `<h2>` sections must exist, one for each network use or stored secret that is not a plugin
-(`SECTIONS`: language pack downloads, the Ink Pages extension, an Import & Export sign-in token, #505), so a page that drops one fails.
+(`SECTIONS`: language pack downloads, the Ink Pages extension, a sign-in sent from the phone, #505, #791), so a page that drops one fails.
 
 The site runs three kinds of client script and no other (#371, #770, #986, #988): a `<script>` that is not JSON-LD loads
 a file by `src`, never inline, and that file is `/scripts/main.js` (`LIBRARY_SCRIPT`), the site library's
@@ -39,7 +39,7 @@ PERMISSIONS = "packages/sn-adapter/src/official/plugin.ts"
 SECTIONS = {
     "language-packs": "Language pack downloads",
     "ink-pages": "Ink Pages",
-    "device-link-token": "Sign-in token sent through Import & Export",
+    "sign-in-token": "Sign-in sent from your phone",
 }
 
 

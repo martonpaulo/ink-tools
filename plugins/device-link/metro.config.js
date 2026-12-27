@@ -1,5 +1,4 @@
 const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
-const path = require('path');
 const uiKit = require('../../packages/ui-kit/plugin-config');
 const inkCore = require('../../packages/ink-core/plugin-config');
 const snAdapter = require('../../packages/sn-adapter/plugin-config');
@@ -7,10 +6,6 @@ const snAdapter = require('../../packages/sn-adapter/plugin-config');
 const pluginFiles = require('../../packages/plugin-files/plugin-config');
 // The shared folder's places for the Storage group (#645).
 const packStore = require('../../packages/pack-store/plugin-config');
-/** sync-core's source, for the sign-in drop file the handover page writes (#714), as Jest and tsc map it. */
-const SYNC_CORE = path.join(__dirname, '../../packages/sync-core/src');
-/** The one base64 encoder, which sync-core reads from its folder for the revoke's Basic credentials (#535, #770). */
-const BASE64 = path.join(__dirname, '../../packages/base64/src');
 
 /** The shared packages; mergeConfig replaces watchFolders and extraNodeModules, so join here. */
 const shared = packStore.metro(pluginFiles.metro(snAdapter.metro(inkCore.metro(uiKit.metro(__dirname)))));
@@ -22,13 +17,10 @@ const shared = packStore.metro(pluginFiles.metro(snAdapter.metro(inkCore.metro(u
  * @type {import('@react-native/metro-config').MetroConfig}
  */
 const config = {
-  watchFolders: [...shared.watchFolders, SYNC_CORE, BASE64],
+  watchFolders: shared.watchFolders,
   resolver: {
     useWatchman: !process.env.CI,
-    extraNodeModules: {
-      ...shared.resolver.extraNodeModules,
-      '@ink-tools/sync-core': SYNC_CORE,
-    },
+    extraNodeModules: shared.resolver.extraNodeModules,
   },
 };
 

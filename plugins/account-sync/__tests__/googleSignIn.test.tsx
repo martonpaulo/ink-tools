@@ -2,17 +2,15 @@
  * Google Calendar's sign-in from the phone (#788), in a build that has the «Web application» client
  * (a release build writes `googleWebClient.ts`; here a synthetic one stands in): the QR code holds
  * Google's authorize URL with offline access, the code is exchanged with the client's secret, and the
- * sign-in, secret kept, is written once as Account Sync's `google` drop file. Google has no token to
+ * sign-in, secret kept, is saved once through `save` (#791). Google has no token to
  * paste, so the view offers no token route.
  */
-import React from 'react';
 import {Text} from 'react-native';
-import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
+import {act, ReactTestRenderer} from 'react-test-renderer';
 import {ok} from '@ink-tools/sn-adapter/official';
-import {copy} from '../src/copy';
+import {copy, format} from '../src/copy';
 import {Callback, canSignIn, HandoverPorts, HandoverState, startHandover} from '../src/handover/handover';
-import {HandoverView} from '../src/handover/HandoverView';
-import {SIGN_IN_DROP_FOLDER} from '../src/handover/signInDrop';
+import {mountHandover} from '../testing/mountHandover';
 
 jest.mock('../src/handover/googleWebClient', () => ({
   GOOGLE_WEB_CLIENT: {clientId: 'synthetic-web.apps.example', clientSecret: 'synthetic-web-secret'},
@@ -31,7 +29,7 @@ function fakePorts() {
   const ports = {
     start: jest.fn(async () => ok({url: URL, verifier: VERIFIER, challenge: 'synthetic-challenge'})),
     stop: jest.fn(async () => ok(true)),
-    writeText: jest.fn(async (_path: string, _text: string) => ok(null)),
+    save: jest.fn(async (_signIn: string) => {}),
     onToken: jest.fn(() => () => {}),
     answer: jest.fn(async () => ok(true)),
     onCallback: jest.fn((listener: (callback: Callback) => void) => {
@@ -67,20 +65,16 @@ test("Google's code holds its authorize URL with offline access, and the approve
   await act(async () => fake.redirect({code: 'synthetic-code-1', state: STATE}));
   expect(states[states.length - 1]).toEqual({kind: 'sent'});
   expect(new URLSearchParams(fake.bodies[0]).get('client_secret')).toBe('synthetic-web-secret');
-  const [path, text] = fake.ports.writeText.mock.calls[0];
-  expect(path).toBe(`${SIGN_IN_DROP_FOLDER}/google.secret`);
+  const [text] = fake.ports.save.mock.calls[0];
   expect(JSON.parse(text).data).toMatchObject({refreshToken: 'synthetic-refresh-1', clientSecret: 'synthetic-web-secret'});
   expect(JSON.stringify(fake.ports.log.mock.calls)).not.toMatch(/synthetic-(access|refresh|code|web-secret)/);
 });
 
 test("the view shows Google Calendar's sign-in code and no token route", async () => {
   const {ports} = fakePorts();
-  let tree!: ReactTestRenderer;
-  await act(async () => {
-    tree = renderer.create(<HandoverView ports={ports} provider="google" />);
-  });
-  expect(texts(tree)).toEqual(expect.arrayContaining([copy.signInCaption('Google'), copy.signInOpen]));
-  expect(tree.root.findAll(node => node.props.accessibilityLabel === copy.useToken)).toHaveLength(0);
+  const tree = await mountHandover(ports, 'google');
+  expect(texts(tree)).toEqual(expect.arrayContaining([format('handover.signInCaption', {service: 'Google'}), copy['handover.signInOpen']]));
+  expect(tree.root.findAll(node => node.props.accessibilityLabel === copy['handover.useToken'])).toHaveLength(0);
   await act(async () => tree.unmount());
   expect(ports.stop).toHaveBeenCalledTimes(1);
 });

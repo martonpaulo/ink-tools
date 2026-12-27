@@ -6,10 +6,12 @@
  */
 import React, {useState} from 'react';
 import {ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
-import {Button, metrics, numberedSteps, RowGroup, shared, TitleBar, useBackKey} from '@ink-tools/ui-kit';
+import {Button, metrics, RowGroup, shared, TitleBar, useBackKey} from '@ink-tools/ui-kit';
 import {copy, format} from './copy';
 import type {ProviderSignIn} from './SettingsShell';
 import type {SignInForm} from './signInForms';
+import {canSignIn, type SignInProvider, type TabletPorts} from './handover/handover';
+import {HandoverView} from './handover/HandoverView';
 
 export function ConnectForm({
   provider,
@@ -88,18 +90,25 @@ export function ConnectForm({
 
 /**
  * The page «Connect…» opens for a provider whose sign-in comes from the phone (#714, owner D173 B,
- * #779): where the code is, then the phone's steps, the same Wi-Fi first, as the group's note, text
- * and not rows to press, as Import & Export lists them; then how the connection arrives and what
- * Log Out can and cannot end. Settings takes the token when it opens again, so the ×, or Back, is
- * the only control: nothing is typed and there is no Sync Now.
+ * #779, #791): the phone's steps, the code of the one-time page on the Wi-Fi and its status line
+ * (`HandoverView`), then what Log Out can and cannot end. The sign-in the page takes is saved at
+ * once through `onConnect`, as a typed one is. Nothing is typed and there is no Sync Now: the ×, or
+ * Back, is the only control, and it closes the page. A build with no Google client says so and opens
+ * no page (#788).
  */
 export function ConnectSteps({
   provider,
   form,
+  ports,
+  available = canSignIn(provider.id),
   onClose,
 }: {
-  provider: ProviderSignIn;
+  provider: ProviderSignIn & {id: SignInProvider; onConnect: (secret: string) => Promise<void>};
+  /** Whether this build can sign the provider in from the phone; the renders pass false for Google's missing client. */
+  available?: boolean;
   form: Extract<SignInForm, {kind: 'phone'}>;
+  /** The tablet's page, made once per Settings view, so a render never opens it again. */
+  ports: TabletPorts;
   onClose: () => void;
 }): React.JSX.Element {
   useBackKey(onClose);
@@ -107,8 +116,11 @@ export function ConnectSteps({
     <View style={shared.screen}>
       <TitleBar title={format('connect.title', {provider: provider.name})} onClose={onClose} />
       <ScrollView style={styles.rows} contentContainerStyle={styles.gap}>
-        <RowGroup note={[copy[form.where], ...numberedSteps(form.steps.map(step => copy[step]))]}>{null}</RowGroup>
-        <Text style={shared.subtitle}>{copy[form.after]}</Text>
+        {available ? (
+          <HandoverView ports={ports} save={provider.onConnect} provider={provider.id} />
+        ) : (
+          <RowGroup note={copy['connect.google.unavailable']}>{null}</RowGroup>
+        )}
         <Text style={shared.subtitle}>{copy[form.about]}</Text>
       </ScrollView>
     </View>

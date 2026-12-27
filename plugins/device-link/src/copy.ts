@@ -2,7 +2,6 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
 import {CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION, endsSentence, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import {SendResult} from './localsend/protocol';
-import {resultLine} from './handover/signInResult';
 
 /** `text` as a sentence: with its own closing mark, or a full stop (#529). */
 function sentence(text: string): string {
@@ -16,58 +15,6 @@ export const copy = {
   devicesSection: 'Devices',
   receiveSection: 'Receiving',
   storageSection: STORAGE_CAPTION,
-  /**
-   * «Connect an Account» (#714, #770): an account reaches a tool from the phone through a one-time
-   * page the tablet serves on the Wi-Fi, by the service's own sign-in or a pasted token, so nothing
-   * is typed on the tablet.
-   */
-  connectSection: 'Connect an Account',
-  connectNote: 'Connect an account from your phone, so nothing is typed on the tablet. The phone must be on the same Wi-Fi.',
-  connectTodoist: 'Todoist for Account Sync',
-  connectGoogle: 'Google Calendar for Account Sync',
-  /** Google's page in a build with no Google client (#788): a local or test build. */
-  googleUnavailable: 'This build of Import & Export cannot connect Google. Install a release build to connect it.',
-  /** The sign-in route (#770): the code holds the service's own sign-in page. */
-  /** The steps #770's Specify sets (owner, Settings standard #772): the same Wi-Fi first. */
-  signInSteps: ['Join the same Wi-Fi as the tablet.', 'Scan the code.', 'Sign in and allow all it asks for.'],
-  signInOpen: 'The code works once, for 5 minutes.',
-  /** What the sign-in code opens, under it in place of its long address. */
-  signInCaption: (service: string) => `${service} sign-in page`,
-  /** The token route (#714), kept as the fallback. */
-  useToken: 'Use an API Token Instead',
-  useSignIn: (service: string) => `Sign In with ${service} Instead`,
-  handoverSteps: [
-    'On your phone, open Todoist > Settings > Integrations > Developer and copy the API token.',
-    'Scan this code with the phone camera, or type the address under it.',
-    'Paste the token on the page and press Send.',
-  ],
-  handoverStarting: 'Opening the page…',
-  handoverOpen: 'The page stays open for 5 minutes and takes one token.',
-  handoverFinishing: (service: string) => `Finishing the connection with ${service}…`,
-  handoverNoWifi: 'The tablet is not on Wi-Fi. Join the same Wi-Fi as your phone, then press Start Again.',
-  handoverSent: (service: string) => `${service} is connected for Account Sync. Open Account Sync to finish.`,
-  /** The sign-in's end lines are its result states, from `handover/signInStates.json` (#770). */
-  handoverEnded: (service: string) => resultLine('timeRanOut', service),
-  handoverRefused: 'The token was not valid, so nothing was sent. Start again and paste the whole token.',
-  handoverFailed: 'The page could not open, so nothing was sent. Start again.',
-  handoverWriteFailed: (service: string) =>
-    `${service} answered, but the tablet did not save the connection, so Account Sync did not get it. Start again.`,
-  handoverCancelled: (service: string) => resultLine('canceled', service),
-  handoverReadOnly: (service: string) => resultLine('permissionMissing', service),
-  handoverOffline: (service: string) => resultLine('didNotFinish', service),
-  handoverSignInFailed: (service: string) => resultLine('didNotFinish', service),
-  handoverStaleLink: (service: string) => resultLine('linkOld', service),
-  handoverAgain: 'Start Again',
-  /** The page the phone opens: one field, Send, and what happens to the token. */
-  handoverPage: (service: string) =>
-    '<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Send to Ink Tools</title>' +
-    '<style>body{font:18px system-ui,sans-serif;margin:24px;max-width:32em}input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:8px 0}</style>' +
-    `<h1>Send your ${service} token</h1><p>Paste the token and press Send. It goes only to your tablet, once.</p>` +
-    `<form method="post"><label for="token">${service} token</label><input id="token" name="token" type="password" required autocomplete="off"><button type="submit">Send</button></form>`,
-  /** The answer to the token or the sign-in the page took (#770): the tablet shows the rest. */
-  handoverDone:
-    '<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sent to Ink Tools</title>' +
-    '<style>body{font:18px system-ui,sans-serif;margin:24px;max-width:32em}</style><h1>Sent to your tablet</h1><p>Look at the tablet to see the result. You can close this page.</p>',
   /** The places of the Storage group (#645). */
   storageSettings: 'Settings',
   storageReceived: 'Received Files',

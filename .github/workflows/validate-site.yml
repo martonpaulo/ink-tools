@@ -50,7 +50,7 @@ jobs:
           python3 -B -m unittest scripts/test_site_media.py
           python3 scripts/site_figures.py --root . --check
           python3 -B -m unittest scripts/test_site_figures.py scripts/test_site_footer.py scripts/test_site_titles.py scripts/test_site_well_known.py
-          node plugins/device-link/scripts/site-assets.cjs --check
+          node plugins/account-sync/scripts/site-assets.cjs --check
           node --test scripts/site_shapes.test.mjs
 
       # The deploy publishes a staged copy whose asset addresses carry ?v=<md5>, so a changed

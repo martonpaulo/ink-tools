@@ -151,17 +151,43 @@ export const copy = {
   'connect.save': 'Connect',
   'connect.saving': 'Connecting…',
   /**
-   * Todoist and Google connect from the phone through the code Import & Export shows (#714, #770,
-   * #788): where the code is, then #770's three steps, the same Wi-Fi first (#779).
+   * Todoist and Google connect from the phone through the code their Connect page shows (#714, #770,
+   * #788, #791): #770's three steps, the same Wi-Fi first (#779).
    */
-  'connect.todoist.where':
-    'The code is in Import & Export > Settings > Connect an Account > Todoist for Account Sync. Open it, then on your phone:',
-  'connect.google.where':
-    'The code is in Import & Export > Settings > Connect an Account > Google Calendar for Account Sync. Open it, then on your phone:',
-  'connect.phone.step.wifi': 'Join the same Wi-Fi as the tablet.',
+  'connect.phone.step.wifi': 'On your phone, join the same Wi-Fi as the tablet.',
   'connect.phone.step.scan': 'Scan the code.',
   'connect.phone.step.allow': 'Sign in and allow all it asks for.',
-  'connect.phone.after': 'Account Sync takes the connection when these Settings open again.',
+  /** Google's Connect page in a build with no Google client (#788): a local or test build. */
+  'connect.google.unavailable': 'This build of Account Sync cannot connect Google. Install a release build to connect it.',
+  /** The token route (#714), kept as the fallback for Todoist. */
+  'handover.token.step.copy': 'On your phone, open Todoist > Settings > Integrations > Developer and copy the API token.',
+  'handover.token.step.scan': 'Scan this code with the phone camera, or type the address under it.',
+  'handover.token.step.paste': 'Paste the token on the page and press Send.',
+  'handover.useToken': 'Use an API Token Instead',
+  'handover.useSignIn': 'Sign In with {service} Instead',
+  /** What the sign-in code opens, under it in place of its long address (#770). */
+  'handover.signInCaption': '{service} sign-in page',
+  'handover.signInOpen': 'The code works once, for 5 minutes.',
+  'handover.open': 'The page stays open for 5 minutes and takes one token.',
+  /** The page's states; its other ends are the sign-in's result states (`handover/signInStates.json`). */
+  'handover.starting': 'Opening the page…',
+  'handover.finishing': 'Finishing the connection with {service}…',
+  'handover.noWifi': 'The tablet is not on Wi-Fi. Join the same Wi-Fi as your phone, then press Start Again.',
+  'handover.sent': '{service} is connected. The next sync uses it.',
+  'handover.refused': 'The token was not valid, so nothing was saved. Press Start Again and paste the whole token.',
+  'handover.failed': 'The page could not open, so nothing was saved. Press Start Again.',
+  'handover.writeFailed': '{service} answered, but the tablet did not save the connection. Press Start Again.',
+  'handover.again': 'Start Again',
+  /** The page the phone opens: one field, Send, and what happens to the token (#714). */
+  'handover.page':
+    '<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Send to Ink Tools</title>' +
+    '<style>body{font:18px system-ui,sans-serif;margin:24px;max-width:32em}input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:8px 0}</style>' +
+    '<h1>Send your {service} token</h1><p>Paste the token and press Send. It goes only to your tablet, once.</p>' +
+    '<form method="post"><label for="token">{service} token</label><input id="token" name="token" type="password" required autocomplete="off"><button type="submit">Send</button></form>',
+  /** The answer to the token or the sign-in the page took (#770): the tablet shows the rest. */
+  'handover.done':
+    '<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sent to Ink Tools</title>' +
+    '<style>body{font:18px system-ui,sans-serif;margin:24px;max-width:32em}</style><h1>Sent to your tablet</h1><p>Look at the tablet to see the result. You can close this page.</p>',
   /** Log Out revokes the Google sign-in at Google first (#788). */
   'connect.google.reset':
     "Log Out asks Google to end Ink Tools' access, then deletes the sign-in from this tablet.",
@@ -173,7 +199,7 @@ export const copy = {
   'signIn.ended': 'Sign-in ended',
   'connect.again': 'Connect Again',
   'connect.again.label': 'Connect {provider} again',
-  'connect.dropProblem': 'The {provider} sign-in sent from the phone did not read, so it was deleted. Send it again from Import & Export.',
+  'connect.dropProblem': 'The {provider} sign-in sent from the phone did not read, so it was deleted. Connect it again.',
   'connect.icloud.appleId': 'Apple ID',
   'connect.icloud.appSpecific': 'App-Specific Password',
   'connect.icloud.about':

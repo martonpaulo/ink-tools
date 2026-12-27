@@ -100,9 +100,9 @@ import {checkReceiveNeeds as deviceLinkReceiveNeeds} from '../../../plugins/devi
 import {sendFailedProblem as deviceLinkSendFailed} from '../../../plugins/device-link/src/run';
 import {copy as deviceLinkCopy} from '../../../plugins/device-link/src/copy';
 import {PageNumberView as DeviceLinkPageNumber} from '../../../plugins/device-link/src/PageNumberView';
-import type {HandoverPorts} from '../../../plugins/device-link/src/handover/handover';
-/** The renders show a release build of Device Link, whose Google page has a client (#788); synthetic values. */
-jest.mock('../../../plugins/device-link/src/handover/googleWebClient', () => ({
+import type {TabletPorts} from '../../../plugins/account-sync/src/handover/handover';
+/** The renders show a release build of Account Sync, whose Google page has a client (#788, #791); synthetic values. */
+jest.mock('../../../plugins/account-sync/src/handover/googleWebClient', () => ({
   GOOGLE_WEB_CLIENT: {clientId: 'render-client.apps.example', clientSecret: 'render-only'},
 }));
 import {permissionProblem as lassoActionsPermission, FILE_WRITE as LASSO_FILE_WRITE} from '../../../plugins/lasso-actions/src/buttons';
@@ -786,7 +786,7 @@ const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
   }
   return form;
 })();
-/** Todoist's Connect page: the steps through Import & Export's one-time page (#714). */
+/** Todoist's Connect page: the steps and the code of its one-time page (#714, #791). */
 const ACCOUNT_SYNC_TODOIST_FORM = (() => {
   const form = ACCOUNT_SYNC_SIGN_IN_FORMS.todoist;
   if (form?.kind !== 'phone') {
@@ -794,7 +794,7 @@ const ACCOUNT_SYNC_TODOIST_FORM = (() => {
   }
   return form;
 })();
-/** Google Calendar's Connect page: the same phone steps through Import & Export (#788). */
+/** Google Calendar's Connect page: the same phone steps and code (#788, #791). */
 const ACCOUNT_SYNC_GOOGLE_FORM = (() => {
   const form = ACCOUNT_SYNC_SIGN_IN_FORMS.google;
   if (form?.kind !== 'phone') {
@@ -897,12 +897,16 @@ const myLanguagesDeps = (missing = false, languages: readonly string[] = LANGUAG
   }),
   check: myLanguagesCheck(async () => ({ok: true, value: missing ? {status: 'needs', missing: ['plugin.permission.FILE:WRITE']} : {status: 'ready'}}), async () => {}),
 });
-/** Device Link's one-time page (#714, #770): open at a synthetic LAN address with Todoist's sign-in code, or no Wi-Fi. */
-const handoverPorts = (wifi: boolean): HandoverPorts => ({
+/** Account Sync's one-time page (#714, #770, #791): open at a synthetic LAN address with the service's sign-in code, or no Wi-Fi. */
+const handoverPorts = (wifi: boolean, token?: {sent?: (token: string) => void}): TabletPorts => ({
   start: async () => (wifi ? {ok: true, value: {url: 'http://192.0.2.23:41234/6f1c2a9d4e8b7c3f5a0d2e9b8c7a6f51', verifier: 'synthetic-verifier', challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'}} : {ok: false, code: -2, message: 'no Wi-Fi', moduleCode: 'NO_WIFI'}),
   stop: async () => ({ok: true, value: true}),
-  writeText: async () => ({ok: true, value: null}),
-  onToken: () => () => {},
+  onToken: listener => {
+    if (token) {
+      token.sent = listener;
+    }
+    return () => {};
+  },
   onCallback: () => () => {},
   answer: async () => ({ok: true, value: true}),
   onEnded: () => () => {},
@@ -910,6 +914,13 @@ const handoverPorts = (wifi: boolean): HandoverPorts => ({
   now: () => 0,
   log: () => {},
 });
+/** Todoist's Connect page after a token from the phone, saved by `onConnect` or refused by it (#791). */
+const connectAfterToken = async (onConnect: (secret: string) => Promise<void>) => {
+  const phone: {sent?: (token: string) => void} = {};
+  const tree = await mount(<AccountSyncConnectSteps provider={{id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect}} form={ACCOUNT_SYNC_TODOIST_FORM} ports={handoverPorts(true, phone)} onClose={noop} />);
+  await act(async () => phone.sent?.('render-token-0000'));
+  return tree;
+};
 /** Lasso Actions' Settings with `section` open (#705). */
 const lassoActions = (section?: string | string[], languages = myLanguagesDeps(), developer: DeveloperToolsPort = DEVELOPER_OFF, granted: (permission: string) => boolean = () => true) =>
   settingsAt(<LassoActionsSettings checkNeeds={() => checkLassoModules({granted: async permission => granted(permission)})} close={noop} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} packs={LASSO_PACK_DEPS} myLanguages={languages} developer={developer} />, section);
@@ -1163,8 +1174,14 @@ export const SCREENS: ScreenRender[] = [
   // The automatic sync's two intervals, pages of the To-Do section (#764).
   {name: 'account-sync-interval-background', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [accountSyncCopy['module.todo'], accountSyncCopy['interval.background']])},
   {name: 'account-sync-interval-open', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [accountSyncCopy['module.todo'], accountSyncCopy['interval.open']])},
-  {name: 'account-sync-connect-phone', render: () => mount(<AccountSyncConnectSteps provider={{id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: noop}} form={ACCOUNT_SYNC_TODOIST_FORM} onClose={noop} />)},
-  {name: 'account-sync-connect-phone-google', render: () => mount(<AccountSyncConnectSteps provider={{id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop}} form={ACCOUNT_SYNC_GOOGLE_FORM} onClose={noop} />)},
+  // Connect from the phone (#714, #770, #788, #791): the sign-in code open, the token route, and no Wi-Fi.
+  {name: 'account-sync-connect-phone', render: () => mount(<AccountSyncConnectSteps provider={{id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_TODOIST_FORM} ports={handoverPorts(true)} onClose={noop} />)},
+  {name: 'account-sync-connect-phone-token', render: async () => { const tree = await mount(<AccountSyncConnectSteps provider={{id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_TODOIST_FORM} ports={handoverPorts(true)} onClose={noop} />); await pressIn(tree, accountSyncCopy['handover.useToken']); return tree; }},
+  {name: 'account-sync-connect-phone-no-wifi', render: () => mount(<AccountSyncConnectSteps provider={{id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_TODOIST_FORM} ports={handoverPorts(false)} onClose={noop} />)},
+  {name: 'account-sync-connect-phone-google', render: () => mount(<AccountSyncConnectSteps provider={{id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_GOOGLE_FORM} ports={handoverPorts(true)} onClose={noop} />)},
+  {name: 'account-sync-connect-phone-google-unavailable', render: () => mount(<AccountSyncConnectSteps provider={{id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_GOOGLE_FORM} ports={handoverPorts(true)} available={false} onClose={noop} />)},
+  {name: 'account-sync-connect-phone-sent', render: () => connectAfterToken(async () => {})},
+  {name: 'account-sync-connect-phone-write-failed', render: () => connectAfterToken(async () => { throw new Error('the todoist sign-in was not saved: disk full'); })},
   {name: 'account-sync-connect-form', render: () => mount(<AccountSyncConnectForm provider={{id: 'icloud', name: 'iCloud', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_ICLOUD_FORM} onClose={noop} />)},
   {name: 'ui-kit-loading', render: () => mount(<LoadingView title="Account Sync" onClose={() => {}} />)},
   {name: 'ui-kit-working', render: () => mount(<WorkingStrip working={WORKING} />), notFullView: 'the «Loading…» box sits over the note, as the native loading box does'},
@@ -1207,13 +1224,6 @@ export const SCREENS: ScreenRender[] = [
   // An insert switch that could not be turned keeps its reason in its row (#861).
   {name: 'device-link-settings-buttons-failed', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} insertProblems={{insertPage: deviceLinkCopy.insertSwitchFailed(deviceLinkCopy.insertPageButton, true)}} onClose={noop} />, deviceLinkCopy.insertHeading)},
   {name: 'device-link-settings-storage', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.storageSection)},
-  // Connect an Account (#714): the section, its Todoist page with the code open, and with no Wi-Fi.
-  {name: 'device-link-settings-connect', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, deviceLinkCopy.connectSection)},
-  {name: 'device-link-handover-open', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
-  {name: 'device-link-handover-token', render: async () => { const tree = await settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist]); await pressIn(tree, deviceLinkCopy.useToken); return tree; }},
-  // Google Calendar's page (#788): its own sign-in code, with no token route.
-  {name: 'device-link-handover-google', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectGoogle])},
-  {name: 'device-link-handover-no-wifi', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(false)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
   {name: 'device-link-settings-about', render: () => deviceLink(ABOUT_TEXT)},
   // The Developer Tools in each plugin's Settings, behind About's switch (#766).
   {name: 'device-link-developer-tools', render: () => deviceLink(DEVELOPER_SECTION, DEVELOPER_ON)},

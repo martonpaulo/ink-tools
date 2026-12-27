@@ -2,8 +2,8 @@
  * Google Calendar's sign-in on the tablet (#788, D196 A): the `oauth` seam with PKCE and the
  * «Web application» client, through a QR code and the static page
  * `https://inktools.martonpaulo.com/callback/google/`, as Todoist's (`todoistSignIn.ts`). Google
- * requires the client's secret at its token endpoint even with PKCE; the secret ships in Device
- * Link's release build (`docs/security.md`) and is kept with the stored sign-in, so Account Sync
+ * requires the client's secret at its token endpoint even with PKCE; the secret ships in Account
+ * Sync's release build (#791, `docs/security.md`) and is kept with the stored sign-in, so Account Sync
  * refreshes it with no copy of its own. `access_type=offline` and `prompt=consent` make Google answer
  * a refresh token at each sign-in. Every address and scope comes from `services.json`.
  *

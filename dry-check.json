@@ -662,7 +662,8 @@
    "duplicates": {
     "packages/picture-search": 3,
     "packages/sn-adapter": 1,
-    "plugins/device-link": 6
+    "plugins/account-sync": 1,
+    "plugins/device-link": 5
    }
   },
   "constants": {

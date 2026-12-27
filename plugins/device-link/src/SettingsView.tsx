@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {Text} from 'react-native';
 import {showToast} from '@ink-tools/ui-kit/toast';
 import {confirm} from '@ink-tools/sn-adapter/official';
@@ -14,8 +14,6 @@ import {requestSettings} from './receive/session';
 import {discoverDevices} from './send/sendPng';
 import {INSERT_BUTTONS, syncInsertButtons, turnInsertSwitch} from './insert/buttons';
 import {freeLinkStorage, LINK_PLACE_LABELS, measureLinkStorage} from './storage';
-import {canSignIn, HandoverPorts, relayPorts} from './handover/handover';
-import {HandoverView} from './handover/HandoverView';
 import {checkLinkNeeds} from './needs';
 import plugin from '../PluginConfig.json';
 import {
@@ -85,8 +83,6 @@ export function SettingsView({
   // One function per native, so the Storage group measures once, not on each render (#645).
   const measureStorage = useCallback(() => measureLinkStorage(native), [native]);
   const freeStorage = useCallback(() => freeLinkStorage(native), [native]);
-  // One set of ports per native, so an open handover page is not started again on each render (#714).
-  const handover = useMemo(() => relayPorts(native), [native]);
   // The background receive's needs as the view opened (#866): a refused one is its switch's status line.
   const [receiveNeeds, setReceiveNeeds] = useState<NeedResult[]>([]);
   useEffect(() => {
@@ -209,7 +205,6 @@ export function SettingsView({
       ask={ask}
       measureStorage={measureStorage}
       freeStorage={freeStorage}
-      handover={handover}
       onSearch={() => settings !== null && search(settings)}
       onBackground={switchBackground}
       onInsert={switchInsert}
@@ -224,8 +219,8 @@ export function SettingsView({
  * Settings (#307, #289) in ui-kit's two panes, one section per kind (#715, #710): Devices, the saved
  * devices a send lists, each with «Remove» behind a confirm (#670), then the receivers found, the one
  * listed first on the next send chosen, named as its row is, and «Search Again»; Receiving, with
- * «Receive in the Background» and its note; Toolbar Buttons; Connect an Account, whose
- * page sends a token from the phone (#714); Storage; About. Until the saved values are read
+ * «Receive in the Background» and its note; Toolbar Buttons; Storage; About. The accounts of
+ * Account Sync connect in Account Sync itself (#791). Until the saved values are read
  * (`settings` null) the whole form shows, the switch at its default, off, grey and not acting, as
  * every plugin's settings do (owner D101 A, D152 A, #528); `devices` is null while the search runs.
  */
@@ -238,7 +233,6 @@ export function SettingsForm({
   ask = confirm,
   measureStorage,
   freeStorage,
-  handover,
   onSearch,
   onBackground,
   onInsert,
@@ -261,8 +255,6 @@ export function SettingsForm({
   /** The Storage group's measure and free (#645); without them, as in a test of the other rows, it is left out. */
   measureStorage?: StorageMeasure;
   freeStorage?: StorageFree;
-  /** «Connect an Account»'s page on the Wi-Fi (#714); without it, as in a test of the other rows, it is left out. */
-  handover?: HandoverPorts;
   onSearch: () => void;
   onBackground: (on: boolean) => void;
   /** An insert button's switch turned (#710). */
@@ -374,30 +366,6 @@ export function SettingsForm({
         </RowGroup>
       ),
     },
-    // A token pasted on the phone reaches Account Sync with no typing on the tablet (#714, owner D173 B).
-    ...(handover
-      ? [
-          {
-            key: 'connect',
-            label: copy.connectSection,
-            icon: 'connect' as const,
-            content: <RowGroup note={copy.connectNote}>{null}</RowGroup>,
-            pages: [
-              {key: 'todoist', label: copy.connectTodoist, content: <HandoverView ports={handover} provider="todoist" />},
-              {
-                key: 'google',
-                label: copy.connectGoogle,
-                // A build without the Google client says so, with no code to scan (#788).
-                content: canSignIn('google') ? (
-                  <HandoverView ports={handover} provider="google" />
-                ) : (
-                  <RowGroup note={copy.googleUnavailable}>{null}</RowGroup>
-                ),
-              },
-            ],
-          },
-        ]
-      : []),
     // Without a measure, as in a test of the other rows, the Storage section is left out (#645).
     ...(measureStorage && freeStorage
       ? [

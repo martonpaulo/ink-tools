@@ -1,5 +1,6 @@
 {
   "files": "BridgeFiles",
   "providers": "BridgeProviders",
-  "apps": "BridgeApps"
+  "apps": "BridgeApps",
+  "handover": "BridgeHandover"
 }

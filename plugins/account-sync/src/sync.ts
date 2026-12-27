@@ -206,7 +206,7 @@ function todoistSignInOf(device: SyncDevice, stored: string): string | AccessSou
 }
 
 /**
- * Google Calendar (#200, #788): the stored `google` text is the tablet's sign-in from Import & Export,
+ * Google Calendar (#200, #788): the stored `google` text is the tablet's sign-in from the phone (#791),
  * sync-core's credential document refreshed with the client it carries and written back with
  * `replace` before use, as Todoist's; else the developer route's raw refresh token, refreshed with
  * the `google-client` file. A missing or broken client fails this source with the reason, never an

@@ -6,10 +6,11 @@
  * since Back never reaches the view on the Manta (#204, #266, #274), and the screen's one action,
  * «Sync Now», at its trailing edge, as the native title bar puts a screen's action (#411). A
  * settings read that failed is ui-kit's Error state with its reason and Retry, and «Connect» opens
- * the provider's form, typed on the tablet (#487), its steps from the phone (#714), or, for a provider that cannot connect on the
- * tablet yet, the Needs state that says why (#256); each keeps the ×.
+ * the provider's form, typed on the tablet (#487), the code a phone scans to sign in (#714, #791), or,
+ * for a provider that cannot connect on the tablet yet, the Needs state that says why (#256); each
+ * keeps the ×.
  */
-import React, {useState} from 'react';
+import React, {useMemo, useState} from 'react';
 import {ErrorView, Needs, SplitSettings, type SettingsSection} from '@ink-tools/ui-kit';
 import type {Problem} from '@ink-tools/ui-kit';
 import type {Result} from '@ink-tools/sn-adapter/official';
@@ -18,6 +19,7 @@ import type {SecretProvider} from '@ink-tools/sync-core/secrets';
 import {copy, format} from './copy';
 import {ConnectForm, ConnectSteps} from './ConnectForm';
 import {SIGN_IN_FORMS} from './signInForms';
+import {tabletPorts, type SignInProvider, type TabletPorts} from './handover/handover';
 import type {ModuleLive} from './moduleLive';
 
 export type ModuleRow = {
@@ -39,7 +41,10 @@ export type ProviderSignIn = {
   name: string;
   signIn: SignIn;
   onSignOut: () => void;
-  /** Saves the sign-in typed in its «Connect» form (#487); throws with the reason when it fails. */
+  /**
+   * Saves the sign-in typed in its «Connect» form (#487) or sent from the phone (#791); throws with
+   * the reason when it fails.
+   */
   onConnect?: (secret: string) => Promise<void>;
 };
 
@@ -78,8 +83,11 @@ export function SettingsShell({
   sections,
   onClose,
   banner,
+  handover,
 }: {
   state: ShellState;
+  /** The tablet's sign-in page on the Wi-Fi (#791); tests pass a fake, else `BridgeHandover`'s. */
+  handover?: TabletPorts;
   /** The line under the title bar while Test Mode is on (#768). */
   banner?: string;
   /**
@@ -92,6 +100,8 @@ export function SettingsShell({
   onClose: () => void;
 }): React.JSX.Element {
   const [connecting, setConnecting] = useState<ProviderSignIn | null>(null);
+  // One set of ports per view, so an open sign-in page is not started again on each render (#714).
+  const ports = useMemo(() => handover ?? tabletPorts(), [handover]);
   if (state.kind === 'error') {
     return (
       <ErrorView
@@ -113,8 +123,15 @@ export function SettingsShell({
         />
       );
     }
-    if (form?.kind === 'phone') {
-      return <ConnectSteps provider={connecting} form={form} onClose={() => setConnecting(null)} />;
+    if (form?.kind === 'phone' && onConnect) {
+      return (
+        <ConnectSteps
+          provider={{...connecting, id: connecting.id as SignInProvider, onConnect}}
+          form={form}
+          ports={ports}
+          onClose={() => setConnecting(null)}
+        />
+      );
     }
     return <Needs problem={connectProblem(connecting)} onClose={() => setConnecting(null)} />;
   }

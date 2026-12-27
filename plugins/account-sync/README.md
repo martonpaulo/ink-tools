@@ -13,11 +13,12 @@ shows, not a separate calendar inside a plugin.
 - Sign in with its **own** Google account and read every Google calendar. You sign in once on
   the Mac with a `inkctl` command, which hands the token to the tablet; Google's device-code flow
   does not allow the Calendar scopes ([#64](https://github.com/martonpaulo/supernote-tools/issues/64)).
-- Connect Todoist with nothing typed on the tablet: Import & Export shows a code, you sign in to
-  Todoist on your phone, and Account Sync takes the connection when its Settings open; Log Out
-  ends Ink Tools' access at Todoist, then deletes it from the tablet
-  ([#770](https://github.com/martonpaulo/ink-tools/issues/770), [#789](https://github.com/martonpaulo/ink-tools/issues/789)). A pasted Todoist token still works
-  ([#714](https://github.com/martonpaulo/ink-tools/issues/714)).
+- Connect Todoist and Google Calendar with nothing typed on the tablet: Connect… shows a code, you
+  sign in on your phone on the same Wi-Fi, and Account Sync saves the connection at once; Log Out
+  ends Ink Tools' access at the service, then deletes it from the tablet
+  ([#770](https://github.com/martonpaulo/ink-tools/issues/770), [#788](https://github.com/martonpaulo/ink-tools/issues/788), [#789](https://github.com/martonpaulo/ink-tools/issues/789), [#791](https://github.com/martonpaulo/ink-tools/issues/791)). A pasted Todoist token still works
+  ([#714](https://github.com/martonpaulo/ink-tools/issues/714)). An account connected through an older Import & Export stays connected; to
+  connect one again, update Account Sync.
 - Connect iCloud (CalDAV) and subscribe to ICS feeds.
 - Write all of them into the native Calendar through the `com.ratta.supernote.calendar.provider`
   content provider, as `tag=task` rows (which the native Google sync ignores, so no duplication).

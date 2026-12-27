@@ -1,8 +1,8 @@
 /**
  * What each provider needs to connect on the tablet, declared in data (#487, the declared-dependency
- * rule of #245): the fields a person types and how they become the stored secret, the steps that
- * send it from the phone through Import & Export (#714, owner D173 B), or why that provider cannot
- * connect on the tablet yet. Settings draws the form from this table alone.
+ * rule of #245): the fields a person types and how they become the stored secret, the code a phone
+ * scans to send it (#714, owner D173 B, #791), or why that provider cannot connect on the tablet yet.
+ * Settings draws the form from this table alone.
  */
 import {composeICloudSignIn, type SecretProvider} from '@ink-tools/sync-core/secrets';
 import type {CopyKey} from './copy';
@@ -26,28 +26,18 @@ export type SignInForm =
       compose(values: Record<string, string>): Composed;
     }
   /**
-   * Sent from the phone (#714): Import & Export's one-time page writes the sign-in drop file, which
-   * Settings takes when it opens and each sync takes first. Nothing is typed on the tablet. `where`
-   * says where the code is, `steps` what the phone does there, `after` how the connection arrives
-   * (#779).
+   * Sent from the phone (#714, #791): the Connect page shows the code of a one-time page on the
+   * Wi-Fi, and the sign-in it takes is saved at once. Nothing is typed on the tablet. `about` says
+   * what Log Out ends.
    */
-  | {kind: 'phone'; where: CopyKey; steps: CopyKey[]; after: CopyKey; about: CopyKey}
+  | {kind: 'phone'; about: CopyKey}
   /** No tablet route yet: the Needs state says why, with no step. */
   | {kind: 'unavailable'; reason: CopyKey};
 
 const filled = (values: Record<string, string>, key: string) => (values[key] ?? '').trim();
 
-/** What the phone does for an OAuth sign-in through Import & Export's code (#770, #779). */
-const PHONE_STEPS: CopyKey[] = ['connect.phone.step.wifi', 'connect.phone.step.scan', 'connect.phone.step.allow'];
-
 export const SIGN_IN_FORMS: Partial<Record<SecretProvider, SignInForm>> = {
-  todoist: {
-    kind: 'phone',
-    where: 'connect.todoist.where',
-    steps: PHONE_STEPS,
-    after: 'connect.phone.after',
-    about: 'connect.todoist.reset',
-  },
+  todoist: {kind: 'phone', about: 'connect.todoist.reset'},
   icloud: {
     kind: 'typed',
     fields: [
@@ -68,13 +58,7 @@ export const SIGN_IN_FORMS: Partial<Record<SecretProvider, SignInForm>> = {
     },
   },
   // Google signs in through the published app's own sign-in, approved on the phone (#372, #788).
-  google: {
-    kind: 'phone',
-    where: 'connect.google.where',
-    steps: PHONE_STEPS,
-    after: 'connect.phone.after',
-    about: 'connect.google.reset',
-  },
+  google: {kind: 'phone', about: 'connect.google.reset'},
   // Telegram signs in through TDLib on the tablet (phone, code, password), once its client lands (#42, D182 A).
   telegram: {kind: 'unavailable', reason: 'connect.telegram.unavailable'},
 };
