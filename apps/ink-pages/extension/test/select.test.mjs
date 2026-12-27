@@ -1044,6 +1044,57 @@ test('a drag on empty paper with Shift adds what it touches, and Escape during o
   assert.notEqual(await page.evaluate("document.querySelector('.chosen .box').getAttribute('style')"), before)
 })
 
+/** Holds the reader's next `click` question, as a slow reader would; `window.letClickGo()` sends it. */
+const holdClick = () => page.evaluate(`(() => {
+  const post = Worker.prototype.postMessage
+  Worker.prototype.postMessage = function (message, ...rest) {
+    if (message?.call !== 'click') return post.call(this, message, ...rest)
+    Worker.prototype.postMessage = post
+    window.letClickGo = () => post.call(this, message, ...rest)
+  }
+})()`)
+
+/** Selects the ellipse, then presses on empty paper with the reader's answer held; `cancel` ends the press, and the answer comes. */
+async function cancelledBeforeAnswer(cancel) {
+  await openEditable(SHAPES)
+  await marquee(OVER_ELLIPSE)
+  await page.until("document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === 1")
+  const before = await page.evaluate("document.querySelector('.chosen .box').getAttribute('style')")
+  await holdClick()
+  const release = await marquee(OVER_TWO, { hold: true })
+  await page.until('Boolean(window.letClickGo)')
+  await cancel()
+  await page.evaluate('window.letClickGo()')
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  await release()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await boxes(0), 1, 'the earlier selection is kept')
+  assert.equal(await page.evaluate("document.querySelector('.chosen .box').getAttribute('style')"), before, 'the same element')
+  assert.equal(await marqueeShown(), false)
+  assert.equal(await page.evaluate("'marking' in document.body.dataset"), false)
+}
+
+test('a press cancelled by the browser before the reader answers keeps the selection (#1020)', inBrave, async () => {
+  await cancelledBeforeAnswer(() => page.evaluate(`document.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true }))`))
+})
+
+test('Escape before the reader answers a press keeps the selection (#1020)', inBrave, async () => {
+  await cancelledBeforeAnswer(() => page.press('Escape'))
+})
+
+test('the resize cursor goes when a resize ends without a mouse move (#1020)', inBrave, async () => {
+  await openWithRectangleSelected()
+  const from = await handleAt('right')
+  const release = await page.mouse(from, { through: through(from, DRAG), hold: true })
+  await page.until("document.body.dataset.resizing === 'right'")
+  await release()
+  await page.until("!('resizing' in document.body.dataset)")
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  await page.press('Escape')
+  await page.until("!document.querySelector('.chosen .box')")
+  assert.equal(await page.evaluate("document.querySelectorAll('[data-handle]').length"), 0, 'no handle and no handle cursor')
+})
+
 test('the first drag shows the notice before the first edit, and Cancel keeps none', inBrave, async () => {
   reader.open(sample(AREAS).bytes)
   const [, picture] = reader.elements(0)

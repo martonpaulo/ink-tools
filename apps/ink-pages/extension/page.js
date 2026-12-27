@@ -776,7 +776,7 @@ async function drawSelection(shown) {
     if (page.page !== selection.page) page.chosen.replaceChildren()
     if (page.page !== selection.page) page.grips.replaceChildren()
   }
-  if (selection.page === null) return
+  if (selection.page === null) return void delete view.dataset.handle
   let where
   try {
     where = await whereSelected(shown, selection)
@@ -882,6 +882,7 @@ function paint(page, { frames, boxes, resizable: canResize }, lifted) {
   if (shown.length > 1) lift.append(placeBox(element('div', { className: 'frame' }), around(shown), page))
   page.grips.style.transform = ''
   page.grips.replaceChildren()
+  if (!(shown.length > 0 && canResize)) delete view.dataset.handle
   if (shown.length > 0 && canResize) {
     const frame = placeBox(element('div', { className: shown.length > 1 ? 'handles around' : 'handles' }), around(shown), page)
     for (const [name, x, y] of HANDLES) {
@@ -991,6 +992,7 @@ function letGo(event, cancelled) {
   if (pressed?.id !== event.pointerId) return
   press = null
   pressed.up = true
+  pressed.cancelled = cancelled
   const { drag, marquee, resize } = pressed.shown
   if (drag?.press === pressed) void endDrag(drag, cancelled)
   if (marquee?.press === pressed) void endMarquee(marquee, cancelled)
@@ -1029,7 +1031,7 @@ async function pressOn(pressed) {
   if (!pressed.up) view.setPointerCapture(pressed.id)
   dragTo(drag)
   // A quick drag can end before the reader answered the press: it ends here, as its release found no drag.
-  if (pressed.up) await endDrag(drag, false)
+  if (pressed.up) await endDrag(drag, pressed.cancelled === true)
 }
 
 // MARK: Marquee
@@ -1046,7 +1048,7 @@ async function startMarquee(pressed, clicked) {
   if (!pressed.up) view.setPointerCapture(pressed.id)
   marqueeTo(marquee)
   // A quick drag can end before the reader answered the press: it ends here, as its release found no marquee.
-  if (pressed.up) await endMarquee(marquee, false)
+  if (pressed.up) await endMarquee(marquee, pressed.cancelled === true)
 }
 
 /** The rectangle from the press to the pointer, in page pixels and kept on the page, as left, top, right and bottom. */
@@ -1387,8 +1389,10 @@ async function endResize(resize, cancelled) {
   resize.done = true
   if (shown.resize === resize) shown.resize = null
   if (shown !== note) return
-  if (resize.moving && !cancelled && !resize.refused && resize.resized) return resizeSelection(shown, resize)
-  await showSelection()
+  if (resize.moving && !cancelled && !resize.refused && resize.resized) await resizeSelection(shown, resize)
+  else await showSelection()
+  // The handles are drawn again: the cursor follows the one under the pointer now, never the one it left (#1020).
+  if (shown === note) pointAtHandles(resize.press.last)
 }
 
 /**
@@ -1824,6 +1828,13 @@ addEventListener('keydown', (event) => {
     event.preventDefault()
     press = null
     return void endMarquee(note.marquee, true)
+  }
+  if (press && !note.drag && !note.resize) {
+    // A press the reader has not answered yet (#1020): it ends as cancelled when the answer comes.
+    event.preventDefault()
+    press.up = press.cancelled = true
+    press = null
+    return
   }
   if (note.drag?.nudged) {
     event.preventDefault()
