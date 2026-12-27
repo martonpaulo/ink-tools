@@ -168,8 +168,12 @@ export class FakeCloud {
   }
 }
 
-/** Brave's arguments that send the cloud's hosts, and only those, to the stand-in on `port`. */
+/**
+ * Brave's arguments that send the cloud's hosts, and only those, to the stand-in on `port`. A proxy of the computer
+ * would resolve the hosts itself, past these rules, and reach the service: Brave uses none here (#1011).
+ */
 export const toStandIn = (port) => [
   `--host-resolver-rules=MAP viewer.supernote.com 127.0.0.1:${port}, MAP ${STORAGE} 127.0.0.1:${port}, MAP *.supernote.com ~NOTFOUND, MAP *.amazonaws.com ~NOTFOUND`,
   '--ignore-certificate-errors',
+  '--no-proxy-server',
 ]
