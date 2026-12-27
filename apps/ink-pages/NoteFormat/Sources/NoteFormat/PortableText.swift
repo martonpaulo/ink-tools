@@ -83,13 +83,18 @@ enum PortableText {
         return box.map { UInt8((min($0, 1) * 255).rounded()) }
     }
 
-    /// The distance between two baselines: the font's ascender and descender, each rounded up to a pixel as
-    /// Android's integer font metrics are.
-    /// shortcut: inferred from Android's line spacing; no fixture holds a wrapped box yet.
+    /// The distance between two baselines: an ascender of 1900 and a descender of 500 units, each rounded to the
+    /// nearest pixel as Android's integer font metrics are, 47 px at 40, the tablet's distance in
+    /// `wrapped-text-tablet.note` (#976). The core's copy of Roboto 2 keeps 2146 and 555 in `hhea`, which give 53;
+    /// 1900 and 500 are the line metrics Roboto's build for Android sets (an inference that fits the measurement).
+    /// shortcut: measured at 40 px only; measure a wrapped box at another size when one is drawn.
     static func lineHeight(fontSize: Double, font: TrueTypeFont) -> Double {
         let scale = fontSize / Double(font.unitsPerEm)
-        return (Double(font.ascender) * scale).rounded(.up) + (Double(font.descender) * scale).rounded(.up)
+        return (androidLine.ascender * scale).rounded() + (androidLine.descender * scale).rounded()
     }
+
+    /// Roboto's line ascender and descender, in font units, as the tablet spaces lines (`lineHeight`).
+    static let androidLine = (ascender: 1900.0, descender: 500.0)
 
     // MARK: - Filling
 

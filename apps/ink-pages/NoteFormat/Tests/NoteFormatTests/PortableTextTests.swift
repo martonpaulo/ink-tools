@@ -93,8 +93,46 @@ import Testing
         let coverage = try PortableText.coverage("Ink pages", width: 200, height: height, fontSize: 40, font: font)
         let rows = (0..<height).filter { row in (0..<200).contains { coverage[row * 200 + $0] >= 128 } }
         let line = Int(PortableText.lineHeight(fontSize: 40, font: font))
-        #expect(line == 53)
+        #expect(line == 47)
         #expect(rows.contains { $0 < 45 } && rows.contains { $0 > 45 + line / 2 })
+    }
+
+    /// A box the tablet wrapped on two lines (`wrapped-text-tablet.note`, 330 px wide at 40 px, #976): each line's
+    /// ink starts and ends in the rows the tablet drew it in, to 1 px, so the second line sits the tablet's line
+    /// distance, 47 px, below the first. The columns are left out: without kerning, each line here is 2 px off.
+    @Test func aWrappedTabletBoxKeepsTheTabletsLines() throws {
+        let file = try NoteFile(data: try FixtureTests.fixture("wrapped-text-tablet.note"))
+        let text = "Wrapped text box at forty"
+        let box = try #require(
+            try file.elements(page: 0).first { element in
+                if case .textBox(let found, _) = element.content { return found == text }
+                return false
+            })
+        let (left, top) = (Int(box.bounds.minX.rounded()), Int(box.bounds.minY.rounded()))
+        let (width, height) = (Int(box.bounds.width.rounded()), Int(box.bounds.height.rounded()))
+        let page = try file.render(page: 0, template: false)
+        // The tablet draws a wrapped line below its frame (#590), so the rows read reach a line further down.
+        let rows = height + 60
+        let tablet = (0..<rows).map { row in
+            (0..<width).contains { page.pixels[(top + row) * page.width + left + $0] < 128 }
+        }
+        let coverage = try PortableText.coverage(text, width: width, height: rows, fontSize: 40, font: try Self.roboto())
+        let drawn = (0..<rows).map { row in (0..<width).contains { coverage[row * width + $0] >= 128 } }
+        let (tabletLines, drawnLines) = (Self.runs(tablet), Self.runs(drawn))
+        #expect(tabletLines.count == 2, "tablet lines \(tabletLines)")
+        #expect(
+            tabletLines.count == drawnLines.count
+                && zip(tabletLines, drawnLines).allSatisfy { abs($0.0 - $1.0) <= 1 && abs($0.1 - $1.1) <= 1 },
+            "tablet \(tabletLines), drawn \(drawnLines)")
+    }
+
+    /// The first and last row of each run of rows that hold ink.
+    static func runs(_ rows: [Bool]) -> [(Int, Int)] {
+        var found: [(Int, Int)] = []
+        for (row, ink) in rows.enumerated() where ink {
+            if let last = found.last, last.1 == row - 1 { found[found.count - 1].1 = row } else { found.append((row, row)) }
+        }
+        return found
     }
 
     /// A character the font lacks is drawn as the font's box for it, never as nothing, and is named.

@@ -22,9 +22,6 @@ struct TrueTypeFont: Sendable {
     /// The top of the highest glyph and the bottom of the lowest, from `head`, in font units.
     let top: Int
     let bottom: Int
-    /// The line's ascender and descender (below the baseline, positive here), from `hhea`.
-    let ascender: Int
-    let descender: Int
     let glyphCount: Int
     /// The most points a simple glyph has, as `maxp` declares; a glyph with more is damaged.
     private let pointLimit: Int
@@ -61,8 +58,6 @@ struct TrueTypeFont: Sendable {
         top = Self.signed16(bytes, head.lowerBound + 42)
         bottom = Self.signed16(bytes, head.lowerBound + 38)
         longLoca = Self.signed16(bytes, head.lowerBound + 50) == 1
-        ascender = Self.signed16(bytes, hhea.lowerBound + 4)
-        descender = -Self.signed16(bytes, hhea.lowerBound + 6)
         metricCount = Self.unsigned16(bytes, hhea.lowerBound + 34)
         glyphCount = Self.unsigned16(bytes, maxp.lowerBound + 4)
         pointLimit = Self.unsigned16(bytes, maxp.lowerBound + 6)

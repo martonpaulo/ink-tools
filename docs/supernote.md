@@ -284,8 +284,12 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
     ([#590](https://github.com/martonpaulo/ink-tools/issues/590)), «not» and «es» for «notes» at 40 px in 110 px
     ([#820](https://github.com/martonpaulo/ink-tools/issues/820)).
   - The frame keeps the height the writer gave it (53 px at 40, 111 px at 84 in the fixtures), which a one-line
-    box of Roboto fills: 1.32 font sizes. No fixture holds a wrapped box, so the core takes Android's distance
-    between two lines, Roboto's ascender and descender each rounded up, 53 px at 40 [unverified].
+    box of Roboto fills: 1.32 font sizes. A wrapped box draws its second line 47 px below the first at 40 px
+    (`wrapped-text-tablet.note`, a box 330 px wide that broke «Wrapped text» and «box at forty»)
+    [measured, Manta, 2026-12-27, [#976](https://github.com/martonpaulo/ink-tools/issues/976)]. Roboto 2's own line
+    metrics, 2146 and 555 units each rounded up, give 53 px; an ascender of 1900 and a descender of 500 units each
+    rounded to the nearest pixel, as Android's whole-pixel font metrics are, give 47, and the core takes them. Other
+    sizes are [unverified]. Without kerning, each of these two lines ends 2 px from the tablet's.
   - Drawn so, each box's ink starts and ends within 1 px of the tablet's, and with each pixel counted as ink
     at half its gray, 187 of the tablet's 3,090 ink pixels differ at 84 px and 290 to 607 of 1,761 to 3,326
     at 40 px, all at the letters' edges: at most 0.013 % of the page.
