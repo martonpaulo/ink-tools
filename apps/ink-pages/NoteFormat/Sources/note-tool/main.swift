@@ -164,8 +164,9 @@ case "elements":
     do {
         for element in try file.elements(page: page) {
             let box = element.bounds
-            say("\(element.record) \(element.kind) \(element.shape?.rawValue ?? "-") "
-                + "\(Int(box.minX)),\(Int(box.minY)),\(Int(box.width)),\(Int(box.height))")
+            say(
+                "\(element.record) \(element.kind) \(element.shape?.rawValue ?? "-") "
+                    + "\(Int(box.minX)),\(Int(box.minY)),\(Int(box.width)),\(Int(box.height))")
         }
     } catch {
         fail("\(positional[0]): \(error)", .unreadable)
