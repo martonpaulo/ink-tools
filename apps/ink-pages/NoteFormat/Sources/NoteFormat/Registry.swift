@@ -47,6 +47,7 @@ public enum Registry {
         public static let strokeDocument: String = "superNoteNote"
         public static let eraserColour: Int = 255
         public static let lassoRole: Int = -5
+        public static let lassoPen: Int = 4
         public static let textBoxKind: String = "0000"
         public static let headingKind: String = "0001"
         public static let shapeKinds: [String] = ["straightLine", "GEO_circle", "GEO_ellipse", "GEO_polygon", "fiveStarsSignal"]

@@ -31,4 +31,15 @@ import Testing
             }
         }
     }
+
+    /// A note the shared writer erased, deleted, cut and moved in, then the tablet's own lasso Delete
+    /// on firmware Chauvet.E103.2612031001 (#911): the lasso's record, pen 4 with the ink's role, is
+    /// no element, and the deleted word and the writer's removals stay gone.
+    @Test func theLassoRecordOfALassoDeleteIsNoElement() throws {
+        let file = try NoteFile(bytes: [UInt8](try FixtureTests.fixture("lasso-delete-tablet.note")))
+        let elements = try file.elements(page: 0)
+        #expect(elements.count == 13)
+        #expect(!elements.contains { $0.bounds.minY >= 1480 && $0.bounds.maxY <= 1720 && $0.bounds.minX < 600 })
+        #expect(elements.filter { $0.kind == .textBox }.map { Int($0.bounds.minY) } == [500])
+    }
 }

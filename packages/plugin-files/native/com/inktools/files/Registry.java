@@ -52,6 +52,7 @@ public final class Registry {
     public static final String STROKE_DOCUMENT = "superNoteNote";
     public static final int ERASER_COLOUR = 255;
     public static final int LASSO_ROLE = -5;
+    public static final int LASSO_PEN = 4;
     public static final String TEXT_BOX_KIND = "0000";
     public static final String HEADING_KIND = "0001";
     public static final List<String> SHAPE_KINDS = Collections.unmodifiableList(Arrays.asList("straightLine", "GEO_circle", "GEO_ellipse", "GEO_polygon", "fiveStarsSignal"));

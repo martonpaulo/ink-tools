@@ -1,7 +1,8 @@
 // note-tool: the measurements of #263. `diff` compares two notes page by page; `move`,
 // `picture` and `text` write an edited copy through NoteWriter, the Mac route; `stroke` writes
 // real stroke records for the device round of #648, and `element` real text box, picture, Heading
-// and keyword elements for the device round of #649.
+// and keyword elements for the device round of #649; `elements` and `change` list and change a
+// page's elements through NoteWriter.change for the device round of #911.
 import Foundation
 import NoteFormat
 
@@ -12,11 +13,17 @@ let usage = """
            note-tool text FILE --page N --text TEXT --rect X,Y,W,H [--size PX] --out FILE
            note-tool stroke FILE --page N [--layer L] --out FILE
            note-tool element FILE --page N [--image PNG] [--heading X,Y,W,H] --out FILE
+           note-tool elements FILE --page N
+           note-tool change FILE --page N --records R,R --erase|--delete|--erase-along X,Y;X,Y... --out FILE
+           note-tool change FILE --page N --records R --move DX,DY --out FILE
     Pages count from 1, as the tablet shows them. `diff` finds each page of BEFORE in AFTER by its
     PAGEID and says which of its blocks kept their bytes; it never prints their content. `stroke`
     adds four test waves, one in each pen tone, to the page as real strokes. `element` adds one
     text box, one picture (a grey ramp without --image), one black Heading band (over the ink at
-    --heading, else below the picture) and the typed keyword «mac» as real elements.
+    --heading, else below the picture) and the typed keyword «mac» as real elements. `elements` lists
+    each element of the page by its record number, kind, shape and box, never its text. `change` makes one
+    change of `NoteWriter.change` to the elements named by record number, along the tool's path in page
+    pixels, for the device rounds of #911.
     Exit codes: 0 done, 2 usage, 3 unreadable file, 4 the edit was refused.
     """
 
@@ -150,6 +157,46 @@ case "element":
         ]
         return try NoteWriter.addElements(file, page: page, elements: elements)
     }
+case "elements":
+    guard positional.count == 1 else { fail(usage, .usage) }
+    let file = read(positional[0])
+    let page = number("page")
+    do {
+        for element in try file.elements(page: page) {
+            let box = element.bounds
+            say("\(element.record) \(element.kind) \(element.shape?.rawValue ?? "-") "
+                + "\(Int(box.minX)),\(Int(box.minY)),\(Int(box.width)),\(Int(box.height))")
+        }
+    } catch {
+        fail("\(positional[0]): \(error)", .unreadable)
+    }
+case "change":
+    guard positional.count == 1 else { fail(usage, .usage) }
+    let file = read(positional[0])
+    let page = number("page")
+    let records = (options["records"] ?? "").split(separator: ",").compactMap { Int($0) }
+    func path(_ key: String) -> [CGPoint]? {
+        options[key].map { text in
+            text.split(separator: ";").map { pair in
+                let xy = pair.split(separator: ",").compactMap { Double($0) }
+                guard xy.count == 2 else { fail(usage, .usage) }
+                return CGPoint(x: xy[0], y: xy[1])
+            }
+        }
+    }
+    let change: ElementChange
+    if let points = path("erase") {
+        change = .erase(path: points)
+    } else if let points = path("delete") {
+        change = .delete(loop: points)
+    } else if let points = path("erase-along") {
+        change = .eraseAlong(path: points)
+    } else if let shift = path("move"), shift.count == 1 {
+        change = .move(dx: shift[0].x, dy: shift[0].y)
+    } else {
+        fail(usage, .usage)
+    }
+    write { try NoteWriter.change(file, page: page, records: records, change) }
 default:
     fail(usage, .usage)
 }

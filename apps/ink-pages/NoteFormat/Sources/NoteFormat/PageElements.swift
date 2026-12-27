@@ -144,6 +144,8 @@ extension NoteFile {
 enum ElementRecord {
     static let key = "TOTALPATH"
     static let word = 4
+    /// The tool that made the record: a pen's number, the lasso's `lassoPen`.
+    static let pen = 4
     static let colour = 8
     static let thickness = 12
     /// The record's role, signed: ink, a shape's derived points, an eraser's or the lasso's own
@@ -352,6 +354,9 @@ enum ElementRecord {
             // none of it (public sample `erase-n5-20260016-all-mechanisms`, #465). Its role says
             // so on every firmware; a pen number means another tool on an older one.
             guard try place(at: role) != values.lassoRole else { return nil }
+            // Firmware Chauvet.E103.2612031001 gives the lasso's record the ink's role 5000 after a
+            // lasso Delete; its pen number still says it is the lasso (`lasso-delete-tablet.note`, #911).
+            guard try word(at: ElementRecord.pen) != values.lassoPen else { return nil }
             let height = try word(at: physicalHeight)
             let width = try word(at: physicalWidth)
             guard height > 0 else { throw failure("element \(number + 1) has no page height") }

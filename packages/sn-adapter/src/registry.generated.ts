@@ -83,6 +83,7 @@ export const REGISTRY = {
     strokeDocument: 'superNoteNote',
     eraserColour: 255,
     lassoRole: -5,
+    lassoPen: 4,
     textBoxKind: '0000',
     headingKind: '0001',
     shapeKinds: ['straightLine', 'GEO_circle', 'GEO_ellipse', 'GEO_polygon', 'fiveStarsSignal'],

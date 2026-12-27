@@ -203,6 +203,19 @@ lay out [community documentation, measured]. What this study adds on Manta files
     ([#993](https://github.com/martonpaulo/ink-tools/issues/993)).
   - Not in these notes: a new tone and a new text of a text box, a move of ink, a shape or a picture,
     and an erase or a Delete of a picture, a text box or a shape. The writer refuses them.
+- The writer's marks on the Manta of firmware `Chauvet.E103.2612031001.2605` (format `20260016`)
+  [measured on 2026-12-27, [#911](https://github.com/martonpaulo/ink-tools/issues/911)]. `note-tool change` wrote a whole-stroke
+  erase, a lasso Delete, a cut of ink and of a polygon and a moved text box into a test note made there
+  with `inkctl`; the tablet opened it and showed each change, and drew nothing of what was removed.
+  - The tablet's own lasso Delete on that note, then a save, keeps the deleted strokes' records (the
+    reader hides them by their trail status) and adds one record: pen `4`, color `0`, width `200`, role
+    `5000`, the ink's role, with the loop's box. The reader leaves out a record of the lasso's pen,
+    whatever its role. Every record the writer wrote kept its bytes. The note is the fixture
+    `lasso-delete-tablet.note`.
+  - The lasso of this firmware has no row that changes a tone, and a touch on a text box opens no
+    editing: the tablet's marks of a new tone and a new text stay unmeasured.
+  - A lasso selection moves only under the real pen: a touch swipe, a slow touch swipe and a stylus
+    swipe from `adb input` leave it in place.
 
 ## Per feature: how the tablet does it and how the editor does it
 
