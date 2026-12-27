@@ -499,6 +499,26 @@ test('a drag with Shift moves the selection across or down only, whichever is la
   assert.equal(effect[5], 0, 'it did not move down')
 })
 
+test('Shift held from the press drags what is selected along one line, and a Shift-click there takes it out (#1012)', inBrave, async () => {
+  const { frame } = textBox(sample(AREAS).bytes)
+  await openEditable(AREAS, { held: true })
+  await inPage('await fake.plan({ off: true, writes: true })')
+  const from = await pointOf(0, frame)
+  await page.mouse(from)
+  await page.until("document.querySelector('.chosen .box')")
+  // A Shift-click with no move on what is selected still takes it out.
+  await page.mouse(from, { shift: true })
+  await page.until("!document.querySelector('.chosen .box')")
+  await page.mouse(from)
+  await page.until("document.querySelector('.chosen .box')")
+  // Shift held from the press, as most people press it: it moves across, as DRAG is wider than it is tall.
+  await page.mouse(from, { through: through(from, DRAG), shift: true })
+  await eventually('return (await queue.waitingEdits()).length === 1', 'the straight move waits')
+  const [{ effect }] = await inPage('return queue.waitingEdits()')
+  assert.ok(effect[4] !== 0, 'it moved across')
+  assert.equal(effect[5], 0, 'it did not move down')
+})
+
 test('an element moved twice before anything is sent ends where the second drag left it (#314)', inBrave, async () => {
   const start = textBox(sample(AREAS).bytes)
   await openEditable(AREAS, { held: true })

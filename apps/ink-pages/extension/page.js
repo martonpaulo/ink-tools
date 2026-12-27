@@ -871,7 +871,7 @@ view.addEventListener('pointerdown', (event) => {
   const page = pageAt(event)
   if (!page || page.failure) return
   const at = { clientX: event.clientX, clientY: event.clientY }
-  const pressed = { id: event.pointerId, page, start: at, last: at, shift: event.shiftKey, up: false, shown: note, click: null }
+  const pressed = { id: event.pointerId, page, start: at, last: at, shift: event.shiftKey, straight: event.shiftKey, up: false, shown: note, click: null }
   press = pressed
   presses = presses.then(() => pressOn(pressed)).catch(logFailure)
 })
@@ -883,6 +883,16 @@ addEventListener('pointermove', (event) => {
   const drag = press.shown.drag
   if (drag?.press === press) dragTo(drag)
 })
+
+// Shift pressed or let go during a drag puts the selection on one line or frees it at once, not at the next move (#1012).
+for (const type of ['keydown', 'keyup']) {
+  addEventListener(type, (event) => {
+    if (event.key !== 'Shift' || !press || press.straight === event.shiftKey) return
+    press.straight = event.shiftKey
+    const drag = press.shown.drag
+    if (drag?.press === press) dragTo(drag)
+  })
+}
 
 /** Releasing the pointer ends its press; the browser cancels one when it pans the view by touch instead. */
 function letGo(event, cancelled) {
@@ -912,8 +922,9 @@ async function pressOn(pressed) {
   }
   if (shown !== note) return
   const { selection, hit } = clicked
-  const held = hit !== null && !pressed.shift
-  const onSelection = held && shown.selection.page === page.page && shown.selection.ids.includes(hit)
+  const onSelection = hit !== null && shown.selection.page === page.page && shown.selection.ids.includes(hit)
+  // Shift on what is selected can start a drag along one line; it takes the element out only if nothing moved (#1012).
+  const held = hit !== null && (!pressed.shift || onSelection)
   if (onSelection) pressed.click = selection
   else await setSelection(selection)
   if (!held || shown !== note) return
