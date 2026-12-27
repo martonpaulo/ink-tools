@@ -154,12 +154,14 @@ async function readDigitsApart<E>(strokes: readonly InkStroke<E>[], recognize: R
 const LOOP_GAP = 0.25;
 const LOOP_ROUND = 0.5;
 const LOOP_LENGTH = 2.5;
+/** The fewest points a stroke needs to close a loop: three corners and the way back. */
+const LOOP_MIN_POINTS = 4;
 
 /** Whether the cell's ink is one stroke that closes on itself, as a written o or O. */
 function isClosedLoop(strokes: readonly InkStroke<unknown>[]): boolean {
   if (strokes.length !== 1) return false;
   const points = strokes[0].points;
-  if (points.length < 4) return false;
+  if (points.length < LOOP_MIN_POINTS) return false;
   const xs = points.map(p => p.x);
   const ys = points.map(p => p.y);
   const width = Math.max(...xs) - Math.min(...xs);
