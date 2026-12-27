@@ -1,7 +1,7 @@
 # Is the name Ink Pages free for the browser extension?
 
-Status: research for [#925](https://github.com/martonpaulo/ink-tools/issues/925), 2026-12-24. Read from `main` at
-`903a944`. The name under check is the extension's `name` in `apps/ink-pages/extension/manifest.json`:
+Status: research for [#925](https://github.com/martonpaulo/ink-tools/issues/925), 2026-12-24, with new names
+searched on 2026-12-27. Read from `main` at `903a944`. The name under check is the extension's `name` in `apps/ink-pages/extension/manifest.json`:
 «Ink Pages», a browser extension that reads and searches `.note` files. The owner's answer is still open.
 
 **This note is not legal advice.** It records what one automated session could open, and it is no
@@ -15,6 +15,7 @@ reliable answer.
 - [The official registers, read on 2026-12-27](#the-official-registers-read-on-2026-12-27)
 - [What a web search showed](#what-a-web-search-showed)
 - [Recommendation](#recommendation)
+- [New names, searched on 2026-12-27](#new-names-searched-on-2026-12-27)
 - [What is still open](#what-is-still-open)
 
 ## Method
@@ -112,8 +113,44 @@ other is a filing earlier than any use of Ink Pages.
 
 If the name changes, the new one gets the same four searches before it is used.
 
+## New names, searched on 2026-12-27
+
+The owner chose to see new names before deciding. Each candidate below fits a browser extension that
+opens and searches the handwritten notes of an e-ink tablet, and none uses «Pages». Each got the four
+searches, from the same home network as the section above, with the same control terms («pink pages»
+returned 7 USPTO records, and TMview returned BLINKPAGES for «inkpages»):
+
+- USPTO trademark search, word marks that contain the name (`*name*`), all classes.
+- INPI pePI, basic search by root, all classes.
+- TMview, offices European Union, United States and Brazil, «contains», all classes, read through a
+  headless browser. After five searches the service reset every connection, so four names have no
+  TMview result. EUIPO's eSearch again timed out.
+- The Chrome Web Store's own search, plus the Firefox add-on store's search API (`addons.mozilla.org`),
+  for an extension whose name starts with the candidate.
+
+| Name | Idea | USPTO | INPI | TMview | Chrome Web Store, Firefox | Verdict |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Notefold | a fold of notes, opened in the browser | none | none | none | none, none | clean |
+| Penleaf | pen-written leaves (pages) | none | none | none | none, none | clean |
+| Quillview | a view of what the pen wrote | none | none | not read | none, none | clean in what was read |
+| Scribbook | a book of scribbles | none | none | not read | none, none | clean in what was read |
+| Inkshelf | a shelf of ink notes | LINKSHELF (live, class 42) | none | not read | none, none | set aside: a near software mark |
+| Inkleaf | ink leaves | PINKLEAF (7 records, food and clothing) | none | PINKLEAF only | Firefox add-on «Inkleaf — Clean Page to PDF» | dropped: same name in a browser store |
+| Inklet | a small ink note | INKLET (filed, classes 9 and 42), and 73 others | 8 near records, none INKLET | 75 records, INKLET first | none, none | dropped: a filed software mark |
+| Leafline | a line of leaves | LEAFLINE (dead, classes 16, 21, 35), MYLEAFLINE (live, class 35) | none | not read | «Leafline – EPUB Reader, offline and private» in both stores | dropped: a same-purpose reader extension |
+
+The same Chrome Web Store search for «ink pages» now also lists **«InkPage — E-ink Reading Mode»**, an
+extension that the 2026-12-24 search did not show. It adds a third product to reason 1 of the
+recommendation.
+
+Ranked, cleanest and best fit first: **Notefold**, **Penleaf**, **Quillview**, **Scribbook**. Notefold
+and Penleaf are the only two clean in all four searches. These are searches by an agent, not a
+clearance: before the chosen name is used, the owner or a lawyer reads EUIPO and WIPO for it, and a web
+search for unregistered use.
+
 ## What is still open
 
-- The owner's answer, keep or change, before the extension is published.
+- The owner's choice of a new name, before the extension is published.
 - Unregistered use beyond the two add-on stores and the web search was not checked.
-- EUIPO's eSearch itself was not read (it timed out); TMview stands in for it.
+- EUIPO's eSearch itself was not read (it timed out); TMview stands in for it, and did not answer
+  for Quillview, Scribbook, Inkshelf and Leafline.
