@@ -148,11 +148,12 @@ import Testing
     }
 
     /// The four strokes Real-Time Text replaced stay in the block with a negative trail status;
-    /// the tablet no longer draws them, so they are no elements (#362).
+    /// the tablet no longer draws them, so they are no elements (#362). The fifth stroke is the
+    /// lasso's own rectangle, pen 4 with the ink's role, as after a lasso Delete (#911): no element.
     @Test func aStrokeTheTabletNoLongerDrawsIsNoElement() throws {
         let elements = try Self.note("realtime-text-tablet").elements(page: 0)
-        #expect(elements.map(\.kind) == [.stroke, .textBox], "\(elements.map(\.kind))")
-        #expect(elements.map(\.record) == [4, 5])
+        #expect(elements.map(\.kind) == [.textBox], "\(elements.map(\.kind))")
+        #expect(elements.map(\.record) == [5])
     }
 
     @Test func aTextBoxWithTheStrokeDocumentNameStaysATextBox() throws {
@@ -186,11 +187,10 @@ import Testing
         #expect(content[0].content == .textBox(text: "Notebook editor fixture", fontSize: 40))
     }
 
-    /// The Real-Time Text fixture: the word «casa» at font size 84, and the stroke the tablet still
-    /// draws, at the thinner pen of that round.
+    /// The Real-Time Text fixture: the word «casa» at font size 84, the only element left.
     @Test func aRealTimeTextBoxKeepsItsWordAndSize() throws {
         let elements = try Self.note("realtime-text-tablet").elements(page: 0)
-        #expect(elements.first?.content == .stroke(penColor: 0, thickness: 200))
+        #expect(elements.count == 1)
         #expect(elements.last?.content == .textBox(text: "casa", fontSize: 84))
     }
 
