@@ -3,6 +3,8 @@
 // no note open (#878, `saveWhole` of queue.js, the core's `WaitingChange`). One place turns the page's change into it,
 // so the two never differ. It names no connection and keeps nothing.
 
+import { EDIT_LIMITS } from './edit-limits.js'
+
 const BASE64_SLICE = 0x8000
 /** How many values a map has: a, b, c, d, tx, ty, in the helper's order (`PageMatrix.values`). */
 export const MAP_VALUES = 6
@@ -33,7 +35,10 @@ export function helperRequest(change, aimed, note) {
   const { page, elements } = aimed ?? {}
   if (!Number.isInteger(page) || elements?.length !== boxes.length || typeof note?.where !== 'string') return null
   if (change.resize) return resizeRequest(change, page, elements, note.where)
-  if (change.remove) return { path: note.where, ops: [{ op: 'deleteElements', page, nums: [...elements].sort((one, other) => one - other) }] }
+  if (change.remove) {
+    const nums = [...elements].sort((one, other) => one - other)
+    return { path: note.where, ops: inCalls(nums).map((part) => ({ op: 'deleteElements', page, nums: part })) }
+  }
   // A picture moves only with its file (#326): its PNG from the reader's copy goes in the operation as base64.
   const { pictures } = aimed
   return {
@@ -60,8 +65,19 @@ function resizeRequest({ resize, matrix, areas }, page, elements, path) {
   return {
     path,
     ops: [
-      ...(strokes.length > 0 ? [{ op: 'transformElements', page, nums: strokes, matrix }] : []),
+      ...inCalls(strokes).map((nums) => ({ op: 'transformElements', page, nums, matrix })),
       ...boxes.map(({ num, rect }) => ({ op: 'modifyElements', page, num, rect })),
     ],
   }
+}
+
+/**
+ * `nums` in runs of at most the numbers one helper operation takes (`EDIT_LIMITS.elements`), in order, as the core's
+ * `ElementTransform.targets` splits them (`numbersPerCall`), so a large selection is not refused for its size alone.
+ */
+function inCalls(nums) {
+  const most = EDIT_LIMITS.elements.most
+  const parts = []
+  for (let at = 0; at < nums.length; at += most) parts.push(nums.slice(at, at + most))
+  return parts
 }

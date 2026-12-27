@@ -257,6 +257,31 @@ test('the tablet writes a resize as one transformElements of the strokes and one
   assert.equal(asked.length, 1)
 })
 
+test('the tablet splits a resize or a removal of more than 64 elements into calls of at most 64 numbers each', async () => {
+  const asked = []
+  const connection = connectionOver(async (request) => {
+    asked.push(request)
+    return { json: { status: 200, ok: true } }
+  }, { get: async () => ({ off: false }) })
+  const note = { id: 'n', name: 'Plans', route: 'tablet', where: '/storage/emulated/0/Note/Tests/Plans.note' }
+  const nums = Array.from({ length: 65 }, (_, at) => at + 1)
+  const boxes = nums.map(() => ({ left: 1, top: 2, right: 5, bottom: 8 }))
+  const matrix = [2, 0, 0, 2, -1, -2]
+  const aimed = { page: 0, elements: nums }
+  const resized = await connection.send({ key: 'k', base: '0'.repeat(64), note, aimed, effect: matrix, change: { resize: boxes, matrix, areas: nums.map(() => false) } })
+  assert.deepEqual(resized, { applied: true })
+  assert.deepEqual(asked[0].args.ops, [
+    { op: 'transformElements', page: 0, nums: nums.slice(0, 64), matrix },
+    { op: 'transformElements', page: 0, nums: [65], matrix },
+  ])
+  const removed = await connection.send({ key: 'k', base: '0'.repeat(64), note, aimed, effect: 'removed', change: { remove: boxes } })
+  assert.deepEqual(removed, { applied: true })
+  assert.deepEqual(asked[1].args.ops, [
+    { op: 'deleteElements', page: 0, nums: nums.slice(0, 64) },
+    { op: 'deleteElements', page: 0, nums: [65] },
+  ])
+})
+
 test('the tablet writes a move made on a page as one modifyElements for each element, where the queue aimed it', async () => {
   const asked = []
   const connection = connectionOver(async (request) => {
