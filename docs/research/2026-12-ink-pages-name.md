@@ -16,6 +16,7 @@ reliable answer.
 - [What a web search showed](#what-a-web-search-showed)
 - [Recommendation](#recommendation)
 - [New names, searched on 2026-12-27](#new-names-searched-on-2026-12-27)
+- [Fifty descriptive names, proposed on 2026-12-27](#fifty-descriptive-names-proposed-on-2026-12-27)
 - [What is still open](#what-is-still-open)
 
 ## Method
@@ -147,6 +148,39 @@ Ranked, cleanest and best fit first: **Notefold**, **Penleaf**, **Quillview**, *
 and Penleaf are the only two clean in all four searches. These are searches by an agent, not a
 clearance: before the chosen name is used, the owner or a lawyer reads EUIPO and WIPO for it, and a web
 search for unregistered use.
+
+## Fifty descriptive names, proposed on 2026-12-27
+
+The owner answered the card on 2026-12-27: show fifty names, clear, each one saying what the extension
+does. The names below were made in a cloud session. **None is searched yet**: that session cannot
+reach the registers or the stores, so no name here is «clean». Each needs the four searches above
+before use. None uses «Pages»; «Supernote» names the device only, so it appears in no name
+([Public wording](../supernote.md#public-wording)).
+
+What the extension does, in words people say: **read**, **search**, **notes**, **handwriting**, **tablet**, **browser**.
+
+- Read and open: Notereader, Notes Reader, Inkreader, Handnote Reader, Tabletnotes Reader, Notesviewer,
+  Noteview, Notes in Browser, Browser Notebook, Open Notes.
+- Search: Notesearch, Notefinder, Findnote, Notes Finder, Searchable Notes, Handwriting Search,
+  Inksearch, Notelookup, Scribble Search, Penfind.
+- Read and search together: Notes Reader and Search, Readfind Notes, Notescan, Notebrowse,
+  Notes Explorer, Note Explorer, Notes Library, Notes Shelf, Notes Desk, Notes Lens.
+- Handwriting and tablet: Handwritten Notes Viewer, Inkview, Penview, Pen Notes, Pennotes Reader,
+  Tablet Notes Viewer, E-ink Notes Reader, Einknotes, Ink Notes Viewer, Handnotes.
+- Short and calm, from the earlier list's pattern: Notefold, Penleaf, Quillview, Scribbook,
+  Notelens, Noteshelf Reader, Inkfind, Notepeek, Penpeek, Notewell.
+
+Notes on the list:
+
+- Plain names (Notes Reader, Notesearch) are the clearest, and they are the likeliest to meet a
+  same-field extension in the stores. The names made of two joined words are easier to protect and to
+  find in a search.
+- Notefold, Penleaf, Quillview and Scribbook are the four already searched above.
+- Likeliest collisions to check first: Noteshelf (a known notes app, so «Noteshelf Reader» is risky),
+  Notability-like and Notesearch-like names in the Chrome Web Store, and Inkview (also a name in
+  e-reader software).
+
+The next step: the owner marks up to five to search, or keeps Notefold, the cleanest searched name.
 
 ## What is still open
 
