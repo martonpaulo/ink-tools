@@ -18,8 +18,9 @@
 #     SoftwareApplication node with its system and price, and its version when it has a download.
 #     No page has rating or review data, and every img has an alt, a width and a height.
 #   - Every page: its title, og:title and twitter:title use « | », never « · », as a separator (#2449).
+#   - Every page: no plain info@ mailbox, only the product's own info+<origin>@ address (#3136).
 #   - sitemap.xml lists only indexed pages, or paths under a --generated prefix.
-#   - Every page: each external <a> has target="_blank" and rel="noopener"; each local src, href
+#   - Every page: each external <a>, a download button apart, has target="_blank" and rel="noopener"; each local src, href
 #     and srcset candidate resolves to a file (/x from the site root, anything else from the page's
 #     folder); a local href's #fragment names an id, or a legacy <a name>, in the page it reaches,
 #     the same page for a bare #fragment (#499); the header's link labels and the footer's links equal index.html's; every JSON-LD
@@ -292,6 +293,7 @@ class Page(HTMLParser):
                 "href": a.get("href"),
                 "target": a.get("target", ""),
                 "rel": a.get("rel", ""),
+                "download": "download" in a,
                 "aria": a.get("aria-label", ""),
                 "alt": [],
                 "text": [],
@@ -416,9 +418,12 @@ pages = {}
 for rel in rels:
     parser = Page()
     with open(os.path.join(docs, rel), encoding="utf-8") as handle:
-        parser.feed(handle.read())
+        text = handle.read()
+    parser.feed(text)
     parser.close()
     pages[rel] = parser
+    if re.search(r"\binfo@" + re.escape(host.split(".", 1)[1]), text, re.I):  # one address per origin (public-pages.md, #3136)
+        fail(rel, "prints the plain info@ mailbox; print the product's own info+<origin>@ address")
 
 
 def noindex(page):
@@ -600,7 +605,8 @@ for rel in rels:
     for anchor in page.anchors:
         href = collapse(anchor["href"])
         parts = urlsplit(href)
-        if parts.scheme in ("http", "https") and (parts.hostname or "") != host:
+        # A download button opens no tab, so it carries no target and no rel (#3134).
+        if parts.scheme in ("http", "https") and (parts.hostname or "") != host and not anchor["download"]:
             if anchor["target"] != "_blank":
                 fail(rel, 'external link without target="_blank": %s' % href)
             if "noopener" not in anchor["rel"].lower().split():
