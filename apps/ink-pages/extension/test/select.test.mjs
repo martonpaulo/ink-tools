@@ -1206,8 +1206,10 @@ for (const [key] of REMOVING) {
     await selectStrokes(start, [second, seventh])
     await page.press(key)
     await page.until(`${PAGE_SUM} !== ${untouched}`)
+    // The page draws the removal while the edit is made, and clears the selection once it is kept, then says so:
+    // the selection is read after the sentence, never between the two (CI run 52182311818 met it there).
+    await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.removed(2, 0))}`)
     assert.equal(await boxes(0), 0, 'nothing stays selected')
-    assert.equal(await said(), COPY.removed(2, 0))
     const one = await delivered(1)
     const sent = await sentWithout(one.key)
     assert.deepEqual(sent.aimed, { page: 0, elements: [second, seventh] })
