@@ -602,6 +602,68 @@ test('the arrow keys move the selection by the core\'s step, Shift by the larger
   assert.equal((await applied()).length, 1, 'a run of presses made one edit')
 })
 
+test('a selection made while a send is on its way stays once the send ends before it is drawn (#1017)', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const [start, picture] = reader.elements(0)
+  await openEditable(AREAS, { held: true })
+  await pointOf(0, start.frame)
+  // Both points at once, so nothing scrolls between the drag and the click.
+  const [from, other] = await page.evaluate(`(() => {
+    const sheet = document.querySelectorAll('.sheet')[0]
+    const [pageWidth, pageHeight] = ['--width', '--height'].map((name) => Number(sheet.parentElement.style.getPropertyValue(name)))
+    const box = sheet.getBoundingClientRect()
+    return ${JSON.stringify([start.frame, picture.frame])}.map((frame) => ({
+      x: box.left + (frame.left + frame.right) / 2 * box.width / pageWidth, y: box.top + (frame.top + frame.bottom) / 2 * box.height / pageHeight }))
+  })()`)
+  // Force the order of the bug: the reader's question on where the picture is, which its drawing waits for, is held;
+  // the copy the send leaves is opened only once it is held, and the question is let go only after that copy's
+  // answer, so the page takes the new copy while the picture is not drawn yet.
+  await page.evaluate(`(() => {
+    const post = Worker.prototype.postMessage
+    const steps = window.steps1017 = []
+    let drawing = null
+    let opening = null
+    Worker.prototype.postMessage = function (message, ...rest) {
+      const send = () => post.call(this, message, ...rest)
+      if (message?.call === 'target' && !drawing && message.args[1]?.includes(${picture.number})) {
+        steps.push('drawing held')
+        drawing = send
+        opening?.()
+        return
+      }
+      if (message?.call === 'open' && !steps.includes('copy asked')) {
+        steps.push('copy asked')
+        opening = () => {
+          opening = null
+          this.addEventListener('message', function answered({ data }) {
+            if (data?.id !== message.id) return
+            this.removeEventListener('message', answered)
+            // A task later: the page has had the new copy's answer, and a renewal reads what was drawn at once.
+            setTimeout(() => { Worker.prototype.postMessage = post; steps.push('drawing let go'); drawing() })
+          })
+          send()
+        }
+        if (drawing) opening()
+        return
+      }
+      return send()
+    }
+  })()`)
+  await page.mouse(from, { through: through(from, DRAG) })
+  // The click comes once the drag made its edit: before, the drag's own edit would ask where the picture is.
+  await eventually('return (await queue.waitingEdits()).length + (await fake.order()).length > 0', 'the drag made its edit')
+  await page.mouse(other)
+  await page.until("window.steps1017.includes('drawing let go')")
+  await delivered(1)
+  const steps = await page.evaluate('window.steps1017')
+  assert.deepEqual([steps.length, steps.at(-1)], [3, 'drawing let go'], `the order of the bug was forced: ${steps}`)
+  assert.equal(await boxes(0), 1, 'the picture is still selected after the send ended first')
+  const shares = await page.evaluate("['left', 'top'].map((side) => parseFloat(document.querySelector('.chosen .box').style[side]))")
+  const { width, height } = reader.open(sample(AREAS).bytes).pages[0]
+  assert.deepEqual(shares.map((share) => Math.round(share * 100)), [picture.frame.left / width, picture.frame.top / height].map((part) => Math.round(part * 10_000)),
+    'the selection is the picture, where it was')
+})
+
 test('Escape before a run of arrow presses ends sends nothing, and the arrows keep their keys with no selection (#996)', inBrave, async () => {
   reader.open(sample(AREAS).bytes)
   const [, picture] = reader.elements(0)

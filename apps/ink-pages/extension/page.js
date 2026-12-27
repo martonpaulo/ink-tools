@@ -139,7 +139,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   const editable = (route === COMPUTER || (Object.hasOwn(destinations, route) && !destinations[route].readOnly)) && !check.problem
   note = {
     name, worker, steps, words, check, route, where, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
-    selection: NONE, elements: new Map(), painted: null, saving: false, lifted: null, drag: null, copyOnly: Boolean(copyOnly),
+    selection: NONE, selectionDrawn: null, elements: new Map(), painted: null, saving: false, lifted: null, drag: null, copyOnly: Boolean(copyOnly),
     inserting: false, finding: false, headings: null, headingsAsked: false, headingsFailed: false,
   }
   $('selection-said').textContent = ''
@@ -723,8 +723,15 @@ async function setSelection(selection) {
 }
 
 /** Draws the open note's selection, on its page only; it lies over the paper, so nothing else moves. */
-async function showSelection() {
+function showSelection() {
   const shown = note
+  const drawing = drawSelection(shown)
+  // Not `drawing`: that flag is the pages' own drawing loop's, which a promise in it would stop (#1017).
+  shown.selectionDrawn = drawing
+  return drawing.finally(() => { if (shown.selectionDrawn === drawing) shown.selectionDrawn = null })
+}
+
+async function drawSelection(shown) {
   const { selection } = shown
   for (const page of shown.pages) if (page.page !== selection.page) page.chosen.replaceChildren()
   if (selection.page === null) return
@@ -748,6 +755,8 @@ const sameBox = (one, other) => ['left', 'top', 'right', 'bottom'].every((side) 
  */
 async function renewed(hash, words) {
   const shown = note
+  // A send can end before the selection is drawn: wait for it, so `painted` says what the reader sees (#1017).
+  await shown.selectionDrawn?.catch(() => {})
   const { selection, painted } = shown
   Object.assign(shown, { hash, lifted: null, words })
   // Find and each page's words are those of the copy now held, not of the one opened first.
