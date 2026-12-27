@@ -658,6 +658,14 @@
   "constants": {
    "unrelated": [
     {
+     "rule": "Two values that only match: the widest gap, as a share of its side, between the ends of a stroke Puzzles reads as a closed loop (#398), and where inkctl's lasso swipe ends, as a share of the screen",
+     "pattern": "(?:LOOP_GAP|LASSO_SWIPE_TO) = 0\\.25",
+     "paths": [
+      "packages/puzzle-core/src/check/read.ts",
+      "cli/inkctl/src/inkctl"
+     ]
+    },
+    {
      "rule": "Two values that only match: half a turn in degrees in picture-search's strokes and the least height in px of the tablet's lasso in inkctl (#973)",
      "pattern": "(?:HALF_TURN|LASSO_HOLD_MIN_HEIGHT) = 180",
      "paths": [
@@ -776,7 +784,7 @@
     "apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriter.swift": 1,
     "apps/ink-pages/Sources/InkPagesKit/Tablet.swift": 1,
     "apps/ink-tools-helper/scripts/build.cjs": 4,
-    "cli/inkctl/src/inkctl": 10,
+    "cli/inkctl/src/inkctl": 9,
     "packages/ink-core/src/conversion/shapes.ts": 2,
     "packages/ink-core/src/conversion/typed.ts": 1,
     "packages/ink-core/src/place.ts": 1,
