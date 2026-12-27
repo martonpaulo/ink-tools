@@ -169,8 +169,9 @@ async function fresh(size = WIDE) {
 /**
  * Opens `name` as a note of the stand-in connection, with editing on. `held` makes the stand-in hold the note and
  * write each edit into it with the reader's writer, as the tablet does; else it is off, and each edit waits.
+ * `beforeOpen`, run in the page, comes just before the note is chosen in the library.
  */
-async function openEditable(name, { held = false, size = WIDE } = {}) {
+async function openEditable(name, { held = false, size = WIDE, beforeOpen = '' } = {}) {
   await fresh(size)
   await inPage(`
     await editing.turnOnEditing()
@@ -179,6 +180,7 @@ async function openEditable(name, { held = false, size = WIDE } = {}) {
     await fake.plan(${held ? '{ writes: true }' : '{ off: true }'})
     ${held ? 'await fake.hold(bytes)' : ''}`)
   await page.reload("document.querySelector('#kept .kept-note')")
+  if (beforeOpen) await inPage(beforeOpen)
   await page.evaluate("document.querySelector('#kept .kept-note').click()")
   await page.until(`document.getElementById('name').textContent === '${name}.note'
     && [...document.querySelectorAll('.sheet > canvas')].some(({ width }) => width > 0)`)
@@ -467,6 +469,41 @@ test('#264: the inserted picture goes through the one queue, the stand-in writes
   for (const side of ['left', 'top']) assert.equal(added.frame[side], sent.change.insert[0].rect[side], side)
   await page.until("document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === 1")
   assert.equal(await boxes(0), 1, 'the picture stays selected, by its number on the new copy')
+})
+
+/** Holds the library's words in the page, so the copy that opening a note keeps waits, as on a slow computer. */
+const HOLD_WORDS = `globalThis.holding = true
+  await new Promise((started) => { void import('./store.js').then(({ answer, transaction }) =>
+    transaction(['words'], 'readwrite', async ({ words }) => {
+      started()
+      while (globalThis.holding) await answer(words.count())
+    })) })`
+const barNotice = () => page.evaluate("document.getElementById('bar-notice').textContent")
+
+test('#1010: a picture inserted while the note just opened is still being kept waits for its copy, and is never refused as not kept', inBrave, async () => {
+  // CI met the refusal on a slow runner, after the note showed and before its copy was written.
+  await openEditable(STROKES, { beforeOpen: HOLD_WORDS })
+  await pick('small')
+  // A wait past QUIET_WAIT says the note is still opening.
+  await page.until(`document.getElementById('opening').textContent === ${JSON.stringify(COPY.opening(`${STROKES}.note`))}`)
+  const notKept = COPY.libraryFailure('notKept', `${STROKES}.note`)
+  assert.notEqual(await barNotice(), notKept)
+  assert.deepEqual(await waitingEdits(), [], 'nothing is made before the copy is kept')
+  await inPage('globalThis.holding = false')
+  await eventually('return (await queue.waitingEdits()).length === 1', 'the insert is made once the copy is kept')
+  assert.notEqual(await barNotice(), notKept)
+  assert.equal(await page.evaluate("document.getElementById('opening').textContent"), '')
+})
+
+test('#1010: an edit that waits for the copy of a note is dropped without a word when another note opens meanwhile', inBrave, async () => {
+  await openEditable(STROKES, { beforeOpen: HOLD_WORDS })
+  await pick('small')
+  await page.choose(sample(NOMAD).file)
+  await page.until(`document.getElementById('name').textContent === '${NOMAD}.note'`)
+  await inPage('globalThis.holding = false')
+  await eventually(`return (await library.listNotes()).length === 2`, 'the second note is kept too')
+  assert.notEqual(await barNotice(), COPY.libraryFailure('notKept', `${STROKES}.note`))
+  assert.deepEqual(await waitingEdits(), [], 'the picture meant for the first note is not made on any note')
 })
 
 test('#881: a picture pasted with two pages in view lands on the one that fills more of the view, in the middle of what is seen of it', inBrave, async () => {

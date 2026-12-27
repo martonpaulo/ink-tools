@@ -80,7 +80,7 @@ async function open(file, from = { route: COMPUTER }) {
     const opened = await worker.call('open', file)
     if (opening !== openings) return worker.end()
     show(file.name, worker, opened, from)
-    void keep(file, opened, from)
+    note.kept = keep(file, opened, from)
   } catch (error) {
     worker?.end()
     if (opening === openings) say(COPY.failure(error.kind, file.name))
@@ -90,7 +90,10 @@ async function open(file, from = { route: COMPUTER }) {
   }
 }
 
-/** Keeps the opened note in the library; a failure says so over the note, which stays open. */
+/**
+ * Keeps the opened note in the library; a failure says so over the note, which stays open. An edit made before it
+ * ends waits for it through `keptId` (#1010).
+ */
 async function keep(file, { hash, words }, { route, where }) {
   const shown = note
   try {
@@ -108,6 +111,27 @@ async function keep(file, { hash, words }, { route, where }) {
     say(COPY.libraryFailure(error.kind, file.name))
   }
   void showLibrary()
+}
+
+/**
+ * The library's id of `shown`, once the copy `open` keeps is written: an edit made at once after the note opened
+ * waits for it, never refused as not kept while the copy is still being written (#1010), and a wait past
+ * `QUIET_WAIT` says the note is still opening. Null when it could not be kept. The caller drops the edit when
+ * another note opened meanwhile.
+ */
+async function keptId(shown) {
+  let said = false
+  const wait = setTimeout(() => {
+    said = true
+    $('opening').textContent = COPY.opening(shown.name)
+  }, QUIET_WAIT)
+  try {
+    await shown.kept
+  } finally {
+    clearTimeout(wait)
+    if (said && $('opening').textContent === COPY.opening(shown.name)) $('opening').textContent = ''
+  }
+  return shown.id ?? null
 }
 
 /**
@@ -140,7 +164,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   note = {
     name, worker, steps, words, check, route, where, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
     selection: NONE, selectionDrawn: null, elements: new Map(), painted: null, saving: false, lifted: null, drag: null, copyOnly: Boolean(copyOnly),
-    inserting: false, finding: false, headings: null, headingsAsked: false, headingsFailed: false,
+    inserting: false, finding: false, headings: null, headingsAsked: false, headingsFailed: false, kept: null,
   }
   $('selection-said').textContent = ''
   note.pages = pages.map(makePage)
@@ -1230,7 +1254,9 @@ async function moveSelection(shown, drag) {
     say(await holdsInserted(shown, selection) ? COPY.insertedWaits(shown.route === COMPUTER) : COPY.editFailure({ reason: NO_TARGET }, facts))
     return showSelection()
   }
-  if (!shown.id) {
+  const keptAs = await keptId(shown)
+  if (shown !== note) return
+  if (!keptAs) {
     say(COPY.libraryFailure('notKept', shown.name))
     return showSelection()
   }
@@ -1389,7 +1415,9 @@ async function resizeSelection(shown, resize) {
     say(await holdsInserted(shown, selection) ? COPY.insertedWaits(shown.route === COMPUTER) : COPY.editFailure({ reason: NO_TARGET }, facts))
     return showSelection()
   }
-  if (!shown.id) {
+  const keptAs = await keptId(shown)
+  if (shown !== note) return
+  if (!keptAs) {
     say(COPY.libraryFailure('notKept', shown.name))
     return showSelection()
   }
@@ -1515,7 +1543,9 @@ async function removeSelection(cut) {
     const where = await whereSelected(shown, selection)
     if (where.boxes.some((box) => box === null)) return say(COPY.editFailure({ reason: MISSING.element }, facts))
     if (!where.target) return say(await holdsInserted(shown, selection) ? COPY.insertedWaits(shown.route === COMPUTER) : COPY.editFailure({ reason: NO_TARGET }, facts))
-    if (!shown.id) return say(COPY.libraryFailure('notKept', shown.name))
+    const keptAs = await keptId(shown)
+    if (shown !== note) return
+    if (!keptAs) return say(COPY.libraryFailure('notKept', shown.name))
     const { refused } = await shown.worker.call('copy', [{ target: where.target, effect: 'removed' }])
     if (refused.length > 0) return say(COPY.deleteRefused)
     if (cut && !await copyToClipboard(shown, selection)) return say(COPY.cutFailed)
@@ -1896,11 +1926,13 @@ async function insertPicture(file, dropped = null) {
   if (!shown || shown.inserting) return
   const blocked = insertBlocked(shown)
   if (blocked) return say(blocked)
-  if (!shown.id) return say(COPY.libraryFailure('notKept', shown.name))
   const facts = { name: shown.name, route: shown.route }
   shown.inserting = true
   let picture = null
   try {
+    const keptAs = await keptId(shown)
+    if (shown !== note) return
+    if (!keptAs) return say(COPY.libraryFailure('notKept', shown.name))
     try {
       picture = await createImageBitmap(file)
     } catch {
