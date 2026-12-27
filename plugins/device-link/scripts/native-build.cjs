@@ -25,6 +25,8 @@ module.exports = defineBuild(
           ...[...TESTED, 'Timeouts', 'PlainHttp', 'EditLimits'].map(name => path.join(root, `native/src/com/relay/localsend/${name}.java`)),
           // The registry's Java reader, where RelayPaths reads its roots (#302).
           path.join(snAdapter.nativeSources, 'com/inktools/registry/Registry.java'),
+          // The HTTP reading every listener shares (#791).
+          path.join(snAdapter.nativeSources, 'com/inktools/http/HttpRequests.java'),
         ],
         tests: path.join(root, 'native/tests'),
       }),

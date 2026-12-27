@@ -1,5 +1,6 @@
 package com.relay.localsend;
 
+import com.inktools.http.HttpRequests;
 import java.io.File;
 import java.net.InetAddress;
 import java.net.Socket;
@@ -96,7 +97,7 @@ public final class BrowserLinkTest {
 
   /** A listener over the pairings already kept, as after a restart of the plugin. */
   private static BrowserLink relisten(Side side) throws Exception {
-    return new BrowserLink(Handover.plainSocket(InetAddress.getLoopbackAddress(), 0), folder, side);
+    return new BrowserLink(HttpRequests.plainSocket(InetAddress.getLoopbackAddress(), 0), folder, side);
   }
 
   private static BrowserClient paired(BrowserLink link, Side side) throws Exception {

@@ -1,5 +1,6 @@
 package com.relay.localsend;
 
+import com.inktools.http.HttpRequests;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.InputStreamReader;
@@ -52,7 +53,7 @@ public final class ContractTabletStandIn {
     final Map<String, String> ledger = new HashMap<>();
     BrowserLink link =
         new BrowserLink(
-            Handover.plainSocket(InetAddress.getLoopbackAddress(), 0),
+            HttpRequests.plainSocket(InetAddress.getLoopbackAddress(), 0),
             new File(args[0]),
             new BrowserLink.Handler() {
               @Override

@@ -1,5 +1,6 @@
 package com.relay.localsend;
 
+import com.inktools.http.HttpRequests;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FilterInputStream;
@@ -244,14 +245,14 @@ public final class BrowserLink {
   }
 
   private void handle(Socket socket) throws Exception {
-    socket.setSoTimeout(Timeouts.RECEIVER_READ_MS);
+    socket.setSoTimeout(HttpRequests.READ_MS);
     InputStream in = new Deadline(socket, System.currentTimeMillis() + REQUEST_MS);
     OutputStream out = socket.getOutputStream();
-    if (!Receiver.isLocalPeer(socket.getInetAddress())) {
+    if (!HttpRequests.isLocalPeer(socket.getInetAddress())) {
       respond(out, HttpURLConnection.HTTP_FORBIDDEN, null, null);
       return;
     }
-    Receiver.Request request = Receiver.readHead(in);
+    HttpRequests.Request request = HttpRequests.readHead(in);
     if (request == null) {
       respond(out, HttpURLConnection.HTTP_BAD_REQUEST, null, null);
       return;
@@ -674,9 +675,9 @@ public final class BrowserLink {
   // MARK: HTTP
 
   /** The body within `max` bytes, by `Content-Length` or `chunked`; null when longer or cut short. */
-  private static byte[] readBody(InputStream in, Receiver.Request request, int max) throws IOException {
+  private static byte[] readBody(InputStream in, HttpRequests.Request request, int max) throws IOException {
     ByteArrayOutputStream body = new ByteArrayOutputStream();
-    return Receiver.copyBody(in, request, body, max) ? body.toByteArray() : null;
+    return HttpRequests.copyBody(in, request, body, max) ? body.toByteArray() : null;
   }
 
   private static void respondPreflight(OutputStream out, String origin) throws IOException {
@@ -749,7 +750,7 @@ public final class BrowserLink {
       if (left <= 0) {
         throw new SocketTimeoutException("the request took too long");
       }
-      socket.setSoTimeout((int) Math.min(left, Timeouts.RECEIVER_READ_MS));
+      socket.setSoTimeout((int) Math.min(left, HttpRequests.READ_MS));
     }
 
     @Override

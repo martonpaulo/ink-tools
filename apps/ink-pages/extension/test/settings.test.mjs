@@ -18,6 +18,8 @@ import { drive } from './driver.mjs'
 import { sample, WITH_WORDS } from './samples.mjs'
 
 const DEVICE_LINK = path.join(import.meta.dirname, '../../../../plugins/device-link/native')
+// Device Link's Java and the shared HTTP reading it imports from sn-adapter (#791).
+const DEVICE_LINK_SOURCES = [path.join(DEVICE_LINK, 'src'), path.join(import.meta.dirname, '../../../../packages/sn-adapter/native')].join(path.delimiter)
 const onPath = (name) => ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, name)))
 const extension = process.env.INK_PAGES_EXTENSION
 const inBrave = {
@@ -83,7 +85,7 @@ before(async () => {
   if (inBrave.skip) return
   work = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-pages-settings-'))
   const classes = path.join(work, 'classes')
-  const built = spawnSync('javac', ['--release', '8', '-encoding', 'UTF-8', '-Xlint:-options', '-sourcepath', path.join(DEVICE_LINK, 'src'),
+  const built = spawnSync('javac', ['--release', '8', '-encoding', 'UTF-8', '-Xlint:-options', '-sourcepath', DEVICE_LINK_SOURCES,
     '-d', classes, path.join(import.meta.dirname, 'ContractTabletStandIn.java')], { encoding: 'utf8' })
   assert.equal(built.status, 0, built.stderr)
   const notes = path.join(work, 'notes')

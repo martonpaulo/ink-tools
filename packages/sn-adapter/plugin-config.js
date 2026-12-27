@@ -7,7 +7,7 @@
  * mock and type stand-in in `testing/` (#142); the plugins that call it type-check it against the
  * real `sn-plugin-lib`. The Java in `native/` (the dry insert's
  * revert by row id, #213, whether an insert wrote a row, #217, and the timer that ticks with no view
- * open, `timer/TickModule.java`, #283, and the language registry's reader and the platform's language facts, `languages/`, #500) is compiled by Account Sync's and the Probe's `scripts/native-build.cjs`;
+ * open, `timer/TickModule.java`, #283, and the language registry's reader and the platform's language facts, `languages/`, #500, and the HTTP reading every listener shares, `http/HttpRequests.java`, #791) is compiled by Account Sync's, Device Link's and the Probe's `scripts/native-build.cjs`;
  * its JVM tests in `native-tests/` run in the packages gate (`jvmTests` below, #254).
  */
 const path = require('path');
@@ -39,6 +39,7 @@ exports.jvmTests = {
   files: [
     ...['DryInsertRevert', 'InsertAnswer'].map(name => path.join(exports.nativeSources, `com/inktools/provider/${name}.java`)),
     ...exports.languageSources,
+    path.join(exports.nativeSources, 'com/inktools/http/HttpRequests.java'),
   ],
 };
 

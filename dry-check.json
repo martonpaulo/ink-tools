@@ -628,6 +628,9 @@
     "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": {
      "number": 2
     },
+    "packages/sn-adapter/native/com/inktools/http/HttpRequests.java": {
+     "number": 4
+    },
     "plugins/device-link/native/src/com/relay/localsend/Discovery.java": {
      "number": 2
     },
@@ -638,7 +641,7 @@
      "number": 3
     },
     "plugins/device-link/native/src/com/relay/localsend/Receiver.java": {
-     "number": 28
+     "number": 24
     },
     "plugins/ink-tools-probe/native/src/com/probe/providers/ProbeFormat.java": {
      "number": 2
@@ -813,12 +816,12 @@
     "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": 2,
     "packages/plugin-files/src/log.ts": 1,
     "packages/plugin-files/src/settings.ts": 1,
+    "packages/sn-adapter/native/com/inktools/http/HttpRequests.java": 1,
     "packages/sn-adapter/src/official/elementValues.ts": 2,
     "packages/sn-adapter/src/official/elements.ts": 1,
     "packages/sn-adapter/src/official/pen.ts": 1,
     "packages/sn-adapter/src/official/storage.ts": 1,
     "plugins/account-sync/src/settingsStore.ts": 1,
-    "plugins/device-link/native/src/com/relay/localsend/Timeouts.java": 1,
     "plugins/device-link/src/receive/receive.ts": 2,
     "plugins/device-link/src/run.ts": 2,
     "plugins/ink-tools-probe/src/helper.ts": 3,

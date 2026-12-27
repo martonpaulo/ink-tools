@@ -21,6 +21,8 @@ const SHELL = path.join(EXTENSION, 'shells', 'extension')
 const BUILT = process.env.INK_PAGES_EXTENSION
 const READER = 'page-reader.wasm'
 const DEVICE_LINK = path.join(import.meta.dirname, '../../../../plugins/device-link/native')
+// Device Link's Java and the shared HTTP reading it imports from sn-adapter (#791).
+const DEVICE_LINK_SOURCES = [path.join(DEVICE_LINK, 'src'), path.join(import.meta.dirname, '../../../../packages/sn-adapter/native')].join(path.delimiter)
 const onPath = (name) => ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, name)))
 const java = { skip: !onPath('javac') && 'no javac on this computer' }
 const brave = { skip: java.skip || (!onPath(BRAVE) && 'no Brave on this computer') }
@@ -66,7 +68,7 @@ before(async () => {
   if (java.skip) return
   work = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-pages-tablet-'))
   const classes = path.join(work, 'classes')
-  const built = spawnSync('javac', ['--release', '8', '-encoding', 'UTF-8', '-Xlint:-options', '-sourcepath', path.join(DEVICE_LINK, 'src'),
+  const built = spawnSync('javac', ['--release', '8', '-encoding', 'UTF-8', '-Xlint:-options', '-sourcepath', DEVICE_LINK_SOURCES,
     '-d', classes, path.join(DEVICE_LINK, 'tests/com/relay/localsend/BrowserLinkStandIn.java')], { encoding: 'utf8' })
   assert.equal(built.status, 0, built.stderr)
   note = { file: path.join(work, 'Plans.note'), bytes: new Uint8Array(70_000).map((_, at) => (at * 31) % 251) }

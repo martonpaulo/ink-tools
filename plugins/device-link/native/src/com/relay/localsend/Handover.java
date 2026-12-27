@@ -1,5 +1,6 @@
 package com.relay.localsend;
 
+import com.inktools.http.HttpRequests;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -66,7 +67,7 @@ public final class Handover {
   static final String CALLBACK_PREFIX = "/callback/";
 
   /** How long a taken redirect waits for JavaScript's result page: two read windows, the code exchange's time. */
-  static final long ANSWER_MS = 2L * Timeouts.RECEIVER_READ_MS;
+  static final long ANSWER_MS = 2L * HttpRequests.READ_MS;
 
   /** Random bytes of a PKCE verifier: 32, so 43 base64url characters (RFC 7636 section 4.1). */
   static final int VERIFIER_BYTES = 32;
@@ -120,14 +121,6 @@ public final class Handover {
             "relay-handover");
     thread.setDaemon(true);
     thread.start();
-  }
-
-  /** A plain server socket on `bind`, port 0 picking a free one. */
-  public static ServerSocket plainSocket(InetAddress bind, int port) throws IOException {
-    ServerSocket socket = new ServerSocket();
-    socket.setReuseAddress(true);
-    socket.bind(new java.net.InetSocketAddress(bind, port));
-    return socket;
   }
 
   /**
@@ -209,7 +202,7 @@ public final class Handover {
         return;
       }
       try {
-        socket.setSoTimeout(Timeouts.RECEIVER_READ_MS);
+        socket.setSoTimeout(HttpRequests.READ_MS);
         handle(socket);
       } catch (Exception dropped) {
         // A broken connection ends that request only.
@@ -225,12 +218,12 @@ public final class Handover {
 
   private void handle(Socket socket) throws IOException {
     OutputStream out = socket.getOutputStream();
-    if (!Receiver.isLocalPeer(socket.getInetAddress())) {
+    if (!HttpRequests.isLocalPeer(socket.getInetAddress())) {
       respond(out, HttpURLConnection.HTTP_FORBIDDEN, "");
       return;
     }
     InputStream in = socket.getInputStream();
-    Receiver.Request request = Receiver.readHead(in);
+    HttpRequests.Request request = HttpRequests.readHead(in);
     if (request == null) {
       respond(out, HttpURLConnection.HTTP_BAD_REQUEST, "");
       return;
@@ -277,7 +270,7 @@ public final class Handover {
       return;
     }
     ByteArrayOutputStream body = new ByteArrayOutputStream();
-    if (!Receiver.copyBody(in, request, body, MAX_BODY_BYTES)) {
+    if (!HttpRequests.copyBody(in, request, body, MAX_BODY_BYTES)) {
       respond(out, HttpURLConnection.HTTP_ENTITY_TOO_LARGE, "");
       return;
     }
@@ -312,7 +305,7 @@ public final class Handover {
   }
 
   /** True for `GET /callback/<service>`, a service name of lowercase letters. */
-  private static boolean isCallbackPath(Receiver.Request request) {
+  private static boolean isCallbackPath(HttpRequests.Request request) {
     if (!request.method.equals("GET") || !request.path.startsWith(CALLBACK_PREFIX)) {
       return false;
     }
@@ -324,7 +317,7 @@ public final class Handover {
    * True when the state ends with `.` and this page's secret, compared in constant time, so a guess
    * learns nothing from the answer's timing.
    */
-  private boolean isOwnState(Receiver.Request request) {
+  private boolean isOwnState(HttpRequests.Request request) {
     String state = field(request, "state");
     String secret = "." + path.substring(1);
     if (state.length() <= secret.length()) {
@@ -334,7 +327,7 @@ public final class Handover {
     return MessageDigest.isEqual(tail, secret.getBytes(UTF_8));
   }
 
-  private static String field(Receiver.Request request, String name) {
+  private static String field(HttpRequests.Request request, String name) {
     String value = request.query.get(name);
     return value == null ? "" : value;
   }

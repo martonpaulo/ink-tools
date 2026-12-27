@@ -1,5 +1,6 @@
 package com.relay.localsend;
 
+import com.inktools.http.HttpRequests;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -217,7 +218,7 @@ public final class HandoverTest {
       final LinkedBlockingQueue<String> tokens, final LinkedBlockingQueue<Boolean> ends, long windowMs)
       throws Exception {
     return new Handover(
-        Handover.plainSocket(InetAddress.getLoopbackAddress(), 0),
+        HttpRequests.plainSocket(InetAddress.getLoopbackAddress(), 0),
         PAGE,
         DONE,
         OLD,

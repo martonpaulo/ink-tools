@@ -13,6 +13,7 @@ import com.facebook.react.bridge.ReadableMapKeySetIterator;
 import com.facebook.react.bridge.WritableArray;
 import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.modules.core.DeviceEventManagerModule;
+import com.inktools.http.HttpRequests;
 import java.io.File;
 import java.net.InetAddress;
 import java.net.MulticastSocket;
@@ -650,7 +651,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
               }
               handover =
                   new Handover(
-                      Handover.plainSocket(address, 0),
+                      HttpRequests.plainSocket(address, 0),
                       page,
                       done,
                       old,
@@ -788,7 +789,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
     try {
       browser =
           new BrowserLink(
-              Handover.plainSocket(null, BrowserLink.PORT),
+              HttpRequests.plainSocket(null, BrowserLink.PORT),
               folder,
               new BrowserLink.Handler() {
                 @Override
