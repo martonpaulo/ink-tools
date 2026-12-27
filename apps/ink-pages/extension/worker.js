@@ -59,6 +59,7 @@ const calls = {
   selectAll: (page) => reader.selectAll(page),
   outlines: (page, numbers) => reader.outlines(page, numbers),
   move: (asked) => reader.move(asked),
+  resize: (asked) => reader.resize(asked),
   step: (asked) => reader.step(asked),
   target: (page, numbers) => reader.target(page, numbers),
   aim: (target) => reader.aim(target),

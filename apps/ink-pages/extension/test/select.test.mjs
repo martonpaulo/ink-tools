@@ -182,6 +182,81 @@ test('a move with straight keeps the larger distance and sets the other to zero 
   assert.deepEqual(reader.move({ page: 0, boxes: [frame], dx: 30, dy: -10, straight: false }).dy, -10)
 })
 
+// MARK: Resize (#1011), in Node
+
+const width = ({ left, right }) => right - left
+const height = ({ top, bottom }) => bottom - top
+/** A resize of the elements `ids` on page 0, whose boxes are `boxes`, by `handle` dragged to `x`, `y`. */
+const resizeOf = (ids, boxes, handle, x, y, keepRatio = false) => reader.resize({ page: 0, ids, boxes, handle, x, y, keepRatio })
+
+test('a corner keeps its opposite corner and an edge its opposite side, by the core\'s map (#1011)', needsBuild, () => {
+  reader.open(sample(SHAPES).bytes)
+  const [line, rectangle] = reader.elements(0)
+  const ids = [line.number, rectangle.number]
+  const boxes = [line.frame, rectangle.frame]
+  const frame = { left: Math.min(...boxes.map((box) => box.left)), top: Math.min(...boxes.map((box) => box.top)), right: Math.max(...boxes.map((box) => box.right)), bottom: Math.max(...boxes.map((box) => box.bottom)) }
+  const corner = resizeOf(ids, boxes, 'bottomRight', frame.right + width(frame), frame.bottom + height(frame))
+  assert.equal(corner.refusal, null)
+  const [a, b, c, d, tx, ty] = corner.matrix
+  assert.deepEqual([b, c], [0, 0])
+  assert.ok(Math.abs(a - 2) < 1e-9 && Math.abs(d - 2) < 1e-9, `${a} ${d}`)
+  // The top-left corner stays: the map sends it onto itself.
+  assert.ok(Math.abs(a * frame.left + tx - frame.left) < 1e-6 && Math.abs(d * frame.top + ty - frame.top) < 1e-6)
+  assert.equal(corner.boxes.length, 2)
+  assert.ok(Math.abs(width(corner.boxes[1]) - 2 * width(rectangle.frame)) <= 2, 'the rectangle doubles')
+  const edge = resizeOf(ids, boxes, 'left', frame.left + width(frame) / 2, frame.top)
+  assert.ok(Math.abs(edge.matrix[0] - 0.5) < 1e-9, `half as wide: ${edge.matrix}`)
+  assert.equal(edge.matrix[3], 1, 'as high as before')
+  assert.equal(edge.matrix[5], 0, 'nothing moves down')
+  assert.ok(Math.abs(edge.matrix[0] * frame.right + edge.matrix[4] - frame.right) < 1e-6, 'the right side stays')
+})
+
+test('Shift on a corner keeps the proportions; a handle never folds the frame nor leaves the page (#1011)', needsBuild, () => {
+  const { pages } = reader.open(sample(SHAPES).bytes)
+  const [, rectangle] = reader.elements(0)
+  const { frame } = rectangle
+  const free = resizeOf([rectangle.number], [frame], 'bottomRight', frame.right + width(frame), frame.bottom)
+  assert.notEqual(free.matrix[0], free.matrix[3], 'without Shift, only the width grows')
+  const kept = resizeOf([rectangle.number], [frame], 'bottomRight', frame.right + width(frame), frame.bottom, true)
+  assert.ok(Math.abs(kept.matrix[0] - kept.matrix[3]) < 1e-9 && kept.matrix[0] > 1, `${kept.matrix}`)
+  const folded = resizeOf([rectangle.number], [frame], 'right', frame.left - 500, frame.top)
+  assert.ok(width(folded.boxes[0]) > 0 && folded.matrix[0] > 0, 'past the opposite side, the frame keeps its smallest side')
+  const off = resizeOf([rectangle.number], [frame], 'bottomRight', pages[0].width + 5_000, pages[0].height + 5_000)
+  assert.ok(off.boxes[0].right <= pages[0].width && off.boxes[0].bottom <= pages[0].height, 'kept on the page')
+  assert.throws(() => resizeOf([rectangle.number], [frame], 'middle', 0, 0), (error) => error.kind === 'damaged')
+})
+
+test('a selection with a picture is not resized: the core asks a new file for it (#1011)', needsBuild, () => {
+  reader.open(sample(AREAS).bytes)
+  const [text, picture] = reader.elements(0)
+  const { frame } = picture
+  assert.equal(resizeOf([picture.number], [frame], 'bottomRight', frame.right + 40, frame.bottom + 40).refusal, 'pictureWithoutFile')
+  assert.equal(resizeOf([text.number], [text.frame], 'right', text.frame.right + 40, text.frame.top).refusal, null)
+})
+
+test('the tablet writes a resize as one transformElements of the strokes and one modifyElements for each text box (#1011)', async () => {
+  const asked = []
+  const connection = connectionOver(async (request) => {
+    asked.push(request)
+    return { json: { status: 200, ok: true } }
+  }, { get: async () => ({ off: false }) })
+  const boxes = [{ left: 1, top: 2, right: 5, bottom: 8 }, { left: 10, top: 20, right: 30, bottom: 40 }, { left: 3, top: 4, right: 9, bottom: 9 }]
+  const matrix = [2, 0, 0, 2, -1, -2]
+  const note = { id: 'n', name: 'Plans', route: 'tablet', where: '/storage/emulated/0/Note/Tests/Plans.note' }
+  const aimed = { page: 1, elements: [7, 2, 5] }
+  const sent = await connection.send({ key: 'k', base: '0'.repeat(64), note, aimed, effect: matrix, change: { resize: boxes, matrix, areas: [false, true, false] } })
+  assert.deepEqual(sent, { applied: true })
+  assert.deepEqual(asked[0].args.ops, [
+    { op: 'transformElements', page: 1, nums: [5, 7], matrix },
+    { op: 'modifyElements', page: 1, num: 2, rect: boxes[1] },
+  ])
+  // A resize with no map, or without an area for each element, is refused and nothing leaves.
+  for (const change of [{ resize: boxes, matrix: [2, 0], areas: [false, true, false] }, { resize: boxes, matrix, areas: [false] }]) {
+    assert.deepEqual(await connection.send({ key: 'k', base: '0'.repeat(64), note, aimed, change }), { refused: 'invalid' })
+  }
+  assert.equal(asked.length, 1)
+})
+
 test('the tablet writes a move made on a page as one modifyElements for each element, where the queue aimed it', async () => {
   const asked = []
   const connection = connectionOver(async (request) => {
@@ -746,6 +821,165 @@ async function marquee([from, to], options = {}) {
 }
 
 const marqueeShown = () => page.evaluate("Boolean(document.querySelector('.sheet .marquee'))")
+
+// MARK: Resize (#1011), in Brave
+
+/** The middle of handle `name` of the selection frame, in the view. */
+const handleAt = (name) => page.evaluate(`(() => {
+  const { x, y, width, height } = document.querySelector('.grips .handle[data-handle=${name}]').getBoundingClientRect()
+  return { x: x + width / 2, y: y + height / 2 }
+})()`)
+/** The selected element's box as the page draws it, in page pixels of page 0. */
+const drawnBox = () => page.evaluate(`(() => {
+  const sheet = document.querySelectorAll('.sheet')[0]
+  const [pageWidth, pageHeight] = ['--width', '--height'].map((name) => Number(sheet.parentElement.style.getPropertyValue(name)))
+  const box = sheet.querySelector('.chosen .box').style
+  const [left, top, width, height] = [box.left, box.top, box.width, box.height].map(parseFloat)
+  return { left: left * pageWidth / 100, top: top * pageHeight / 100, right: (left + width) * pageWidth / 100, bottom: (top + height) * pageHeight / 100 }
+})()`)
+/** Opens SHAPES for editing with its rectangle selected; resolves the rectangle as the reader gives it. */
+async function openWithRectangleSelected() {
+  reader.open(sample(SHAPES).bytes)
+  const [, rectangle] = reader.elements(0)
+  await openEditable(SHAPES)
+  await page.mouse(await pointOf(0, { ...rectangle.frame, bottom: rectangle.frame.top + 2 }))
+  await page.until("document.querySelectorAll('.grips .handle').length === 8")
+  return rectangle
+}
+const near = (one, other, what) => assert.ok(Math.abs(one - other) <= 2, `${what}: ${one} against ${other}`)
+
+test('a drag on a corner and on an edge resizes the selection, and the tablet receives its new size (#1011)', inBrave, async () => {
+  for (const [handle, by, grows] of [['bottomRight', { x: 40, y: 30 }, ['right', 'bottom']], ['left', { x: -30, y: 25 }, ['left']]]) {
+    const { frame, number } = await openWithRectangleSelected()
+    const per = await perPixel(0)
+    const from = await handleAt(handle)
+    const release = await page.mouse(from, { through: through(from, by), hold: true })
+    await page.until(`document.body.dataset.resizing === '${handle}'`)
+    assert.equal(await waiting(), 0, 'nothing is kept while the pointer is down')
+    // While the pointer is down, the frame follows it, the lifted ink with it.
+    const side = grows[0]
+    const wanted = frame[side] + Math.round((side === 'left' || side === 'right' ? by.x : by.y) * per)
+    for (const end = Date.now() + WAIT; Math.abs((await drawnBox())[side] - wanted) > 2 && Date.now() < end;) {
+      await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN))
+    }
+    near((await drawnBox())[side], wanted, `drawn ${side} while the pointer is down`)
+    await page.until("document.querySelector('.chosen canvas.ink')")
+    await release()
+    await eventually('return (await fake.order()).length === 1', 'one edit was applied')
+    const sent = await inPage(`return fake.sentOf((await fake.order())[0])`)
+    assert.deepEqual(sent.aimed, { page: 0, elements: [number] })
+    const [box] = sent.change.resize
+    const moved = { left: by.x, right: by.x, top: by.y, bottom: by.y }
+    for (const side of ['left', 'top', 'right', 'bottom']) {
+      near(box[side], frame[side] + (grows.includes(side) ? Math.round(moved[side] * per) : 0), `${handle} ${side}`)
+    }
+    assert.deepEqual(sent.change.matrix, sent.effect, 'the core\'s map, as the effect')
+    assert.deepEqual(sent.change.areas, [false], 'a stroke')
+    assert.equal(sent.effect[1] + sent.effect[2], 0, 'a resize turns nothing')
+    await page.until("document.getElementById('undo').getAttribute('aria-label') === 'Undo Resize'")
+  }
+})
+
+test('Shift on a corner keeps the proportions, and one Undo brings the earlier size back (#1011)', inBrave, async () => {
+  const { frame } = await openWithRectangleSelected()
+  await inPage('await fake.plan({ off: true })')
+  const from = await handleAt('bottomRight')
+  await page.mouse(from, { through: through(from, { x: 60, y: 5 }), shift: 'moves' })
+  await eventually('return (await queue.waitingEdits()).length === 1', 'one edit waits')
+  const [{ effect, change }] = await inPage('return queue.waitingEdits()')
+  assert.ok(Math.abs(effect[0] - effect[3]) < 1e-9 && effect[0] > 1, `one ratio across and down: ${effect}`)
+  const [box] = change.resize
+  near((box.right - box.left) / (box.bottom - box.top), (frame.right - frame.left) / (frame.bottom - frame.top), 'the proportions')
+  await page.until("document.getElementById('undo').getAttribute('aria-label') === 'Undo Resize'")
+  await page.evaluate("document.getElementById('undo').click()")
+  await eventually('return (await queue.waitingEdits()).length === 0', 'Undo took the edit off the queue')
+  // The page draws the selection again once the queue said the edit left it.
+  for (const end = Date.now() + WAIT; Math.abs((await drawnBox()).right - frame.right) > 2 && Date.now() < end;) {
+    await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN))
+  }
+  const drawn = await drawnBox()
+  for (const side of ['left', 'top', 'right', 'bottom']) near(drawn[side], frame[side], `back to its size: ${side}`)
+  assert.deepEqual(await applied(), [], 'nothing was sent')
+})
+
+test('Escape during a resize sends nothing, and a selection with a picture shows no handle (#1011)', inBrave, async () => {
+  const { frame } = await openWithRectangleSelected()
+  const from = await handleAt('right')
+  const release = await page.mouse(from, { through: through(from, DRAG), hold: true })
+  await page.until("document.body.dataset.resizing === 'right'")
+  await page.press('Escape')
+  await page.until("!('resizing' in document.body.dataset)")
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [])
+  const drawn = await drawnBox()
+  for (const side of ['left', 'top', 'right', 'bottom']) near(drawn[side], frame[side], `back where it was: ${side}`)
+  await release()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await waiting(), 0, 'the release after Escape makes no edit')
+
+  // The core refuses a picture's resize, so its selection shows no handle and nothing lifts for one.
+  await openWithPictureSelected()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await page.evaluate("document.querySelectorAll('.grips .handle').length"), 0)
+})
+
+test('a press inside a small selection moves it: its handles take only their own squares and outside the frame (#1011)', inBrave, async () => {
+  const text = textBox(sample(AREAS).bytes)
+  await openEditable(AREAS)
+  await page.evaluate(`(() => {
+    const zoom = document.getElementById('zoom')
+    zoom.value = [...zoom.options].find(({ textContent }) => textContent === '25%').value
+    zoom.dispatchEvent(new Event('change'))
+  })()`)
+  await page.until("document.getElementById('zoom').selectedOptions[0].textContent === '25%'")
+  await drawn(AREAS)
+  const middle = await pointOf(0, text.frame)
+  await page.mouse(middle)
+  await page.until("document.querySelectorAll('.grips .handle').length === 8")
+  const [top, bottom] = [await handleAt('top'), await handleAt('bottom')]
+  assert.ok(bottom.y - top.y < 24, `a frame smaller than two hit areas: ${bottom.y - top.y}`)
+  await page.mouse(middle, { through: through(middle, DRAG) })
+  await eventually('return (await fake.order()).length === 1', 'one edit was applied')
+  const sent = await inPage(`return fake.sentOf((await fake.order())[0])`)
+  assert.ok(sent.change.move, `a move, not a resize: ${JSON.stringify(sent.change)}`)
+  // The visible square of a handle still resizes.
+  const corner = await handleAt('bottomRight')
+  await page.mouse(corner, { through: through(corner, { x: 20, y: 0 }) })
+  await eventually('return (await fake.order()).length === 2', 'a second edit was applied')
+  assert.ok((await inPage(`return fake.sentOf((await fake.order())[1])`)).change.resize, 'a resize')
+})
+
+test('a handle over the paper\'s edge shows and takes a press only where it is not cut (#1011)', inBrave, async () => {
+  const { pages } = reader.open(sample(SHAPES).bytes)
+  await openWithRectangleSelected()
+  // The edits wait, so the frame stays where each resize put it.
+  await inPage('await fake.plan({ off: true })')
+  const waitingWith = async (count) => eventually(`return (await queue.waitingEdits()).length === ${count}`, `${count} edits wait`)
+  // Pulled past the page's right edge, the frame stops at it, and its right handles sit on it.
+  const from = await handleAt('right')
+  const edge = await page.evaluate("document.querySelector('.sheet').getBoundingClientRect().right")
+  await page.mouse(from, { through: through(from, { x: edge + 40 - from.x, y: 0 }) })
+  await waitingWith(1)
+  const [{ change: { resize: [box] } }] = await inPage('return queue.waitingEdits()')
+  assert.equal(box.right, pages[0].width, 'kept on the page')
+  await page.until(`(() => {
+    const handle = document.querySelector('.grips .handle[data-handle=right]')
+    if (!handle) return false
+    const { x, width } = handle.getBoundingClientRect()
+    return Math.abs(x + width / 2 - ${edge}) < 2
+  })()`)
+  const handle = await handleAt('right')
+  // Shown: a press just past the paper's edge, on the handle's square, starts a resize.
+  const press = { x: edge + 2, y: handle.y }
+  await page.mouse(press, { through: through(press, { x: -20, y: 0 }) })
+  await waitingWith(2)
+  // Cut: further out, where the handle's press area is not drawn, nothing starts.
+  const out = { x: edge + 11, y: handle.y }
+  await page.mouse(out, { through: through(out, { x: -20, y: 0 }) })
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await waiting(), 2, 'no edit from where nothing shows')
+})
 
 test('a drag on empty paper draws a rectangle and selects the two of three elements it touches (#1010)', inBrave, async () => {
   await openEditable(SHAPES)

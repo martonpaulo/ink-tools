@@ -413,6 +413,7 @@ export const COPY = {
   // sentences of a removal that does not happen. Each says that nothing was removed.
   removed: (count, page) => `${capital(counted(count, 'element'))} removed from page ${number.format(page + 1)}. Undo brings ${count === 1 ? 'it' : 'them'} back.`,
   cutFailed: 'Ink Pages could not copy the selection to the clipboard, so nothing was cut. Try Cut again.',
+  resizeRefused: 'Ink Pages cannot resize a picture yet, so nothing changed. To resize the ink and text, select them without the picture.',
   deleteRefused: 'Ink Pages cannot delete a picture, a text box, a shape or ink under one yet, so nothing was removed. Delete it on the tablet.',
   editMenu: 'Edit',
   // Insert (#919, #264): what it lists, and the sentences of a picture picked, dropped or pasted (#881).
@@ -431,6 +432,8 @@ export const COPY = {
   pasteNothing: 'There is nothing on the clipboard that Ink Pages can paste, so nothing changed. Copy a picture, then paste again.',
   selected: (count, page) => (count === 0 ? 'Nothing selected.'
     : `${capital(counted(count, 'element'))} selected on page ${number.format(page + 1)}.`),
+  /** What a screen reader hears once a resize of the selection is kept (#1011). */
+  resized: (count, page) => `${capital(counted(count, 'element'))} resized on page ${number.format(page + 1)}.`,
   /** Why nothing on `page`, from 0, can be selected, by the reader's cause `kind` (#459). */
   selectFailure: (kind, page) => said('select', kind, 'stopped', { page: page + 1 }),
   readOnlyHere: 'This note is read-only, as Ink Pages has no connection to its place. Open its file again from this computer.',

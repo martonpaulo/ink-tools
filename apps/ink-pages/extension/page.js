@@ -179,8 +179,11 @@ function makePage({ width, height }, page) {
   // The selection on this page (#898), over the found words; a screen reader hears it in `selection-said`.
   const chosen = element('div', { className: 'chosen' })
   chosen.setAttribute('aria-hidden', 'true')
+  // The handles of the selection frame (#1011), over the paper's edge, which cuts the selection itself.
+  const grips = element('div', { className: 'grips' })
+  grips.setAttribute('aria-hidden', 'true')
   const text = element('div', { className: 'unseen' }, ...(lines ?? []).map((line) => element('p', { textContent: line })))
-  const sheet = element('div', { className: 'sheet' }, canvas, marks, chosen, text)
+  const sheet = element('div', { className: 'sheet' }, canvas, marks, chosen, grips, text)
   const caption = element('h2')
   const section = element('section', { className: 'page' }, caption, sheet)
   const thumbnail = element('canvas', { width: 0, height: 0 })
@@ -188,7 +191,7 @@ function makePage({ width, height }, page) {
   const button = element('button', { type: 'button', tabIndex: -1 }, thumbnail, element('span', { textContent: String(page + 1) }))
   const remarks = wordsRemarks(lines)
   const made = {
-    page, width, height, canvas, marks, chosen, sheet, section, caption, thumbnail, button, remarks, text,
+    page, width, height, canvas, marks, chosen, grips, sheet, section, caption, thumbnail, button, remarks, text,
     item: element('li', {}, button), near: false, nearInList: false, drawn: false, pictured: false, failure: null,
     notice: null, version: 0,
   }
@@ -709,7 +712,19 @@ async function whereSelected(shown, { page, ids }) {
   const frames = ids.map((id) => elements.find(({ number }) => number === id)?.frame ?? null)
   const target = await shown.worker.call('target', page, ids)
   const boxes = target && shown.id ? await shown.worker.call('placed', target, await editsAhead(shown.id)) : frames
-  return { target, frames, boxes }
+  return { target, frames, boxes, resizable: await resizable(shown, page, ids, boxes) }
+}
+
+/**
+ * Whether the selection can be resized (#1011), by the core's refusal, asked of the reader with the frame left as it
+ * is: a selection with a picture cannot yet, so it shows no handle.
+ */
+async function resizable(shown, page, ids, boxes) {
+  if (ids.length === 0 || !boxes.every(Boolean)) return false
+  const { right, bottom } = around(boxes)
+  const asked = { page, ids, boxes, handle: 'bottomRight', x: right, y: bottom, keepRatio: false }
+  const answer = await shown.worker.call('resize', asked).catch(() => null)
+  return answer !== null && answer.refusal === null
 }
 
 /** Makes `selection` the open note's, says it to a screen reader, and draws it. */
@@ -733,7 +748,10 @@ function showSelection() {
 
 async function drawSelection(shown) {
   const { selection } = shown
-  for (const page of shown.pages) if (page.page !== selection.page) page.chosen.replaceChildren()
+  for (const page of shown.pages) {
+    if (page.page !== selection.page) page.chosen.replaceChildren()
+    if (page.page !== selection.page) page.grips.replaceChildren()
+  }
   if (selection.page === null) return
   let where
   try {
@@ -792,6 +810,7 @@ async function selectionMoved() {
   if (!note || note.saving) return
   await showSelection()
   if (note?.drag) showMoved(note.drag)
+  if (note?.resize) void showResized(note.resize)
 }
 
 const share = (length, whole) => `${100 * length / whole}%`
@@ -810,18 +829,50 @@ function placeBox(node, { left, top, right, bottom }, { width, height }) {
 }
 
 /**
- * Draws a selection on its page: each element's box and, around two or more, a dashed frame. Once it was
- * lifted, its ink is drawn where the edits ahead put it, over its page's template where the copy has it.
+ * Each handle of the selection frame (#1011): its name as the core's `ResizeHandle` reads it, and where it sits on the
+ * frame, 0, 1/2 or 1 of the way across and down; its cursor is in page.css.
  */
-function paint(page, { frames, boxes }, lifted) {
+const HANDLES = [
+  ['topLeft', 0, 0], ['top', 0.5, 0], ['topRight', 1, 0], ['right', 1, 0.5],
+  ['bottomRight', 1, 1], ['bottom', 0.5, 1], ['bottomLeft', 0, 1], ['left', 0, 0.5],
+]
+
+/** `box` mapped onto the frame `to` as it was in the frame `from`, as a resize or a move maps it; a side of no size keeps its scale. */
+function mappedBox(box, from, to) {
+  const scale = (whole, other) => (whole > 0 ? other / whole : 1)
+  const [sx, sy] = [scale(from.right - from.left, to.right - to.left), scale(from.bottom - from.top, to.bottom - to.top)]
+  return {
+    left: to.left + (box.left - from.left) * sx, top: to.top + (box.top - from.top) * sy,
+    right: to.left + (box.right - from.left) * sx, bottom: to.top + (box.bottom - from.top) * sy,
+  }
+}
+
+/**
+ * Draws a selection on its page: each element's box, around two or more a dashed frame, and on the frame the
+ * handles that resize it (#1011). Once it was lifted, its ink is drawn where the edits ahead put it, mapped onto
+ * the new frame, over its page's template where the copy has it.
+ */
+function paint(page, { frames, boxes, resizable: canResize }, lifted) {
   const shown = boxes.filter(Boolean)
   const lift = element('div', { className: 'lift' }, ...shown.map((box) => placeBox(element('div', { className: 'box' }), box, page)))
   if (shown.length > 1) lift.append(placeBox(element('div', { className: 'frame' }), around(shown), page))
+  page.grips.style.transform = ''
+  page.grips.replaceChildren()
+  if (shown.length > 0 && canResize) {
+    const frame = placeBox(element('div', { className: shown.length > 1 ? 'handles around' : 'handles' }), around(shown), page)
+    for (const [name, x, y] of HANDLES) {
+      const handle = element('div', { className: 'handle' })
+      handle.dataset.handle = name
+      handle.style.setProperty('--x', x)
+      handle.style.setProperty('--y', y)
+      frame.append(handle)
+    }
+    page.grips.append(frame)
+  }
   const under = []
   if (lifted && shown.length > 0 && frames.every(Boolean)) {
-    const [from, to] = [around(frames), around(shown)]
     under.push(...lifted.holes.map(({ node, crop }) => placeBox(node, crop, page)))
-    lift.prepend(placeBox(lifted.ink, shifted(lifted.crop, to.left - from.left, to.top - from.top), page))
+    lift.prepend(placeBox(lifted.ink, mappedBox(lifted.crop, around(frames), around(shown)), page))
   }
   page.chosen.replaceChildren(...under, lift)
 }
@@ -876,22 +927,26 @@ let press = null
 let presses = Promise.resolve()
 
 view.addEventListener('pointerdown', (event) => {
-  if (!note || event.button !== 0 || event.ctrlKey || event.metaKey || note.drag || note.marquee) return
-  const page = pageAt(event)
-  if (!page || page.failure) return
+  if (!note || event.button !== 0 || event.ctrlKey || event.metaKey || note.drag || note.marquee || note.resize) return
   const at = { clientX: event.clientX, clientY: event.clientY }
+  const handle = handleUnder(at)
+  const page = handle ? note.pages[note.selection.page] : pageAt(event)
+  if (!page || page.failure) return
   const pressed = { id: event.pointerId, page, start: at, last: at, shift: event.shiftKey, straight: event.shiftKey, up: false, shown: note, click: null }
   press = pressed
+  if (handle) return void startResize(pressed, handle)
   presses = presses.then(() => pressOn(pressed)).catch(logFailure)
 })
 
 addEventListener('pointermove', (event) => {
+  if (!press) pointAtHandles(event)
   if (press?.id !== event.pointerId) return
   press.last = { clientX: event.clientX, clientY: event.clientY }
   press.straight = event.shiftKey
-  const { drag, marquee } = press.shown
+  const { drag, marquee, resize } = press.shown
   if (drag?.press === press) dragTo(drag)
   if (marquee?.press === press) marqueeTo(marquee)
+  if (resize?.press === press) resizeTo(resize)
 })
 
 // Shift pressed or let go during a drag puts the selection on one line or frees it at once, not at the next move (#1012).
@@ -899,8 +954,10 @@ for (const type of ['keydown', 'keyup']) {
   addEventListener(type, (event) => {
     if (event.key !== 'Shift' || !press || press.straight === event.shiftKey) return
     press.straight = event.shiftKey
-    const drag = press.shown.drag
+    const { drag, resize } = press.shown
     if (drag?.press === press) dragTo(drag)
+    // Shift on a corner keeps the proportions at once (#1011).
+    if (resize?.press === press) resizeTo(resize)
   })
 }
 
@@ -910,9 +967,10 @@ function letGo(event, cancelled) {
   if (pressed?.id !== event.pointerId) return
   press = null
   pressed.up = true
-  const { drag, marquee } = pressed.shown
+  const { drag, marquee, resize } = pressed.shown
   if (drag?.press === pressed) void endDrag(drag, cancelled)
   if (marquee?.press === pressed) void endMarquee(marquee, cancelled)
+  if (resize?.press === pressed) void endResize(resize, cancelled)
 }
 addEventListener('pointerup', (event) => letGo(event, false))
 addEventListener('pointercancel', (event) => letGo(event, true))
@@ -1051,7 +1109,9 @@ function follow(drag) {
 
 function showMoved({ moved, page, done }) {
   const lifted = page.chosen.querySelector('.lift')
-  if (lifted && moved && !done) lifted.style.transform = `translate(${share(moved.dx, page.width)}, ${share(moved.dy, page.height)})`
+  if (!lifted || !moved || done) return
+  // The handles follow the selection they sit on.
+  for (const layer of [lifted, page.grips]) layer.style.transform = `translate(${share(moved.dx, page.width)}, ${share(moved.dy, page.height)})`
 }
 
 /**
@@ -1085,6 +1145,7 @@ async function lift(drag) {
   if (shown !== note || shown.hash !== hash || !sameSelection(shown.selection, selection)) return
   shown.lifted = { selection, ...by, ...cut(page, ...parts, by) }
   if (drag.done) return void showSelection()
+  if (drag.resized) return showResized(drag)
   paint(page, await drag.ready, shown.lifted)
   showMoved(drag)
 }
@@ -1181,6 +1242,168 @@ async function moveSelection(shown, drag) {
   if (shown === note) await showSelection()
 }
 
+// MARK: Resize
+
+/** How far past the paper's edge a handle shows and takes a press, in CSS pixels: `overflow-clip-margin` of page.css. */
+const GRIPS_OUTSIDE = 8
+/** Half the square a handle draws, in CSS pixels: a press inside the frame further in than this moves the selection. */
+const HANDLE_HALF = 4
+
+const inside = ({ left, top, right, bottom }, { clientX, clientY }) => clientX >= left && clientX < right && clientY >= top && clientY < bottom
+
+/**
+ * The name of the handle of the selection frame under the pointer `at`, else null (#1011). The paper lies under the
+ * ring of the focused view, so a handle is found by its place, never as the pointer's target; only where it shows,
+ * a little past the paper's edge too, so the page under the pointer is not asked. The frame's inside, past the
+ * square each handle draws, takes the press as a move, as in Figma, so a small selection can still be dragged.
+ */
+function handleUnder(at) {
+  const page = note && note.selection.page !== null ? note.pages[note.selection.page] : null
+  const handles = page?.grips.querySelectorAll('.handle') ?? []
+  if (handles.length === 0) return null
+  const sheet = page.sheet.getBoundingClientRect()
+  const shows = { left: sheet.left - GRIPS_OUTSIDE, top: sheet.top - GRIPS_OUTSIDE, right: sheet.right + GRIPS_OUTSIDE, bottom: sheet.bottom + GRIPS_OUTSIDE }
+  if (!inside(shows, at)) return null
+  const middle = (name) => {
+    const { left, top, width, height } = page.grips.querySelector(`[data-handle=${name}]`).getBoundingClientRect()
+    return { x: left + width / 2, y: top + height / 2 }
+  }
+  const [from, to] = [middle('topLeft'), middle('bottomRight')]
+  const within = { left: from.x + HANDLE_HALF, top: from.y + HANDLE_HALF, right: to.x - HANDLE_HALF, bottom: to.y - HANDLE_HALF }
+  if (inside(within, at)) return null
+  return [...handles].find((handle) => inside(handle.getBoundingClientRect(), at))?.dataset.handle ?? null
+}
+
+/** Shows the resize cursor of the handle under the pointer, as the view's own cursor. */
+function pointAtHandles(event) {
+  const handle = handleUnder(event)
+  if (handle) view.dataset.handle = handle
+  else delete view.dataset.handle
+}
+
+/** A map that changes nothing, in the helper's order. */
+const SAME = [1, 0, 0, 1, 0, 0]
+
+/**
+ * A press on a handle of the selection frame (#1011): past REACH the selection is lifted and its frame follows the
+ * pointer, by the reader's `resize` (the core's `ElementTransform`); Shift on a corner keeps the proportions. Its
+ * release makes one edit; Escape or a cancelled pointer sends nothing. A note Ink Pages cannot edit says why, as
+ * a drag does, and a selection with a picture says that it cannot be resized yet.
+ */
+function startResize(pressed, handle) {
+  const { page, shown } = pressed
+  const resize = { press: pressed, page, handle, selection: shown.selection, moving: false, wanted: false, resized: null, pending: null, done: false }
+  resize.ready = whereSelected(shown, resize.selection)
+  resize.ready.catch(() => {})
+  shown.resize = resize
+  view.setPointerCapture(pressed.id)
+}
+
+/** The reader's question for a resize to the pointer, with `boxes` where the elements are now. */
+const resizeAsked = ({ page, handle, selection, press: { last, straight } }, boxes) => ({
+  page: page.page, ids: selection.ids, boxes, handle, ...pointOn(page, last), keepRatio: straight === true,
+})
+
+function resizeTo(resize) {
+  const { press: { start, last, shown } } = resize
+  if (!resize.moving) {
+    if (Math.hypot(last.clientX - start.clientX, last.clientY - start.clientY) < REACH || resize.refused) return
+    if (!shown.editable) {
+      resize.refused = true
+      return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyAt(shown.route))
+    }
+    resize.moving = true
+    document.body.dataset.resizing = resize.handle
+    getSelection()?.removeAllRanges()
+    void lift(resize)
+  }
+  resize.wanted = true
+  void followResize(resize).catch(logFailure)
+}
+
+/** Asks the reader where the newest place of the pointer puts the frame, one question at a time. */
+function followResize(resize) {
+  resize.pending ??= (async () => {
+    const { boxes } = await resize.ready
+    // An element that an edit ahead deletes cannot be resized; the end of the drag says so.
+    if (boxes.some((box) => box === null)) return
+    while (resize.wanted && !resize.done && !resize.refused) {
+      resize.wanted = false
+      const resized = await resize.press.shown.worker.call('resize', resizeAsked(resize, boxes))
+      if (resized?.refusal) {
+        resize.refused = true
+        resize.resized = null
+        say(COPY.resizeRefused)
+        return void showSelection()
+      }
+      if (resized) resize.resized = resized
+      showResized(resize)
+    }
+  })().finally(() => { resize.pending = null })
+  return resize.pending
+}
+
+async function showResized(resize) {
+  const { page, resized, done, press: { shown } } = resize
+  if (!resized || done || shown !== note) return
+  const { frames } = await resize.ready
+  if (!resize.done) paint(page, { frames, boxes: resized.boxes, resizable: true }, shown.lifted)
+}
+
+/** Ends a resize: one edit once it changed the frame, none when Escape or the browser cancelled it. */
+async function endResize(resize, cancelled) {
+  if (resize.ending) return
+  resize.ending = true
+  const { shown, id } = resize.press
+  if (view.hasPointerCapture(id)) view.releasePointerCapture(id)
+  delete document.body.dataset.resizing
+  if (resize.moving && !cancelled) await followResize(resize).catch(logFailure)
+  resize.done = true
+  if (shown.resize === resize) shown.resize = null
+  if (shown !== note) return
+  if (resize.moving && !cancelled && !resize.refused && resize.resized) return resizeSelection(shown, resize)
+  await showSelection()
+}
+
+/**
+ * Makes the one edit of a resize, through `edit` (#927): the target, the core's map as its effect (#893), and
+ * `{ resize, matrix, areas }` as the change, which the note's connection writes in its own form (`connection.js`).
+ */
+async function resizeSelection(shown, resize) {
+  const facts = { name: shown.name, route: shown.route }
+  // A send since the press may have left another copy (#314): the edit is made on the one kept now.
+  if (shown.id && (await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(logFailure)
+  const { selection } = shown
+  if (selection.page === null || !sameSelection(selection, resize.selection)) return showSelection()
+  const where = await whereSelected(shown, selection).catch(() => null)
+  const gone = where?.boxes.some((box) => box === null)
+  if (gone) say(COPY.editFailure({ reason: MISSING.element }, facts))
+  if (!where || gone) return showSelection()
+  const resized = await shown.worker.call('resize', resizeAsked(resize, where.boxes)).catch(logFailure)
+  if (!resized || resized.matrix.every((value, at) => value === SAME[at])) return showSelection()
+  if (resized.refusal) {
+    say(COPY.resizeRefused)
+    return showSelection()
+  }
+  if (!where.target) {
+    say(await holdsInserted(shown, selection) ? COPY.insertedWaits(shown.route === COMPUTER) : COPY.editFailure({ reason: NO_TARGET }, facts))
+    return showSelection()
+  }
+  if (!shown.id) {
+    say(COPY.libraryFailure('notKept', shown.name))
+    return showSelection()
+  }
+  const elements = await elementsOf(shown, selection.page)
+  const areas = selection.ids.map((id) => elements.find(({ number }) => number === id)?.kind !== 'stroke')
+  shown.painted = { selection, target: where.target, boxes: resized.boxes }
+  const kept = await makeEdit(shown, facts, {
+    note: shown.id, base: shown.hash, target: where.target, effect: resized.matrix,
+    change: { resize: resized.boxes, matrix: resized.matrix, areas },
+  })
+  if (kept && shown === note) $('selection-said').textContent = COPY.resized(selection.ids.length, selection.page)
+  if (shown === note) await showSelection()
+}
+
 // MARK: Arrow keys
 
 /** The quiet that ends a run of arrow presses, in milliseconds: the run is then one edit (#996). */
@@ -1196,7 +1419,7 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
  */
 async function nudge(arrow, shift) {
   const shown = note
-  if (!shown || shown.selection.page === null || shown.marquee || (shown.drag && !shown.drag.nudged)) return
+  if (!shown || shown.selection.page === null || shown.marquee || shown.resize || (shown.drag && !shown.drag.nudged)) return
   if (!shown.editable) return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyAt(shown.route))
   const page = shown.pages[shown.selection.page]
   let drag = shown.drag
@@ -1239,7 +1462,7 @@ addEventListener('keydown', (event) => {
   if (!arrow || !note || event.defaultPrevented || document.body.dataset.view !== 'reading') return
   if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || note.selection.page === null) return
   if (!event.target.closest || event.target.closest('input, select, textarea, [contenteditable], ol, ul, [role=menu]')
-    || document.querySelector(OVERLAY) || note.marquee || (note.drag && !note.drag.nudged)) return
+    || document.querySelector(OVERLAY) || note.marquee || note.resize || (note.drag && !note.drag.nudged)) return
   event.preventDefault()
   void nudge(event.key, event.shiftKey)
 })
@@ -1575,6 +1798,11 @@ addEventListener('keydown', (event) => {
   if (note.drag?.nudged) {
     event.preventDefault()
     return void endNudge(note.drag, true)
+  }
+  if (note.resize) {
+    event.preventDefault()
+    press = null
+    return void endResize(note.resize, true)
   }
   if (note.drag) {
     event.preventDefault()

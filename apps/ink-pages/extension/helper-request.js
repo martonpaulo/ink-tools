@@ -4,6 +4,8 @@
 // so the two never differ. It names no connection and keeps nothing.
 
 const BASE64_SLICE = 0x8000
+/** How many values a map has: a, b, c, d, tx, ty, in the helper's order (`PageMatrix.values`). */
+export const MAP_VALUES = 6
 
 /** `bytes` as base64, in slices that stay under the argument limit of `String.fromCharCode`. */
 export function base64(bytes) {
@@ -16,7 +18,8 @@ export function base64(bytes) {
  * The editor helper's request, `{ path, ops }`, for a change: a move made on a page (#898, `connection.js`)
  * or the Undo of one (#314) places each element where the queue aimed it at its new box, by `modifyElements` at the note's path on the
  * tablet; a removal (#883) is one `deleteElements` of the elements the queue aimed; an insert (#264) is one
- * `insertElements` of its new elements on the page the queue aimed, each picture with its PNG; any other change
+ * `insertElements` of its new elements on the page the queue aimed, each picture with its PNG; a resize (#1011) is
+ * `resizeRequest`'s; any other change
  * already is one. Null for one that cannot be: no aim, no path, or a box for each element it does not have.
  */
 export function helperRequest(change, aimed, note) {
@@ -25,10 +28,11 @@ export function helperRequest(change, aimed, note) {
     if (!Number.isInteger(page) || elements?.length !== 0 || typeof note?.where !== 'string') return null
     return { path: note.where, ops: [{ op: 'insertElements', page, elements: change.insert }] }
   }
-  const boxes = change?.move ?? change?.remove
+  const boxes = change?.move ?? change?.remove ?? change?.resize
   if (!Array.isArray(boxes)) return change
   const { page, elements } = aimed ?? {}
   if (!Number.isInteger(page) || elements?.length !== boxes.length || typeof note?.where !== 'string') return null
+  if (change.resize) return resizeRequest(change, page, elements, note.where)
   if (change.remove) return { path: note.where, ops: [{ op: 'deleteElements', page, nums: [...elements].sort((one, other) => one - other) }] }
   // A picture moves only with its file (#326): its PNG from the reader's copy goes in the operation as base64.
   const { pictures } = aimed
@@ -37,5 +41,27 @@ export function helperRequest(change, aimed, note) {
     ops: elements.map((num, at) => ({
       op: 'modifyElements', page, num, rect: change.move[at], ...(pictures?.[at] && { png: base64(pictures[at]) }),
     })),
+  }
+}
+
+/**
+ * A resize (#1011), `{ resize: [box], matrix, areas }`, as the core's `ElementTransform.targets` orders it: one
+ * `transformElements` of the strokes by the map, which the helper applies to their points, outline and box, then
+ * one `modifyElements` with its new box for each text box, highest number first. Null for one that names a matrix
+ * that is not six numbers, or an area for each element it does not have. A picture never comes here: the page
+ * refuses its resize, as the core asks a new file for it (`TransformRefusal.pictureWithoutFile`).
+ */
+function resizeRequest({ resize, matrix, areas }, page, elements, path) {
+  if (!Array.isArray(matrix) || matrix.length !== MAP_VALUES || !matrix.every(Number.isFinite)) return null
+  if (!Array.isArray(areas) || areas.length !== elements.length) return null
+  const strokes = elements.filter((_, at) => !areas[at]).sort((one, other) => one - other)
+  const boxes = elements.map((num, at) => ({ num, rect: resize[at] })).filter((_, at) => areas[at])
+    .sort((one, other) => other.num - one.num)
+  return {
+    path,
+    ops: [
+      ...(strokes.length > 0 ? [{ op: 'transformElements', page, nums: strokes, matrix }] : []),
+      ...boxes.map(({ num, rect }) => ({ op: 'modifyElements', page, num, rect })),
+    ],
   }
 }

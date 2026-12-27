@@ -21,6 +21,8 @@ const SIZES = [
   { size: 'small', width: 320, height: 640, scale: 2 }, { size: 'medium', width: 768, height: 900 },
   { size: 'default', width: 1200, height: 800 }, { size: 'large', width: 1600, height: 1000 },
 ]
+/** The middle of the text box of the sample `content`, down its first page, as a part of the page's height. */
+const TEXT_BOX_MIDDLE = 0.088
 /** The sample of strokes that the shared writer deletes. */
 const INK_STROKES = 'keywords-tablet'
 const STORE = { size: 'store', width: 1280, height: 800 }
@@ -204,6 +206,54 @@ const STATES = {
     const at = await pictureMiddle(page)
     await page.mouse(at, { through: [{ x: at.x + 40, y: at.y + 30 }, { x: at.x + 80, y: at.y + 60 }], hold: true })
     await page.until("document.querySelector('.chosen canvas.ink') && document.querySelector('.chosen .lift').style.transform.startsWith('translate(')")
+  },
+  // A drag of a handle of the selection frame (#1011): Select All on a page of strokes, its bottom-right corner
+  // pulled out with the pointer held, the lifted ink drawn at the new size.
+  resizing: async (page) => {
+    await openTabletNote('shapes-tablet')(page)
+    await page.evaluate("document.getElementById('pages').focus()")
+    await page.press('a', 'control')
+    await page.until("document.querySelectorAll('.grips .handle').length === 8")
+    const at = await page.evaluate(`(() => {
+      const handle = document.querySelector('.grips .handle[data-handle=bottomRight]')
+      handle.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+      const { x, y, width, height } = handle.getBoundingClientRect()
+      return { x: x + width / 2, y: y + height / 2 }
+    })()`)
+    await page.mouse(at, { through: [{ x: at.x + 30, y: at.y + 20 }, { x: at.x + 60, y: at.y + 40 }], hold: true })
+    await page.until("document.body.dataset.resizing === 'bottomRight' && document.querySelector('.chosen canvas.ink')")
+  },
+  // A small selection (#1011): the text box at 25%, whose handles leave the frame's inside to a move.
+  'resize-small': async (page) => {
+    await openTabletNote('content')(page)
+    await page.evaluate(`(() => {
+      const zoom = document.getElementById('zoom')
+      zoom.value = [...zoom.options].find(({ textContent }) => textContent === '25%').value
+      zoom.dispatchEvent(new Event('change'))
+    })()`)
+    await page.until("document.getElementById('zoom').selectedOptions[0].textContent === '25%' && [...document.querySelectorAll('.sheet > canvas')].some(({ width }) => width > 0)")
+    const at = await page.evaluate(`(() => {
+      const { left, top, width, height } = document.querySelector('.sheet').getBoundingClientRect()
+      return { x: left + width * 0.4, y: top + height * ${TEXT_BOX_MIDDLE} }
+    })()`)
+    await page.mouse(at)
+    await page.until("document.querySelectorAll('.grips .handle').length === 8")
+  },
+  // A selection at the page's edge (#1011): the strokes pulled to the right edge, the pointer held; the handles show
+  // half over the paper's edge, where they still take a press.
+  'resize-edge': async (page) => {
+    await openTabletNote('shapes-tablet')(page)
+    await page.evaluate("document.getElementById('pages').focus()")
+    await page.press('a', 'control')
+    await page.until("document.querySelectorAll('.grips .handle').length === 8")
+    const [at, edge] = await page.evaluate(`(() => {
+      const handle = document.querySelector('.grips .handle[data-handle=right]')
+      handle.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+      const { x, y, width, height } = handle.getBoundingClientRect()
+      return [{ x: x + width / 2, y: y + height / 2 }, document.querySelector('.sheet').getBoundingClientRect().right]
+    })()`)
+    await page.mouse(at, { through: [{ x: (at.x + edge) / 2, y: at.y }, { x: edge + 30, y: at.y }], hold: true })
+    await page.until("document.body.dataset.resizing === 'right' && document.querySelector('.chosen canvas.ink')")
   },
   // A drag from empty paper (#1010): the selection rectangle over the text box and part of the picture, the pointer held.
   marquee: async (page) => {

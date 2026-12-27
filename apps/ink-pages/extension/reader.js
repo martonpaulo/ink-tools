@@ -133,6 +133,17 @@ export class Reader {
   }
 
   /**
+   * A drag of a handle of the selection frame (#1011): `{ page, ids, boxes, handle, x, y, keepRatio }`, the elements'
+   * numbers and their boxes where they are now, the handle's name (`topLeft`, `top`, `topRight`, `right`,
+   * `bottomRight`, `bottom`, `bottomLeft`, `left`), the pointer in page pixels, and `keepRatio` with Shift. Answers
+   * `{ matrix, boxes, refusal }` by the core's `ElementTransform`: the map's six values, each new box, and why it
+   * is not sent (`pictureWithoutFile`) or null; null when the frame would not fit on the page.
+   */
+  resize(asked) {
+    return this.#json('resize', encoded(asked))
+  }
+
+  /**
    * One arrow key's step in page pixels (#996): `{ perPixel, shift }`, the page's pixels for each CSS pixel of the
    * view and whether Shift is held; the core's `ElementMove.nudge`.
    */

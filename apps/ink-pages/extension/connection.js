@@ -59,6 +59,9 @@
 // the effect `'removed'`; the connection removes those elements, and the Undo of one is a backup put back.
 // `aimed.pictures` holds, for each of those elements that is a picture, its PNG from the copy `base` names,
 // else null (#995): the tablet moves a picture only with its file.
+// A resize (#1011) is { resize: [box], matrix, areas }: each element's new box, in the order of `aimed.elements`, the
+// map's six values, as its effect, and for each element whether it is an area (a text box) rather than a stroke; the
+// Undo of one is a backup put back.
 // An insert (#264) is { insert: [{ kind, rect, png }] }, each new element's kind (a picture so far), its box and
 // its PNG as base64, in the Manta's greys, on a target that names its page alone; the Undo of one is a backup put back.
 // A call that cannot answer rejects with an error whose `kind` names why. `gone` is the kind every

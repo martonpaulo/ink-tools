@@ -379,6 +379,30 @@ header {
 .chosen .box { position: absolute; outline: var(--hairline) solid var(--chosen); }
 .chosen .frame { position: absolute; outline: var(--hairline) dashed var(--chosen); outline-offset: var(--space-3xs); }
 [data-moving], [data-moving] * { cursor: grabbing; user-select: none; }
+/*
+ * The handles that resize a selection (#1011), as Preview's and Figma's: small squares of the paper's white with the
+ * selection's blue edge, on the corners and the middle of each side of its frame, the dashed one sitting further out.
+ */
+/* Over the paper's edge by a whole handle, which is where page.js still takes a press on one (GRIPS_OUTSIDE), and
+ * within the smallest padding around a page, so the view never scrolls sideways for it. */
+.sheet .grips { position: absolute; inset: 0; pointer-events: none; overflow: clip; overflow-clip-margin: var(--space-2xs); }
+.grips .handles { position: absolute; --out: 0px; }
+.grips .handles.around { --out: var(--space-3xs); }
+/* Each handle takes a press over 24 CSS pixels (WCAG 2.5.8), the frame's inside excepted; the square drawn in it is 8. */
+.grips .handle {
+  position: absolute; width: var(--space-m); height: var(--space-m);
+  left: calc(var(--x) * (100% + 2 * var(--out)) - var(--out)); top: calc(var(--y) * (100% + 2 * var(--out)) - var(--out));
+  translate: -50% -50%;
+}
+.grips .handle::after {
+  content: ''; position: absolute; inset: calc((var(--space-m) - var(--space-2xs)) / 2); box-sizing: border-box;
+  background: var(--paper); border: var(--hairline) solid var(--chosen);
+}
+[data-handle=topLeft], [data-handle=bottomRight], [data-resizing=topLeft] *, [data-resizing=bottomRight] * { cursor: nwse-resize; }
+[data-handle=topRight], [data-handle=bottomLeft], [data-resizing=topRight] *, [data-resizing=bottomLeft] * { cursor: nesw-resize; }
+[data-handle=top], [data-handle=bottom], [data-resizing=top] *, [data-resizing=bottom] * { cursor: ns-resize; }
+[data-handle=left], [data-handle=right], [data-resizing=left] *, [data-resizing=right] * { cursor: ew-resize; }
+[data-resizing], [data-resizing] * { user-select: none; }
 /* A selection marquee (#1010), as Figma's: a hairline of the selection's blue over a faint wash of it, on the paper. */
 .sheet .marquee { position: absolute; pointer-events: none; outline: var(--hairline) solid var(--chosen); background: var(--chosen-wash); }
 [data-marking], [data-marking] * { user-select: none; }
@@ -495,5 +519,5 @@ header {
 @media (forced-colors: active) {
   button svg { stroke: currentcolor; }
   #side li button[aria-current] { border-color: Highlight; }
-  .sheet canvas, #side canvas, .found, .cover, .chosen, .sheet .marquee { forced-color-adjust: none; }
+  .sheet canvas, #side canvas, .found, .cover, .chosen, .sheet .grips, .sheet .marquee { forced-color-adjust: none; }
 }

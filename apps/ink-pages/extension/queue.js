@@ -44,7 +44,7 @@
 // made on the old copy keeps its target where the applied edit put its elements (the reader's `placed`).
 import { KNOWS, REFUSED, SIGNED_OUT } from './connection.js'
 import { editingIsOn } from './editing.js'
-import { helperRequest } from './helper-request.js'
+import { helperRequest, MAP_VALUES } from './helper-request.js'
 import { applied as historyApplied, historyOf } from './history.js'
 import { backUp, keepBeside, renewCopy } from './library.js'
 import { logFailure } from './log.js'
@@ -142,8 +142,6 @@ const isBox = (box) => SIDES.every((side) => Number.isInteger(box?.[side])) && O
 /** A target as `EditTarget` encodes it: a page id, or null for the place after the last page, and boxes. */
 const isTarget = (target) => target === undefined || ((target?.page === null || isText(target?.page))
   && Array.isArray(target.elements) && target.elements.every(isBox) && Object.keys(target).length === 2)
-/** How many values a map has: a, b, c, d, tx, ty, in the helper's order (`PageMatrix.values`). */
-const MAP_VALUES = 6
 /** A map that only shifts: a move. */
 const isShift = (effect) => Array.isArray(effect) && effect.length === MAP_VALUES && [1, 0, 0, 1].every((value, at) => effect[at] === value)
 /** An effect as `ElementEffect` reads it, on an edit with a target: a map's values, or `'removed'`. */

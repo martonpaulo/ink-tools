@@ -162,6 +162,18 @@ func selectAll(page: Int32) -> Int32 { answer { try json(opened().selectAll(page
 @_cdecl("page_reader_move")
 func move() -> Int32 { answer { try json(opened().move(decoded(takeInput()))) } }
 
+/// A drag of a handle of the selection frame (#1011): the input is JSON, `{"page", "ids", "boxes", "handle", "x", "y",
+/// "keepRatio"}`, the boxes where the elements are now; the answer `{"matrix", "boxes", "refusal"}` from the core's
+/// `ElementTransform`, kept on the page, or `null` when the frame would not fit on it.
+@_expose(wasm, "resize")
+@_cdecl("page_reader_resize")
+func resize() -> Int32 {
+    answer {
+        let resized: OpenNote.Resized? = try opened().resize(decoded(takeInput()))
+        return try json(resized)
+    }
+}
+
 /// One arrow-key step of a selection (#996): the input is JSON, `{"perPixel", "shift"}`; the answer the step in
 /// page pixels, as JSON, from the core's `ElementMove.nudge`.
 @_expose(wasm, "step")

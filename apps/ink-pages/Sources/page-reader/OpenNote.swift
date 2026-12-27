@@ -401,6 +401,54 @@ struct OpenNote {
         return Moved(dx: move.dx, dy: move.dy, boxes: move.placements.map(\.rect))
     }
 
+    /// A drag of a handle of the selection frame (#1011): the elements numbered `ids` on page `page`, whose boxes
+    /// are `boxes` where they are now, the handle by its `ResizeHandle` name, the pointer at `x`, `y` page pixels,
+    /// and whether Shift keeps the proportions.
+    struct Resize: Decodable {
+        let page: Int
+        let ids: [Int]
+        let boxes: [EditRect]
+        let handle: String
+        let x: Double
+        let y: Double
+        let keepRatio: Bool
+    }
+
+    /// The resize as the page can make it: the map's six values in the helper's order, each element's new box, and
+    /// why it is not sent, the core's `TransformRefusal` by name, or null; null too for a frame that cannot fit.
+    struct Resized: Encodable {
+        let matrix: [Double]
+        let boxes: [EditRect]
+        @OrNull var refusal: String?
+    }
+
+    /// A resize by a handle (`ElementTransform`): the opposite side stays, the pointer is kept on the page, and the
+    /// frame never folds over itself; nil when the frame would not fit on the page. A picture has no new file, which
+    /// the core asks for, so its refusal is `pictureWithoutFile`.
+    func resize(_ asked: Resize) throws -> Resized? {
+        let sizes = pages
+        guard sizes.indices.contains(asked.page), asked.ids.count == asked.boxes.count, !asked.boxes.isEmpty,
+            let handle = ResizeHandle.allCases.first(where: { "\($0)" == asked.handle })
+        else { throw PageFailure.damaged }
+        let (width, height) = (sizes[asked.page].width, sizes[asked.page].height)
+        let kinds = try shownElements(page: asked.page)
+        let elements = zip(asked.ids, asked.boxes).enumerated().map { offset, pair in
+            let item = kinds.first { $0.id == pair.0 }
+            return MovedElement(
+                record: offset, box: pair.1, isArea: item?.isArea ?? false, isPicture: item?.isPicture ?? false)
+        }
+        let frame = elements.map(\.box.rect).reduce(CGRect.null) { $0.union($1) }
+        let point = CGPoint(x: min(max(asked.x, 0), Double(width)), y: min(max(asked.y, 0), Double(height)))
+        let rect = ElementTransform.resized(frame, handle: handle, to: point, keepRatio: asked.keepRatio)
+        guard
+            let transform = ElementTransform.resize(page: asked.page, elements: elements, to: rect)
+                .clamped(width: width, height: height)
+        else { return nil }
+        return Resized(
+            matrix: transform.matrix.values, boxes: transform.transformed.map(\.box),
+            refusal: transform.refusal.map { "\($0)" })
+    }
+
     /// One arrow key's step (#996): the page's pixels for each CSS pixel of the view, and whether Shift is held.
     struct Nudge: Decodable {
         let perPixel: Double

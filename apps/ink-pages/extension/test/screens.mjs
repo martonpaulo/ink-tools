@@ -11,7 +11,7 @@ const EXTENSION = `${APP}/extension`
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'read-only', 'checked', 'download',
-  'notice', 'library', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'pair', 'pair-failed',
+  'notice', 'library', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
   'not-downloaded', 'downloaded',
@@ -30,8 +30,8 @@ const START = ['start']
 /** The screens of Settings, of a tablet that does not answer (#921, #493), and of signing in to Supernote Cloud (#363). */
 const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'settings-paired', 'settings-off', 'forget', 'start-tablet-failed',
   'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in', 'cloud-again']
-/** A selection on a page, while it moves, its menu (#898), a selection rectangle (#1010), and Delete and Cut that remove nothing (#883). */
-const SELECT = ['selected', 'moving', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed']
+/** A selection on a page, while it moves or is resized (#1011), its menu (#898), a selection rectangle (#1010), and Delete and Cut that remove nothing (#883). */
+const SELECT = ['selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed']
 /** The status line of an open note and its recent sends (#448). */
 const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'not-downloaded', 'downloaded']
 /** An edit drawn at once with Undo, and a refused one with Try Again (#314). */
