@@ -12,6 +12,7 @@ reliable answer.
 
 - [Method](#method)
 - [What each register returned](#what-each-register-returned)
+- [The official registers, read on 2026-12-27](#the-official-registers-read-on-2026-12-27)
 - [What a web search showed](#what-a-web-search-showed)
 - [Recommendation](#recommendation)
 - [What is still open](#what-is-still-open)
@@ -43,6 +44,24 @@ Apple Inc. holds live PAGES marks in all three regions: United States 78425029 (
 (class 42), European Union 003853421 (class 9), Brazil 907487076 (class 9) and 501617180 (class 42).
 Other owners hold marks with the same word: PAGES of the United States Department of Energy
 (88284288, class 42) and POWER PAGES of Microsoft (United States 97440406, European Union 018714429).
+
+## The official registers, read on 2026-12-27
+
+A third session read two offices' own search services on 2026-12-27, from an ordinary home network,
+for the line [#925](https://github.com/martonpaulo/ink-tools/issues/925) left open. Each search was
+checked against a control term that must return records.
+
+| Where | Searched | Result |
+| :--- | :--- | :--- |
+| USPTO trademark search (`tmsearch.uspto.gov`), word marks | «ink pages» as a phrase, and «inkpages» | No mark «Ink Pages» or «InkPages». The only near records are BLINKPAGES (live, class 42) and LINKPAGES.NET (dead), as TMview showed. Control «pink pages»: 7 records |
+| USPTO, same | «ink» and «pages» in one mark | 1 record: XL MORE INK MORE PAGES (live, class 2, inks) |
+| INPI pePI, basic search by root (`busca.inpi.gov.br`) | «ink pages» and «inkpages» | **1 record: InkPages, process 943865824, filed 2026-05-25, class NCL(13) 42, status «Aguardando exame de mérito» (waiting for examination), held by another party** |
+| INPI pePI, same | «pink pages» (control) | No record, so a hit is not the search returning everything |
+
+TMview missed the INPI record: it lists only the 26 Brazilian PAGES records of classes 9 and 42, and
+its «contains» search for «InkPages» returned no Brazilian one. EUIPO's eSearch did not answer from
+this network (the connection timed out), so the European Union rests on TMview, which carries
+EUIPO's own data.
 
 ## What a web search showed
 
@@ -82,9 +101,14 @@ Reasons, strongest first:
    «Ink Pages» adds a common word to it, for a product that also shows documents. The cost of a
    rename grows after release.
 
-The best reason against: no mark «Ink Pages» or «InkPages» appeared in the three regions, and marks
-of other owners with the word PAGES live beside Apple's. InkPages is a small add-on with no
-registered mark found. Reason 1 stays all the same, because it is about the store, not the register.
+3. **Brazil has a pending application for the same name.** INPI process 943865824, «InkPages», class 42
+   (software as a service), filed on 2026-05-25 and waiting for examination, belongs to another party.
+   If it is granted, it covers software services in the owner's own country, and it came first.
+
+The best reason against: no mark «Ink Pages» or «InkPages» appeared in the United States or the
+European Union, the Brazilian one is an application and not yet a mark, and marks of other owners with
+the word PAGES live beside Apple's. Reasons 1 and 3 stay all the same: one is about the store, and the
+other is a filing earlier than any use of Ink Pages.
 
 If the name changes, the new one gets the same four searches before it is used.
 
@@ -92,3 +116,4 @@ If the name changes, the new one gets the same four searches before it is used.
 
 - The owner's answer, keep or change, before the extension is published.
 - Unregistered use beyond the two add-on stores and the web search was not checked.
+- EUIPO's eSearch itself was not read (it timed out); TMview stands in for it.
