@@ -596,6 +596,23 @@ describe('a ring arc (#801)', () => {
     expect(Math.abs(ink(quarter) - ring / 4) / (ring / 4)).toBeLessThan(0.01);
   });
 
+  test('over the top or the bottom, painted in two halves, it leaves no seam at a centre off the pixel grid', () => {
+    const ring = Math.PI * (140 * 140 - 100 * 100);
+    for (const [from, to] of [[Math.PI / 2 - 1, Math.PI / 2 + 1], [Math.PI, 2 * Math.PI], [1, 1 + Math.PI]]) {
+      const r = createRaster(400, 400);
+      fillRingArc(r, 200.37, 199.61, 100, 140, from!, to!, 'ink');
+      const sector = (ring * (to! - from!)) / (2 * Math.PI);
+      expect(Math.abs(ink(r) - sector) / sector).toBeLessThan(0.005);
+    }
+    // Inside the wall, the pixels on each side of the split column are full ink: no grey seam.
+    const whole = createRaster(400, 400);
+    fillRingArc(whole, 200.37, 199.61, 100, 140, 0, Math.PI, 'ink');
+    fillRingArc(whole, 200.37, 199.61, 100, 140, Math.PI, 2 * Math.PI, 'ink');
+    for (const y of [80, 85, 315, 320]) {
+      expect([y, [199, 200, 201].map(x => whole.pixels[y * 400 + x])]).toEqual([y, [0, 0, 0]]);
+    }
+  });
+
   test('refuses more than half a turn, an empty turn and radii out of order', () => {
     const r = createRaster(40, 40);
     expect(() => fillRingArc(r, 20, 20, 5, 10, 0, 4, 'ink')).toThrow(RangeError);

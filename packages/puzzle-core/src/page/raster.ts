@@ -382,6 +382,10 @@ export const RING_ARC_MAX_TURN = Math.PI;
  * `to` (y down, at most `RING_ARC_MAX_TURN`), its ends along the radii. Each sub-row's spans come
  * from the two circles and the two end radii, with no polygon edges to cross: a circular maze
  * fills hundreds of these, and its walls were most of its drawing time on the tablet (#801).
+ * An arc over the circle's highest or lowest point is painted as its left and right halves, split
+ * at a whole pixel: a row of the whole arc would blend every pixel between its two spans, the
+ * empty middle of the ring, and that was a third of a Hard circle page's walls on the tablet. Each
+ * pixel is covered in one half only, by the same terms, so the page has the same bits.
  */
 export function fillRingArc(raster: Raster, cx: number, cy: number, inner: number, outer: number, from: number, to: number, tone: Tone): void {
   if (!(to > from && to - from <= RING_ARC_MAX_TURN && outer > inner && inner >= 0)) {
@@ -393,9 +397,11 @@ export function fillRingArc(raster: Raster, cx: number, cy: number, inner: numbe
   const s1 = Math.sin(to);
   // The rows it reaches: its four corners, and the circle's lowest or highest point when inside it.
   const turnTo = (angle: number): number => (((angle - from) % FULL_TURN) + FULL_TURN) % FULL_TURN;
-  const top = turnTo(HIGHEST) <= to - from ? -outer : Math.min(inner * s0, outer * s0, inner * s1, outer * s1);
-  const bottom = turnTo(LOWEST) <= to - from ? outer : Math.max(inner * s0, outer * s0, inner * s1, outer * s1);
-  paintSpans(raster, cy + top, cy + bottom, tone, (y, add) => {
+  const overTop = turnTo(HIGHEST) <= to - from;
+  const overBottom = turnTo(LOWEST) <= to - from;
+  const top = overTop ? -outer : Math.min(inner * s0, outer * s0, inner * s1, outer * s1);
+  const bottom = overBottom ? outer : Math.max(inner * s0, outer * s0, inner * s1, outer * s1);
+  const row: SpanSource = (y, add) => {
     const dy = y - cy;
     const outerSquared = outer * outer - dy * dy;
     if (outerSquared <= 0) return;
@@ -422,7 +428,14 @@ export function fillRingArc(raster: Raster, cx: number, cy: number, inner: numbe
       span(-o, -i);
       span(i, o);
     }
-  });
+  };
+  if (!overTop && !overBottom) {
+    paintSpans(raster, cy + top, cy + bottom, tone, row);
+    return;
+  }
+  const split = Math.round(cx);
+  paintSpans(raster, cy + top, cy + bottom, tone, (y, add) => row(y, (a, b) => add(a, Math.min(b, split))));
+  paintSpans(raster, cy + top, cy + bottom, tone, (y, add) => row(y, (a, b) => add(Math.max(a, split), b)));
 }
 
 /**
