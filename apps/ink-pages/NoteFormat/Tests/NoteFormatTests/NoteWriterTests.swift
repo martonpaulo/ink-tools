@@ -481,14 +481,18 @@ import Testing
         #expect(stamp.hasSuffix("250000"))
     }
 
-    /// The stamp is the computer's own time, as a formatter writes it (#969).
-    @Test func testTheCreationStampIsTheFormattersTime() {
+    /// The stamp is the computer's own time, as a formatter writes it (#969): the UTC time moved by the zone's offset
+    /// on that date. A formatter in the local zone is no reference: on Linux it gives other offsets than the
+    /// zone's history in some zones (#976).
+    @Test func testTheCreationStampIsTheFormattersTime() throws {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = try #require(TimeZone(identifier: "UTC"))
         formatter.dateFormat = "yyyyMMddHHmmss"
         for seconds in [0, 951_782_400, 1_700_000_000, 1_735_689_599, 4_102_444_799] {
             let date = Date(timeIntervalSince1970: TimeInterval(seconds))
-            #expect(NoteWriter.creationStamp(date) == formatter.string(from: date) + "000000")
+            let local = date.addingTimeInterval(TimeInterval(TimeZone.current.secondsFromGMT(for: date)))
+            #expect(NoteWriter.creationStamp(date) == formatter.string(from: local) + "000000")
         }
     }
 }
