@@ -532,6 +532,26 @@ public final class RelayModule extends ReactContextBaseJavaModule {
         });
   }
 
+  /**
+   * The tablet's Wi-Fi address, such as 192.168.1.20, or null with none: the Receive view shows it, so a
+   * person types it in Ink Pages in the browser (#493).
+   */
+  @ReactMethod
+  public void wifiAddress(final Promise promise) {
+    worker.execute(
+        new Runnable() {
+          @Override
+          public void run() {
+            try {
+              InetAddress address = Handover.lanAddress();
+              promise.resolve(address == null ? null : address.getHostAddress());
+            } catch (Throwable error) {
+              reject(promise, error);
+            }
+          }
+        });
+  }
+
   /** Resolves with the next arrival (`offer`, `file`, `cancel`, `stopped`), or null at the timeout. */
   @ReactMethod
   public void nextReceived(final double timeoutMs, final Promise promise) {

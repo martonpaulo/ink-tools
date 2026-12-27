@@ -49,6 +49,7 @@ export function fakeRelay(
       stopped = false;
       return 'cert-fp';
     }),
+    wifiAddress: jest.fn(async () => '192.168.1.20'),
     nextReceived: jest.fn(async () =>
       arrivals.length > 0 ? arrivals.shift() ?? null : stopped ? {kind: 'stopped' as const} : null,
     ),

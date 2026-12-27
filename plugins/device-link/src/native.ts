@@ -71,6 +71,8 @@ export type RelayNative = {
     announce: string,
     answer: string,
   ): Promise<string>;
+  /** The tablet's Wi-Fi address, or null with none (#493). */
+  wifiAddress(): Promise<string | null>;
   nextReceived(timeoutMs: number): Promise<Arrival | null>;
   answer(
     status: number,
@@ -155,6 +157,7 @@ export function relay(modules: Record<string, unknown> = NativeModules): Relay {
     writeText: call('writeText'),
     identity: call('identity'),
     startReceive: call('startReceive'),
+    wifiAddress: call('wifiAddress'),
     nextReceived: call('nextReceived'),
     answer: call('answer'),
     stopReceive: call('stopReceive'),

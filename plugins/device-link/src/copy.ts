@@ -137,6 +137,9 @@ export const copy = {
   receive: 'Receive',
   ready: (alias: string) => `Ready to receive as ${alias}.`,
   readyHint: 'Send a text, an image, a PDF or a note from LocalSend on the iPhone or the Mac.',
+  /** The tablet's Wi-Fi address, which Ink Pages in the browser asks for (#493). */
+  wifiAddress: (address: string) => `For Ink Pages in the browser, this tablet's Wi-Fi address is ${address}.`,
+  noWifiAddress: 'For Ink Pages in the browser, connect the tablet to Wi-Fi, then start Receive again.',
   starting: 'Starting…',
   stop: 'Stop',
   receivedText: 'Text added to the note.',

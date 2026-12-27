@@ -19,7 +19,7 @@ import {
   pagesOf,
   wrapLines,
 } from '../src/receive/receive';
-import {receiveState, runReceive} from '../src/receive/session';
+import {receiveAddress, receiveState, runReceive} from '../src/receive/session';
 import {fakeNote, FAKE_PAGE} from '../test-support/fakeNote';
 import {fakeRelay} from '../test-support/fakeRelay';
 
@@ -451,6 +451,61 @@ test('a second tap while receiving starts nothing and shows the running receive 
   expect(show).toHaveBeenCalledTimes(2);
   expect(calls.started).toHaveLength(1);
   expect(receiveState()).toBe('idle');
+});
+
+async function addressSettles(): Promise<void> {
+  for (let turn = 0; turn < 50; turn += 1) {
+    await new Promise(resolve => setImmediate(resolve));
+  }
+}
+
+test('a ready receive holds the tablet\'s Wi-Fi address, reads it again when shown again, and drops it at the stop (#493)', async () => {
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  const {api, native} = fakeRelay({
+    nextReceived: jest.fn(async () => {
+      await waiting;
+      return {kind: 'stopped' as const};
+    }),
+  });
+  const running = runReceive(api, note(), 'Supernote', jest.fn());
+  await addressSettles();
+  expect(receiveAddress()).toBe('192.168.1.20');
+  (native.wifiAddress as jest.Mock).mockResolvedValueOnce('192.168.1.21');
+  await expect(runReceive(api, note(), 'Supernote', jest.fn())).resolves.toBeNull();
+  await addressSettles();
+  expect(receiveAddress()).toBe('192.168.1.21');
+  release();
+  await running;
+  expect(receiveState()).toBe('idle');
+  expect(receiveAddress()).toBeNull();
+});
+
+test.each([
+  ['no Wi-Fi address', async () => null],
+  ['a failed read', async () => {
+    throw new Error('no network');
+  }],
+])('a ready receive with %s says so, never shows nothing (#493)', async (_name, answer) => {
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  const {api, native} = fakeRelay({
+    nextReceived: jest.fn(async () => {
+      await waiting;
+      return {kind: 'stopped' as const};
+    }),
+  });
+  (native.wifiAddress as jest.Mock).mockImplementationOnce(answer);
+  const running = runReceive(api, note(), 'Supernote', jest.fn());
+  await addressSettles();
+  expect(receiveAddress()).toBe(false);
+  release();
+  await running;
+  expect(receiveAddress()).toBeNull();
 });
 
 describe('a received text keeps clear of the note\'s page bar (#577)', () => {

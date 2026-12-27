@@ -624,6 +624,27 @@ test('a pairing code stays in the receive view until the pairing ends or 2 minut
   jest.useRealTimers();
 });
 
+test('the receive view shows the tablet\'s Wi-Fi address for Ink Pages in the browser, or that it has none (#493)', async () => {
+  const shown = copy.wifiAddress('192.168.1.20');
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(<ReceiveView state="ready" address="192.168.1.20" onStop={() => {}} onClose={() => {}} />);
+  });
+  expect(screenBreaks(tree.root)).toEqual([]);
+  expect(shown).toContain('192.168.1.20');
+  expect(tree.root.findAllByProps({children: shown}).length).toBeGreaterThan(0);
+  await act(async () => {
+    tree.update(<ReceiveView state="ready" address={false} onStop={() => {}} onClose={() => {}} />);
+  });
+  expect(screenBreaks(tree.root)).toEqual([]);
+  expect(tree.root.findAllByProps({children: shown})).toHaveLength(0);
+  expect(tree.root.findAllByProps({children: copy.noWifiAddress}).length).toBeGreaterThan(0);
+  await act(async () => {
+    tree.update(<ReceiveView state="ready" address={null} onStop={() => {}} onClose={() => {}} />);
+  });
+  expect(tree.root.findAllByProps({children: copy.noWifiAddress})).toHaveLength(0);
+});
+
 test('the receive view shows a pairing code with what to do and keeps the size rules (#977)', async () => {
   let tree!: ReactTestRenderer;
   await act(async () => {

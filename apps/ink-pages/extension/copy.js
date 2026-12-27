@@ -106,15 +106,15 @@ export const CONNECTIONS = {
     listTitle: 'On the Tablet',
     steps: {
       address: {
-        label: 'Tablet address',
-        hint: 'On the tablet, open Import & Export › Receive and keep it open. Type the tablet’s Wi-Fi address, such as 192.168.1.20.',
+        label: 'Tablet’s Wi-Fi address',
+        hint: 'On the tablet, open Import & Export › Receive and keep it open. Type the Wi-Fi address it shows, such as 192.168.1.20.',
         action: 'Continue',
       },
       code: { label: 'Code on the tablet', hint: 'Type the six digits that the tablet shows.', action: 'Pair' },
     },
     failures: {
       // The pairing and each request over Wi-Fi (`tablet.js`, `paired.js`).
-      'bad-address': 'That is not the address of a device on a home network. Type the tablet’s address, such as 192.168.1.20.',
+      'bad-address': 'That is not the address of a device on a home network. Type the tablet’s Wi-Fi address, such as 192.168.1.20.',
       unreachable: 'The tablet did not answer. On the tablet, on this Wi-Fi, open Import & Export › Receive, then try again.',
       busy: 'The tablet already shows a code. Type that code, or try again in 2 minutes.',
       'wrong-code': 'That code does not match. Start the pairing again for a new code.',
