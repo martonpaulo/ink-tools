@@ -23,6 +23,7 @@ Every change follows [`docs/architecture.md` › Layer rules](docs/architecture.
 - Commit policy: Commit each coherent task once it is complete and its subproject's validation passes; only the change's files, one concern per commit; issue commits end with `(#<issue number>)`.
 - Push policy: Push each validated commit to `origin/main` automatically; a cloud session pushes `main` for a `runs: cloud` issue whose gates ran there. Cloud setup command: `bash scripts/cloud-setup.sh`.
 - Cloud hand-off: on (owner, 2026-11-28).
+- Rule questions: on
 - Quick check: `python3 scripts/quick_check.py` (`tsc --noEmit` in the subprojects `gates.json` maps the changed paths to; `make lint` where a Makefile has one).
 - Gates on CI: `ink-pages-core` by `.github/workflows/validate-ink-pages-core.yml` ([#905](https://github.com/martonpaulo/ink-tools/issues/905)), `ink-pages-wasm` by `.github/workflows/validate-ink-pages-wasm.yml` ([#969](https://github.com/martonpaulo/ink-tools/issues/969)), `renders` by `.github/workflows/validate-renders.yml` ([#604](https://github.com/martonpaulo/ink-tools/issues/604)), `handwriting-language` by `.github/workflows/validate-handwriting-language.yml`, `ink-tools-helper` by `.github/workflows/validate-ink-tools-helper.yml`: a cloud session cannot download their Android toolchain ([#628](https://github.com/martonpaulo/ink-tools/issues/628)).
 - Interface paths: `plugins/*/App.tsx` by `RENDER_EVIDENCE=<dir> npm -C plugins/account-sync run renders` (light), `plugins/*/src/*.tsx` by `RENDER_EVIDENCE=<dir> npm -C plugins/account-sync run renders` (light), `packages/ui-kit/src/*.tsx` by `RENDER_EVIDENCE=<dir> npm -C plugins/account-sync run renders` (light), `apps/handwriting-language/src/*[!y].java` by `RENDER_EVIDENCE=<dir> node apps/handwriting-language/scripts/renders.cjs` (light), `apps/handwriting-language/src/*[!r]y.java` by `RENDER_EVIDENCE=<dir> node apps/handwriting-language/scripts/renders.cjs` (light), `apps/ink-pages/extension/page.*` by `RENDER_EVIDENCE=<dir> INK_PAGES_EXTENSION=<build> node apps/ink-pages/extension/test/renders.mjs`
@@ -121,8 +122,7 @@ Long-running work follows `bench-project-standards`'s `references/long-running-o
 - Update the smallest canonical documentation section when a durable contract changes; never create empty documentation.
 - Record a decision as the header of [`docs/decisions.md`](docs/decisions.md) says.
 - Each limit the owner sets is one row of the product definition's `## Limits the owner set`, in the same commit; a relaxed limit keeps its row as «replaced» ([martonpaulo/skill-deck#738](https://github.com/martonpaulo/skill-deck/issues/738)).
-- README: the recorded `Display name` is the H1. Links to the live project are allowed. The rest
-  follows `bench-project-standards`'s `references/public-surface-style.md`.
+- README: the recorded `Display name` is the H1. Links to the live project are allowed. The rest follows `bench-project-standards`'s `references/public-surface-style.md`.
 - README Status values: `Stable`, `Beta`, `Coming soon`.
   How the README shows them, how the landing page's Download button carries them with no pill ([#787](https://github.com/martonpaulo/ink-tools/issues/787)), and when a tool is Broken: [`docs/product.md` › README tables](docs/product.md#readme-tables).
 - Every fenced code block you create or materially edit has an explicit language identifier.
