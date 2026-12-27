@@ -55,6 +55,7 @@ const calls = {
   unselectable: (page) => reader.unselectable(page),
   unselectablePages: () => reader.unselectablePages(),
   click: (asked) => reader.click(asked),
+  rectangle: (asked) => reader.rectangle(asked),
   selectAll: (page) => reader.selectAll(page),
   outlines: (page, numbers) => reader.outlines(page, numbers),
   move: (asked) => reader.move(asked),

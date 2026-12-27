@@ -55,6 +55,42 @@ public enum HitTest {
         Set(items.filter { item in item.outline.allSatisfy(rect.contains) }.map(\.id))
     }
 
+    /// The elements a selection marquee touches (#1010), as Figma's marquee takes what it meets: an area whose
+    /// frame meets `rect`, a stroke whose path has a point inside it or crosses it. A stroke whose box meets
+    /// `rect` but whose ink does not is not touched. `rect` may be drawn in any direction.
+    public static func touched(_ rect: CGRect, in items: [Selectable]) -> Set<Int> {
+        let rect = CGRect(x: rect.minX, y: rect.minY, width: rect.maxX - rect.minX, height: rect.maxY - rect.minY)
+        return Set(
+            items.filter { item in
+                guard !item.bounds.intersection(rect).isNull else { return false }
+                if item.isArea || item.points.isEmpty { return true }
+                if item.points.contains(where: rect.contains) { return true }
+                return zip(item.points, item.points.dropFirst()).contains { crosses($0, $1, rect) }
+            }.map(\.id))
+    }
+
+    /// Whether the segment from `start` to `end` passes through `rect`, by clipping it to each side in turn
+    /// (Liang and Barsky).
+    static func crosses(_ start: CGPoint, _ end: CGPoint, _ rect: CGRect) -> Bool {
+        let dx = end.x - start.x
+        let dy = end.y - start.y
+        var enter: CGFloat = 0
+        var leave: CGFloat = 1
+        for (toward, room) in [
+            (-dx, start.x - rect.minX), (dx, rect.maxX - start.x), (-dy, start.y - rect.minY),
+            (dy, rect.maxY - start.y),
+        ] {
+            if toward == 0 {
+                if room < 0 { return false }
+                continue
+            }
+            let share = room / toward
+            if toward < 0 { enter = max(enter, share) } else { leave = min(leave, share) }
+            if enter > leave { return false }
+        }
+        return true
+    }
+
     /// The fewest points of a lasso that enclose anything.
     static let fewestCorners = 3
 

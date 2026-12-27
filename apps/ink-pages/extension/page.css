@@ -26,6 +26,8 @@
   --found-line: #231916;
   /* What is selected on the paper (#898): the blue of the app's icon, as light as the paper. */
   --chosen: #293d9e;
+  /* The wash inside a selection marquee (#1010): the same blue, faint. */
+  --chosen-wash: rgb(41 61 158 / 8%);
   --space-3xs: 0.25rem;
   --space-2xs: 0.5rem;
   --space-xs: 0.75rem;
@@ -377,6 +379,9 @@ header {
 .chosen .box { position: absolute; outline: var(--hairline) solid var(--chosen); }
 .chosen .frame { position: absolute; outline: var(--hairline) dashed var(--chosen); outline-offset: var(--space-3xs); }
 [data-moving], [data-moving] * { cursor: grabbing; user-select: none; }
+/* A selection marquee (#1010), as Figma's: a hairline of the selection's blue over a faint wash of it, on the paper. */
+.sheet .marquee { position: absolute; pointer-events: none; outline: var(--hairline) solid var(--chosen); background: var(--chosen-wash); }
+[data-marking], [data-marking] * { user-select: none; }
 
 /* 7a The commands of the selection (#898): one menu, from the bar's Edit and from a right click; and the bar's Insert
    (#919), whose entry says under its name why nothing can be inserted, so the pages never move. */
@@ -490,5 +495,5 @@ header {
 @media (forced-colors: active) {
   button svg { stroke: currentcolor; }
   #side li button[aria-current] { border-color: Highlight; }
-  .sheet canvas, #side canvas, .found, .cover, .chosen { forced-color-adjust: none; }
+  .sheet canvas, #side canvas, .found, .cover, .chosen, .sheet .marquee { forced-color-adjust: none; }
 }

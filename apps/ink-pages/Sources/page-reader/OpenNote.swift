@@ -314,6 +314,29 @@ struct OpenNote {
         return Clicked(selection: Selected(selection), hit: hit)
     }
 
+    /// A selection marquee from `left`, `top` to `right`, `bottom` in the pixels of page `page`, in any direction,
+    /// with Shift (`adding`) or not, on `selection` (#1010).
+    struct Marquee: Decodable {
+        let page: Int
+        let left: Double
+        let top: Double
+        let right: Double
+        let bottom: Double
+        let adding: Bool
+        let selection: Selected
+    }
+
+    /// What a marquee selects, by the core's rules (`HitTest.touched`, `PageSelection.take`): every element of its
+    /// page that it touches, where the edits ahead draw it; with Shift added to a selection on that page.
+    func rectangle(_ asked: Marquee) throws -> Selected {
+        let items = try shownElements(page: asked.page)
+        let rect = CGRect(
+            x: asked.left, y: asked.top, width: asked.right - asked.left, height: asked.bottom - asked.top)
+        var selection = asked.selection.selection
+        selection.take(HitTest.touched(rect, in: items), page: asked.page, adding: asked.adding)
+        return Selected(selection)
+    }
+
     /// Why nothing on a page can be selected (#459): the reader's cause by its name, `unreadableRecord`, and the
     /// record that fails, its place in the page's block from 1 and its kind name, each null when unknown. No word
     /// or name of the note is in it.

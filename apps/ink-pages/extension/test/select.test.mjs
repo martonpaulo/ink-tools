@@ -22,6 +22,12 @@ const inBrave = { skip: needsBuild.skip || (!braveIsHere && 'no Brave on this co
 const reader = extension && new Reader(new WebAssembly.Module(fs.readFileSync(path.join(extension, 'page-reader.wasm'))))
 /** A note of four pages whose first holds a text box and a picture, and one of two pages of strokes. */
 const [AREAS, STROKES] = ['content', 'keywords-tablet']
+/** A note whose first page holds three strokes one under the other: a line, a rectangle and an ellipse (#1010). */
+const SHAPES = 'shapes-tablet'
+/** Marquees on SHAPES, in page pixels: over the line and the rectangle, over the line alone, over the ellipse alone. */
+const OVER_TWO = [{ x: 150, y: 250 }, { x: 750, y: 650 }]
+const OVER_LINE = [{ x: 150, y: 250 }, { x: 750, y: 450 }]
+const OVER_ELLIPSE = [{ x: 240, y: 1050 }, { x: 660, y: 1350 }]
 const KINDS = ['stroke', 'picture', 'textBox']
 /** How far a drag goes, in CSS pixels: well past the 4 that make a press a drag. */
 const DRAG = { x: 60, y: 40 }
@@ -76,6 +82,22 @@ test('a click takes the topmost element under it, Shift adds or takes out, empty
     { selection: { page: null, ids: [] }, hit: null })
   assert.deepEqual(reader.selectAll(0), both.selection)
   assert.deepEqual(reader.selectAll(1), { page: null, ids: [] }, 'a page with nothing on it')
+})
+
+test('a marquee selects what it touches on its page, in any direction, and with Shift adds to the selection (#1010)', needsBuild, () => {
+  reader.open(sample(SHAPES).bytes)
+  const [line, rectangle, ellipse] = reader.elements(0).map(({ number }) => number)
+  const none = { page: null, ids: [] }
+  const marquee = ([from, to], adding, selection) => reader.rectangle({ page: 0, left: from.x, top: from.y, right: to.x, bottom: to.y, adding, selection })
+  assert.deepEqual(marquee(OVER_TWO, false, none), { page: 0, ids: [line, rectangle] })
+  assert.deepEqual(marquee([...OVER_TWO].reverse(), false, none), { page: 0, ids: [line, rectangle] }, 'drawn up and to the left')
+  const one = marquee(OVER_ELLIPSE, false, none)
+  assert.deepEqual(one, { page: 0, ids: [ellipse] })
+  assert.deepEqual(marquee(OVER_LINE, true, one), { page: 0, ids: [line, ellipse] })
+  assert.deepEqual(marquee(OVER_LINE, false, one), { page: 0, ids: [line] })
+  // Inside the rectangle's box but away from its ink: nothing is touched, and the selection clears.
+  assert.deepEqual(marquee([{ x: 350, y: 700 }, { x: 550, y: 800 }], false, one), none)
+  assert.throws(() => reader.rectangle({ page: 0, left: 'not a number' }), (error) => error.kind === 'damaged')
 })
 
 test('a click finds an element where the edits ahead draw it, and never one they delete (#314)', needsBuild, () => {
@@ -239,7 +261,7 @@ let folder, copy, page
 
 before(async () => {
   if (inBrave.skip) return
-  ;({ folder, copy, page } = await driveFakeCopy(extension, 'ink-pages-select-', [AREAS, STROKES].map(sample)))
+  ;({ folder, copy, page } = await driveFakeCopy(extension, 'ink-pages-select-', [AREAS, STROKES, SHAPES].map(sample)))
 })
 after(() => leave(page, folder))
 
@@ -714,6 +736,53 @@ test('Escape during a drag sends nothing, and puts the selection back where it w
   // A second Escape clears the selection.
   await page.press('Escape')
   await page.until("!document.querySelector('.chosen .box')")
+})
+
+/** A drag on page 0 from empty paper at `from` to `to`, in page pixels, with the page's own scroll; `hold` answers the release. */
+async function marquee([from, to], options = {}) {
+  const start = await pointOf(0, { left: from.x, top: from.y, right: from.x, bottom: from.y })
+  const per = await perPixel(0)
+  return page.mouse(start, { ...options, through: through(start, { x: (to.x - from.x) / per, y: (to.y - from.y) / per }) })
+}
+
+const marqueeShown = () => page.evaluate("Boolean(document.querySelector('.sheet .marquee'))")
+
+test('a drag on empty paper draws a rectangle and selects the two of three elements it touches (#1010)', inBrave, async () => {
+  await openEditable(SHAPES)
+  const release = await marquee(OVER_TWO, { hold: true })
+  await page.until("document.querySelector('.sheet .marquee') && document.body.dataset.marking === ''")
+  assert.equal(await boxes(0), 0, 'nothing is selected before the release')
+  await release()
+  await page.until("document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === 2")
+  assert.equal(await said(), COPY.selected(2, 0))
+  assert.equal(await marqueeShown(), false, 'the rectangle goes with the release')
+  assert.equal(await page.evaluate("'marking' in document.body.dataset"), false)
+  assert.equal(await waiting(), 0, 'a selection makes no edit')
+})
+
+test('a drag on empty paper with Shift adds what it touches, and Escape during one keeps the selection as it was (#1010)', inBrave, async () => {
+  await openEditable(SHAPES)
+  await marquee(OVER_ELLIPSE)
+  await page.until("document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === 1")
+  const before = await page.evaluate("document.querySelector('.chosen .box').getAttribute('style')")
+  // Escape while the button is still down: no rectangle, and the ellipse alone stays selected.
+  const release = await marquee(OVER_TWO, { hold: true })
+  await page.until("document.querySelector('.sheet .marquee')")
+  await page.press('Escape')
+  await page.until("!document.querySelector('.sheet .marquee') && !('marking' in document.body.dataset)")
+  await release()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await boxes(0), 1)
+  assert.equal(await page.evaluate("document.querySelector('.chosen .box').getAttribute('style')"), before, 'the same element')
+  assert.equal(await said(), COPY.selected(1, 0))
+  // Shift adds the line to the ellipse.
+  await marquee(OVER_LINE, { shift: true })
+  await page.until("document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === 2")
+  assert.equal(await said(), COPY.selected(2, 0))
+  // Without Shift, the same drag replaces it.
+  await marquee(OVER_LINE)
+  await page.until("document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === 1")
+  assert.notEqual(await page.evaluate("document.querySelector('.chosen .box').getAttribute('style')"), before)
 })
 
 test('the first drag shows the notice before the first edit, and Cancel keeps none', inBrave, async () => {

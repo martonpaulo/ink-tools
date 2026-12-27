@@ -205,6 +205,17 @@ const STATES = {
     await page.mouse(at, { through: [{ x: at.x + 40, y: at.y + 30 }, { x: at.x + 80, y: at.y + 60 }], hold: true })
     await page.until("document.querySelector('.chosen canvas.ink') && document.querySelector('.chosen .lift').style.transform.startsWith('translate(')")
   },
+  // A drag from empty paper (#1010): the selection rectangle over the text box and part of the picture, the pointer held.
+  marquee: async (page) => {
+    await openTabletNote('content')(page)
+    const [from, to] = await page.evaluate(`(() => {
+      const { left, top, width, height } = document.querySelector('.sheet').getBoundingClientRect()
+      return [{ x: left + width * 0.05, y: top + height * 0.04 }, { x: left + width * 0.5, y: top + height * 0.5 }]
+    })()`)
+    const through = [1, 2, 3].map((step) => ({ x: from.x + (to.x - from.x) * step / 3, y: from.y + (to.y - from.y) * step / 3 }))
+    await page.mouse(from, { through, hold: true })
+    await page.until("document.querySelector('.sheet .marquee') && document.body.dataset.marking === ''")
+  },
   menu: async (page) => {
     await STATES.selected(page)
     await page.mouse(await pictureMiddle(page), { button: 'right' })

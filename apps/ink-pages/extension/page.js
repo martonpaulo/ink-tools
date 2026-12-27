@@ -876,7 +876,7 @@ let press = null
 let presses = Promise.resolve()
 
 view.addEventListener('pointerdown', (event) => {
-  if (!note || event.button !== 0 || event.ctrlKey || event.metaKey || note.drag) return
+  if (!note || event.button !== 0 || event.ctrlKey || event.metaKey || note.drag || note.marquee) return
   const page = pageAt(event)
   if (!page || page.failure) return
   const at = { clientX: event.clientX, clientY: event.clientY }
@@ -889,8 +889,9 @@ addEventListener('pointermove', (event) => {
   if (press?.id !== event.pointerId) return
   press.last = { clientX: event.clientX, clientY: event.clientY }
   press.straight = event.shiftKey
-  const drag = press.shown.drag
+  const { drag, marquee } = press.shown
   if (drag?.press === press) dragTo(drag)
+  if (marquee?.press === press) marqueeTo(marquee)
 })
 
 // Shift pressed or let go during a drag puts the selection on one line or frees it at once, not at the next move (#1012).
@@ -909,8 +910,9 @@ function letGo(event, cancelled) {
   if (pressed?.id !== event.pointerId) return
   press = null
   pressed.up = true
-  const { drag } = pressed.shown
+  const { drag, marquee } = pressed.shown
   if (drag?.press === pressed) void endDrag(drag, cancelled)
+  if (marquee?.press === pressed) void endMarquee(marquee, cancelled)
 }
 addEventListener('pointerup', (event) => letGo(event, false))
 addEventListener('pointercancel', (event) => letGo(event, true))
@@ -931,6 +933,7 @@ async function pressOn(pressed) {
   }
   if (shown !== note) return
   const { selection, hit } = clicked
+  if (hit === null) return startMarquee(pressed, selection)
   const onSelection = hit !== null && shown.selection.page === page.page && shown.selection.ids.includes(hit)
   // Shift on what is selected can start a drag along one line; it takes the element out only if nothing moved (#1012).
   const held = hit !== null && (!pressed.shift || onSelection)
@@ -945,6 +948,66 @@ async function pressOn(pressed) {
   dragTo(drag)
   // A quick drag can end before the reader answered the press: it ends here, as its release found no drag.
   if (pressed.up) await endDrag(drag, false)
+}
+
+// MARK: Marquee
+
+/**
+ * A press on empty paper (#1010): released where it was, it is the click it was, `clicked` the selection the reader
+ * gave it; dragged past REACH, it draws a rectangle, and its release selects what the reader's `rectangle` says it
+ * touches, with Shift from the press added. Escape or a cancelled pointer keeps the selection as it was.
+ */
+async function startMarquee(pressed, clicked) {
+  const { page, shown } = pressed
+  const marquee = { press: pressed, page, clicked, from: pointOn(page, pressed.start), node: null, moved: false, ending: false }
+  shown.marquee = marquee
+  if (!pressed.up) view.setPointerCapture(pressed.id)
+  marqueeTo(marquee)
+  // A quick drag can end before the reader answered the press: it ends here, as its release found no marquee.
+  if (pressed.up) await endMarquee(marquee, false)
+}
+
+/** The rectangle from the press to the pointer, in page pixels and kept on the page, as left, top, right and bottom. */
+function marqueeRect({ page, from, press: { last } }) {
+  const to = pointOn(page, last)
+  const across = (one, other, most) => [Math.max(Math.min(one, other), 0), Math.min(Math.max(one, other), most)]
+  const [left, right] = across(from.x, to.x, page.width)
+  const [top, bottom] = across(from.y, to.y, page.height)
+  return { left, top, right, bottom }
+}
+
+/** Follows the pointer: past REACH the rectangle shows, over the paper, so nothing else moves. */
+function marqueeTo(marquee) {
+  const { press: { start, last }, page } = marquee
+  if (!marquee.moved) {
+    if (Math.hypot(last.clientX - start.clientX, last.clientY - start.clientY) < REACH) return
+    marquee.moved = true
+    document.body.dataset.marking = ''
+    getSelection()?.removeAllRanges()
+    marquee.node = element('div', { className: 'marquee' })
+    marquee.node.setAttribute('aria-hidden', 'true')
+    page.sheet.append(marquee.node)
+  }
+  placeBox(marquee.node, marqueeRect(marquee), page)
+}
+
+/** Ends a marquee: the click it was, or what its rectangle touches; nothing when Escape or the browser cancelled it. */
+async function endMarquee(marquee, cancelled) {
+  if (marquee.ending) return
+  marquee.ending = true
+  const { press: { shown, id, shift }, page } = marquee
+  if (view.hasPointerCapture(id)) view.releasePointerCapture(id)
+  delete document.body.dataset.marking
+  marquee.node?.remove()
+  if (shown.marquee === marquee) shown.marquee = null
+  if (shown !== note || cancelled) return
+  if (!marquee.moved) return setSelection(marquee.clicked)
+  try {
+    const selection = await shown.worker.call('rectangle', { page: page.page, ...marqueeRect(marquee), adding: shift, selection: shown.selection })
+    if (shown === note) await setSelection(selection)
+  } catch (error) {
+    await sayNotSelected(shown, page.page, error)
+  }
 }
 
 /**
@@ -1133,7 +1196,7 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
  */
 async function nudge(arrow, shift) {
   const shown = note
-  if (!shown || shown.selection.page === null || (shown.drag && !shown.drag.nudged)) return
+  if (!shown || shown.selection.page === null || shown.marquee || (shown.drag && !shown.drag.nudged)) return
   if (!shown.editable) return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyAt(shown.route))
   const page = shown.pages[shown.selection.page]
   let drag = shown.drag
@@ -1176,7 +1239,7 @@ addEventListener('keydown', (event) => {
   if (!arrow || !note || event.defaultPrevented || document.body.dataset.view !== 'reading') return
   if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || note.selection.page === null) return
   if (!event.target.closest || event.target.closest('input, select, textarea, [contenteditable], ol, ul, [role=menu]')
-    || document.querySelector(OVERLAY) || (note.drag && !note.drag.nudged)) return
+    || document.querySelector(OVERLAY) || note.marquee || (note.drag && !note.drag.nudged)) return
   event.preventDefault()
   void nudge(event.key, event.shiftKey)
 })
@@ -1500,10 +1563,15 @@ view.addEventListener('contextmenu', (event) => {
   void contextOn(page, { clientX: event.clientX, clientY: event.clientY })
 })
 
-// Escape ends a drag and sends nothing; with no drag, it clears the selection. A field, a dialog and a menu
-// keep their own Escape.
+// Escape ends a drag and sends nothing, and a marquee keeping the selection as it was (#1010); with neither, it
+// clears the selection. A field, a dialog and a menu keep their own Escape.
 addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !note || document.body.dataset.view !== 'reading') return
+  if (note.marquee) {
+    event.preventDefault()
+    press = null
+    return void endMarquee(note.marquee, true)
+  }
   if (note.drag?.nudged) {
     event.preventDefault()
     return void endNudge(note.drag, true)

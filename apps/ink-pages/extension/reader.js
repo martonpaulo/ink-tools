@@ -103,6 +103,15 @@ export class Reader {
   }
 
   /**
+   * What a selection marquee selects, by the core's rules (#1010): `{ page, left, top, right, bottom, adding,
+   * selection }`, the rectangle in page pixels in any direction, `adding` with Shift, and `selection` as `click`
+   * takes it. Answers the new selection `{ page, ids }`: every element of the page that the rectangle touches.
+   */
+  rectangle(asked) {
+    return this.#json('rectangle', encoded(asked))
+  }
+
+  /**
    * The outlines of the elements of page `page` numbered `numbers`, in that order (#898): `[{ number, frame,
    * points, area }]`, a stroke's path as `[x, y]` pairs in page pixels, for drawing them lifted while they move.
    */

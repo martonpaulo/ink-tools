@@ -137,6 +137,12 @@ func picture(page: Int32, number: Int32) -> Int32 {
 @_cdecl("page_reader_click")
 func click() -> Int32 { answer { try json(opened().click(decoded(takeInput()))) } }
 
+/// What a selection marquee selects (#1010): the input is JSON, `{"page", "left", "top", "right", "bottom", "adding",
+/// "selection"}`, the selection `{"page", "ids"}`; the answer the new selection `{"page", "ids"}`.
+@_expose(wasm, "rectangle")
+@_cdecl("page_reader_rectangle")
+func rectangle() -> Int32 { answer { try json(opened().rectangle(decoded(takeInput()))) } }
+
 /// The outlines of the elements of page `page`, from 0, whose numbers are the input's JSON list, as JSON:
 /// each `{"number", "frame", "points", "area"}`, for drawing them lifted while they move (#898).
 @_expose(wasm, "outlines")
