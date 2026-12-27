@@ -125,6 +125,6 @@ export function drawArrowwordPage(puzzle: Arrowword, options: ArrowwordPageOptio
  */
 export async function checkArrowword<E>(puzzle: Arrowword, grid: Grid, strokes: readonly InkStroke<E>[], recognize: Recognize<E>): Promise<CheckResult> {
   const answers = arrowwordAnswers(puzzle);
-  const reads = await readCells(grid, strokes, [...answers.keys()], recognize, 'letter');
+  const reads = await readCells(grid, strokes, [...answers.keys()], recognize, 'letter', answers);
   return checkCells(answers, reads, 'letter');
 }

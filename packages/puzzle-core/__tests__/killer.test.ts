@@ -198,7 +198,8 @@ describe('the killer page and its check', () => {
     expect(result.right).toHaveLength(open.length - 1);
     expect(result.empty).toEqual([]);
     expect(result.unread).toEqual([]);
-    expect(calls).toHaveLength(9);
+    // One call per row, and the wrong entry read again alone (#398).
+    expect(calls).toHaveLength(10);
   });
 
   test('«Check» leaves empty cells empty and refuses another grid', async () => {

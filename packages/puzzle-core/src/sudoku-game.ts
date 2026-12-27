@@ -90,7 +90,7 @@ export async function checkSudoku<E>(
 ): Promise<SudokuCheck> {
   const expected = sudokuExpected(puzzle);
   const alphabet = sudokuAlphabet(puzzle);
-  const reads = await readCells(layout.grid, strokes, [...expected.keys()], recognize, alphabet);
+  const reads = await readCells(layout.grid, strokes, [...expected.keys()], recognize, alphabet, expected);
   return { ...checkCells(expected, reads, alphabet), reads };
 }
 

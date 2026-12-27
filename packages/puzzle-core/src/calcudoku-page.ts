@@ -60,7 +60,7 @@ export async function checkCalcudoku<E>(
   recognize: Recognize<E>,
 ): Promise<CheckResult> {
   const cells = puzzle.solution.map((_, i) => i);
-  const reads = await readCells(layout.grid, strokes, cells, recognize, 'digit');
   const expected = new Map(puzzle.solution.map((value, i) => [i, String(value)] as const));
+  const reads = await readCells(layout.grid, strokes, cells, recognize, 'digit', expected);
   return checkCells(expected, reads, 'digit');
 }

@@ -57,6 +57,7 @@ export async function checkFutoshiki<E>(puzzle: Futoshiki, grid: Grid, strokes: 
     throw new Error(`a ${puzzle.size} x ${puzzle.size} futoshiki is checked on its own grid, not a ${grid.columns} x ${grid.rows} one`);
   }
   const open = puzzle.givens.flatMap((v, i) => (v === 0 ? [i] : []));
-  const reads = await readCells(grid, strokes, open, recognize, 'digit');
-  return checkCells(new Map(open.map(i => [i, String(puzzle.solution[i])])), reads, 'digit');
+  const expected = new Map(open.map(i => [i, String(puzzle.solution[i])]));
+  const reads = await readCells(grid, strokes, open, recognize, 'digit', expected);
+  return checkCells(expected, reads, 'digit');
 }

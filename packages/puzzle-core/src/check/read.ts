@@ -145,10 +145,40 @@ async function readDigitsApart<E>(strokes: readonly InkStroke<E>[], recognize: R
   return digits.join('');
 }
 
+/**
+ * [measured] a closed loop, as a share of its larger side: its ends this close, its smaller side at
+ * least this share, its ink at least this long. On a Fill-in page (Manta, #398) a lone one-stroke o
+ * gave no text alone, while an o inside a longer row read right; inkctl's o closes with no gap and
+ * runs 3.2 times its side, its c leaves a gap of 0.72 and its e of 0.9.
+ */
+const LOOP_GAP = 0.25;
+const LOOP_ROUND = 0.5;
+const LOOP_LENGTH = 2.5;
+
+/** Whether the cell's ink is one stroke that closes on itself, as a written o or O. */
+function isClosedLoop(strokes: readonly InkStroke<unknown>[]): boolean {
+  if (strokes.length !== 1) return false;
+  const points = strokes[0].points;
+  if (points.length < 4) return false;
+  const xs = points.map(p => p.x);
+  const ys = points.map(p => p.y);
+  const width = Math.max(...xs) - Math.min(...xs);
+  const height = Math.max(...ys) - Math.min(...ys);
+  const side = Math.max(width, height);
+  if (side === 0 || Math.min(width, height) < LOOP_ROUND * side) return false;
+  const first = points[0];
+  const last = points[points.length - 1];
+  if (Math.hypot(last.x - first.x, last.y - first.y) > LOOP_GAP * side) return false;
+  let length = 0;
+  for (let i = 1; i < points.length; i++) length += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+  return length >= LOOP_LENGTH * side;
+}
+
 async function readCell<E>(index: number, strokes: readonly InkStroke<E>[], recognize: Recognize<E>, alphabet: Alphabet): Promise<CellRead> {
   const answer = await call(recognize, strokes.map(stroke => stroke.element));
   if (!answer.ok) return { index, status: 'unread', reason: answer.message };
   if (answer.text === null || answer.text.trim() === '') {
+    if (alphabet === 'letter' && isClosedLoop(strokes)) return { index, status: 'read', text: 'O' };
     const apart = alphabet === 'number' ? await readDigitsApart(strokes, recognize) : null;
     return apart === null ? { index, status: 'unread', reason: 'no text' } : { index, status: 'read', text: apart };
   }
@@ -159,6 +189,12 @@ async function readCell<E>(index: number, strokes: readonly InkStroke<E>[], reco
  * Reads the given cells of the grid from the page's strokes, one call per row with ink, and a call
  * per cell for a row whose answer does not count its inked cells. Answers one read per given cell,
  * in the given order; a cell with no ink is `empty` and costs no call.
+ *
+ * With `expected`, a cell whose piece of the row answer is not a value of the alphabet, or is not
+ * the expected value, is read again alone, and that read stands: the row call reads a word, and
+ * the word can bend a right letter. On a Fill-in page (Manta, #398) the row TRAGIC came back
+ * «t + a o i a», its r as «+», its g as «o» and its c as «a». A cell is marked wrong only when it
+ * reads wrong alone too, for one more call per such cell.
  */
 export async function readCells<E>(
   grid: Grid,
@@ -166,8 +202,9 @@ export async function readCells<E>(
   cells: readonly number[],
   recognize: Recognize<E>,
   alphabet: Alphabet,
+  expected?: ReadonlyMap<number, string>,
 ): Promise<CellRead[]> {
-  const byCell = strokesByCell(grid, strokes);
+  const byCell = strokesByCell(grid, strokes, new Set(cells));
   const reads = new Map<number, CellRead>();
   const rows = new Map<number, number[]>();
   for (const index of new Set(cells)) {
@@ -189,12 +226,23 @@ export async function readCells<E>(
     );
     const pieces = answer.ok && answer.text !== null ? splitRow(answer.text, inked.length, alphabet) : null;
     if (pieces) {
-      inked.forEach((index, i) => reads.set(index, readOf(index, pieces[i], alphabet)));
+      for (const [i, index] of inked.entries()) {
+        const read = readOf(index, pieces[i], alphabet);
+        reads.set(index, doubtful(read, expected?.get(index), alphabet) ? await readCell(index, byCell.get(index) ?? [], recognize, alphabet) : read);
+      }
       continue;
     }
     for (const index of inked) reads.set(index, await readCell(index, byCell.get(index) ?? [], recognize, alphabet));
   }
   return cells.map(index => reads.get(index) as CellRead);
+}
+
+/** Whether a cell's piece of a row answer is worth reading again alone: not a value, or not the expected one. */
+function doubtful(read: CellRead, expected: string | undefined, alphabet: Alphabet): boolean {
+  if (expected === undefined) return false;
+  if (read.status !== 'read') return true;
+  const want = normalizeRead(expected, alphabet);
+  return want !== null && !sameValue(read.text, want, alphabet);
 }
 
 /**

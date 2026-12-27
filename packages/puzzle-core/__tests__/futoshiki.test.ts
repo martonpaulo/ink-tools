@@ -110,7 +110,8 @@ describe('the futoshiki page and its check', () => {
     expect(result.wrong).toEqual([wrong]);
     expect(result.right).toHaveLength(open.length - 1);
     expect([result.empty, result.unread]).toEqual([[], []]);
-    expect(calls).toHaveLength(7);
+    // One call per row, and the wrong entry read again alone (#398).
+    expect(calls).toHaveLength(8);
   });
 
   test('«Check» on a blank page names every open cell empty, and refuses another grid', async () => {

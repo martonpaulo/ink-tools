@@ -201,7 +201,8 @@ describe('the page and «Check»', () => {
     expect(result.wrong).toEqual([wrongCell]);
     expect(result.right).toHaveLength(n * n - 1);
     expect(result.unread).toEqual([]);
-    expect(calls).toHaveLength(n);
+    // One call per row, and the wrong entry read again alone (#398).
+    expect(calls).toHaveLength(n + 1);
   });
 
   test('an untouched page has every cell empty and no wrong cell', async () => {

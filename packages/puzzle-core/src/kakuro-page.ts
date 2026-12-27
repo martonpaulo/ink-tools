@@ -60,6 +60,6 @@ export function kakuroAnswers(puzzle: Kakuro): Map<number, string> {
  */
 export async function checkKakuro<E>(grid: Grid, puzzle: Kakuro, strokes: readonly InkStroke<E>[], recognize: Recognize<E>): Promise<CheckResult> {
   const answers = kakuroAnswers(puzzle);
-  const reads = await readCells(grid, strokes, [...answers.keys()], recognize, 'digit');
+  const reads = await readCells(grid, strokes, [...answers.keys()], recognize, 'digit', answers);
   return checkCells(answers, reads, 'digit');
 }

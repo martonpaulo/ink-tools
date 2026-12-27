@@ -94,14 +94,16 @@ export function cellAt(grid: Grid, x: number, y: number): number | null {
 /**
  * Each stroke in the cell that holds most of its points, so a digit written across a border is
  * read once, in one cell. A stroke with no point on the grid, such as a note in the footer, is left out.
+ * With `only`, the points in other cells do not count: the tail of a g written in a word cell runs
+ * mostly into the block below it (Manta, #398), and still belongs to the g.
  */
-export function strokesByCell<E>(grid: Grid, strokes: readonly InkStroke<E>[]): Map<number, InkStroke<E>[]> {
+export function strokesByCell<E>(grid: Grid, strokes: readonly InkStroke<E>[], only?: ReadonlySet<number>): Map<number, InkStroke<E>[]> {
   const byCell = new Map<number, InkStroke<E>[]>();
   for (const stroke of strokes) {
     const counts = new Map<number, number>();
     for (const { x, y } of stroke.points) {
       const index = cellAt(grid, x, y);
-      if (index !== null) counts.set(index, (counts.get(index) ?? 0) + 1);
+      if (index !== null && (!only || only.has(index))) counts.set(index, (counts.get(index) ?? 0) + 1);
     }
     let best: number | null = null;
     for (const [index, count] of counts) if (best === null || count > (counts.get(best) ?? 0)) best = index;

@@ -63,6 +63,6 @@ export async function checkJigsaw<E>(
   options: JigsawPageOptions = {},
 ): Promise<CheckResult> {
   const expected = jigsawExpected(puzzle);
-  const reads = await readCells(jigsawLayout(options).grid, strokes, [...expected.keys()], recognize, 'digit');
+  const reads = await readCells(jigsawLayout(options).grid, strokes, [...expected.keys()], recognize, 'digit', expected);
   return checkCells(expected, reads, 'digit');
 }

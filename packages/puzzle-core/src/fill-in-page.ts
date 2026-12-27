@@ -192,6 +192,6 @@ export async function checkFillIn<E>(puzzle: FillIn, grid: Grid, strokes: readon
     throw new Error(`the page's grid is ${grid.columns} x ${grid.rows}, not the fill-in's ${puzzle.width} x ${puzzle.height}`);
   }
   const expected = fillInExpected(puzzle);
-  const reads = await readCells(grid, strokes, [...expected.keys()], recognize, 'letter');
+  const reads = await readCells(grid, strokes, [...expected.keys()], recognize, 'letter', expected);
   return checkCells(expected, reads, 'letter');
 }

@@ -354,7 +354,7 @@ function gridLetter(text: string, language: WordLanguage): string {
 export async function checkCrossword<E>(puzzle: Crossword, grid: Grid, strokes: readonly InkStroke<E>[], recognize: Recognize<E>): Promise<CheckResult> {
   if (grid.columns !== puzzle.size || grid.rows !== puzzle.size) throw new Error(`the grid is ${grid.columns} x ${grid.rows}, not the puzzle's ${puzzle.size} x ${puzzle.size}`);
   const expected = crosswordAnswers(puzzle);
-  const reads = await readCells(grid, strokes, [...expected.keys()], recognize, 'letter');
+  const reads = await readCells(grid, strokes, [...expected.keys()], recognize, 'letter', expected);
   const folded = reads.map(read => (read.status === 'read' ? { ...read, text: gridLetter(read.text, puzzle.language) } : read));
   return checkCells(expected, folded, 'letter');
 }

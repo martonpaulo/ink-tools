@@ -596,6 +596,6 @@ export function drawCodewordAnswer(page: Raster, layout: PageLayout, puzzle: Cod
 /** «Check»: reads the player's letters from the page's strokes and names the wrong cells. */
 export async function checkCodeword<E>(puzzle: Codeword, grid: Grid, strokes: readonly InkStroke<E>[], recognize: Recognize<E>): Promise<CheckResult> {
   const answers = codewordAnswers(puzzle);
-  const reads = await readCells(grid, strokes, [...answers.keys()], recognize, 'letter');
+  const reads = await readCells(grid, strokes, [...answers.keys()], recognize, 'letter', answers);
   return checkCells(answers, reads, 'letter');
 }

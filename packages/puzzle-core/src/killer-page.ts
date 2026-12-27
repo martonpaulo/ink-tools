@@ -49,6 +49,7 @@ export async function checkKiller<E>(puzzle: KillerSudoku, grid: Grid, strokes: 
   const n = puzzle.shape.size;
   if (grid.columns !== n || grid.rows !== n) throw new Error(`a ${n} x ${n} killer sudoku is checked on its own grid, not a ${grid.columns} x ${grid.rows} one`);
   const cells = puzzle.givens.flatMap((v, i) => (v === 0 ? [i] : []));
-  const reads = await readCells(grid, strokes, cells, recognize, 'digit');
-  return checkCells(new Map(cells.map(i => [i, String(puzzle.solution[i])])), reads, 'digit');
+  const expected = new Map(cells.map(i => [i, String(puzzle.solution[i])]));
+  const reads = await readCells(grid, strokes, cells, recognize, 'digit', expected);
+  return checkCells(expected, reads, 'digit');
 }

@@ -154,6 +154,68 @@ describe('the ink check on a sudoku page in inkctl ink', () => {
   });
 });
 
+describe('the letter reader on a Fill-in page (#398)', () => {
+  test('a lone one-stroke o that gives no text reads as O, and an open c with no text stays unread', async () => {
+    const grid = sudokuGrid();
+    const strokes = [...write(grid, 0, 0, 'o'), ...write(grid, 0, 1, 'c')];
+    // Manta, 2026-12-27: each lone o of ROOF and TOO came back with no text.
+    const { recognize } = fakeRecognizer(ch => (ch === 'o' || ch === 'c' ? null : ch));
+    const reads = await readCells(grid, strokes, [0, 9], recognize, 'letter');
+    expect(reads).toEqual([
+      { index: 0, status: 'read', text: 'O' },
+      { index: 9, status: 'unread', reason: 'no text' },
+    ]);
+    const digits = await readCells(grid, write(grid, 0, 0, 'o'), [0], recognize, 'digit');
+    expect(digits[0]).toEqual({ index: 0, status: 'unread', reason: 'no text' });
+  });
+
+  test('a row read that bends right letters is read again alone, and only a letter wrong alone too is wrong', async () => {
+    const grid = sudokuGrid();
+    const word = 'tragik';
+    const strokes = [...word].flatMap((ch, column) => write(grid, column, 0, ch));
+    const calls: number[] = [];
+    // Manta, 2026-12-27: the row TRAGIC read «t + a o i a»; alone, each letter reads as written.
+    const recognize = async (elements: Tag[]): Promise<ReadText> => {
+      calls.push(elements.length);
+      const chars = [...new Set(elements.map(tag => tag.ch))];
+      return { ok: true, text: chars.length > 1 ? 't + a o i a' : chars[0] };
+    };
+    const expected = new Map([...'TRAGIC'].map((ch, i) => [i, ch] as const));
+    const reads = await readCells(grid, strokes, [...expected.keys()], recognize, 'letter', expected);
+    const result = checkCells(expected, reads, 'letter');
+    expect(result.right).toEqual([0, 1, 2, 3, 4]);
+    expect(result.wrong).toEqual([5]);
+    expect(result.unread).toEqual([]);
+    // One row call, then one alone for each of the r, g and the written k.
+    expect(calls).toHaveLength(4);
+  });
+
+  test('a g whose tail runs mostly into the block below keeps its tail, so its bowl alone is never read as O', async () => {
+    const grid = sudokuGrid();
+    const [bowl, tail] = write(grid, 0, 0, 'g');
+    // Manta, 2026-12-27: the g of TRAGIC came to its cell as one stroke, its bowl; the tail ran below.
+    const below = cellCenter(grid, 0, 1);
+    const longTail = { ...tail, points: [...tail.points, ...line({ x: below[0], y: below[1] - grid.cell / 3 }, { x: below[0] - grid.cell / 4, y: below[1] }, 60)] };
+    const calls: number[] = [];
+    const recognize = async (elements: Tag[]): Promise<ReadText> => {
+      calls.push(elements.length);
+      return { ok: true, text: elements.length === 2 ? 'g' : null };
+    };
+    const reads = await readCells(grid, [bowl, longTail], [0], recognize, 'letter', new Map([[0, 'G']]));
+    expect(reads).toEqual([{ index: 0, status: 'read', text: 'G' }]);
+    expect(calls).toEqual([2]);
+  });
+
+  test('without the expected values, a row read stands as it came', async () => {
+    const grid = sudokuGrid();
+    const strokes = [...'tg'].flatMap((ch, column) => write(grid, column, 0, ch));
+    const { recognize, calls } = fakeRecognizer(ch => (ch === 'g' ? 'o' : ch));
+    const reads = await readCells(grid, strokes, [0, 1], recognize, 'letter');
+    expect(reads.map(read => read.status === 'read' && read.text)).toEqual(['T', 'O']);
+    expect(calls).toHaveLength(1);
+  });
+});
+
 describe('the kakuro «Check» in inkctl ink', () => {
   test('a page solved with one wrong entry gets exactly that entry marked', async () => {
     const puzzle = generateKakuro('P1', 10, 'medium');
@@ -170,8 +232,8 @@ describe('the kakuro «Check» in inkctl ink', () => {
     expect(result.right).toHaveLength(whites.length - 1);
     expect(result.empty).toEqual([]);
     expect(result.unread).toEqual([]);
-    // One call per row that holds white cells: the clue row has none.
-    expect(calls).toHaveLength(puzzle.size - 1);
+    // One call per row that holds white cells (the clue row has none), and the wrong entry read again alone (#398).
+    expect(calls).toHaveLength(puzzle.size);
   });
 
   test('a half-solved page leaves the unwritten cells empty, never wrong', async () => {
