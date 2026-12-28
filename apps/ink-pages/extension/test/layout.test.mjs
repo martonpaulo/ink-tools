@@ -45,6 +45,14 @@ const state = () => page.evaluate(`(() => {
   return { shown: shown.length === sections.length ? 'all' : shown, number: Number(/^Page (\\d+)/.exec(document.getElementById('place').textContent)[1]) }
 })()`)
 
+/** Waits until the pages stop scrolling: Page Down scrolls smoothly, and a loaded computer can still be scrolling. */
+const settled = () => page.evaluate(`new Promise((resolve) => {
+  const view = document.getElementById('pages')
+  let last = -1
+  const look = () => view.scrollTop === last ? resolve() : (last = view.scrollTop, setTimeout(look, 150))
+  look()
+})`)
+
 async function press(key) {
   await page.evaluate("document.getElementById('pages').focus()")
   await page.press(key)
@@ -67,10 +75,12 @@ test('Single Page shows one page, and the arrows, Page Down at its end, Home and
   await page.evaluate("document.getElementById('pages').scrollTop = 0")
   await press('PageDown')
   await page.until("document.getElementById('pages').scrollTop > 0")
+  await settled()
   assert.deepEqual(await state(), { shown: [1], number: 1 }, 'no turn before the end of the page')
   await page.evaluate("(() => { const view = document.getElementById('pages'); view.scrollTop = view.scrollHeight })()")
   await press('PageDown')
   assert.deepEqual(await state(), { shown: [2], number: 2 })
+  await settled()
   assert.ok(await page.evaluate("document.getElementById('pages').scrollTop <= document.querySelectorAll('#pages .page')[1].offsetTop + 2"))
 })
 
