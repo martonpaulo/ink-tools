@@ -756,7 +756,10 @@ test('a selection made while a send is on its way stays once the send ends befor
   reader.open(sample(AREAS).bytes)
   const [start, picture] = reader.elements(0)
   await openEditable(AREAS, { held: true })
-  await pointOf(0, start.frame)
+  // The middle of both elements in the middle of the view: centered on the first alone, the picture can fall under the
+  // footer, where the click selects nothing and the send waits for a drawing that never comes.
+  const both = ['left', 'top', 'right', 'bottom'].map((side, at) => Math[at < 2 ? 'min' : 'max'](start.frame[side], picture.frame[side]))
+  await pointOf(0, { left: both[0], top: both[1], right: both[2], bottom: both[3] })
   // Both points at once, so nothing scrolls between the drag and the click.
   const [from, other] = await page.evaluate(`(() => {
     const sheet = document.querySelectorAll('.sheet')[0]
@@ -802,6 +805,7 @@ test('a selection made while a send is on its way stays once the send ends befor
   await page.mouse(from, { through: through(from, DRAG) })
   // The click comes once the drag made its edit: before, the drag's own edit would ask where the picture is.
   await eventually('return (await queue.waitingEdits()).length + (await fake.order()).length > 0', 'the drag made its edit')
+  assert.equal(await page.evaluate(`!!document.elementFromPoint(${other.x}, ${other.y})?.closest('.page')`), true, 'the picture is in the view, under the click')
   await page.mouse(other)
   await page.until("window.steps1017.includes('drawing let go')")
   await delivered(1)
