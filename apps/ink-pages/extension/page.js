@@ -2513,6 +2513,10 @@ function askSend(kept, route) {
   $('send-go').textContent = COPY.send
   sending.returnValue = 'cancel'
   sending.onclose = () => {
+    // A close queued before the dialog opened again belongs to the ask before, and a second close finds no handler:
+    // either would send twice (#504).
+    if (sending.open) return
+    sending.onclose = null
     if (sending.returnValue === 'send') void sendKept(kept, route, place.folder, $('send-folder').value)
   }
   sending.showModal()
@@ -2573,6 +2577,8 @@ function askTaken(kept, route, root, folder, name, there, tried) {
   $('send-go').textContent = COPY.keepBoth
   sending.returnValue = 'cancel'
   sending.onclose = () => {
+    if (sending.open) return
+    sending.onclose = null
     if (sending.returnValue === 'send') void sendKept(kept, route, root, folder, { name: copy, tried })
     if (sending.returnValue === 'replace') void sendKept(kept, route, root, folder, { name, replacing: there, tried })
   }

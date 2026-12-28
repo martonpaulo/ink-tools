@@ -107,6 +107,23 @@ test('Replace puts the note in place of the one there, and Cancel sends nothing'
   assert.deepEqual(await inPage('return fake.held()'), MINE)
 })
 
+test('a close left over from the ask before never sends the note twice', inBrave, async () => {
+  await ready({ heldAt: 'Note/Garden.note' })
+  await inPage(`await fake.hold(${JSON.stringify(THEIRS)})`)
+  await send('')
+  await page.until("document.getElementById('send').open && !document.getElementById('send-replace').hidden")
+  // Cancel, then a new ask sent at once: the close of Cancel is still queued when the second one closes.
+  await page.evaluate(`(() => {
+    document.querySelector('#send button[value=cancel]').click()
+    document.querySelector('#kept li .send').click()
+    document.getElementById('send-go').click()
+  })()`)
+  await page.until("document.getElementById('send').open && !document.getElementById('send-replace').hidden")
+  await page.evaluate('new Promise((resolve) => setTimeout(resolve, 300))')
+  assert.doesNotMatch(await page.evaluate("document.getElementById('start-notice').textContent"), /still being sent/u)
+  await page.evaluate("document.querySelector('#send button[value=cancel]').click()")
+})
+
 test('a transfer that stops leaves no note there, and says so', inBrave, async () => {
   await ready({ stageFails: true })
   await send('')
