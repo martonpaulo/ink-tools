@@ -430,7 +430,9 @@ export const COPY = {
   foundOn: (name, page) => `${name} · Page ${number.format(page + 1)}`,
   noWordsIn: (names) => `No recognized words in ${namedNotes(names)}, so ${names.length === 1 ? 'it was' : 'they were'} not searched.`,
   unreadIn: (names) => `The words of ${namedNotes(names)} could not be read, so the search can miss some. Open ${names.length === 1 ? 'it' : 'one'} to read its words again.`,
-  notHere: (route, count) => `${capital(counted(count, 'note'))} on ${placeTitle(route)} ${count === 1 ? 'is' : 'are'} not on this computer, so ${count === 1 ? 'it was' : 'they were'} not searched. Open one to search it.`,
+  notHere: (route, names, more) => `${more ? 'At least ' : ''}${more ? counted(names.length, 'note') : capital(counted(names.length, 'note'))} on ${placeTitle(route)} ${names.length === 1 && !more ? 'is' : 'are'} not on this computer, so ${names.length === 1 && !more ? 'it was' : 'they were'} not searched: ${namedNotes(names)}. Open one to search it.`,
+  notListed: (route) => `The notes of ${placeTitle(route)} could not be listed, so none of them were searched.`,
+  searching: 'Searching…',
   searchFailed: 'The search stopped. Type again to search.',
   // Selecting and moving what is on a page (#898). The commands are in the order of the menu, by their names
   // in `COMMANDS` of page.js; each one's keys as the menu shows them, on a Mac or elsewhere.

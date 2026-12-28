@@ -2605,6 +2605,8 @@ async function searchEverywhere() {
   $('found').hidden = !searched
   if (!searched) return $('found-list').replaceChildren()
   let found
+  // The first search after the library changed reads every kept note's words first.
+  if (!everyNote) $('found-count').textContent = COPY.searching
   try {
     everyNote ??= loadIndex()
     found = (await everyNote).find(text)
@@ -2621,18 +2623,23 @@ async function searchEverywhere() {
   const { places: lines, complete, notSearched, unread } = found
   const names = (ids) => ids.map((id) => keptNotes.find((one) => one.id === id)?.name).filter(Boolean)
   const kept = new Set(keptNotes.map(({ route, where }) => `${route} ${where}`))
-  const elsewhere = [...places].flatMap(([route, { state, notes }]) => {
-    const count = state === 'listed' ? notes.filter(({ where }) => !kept.has(`${route} ${where}`)).length : 0
-    return count > 0 ? [COPY.notHere(route, count)] : []
+  // A list that holds only the first notes (`more`) says «at least»; a place whose list failed says so.
+  const elsewhere = [...places].flatMap(([route, { state, notes, more }]) => {
+    if (state === 'out') return [COPY.notListed(route)]
+    const far = state === 'listed' ? notes.filter(({ where }) => !kept.has(`${route} ${where}`)).map(({ name }) => name) : []
+    return far.length > 0 ? [COPY.notHere(route, far, more)] : []
   })
   $('found-count').textContent = COPY.found(lines.length, new Set(lines.map(({ note }) => note)).size, complete)
   $('found-note').textContent = [notSearched.length > 0 && COPY.noWordsIn(names(notSearched)),
     unread.length > 0 && COPY.unreadIn(names(unread)), ...elsewhere].filter(Boolean).join(' ')
   $('found-list').replaceChildren(...lines.map((line) => foundRow(line, text)))
+  const first = $('found-list').querySelector('button')
+  if (first) first.tabIndex = 0
 }
 
 function foundRow(place, text) {
-  const button = element('button', { type: 'button' },
+  // One Tab stop for the whole list, as Find's: the arrows, Home and End move in it.
+  const button = element('button', { type: 'button', tabIndex: -1 },
     element('span', { className: 'line', textContent: place.line }),
     element('span', { className: 'on', textContent: COPY.foundOn(place.name, place.page) }))
   button.addEventListener('click', () => void openFound(place, text))
@@ -2653,6 +2660,12 @@ async function openFound({ note: id, page, line }, text) {
   if (found.length > 0) showResult(at >= 0 ? at : Math.max(0, found.findIndex((one) => one.page === page)))
 }
 
+moveByKeys($('found-list'), () => {})
+// The line the arrows reached is the one Tab comes back to.
+$('found-list').addEventListener('focusin', ({ target }) => {
+  for (const button of $('found-list').querySelectorAll('[tabindex="0"]')) button.tabIndex = -1
+  target.tabIndex = 0
+})
 searchAll.addEventListener('input', () => void searchEverywhere())
 searchAll.form.addEventListener('submit', (event) => {
   event.preventDefault()

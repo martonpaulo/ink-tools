@@ -69,9 +69,11 @@ test('one search lists the lines of every kept note, names those it could not se
   assert.ok(found.rows.some((row) => row.endsWith(`${WITH_WORDS}.note · Page 1`)), found.rows.join(' | '))
   assert.ok(found.rows.some((row) => row === 'a decoration Torn.note · Page 1'), 'a note partly read is searched where it was read')
   assert.match(found.count, /^\d+ lines in 3 notes\.$/u)
+  assert.equal(await page.evaluate("[...document.querySelectorAll('#found-list button')].filter(({ tabIndex }) => tabIndex === 0).length"), 1,
+    'the results are one Tab stop, as Find\'s')
   assert.match(found.note, /No recognized words in “Blank\.note”, so it was not searched\./u)
   assert.match(found.note, /The words of “Torn\.note” could not be read, so the search can miss some\./u)
-  assert.match(found.note, /2 notes on \S+ are not on this computer, so they were not searched\. Open one to search it\./u)
+  assert.match(found.note, /At least 2 notes on \S+ are not on this computer, so they were not searched: “Far” and “Away”\. Open one to search it\./u)
 
   await search('zzzz')
   await page.until("document.getElementById('found-count').textContent === 'No results.'")
