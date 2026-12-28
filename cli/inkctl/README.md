@@ -131,7 +131,7 @@ The command was called `snadb` until 2026-11-16 ([#173](https://github.com/marto
 Install LocalGo, which `inkctl localsend` uses:
 
 ```bash
-go install github.com/bethropolis/localgo/cmd/localgo@v0.6.9
+go install github.com/bethropolis/localgo/cmd/localgo@latest
 ```
 
 `--read-only` or `SUPERNOTE_READ_ONLY` refuses every command that changes the tablet. `files pull` refuses the notes folder, and `screen` refuses a note on the screen. Pass `--allow-notes` to allow both. Test notes under `Note/Tests/` need no flag: a pull of a path inside that folder, and a capture when the title the note shows names a note there and no note outside it.

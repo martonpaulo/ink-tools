@@ -5662,7 +5662,7 @@ def command_sandbox(device, args: argparse.Namespace):
 # `localgo serve` in its own session, auto-accepting into a test folder, and `stop` ends it by the
 # process id it recorded. https (LocalSend's default, with certificates) or plain http (`--http`),
 # as the iPhone answers with Encryption off.
-LOCALGO_INSTALL = "go install github.com/bethropolis/localgo/cmd/localgo@v0.6.9"
+LOCALGO_INSTALL = "go install github.com/bethropolis/localgo/cmd/localgo@latest"
 # A clone keeps received files in its ignored .scratch/; an installed package, on another person's
 # computer, in their Downloads folder (#982).
 LOCALSEND_FOLDER = Path.home() / "Downloads/inkctl" if INSTALLED else CLONE_ROOT / ".scratch/localsend-received"

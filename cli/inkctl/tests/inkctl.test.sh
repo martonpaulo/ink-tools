@@ -3154,6 +3154,7 @@ check "localsend send needs files or --text" "$(exit_and_pushes localsend send -
 LOCALGO_SEND_EXIT=1 run localsend send "$work/received/page.png" --to Mac >/dev/null 2>&1
 check "a failed send fails" "$?" "1"
 check "no localsend call reached the tablet" "$(wc -l < "$log" | tr -d ' ')" "0"
+check "LocalGo installs at the newest version in the command and the README (#1028)" "$(grep -c -e 'localgo@latest' "$repo_root/src/inkctl" "$repo_root/README.md" | tr '\n' ' ')$(grep -c 'localgo@v' "$repo_root/src/inkctl" "$repo_root/README.md" | tr '\n' ' ')" "$repo_root/src/inkctl:1 $repo_root/README.md:1 $repo_root/src/inkctl:0 $repo_root/README.md:0 "
 
 # Coordinates and the shell.
 run tap 12 34 >/dev/null
