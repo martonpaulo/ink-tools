@@ -267,13 +267,12 @@ export async function backupsZip() {
   return { count: entries.length, file: await zip(entries) }
 }
 
-/** The search over every kept note's words, loaded once. */
+/** The search over every kept note's words, loaded once, the note opened last first; a note with no words kept is unread (#519). */
 export function loadIndex() {
   return transaction(['notes', 'words'], 'readonly', async ({ notes, words }) => {
     const [kept, pages] = await Promise.all([answer(notes.getAll()), answer(words.getAll())])
-    const named = new Map(kept.map(({ id, name, opened }) => [id, { name, opened }]))
-    return new Index(pages.filter(({ id }) => named.has(id))
-      .sort((one, other) => named.get(other.id).opened - named.get(one.id).opened)
-      .map(({ id, pages: lines }) => ({ id, name: named.get(id).name, pages: lines })))
+    const read = new Map(pages.map(({ id, pages: lines }) => [id, lines]))
+    return new Index(kept.sort((one, other) => other.opened - one.opened)
+      .map(({ id, name }) => ({ id, name, pages: read.get(id) ?? null })))
   })
 }

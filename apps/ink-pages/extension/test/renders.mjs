@@ -155,6 +155,12 @@ const STATES = {
     await page.until("[...document.querySelectorAll('#kept img.cover')].every((one) => one.complete && one.naturalWidth > 0)"
       + " && ![...document.querySelectorAll('.place')].some(({ dataset }) => dataset.state === 'looking')")
   },
+  // Search All Notes (#519): the lines of both kept notes that hold «e», in place of the lists.
+  'search-all': async (page) => {
+    await STATES.library(page)
+    await page.evaluate("Object.assign(document.getElementById('search-all'), { value: 'e' }).dispatchEvent(new Event('input'))")
+    await page.until("document.querySelectorAll('#found-list li').length > 0")
+  },
   // The filters (#333): a starred note, Starred chosen and a range of days open.
   'library-filters': async (page) => {
     await STATES.library(page)

@@ -72,10 +72,14 @@ test('the search folds case, diacritics and width, and matches runs of words as 
   assert.equal(total('the trip'), 0, 'a run is words in a row')
   assert.equal(total('eee'), 2, 'one match for each word, as NoteSearch counts')
   assert.equal(total(' '), 0)
-  assert.deepEqual(index.find('trip'), { places: [{ note: 'one', name: 'One.note', page: 0, line: 'The planned trip', matches: 1 }], complete: true, notSearched: [] })
+  assert.deepEqual(index.find('trip'), { places: [{ note: 'one', name: 'One.note', page: 0, line: 'The planned trip', matches: 1 }], complete: true, notSearched: [], unread: ['one'] })
   assert.deepEqual(index.find('e', 1).complete, false)
-  const nothing = new Index([{ id: 'none', name: 'None.note', pages: [[], null] }, { id: 'one', name: 'One.note', pages: [['a']] }])
+  const nothing = new Index([{ id: 'none', name: 'None.note', pages: [[], []] }, { id: 'one', name: 'One.note', pages: [['a']] },
+    { id: 'part', name: 'Part.note', pages: [[], null] }, { id: 'never', name: 'Never.note', pages: null }])
+  // A note with no words is not searched; one with a page not read, or no words kept, is named as unread (#519).
   assert.deepEqual(nothing.find('a').notSearched, ['none'])
+  assert.deepEqual(nothing.find('a').unread, ['part', 'never'])
+  assert.deepEqual(nothing.find('a').places.map(({ note }) => note), ['one'])
 })
 
 test('the search finds what the reader\'s Find finds on the sample with words',

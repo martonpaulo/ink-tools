@@ -15,27 +15,33 @@ const foldLine = (line) => fold(line).split(/\s+/u).filter(Boolean).join(' ')
 export class Index {
   #notes = []
   #notSearched = []
+  #unread = []
 
-  /** `kept` is `[{ id, name, pages }]`, each page its recognized lines, or null when they could not be read. */
+  /**
+   * `kept` is `[{ id, name, pages }]`, each page its recognized lines, or null when they could not be read;
+   * `pages` is null for a note whose words were never read.
+   */
   constructor(kept) {
     this.#notes = kept.map(({ id, name, pages }) => {
-      const folded = pages.map((lines) => (lines ?? []).map(foldLine))
-      return { id, name, pages, folded, all: folded.flat().join('\n') }
+      const folded = (pages ?? []).map((lines) => (lines ?? []).map(foldLine))
+      return { id, name, pages: pages ?? [], folded, all: folded.flat().join('\n'), unread: !pages || pages.includes(null) }
     })
-    this.#notSearched = this.#notes.filter(({ folded }) => folded.every((lines) => lines.length === 0)).map(({ id }) => id)
+    // A note with a page that could not be read is named once, as unread, never as one with no words.
+    this.#unread = this.#notes.filter(({ unread }) => unread).map(({ id }) => id)
+    this.#notSearched = this.#notes.filter(({ folded, unread }) => !unread && folded.every((lines) => lines.length === 0)).map(({ id }) => id)
   }
 
   /**
    * The lines that hold `query`, in the order of the notes given, then by page and line, each with its
    * number of matches: at most `most`, `complete` false when there are more. Also the notes that have no
-   * recognized words, which were not searched.
+   * recognized words, which were not searched, and those whose words, or some of them, could not be read.
    */
   find(query, most = MOST_PLACES) {
     const wanted = fold(query).split(/\s+/u).filter(Boolean).join(' ')
     const places = []
     let complete = true
-    const notSearched = this.#notSearched
-    if (!wanted) return { places, complete, notSearched }
+    const [notSearched, unread] = [this.#notSearched, this.#unread]
+    if (!wanted) return { places, complete, notSearched, unread }
     search: for (const note of this.#notes) {
       // Most notes hold no match: one scan of all their text says so.
       if (!note.all.includes(wanted)) continue
@@ -51,7 +57,7 @@ export class Index {
         }
       }
     }
-    return { places, complete, notSearched }
+    return { places, complete, notSearched, unread }
   }
 }
 

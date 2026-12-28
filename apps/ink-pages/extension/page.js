@@ -12,7 +12,7 @@ import { destinations } from './destinations.js'
 import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
 import { base64 } from './helper-request.js'
-import { backupsZip, COMPUTER, keepNote, listNotes, markDownloaded, noteOf, removeNote, space, starNote } from './library.js'
+import { backupsZip, COMPUTER, keepNote, listNotes, loadIndex, markDownloaded, noteOf, removeNote, space, starNote } from './library.js'
 import { logFailure } from './log.js'
 import { NoteWorker } from './note-worker.js'
 import { editsAhead, EDITING_OFF, editsToCopy, MISSING, MOST_CHANGE, saveEdit } from './queue.js'
@@ -2328,7 +2328,9 @@ async function showLibrary() {
   pictured.disconnect()
   keptNotes = notes
   rows = new Map(notes.map((one) => [one.id, keptRow(one)]))
+  everyNote = null
   showPlaces()
+  if (searchAll.value.trim()) void searchEverywhere()
   $('space').textContent = COPY.space(used)
   markBackups($('save-backups'), used.backups)
   // Each other place answers in its own time: a slow one never holds the notes of this computer.
@@ -2481,6 +2483,78 @@ async function openKept({ id, name, route, where }) {
     void showLibrary()
   }
 }
+
+// MARK: Search all notes
+
+const searchAll = $('search-all')
+/** The search over every kept note's words (`loadIndex`), loaded at the first search after the library changed. */
+let everyNote = null
+let searches = 0
+
+/**
+ * Searches every kept note with Find's rule (#519) and lists each line found in place of the library's lists. It
+ * never asks a connection: it names the notes it could not search, and counts the listed notes kept elsewhere.
+ */
+async function searchEverywhere() {
+  const [searching, text] = [searches += 1, searchAll.value]
+  const searched = Boolean(text.trim())
+  for (const part of [$('filters'), $('kept').closest('.place'), $('places')]) part.hidden = searched
+  $('found').hidden = !searched
+  if (!searched) return $('found-list').replaceChildren()
+  let found
+  try {
+    everyNote ??= loadIndex()
+    found = (await everyNote).find(text)
+  } catch (error) {
+    everyNote = null
+    if (searching !== searches) return
+    logFailure(error)
+    $('found-count').textContent = COPY.searchFailed
+    $('found-note').textContent = ''
+    $('found-list').replaceChildren()
+    return
+  }
+  if (searching !== searches) return
+  const { places: lines, complete, notSearched, unread } = found
+  const names = (ids) => ids.map((id) => keptNotes.find((one) => one.id === id)?.name).filter(Boolean)
+  const kept = new Set(keptNotes.map(({ route, where }) => `${route} ${where}`))
+  const elsewhere = [...places].flatMap(([route, { state, notes }]) => {
+    const count = state === 'listed' ? notes.filter(({ where }) => !kept.has(`${route} ${where}`)).length : 0
+    return count > 0 ? [COPY.notHere(route, count)] : []
+  })
+  $('found-count').textContent = COPY.found(lines.length, new Set(lines.map(({ note }) => note)).size, complete)
+  $('found-note').textContent = [notSearched.length > 0 && COPY.noWordsIn(names(notSearched)),
+    unread.length > 0 && COPY.unreadIn(names(unread)), ...elsewhere].filter(Boolean).join(' ')
+  $('found-list').replaceChildren(...lines.map((line) => foundRow(line, text)))
+}
+
+function foundRow(place, text) {
+  const button = element('button', { type: 'button' },
+    element('span', { className: 'line', textContent: place.line }),
+    element('span', { className: 'on', textContent: COPY.foundOn(place.name, place.page) }))
+  button.addEventListener('click', () => void openFound(place, text))
+  return element('li', {}, button)
+}
+
+/** Opens the note of a line found and shows Find's result on that line, else the first on its page. */
+async function openFound({ note: id, page, line }, text) {
+  const kept = keptNotes.find((one) => one.id === id)
+  if (!kept) return
+  const before = note
+  await openKept(kept)
+  if (!note || note === before) return
+  query.value = text
+  await find()
+  const { places: found } = note
+  const at = found.findIndex((one) => one.page === page && one.line === line)
+  if (found.length > 0) showResult(at >= 0 ? at : Math.max(0, found.findIndex((one) => one.page === page)))
+}
+
+searchAll.addEventListener('input', () => void searchEverywhere())
+searchAll.form.addEventListener('submit', (event) => {
+  event.preventDefault()
+  $('found-list').querySelector('button')?.focus()
+})
 
 /** Asks in a dialog; Cancel is the default and Escape cancels. */
 function askRemove(kept) {

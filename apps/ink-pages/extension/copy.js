@@ -66,6 +66,10 @@ function problem({ problem: kind, part, page }) {
     : `${where} has a part that Ink Pages would not write back exactly`
 }
 const capital = (text) => text[0].toUpperCase() + text.slice(1)
+/** The most notes a sentence names; the rest are counted (#519). */
+const MOST_NAMED = 5
+const namedNotes = (names) => list.format([...names.slice(0, MOST_NAMED).map((name) => `“${name}”`),
+  ...(names.length > MOST_NAMED ? [counted(names.length - MOST_NAMED, 'other note')] : [])])
 /** The most pages Check Note names one by one; the rest are counted. */
 const NAMED_PAGES = 3
 
@@ -402,6 +406,15 @@ export const COPY = {
   noCover: 'No picture of the first page',
   starFailure: (name) => `The star of “${name}” could not be kept.`,
   findFailed: 'Find stopped. Open the note again to find words in it.',
+  // The search over every note (#519): what it found, what it could not search, and where each line is.
+  found: (lines, notes, complete) => (lines === 0 ? 'No results.'
+    : complete ? `${capital(counted(lines, 'line'))} in ${counted(notes, 'note')}.`
+      : `The first ${counted(lines, 'line')}, in ${counted(notes, 'note')}. Add a word to find fewer.`),
+  foundOn: (name, page) => `${name} · Page ${number.format(page + 1)}`,
+  noWordsIn: (names) => `No recognized words in ${namedNotes(names)}, so ${names.length === 1 ? 'it was' : 'they were'} not searched.`,
+  unreadIn: (names) => `The words of ${namedNotes(names)} could not be read, so the search can miss some. Open ${names.length === 1 ? 'it' : 'one'} to read its words again.`,
+  notHere: (route, count) => `${capital(counted(count, 'note'))} on ${placeTitle(route)} ${count === 1 ? 'is' : 'are'} not on this computer, so ${count === 1 ? 'it was' : 'they were'} not searched. Open one to search it.`,
+  searchFailed: 'The search stopped. Type again to search.',
   // Selecting and moving what is on a page (#898). The commands are in the order of the menu, by their names
   // in `COMMANDS` of page.js; each one's keys as the menu shows them, on a Mac or elsewhere.
   commands: {

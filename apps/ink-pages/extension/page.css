@@ -161,6 +161,12 @@ button[aria-pressed="true"] svg { fill: currentcolor; }
 .place .count { color: var(--secondary); }
 .place ul:empty { display: none; }
 #library li { content-visibility: auto; contain-intrinsic-block-size: auto var(--row); }
+/* The search over every note (#519): each line found, then its note and page, as the list of Find shows them. */
+#found-note:empty { display: none; }
+#found-list button { display: grid; flex: 1; justify-items: start; min-width: 0; height: auto; padding: var(--space-2xs); border-color: transparent; background: transparent; text-align: start; white-space: normal; }
+#found-list button:hover { background: var(--hover); }
+#found-list .line { overflow-wrap: anywhere; }
+#found-list .on { color: var(--secondary); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .kept-note { grid-template-columns: auto 1fr; align-items: center; gap: var(--space-xs); }
 .kept-note .words { display: grid; min-width: 0; }
 .kept-note .words span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

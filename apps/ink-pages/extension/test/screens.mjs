@@ -11,7 +11,7 @@ const EXTENSION = `${APP}/extension`
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
-  'notice', 'library', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'pair', 'pair-failed',
+  'notice', 'library', 'search-all', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
   'not-downloaded', 'downloaded',
@@ -49,7 +49,7 @@ const RULES = [
   { paths: [`${EXTENSION}/page.js`], screens: SCREENS, why: 'the code of every screen' },
   { paths: [`${EXTENSION}/copy.js`], screens: SCREENS, why: 'the words of every screen' },
   { paths: [`${EXTENSION}/shells/extension/manifest.json`], screens: SCREENS, why: 'the permissions and code policy every screen runs under' },
-  { paths: [`${EXTENSION}/icons/`], screens: ['start', 'start-notice', 'library', 'library-filters', 'library-copies', 'remove'], why: 'the icon on the first screen' },
+  { paths: [`${EXTENSION}/icons/`], screens: ['start', 'start-notice', 'library', 'search-all', 'library-filters', 'library-copies', 'remove'], why: 'the icon on the first screen' },
   {
     paths: [`${EXTENSION}/note-worker.js`, `${EXTENSION}/worker.js`, `${EXTENSION}/reader.js`],
     screens: OPENS, why: 'the reader that every note opened goes through',
@@ -62,19 +62,20 @@ const RULES = [
   { paths: [`${APP}/NoteFormat/Tests/NoteFormatTests/Fixtures/`], screens: OPENS, why: 'the sample notes the screens open' },
   {
     paths: [`${EXTENSION}/library.js`, `${EXTENSION}/store.js`, `${EXTENSION}/backups.js`],
-    screens: ['start', 'reading', 'library', 'library-filters', 'library-copies', 'remove', ...SYNC, ...EDITS], why: 'keeps each note opened, which the first screen lists, its sends and its history',
+    screens: ['start', 'reading', 'library', 'search-all', 'library-filters', 'library-copies', 'remove', ...SYNC, ...EDITS], why: 'keeps each note opened, which the first screen lists, its sends and its history',
   },
   {
     paths: [`${EXTENSION}/covers.js`, `${EXTENSION}/filters.js`],
-    screens: ['start', 'library', 'library-filters', 'library-copies', 'remove'], why: 'the pictures and the filters of the library',
+    screens: ['start', 'library', 'search-all', 'library-filters', 'library-copies', 'remove'], why: 'the pictures and the filters of the library',
   },
   {
     paths: [
-      `${EXTENSION}/search.js`, `${EXTENSION}/zip.js`, `${EXTENSION}/shells/extension/`, `${EXTENSION}/shell.js`, `${EXTENSION}/aim.js`,
+      `${EXTENSION}/zip.js`, `${EXTENSION}/shells/extension/`, `${EXTENSION}/shell.js`, `${EXTENSION}/aim.js`,
       `${EXTENSION}/save.js`, `${EXTENSION}/edit-limits.js`, `${EXTENSION}/log.js`,
     ],
     screens: START, why: 'loaded with the extension, and no screen shows what it does yet',
   },
+  { paths: [`${EXTENSION}/search.js`], screens: ['start', 'search-all'], why: 'the search over every kept note (#519)' },
   { paths: [`${EXTENSION}/queue.js`], screens: ['start', 'download', 'editing', ...SELECT, ...SYNC, ...EDITS, 'inserted'], why: 'the waiting edits, which Download a Copy names, the sends the status line shows, the refusal that opens the notice, where the edits ahead put a selection, and the size limit of an inserted picture' },
   {
     paths: [`${EXTENSION}/undo.js`, `${EXTENSION}/history.js`],

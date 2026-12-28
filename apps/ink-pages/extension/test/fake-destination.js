@@ -7,7 +7,7 @@
 // once: the test then stops the worker in the middle of that send. `plan({ at, refuse, why })` refuses it with
 // that reason instead, as a note that changed meanwhile is refused, and `why` its own name of the refusal (#897), and `plan({ at, lost: true })` makes
 // its send and its ledger out of reach until the next plan. `plan({ unlisted: true })` makes its list of notes
-// out of reach, as a tablet that is away (#333). `sentOf(key)` is the base, the
+// out of reach, as a tablet that is away (#333), and `plan({ listed: [{ where, name }] })` gives those notes as its list (#519). `sentOf(key)` is the base, the
 // aim (#892) and the change (#893) an applied edit came with.
 // For #360: `plan({ off: true })` turns it off, as a connection that is away; `plan({ signedOut: true })`
 // ends its session, so every call rejects with the kind `signedOut` until the next plan; `theirs`, an array
@@ -116,7 +116,7 @@ export const fakeConnection = {
   steps: [],
   async list() {
     if ((await planned())?.unlisted) throw new ConnectionError('unreachable')
-    return { notes: [], more: true }
+    return { notes: (await planned())?.listed ?? [], more: true }
   },
   async read() {
     const value = await planned()

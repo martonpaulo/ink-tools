@@ -38,6 +38,15 @@
   <button type="button" class="primary" data-open>Open Note…</button>
   <section id="library" aria-labelledby="library-title" hidden>
     <h2 id="library-title">Library</h2>
+    <form id="everywhere" class="filters" role="search" aria-label="Search All Notes">
+      <input id="search-all" type="search" placeholder="Search All Notes" aria-label="Search All Notes" aria-describedby="found-count" autocomplete="off" spellcheck="false">
+    </form>
+    <section id="found" class="place" aria-labelledby="found-title" hidden>
+      <h3 id="found-title">Results</h3>
+      <p id="found-count" class="count" role="status"></p>
+      <p id="found-note" class="count"></p>
+      <ul id="found-list"></ul>
+    </section>
     <form id="filters" class="filters" role="search" aria-label="Filter Notes">
       <input id="keyword" type="search" placeholder="Filter by Name" aria-label="Filter by Name" autocomplete="off" spellcheck="false">
       <button type="button" id="starred" aria-pressed="false"><svg aria-hidden="true"><use href="#icon-star"/></svg>Starred</button>
