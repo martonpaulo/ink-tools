@@ -76,7 +76,7 @@ import Testing
         }
         let unknown = try unreadable([("APPLY_EQUIPMENT", "N7")])
         #expect(NoteCheck.unknownModel(inUnreadable: unknown) == .unknownModel("N7"))
-        #expect(NoteCheck.unknownModel(inUnreadable: try unreadable([])) == .unknownModel(nil))
+        #expect(NoteCheck.unknownModel(inUnreadable: try unreadable([])) == nil)
         #expect(NoteCheck.unknownModel(inUnreadable: try unreadable([("APPLY_EQUIPMENT", "N6")])) == nil)
         #expect(NoteCheck.unknownModel(inUnreadable: Array("not a note at all".utf8)) == nil)
     }

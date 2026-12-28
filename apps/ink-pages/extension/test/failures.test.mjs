@@ -215,8 +215,8 @@ test('a note of a tablet model the reader does not know names the model, and can
 
 test('a note of an unknown model that cannot be read names its model, not only that it is damaged (#928)', () => {
   assert.equal(COPY.failure('damaged', 'Sample.note', { problem: 'unknownModel', part: 'N9', page: null }),
-    '“Sample.note” cannot be opened: the note was made on a tablet model that Ink Pages does not know, N9, and Ink Pages cannot read it. The file was not changed. Open it on the tablet.')
-  assert.match(COPY.failure('damaged', 'Sample.note', { problem: 'unknownModel', part: null, page: null }), /does not know, and Ink Pages cannot read it\./)
+    '“Sample.note” cannot be opened. The note was made on a tablet model that Ink Pages does not know, N9. The file was not changed. Open it on the tablet.')
+  assert.match(COPY.failure('damaged', 'Sample.note', { problem: 'unknownModel', part: null, page: null }), /does not know\. The file was not changed\./)
   assert.equal(COPY.failure('damaged', 'Sample.note'), COPY.failure('damaged', 'Sample.note', null))
   assert.match(COPY.failure('damaged', 'Sample.note'), /is damaged and cannot be opened/)
 })

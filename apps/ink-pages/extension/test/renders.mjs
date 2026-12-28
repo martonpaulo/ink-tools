@@ -103,7 +103,7 @@ const STATES = {
   'read-only': open(UNKNOWN),
   unreadable: async (page) => {
     await page.choose(UNREADABLE)
-    await page.until("document.body.innerText.includes('cannot be opened')")
+    await page.until("document.body.innerText.includes('does not know')")
   },
   checked: async (page) => {
     await open(WITH_WORDS)(page)

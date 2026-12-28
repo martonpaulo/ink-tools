@@ -35,10 +35,11 @@ public enum NoteCheck {
     }
 
     /// Why a note whose pages cannot be read is more than damaged (#928): its header names a tablet model the reader
-    /// does not know, or none. Nil when the header cannot be read either, names a known model, or the reader is off.
+    /// does not know. Nil when the header cannot be read either, names no model or a known one, or the reader is off:
+    /// such a note is only damaged.
     public static func unknownModel(inUnreadable bytes: [UInt8]) -> NoteProblem? {
         guard (try? Registry.requireOn(Registry.item(NoteReader.itemId), method: "readNote")) != nil,
-            let model = NoteFile.headModel(bytes), !NoteFile.knows(model: model)
+            case let model?? = NoteFile.headModel(bytes), !NoteFile.knows(model: model)
         else { return nil }
         return .unknownModel(model)
     }
