@@ -44,7 +44,9 @@ const search = (text) => page.evaluate(`(() => {
 const shown = () => page.evaluate(`({
   count: document.getElementById('found-count').textContent,
   note: document.getElementById('found-note').textContent,
-  rows: [...document.querySelectorAll('#found-list li')].map((row) => row.innerText.replace(/\\s+/g, ' ').trim()),
+  // The words of each row, not its innerText: a row of the library (content-visibility: auto) is empty to innerText
+  // until it is first laid out.
+  rows: [...document.querySelectorAll('#found-list li')].map((row) => [...row.querySelectorAll('span')].map((part) => part.textContent).join(' ')),
   lists: !document.getElementById('kept').closest('.place').hidden,
   filters: !document.getElementById('filters').hidden,
 })`)
