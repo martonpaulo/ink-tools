@@ -107,7 +107,7 @@ test('the Headings view lists each Heading indented by its level, with the pictu
   const headings = await listed()
   assert.deepEqual(headings.map(({ label }) => label), [1, 2, 3, 4].map((level) => COPY.heading(level, null, 0)))
   assert.ok(headings.every(({ inked }) => inked), 'each picture shows ink')
-  const [one, three, four, two] = headings.map(({ indent }) => indent)
+  const [one, two, three, four] = headings.map(({ indent }) => indent)
   assert.ok(one < two && two < three && three < four, `indents ${[one, two, three, four]}`)
   assert.equal(await page.evaluate("document.getElementById('side-title').textContent"), COPY.headingsTitle)
 })
