@@ -203,6 +203,7 @@ The app's own screen, titled «Handwriting Language»; settings live in its pref
 | Browser extension › Connections | each one off until the person turns it on ([#921](https://github.com/martonpaulo/ink-tools/issues/921)) | the page › Settings › Connections | - |
 | Browser extension › Supernote Cloud | read-only: its notes open, and every edit is refused before a request leaves ([#363](https://github.com/martonpaulo/ink-tools/issues/363)) | fixed: its saving half is not built | - |
 | Browser extension › Search All Notes | every kept note, with Find's rule; the first 1,000 lines, newest opened note first; up to 5 notes named in each sentence about notes not searched ([#519](https://github.com/martonpaulo/ink-tools/issues/519)) | fixed: add a word to find fewer | - |
+| Browser extension › Send | the Note folder of the connection, among the folders its list holds; a name taken there offers Keep Both first, then Replace ([#504](https://github.com/martonpaulo/ink-tools/issues/504)) | the Send dialog › Folder | - |
 | Edit › Backups per note | the 10 newest | fixed: the owner's number | - |
 | Edit › Backups in total | 500 MB for every whole-note backup together, the oldest leaving first ([#890](https://github.com/martonpaulo/ink-tools/issues/890)) | fixed: the owner's number | - |
 

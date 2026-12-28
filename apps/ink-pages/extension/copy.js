@@ -84,6 +84,8 @@ function unreadable(pages) {
 }
 /** A place as a sentence names it: «the tablet». */
 const placeTitle = (route) => (route === 'computer' ? 'this computer' : CONNECTIONS[route]?.place ?? route)
+/** A folder of a connection's Note folder, as a sentence names it: «the Note folder», «the Note/Work folder» (#504). */
+const inFolder = (folder) => `the ${folder ? `Note/${folder}` : 'Note'} folder`
 
 /** A place as a title, on its list and on the line of a note opened from it: «On the Tablet». */
 const placeName = (route) => (route === 'computer' ? 'On This Computer' : CONNECTIONS[route]?.listTitle ?? route)
@@ -360,16 +362,18 @@ export const COPY = {
   backupsName: (date) => `Ink Pages backups ${date.toISOString().slice(0, 10)}.zip`,
   removeNote: (name) => `Remove “${name}”…`,
   // Send a whole note to a connection (#504): it never replaces a note there without asking.
-  sendNote: (name, route) => `Send “${name}” to ${capital(placeTitle(route))}…`,
-  sendTitle: (name, route) => `Send “${name}” to ${capital(placeTitle(route))}`,
+  sendNote: (name, route) => `Send “${name}” to ${placeTitle(route)}…`,
+  sendTitle: (name, route) => `Send “${name}” to ${placeTitle(route)}`,
   sendDetail: 'Ink Pages puts a copy of the note in this folder. It never replaces a note there without asking.',
   folderName: (folder) => folder || 'Note',
-  sendTaken: (name, folder) => `A note named “${name}” is already in ${folder || 'Note'}`,
-  sendTakenDetail: (copy) => `Keep Both sends this note as “${copy}”, and the note that is there stays. Replace puts this note in its place.`,
+  sendTaken: (name, folder) => `A note named “${name}” is already in ${inFolder(folder)}`,
+  sendTakenDetail: (copy, canReplace) => `Keep Both sends this note as “${copy}”, and the note that is there stays.${canReplace ? ' Replace puts this note in its place.' : ''}`,
   keepBoth: 'Keep Both',
   send: 'Send',
-  sent: (name, folder, route) => `“${name}” is now in ${folder || 'Note'} on ${placeTitle(route)}.`,
-  sentAlready: (name, folder, route) => `“${name}” is already in ${folder || 'Note'} on ${placeTitle(route)}, the same note, so nothing was sent.`,
+  sending: (name, route) => `Sending “${name}” to ${placeTitle(route)}…`,
+  sendBusy: (name, route) => `“${name}” is still being sent to ${placeTitle(route)}. Wait for it to end.`,
+  sent: (name, folder, route) => `“${name}” is now in ${inFolder(folder)} on ${placeTitle(route)}.`,
+  sentAlready: (name, folder, route) => `“${name}” is already in ${inFolder(folder)} on ${placeTitle(route)}, the same note, so nothing was sent.`,
   sendFailed: (kind, name, route) => said('send', kind, 'notSent', { name, place: placeTitle(route) }),
   removeTitle: (name) => `Remove “${name}” from Ink Pages?`,
   removeDetail: (backups) => `${backups === 0 ? 'Its copy and its words leave' : `Its copy, its words and its ${counted(backups, 'backup')} leave`} Brave. The file on this computer stays.`,

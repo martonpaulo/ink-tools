@@ -53,7 +53,8 @@ async function send(chosen, button = 'send-go') {
   await page.evaluate(`document.getElementById('${button}').click()`)
 }
 
-const message = () => page.until("document.getElementById('start-notice').textContent || document.getElementById('send').open")
+/** The sentence a send ends with, past its «Sending…», or the dialog it asks again with. */
+const message = () => page.until("/^(?!Sending )./u.test(document.getElementById('start-notice').textContent) || document.getElementById('send').open")
   .then(() => page.evaluate("document.getElementById('start-notice').textContent"))
 const placed = (where) => inPage(`return (await fake.placed(${JSON.stringify(where)})) ?? null`)
 
@@ -61,20 +62,21 @@ test('Send puts the note in the folder chosen, and offers only the folders of th
   await ready({})
   const label = await page.evaluate("document.querySelector('#kept li .send').getAttribute('aria-label')")
   assert.match(label, /^Send “Garden\.note” to .+…$/u)
+  assert.doesNotMatch(label, / to \p{Lu}/u, 'the place is named mid-sentence, in lower case')
   await page.evaluate("document.querySelector('#kept li .send').click()")
   await page.until("document.getElementById('send').open")
   const folders = await page.evaluate("[...document.getElementById('send-folder').options].map(({ value, textContent }) => [value, textContent])")
   assert.deepEqual(folders, [['', 'Note'], ['Work', 'Work']])
   await page.evaluate("document.getElementById('send-folder').value = 'Work'")
   await page.evaluate("document.getElementById('send-go').click()")
-  assert.match(await message(), /^“Garden\.note” is now in Work on /u)
+  assert.match(await message(), /^“Garden\.note” is now in the Note\/Work folder on /u)
   assert.deepEqual(await placed('Note/Work/Garden.note'), MINE)
 })
 
 test('the same note there is not sent again', inBrave, async () => {
   await ready({})
   await send('Work')
-  assert.match(await message(), /is already in Work on .+, the same note, so nothing was sent\.$/u)
+  assert.match(await message(), /is already in the Note\/Work folder on .+, the same note, so nothing was sent\.$/u)
 })
 
 test('a note of the same name with other contents is never replaced without asking: Keep Both keeps both', inBrave, async () => {
@@ -82,11 +84,11 @@ test('a note of the same name with other contents is never replaced without aski
   await inPage(`await fake.hold(${JSON.stringify(THEIRS)})`)
   await send('')
   await page.until("document.getElementById('send').open && !document.getElementById('send-replace').hidden")
-  assert.equal(await page.evaluate("document.getElementById('send-title').textContent"), 'A note named “Garden.note” is already in Note')
+  assert.equal(await page.evaluate("document.getElementById('send-title').textContent"), 'A note named “Garden.note” is already in the Note folder')
   assert.match(await page.evaluate("document.getElementById('send-detail').textContent"), /Keep Both sends this note as “Garden 2\.note”/u)
   assert.deepEqual(await inPage('return fake.held()'), THEIRS, 'nothing was replaced while it asks')
   await page.evaluate("document.getElementById('send-go').click()")
-  assert.match(await message(), /^“Garden 2\.note” is now in Note on /u)
+  assert.match(await message(), /^“Garden 2\.note” is now in the Note folder on /u)
   assert.deepEqual(await placed('Note/Garden 2.note'), MINE)
   assert.deepEqual(await inPage('return fake.held()'), THEIRS, 'the note there stays')
 })
@@ -101,7 +103,7 @@ test('Replace puts the note in place of the one there, and Cancel sends nothing'
   await send('')
   await page.until("document.getElementById('send').open && !document.getElementById('send-replace').hidden")
   await page.evaluate("document.getElementById('send-replace').click()")
-  assert.match(await message(), /^“Garden\.note” is now in Note on /u)
+  assert.match(await message(), /^“Garden\.note” is now in the Note folder on /u)
   assert.deepEqual(await inPage('return fake.held()'), MINE)
 })
 
@@ -120,4 +122,46 @@ test('Get opens a listed note and keeps where it came from, so its edits go back
   await page.until("document.body.dataset.view === 'reading' && document.getElementById('name').textContent === 'Far.note'")
   const kept = await inPage("return (await library.listNotes()).filter(({ name }) => name === 'Far.note').map(({ route, where }) => ({ route, where }))")
   assert.deepEqual(kept, [{ route: 'fake', where: 'Note/Far.note' }])
+})
+
+test('Keep Both asked again counts from the note\'s own name, past the names already tried', inBrave, async () => {
+  await ready({ heldAt: 'Note/Garden.note' })
+  await inPage(`await fake.hold(${JSON.stringify(THEIRS)}); await fake.place('Note/Garden 2.note', ${JSON.stringify(THEIRS)})`)
+  await send('')
+  await page.until("document.getElementById('send').open && !document.getElementById('send-replace').hidden")
+  await page.evaluate("document.getElementById('send-go').click()")
+  await page.until("document.getElementById('send').open && document.getElementById('send-title').textContent.includes('Garden 2.note')")
+  assert.match(await page.evaluate("document.getElementById('send-detail').textContent"), /Keep Both sends this note as “Garden 3\.note”/u)
+  await page.evaluate("document.getElementById('send-go').click()")
+  assert.match(await message(), /^“Garden 3\.note” is now in the Note folder on /u)
+  assert.deepEqual(await placed('Note/Garden 3.note'), MINE)
+  assert.deepEqual(await placed('Note/Garden 2.note'), THEIRS)
+})
+
+test('the Send button keeps the focus after a send, when the list is asked again', inBrave, async () => {
+  await ready({})
+  const before = await inPage('return fake.lists()')
+  await page.evaluate("document.querySelector('#kept li .send').focus()")
+  await send('')
+  assert.match(await message(), /^“Garden\.note” is now in the Note folder on /u)
+  // The page marks when the far side gave its list again, after the send, as `lookIn` asks.
+  await inPage(`globalThis.relisted = false
+    void (async () => {
+      while (await fake.lists() <= ${before}) await new Promise((resolve) => setTimeout(resolve))
+      globalThis.relisted = true
+    })()`)
+  await page.until("globalThis.relisted === true")
+  await page.until("document.querySelector('#places [data-state=\"listed\"]') !== null")
+  assert.equal(await page.evaluate("document.activeElement?.classList.contains('send') ?? false"), true, 'the focus stays on Send')
+})
+
+test('a send that runs says so, and a second send of that note waits for it', inBrave, async () => {
+  await ready({ stageHangs: true })
+  await send('')
+  await page.until("document.getElementById('start-notice').textContent.startsWith('Sending')")
+  assert.match(await page.evaluate("document.getElementById('start-notice').textContent"), /^Sending “Garden\.note” to .+…$/u)
+  await page.evaluate("document.querySelector('#kept li .send').click()")
+  assert.equal(await page.evaluate("document.getElementById('send').open"), false, 'no second dialog')
+  assert.match(await page.evaluate("document.getElementById('start-notice').textContent"), /is still being sent to .+\. Wait for it to end\.$/u)
+  await inPage('await fake.plan({})')
 })

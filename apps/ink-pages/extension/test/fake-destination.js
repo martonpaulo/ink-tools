@@ -26,7 +26,9 @@
 // cannot make changes the bytes as above.
 // For #504: `plan({ listed, folder, heldAt })` lists `listed` under `folder`, and makes the held note the one at
 // `heldAt` alone: a note sent to another path is kept apart, as `placed(where)`, and `look` and `swap` read it there.
-// `plan({ stageFails: true })` makes every `stage` fail, as a connection cut in the middle of a transfer.
+// `plan({ stageFails: true })` makes every `stage` fail, as a connection cut in the middle of a transfer, and
+// `plan({ stageHangs: true })` makes it never end, as a slow transfer. `place(where, bytes)` puts a note at a path
+// its list does not give, and `lists()` counts the lists it gave.
 import { ConnectionError, connected, WAITS } from './connection.js'
 import { Reader } from './reader.js'
 
@@ -84,6 +86,7 @@ export const held = () => run('plan', (store) => store.get('note'))
 export const hold = (bytes) => run('plan', (store) => store.put([...bytes], 'note'))
 /** The note sent to `where`, apart from the held one (#504). */
 export const placed = (where) => run('plan', (store) => store.get(`at:${where}`))
+export const place = (where, bytes) => run('plan', (store) => store.put([...bytes], `at:${where}`))
 /** Whether `note` is a path apart from the held note's, under `plan({ heldAt })`. */
 const apart = async (note) => {
   const at = (await run('plan', (store) => store.get('plan')))?.heldAt
@@ -98,6 +101,7 @@ const countOne = async (what) => {
 /** How many times `send` was asked to save an edit, and how many times a whole note was swapped in (#878). */
 export const sends = () => count('sends')
 export const saves = () => count('saves')
+export const lists = () => count('lists')
 
 async function apply(key) {
   const count = await run('applied', (store) => store.get(key))
@@ -127,6 +131,7 @@ export const fakeConnection = {
   async list() {
     if ((await planned())?.unlisted) throw new ConnectionError('unreachable')
     const value = await planned()
+    await countOne('lists')
     return { notes: value?.listed ?? [], more: true, ...(value?.folder && { folder: value.folder }) }
   },
   async read() {
@@ -149,6 +154,7 @@ export const fakeConnection = {
   },
   async stage(_note, bytes) {
     if ((await planned())?.stageFails) throw new ConnectionError('unreachable')
+    if ((await planned())?.stageHangs) return never()
     await run('plan', (store) => store.put([...bytes], 'part'))
     return sha256(new Uint8Array(bytes))
   },
