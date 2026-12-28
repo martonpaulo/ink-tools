@@ -254,9 +254,9 @@ describe('Headings calls (#252)', () => {
   it('maps each Heading level to its own native style, level 1 the strongest (#252, #345)', () => {
     expect(note.HEADING_LEVELS.map(note.headingStyle)).toEqual([
       note.TITLE_STYLE.black,
-      note.TITLE_STYLE.shadow,
       note.TITLE_STYLE.darkGrey,
       note.TITLE_STYLE.lightGrey,
+      note.TITLE_STYLE.shadow,
     ]);
   });
 

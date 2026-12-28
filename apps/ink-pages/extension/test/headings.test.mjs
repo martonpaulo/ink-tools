@@ -30,7 +30,7 @@ test('the reader gives each Heading its page, its level and its box, by page and
   reader.open(sample(TABLET).bytes)
   const headings = reader.headings()
   assert.deepEqual(headings.map(({ page }) => page), [0, 0, 0, 0])
-  assert.deepEqual(headings.map(({ level }) => level), [1, 3, 4, 2])
+  assert.deepEqual(headings.map(({ level }) => level), [1, 2, 3, 4])
   assert.deepEqual(headings.map(({ box }) => box.top), [293, 593, 893, 1193])
   for (const [index, { box, words }] of headings.entries()) {
     assert.equal(words, null, 'the tablet recognized no word in these Headings')
@@ -105,7 +105,7 @@ test('the Headings view lists each Heading indented by its level, with the pictu
   assert.ok(await page.evaluate("document.getElementById('list').hidden"), 'the pages give their place to the Headings')
   await page.until("[...document.querySelectorAll('#headings canvas')].every((canvas) => canvas.width > 0)")
   const headings = await listed()
-  assert.deepEqual(headings.map(({ label }) => label), [1, 3, 4, 2].map((level) => COPY.heading(level, null, 0)))
+  assert.deepEqual(headings.map(({ label }) => label), [1, 2, 3, 4].map((level) => COPY.heading(level, null, 0)))
   assert.ok(headings.every(({ inked }) => inked), 'each picture shows ink')
   const [one, three, four, two] = headings.map(({ indent }) => indent)
   assert.ok(one < two && two < three && three < four, `indents ${[one, two, three, four]}`)

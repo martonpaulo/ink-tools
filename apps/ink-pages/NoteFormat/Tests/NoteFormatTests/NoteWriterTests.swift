@@ -418,7 +418,7 @@ import Testing
         let after = try NoteFile(bytes: try NoteWriter.addElements(file, page: 0, elements: elements))
         let headings = try after.headings()
         #expect(headings.map(\.box) == [band, PageRect(x: 1500, y: 2300, width: 200, height: 80)])
-        #expect(headings.map(\.level) == [4, 2])
+        #expect(headings.map(\.level) == [3, 4])
         // The band's picture holds the ink it covers, in the ink's own tone.
         #expect(try after.image(of: headings[0]).pixels.contains(RattaRLE.Grey.black))
         // Its record names the strokes it covers, so the tablet draws their ink over the band again.

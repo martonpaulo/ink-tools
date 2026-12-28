@@ -88,7 +88,7 @@ export const REGISTRY = {
     headingKind: '0001',
     shapeKinds: ['straightLine', 'GEO_circle', 'GEO_ellipse', 'GEO_polygon', 'fiveStarsSignal'],
     starKind: 'fiveStarsSignal',
-    headingStyles: ['1000254', '1000000', '1157254', '1201000'],
+    headingStyles: ['1000254', '1157254', '1201000', '1000000'],
     models: ['N5', 'N6', 'A5X', 'A6X'],
     largePageModels: ['N5'],
   },

@@ -67,9 +67,9 @@
         "starKind": "fiveStarsSignal",
         "headingStyles": [
           "1000254",
-          "1000000",
           "1157254",
-          "1201000"
+          "1201000",
+          "1000000"
         ],
         "models": [
           "N5",

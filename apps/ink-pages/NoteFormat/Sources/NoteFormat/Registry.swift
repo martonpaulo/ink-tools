@@ -52,7 +52,7 @@ public enum Registry {
         public static let headingKind: String = "0001"
         public static let shapeKinds: [String] = ["straightLine", "GEO_circle", "GEO_ellipse", "GEO_polygon", "fiveStarsSignal"]
         public static let starKind: String = "fiveStarsSignal"
-        public static let headingStyles: [String] = ["1000254", "1000000", "1157254", "1201000"]
+        public static let headingStyles: [String] = ["1000254", "1157254", "1201000", "1000000"]
         public static let models: [String] = ["N5", "N6", "A5X", "A6X"]
         public static let largePageModels: [String] = ["N5"]
     }

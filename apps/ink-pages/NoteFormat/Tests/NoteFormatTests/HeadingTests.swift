@@ -91,7 +91,7 @@ import Testing
         let note = try NoteFile(data: try FixtureTests.fixture("headings-tablet.note"))
         let headings = try note.headings()
         #expect(headings.map(\.page) == [0, 0, 0, 0])
-        #expect(headings.map(\.level) == [1, 3, 4, 2])
+        #expect(headings.map(\.level) == [1, 2, 3, 4])
         #expect(headings.map(\.box.y) == [293, 593, 893, 1193])
         for heading in headings {
             let image = try note.image(of: heading)

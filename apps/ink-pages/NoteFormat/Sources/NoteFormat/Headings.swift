@@ -28,8 +28,10 @@ extension NoteFile {
     /// Every Heading, by page, then from the top of the page. A Heading block that cannot be read
     /// throws `badHeading`, never a missing Heading.
     /// The tablet writes `TITLELEVEL` 1 for every style, so the level is the style's place in
-    /// Lasso Actions' map, «Heading 1» to «Heading 4» (#252): black, shadow, dark grey, light grey
-    /// (measured on `headings-tablet.note`, #331).
+    /// Lasso Actions' map, «Heading 1» to «Heading 4» (#252): black, dark grey, light grey, shadow
+    /// (the order of #1029; the styles are measured on `headings-tablet.note`, #331). A note made
+    /// before that change is read by its band, as the tablet draws it, so an old Heading 2 (the
+    /// hatch) reads as level 4.
     public func headings() throws -> [Heading] {
         try footer.pairs.compactMap { pair -> Heading? in
             guard pair.key.hasPrefix(Self.headingKeyPrefix) else { return nil }
