@@ -1,5 +1,6 @@
 // Drives the built extension in a throwaway headless Brave with a new empty profile, through the
 // launcher of the trial. No window opens.
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -25,7 +26,7 @@ export async function drive(extension, { width = 1200, height = 800, scale = 1, 
       // The plain shell (#997): the page by an address, with no extension and no toolbar button.
       await brave.send('Target.createTarget', { url: address })
     } else {
-      const worker = await target(brave, ({ type, url }) => type === 'service_worker' && url.endsWith('/background.js'))
+      const worker = await target(brave, ({ type, url }) => type === 'service_worker' && url === `chrome-extension://${unpackedId(extension)}/background.js`)
       const inWorker = await session(brave, worker.targetId)
       await inWorker.until('globalThis.chrome?.action?.onClicked.hasListeners()')
       await inWorker.evaluate('chrome.action.onClicked.dispatch({})')
@@ -134,6 +135,15 @@ export function waiting(condition, ms) {
 export async function leave(page, folder) {
   await page?.brave.finish()
   if (folder) fs.rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 })
+}
+
+/**
+ * The id Brave and Chromium give an unpacked extension: the first 128 bits of the SHA-256 of its real path, each hex
+ * digit written as a letter from a to p. Chromium's own component extensions also have a `background.js` worker.
+ */
+export function unpackedId(extension) {
+  const hex = crypto.createHash('sha256').update(fs.realpathSync(extension)).digest('hex').slice(0, 32)
+  return [...hex].map((digit) => String.fromCharCode(97 + parseInt(digit, 16))).join('')
 }
 
 async function target(brave, wanted) {
