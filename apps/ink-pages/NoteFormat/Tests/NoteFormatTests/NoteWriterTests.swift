@@ -487,7 +487,7 @@ import Testing
     @Test func testTheCreationStampIsTheFormattersTime() throws {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = try #require(TimeZone(identifier: "UTC"))
+        formatter.timeZone = .gmt
         formatter.dateFormat = "yyyyMMddHHmmss"
         for seconds in [0, 951_782_400, 1_700_000_000, 1_735_689_599, 4_102_444_799] {
             let date = Date(timeIntervalSince1970: TimeInterval(seconds))
