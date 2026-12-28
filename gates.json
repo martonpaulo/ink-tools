@@ -66,6 +66,7 @@
     {"path": "scripts/test_cloud_config.py", "gates": ["setup"]},
     {"path": "scripts/cloud-setup.sh", "gates": ["setup"]},
     {"path": "scripts/cloud-swift.sh", "gates": ["setup"]},
+    {"path": "scripts/cloud-swift.conf", "gates": ["setup"]},
     {"path": "scripts/npm_install.py", "gates": ["setup", "quick"]},
     {"path": "scripts/test_native_package.py", "gates": ["native"]},
     {"path": "scripts/npm_audit.py", "gates": ["audit"]},

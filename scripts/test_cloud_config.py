@@ -79,7 +79,7 @@ class CloudSwiftTest(unittest.TestCase):
         return subprocess.run(["bash", str(ROOT / "scripts" / script)], env=env, capture_output=True, text=True)
 
     def test_the_image_is_the_one_ci_tests_in(self):
-        script = (ROOT / "scripts/cloud-swift.sh").read_text()
+        script = (ROOT / "scripts/cloud-swift.conf").read_text()
         image = re.search(r'^IMAGE="(.+)"$', script, re.M)[1]
         for name in ("validate-ink-pages-core.yml", "validate-ink-pages-wasm.yml"):
             workflow = (ROOT / ".github/workflows" / name).read_text()
