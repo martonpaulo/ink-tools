@@ -1054,14 +1054,14 @@ const holdClick = () => page.evaluate(`(() => {
   }
 })()`)
 
-/** Selects the ellipse, then presses on empty paper with the reader's answer held; `cancel` ends the press, and the answer comes. */
-async function cancelledBeforeAnswer(cancel) {
+/** Selects the ellipse, then presses, on empty paper by default, with the reader's answer held; `cancel` ends the press, and the answer comes. */
+async function cancelledBeforeAnswer(cancel, pressOn = () => OVER_TWO) {
   await openEditable(SHAPES)
   await marquee(OVER_ELLIPSE)
   await page.until("document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === 1")
   const before = await page.evaluate("document.querySelector('.chosen .box').getAttribute('style')")
   await holdClick()
-  const release = await marquee(OVER_TWO, { hold: true })
+  const release = await marquee(pressOn(), { hold: true })
   await page.until('Boolean(window.letClickGo)')
   await cancel()
   await page.evaluate('window.letClickGo()')
@@ -1080,6 +1080,17 @@ test('a press cancelled by the browser before the reader answers keeps the selec
 
 test('Escape before the reader answers a press keeps the selection (#1020)', inBrave, async () => {
   await cancelledBeforeAnswer(() => page.press('Escape'))
+})
+
+test('Escape before the reader answers a press on another element keeps the selection (#1020)', inBrave, async () => {
+  /** A press that stays on the middle of the line, the first element of the page. */
+  const onLine = () => {
+    const { left, top, right, bottom } = reader.elements(0)[0].frame
+    const at = { x: (left + right) / 2, y: (top + bottom) / 2 }
+    return [at, at]
+  }
+  reader.open(sample(SHAPES).bytes)
+  await cancelledBeforeAnswer(() => page.press('Escape'), onLine)
 })
 
 test('the resize cursor goes when a resize ends without a mouse move (#1020)', inBrave, async () => {

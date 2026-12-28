@@ -1015,7 +1015,8 @@ async function pressOn(pressed) {
     await sayNotSelected(shown, page.page, error)
     return
   }
-  if (shown !== note) return
+  // A press cancelled before this answer changes nothing (#1020).
+  if (shown !== note || pressed.cancelled) return
   const { selection, hit } = clicked
   if (hit === null) return startMarquee(pressed, selection)
   const onSelection = hit !== null && shown.selection.page === page.page && shown.selection.ids.includes(hit)
@@ -1048,7 +1049,7 @@ async function startMarquee(pressed, clicked) {
   if (!pressed.up) view.setPointerCapture(pressed.id)
   marqueeTo(marquee)
   // A quick drag can end before the reader answered the press: it ends here, as its release found no marquee.
-  if (pressed.up) await endMarquee(marquee, pressed.cancelled === true)
+  if (pressed.up) await endMarquee(marquee, false)
 }
 
 /** The rectangle from the press to the pointer, in page pixels and kept on the page, as left, top, right and bottom. */
