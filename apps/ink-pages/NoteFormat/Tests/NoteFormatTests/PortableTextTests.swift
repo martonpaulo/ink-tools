@@ -116,7 +116,8 @@ import Testing
         let tablet = (0..<rows).map { row in
             (0..<width).contains { page.pixels[(top + row) * page.width + left + $0] < 128 }
         }
-        let coverage = try PortableText.coverage(text, width: width, height: rows, fontSize: 40, font: try Self.roboto())
+        let font = try Self.roboto()
+        let coverage = try PortableText.coverage(text, width: width, height: rows, fontSize: 40, font: font)
         let drawn = (0..<rows).map { row in (0..<width).contains { coverage[row * width + $0] >= 128 } }
         let (tabletLines, drawnLines) = (Self.runs(tablet), Self.runs(drawn))
         #expect(tabletLines.count == 2, "tablet lines \(tabletLines)")
@@ -130,7 +131,11 @@ import Testing
     static func runs(_ rows: [Bool]) -> [(Int, Int)] {
         var found: [(Int, Int)] = []
         for (row, ink) in rows.enumerated() where ink {
-            if let last = found.last, last.1 == row - 1 { found[found.count - 1].1 = row } else { found.append((row, row)) }
+            if let last = found.last, last.1 == row - 1 {
+                found[found.count - 1].1 = row
+            } else {
+                found.append((row, row))
+            }
         }
         return found
     }
