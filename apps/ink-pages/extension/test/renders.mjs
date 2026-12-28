@@ -69,6 +69,13 @@ const find = (note, text) => async (page) => {
   await page.type(text)
   await page.until("document.getElementById('count').textContent")
 }
+const layout = (value) => async (page) => {
+  await open('pages54-tablet')(page)
+  await page.evaluate(`Object.assign(document.getElementById('layout'), { value: '${value}' }).dispatchEvent(new Event('change'))`)
+  await page.evaluate("document.getElementById('pages').focus()")
+  await page.press('ArrowRight')
+  await page.until(drawn)
+}
 const fail = async (page) => {
   await page.drop(sample('blank').file, sample('content').file)
   await page.until("document.body.innerText.includes('Drop one')")
@@ -100,6 +107,9 @@ const STATES = {
     await open(WITH_WORDS)(page)
     await page.evaluate("Object.assign(document.getElementById('zoom'), { value: '4' }).dispatchEvent(new Event('change'))")
   },
+  // The views of the pages (#937): one page, and two side by side, the second spread of a long note.
+  'single-page': layout('single'),
+  'two-pages': layout('two'),
   'read-only': open(UNKNOWN),
   unreadable: async (page) => {
     await page.choose(UNREADABLE)

@@ -19,6 +19,7 @@ import { editsAhead, EDITING_OFF, editsToCopy, MISSING, MOST_CHANGE, saveEdit } 
 import { PARTS } from './reader.js'
 import { showSettings, startSettings } from './settings.js'
 import { shell } from './shell.js'
+import { answer, transaction } from './store.js'
 import { CHANNEL, downloadState, syncOf, syncState } from './sync.js'
 import { follow as followQueue, followEdits, made } from './undo.js'
 
@@ -39,8 +40,10 @@ const FITS = [FIT_WIDTH, 'fitPage']
 
 const $ = (id) => document.getElementById(id)
 const [view, side, list, results, headings] = [$('pages'), $('side'), $('list'), $('results'), $('headings')]
-const [query, count, zoomMenu] = [$('query'), $('count'), $('zoom')]
+const [query, count, zoomMenu, layoutMenu] = [$('query'), $('count'), $('zoom'), $('layout')]
 const narrow = matchMedia('(width <= 40rem)')
+/** A window wide enough for Two Pages; a narrower one shows one page and keeps the choice (#937). */
+const wide = matchMedia('(width > 60rem)')
 
 let openings = 0
 let finds = 0
@@ -181,6 +184,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   zoomMenu.replaceChildren(...[...zoomMenu.options].filter(({ value }) => FITS.includes(value)),
     ...steps.map((step) => element('option', { value: String(step), textContent: COPY.percent(step) })))
   showList(!narrow.matches)
+  showSpread(0)
   setZoom(FIT_WIDTH)
   query.value = ''
   clearFind()
@@ -353,7 +357,8 @@ function scrollTo(top, left = view.scrollLeft) {
 
 function keepAnchor() {
   const top = view.scrollTop
-  const page = note.pages.findLast(({ section }) => section.offsetTop <= top) ?? note.pages[0]
+  const shown = note.pages.filter(({ section }) => !section.hidden)
+  const page = shown.findLast(({ section }) => section.offsetTop <= top) ?? shown[0]
   if (!page) return
   const { offsetTop, offsetHeight } = page.section
   anchor = {
@@ -405,6 +410,7 @@ function select(items, index) {
 
 function choose(page) {
   closeNarrowList()
+  showSpread(page)
   scrollTo(note.pages[page].section.offsetTop)
   setCurrent(page)
   void draw()
@@ -432,6 +438,8 @@ view.addEventListener('scroll', () => {
   settled = null
   keepAnchor()
   markSection()
+  // In Single Page and Two Pages the page changes only by a turn, never by scrolling inside the spread (#937).
+  if (view.dataset.layout !== CONTINUOUS) return
   const middle = view.scrollTop + view.clientHeight / 2
   const page = note.pages.findLast(({ section }) => section.offsetTop <= middle)
   if (page && page.page !== note.page) setCurrent(page.page)
@@ -522,6 +530,7 @@ function headingTop({ page, box }) {
 function showHeading(index) {
   const heading = note.headings?.[index]
   if (!heading) return
+  showSpread(heading.page)
   scrollTo(headingTop(heading) - view.clientHeight * HEADING_ROOM)
   setCurrent(heading.page)
   // Chosen, it is the current section, also where the view cannot scroll it up to the line: near the note's end.
@@ -533,10 +542,103 @@ function showHeading(index) {
 function markSection() {
   if (!note?.headings?.length) return
   const line = view.scrollTop + view.clientHeight * HEADING_ROOM + SAME_PLACE
-  const current = note.headings.findLastIndex((heading) => headingTop(heading) <= line)
+  const current = note.headings.findLastIndex((heading) => !note.pages[heading.page].section.hidden && headingTop(heading) <= line)
   select(headings, current)
   if (current < 0) headings.firstElementChild.firstElementChild.tabIndex = 0
 }
+
+// MARK: Layout
+
+const [CONTINUOUS, SINGLE, TWO] = ['continuous', 'single', 'two']
+const LAYOUTS = [CONTINUOUS, SINGLE, TWO]
+/** The record of the store `settings` that keeps the view of the pages (#937). */
+const LAYOUT = 'layout'
+
+/** The pages shown together around page `page`: every page in Continuous, else the spread that holds it. */
+function spreadOf(page) {
+  const { length } = note.pages
+  if (layoutMenu.value === CONTINUOUS) return { first: 0, last: length - 1, across: 1 }
+  const across = layoutMenu.value === TWO && wide.matches ? 2 : 1
+  const first = page - page % across
+  return { first, last: Math.min(first + across, length) - 1, across }
+}
+
+/**
+ * Shows the spread that holds page `page` and hides the other pages, so the keys, the page number, Find and the
+ * Headings reach a page only through it (#937).
+ */
+function showSpread(page) {
+  const { first, last, across } = spreadOf(page)
+  view.dataset.layout = layoutMenu.value
+  view.dataset.across = String(across)
+  for (const { section, page: at } of note.pages) section.hidden = at < first || at > last
+}
+
+/**
+ * Turns to the spread before (`by` -1) or after (1), or with `to` to the one of that page; its top is shown, or its
+ * end with `atEnd`, as Page Up goes back. False when there is no such spread.
+ */
+function turn(by, { to = null, atEnd = false } = {}) {
+  const { first, last } = spreadOf(note.page)
+  const page = to ?? (by > 0 ? last + 1 : first - 1)
+  if (page < 0 || page >= note.pages.length || spreadOf(page).first === first) return false
+  showSpread(page)
+  const start = spreadOf(page).first
+  scrollTo(atEnd ? view.scrollHeight - view.clientHeight : note.pages[start].section.offsetTop)
+  setCurrent(start)
+  void draw()
+  return true
+}
+
+/** Changes the view of the pages and keeps it; the page in view stays (#937). */
+function setLayout(value) {
+  layoutMenu.value = value
+  if (note) {
+    const { page } = note
+    showSpread(page)
+    scrollTo(note.pages[page].section.offsetTop)
+    setCurrent(page)
+    void draw()
+  }
+}
+
+async function readLayout() {
+  const kept = await transaction(['settings'], 'readonly', ({ settings }) => answer(settings.get(LAYOUT)))
+  if (LAYOUTS.includes(kept?.value) && layoutMenu.value === CONTINUOUS && !layoutMenu.dataset.chosen) setLayout(kept.value)
+}
+
+layoutMenu.addEventListener('change', () => {
+  layoutMenu.dataset.chosen = ''
+  setLayout(layoutMenu.value)
+  transaction(['settings'], 'readwrite', ({ settings }) => answer(settings.put({ name: LAYOUT, value: layoutMenu.value })))
+    .catch(logFailure)
+})
+// A window made narrower than Two Pages needs shows one page, and two again when it widens; the choice stays.
+wide.addEventListener('change', () => { if (note) setLayout(layoutMenu.value) })
+
+/**
+ * The keys of Single Page and Two Pages: Page Down and Page Up turn at the end of the spread's scroll, Space too,
+ * the Right and Left arrows turn when nothing is selected and the spread does not scroll across, and Home and End go
+ * to the first and last page. A field, a list, a menu and a dialog keep their keys.
+ */
+addEventListener('keydown', (event) => {
+  if (!note || event.defaultPrevented || document.body.dataset.view !== 'reading' || view.dataset.layout === CONTINUOUS) return
+  if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || document.querySelector(OVERLAY)) return
+  if (!event.target.closest || event.target.closest('input, select, textarea, button, [contenteditable], ol, ul, [role=menu]')) return
+  const atBottom = view.scrollTop + view.clientHeight >= view.scrollHeight - SAME_PLACE
+  const atTop = view.scrollTop <= SAME_PLACE
+  const across = view.scrollWidth > view.clientWidth + SAME_PLACE
+  const free = note.selection.page === null && !across
+  const down = event.key === 'PageDown' || (event.key === ' ' && !event.shiftKey)
+  const up = event.key === 'PageUp' || (event.key === ' ' && event.shiftKey)
+  const turned = (down && atBottom) || (event.key === 'ArrowRight' && free) ? turn(1)
+    : up && atTop ? turn(-1, { atEnd: true })
+    : event.key === 'ArrowLeft' && free ? turn(-1)
+    : event.key === 'Home' ? turn(-1, { to: 0 })
+    : event.key === 'End' ? turn(1, { to: note.pages.length - 1 })
+    : false
+  if (turned) event.preventDefault()
+})
 
 // MARK: Zoom
 
@@ -662,6 +764,7 @@ function showResult(index) {
   note.at = index
   if (before) mark(pages[before.page])
   if (!place) return
+  showSpread(place.page)
   const page = pages[place.page]
   const [x, y, width, height] = place.box
   const { sheet } = page
@@ -2729,6 +2832,8 @@ async function reopenLast() {
   }
 }
 
+// The view of the pages chosen last (#937).
+readLayout().catch(logFailure)
 // Edits waiting since Brave was closed leave when a page opens, as at Brave's start (#971).
 void shell.send()
 // `page.html#settings` opens on Settings.
