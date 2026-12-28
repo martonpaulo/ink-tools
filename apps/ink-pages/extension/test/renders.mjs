@@ -161,6 +161,20 @@ const STATES = {
     await page.evaluate("Object.assign(document.getElementById('search-all'), { value: 'e' }).dispatchEvent(new Event('input'))")
     await page.until("document.querySelectorAll('#found-list li').length > 0")
   },
+  // Send (#504): the folder to choose, then a name taken there, which asks Keep Both or Replace.
+  send: async (page) => {
+    await sendReady(page)
+    await page.evaluate("document.querySelector('#kept li .send').click()")
+    await page.until("document.getElementById('send').open")
+  },
+  'send-taken': async (page) => {
+    await sendReady(page)
+    await page.evaluate("(async () => (await import('./destinations.js')).hold([9, 9]))()")
+    await page.evaluate("document.querySelector('#kept li .send').click()")
+    await page.until("document.getElementById('send').open")
+    await page.evaluate("document.getElementById('send-go').click()")
+    await page.until("document.getElementById('send').open && !document.getElementById('send-replace').hidden")
+  },
   // The filters (#333): a starred note, Starred chosen and a range of days open.
   'library-filters': async (page) => {
     await STATES.library(page)
@@ -556,6 +570,20 @@ function allowedCopy(build) {
   return copy
 }
 
+/** The screens drawn on the stand-in connection (#504). */
+const STAND_IN = ['send', 'send-taken']
+
+/** The library of the stand-in: one kept note, and a list of two notes in two folders, one named as the kept one. */
+async function sendReady(page) {
+  await page.evaluate(`(async () => {
+    const [library, fake] = await Promise.all([import('./library.js'), import('./destinations.js')])
+    await fake.plan({ folder: 'Note/', heldAt: 'Note/Garden.note',
+      listed: [{ where: 'Note/Garden.note', name: 'Garden' }, { where: 'Note/Work/Plan.note', name: 'Plan' }] })
+    await library.keepNote({ name: 'Garden.note', copy: new Blob([new Uint8Array([1, 2, 3])]), hash: '${'0'.repeat(64)}', words: [[]] })
+  })()`)
+  await page.reload("document.querySelector('#kept li .send') !== null")
+}
+
 /** Keeps a pairing to 192.168.1.20 with no keys, on or off, and opens the page again. */
 async function keepPairing(page, off) {
   await page.evaluate(`import('./store.js').then((store) => store.transaction(['tablets'], 'readwrite', ({ tablets }) =>
@@ -616,6 +644,11 @@ let fonts
 const cloud = new FakeCloud()
 const served = await cloud.serve()
 const allowed = allowedCopy(extension)
+// The screens of Send (#504) need a connection that lists its notes and saves whole ones: the stand-in of
+// test/fake-destination.js, in a copy of its own, as the tests drive it, so no other screen changes.
+const standIn = path.join(unknownFolder, 'stand-in')
+fs.cpSync(allowed, standIn, { recursive: true })
+fs.copyFileSync(path.join(import.meta.dirname, 'fake-destination.js'), path.join(standIn, 'destinations.js'))
 if (check) {
   // Only fontconfig takes the repository's fonts: Brave on macOS draws text with the system's own (#885).
   if (process.platform !== 'linux') throw new Error('--check and --approve run on Linux only, as CI does')
@@ -630,14 +663,14 @@ if (check) {
   Object.assign(process.env, { FONTCONFIG_FILE: FONTS, XDG_CACHE_HOME: fonts })
 }
 try {
-  for (const window of forStore ? [STORE] : SIZES) {
-    if (wanted.length === 0) break
-    const page = await drive(allowed, { ...window, args: toStandIn(served.port) })
+  for (const window of forStore ? [STORE] : SIZES) for (const [copy, ofCopy] of [[allowed, false], [standIn, true]]) {
+    if (!wanted.some((state) => STAND_IN.includes(state) === ofCopy)) continue
+    const page = await drive(copy, { ...window, args: toStandIn(served.port) })
     try {
       await page.send('Emulation.setTimezoneOverride', { timezoneId: 'UTC' })
       await page.send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK })
       for (const [state, reach] of Object.entries(STATES)) {
-        if (!wanted.includes(state)) continue
+        if (!wanted.includes(state) || STAND_IN.includes(state) !== ofCopy) continue
         // A screen that never comes leaves Brave waiting with nothing said: the name says which one.
         console.log(`renders: ${state}, ${window.size}`)
         // Each screen starts with nothing kept, whichever screens were drawn before it.

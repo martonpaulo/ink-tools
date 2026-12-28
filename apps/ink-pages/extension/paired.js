@@ -169,7 +169,7 @@ export function connectionOver(askAny, kept, steps = PAIRING_STEPS) {
     async list() {
       const { json } = await asked({ request: 'list' })
       const notes = json.notes.map((note) => ({ where: `${json.folder}${note}`, name: note.split('/').at(-1).replace(/\.note$/u, '') }))
-      return { notes, more: json.more }
+      return { notes, more: json.more, folder: json.folder }
     },
     async read(where) {
       const { json, bytes } = await asked({ request: 'pull', path: where }, { wait: WAIT.pull })

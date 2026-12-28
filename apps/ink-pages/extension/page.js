@@ -17,6 +17,7 @@ import { logFailure } from './log.js'
 import { NoteWorker } from './note-worker.js'
 import { editsAhead, EDITING_OFF, editsToCopy, MISSING, MOST_CHANGE, saveEdit } from './queue.js'
 import { PARTS } from './reader.js'
+import { replaceNote, SaveError } from './save.js'
 import { showSettings, startSettings } from './settings.js'
 import { shell } from './shell.js'
 import { answer, transaction } from './store.js'
@@ -2352,6 +2353,12 @@ async function lookIn(connection, showing) {
   }
   if (showing !== shownLibrary) return
   places.set(route, place)
+  // A row offers Send only to a place that listed its notes (#504).
+  for (const kept of keptNotes) {
+    const row = rows.get(kept.id)
+    for (const button of row.querySelectorAll('.send')) button.remove()
+    row.querySelector('.remove').before(...sendButtons(kept))
+  }
   showPlaces()
 }
 
@@ -2427,7 +2434,103 @@ function keptRow(kept) {
   remove.title = COPY.removeNote(kept.name)
   remove.setAttribute('aria-label', remove.title)
   remove.addEventListener('click', () => askRemove(kept))
-  return element('li', {}, open, star, remove)
+  return element('li', {}, open, star, ...sendButtons(kept), remove)
+}
+
+// MARK: Send a whole note
+
+/** The connections a kept note can be sent to now: they listed their notes and save whole ones (#504). */
+const takers = (kept) => [...places].filter(([route, { state, folder }]) => state === 'listed' && typeof folder === 'string'
+  && route !== kept.route && destinations[route]?.stage && !destinations[route].readOnly).map(([route]) => route)
+
+function sendButtons(kept) {
+  return takers(kept).map((route) => {
+    // The × of the message bar, drawn with the icon of Send.
+    const icon = $('dismiss').querySelector('svg').cloneNode(true)
+    icon.querySelector('use').setAttribute('href', '#icon-send')
+    const button = element('button', { type: 'button', className: 'icon send' }, icon)
+    button.title = COPY.sendNote(kept.name, route)
+    button.setAttribute('aria-label', button.title)
+    button.addEventListener('click', () => askSend(kept, route))
+    return button
+  })
+}
+
+const sending = $('send')
+// Its form's own submit closes it with the button's value; Escape and Cancel leave it 'cancel'.
+
+/** The folders of a connection's Note folder that hold a listed note, the Note folder first, relative to it. */
+function foldersOf({ folder, notes }) {
+  const inside = notes.map(({ where }) => where.slice(folder.length).split('/').slice(0, -1).join('/'))
+  return ['', ...new Set(inside.filter(Boolean).toSorted())]
+}
+
+/** Asks where to send a kept note, then sends it; a name taken there asks again, Keep Both or Replace. */
+function askSend(kept, route) {
+  const place = places.get(route)
+  $('send-title').textContent = COPY.sendTitle(kept.name, route)
+  $('send-detail').textContent = COPY.sendDetail
+  $('send-folder').replaceChildren(...foldersOf(place).map((one) => element('option', { value: one, textContent: COPY.folderName(one) })))
+  for (const part of [$('send-folder'), $('send-folder-label')]) part.hidden = false
+  $('send-replace').hidden = true
+  $('send-go').textContent = COPY.send
+  sending.returnValue = 'cancel'
+  sending.onclose = () => {
+    if (sending.returnValue === 'send') void sendKept(kept, route, place.folder, $('send-folder').value)
+  }
+  sending.showModal()
+}
+
+/** A name in `folder` that no listed note of the place has: «Name 2.note», «Name 3.note», and so on. */
+function freeName(place, folder, name) {
+  const taken = new Set(place.notes.map(({ where }) => where))
+  const stem = name.replace(/\.note$/u, '')
+  for (let count = 2; ; count += 1) {
+    const one = `${stem} ${count}.note`
+    if (!taken.has(`${place.folder}${folder ? `${folder}/` : ''}${one}`)) return one
+  }
+}
+
+/**
+ * Sends a kept note whole to `folder` of a connection, through `save.js`: written beside, read back and put in
+ * place in one step, so a transfer that stops leaves no part of a note there. A note of that name is never
+ * replaced unless the person chose Replace, and its digest is the one Ink Pages looked at.
+ */
+async function sendKept(kept, route, root, folder, { name = kept.name, replacing = null } = {}) {
+  const connection = destinations[route]
+  const where = `${root}${folder ? `${folder}/` : ''}${name}`
+  try {
+    const { copy } = await noteOf(kept.id)
+    const bytes = new Uint8Array(await copy.arrayBuffer())
+    const done = await replaceNote(connection, { note: where, before: replacing, bytes, backUp: async () => {} })
+    if (done === 'changed') {
+      const there = await connection.look(where).catch(() => null)
+      if (there === kept.hash) return say(COPY.sentAlready(name, folder, route))
+      return askTaken(kept, route, root, folder, name, there)
+    }
+    say(COPY.sent(name, folder, route))
+  } catch (error) {
+    logFailure(error)
+    say(error instanceof SaveError ? COPY.sendFailed(error.kind, name, route) : COPY.connectionFailure(error.kind, route))
+  }
+  void lookIn(connection, shownLibrary)
+}
+
+function askTaken(kept, route, root, folder, name, there) {
+  const place = places.get(route)
+  const copy = freeName(place, folder, name)
+  $('send-title').textContent = COPY.sendTaken(name, folder)
+  $('send-detail').textContent = COPY.sendTakenDetail(copy)
+  for (const part of [$('send-folder'), $('send-folder-label')]) part.hidden = true
+  // Replace only the note Ink Pages looked at: one that changed since is asked about again.
+  $('send-replace').hidden = there === null
+  $('send-go').textContent = COPY.keepBoth
+  sending.returnValue = 'cancel'
+  sending.onclose = () => {
+    if (sending.returnValue === 'send') void sendKept(kept, route, root, folder, { name: copy })
+    if (sending.returnValue === 'replace') void sendKept(kept, route, root, folder, { name, replacing: there })
+  }
+  sending.showModal()
 }
 
 const starIcon = () => $('starred').querySelector('svg').cloneNode(true)

@@ -272,6 +272,11 @@ export const FAILURES = {
     // edit that stopped in between can leave it.
     pageLeft: ({ name, place, page }) => `An edit that stopped left an empty page in “${name}” on ${place}: page ${number.format(page)}, the last one. To remove it, open “${name}” on ${place}, go to page ${number.format(page)} and delete that page.`,
   },
+  // A whole note sent to a connection (#504), through `save.js`: its `SaveError` kinds.
+  send: {
+    notSent: ({ name, place }) => `“${name}” was not sent to ${place}, and nothing was left there. Try again.`,
+    unknown: ({ name, place }) => `${capital(place)} did not say whether “${name}” arrived. Look for it in the list, and send it again if it is missing.`,
+  },
   // Download a Copy (#887): the reader's `copy`, which reads its copy back and checks it before the download.
   copy: {
     damaged: ({ name }) => `Ink Pages could not make a copy of “${name}” that passes its check, so nothing was downloaded. The note and its edits waiting did not change. Open the note again, then try again.`,
@@ -354,6 +359,18 @@ export const COPY = {
   savingBackups: 'Saving Backups…',
   backupsName: (date) => `Ink Pages backups ${date.toISOString().slice(0, 10)}.zip`,
   removeNote: (name) => `Remove “${name}”…`,
+  // Send a whole note to a connection (#504): it never replaces a note there without asking.
+  sendNote: (name, route) => `Send “${name}” to ${capital(placeTitle(route))}…`,
+  sendTitle: (name, route) => `Send “${name}” to ${capital(placeTitle(route))}`,
+  sendDetail: 'Ink Pages puts a copy of the note in this folder. It never replaces a note there without asking.',
+  folderName: (folder) => folder || 'Note',
+  sendTaken: (name, folder) => `A note named “${name}” is already in ${folder || 'Note'}`,
+  sendTakenDetail: (copy) => `Keep Both sends this note as “${copy}”, and the note that is there stays. Replace puts this note in its place.`,
+  keepBoth: 'Keep Both',
+  send: 'Send',
+  sent: (name, folder, route) => `“${name}” is now in ${folder || 'Note'} on ${placeTitle(route)}.`,
+  sentAlready: (name, folder, route) => `“${name}” is already in ${folder || 'Note'} on ${placeTitle(route)}, the same note, so nothing was sent.`,
+  sendFailed: (kind, name, route) => said('send', kind, 'notSent', { name, place: placeTitle(route) }),
   removeTitle: (name) => `Remove “${name}” from Ink Pages?`,
   removeDetail: (backups) => `${backups === 0 ? 'Its copy and its words leave' : `Its copy, its words and its ${counted(backups, 'backup')} leave`} Brave. The file on this computer stays.`,
   libraryFailure: (kind, name) => said('library', kind, 'notKept', { name }),

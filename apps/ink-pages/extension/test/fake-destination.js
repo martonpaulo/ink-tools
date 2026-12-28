@@ -24,6 +24,9 @@
 // For #314: `plan({ writes: true })` writes an applied edit of elements into the note it holds with the
 // reader's own writer, as the tablet's helper writes it, and a picture an edit inserts (#264); an edit the writer
 // cannot make changes the bytes as above.
+// For #504: `plan({ listed, folder, heldAt })` lists `listed` under `folder`, and makes the held note the one at
+// `heldAt` alone: a note sent to another path is kept apart, as `placed(where)`, and `look` and `swap` read it there.
+// `plan({ stageFails: true })` makes every `stage` fail, as a connection cut in the middle of a transfer.
 import { ConnectionError, connected, WAITS } from './connection.js'
 import { Reader } from './reader.js'
 
@@ -79,6 +82,13 @@ export const order = async () => (await run('plan', (store) => store.get('order'
 /** The note it holds, an array of bytes, or undefined (#992). */
 export const held = () => run('plan', (store) => store.get('note'))
 export const hold = (bytes) => run('plan', (store) => store.put([...bytes], 'note'))
+/** The note sent to `where`, apart from the held one (#504). */
+export const placed = (where) => run('plan', (store) => store.get(`at:${where}`))
+/** Whether `note` is a path apart from the held note's, under `plan({ heldAt })`. */
+const apart = async (note) => {
+  const at = (await run('plan', (store) => store.get('plan')))?.heldAt
+  return typeof at === 'string' && note !== at
+}
 
 const count = async (what) => run('plan', (store) => store.get(what)).then((value) => value ?? 0)
 const countOne = async (what) => {
@@ -116,7 +126,8 @@ export const fakeConnection = {
   steps: [],
   async list() {
     if ((await planned())?.unlisted) throw new ConnectionError('unreachable')
-    return { notes: (await planned())?.listed ?? [], more: true }
+    const value = await planned()
+    return { notes: value?.listed ?? [], more: true, ...(value?.folder && { folder: value.folder }) }
   },
   async read() {
     const value = await planned()
@@ -129,15 +140,29 @@ export const fakeConnection = {
     return { bytes, hash: await sha256(bytes) }
   },
   async look(where) {
+    if (await apart(where)) {
+      const there = await placed(where)
+      if (!there) throw new ConnectionError('gone')
+      return sha256(new Uint8Array(there))
+    }
     return (await this.read(where)).hash
   },
   async stage(_note, bytes) {
-    await planned()
+    if ((await planned())?.stageFails) throw new ConnectionError('unreachable')
     await run('plan', (store) => store.put([...bytes], 'part'))
     return sha256(new Uint8Array(bytes))
   },
-  async swap(_note, part, replacing) {
+  async swap(note, part, replacing) {
     const value = await planned()
+    if (await apart(note)) {
+      const there = await placed(note)
+      if ((there ? await sha256(new Uint8Array(there)) : null) !== (replacing ?? null)) return false
+      const staged = await run('plan', (store) => store.get('part'))
+      if (!staged || await sha256(new Uint8Array(staged)) !== part) throw new ConnectionError('unreachable')
+      await run('plan', (store) => store.put(staged, `at:${note}`))
+      await run('plan', (store) => store.delete('part'))
+      return true
+    }
     const own = await held()
     if ((own ? await sha256(new Uint8Array(own)) : null) !== (replacing ?? null)) return false
     const staged = await run('plan', (store) => store.get('part'))

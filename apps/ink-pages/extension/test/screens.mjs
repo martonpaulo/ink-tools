@@ -11,7 +11,7 @@ const EXTENSION = `${APP}/extension`
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
-  'notice', 'library', 'search-all', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'pair', 'pair-failed',
+  'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
   'not-downloaded', 'downloaded',
@@ -71,10 +71,11 @@ const RULES = [
   {
     paths: [
       `${EXTENSION}/zip.js`, `${EXTENSION}/shells/extension/`, `${EXTENSION}/shell.js`, `${EXTENSION}/aim.js`,
-      `${EXTENSION}/save.js`, `${EXTENSION}/edit-limits.js`, `${EXTENSION}/log.js`,
+      `${EXTENSION}/edit-limits.js`, `${EXTENSION}/log.js`,
     ],
     screens: START, why: 'loaded with the extension, and no screen shows what it does yet',
   },
+  { paths: [`${EXTENSION}/save.js`], screens: ['start', 'send', 'send-taken'], why: 'sends a whole note (#504)' },
   { paths: [`${EXTENSION}/search.js`], screens: ['start', 'search-all'], why: 'the search over every kept note (#519)' },
   { paths: [`${EXTENSION}/queue.js`], screens: ['start', 'download', 'editing', ...SELECT, ...SYNC, ...EDITS, 'inserted'], why: 'the waiting edits, which Download a Copy names, the sends the status line shows, the refusal that opens the notice, where the edits ahead put a selection, and the size limit of an inserted picture' },
   {
