@@ -63,6 +63,24 @@ import Testing
         #expect(NoteCheck.readOnlyReason(in: notKept) == .notKept(page: 2))
     }
 
+    /// A note whose pages cannot be read still names, from its header, a tablet model the reader does not know (#928).
+    @Test func aNoteThatCannotBeReadNamesAnUnknownModel() throws {
+        func unreadable(_ header: [(String, String)]) throws -> [UInt8] {
+            var bytes = try Self.note(header: header).bytes
+            let mark = Array("<PAGEID:P2>".utf8)
+            let at = try #require(bytes.indices.first { bytes[$0...].starts(with: mark) })
+            // The second page's length now runs past the end of the file.
+            bytes.replaceSubrange(at - 4..<at, with: [0xf0, 0xff, 0xff, 0x7f])
+            #expect(throws: (any Error).self) { try NoteFile(bytes: bytes) }
+            return bytes
+        }
+        let unknown = try unreadable([("APPLY_EQUIPMENT", "N7")])
+        #expect(NoteCheck.unknownModel(inUnreadable: unknown) == .unknownModel("N7"))
+        #expect(NoteCheck.unknownModel(inUnreadable: try unreadable([])) == .unknownModel(nil))
+        #expect(NoteCheck.unknownModel(inUnreadable: try unreadable([("APPLY_EQUIPMENT", "N6")])) == nil)
+        #expect(NoteCheck.unknownModel(inUnreadable: Array("not a note at all".utf8)) == nil)
+    }
+
     @Test(arguments: try DamagedCopiesTests.notes()) func everySampleIsOfAKnownModel(note url: URL) throws {
         #expect(try NoteFile(data: try Data(contentsOf: url)).knowsModel)
     }

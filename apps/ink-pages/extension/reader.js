@@ -31,10 +31,20 @@ export class Reader {
     this.#start()
   }
 
-  /** Opens a note: its pages, each page's recognized lines (null when they cannot be read), the zoom steps. */
+  /**
+   * Opens a note: its pages, each page's recognized lines (null when they cannot be read), the zoom steps. A note
+   * that cannot be read fails `damaged`; when its header names a tablet model the reader does not know, the failure's
+   * `check` says so in the shape of `check()` (#928).
+   */
   open(bytes) {
     this.#bytes = bytes
-    const pages = this.#json('open', bytes)
+    let pages
+    try {
+      pages = this.#json('open', bytes)
+    } catch (error) {
+      if (error.kind === 'damaged') error.check = this.#unreadableCheck()
+      throw error
+    }
     return { pages, words: this.#json('words').map(({ lines }) => lines ?? null), steps: this.#json('zoomSteps') }
   }
 
@@ -47,6 +57,12 @@ export class Reader {
   check() {
     const { problem = null, part = null, page = null } = this.#json('check')
     return { problem, part, page }
+  }
+
+  /** Why the note `open` refused is more than damaged: `{ problem: 'unknownModel', part, page: null }`, else null. */
+  #unreadableCheck() {
+    const { problem = null, part = null, page = null } = this.#json('unreadableCheck')
+    return problem === null ? null : { problem, part, page }
   }
 
   /**

@@ -80,7 +80,7 @@ self.addEventListener('message', async ({ data: { id, call, args } }) => {
     self.postMessage({ id, value }, value?.rgba ? [value.rgba.buffer] : [])
   } catch (error) {
     if (!error.kind) logFailure(error)
-    self.postMessage({ id, failure: error.kind ?? 'stopped' })
+    self.postMessage({ id, failure: error.kind ?? 'stopped', check: error.check ?? null })
   }
 })
 

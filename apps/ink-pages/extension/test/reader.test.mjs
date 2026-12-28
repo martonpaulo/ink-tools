@@ -4,9 +4,10 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
+import { isDeepStrictEqual } from 'node:util'
 import { greyPixels, pngSize } from '../../scripts/lib/png.mjs'
 import { Reader } from '../reader.js'
-import { checksum, FROM_NOMAD, sample, samples, UNKNOWN_MODEL, UNKNOWN_PART, WITH_WORDS, withUnknownModel, withUnknownPart } from './samples.mjs'
+import { checksum, FROM_NOMAD, sample, samples, UNKNOWN_MODEL, UNKNOWN_PART, WITH_WORDS, withUnknownModel, withUnknownPart, withUnreadablePages } from './samples.mjs'
 
 const [extension, facts] = [process.env.INK_PAGES_EXTENSION, process.env.INK_PAGES_FACTS]
 const needsBuild = { skip: extension && facts ? false : 'no build; scripts/wasm-check.sh makes one' }
@@ -62,6 +63,16 @@ test('a note of a tablet model the reader does not know opens, names its model a
   assert.ok(pages.length > 0)
   assert.deepEqual(reader.check(), { problem: 'unknownModel', part: UNKNOWN_MODEL, page: null })
   await reader.draw(0, greys)
+})
+
+test('a note of an unknown model whose pages cannot be read fails as damaged and names its model (#928)', needsBuild, () => {
+  const reader = new Reader(module)
+  const failsWith = (check) => (error) => error.kind === 'damaged' && isDeepStrictEqual(error.check, check)
+  assert.throws(() => reader.open(withUnreadablePages(withUnknownModel())), failsWith({ problem: 'unknownModel', part: UNKNOWN_MODEL, page: null }))
+  assert.throws(() => reader.open(withUnreadablePages(sample(FROM_NOMAD).bytes.slice())), failsWith(null))
+  // A note that opens afterwards is not named by the one refused before it.
+  reader.open(withUnknownModel())
+  assert.deepEqual(reader.check(), { problem: 'unknownModel', part: UNKNOWN_MODEL, page: null })
 })
 
 test('a template whose picture cannot be read is left out and named', needsBuild, async () => {

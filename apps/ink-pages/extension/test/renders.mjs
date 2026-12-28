@@ -14,7 +14,7 @@ import { COPY } from '../copy.js'
 import { Reader } from '../reader.js'
 import { clearData, drive } from './driver.mjs'
 import { EMAIL, FakeCloud, PASSWORD, toStandIn } from './fake-cloud.mjs'
-import { sample, WITH_WORDS, withUnknownPart } from './samples.mjs'
+import { sample, WITH_WORDS, withUnknownModel, withUnknownPart, withUnreadablePages } from './samples.mjs'
 import { affected, APPROVED, APPROVED_SIZE, changedSince, differing, FONTS, MAIN, MEASURE, SCREENS } from './screens.mjs'
 
 const SIZES = [
@@ -54,6 +54,9 @@ const unknownFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-pages-renders-'
 process.on('exit', () => fs.rmSync(unknownFolder, { recursive: true, force: true }))
 const UNKNOWN = path.join(unknownFolder, 'Unknown part.note')
 fs.writeFileSync(UNKNOWN, withUnknownPart(WITH_WORDS))
+/** A note of a tablet model the reader does not know whose pages cannot be read (#928). */
+const UNREADABLE = path.join(unknownFolder, 'Unknown model.note')
+fs.writeFileSync(UNREADABLE, withUnreadablePages(withUnknownModel()))
 
 const open = (name) => async (page) => {
   await page.choose(name === UNKNOWN ? UNKNOWN : sample(name).file)
@@ -98,6 +101,10 @@ const STATES = {
     await page.evaluate("Object.assign(document.getElementById('zoom'), { value: '4' }).dispatchEvent(new Event('change'))")
   },
   'read-only': open(UNKNOWN),
+  unreadable: async (page) => {
+    await page.choose(UNREADABLE)
+    await page.until("document.body.innerText.includes('cannot be opened')")
+  },
   checked: async (page) => {
     await open(WITH_WORDS)(page)
     await page.evaluate("document.getElementById('check').click()")

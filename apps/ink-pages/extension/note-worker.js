@@ -7,10 +7,10 @@ export class NoteWorker {
 
   /** Starts a worker over the compiled reader, which every note's worker shares. */
   constructor(module) {
-    this.#worker.addEventListener('message', ({ data: { id, value, failure } }) => {
+    this.#worker.addEventListener('message', ({ data: { id, value, failure, check } }) => {
       const { resolve, reject } = this.#waiting.get(id)
       this.#waiting.delete(id)
-      if (failure) reject(failed(failure))
+      if (failure) reject(Object.assign(failed(failure), { check }))
       else resolve(value)
     })
     this.#worker.addEventListener('error', () => {

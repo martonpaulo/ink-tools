@@ -34,6 +34,15 @@ public enum NoteCheck {
         file.knowsModel ? problem(in: file) : .unknownModel(file.model)
     }
 
+    /// Why a note whose pages cannot be read is more than damaged (#928): its header names a tablet model the reader
+    /// does not know, or none. Nil when the header cannot be read either, names a known model, or the reader is off.
+    public static func unknownModel(inUnreadable bytes: [UInt8]) -> NoteProblem? {
+        guard (try? Registry.requireOn(Registry.item(NoteReader.itemId), method: "readNote")) != nil,
+            let model = NoteFile.headModel(bytes), !NoteFile.knows(model: model)
+        else { return nil }
+        return .unknownModel(model)
+    }
+
     /// The first reason why `file` does not survive an unchanged rewrite; nil when it does.
     /// An element record of an unknown kind is no reason: the writer keeps its bytes.
     public static func problem(in file: NoteFile) -> NoteProblem? {

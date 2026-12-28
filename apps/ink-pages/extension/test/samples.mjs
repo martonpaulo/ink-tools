@@ -100,6 +100,15 @@ export function withUnknownModel() {
   return bytes
 }
 
+/** `bytes` with the length of their first page's block running past the end of the file, so no page can be read (#928). */
+export function withUnreadablePages(bytes) {
+  const mark = new TextEncoder().encode('<PAGEID:')
+  const at = bytes.findIndex((_, index) => mark.every((byte, offset) => bytes[index + offset] === byte))
+  if (at < 4) throw new Error('the note has no page block')
+  bytes.set([0xf0, 0xff, 0xff, 0x7f], at - 4)
+  return bytes
+}
+
 /** The part a note made by `withUnknownPart` names on its first page: a recording, which the reader does not know. */
 export const UNKNOWN_PART = 'AUDIOTRACK'
 

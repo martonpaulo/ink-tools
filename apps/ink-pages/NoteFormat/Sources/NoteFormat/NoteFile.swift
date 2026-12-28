@@ -152,6 +152,25 @@ public struct NoteFile: Sendable {
     /// The level-2 parse itself (`FormatReader`).
     init(parsing bytes: [UInt8]) throws {
         self.bytes = bytes
+        (fileType, version, footer, header) = try Self.head(bytes)
+        let pageAddresses = try Self.pageAddresses(footer)
+        guard !pageAddresses.isEmpty else {
+            throw NoteFormatError.badFooter("it lists no page")
+        }
+        pages = try pageAddresses.enumerated().map { index, address in
+            try NoteFormatError.naming(page: index) { try Self.page(bytes, at: address) }
+        }
+    }
+
+    /// The model the header of `bytes` names, read without its pages, for a note whose pages cannot be read
+    /// (#928): `.some(nil)` when the header names none, nil when even the header cannot be read.
+    static func headModel(_ bytes: [UInt8]) -> String?? {
+        guard let (_, _, _, header) = try? head(bytes) else { return nil }
+        return .some(header["APPLY_EQUIPMENT"])
+    }
+
+    /// The file type, the version, the footer and the header: what the reader reads before the pages.
+    private static func head(_ bytes: [UInt8]) throws -> (String, Int, Metadata, Metadata) {
         let signatureEnd = Self.fileTypeLength + Self.signaturePrefix.count + Self.versionDigits
         guard bytes.count > signatureEnd + Self.wordSize,
             let signature = String(bytes: bytes[Self.fileTypeLength..<signatureEnd], encoding: .ascii),
@@ -162,26 +181,17 @@ public struct NoteFile: Sendable {
             let start = String(decoding: bytes.prefix(signatureEnd), as: UTF8.self)
             throw NoteFormatError.unsupportedVersion(start.isEmpty ? "an empty file" : start)
         }
-        fileType = String(decoding: bytes.prefix(Self.fileTypeLength), as: UTF8.self)
-        self.version = version
+        let fileType = String(decoding: bytes.prefix(Self.fileTypeLength), as: UTF8.self)
 
         let footerAddress = Self.word(bytes, at: bytes.count - Self.wordSize)
         guard footerAddress > signatureEnd, footerAddress < bytes.count - Self.wordSize else {
             throw NoteFormatError.badFooter("its address \(footerAddress) is outside the file")
         }
-        footer = try Self.metadata(bytes, at: footerAddress)
+        let footer = try Self.metadata(bytes, at: footerAddress)
         guard let headerAddress = footer.address("FILE_FEATURE") else {
             throw NoteFormatError.badFooter("it names no header")
         }
-        header = try Self.metadata(bytes, at: headerAddress)
-
-        let pageAddresses = try Self.pageAddresses(footer)
-        guard !pageAddresses.isEmpty else {
-            throw NoteFormatError.badFooter("it lists no page")
-        }
-        pages = try pageAddresses.enumerated().map { index, address in
-            try NoteFormatError.naming(page: index) { try Self.page(bytes, at: address) }
-        }
+        return (fileType, version, footer, try Self.metadata(bytes, at: headerAddress))
     }
 
     /// The page size in pixels, portrait: Manta (`N5`) 1920 x 2560, else 1404 x 1872.
@@ -195,7 +205,9 @@ public struct NoteFile: Sendable {
 
     /// Whether the reader knows the model the note was made on (registry item notefile.format-versions, #928).
     /// A note of another model can be read, never written.
-    public var knowsModel: Bool { model.map(Registry.NotefileFormatVersions.models.contains) ?? false }
+    public var knowsModel: Bool { Self.knows(model: model) }
+
+    static func knows(model: String?) -> Bool { model.map(Registry.NotefileFormatVersions.models.contains) ?? false }
 
     /// Whether greys are stored with the X2 colour codes.
     public var storesGreyscale: Bool { version >= Self.firstGreyscaleVersion }

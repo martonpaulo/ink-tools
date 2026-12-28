@@ -83,7 +83,7 @@ async function open(file, from = { route: COMPUTER }) {
     note.kept = keep(file, opened, from)
   } catch (error) {
     worker?.end()
-    if (opening === openings) say(COPY.failure(error.kind, file.name))
+    if (opening === openings) say(COPY.failure(error.kind, file.name, error.check))
   } finally {
     clearTimeout(wait)
     if (opening === openings) $('opening').textContent = ''

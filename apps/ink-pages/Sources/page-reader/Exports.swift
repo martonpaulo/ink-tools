@@ -1,10 +1,13 @@
 // What extension/reader.js calls (#970). Bytes go in through `reserve`; each answer stays in the result
 // buffer until the next call. A call gives how many bytes it answered, or -1 with a failure's name there.
 // WebAssembly has one thread here, so the state needs no lock.
+import NoteFormat
 
 private nonisolated(unsafe) var input = UnsafeMutableRawBufferPointer(start: nil, count: 0)
 private nonisolated(unsafe) var result = UnsafeMutableRawBufferPointer(start: nil, count: 0)
 private nonisolated(unsafe) var note: OpenNote?
+/// Why the last note `open` refused is more than damaged (#928); nil after a note that opened.
+private nonisolated(unsafe) var unreadable: NoteProblem?
 
 /// The input's bytes, taken once: a note of many megabytes is not kept twice.
 private func takeInput() -> [UInt8] {
@@ -59,11 +62,24 @@ func resultCount() -> Int32 { Int32(result.count) }
 @_cdecl("page_reader_open")
 func open() -> Int32 {
     answer {
-        let opened = try OpenNote(bytes: takeInput())
-        note = opened
-        return try json(opened.pages)
+        let bytes = takeInput()
+        unreadable = nil
+        do {
+            let opened = try OpenNote(bytes: bytes)
+            note = opened
+            return try json(opened.pages)
+        } catch {
+            if PageFailure(error) == .damaged { unreadable = NoteCheck.unknownModel(inUnreadable: bytes) }
+            throw error
+        }
     }
 }
+
+/// Why the last note `open` refused as damaged is more than damaged, as JSON in the shape of `check`: a tablet
+/// model the reader does not know, named by its code (#928); `problem` null when there is no such reason.
+@_expose(wasm, "unreadableCheck")
+@_cdecl("page_reader_unreadable_check")
+func unreadableCheck() -> Int32 { answer { try json(OpenNote.Check(unreadable)) } }
 
 /// The lines of recognized words of each page, as JSON.
 @_expose(wasm, "words")

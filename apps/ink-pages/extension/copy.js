@@ -203,7 +203,10 @@ export const FAILURES = {
   // Opening a note: the reader (Sources/page-reader's `PageFailure`), its worker, and the page.
   open: {
     unsupported: ({ name }) => `“${name}” is not a note that Ink Pages can read, so the file was not changed. Open a note made on the tablet.`,
-    damaged: ({ name }) => `“${name}” is damaged and cannot be opened. ${UNCHANGED} Open it on the tablet to check it.`,
+    // A note whose pages cannot be read, and whose header names a tablet model the reader does not know (#928).
+    damaged: ({ name, check }) => (check?.problem === 'unknownModel'
+      ? `“${name}” cannot be opened: ${problem(check)}, and Ink Pages cannot read it. ${UNCHANGED} Open it on the tablet.`
+      : `“${name}” is damaged and cannot be opened. ${UNCHANGED} Open it on the tablet to check it.`),
     noDrawing: ({ name }) => `“${name}” has typed text, which Ink Pages cannot show in the browser yet. Open it on the tablet.`,
     unreadable: ({ name }) => `“${name}” could not be read. Check that the file is still there, then open it again.`,
     tooLarge: ({ name }) => `“${name}” is larger than 512 MB, the most this page can open. ${UNCHANGED} Open a smaller note.`,
@@ -326,7 +329,7 @@ export const COPY = {
 
   oneNote: 'Drop one note at a time.',
   // Each failure's sentence, from the one table above (#897).
-  failure: (kind, name) => said('open', kind, 'stopped', { name }),
+  failure: (kind, name, check = null) => said('open', kind, 'stopped', { name, check }),
   pageFailure: (kind) => said('page', kind, 'stopped', {}),
 
   // A note changed on both sides is two kept notes, and an ended session keeps the edits waiting (#360):
