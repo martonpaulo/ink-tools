@@ -239,6 +239,13 @@
     "golden": "docs/supernote.md"
    },
    {
+    "rule": "The global setting behind Android's Wireless debugging: the Helper turns it on after a boot, inkctl wifi off turns it off (#1030)",
+    "owner": "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/WifiAdb.java",
+    "other": "cli/inkctl/src/inkctl",
+    "pattern": "(?:SETTING|WIRELESS_DEBUGGING) = ['\\\"]adb_wifi_enabled['\\\"]",
+    "golden": "docs/supernote.md"
+   },
+   {
     "rule": "LocalSend API path: /api/localsend/v2",
     "owner": "plugins/device-link/native/src/com/relay/localsend/Protocol.java",
     "other": "cli/inkctl/src/inkctl",

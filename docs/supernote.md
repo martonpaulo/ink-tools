@@ -1934,6 +1934,12 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   adbd requires no authentication at all (`ro.adb.secure` 0, adbd logs `authentication not
   required`) [measured, 2026-11-25, Manta, firmware Chauvet.E103.2610191001.2559,
   [#1](https://github.com/martonpaulo/ink-tools/issues/1)].
+- Android trusts Wireless debugging per access point (BSSID), not per network name: a network with
+  several access points asks «Allow wireless debugging on this network?» once on each. `adb usb`
+  closes only port 5555; Wireless debugging keeps its own port and its `_adb-tls-connect._tcp`
+  announcement until `settings put global adb_wifi_enabled 0`, which turns it off [measured,
+  2026-12-28, Manta, firmware Chauvet.E103.2612031001.2605,
+  [#1030](https://github.com/martonpaulo/ink-tools/issues/1030)].
 - The tablet sleeps between long steps (`dumpsys power` shows `mWakefulness=Asleep`), and a press
   then does nothing; `input keyevent 224` (WAKEUP) before a step wakes it [measured, 2026-11-17,
   [#214](https://github.com/martonpaulo/ink-tools/issues/214)].

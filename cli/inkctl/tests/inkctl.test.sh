@@ -208,6 +208,9 @@ case "$1" in
             "dumpsys accessibility") cat "$ADB_FILES/accessibility" 2>/dev/null; : ;;
             "settings get secure enabled_accessibility_services") cat "$ADB_FILES/services" 2>/dev/null || echo null ;;
             "settings put secure enabled_accessibility_services"*) : ;;
+            # Wireless debugging (#1030): a stuck tablet keeps the setting at 1 after a put.
+            "settings get global adb_wifi_enabled") cat "$ADB_FILES/wireless" 2>/dev/null || echo 1 ;;
+            "settings put global adb_wifi_enabled "*) [ -f "$ADB_FILES/wireless-stuck" ] || echo "${2##* }" > "$ADB_FILES/wireless" ;;
             dumpsys*) printf '    %s: ActivityRecord{fa2 u0 %s t1}\n' "$(if [ -f "$ADB_FILES/asleep" ]; then echo ResumedActivity; else echo mResumedActivity; fi)" "$(cat "$ADB_FILES/foreground")" ;;
             "if [ "*)
                 condition=${2#if \[ }; condition=${condition%% \]; then*}
@@ -1654,6 +1657,14 @@ result=$(run wifi off --json 2>/dev/null)
 check "wifi off with no cable refuses, so the session is not stranded" "$?$(printf '%s' "$result" | field "['error']")$(called ' usb')" "1no_usb0"
 result=$(run wifi off --leave-unreachable --json)
 check "wifi off asks the tablet to close the port" "$(called ' usb')$(called 'disconnect')" "11"
+check "wifi off turns Wireless debugging off and reads it back (#1030)" "$(called 'settings put global adb_wifi_enabled 0')$(called 'settings get global adb_wifi_enabled')$(cat "$files/wireless")" "110"
+reset_device
+touch "$files/wireless-stuck"; rm -f "$files/wireless"
+result=$(run wifi off --leave-unreachable --json 2>/dev/null)
+check "wifi off fails when adb_wifi_enabled stays 1 (#1030)" "$?$(printf '%s' "$result" | field "['error']")$(called ' usb')" "1device_error0"
+rm -f "$files/wireless-stuck"
+reset_device
+result=$(run wifi off --leave-unreachable --json)
 check "wifi off says how to turn it on" "$(printf '%s' "$result" | field "['restore']" | grep -c 'adb tcpip 5555')" "1"
 check "wifi off is logged as a change" "$(tail -1 "$history_file" | field "['command']")" "wifi off"
 reset_device

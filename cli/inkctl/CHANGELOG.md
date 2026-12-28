@@ -4,6 +4,8 @@ Each version of the PyPI package `inkctl`, newest first; the tag `inkctl-v<versi
 
 ## Unreleased
 
+- `inkctl wifi off` also turns Android's Wireless debugging off (`adb_wifi_enabled` 0) and says off only after it reads 0 back and the tablet no longer announces itself by mDNS ([#1030](https://github.com/martonpaulo/ink-tools/issues/1030)).
+
 - `inkctl localsend` tells you to install the newest LocalGo (`@latest`), not `v0.6.9` ([#1028](https://github.com/martonpaulo/ink-tools/issues/1028)).
 
 - `ink write` draws Esperanto's six letters: the circumflex on «ĉ ĝ ĥ ĵ ŝ» and the breve on «ŭ», so a round can measure how the tablet reads Esperanto with no pen ([#873](https://github.com/martonpaulo/ink-tools/issues/873)).

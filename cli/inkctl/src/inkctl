@@ -975,6 +975,7 @@ USB_RESTORE = f"connect the USB cable and run: adb tcpip {ADB_PORT}"
 REFUSED = "Connection refused"
 # The service Android's Wireless debugging announces with its port, which is new after each restart (#1).
 MDNS_CONNECT_SERVICE = "_adb-tls-connect._tcp"
+WIRELESS_DEBUGGING = "adb_wifi_enabled"  # the global setting behind Android 11's Wireless debugging switch
 MDNS_ROW_FIELDS = 3  # an `adb mdns services` row: instance name, service type, HOST:PORT
 # What a failed connection says about the tablet, measured on a Manta: the first match decides.
 # A refused port comes first: a stale `adb` server can repeat `No route to host` after the tablet woke with ADB off.
@@ -4986,18 +4987,30 @@ def command_wifi_on(device: Device, args: argparse.Namespace):
 
 
 def command_wifi_off(device: Device, args: argparse.Namespace):
-    """`adb usb` closes the network port; the proof is that the port stops answering. Without a
-    cable that would leave nothing to reach the tablet with, so it needs --leave-unreachable (#171)."""
+    """Closes both network doors: Android's Wireless debugging (`adb_wifi_enabled`, its own port and its
+    mDNS announcement, #1030) and the `adb tcpip` port 5555. The proof is the setting read back as 0,
+    no announcement for the tablet and a port that stops answering. Without a cable that would leave
+    nothing to reach the tablet with, so it needs --leave-unreachable (#171)."""
     if device.link != LINK_USB and not args.leave_unreachable:
         raise Failure(EXIT_FAILED, "no_usb", "no tablet on USB: after wifi off nothing could reach it; attach the cable, or pass --leave-unreachable when the work ends")
+    device.shell(f"settings put global {WIRELESS_DEBUGGING} 0")
+    read_back = device.shell(f"settings get global {WIRELESS_DEBUGGING}").strip()
+    if read_back != "0":
+        raise Failure(EXIT_FAILED, "device_error", f"Wireless debugging stays on: {WIRELESS_DEBUGGING} reads {read_back or 'nothing'} after it was set to 0")
     done = device.adb("usb")
     if done.returncode != 0:
         raise Failure(EXIT_FAILED, "device_error", (done.stdout + done.stderr).decode(errors="replace").strip())
     device.adb("disconnect", device.wifi, serial=False)
+    host = device.wifi.rpartition(":")[0]
     started = time.monotonic()
-    while not device.probe():
+    while True:
+        port_open = not device.probe()
+        announced = bool(host) and mdns_port(device.adb("mdns", "services", serial=False).stdout.decode(errors="replace"), host)
+        if not port_open and not announced:
+            break
         if time.monotonic() - started >= args.timeout:
-            raise Failure(EXIT_TIMEOUT, "timeout", f"the port still answers after {args.timeout:g} s")
+            still = "the port still answers" if port_open else "the tablet still announces Wireless debugging by mDNS"
+            raise Failure(EXIT_TIMEOUT, "timeout", f"{still} after {args.timeout:g} s")
         time.sleep(WAIT_INTERVAL)
     return {"wifi_adb": "off", "restore": USB_RESTORE}, f"Wi-Fi ADB is off. To turn it on again, {USB_RESTORE}"
 
