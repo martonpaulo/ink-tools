@@ -402,11 +402,12 @@ export const COPY = {
   // Selecting and moving what is on a page (#898). The commands are in the order of the menu, by their names
   // in `COMMANDS` of page.js; each one's keys as the menu shows them, on a Mac or elsewhere.
   commands: {
-    cut: 'Cut', delete: 'Delete', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', selectAll: 'Select All', deselect: 'Deselect',
+    cut: 'Cut', delete: 'Delete', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', larger: 'Make Larger', smaller: 'Make Smaller', selectAll: 'Select All', deselect: 'Deselect',
   },
   commandKeys: {
     cut: (mac) => (mac ? '⌘X' : 'Ctrl+X'), delete: (mac) => (mac ? '⌫' : 'Del'),
     moveLeft: () => '←', moveRight: () => '→', moveUp: () => '↑', moveDown: () => '↓',
+    larger: (mac) => (mac ? '⌥⇧↑' : 'Shift+Alt+↑'), smaller: (mac) => (mac ? '⌥⇧↓' : 'Shift+Alt+↓'),
     selectAll: (mac) => (mac ? '⌘A' : 'Ctrl+A'), deselect: () => 'Esc',
   },
   // Delete, Backspace and Cut (#883): what a screen reader hears once the elements are gone, and the two
@@ -414,6 +415,8 @@ export const COPY = {
   removed: (count, page) => `${capital(counted(count, 'element'))} removed from page ${number.format(page + 1)}. Undo brings ${count === 1 ? 'it' : 'them'} back.`,
   cutFailed: 'Ink Pages could not copy the selection to the clipboard, so nothing was cut. Try Cut again.',
   resizeRefused: 'Ink Pages cannot resize a picture yet, so nothing changed. To resize the ink and text, select them without the picture.',
+  // Under Make Larger and Make Smaller in the Edit menu, while they are dimmed for a picture (#1018).
+  resizeWhy: 'A picture cannot be resized here yet. Select the ink and text without it.',
   deleteRefused: 'Ink Pages cannot delete a picture, a text box, a shape or ink under one yet, so nothing was removed. Delete it on the tablet.',
   editMenu: 'Edit',
   // Insert (#919, #264): what it lists, and the sentences of a picture picked, dropped or pasted (#881).

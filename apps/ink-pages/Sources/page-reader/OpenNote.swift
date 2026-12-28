@@ -403,15 +403,17 @@ struct OpenNote {
 
     /// A drag of a handle of the selection frame (#1011): the elements numbered `ids` on page `page`, whose boxes
     /// are `boxes` where they are now, the handle by its `ResizeHandle` name, the pointer at `x`, `y` page pixels,
-    /// and whether Shift keeps the proportions.
+    /// and whether Shift keeps the proportions; or, by a key or a menu entry (#1018), `step`, the page pixels the
+    /// frame grows by, less than zero to shrink, in place of a handle and a point.
     struct Resize: Decodable {
         let page: Int
         let ids: [Int]
         let boxes: [EditRect]
-        let handle: String
-        let x: Double
-        let y: Double
-        let keepRatio: Bool
+        let handle: String?
+        let x: Double?
+        let y: Double?
+        let keepRatio: Bool?
+        let step: Double?
     }
 
     /// The resize as the page can make it: the map's six values in the helper's order, each element's new box, and
@@ -423,12 +425,12 @@ struct OpenNote {
     }
 
     /// A resize by a handle (`ElementTransform`): the opposite side stays, the pointer is kept on the page, and the
-    /// frame never folds over itself; nil when the frame would not fit on the page. A picture has no new file, which
-    /// the core asks for, so its refusal is `pictureWithoutFile`.
+    /// frame never folds over itself; nil when the frame would not fit on the page. A step (#1018) keeps the
+    /// proportions and the top-left corner (`ElementTransform.stepped`). A picture has no new file, which the core
+    /// asks for, so its refusal is `pictureWithoutFile`.
     func resize(_ asked: Resize) throws -> Resized? {
         let sizes = pages
-        guard sizes.indices.contains(asked.page), asked.ids.count == asked.boxes.count, !asked.boxes.isEmpty,
-            let handle = ResizeHandle.allCases.first(where: { "\($0)" == asked.handle })
+        guard sizes.indices.contains(asked.page), asked.ids.count == asked.boxes.count, !asked.boxes.isEmpty
         else { throw PageFailure.damaged }
         let (width, height) = (sizes[asked.page].width, sizes[asked.page].height)
         let kinds = try shownElements(page: asked.page)
@@ -438,8 +440,16 @@ struct OpenNote {
                 record: offset, box: pair.1, isArea: item?.isArea ?? false, isPicture: item?.isPicture ?? false)
         }
         let frame = elements.map(\.box.rect).reduce(CGRect.null) { $0.union($1) }
-        let point = CGPoint(x: min(max(asked.x, 0), Double(width)), y: min(max(asked.y, 0), Double(height)))
-        let rect = ElementTransform.resized(frame, handle: handle, to: point, keepRatio: asked.keepRatio)
+        let rect: CGRect
+        if let step = asked.step {
+            rect = ElementTransform.stepped(frame, by: CGFloat(step))
+        } else {
+            guard let handle = ResizeHandle.allCases.first(where: { "\($0)" == asked.handle }), let x = asked.x,
+                let y = asked.y
+            else { throw PageFailure.damaged }
+            let point = CGPoint(x: min(max(x, 0), Double(width)), y: min(max(y, 0), Double(height)))
+            rect = ElementTransform.resized(frame, handle: handle, to: point, keepRatio: asked.keepRatio ?? false)
+        }
         guard
             let transform = ElementTransform.resize(page: asked.page, elements: elements, to: rect)
                 .clamped(width: width, height: height)

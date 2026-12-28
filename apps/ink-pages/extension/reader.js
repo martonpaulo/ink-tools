@@ -137,7 +137,9 @@ export class Reader {
    * numbers and their boxes where they are now, the handle's name (`topLeft`, `top`, `topRight`, `right`,
    * `bottomRight`, `bottom`, `bottomLeft`, `left`), the pointer in page pixels, and `keepRatio` with Shift. Answers
    * `{ matrix, boxes, refusal }` by the core's `ElementTransform`: the map's six values, each new box, and why it
-   * is not sent (`pictureWithoutFile`) or null; null when the frame would not fit on the page.
+   * is not sent (`pictureWithoutFile`) or null; null when the frame would not fit on the page. A key or a menu entry
+   * (#1018) asks `{ page, ids, boxes, step }` instead: `step` page pixels larger, smaller when less than zero, the
+   * proportions and the top-left corner kept (the core's `ElementTransform.stepped`).
    */
   resize(asked) {
     return this.#json('resize', encoded(asked))

@@ -257,6 +257,21 @@ public struct ElementTransform: Sendable, Equatable {
         return CGRect(x: x, y: y, width: width, height: height)
     }
 
+    /// The frame made larger by `step` page pixels, smaller when it is negative, by a key or a menu entry (#1018):
+    /// its longer side changes by `step` and the other in proportion, so nothing stretches, and its top-left corner
+    /// stays. A side with a size never goes below `smallestSide`, and a smaller step never makes the frame larger.
+    public static func stepped(_ frame: CGRect, by step: CGFloat) -> CGRect {
+        let longer = max(frame.width, frame.height)
+        guard longer > 0 else { return frame }
+        let shorter = [frame.width, frame.height].filter { $0 > 0 }.min() ?? longer
+        let side = max(longer + step, longer * min(1, smallestSide / shorter))
+        let ratio = side / longer
+        // The longer side is exact; the other follows the ratio.
+        let width = frame.width == longer ? side : frame.width * ratio
+        let height = frame.width == longer ? frame.height * ratio : side
+        return CGRect(x: frame.minX, y: frame.minY, width: width, height: height)
+    }
+
     // MARK: - Helpers
 
     static func frame(of elements: [MovedElement]) -> CGRect {

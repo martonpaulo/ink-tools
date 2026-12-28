@@ -108,6 +108,36 @@ import Testing
                     x: 300 - ElementTransform.smallestSide, y: 100, width: ElementTransform.smallestSide, height: 100))
     }
 
+    /// Whether two frames are the same to a millionth of a pixel.
+    static func near(_ one: CGRect, _ other: CGRect) -> Bool {
+        [one.minX - other.minX, one.minY - other.minY, one.width - other.width, one.height - other.height]
+            .allSatisfy { abs($0) < 1e-6 }
+    }
+
+    @Test func aStepChangesTheLongerSideKeepsTheProportionAndTheTopLeftCorner() {
+        // A key or a menu entry (#1018): the longer side by the step, the other in proportion.
+        let frame = CGRect(x: 100, y: 100, width: 200, height: 100)
+        #expect(Self.near(ElementTransform.stepped(frame, by: 20), CGRect(x: 100, y: 100, width: 220, height: 110)))
+        #expect(Self.near(ElementTransform.stepped(frame, by: -20), CGRect(x: 100, y: 100, width: 180, height: 90)))
+        #expect(ElementTransform.stepped(frame, by: 20).width == 220, "the longer side is exact")
+        let tall = CGRect(x: 0, y: 0, width: 50, height: 100)
+        #expect(ElementTransform.stepped(tall, by: 10).height == 110)
+        #expect(ElementTransform.stepped(frame, by: 0) == frame)
+        // A straight line keeps the side it does not have.
+        let line = CGRect(x: 10, y: 50, width: 100, height: 0)
+        #expect(Self.near(ElementTransform.stepped(line, by: 10), CGRect(x: 10, y: 50, width: 110, height: 0)))
+    }
+
+    @Test func aStepSmallerStopsAtTheSmallestSideAndNeverGrows() {
+        let side = ElementTransform.smallestSide
+        let frame = CGRect(x: 0, y: 0, width: 40, height: 20)
+        let least = ElementTransform.stepped(frame, by: -1000)
+        #expect(Self.near(least, CGRect(x: 0, y: 0, width: 2 * side, height: side)))
+        // A frame already thinner than the smallest side stays as it is.
+        let thin = CGRect(x: 0, y: 0, width: 100, height: side / 2)
+        #expect(ElementTransform.stepped(thin, by: -10) == thin)
+    }
+
     @Test func aTurnNearTheEdgeIsMovedBackOnThePageAndOneTooLargeIsRefused() throws {
         let wide = MovedElement(
             record: 0, box: EditRect(left: 0, top: 0, right: 1800, bottom: 20),

@@ -237,6 +237,31 @@ test('a selection with a picture is not resized: the core asks a new file for it
   assert.equal(resizeOf([text.number], [text.frame], 'right', text.frame.right + 40, text.frame.top).refusal, null)
 })
 
+test('a step by a key or the menu keeps the proportions and the top-left corner, stops at the page and at the smallest side (#1018)', needsBuild, () => {
+  const { pages } = reader.open(sample(SHAPES).bytes)
+  const [, rectangle] = reader.elements(0)
+  const { frame, number } = rectangle
+  const stepOf = (step) => reader.resize({ page: 0, ids: [number], boxes: [frame], step })
+  const longer = Math.max(width(frame), height(frame))
+  for (const step of [20, -20]) {
+    const { matrix, boxes: [box], refusal } = stepOf(step)
+    assert.equal(refusal, null)
+    const [a, b, c, d, tx, ty] = matrix
+    assert.deepEqual([b, c], [0, 0])
+    assert.ok(Math.abs(a - d) < 1e-9 && Math.abs(a - (longer + step) / longer) < 1e-9, `one ratio, the longer side by the step: ${matrix}`)
+    assert.ok(Math.abs(a * frame.left + tx - frame.left) < 1e-6 && Math.abs(d * frame.top + ty - frame.top) < 1e-6, 'the top-left corner stays')
+    assert.deepEqual([box.left, box.top], [frame.left, frame.top])
+  }
+  const least = stepOf(-100_000).boxes[0]
+  assert.ok(Math.min(width(least), height(least)) >= 8 && width(least) < width(frame), `the smallest side: ${JSON.stringify(least)}`)
+  assert.deepEqual(stepOf(-100_000).boxes, stepOf(-200_000).boxes, 'past the smallest side, nothing changes')
+  const most = stepOf(pages[0].width)
+  assert.ok(most === null || (most.boxes[0].right <= pages[0].width && most.boxes[0].bottom <= pages[0].height), 'kept on the page, or null')
+  reader.open(sample(AREAS).bytes)
+  const [, picture] = reader.elements(0)
+  assert.equal(reader.resize({ page: 0, ids: [picture.number], boxes: [picture.frame], step: 10 }).refusal, 'pictureWithoutFile')
+})
+
 test('the tablet writes a resize as one transformElements of the strokes and one modifyElements for each text box (#1011)', async () => {
   const asked = []
   const connection = connectionOver(async (request) => {
@@ -908,6 +933,117 @@ test('a drag on a corner and on an edge resizes the selection, and the tablet re
   }
 })
 
+/** The rectangle of SHAPES resized by `step` page pixels, as the reader gives it to a key or the menu (#1018). */
+function steppedRectangle(step) {
+  reader.open(sample(SHAPES).bytes)
+  const [, { number, frame }] = reader.elements(0)
+  return reader.resize({ page: 0, ids: [number], boxes: [frame], step })
+}
+
+test('Make Larger and Make Smaller of the Edit menu resize the selection by one step, and the tablet receives its size (#1018)', inBrave, async () => {
+  for (const [name, sign] of [['larger', 1], ['smaller', -1]]) {
+    const { frame } = await openWithRectangleSelected()
+    const small = reader.step({ perPixel: await perPixel(0), shift: false })
+    await page.evaluate("document.getElementById('edit').click()")
+    await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+    assert.equal(await page.evaluate(`document.querySelector('#edit-menu [data-command=${name}]').getAttribute('aria-disabled')`), 'false')
+    await page.evaluate(`document.querySelector('#edit-menu [data-command=${name}]').click()`)
+    await eventually('return (await fake.order()).length === 1', 'one edit was applied')
+    const sent = await inPage(`return fake.sentOf((await fake.order())[0])`)
+    const wanted = steppedRectangle(sign * small)
+    assert.deepEqual(sent.change.resize, wanted.boxes, `${name}: the core's new size`)
+    assert.deepEqual(sent.effect, wanted.matrix, 'the core\'s map, as the effect')
+    const [box] = sent.change.resize
+    assert.deepEqual([box.left, box.top], [frame.left, frame.top], 'the top-left corner stays')
+    assert.ok(sign * (box.right - frame.right) > 0, `${name}: ${JSON.stringify(box)} against ${JSON.stringify(frame)}`)
+    await page.until("document.getElementById('undo').getAttribute('aria-label') === 'Undo Resize'")
+  }
+})
+
+test('Shift and Alt with the arrows resize the selection, a run of presses is one edit the tablet receives (#1018)', inBrave, async () => {
+  const { frame } = await openWithRectangleSelected()
+  const small = reader.step({ perPixel: await perPixel(0), shift: false })
+  await page.press('ArrowUp', 'shift', 'alt')
+  await page.press('ArrowRight', 'shift', 'alt')
+  await page.press('ArrowUp', 'shift', 'alt')
+  await page.press('ArrowLeft', 'shift', 'alt')
+  await page.until("document.querySelector('.chosen .lift')")
+  assert.equal(await waiting(), 0, 'nothing is kept while the presses go on')
+  await eventually('return (await fake.order()).length === 1', 'one edit was applied')
+  const sent = await inPage(`return fake.sentOf((await fake.order())[0])`)
+  assert.deepEqual(sent.change.resize, steppedRectangle(2 * small).boxes, 'three steps larger and one smaller')
+  assert.deepEqual([sent.change.resize[0].left, sent.change.resize[0].top], [frame.left, frame.top])
+  await new Promise((resolve) => setTimeout(resolve, 1000))
+  assert.equal((await applied()).length, 1, 'a run of presses made one edit')
+  assert.equal(await said(), COPY.resized(1, 0))
+})
+
+test('a run of resize presses waits as one edit, and one Undo brings the earlier size back (#1018)', inBrave, async () => {
+  const { frame } = await openWithRectangleSelected()
+  await inPage('await fake.plan({ off: true })')
+  for (let press = 0; press < 3; press++) await page.press('ArrowDown', 'shift', 'alt')
+  await eventually('return (await queue.waitingEdits()).length === 1', 'one edit waits')
+  await new Promise((resolve) => setTimeout(resolve, 1000))
+  assert.equal(await waiting(), 1, 'a run of presses is one edit')
+  const [{ change }] = await inPage('return queue.waitingEdits()')
+  assert.ok(width(change.resize[0]) < width(frame), 'smaller')
+  await page.until("document.getElementById('undo').getAttribute('aria-label') === 'Undo Resize'")
+  await page.evaluate("document.getElementById('undo').click()")
+  await eventually('return (await queue.waitingEdits()).length === 0', 'Undo took the edit off the queue')
+  for (const end = Date.now() + WAIT; Math.abs((await drawnBox()).right - frame.right) > 2 && Date.now() < end;) {
+    await new Promise((resolve) => setTimeout(resolve, LOOK_AGAIN))
+  }
+  const drawn = await drawnBox()
+  for (const side of ['left', 'top', 'right', 'bottom']) near(drawn[side], frame[side], `back to its size: ${side}`)
+  assert.deepEqual(await applied(), [], 'nothing was sent')
+})
+
+test('Escape before a run of resize presses ends sends nothing, and a field keeps Shift and Alt with the arrows (#1018)', inBrave, async () => {
+  const { frame } = await openWithRectangleSelected()
+  await page.press('ArrowUp', 'shift', 'alt')
+  await page.press('Escape')
+  await new Promise((resolve) => setTimeout(resolve, 900))
+  await nothingSent()
+  const drawn = await drawnBox()
+  for (const side of ['left', 'top', 'right', 'bottom']) near(drawn[side], frame[side], `back where it was: ${side}`)
+  await page.mouse(await pointOf(0, { ...frame, bottom: frame.top + 2 }))
+  await page.until("document.querySelector('.chosen .box')")
+  await page.evaluate("document.getElementById('query').focus()")
+  await page.press('ArrowUp', 'shift', 'alt')
+  await new Promise((resolve) => setTimeout(resolve, 900))
+  await nothingSent()
+})
+
+test('a selection with a picture dims Make Larger and Make Smaller, saying why once under both, and its keys say it too (#1018)', inBrave, async () => {
+  await openWithPictureSelected()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  await page.evaluate("document.getElementById('edit').click()")
+  await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  const entries = await page.evaluate(`['larger', 'smaller'].map((name) => {
+    const item = document.querySelector('#edit-menu [data-command=' + name + ']')
+    const why = item.querySelector('.why')
+    return [item.getAttribute('aria-disabled'), why.hidden, item.getAttribute('aria-describedby') === 'command-why-smaller']
+  })`)
+  assert.deepEqual(entries, [['true', true, true], ['true', false, true]], 'the reason shows once, under the last, and describes both')
+  assert.equal(await page.evaluate("document.getElementById('command-why-smaller').textContent"), COPY.resizeWhy)
+  // The other entries say nothing more.
+  assert.equal(await page.evaluate("document.querySelector('#edit-menu [data-command=cut]').getAttribute('aria-describedby')"), null)
+  await page.press('Escape')
+  await page.until("!document.getElementById('edit-menu').matches(':popover-open')")
+  await page.press('ArrowUp', 'shift', 'alt')
+  await barSaid(COPY.resizeRefused)
+  await new Promise((resolve) => setTimeout(resolve, 900))
+  await nothingSent()
+  // With nothing selected both are dimmed and say nothing more.
+  await page.press('Escape')
+  await page.until("!document.querySelector('.chosen .box')")
+  await page.evaluate("document.getElementById('edit').click()")
+  await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  assert.deepEqual(await page.evaluate("['larger', 'smaller'].map((name) => { const item = document.querySelector('#edit-menu [data-command=' + name + ']'); return [item.getAttribute('aria-disabled'), item.querySelector('.why').hidden] })"),
+    [['true', true], ['true', true]])
+  await page.press('Escape')
+})
+
 test('a stroke lifted at the smallest width leaves the template where it was, with no edge of its ink (#1019)', inBrave, async () => {
   reader.open(sample(SHAPES).bytes)
   const [, , ellipse] = reader.elements(0)
@@ -1246,10 +1382,11 @@ test('the context menu holds the commands of the bar, and works by keyboard', in
   assert.equal(await boxes(0), 1)
   assert.equal(await page.evaluate("document.getElementById('edit-menu').getAttribute('role')"), 'menu')
   assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#edit-menu > *')].map((item) => [item.getAttribute('role'), item.getAttribute('aria-keyshortcuts')])"),
-    [['menuitem', 'Control+X Meta+X'], ['menuitem', 'Delete Backspace'], ...['Left', 'Right', 'Up', 'Down'].map((name) => ['menuitem', `Arrow${name} Shift+Arrow${name}`]), ['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
+    [['menuitem', 'Control+X Meta+X'], ['menuitem', 'Delete Backspace'], ...['Left', 'Right', 'Up', 'Down'].map((name) => ['menuitem', `Arrow${name} Shift+Arrow${name}`]),
+      ['menuitem', 'Shift+Alt+ArrowUp Shift+Alt+ArrowRight'], ['menuitem', 'Shift+Alt+ArrowDown Shift+Alt+ArrowLeft'], ['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
   // The arrows go round, Home and End go to the ends.
   const commands = Object.keys(COPY.commands)
-  assert.deepEqual(commands, ['cut', 'delete', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'selectAll', 'deselect'])
+  assert.deepEqual(commands, ['cut', 'delete', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'selectAll', 'deselect'])
   assert.equal(await focused(), 'cut', 'with something selected the first command is Cut')
   await page.press('ArrowUp')
   assert.equal(await focused(), 'deselect')

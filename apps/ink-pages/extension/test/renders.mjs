@@ -255,6 +255,17 @@ const STATES = {
     await page.mouse(at, { through: [{ x: (at.x + edge) / 2, y: at.y }, { x: edge + 30, y: at.y }], hold: true })
     await page.until("document.body.dataset.resizing === 'right' && document.querySelector('.chosen canvas.ink')")
   },
+  // A resize by keys (#1018): Select All on a page of strokes, three presses of Shift+Alt+Up, kept as one edit that
+  // waits, as the tablet is not paired here; the frame at its new size, Undo Resize in the bar.
+  'resize-keys': async (page) => {
+    await openTabletNote('shapes-tablet')(page)
+    await page.evaluate("import('./editing.js').then(({ turnOnEditing }) => turnOnEditing())")
+    await page.evaluate("document.getElementById('pages').focus()")
+    await page.press('a', 'control')
+    await page.until("document.querySelectorAll('.grips .handle').length === 8")
+    for (let press = 0; press < 3; press++) await page.press('ArrowUp', 'shift', 'alt')
+    await page.until("document.getElementById('undo').getAttribute('aria-label') === 'Undo Resize' && document.querySelectorAll('.grips .handle').length === 8")
+  },
   // A drag from empty paper (#1010): the selection rectangle over the text box and part of the picture, the pointer held.
   marquee: async (page) => {
     await openTabletNote('content')(page)

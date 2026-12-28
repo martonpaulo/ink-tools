@@ -163,7 +163,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   const editable = (route === COMPUTER || (Object.hasOwn(destinations, route) && !destinations[route].readOnly)) && !check.problem
   note = {
     name, worker, steps, words, check, route, where, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
-    selection: NONE, selectionDrawn: null, elements: new Map(), painted: null, saving: false, lifted: null, drag: null, copyOnly: Boolean(copyOnly),
+    selection: NONE, selectionDrawn: null, elements: new Map(), painted: null, resizable: null, saving: false, lifted: null, drag: null, copyOnly: Boolean(copyOnly),
     inserting: false, finding: false, headings: null, headingsAsked: false, headingsFailed: false, kept: null,
   }
   $('selection-said').textContent = ''
@@ -787,6 +787,8 @@ async function drawSelection(shown) {
   }
   if (shown !== note || !sameSelection(selection, shown.selection)) return
   shown.painted = { selection, target: where.target, boxes: where.boxes }
+  // Whether the core resizes it, for the menu's Make Larger and Make Smaller (#1018).
+  shown.resizable = { selection, can: where.resizable }
   paint(shown.pages[selection.page], where, shown.lifted)
 }
 
@@ -1343,10 +1345,13 @@ function startResize(pressed, handle) {
   view.setPointerCapture(pressed.id)
 }
 
-/** The reader's question for a resize to the pointer, with `boxes` where the elements are now. */
-const resizeAsked = ({ page, handle, selection, press: { last, straight } }, boxes) => ({
-  page: page.page, ids: selection.ids, boxes, handle, ...pointOn(page, last), keepRatio: straight === true,
-})
+/**
+ * The reader's question for a resize to the pointer, with `boxes` where the elements are now; for a run of steps by
+ * keys or the menu (#1018), the page pixels it adds up to.
+ */
+const resizeAsked = ({ page, handle, selection, press: { last, straight }, stepped }, boxes) => (stepped
+  ? { page: page.page, ids: selection.ids, boxes, step: stepped.by }
+  : { page: page.page, ids: selection.ids, boxes, handle, ...pointOn(page, last), keepRatio: straight === true })
 
 function resizeTo(resize) {
   const { press: { start, last, shown } } = resize
@@ -1373,12 +1378,24 @@ function followResize(resize) {
     if (boxes.some((box) => box === null)) return
     while (resize.wanted && !resize.done && !resize.refused) {
       resize.wanted = false
-      const resized = await resize.press.shown.worker.call('resize', resizeAsked(resize, boxes))
+      const asked = resizeAsked(resize, boxes)
+      const resized = await resize.press.shown.worker.call('resize', asked)
       if (resized?.refusal) {
         resize.refused = true
         resize.resized = null
         say(COPY.resizeRefused)
         return void showSelection()
+      }
+      const { stepped } = resize
+      if (stepped) {
+        // A step past a limit (the smallest side, the page) changes nothing and is not kept, so the next press the
+        // other way acts at once; a press made while the reader answered stays.
+        const before = resize.resized?.boxes ?? boxes
+        if (!resized || resized.boxes.every((box, at) => sameBox(box, before[at]))) {
+          stepped.by -= asked.step - stepped.kept
+          continue
+        }
+        stepped.kept = asked.step
       }
       if (resized) resize.resized = resized
       showResized(resize)
@@ -1458,6 +1475,8 @@ async function resizeSelection(shown, resize) {
 const ARROW_RUN_QUIET = 650
 /** What is open over the page: a dialog or a menu, which keep their own keys. */
 const OVERLAY = 'dialog[open], :popover-open'
+/** What keeps its own keys, the arrows, Delete and the rest, over the page's: a field, a list and a menu. */
+const KEEPS_KEYS = 'input, select, textarea, [contenteditable], ol, ul, [role=menu]'
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 /**
@@ -1509,10 +1528,88 @@ addEventListener('keydown', (event) => {
   const arrow = ARROWS[event.key]
   if (!arrow || !note || event.defaultPrevented || document.body.dataset.view !== 'reading') return
   if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || note.selection.page === null) return
-  if (!event.target.closest || event.target.closest('input, select, textarea, [contenteditable], ol, ul, [role=menu]')
+  if (!event.target.closest || event.target.closest(KEEPS_KEYS)
     || document.querySelector(OVERLAY) || note.marquee || note.resize || (note.drag && !note.drag.nudged)) return
   event.preventDefault()
   void nudge(event.key, event.shiftKey)
+})
+
+// MARK: Resize by keys
+
+/**
+ * The keys of a resize by steps (#1018), held with Shift and Alt: Up and Right make it larger, Down and Left smaller,
+ * as a slider's arrow keys do (WAI-ARIA slider pattern).
+ */
+const STEPS = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }
+
+/** Whether the core resizes the open note's selection, as its last drawing found it (#1011); null before that. */
+function canResize() {
+  const { selection, resizable } = note
+  return selection.ids.length > 0 && resizable && sameSelection(resizable.selection, selection) ? resizable.can : null
+}
+
+/**
+ * Makes the selection one step larger or smaller by a key or its menu entry (#1018), as a resize that needs no
+ * pointer: the core's step (the reader's `step`, as the arrow keys move by) adds up while presses follow each other,
+ * the reader's `resize` gives the frame (the core's `ElementTransform.stepped`: the proportions and the top-left
+ * corner kept), the lifted ink shows it, and one edit is made once they stop, through the same `resizeSelection` as
+ * a drag on a handle. Escape before that sends nothing. A selection with a picture says that it cannot be resized yet.
+ */
+async function stepSize(larger) {
+  const shown = note
+  if (!shown || shown.selection.page === null || shown.marquee || shown.drag || (shown.resize && !shown.resize.stepped)) return
+  if (!shown.editable) return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyAt(shown.route))
+  const page = shown.pages[shown.selection.page]
+  let resize = shown.resize
+  if (!resize) {
+    const press = { shown, up: true }
+    resize = {
+      press, page, handle: null, selection: shown.selection, moving: true, wanted: false, resized: null, pending: null, done: false,
+      stepped: { by: 0, kept: 0, timer: null },
+    }
+    resize.ready = whereSelected(shown, resize.selection)
+    resize.ready.catch(() => {})
+    shown.resize = resize
+    const where = await resize.ready.catch(() => null)
+    if (!where?.resizable) {
+      if (where?.boxes.every(Boolean)) say(COPY.resizeRefused)
+      return void endStep(resize, true)
+    }
+    void lift(resize)
+  }
+  const size = await shown.worker.call('step', { perPixel: perPixel(page), shift: false })
+  if (shown.resize !== resize || resize.done || resize.ending) return
+  const run = resize.stepped
+  run.by += larger ? size : -size
+  resize.wanted = true
+  void followResize(resize).catch(logFailure)
+  clearTimeout(run.timer)
+  run.timer = setTimeout(() => void endStep(resize, false), ARROW_RUN_QUIET)
+}
+
+/** Ends a run of steps: one edit once it changed the frame, none when Escape came first. */
+async function endStep(resize, cancelled) {
+  if (resize.ending) return
+  resize.ending = true
+  clearTimeout(resize.stepped.timer)
+  const { shown } = resize.press
+  if (!cancelled) await followResize(resize).catch(logFailure)
+  resize.done = true
+  if (shown.resize === resize) shown.resize = null
+  if (shown !== note) return
+  if (!cancelled && !resize.refused && resize.resized) return resizeSelection(shown, resize)
+  await showSelection()
+}
+
+/** Shift and Alt with an arrow key resize a selection; a field, a list, a menu and a dialog keep theirs. */
+addEventListener('keydown', (event) => {
+  const sign = STEPS[event.key]
+  if (!sign || !note || event.defaultPrevented || document.body.dataset.view !== 'reading') return
+  if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey || event.isComposing || note.selection.page === null) return
+  if (!event.target.closest || event.target.closest(KEEPS_KEYS)
+    || document.querySelector(OVERLAY) || note.marquee || note.drag || (note.resize && !note.resize.stepped)) return
+  event.preventDefault()
+  void stepSize(sign > 0)
 })
 
 /**
@@ -1637,7 +1734,7 @@ addEventListener('keydown', (event) => {
   const plain = !event.ctrlKey && !event.metaKey && !event.shiftKey
   const cutting = (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'x'
   if (!cutting && !(plain && (event.key === 'Delete' || event.key === 'Backspace'))) return
-  if (!event.target.closest || event.target.closest('input, select, textarea, [contenteditable], ol, ul, [role=menu]')
+  if (!event.target.closest || event.target.closest(KEEPS_KEYS)
     || document.querySelector(OVERLAY) || note.selection.page === null) return
   event.preventDefault()
   void removeSelection(cutting)
@@ -1654,14 +1751,21 @@ for (const id of ['edit', 'insert', 'undo', 'redo']) $(id).hidden = !shell.offer
 /**
  * The commands of what is selected (#898), in the order of the menu: one list feeds the bar's Edit and the
  * context menu, so the two never differ. Each one is one entry: its name in `COPY.commands`, its keys,
- * whether it can run now, and what it does on `page`, the page of the selection, else the page pointed at
- * or in view. Insert has its own button and list (#919); Undo and Redo are in the bar (`undo.js`).
+ * whether it can run now, why not when it says so under its name (#1018), and what it does on `page`, the page
+ * of the selection, else the page pointed at or in view. Insert has its own button and list (#919); Undo and Redo are in the bar (`undo.js`).
  */
 const COMMANDS = [
   { name: 'cut', keys: 'Control+X Meta+X', can: () => note.selection.ids.length > 0, run: () => removeSelection(true) },
   { name: 'delete', keys: 'Delete Backspace', can: () => note.selection.ids.length > 0, run: () => removeSelection(false) },
   ...Object.keys(ARROWS).map((arrow) => ({
     name: `move${arrow.slice(5)}`, keys: `${arrow} Shift+${arrow}`, can: () => note.selection.ids.length > 0, run: () => nudge(arrow, false),
+  })),
+  ...[['larger', true], ['smaller', false]].map(([name, larger]) => ({
+    name,
+    keys: Object.keys(STEPS).filter((key) => STEPS[key] > 0 === larger).map((key) => `Shift+Alt+${key}`).join(' '),
+    can: () => canResize() === true,
+    why: () => (canResize() === false ? COPY.resizeWhy : null),
+    run: () => stepSize(larger),
   })),
   { name: 'selectAll', keys: 'Control+A Meta+A', can: () => true, run: (page) => selectAll(page) },
   { name: 'deselect', keys: 'Escape', can: () => note.selection.ids.length > 0, run: () => setSelection(NONE) },
@@ -1680,7 +1784,9 @@ const MENU_GAP = 4
 for (const command of COMMANDS) {
   const keys = element('span', { className: 'keys', textContent: COPY.commandKeys[command.name](isMac) })
   keys.setAttribute('aria-hidden', 'true')
-  const item = element('button', { type: 'button', tabIndex: -1 }, element('span', { textContent: COPY.commands[command.name] }), keys)
+  // Why it cannot run, under its name, for a command that says so (#1018).
+  const why = command.why && element('span', { className: 'why', id: `command-why-${command.name}`, hidden: true })
+  const item = element('button', { type: 'button', tabIndex: -1 }, element('span', { textContent: COPY.commands[command.name] }), keys, ...(why ? [why] : []))
   item.setAttribute('role', 'menuitem')
   item.setAttribute('aria-keyshortcuts', command.keys)
   item.dataset.command = command.name
@@ -1733,7 +1839,19 @@ function showMenu(which, anchor, opener = null) {
 function openMenu(anchor, page, opener = null) {
   if (!note || !shell.offers.keep) return
   menuPage = page
-  for (const [at, command] of COMMANDS.entries()) menu.children[at].setAttribute('aria-disabled', String(!command.can()))
+  const whys = COMMANDS.map((command) => command.why?.() ?? null)
+  for (const [at, command] of COMMANDS.entries()) {
+    const item = menu.children[at]
+    item.setAttribute('aria-disabled', String(!command.can()))
+    const reason = item.querySelector('.why')
+    if (!reason) continue
+    // Entries next to each other with one reason show it once, under the last; each is described by it.
+    let last = at
+    while (whys[at] && whys[last + 1] === whys[at]) last += 1
+    Object.assign(reason, { textContent: whys[at] ?? '', hidden: !whys[at] || last !== at })
+    if (whys[at]) item.setAttribute('aria-describedby', menu.children[last].querySelector('.why').id)
+    else item.removeAttribute('aria-describedby')
+  }
   showMenu(menu, anchor, opener)
 }
 
@@ -1855,6 +1973,10 @@ addEventListener('keydown', (event) => {
   if (note.drag?.nudged) {
     event.preventDefault()
     return void endNudge(note.drag, true)
+  }
+  if (note.resize?.stepped) {
+    event.preventDefault()
+    return void endStep(note.resize, true)
   }
   if (note.resize) {
     event.preventDefault()

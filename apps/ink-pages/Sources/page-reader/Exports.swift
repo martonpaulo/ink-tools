@@ -163,7 +163,8 @@ func selectAll(page: Int32) -> Int32 { answer { try json(opened().selectAll(page
 func move() -> Int32 { answer { try json(opened().move(decoded(takeInput()))) } }
 
 /// A drag of a handle of the selection frame (#1011): the input is JSON, `{"page", "ids", "boxes", "handle", "x", "y",
-/// "keepRatio"}`, the boxes where the elements are now; the answer `{"matrix", "boxes", "refusal"}` from the core's
+/// "keepRatio"}`, the boxes where the elements are now, or `{"page", "ids", "boxes", "step"}` for a step by a key or a
+/// menu entry (#1018), its page pixels less than zero to shrink; the answer `{"matrix", "boxes", "refusal"}` from the core's
 /// `ElementTransform`, kept on the page, or `null` when the frame would not fit on it.
 @_expose(wasm, "resize")
 @_cdecl("page_reader_resize")
