@@ -84,6 +84,30 @@ test('Single Page shows one page, and the arrows, Page Down at its end, Home and
   assert.ok(await page.evaluate("document.getElementById('pages').scrollTop <= document.querySelectorAll('#pages .page')[1].offsetTop + 2"))
 })
 
+/** One turn of the wheel over the pages, as a mouse sends it. */
+const wheel = (deltaY) => page.evaluate(`document.getElementById('pages').dispatchEvent(new WheelEvent('wheel', { deltaY: ${deltaY}, bubbles: true }))`)
+
+test('in Single Page the wheel turns past the end and the top, once a flick, and a turn is read out', inBrave, async () => {
+  await open(LONG)
+  await pick('single')
+  await page.evaluate("document.getElementById('pages').scrollTop = 0")
+  await wheel(100)
+  assert.deepEqual(await state(), { shown: [1], number: 1 }, 'no turn before the end of the page')
+  await page.evaluate("(() => { const view = document.getElementById('pages'); view.scrollTop = view.scrollHeight })()")
+  await wheel(100)
+  assert.deepEqual(await state(), { shown: [2], number: 2 })
+  assert.match(await page.evaluate("document.getElementById('place-said').textContent"), /^Page 2 /)
+  await page.evaluate("document.getElementById('pages').scrollTop = 0")
+  await wheel(-100)
+  assert.deepEqual(await state(), { shown: [2], number: 2 }, 'the same flick does not turn twice')
+  await page.evaluate('new Promise((resolve) => setTimeout(resolve, 700))')
+  await page.evaluate("document.getElementById('pages').scrollTop = 0")
+  await wheel(-100)
+  assert.deepEqual(await state(), { shown: [1], number: 1 })
+  // A page freed while it was hidden is see-through, so shown again it is never a black sheet before it is drawn.
+  assert.ok(await page.evaluate(`[...document.querySelectorAll('#pages .sheet canvas')].every((one) => one.width > 0 || getComputedStyle(one).opacity === '0')`))
+})
+
 test('Two Pages shows two pages side by side and turns by two; changing the view keeps the page', inBrave, async () => {
   await open(LONG)
   await pick('two')

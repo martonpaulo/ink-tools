@@ -271,8 +271,11 @@ const near = watch(view, 'section', (page, isNear) => {
 })
 const nearInList = watch(side, 'item', (page, isNear) => { page.nearInList = isNear })
 
+// A freed canvas is see-through: shown again, an opaque canvas of no size paints black until it is drawn (#937). It
+// stays in the page, so a screen reader still gets the page's picture by name.
 function release(page) {
   page.canvas.width = page.canvas.height = 0
+  page.canvas.dataset.freed = ''
   page.drawn = false
 }
 
@@ -323,6 +326,7 @@ function drawAgain(page) {
 function put(page, rgba, templateMissing) {
   const { canvas, width, height } = page
   Object.assign(canvas, { width, height })
+  delete canvas.dataset.freed
   canvas.getContext('2d', { alpha: false }).putImageData(new ImageData(rgba, width, height), 0, 0)
   page.drawn = true
   if (!page.pictured) {
@@ -579,6 +583,11 @@ function showSpread(page) {
  * Turns to the spread before (`by` -1) or after (1), or with `to` to the one of that page; its top is shown, or its
  * end with `atEnd`, as Page Up goes back. False when there is no such spread.
  */
+/** When the last turn was, so that one flick of the wheel turns one spread, not every one it keeps scrolling past. */
+let turnedAt = -Infinity
+/** The time after a turn in which the wheel does not turn again. */
+const WHEEL_REST = 620
+
 function turn(by, { to = null, atEnd = false } = {}) {
   const { first, last } = spreadOf(note.page)
   const page = to ?? (by > 0 ? last + 1 : first - 1)
@@ -587,6 +596,9 @@ function turn(by, { to = null, atEnd = false } = {}) {
   const start = spreadOf(page).first
   scrollTo(atEnd ? view.scrollHeight - view.clientHeight : note.pages[start].section.offsetTop)
   setCurrent(start)
+  // The line under the name is not read out when it changes; a turn says the new place (#937).
+  $('place-said').textContent = $('place').title
+  turnedAt = performance.now()
   void draw()
   return true
 }
@@ -640,6 +652,17 @@ addEventListener('keydown', (event) => {
     : false
   if (turned) event.preventDefault()
 })
+
+// The wheel and a trackpad turn too, past the top or the end of the spread, as Preview does: with no bar, a mouse
+// or a touch would else turn only through the list (#937).
+view.addEventListener('wheel', (event) => {
+  if (!note || view.dataset.layout === CONTINUOUS || event.ctrlKey || event.metaKey) return
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX) || performance.now() - turnedAt < WHEEL_REST) return
+  const atBottom = view.scrollTop + view.clientHeight >= view.scrollHeight - SAME_PLACE
+  const atTop = view.scrollTop <= SAME_PLACE
+  if (event.deltaY > 0 && atBottom) turn(1)
+  else if (event.deltaY < 0 && atTop) turn(-1, { atEnd: true })
+}, { passive: true })
 
 // MARK: Zoom
 

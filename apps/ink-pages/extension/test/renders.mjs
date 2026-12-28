@@ -40,7 +40,12 @@ const CLOCK = `(() => {
   localStorage.removeItem('lastNote')
 })()`
 const STORE_STATES = ['reading', 'results', 'library']
-const drawn = "[...document.querySelectorAll('.sheet canvas')].some(({ width }) => width > 0)"
+// Some page is drawn, and every page shown in the view is: a page turned to is drawn before it is pictured (#937).
+const drawn = `[...document.querySelectorAll('.sheet canvas')].some(({ width }) => width > 0)
+  && [...document.querySelectorAll('#pages .page:not([hidden]) .sheet canvas')].every((one) => {
+    const { top, bottom } = one.parentElement.getBoundingClientRect()
+    return one.width > 0 || bottom <= 0 || top >= innerHeight
+  })`
 /** The page kept the `count` notes it opened, in its own time: a reload before that would lose one. */
 const kept = (count) => `(await (await import('./library.js')).listNotes()).length === ${count}`
 // Every small page in view is drawn; none is in view while the list is closed.

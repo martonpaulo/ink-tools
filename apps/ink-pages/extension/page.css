@@ -373,6 +373,7 @@ header {
   width: min(50cqw - 2 * var(--space-s), (100cqh - 2 * var(--space-l) - var(--space-3xs)) * var(--width) / var(--height));
 }
 .sheet canvas { display: block; width: 100%; height: 100%; }
+.sheet canvas[data-freed] { opacity: 0; }
 .sheet .notice { position: absolute; inset: 0; display: grid; place-content: center; padding: var(--space-m); text-align: center; }
 .found {
   position: absolute;
