@@ -95,24 +95,6 @@ import Testing
         }
     }
 
-    /// Whether Core Graphics, which draws the app's preview of a shape, is on this system.
-    #if canImport(CoreGraphics)
-        static let hasCoreGraphics = true
-    #else
-        static let hasCoreGraphics = false
-    #endif
-
-    /// Skipped on Linux, which has no picture to draw the preview into (#905): the browser draws
-    /// its own (#973).
-    @Test(.enabled(if: ShapeDrawingTests.hasCoreGraphics)) func thePreviewCoversTheShapeAndItsLineInBlack() throws {
-        #if canImport(CoreGraphics)
-            let shape = draw(.line, CGPoint(x: 100, y: 200), CGPoint(x: 300, y: 200))
-            let preview = try #require(ShapeDrawing.preview(shape))
-            #expect(preview.rect == EditRect(left: 97, top: 197, right: 303, bottom: 203))
-            #expect(preview.image.width == 206 && preview.image.height == 6)
-        #endif
-    }
-
     @Test func aShapeEditIsOneGeometryInsertUndoneByItsBackup() throws {
         let shape = draw(.ellipse, CGPoint(x: 100, y: 200), CGPoint(x: 500, y: 400))
         let edit = NoteEdit.insertShape(page: 1, shape: shape, penColor: .black, penWidth: ShapeDrawing.penWidth)

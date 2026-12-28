@@ -14,8 +14,8 @@ let webAssembly = Context.environment["INK_PAGES_WASM"] == "1"
 let noteFormat: Target.Dependency = .product(name: "NoteFormat", package: "NoteFormat")
 
 let coreTargets: [Target] = [
-    // Pure logic: PortableFoundation only, CoreGraphics in a `+Apple` file (AGENTS.md,
-    // Validation). It keeps the nonisolated default, so its callers decide isolation.
+    // Pure logic: PortableFoundation only (AGENTS.md, The core; scripts/validate.sh).
+    // It keeps the nonisolated default, so its callers decide isolation.
     .target(
         name: "InkPagesKit",
         dependencies: [.product(name: "PortableFoundation", package: "NoteFormat")],

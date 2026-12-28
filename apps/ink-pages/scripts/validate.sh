@@ -9,14 +9,15 @@ fail() { echo "error: $1" >&2; failures=$((failures + 1)); }
 
 [[ -L CLAUDE.md && $(readlink CLAUDE.md) == AGENTS.md ]] || fail "CLAUDE.md must be a symlink to AGENTS.md"
 
-# The rules build and are tested on Linux, which has no CoreGraphics (#905): only a `+Apple` file may
-# import it. PortableFoundation is Foundation there, and what stands for it in WebAssembly, which has
-# no whole Foundation (#969).
+# The rules build and are tested on Linux and as WebAssembly only (#905, #969), so no file may import
+# CoreGraphics, which CI never builds (#980). PortableFoundation is Foundation there, and what stands
+# for it in WebAssembly, which has no whole Foundation (#969).
 for file in Sources/InkPagesKit/*.swift; do
+  [[ $file != *+Apple.swift ]] || fail "$file: InkPagesKit has no Apple-only file, which no CI job builds (#980)"
   while IFS= read -r module; do
-    case $file:$module in
-      *:PortableFoundation | *+Apple.swift:CoreGraphics) ;;
-      *) fail "$file imports $module; InkPagesKit may import only PortableFoundation, and CoreGraphics in a file named +Apple.swift" ;;
+    case $module in
+      PortableFoundation) ;;
+      *) fail "$file imports $module; InkPagesKit may import only PortableFoundation" ;;
     esac
   done < <(sed -n 's/^import \([A-Za-z]*\).*/\1/p' "$file")
 done

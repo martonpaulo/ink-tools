@@ -73,8 +73,8 @@ name is `InkPages`, the slug `ink-pages` (folder, gates, site address).
 A SwiftPM package on the owner's Swift standard (`bench-project-standards`'s `swift-apps.md`): `Package.swift`,
 `Makefile`, `scripts/` and the shared `.swiftlint.yml` and `.swift-format`, copied unchanged.
 
-- Both modules import `PortableFoundation`, never the whole `Foundation`, so they build as WebAssembly; CoreGraphics
-  is only in a `+Apple.swift` file (`scripts/validate.sh` checks `InkPagesKit`).
+- Both modules import `PortableFoundation`, never the whole `Foundation`, so they build as WebAssembly; `InkPagesKit`
+  imports nothing else and has no `+Apple.swift` file, which no CI job would build (`scripts/validate.sh`, [#980](https://github.com/martonpaulo/ink-tools/issues/980)).
 - The core knows no tool and no browser: a new place to save a note conforms to `NoteDestination`, and a new way to
   reach the tablet is a connection that gives the contract of `extension/connection.js`, one line of `extension/destinations.js` ([#903](https://github.com/martonpaulo/ink-tools/issues/903)). One that is off leaves the rest working.
 - The rule `ink-pages-layers` of `scripts/boundaries.py` holds these borders ([#928](https://github.com/martonpaulo/ink-tools/issues/928)): `NoteFormat/` imports neither `InkPagesKit` nor the door and names no connection, the core names no browser, and a connection of the extension imports no other connection and no file of the page.
@@ -133,6 +133,6 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
 
 `ink-pages-core` runs `make check` on Linux in CI (`validate-ink-pages-core.yml`, [#905](https://github.com/martonpaulo/ink-tools/issues/905)): SwiftLint and swift-format, `scripts/validate.sh`, and the tests of `NoteFormat/` and
 `InkPagesKit`. There `PageDrawing` draws strokes and pictures with the portable drawing (`PortableDrawing`, `PortablePNG`, `Deflate`, [#973](https://github.com/martonpaulo/ink-tools/issues/973)), text in Roboto, the tablet's font, by its measured layout (`TrueTypeFont`, `PortableText`, the font from `scripts/font_data.py`, [#976](https://github.com/martonpaulo/ink-tools/issues/976)),
-and refuses a JPEG with `unsupportedPicture`. No CI job builds the `+Apple.swift` files; run `make core-test` on a Mac after a change to one.
+and refuses a JPEG with `unsupportedPicture`. A `canImport(CoreGraphics)` branch, such as `PageDrawing`'s, is built on a Mac only; run `make core-test` there after a change to one.
 `ink-pages-wasm` runs `make wasm-check` on Linux in CI (`validate-ink-pages-wasm.yml`, [#969](https://github.com/martonpaulo/ink-tools/issues/969)): both modules as one WebAssembly file of at most 10 MB, with the native build's results on every sample note. A reader change
 keeps every parse and decode failure a `NoteFormatError`, never a blank page, and adds its test in `NoteFormat/Tests/`; it checks each address, length and index of a file before use, a failure names its page, and `DamagedCopiesTests` tries damaged copies of every fixture (`DAMAGED_COPIES=2000`, a release build: the long run, [#895](https://github.com/martonpaulo/ink-tools/issues/895)). An interface change of the extension lands with its renders (root `AGENTS.md` › Interface paths).
