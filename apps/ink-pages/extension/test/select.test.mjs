@@ -12,6 +12,7 @@ import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { CONNECTIONS, COPY } from '../copy.js'
 import { connectionOver } from '../paired.js'
 import { Reader } from '../reader.js'
+import { greyPixels, pngSize } from '../../scripts/lib/png.mjs'
 import { clearData, driveFakeCopy, leave, stateOf } from './driver.mjs'
 import { sample, samples, withRecord } from './samples.mjs'
 
@@ -32,6 +33,8 @@ const KINDS = ['stroke', 'picture', 'textBox']
 /** How far a drag goes, in CSS pixels: well past the 4 that make a press a drag. */
 const DRAG = { x: 60, y: 40 }
 const STEPS = 6
+/** The smallest view the renders draw (renders.mjs, SIZES), in CSS pixels at two device pixels each. */
+const SMALLEST = { width: 320, height: 640, scale: 2 }
 const WAIT = 20_000
 const LOOK_AGAIN = 20
 
@@ -902,6 +905,67 @@ test('a drag on a corner and on an edge resizes the selection, and the tablet re
     assert.deepEqual(sent.change.areas, [false], 'a stroke')
     assert.equal(sent.effect[1] + sent.effect[2], 0, 'a resize turns nothing')
     await page.until("document.getElementById('undo').getAttribute('aria-label') === 'Undo Resize'")
+  }
+})
+
+test('a stroke lifted at the smallest width leaves the template where it was, with no edge of its ink (#1019)', inBrave, async () => {
+  reader.open(sample(SHAPES).bytes)
+  const [, , ellipse] = reader.elements(0)
+  const { frame } = ellipse
+  // The smallest width the renders draw, where the page is scaled down most and its ink's edge spreads furthest.
+  await page.resize(SMALLEST)
+  try {
+    await openEditable(SHAPES)
+    // A press on the ellipse's left side, on its ink; the drag takes it to the right, clear of where it was.
+    const from = await pointOf(0, { ...frame, right: frame.left + 2 })
+    const release = await page.mouse(from, { through: through(from, { x: 70, y: 0 }), hold: true })
+    try {
+      await page.until("document.querySelector('.chosen canvas.hole') && document.querySelector('.chosen canvas.ink')")
+      // The ellipse's ink has left its old place once its box is drawn wholly to the right of it.
+      await page.until(`(() => {
+        const sheet = document.querySelectorAll('.sheet')[0]
+        const box = sheet.getBoundingClientRect()
+        const per = box.width / Number(sheet.parentElement.style.getPropertyValue('--width'))
+        return sheet.querySelector('.chosen .box').getBoundingClientRect().left - box.left > ${frame.right} * per + 2
+      })()`)
+      await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))')
+      const places = () => page.evaluate(`(() => {
+        const sheet = document.querySelectorAll('.sheet')[0]
+        const box = sheet.getBoundingClientRect()
+        const per = box.width / Number(sheet.parentElement.style.getPropertyValue('--width'))
+        const frame = ${JSON.stringify(frame)}
+        // Where the ellipse was, with a CSS pixel more on each side, and as large a place of bare template under it.
+        const old = { left: box.left + frame.left * per - 1, top: box.top + frame.top * per - 1, right: box.left + frame.right * per + 1, bottom: box.top + frame.bottom * per + 1 }
+        const below = old.bottom - old.top + 10
+        return [old, { ...old, top: old.top + below, bottom: old.bottom + below }]
+      })()`)
+      // The view may still scroll after the drag: the picture counts once the places are the same before and after it.
+      let [old, empty] = await places()
+      let shot = await page.shot()
+      for (let again = await places(); JSON.stringify(again) !== JSON.stringify([old, empty]); again = await places()) {
+        ;[old, empty] = again
+        shot = await page.shot()
+      }
+      const { width, height } = pngSize(shot)
+      const grey = greyPixels(shot)
+      // The darkest grey of a place, in the device pixels of the picture that it holds.
+      const darkest = ({ left, top, right, bottom }) => {
+        let least = 255
+        const [x0, x1] = [Math.max(Math.floor(left * SMALLEST.scale), 0), Math.min(Math.ceil(right * SMALLEST.scale), width)]
+        const [y0, y1] = [Math.max(Math.floor(top * SMALLEST.scale), 0), Math.min(Math.ceil(bottom * SMALLEST.scale), height)]
+        assert.ok(x1 - x0 > 0 && y1 - y0 > 0, 'the place is in view')
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) least = Math.min(least, grey[y * width + x])
+        }
+        return least
+      }
+      assert.ok(darkest(old) >= darkest(empty), `no pixel darker than the template where the ellipse was: ${darkest(old)} against ${darkest(empty)}`)
+    } finally {
+      await page.press('Escape')
+      await release()
+    }
+  } finally {
+    await page.resize({ width: 1200, height: 800 })
   }
 })
 

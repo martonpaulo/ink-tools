@@ -691,6 +691,8 @@ const REACH = 4
 /** Room around a lifted element for the edge of its ink, and the thinnest path of a lifted stroke, in page pixels. */
 const EDGE = 3
 const THINNEST = 4
+/** How far a lifted element's hole reaches past its ink, in CSS pixels (#1019). */
+const HOLE_MARGIN = 2
 /** No selection, as the reader's `click` answers it. */
 const NONE = Object.freeze({ page: null, ids: [] })
 /** The reason of a move that no target can name (`FAILURES.edit` of copy.js). */
@@ -1146,7 +1148,8 @@ function showMoved({ moved, page, done }) {
  * pointer, and the page's template covers where it was: on the kept copy and, once an edit ahead moved it, where
  * the page draws it now (#314).
  * shortcut: a stroke's shape is its path at the width its box leaves around it, as the Mac lifted it, so a
- * neighbour's ink that close lifts too; a reader that draws a page without some elements would close it.
+ * neighbor's ink that close lifts too, and its hole reaches `HOLE_MARGIN` further, so a neighbor's ink within that
+ * margin is covered while it moves (#1019); a reader that draws a page without some elements would close both.
  */
 async function lift(drag) {
   const { page, selection, press: { shown } } = drag
@@ -1179,44 +1182,56 @@ async function lift(drag) {
 
 /**
  * The ink of `page` inside the shapes of `outlines`, as a picture of the box around them, and its template in
- * the same shapes, there and where the edits ahead put them, `by` further.
+ * the same shapes widened by `HOLE_MARGIN`, there and where the edits ahead put them, `by` further.
  */
 function cut(page, outlines, ink, paper, by) {
   const box = around(outlines.map(({ frame }) => frame))
-  const room = EDGE + THINNEST
-  const crop = {
+  // The view smooths the page as it scales it down, so the ink's edge spreads past the ink by a CSS pixel or more:
+  // the hole reaches that far past it at the size the page is shown now (#1019, as #478 did on the Mac).
+  const margin = Math.ceil(HOLE_MARGIN * perPixel(page))
+  const within = (room) => ({
     left: Math.max(box.left - room, 0), top: Math.max(box.top - room, 0),
     right: Math.min(box.right + room, page.width), bottom: Math.min(box.bottom + room, page.height),
-  }
-  const [width, height] = [crop.right - crop.left, crop.bottom - crop.top]
-  const shapes = new OffscreenCanvas(width, height)
-  const drawn = shapes.getContext('2d')
-  drawn.translate(-crop.left, -crop.top)
-  Object.assign(drawn, { lineCap: 'round', lineJoin: 'round' })
-  for (const { frame, points, area } of outlines) {
-    if (area || points.length < 2) {
-      drawn.fillRect(frame.left - EDGE, frame.top - EDGE, frame.right - frame.left + 2 * EDGE, frame.bottom - frame.top + 2 * EDGE)
-      continue
+  })
+  const shapes = (crop, widened) => {
+    const canvas = new OffscreenCanvas(crop.right - crop.left, crop.bottom - crop.top)
+    const drawn = canvas.getContext('2d')
+    drawn.translate(-crop.left, -crop.top)
+    Object.assign(drawn, { lineCap: 'round', lineJoin: 'round' })
+    const grown = EDGE + widened
+    for (const { frame, points, area } of outlines) {
+      if (area || points.length < 2) {
+        drawn.fillRect(frame.left - grown, frame.top - grown, frame.right - frame.left + 2 * grown, frame.bottom - frame.top + 2 * grown)
+        continue
+      }
+      // The pen's width is what the stroke's box holds around its path.
+      const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)]
+      const spread = Math.min(frame.right - frame.left - (Math.max(...xs) - Math.min(...xs)), frame.bottom - frame.top - (Math.max(...ys) - Math.min(...ys)))
+      drawn.lineWidth = Math.max(spread, THINNEST) + 2 * grown
+      drawn.beginPath()
+      drawn.moveTo(...points[0])
+      for (const point of points.slice(1)) drawn.lineTo(...point)
+      drawn.stroke()
     }
-    // The pen's width is what the stroke's box holds around its path.
-    const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)]
-    const spread = Math.min(frame.right - frame.left - (Math.max(...xs) - Math.min(...xs)), frame.bottom - frame.top - (Math.max(...ys) - Math.min(...ys)))
-    drawn.lineWidth = Math.max(spread, THINNEST) + 2 * EDGE
-    drawn.beginPath()
-    drawn.moveTo(...points[0])
-    for (const point of points.slice(1)) drawn.lineTo(...point)
-    drawn.stroke()
+    return canvas
   }
-  const picture = ({ rgba }, className, { left, top }) => {
+  const picture = ({ rgba }, className, crop, mask, { left, top } = crop) => {
+    const [width, height] = [crop.right - crop.left, crop.bottom - crop.top]
     const canvas = element('canvas', { width, height, className })
     const context = canvas.getContext('2d')
     context.putImageData(new ImageData(rgba, page.width, page.height), -left, -top, left, top, width, height)
     context.globalCompositeOperation = 'destination-in'
-    context.drawImage(shapes, 0, 0)
+    context.drawImage(mask, 0, 0)
     return canvas
   }
-  const places = by.dx === 0 && by.dy === 0 ? [crop] : [crop, shifted(crop, by.dx, by.dy)]
-  return { crop, ink: picture(ink, 'ink', crop), holes: places.map((place) => ({ node: picture(paper, 'hole', place), crop: place })) }
+  const crop = within(EDGE + THINNEST)
+  const wide = within(EDGE + THINNEST + margin)
+  const hole = shapes(wide, margin)
+  const places = by.dx === 0 && by.dy === 0 ? [wide] : [wide, shifted(wide, by.dx, by.dy)]
+  return {
+    crop, ink: picture(ink, 'ink', crop, shapes(crop, 0)),
+    holes: places.map((place) => ({ node: picture(paper, 'hole', wide, hole, place), crop: place })),
+  }
 }
 
 /** Ends a drag: one edit once it moved the selection, none when Escape or the browser cancelled it. */
