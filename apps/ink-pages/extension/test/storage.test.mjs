@@ -739,6 +739,19 @@ test('a note changed on the other side between two edits is still refused and ke
   assert.equal((await inPage(page, 'return library.listNotes()')).filter(({ name }) => name === 'Between.note').length, 2)
 })
 
+test('an edit refused as changed while the other side holds the kept copy ends with its own reason, and later edits leave (#1037)', options, async () => {
+  const { id, hash } = await heldNote(page, 'Unknown.note', [9, 9, 5])
+  // Kept on a base the note does not remember, as a page that stopped following does; the connection refuses it as changed.
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: 'a-copy-no-list-holds', change: {} }, 'unknown-1')`)
+  await eventually(page, "return (await queue.waitingEdits()).some((edit) => edit.key === 'unknown-1' && edit.state === 'refused' && edit.reason !== 'changed')", 'the first edit settled')
+  assert.equal((await editsWith(page, 'unknown-1'))[0].reason, 'unknownBase')
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: ${JSON.stringify(hash)}, change: {} }, 'unknown-2')`)
+  await eventually(page, "return (await fake.applied())['unknown-2'] === 1", 'the later edit applied')
+  assert.equal((await inPage(page, 'return fake.applied()'))['unknown-1'], undefined)
+  assert.equal((await inPage(page, 'return library.listNotes()')).filter(({ name }) => name === 'Unknown.note').length, 1, 'no second copy')
+  assert.equal((await copies(page, id)).conflict, null)
+})
+
 test('while the copy an applied edit left cannot be read, the next edit waits (#992)', options, async () => {
   const { id, hash } = await heldNote(page, 'Unread.note', [9, 9, 3])
   await inPage(page, "await fake.plan({ unread: true })")

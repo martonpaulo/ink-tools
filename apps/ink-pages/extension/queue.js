@@ -71,6 +71,11 @@ export const PARTLY = 'partly'
  */
 export const INK_MOVED = 'inkMoved'
 export const INK_MOVED_KEPT = 'inkMovedKept'
+/**
+ * Why an edit was refused as `changed` while the other side holds the kept copy's own bytes: the edit's `base` is a copy
+ * the note does not remember, so it is no change of the other side. It stops no later edit and is never read for again.
+ */
+export const UNKNOWN_BASE = 'unknownBase'
 /** How many times the page asks the worker to keep an edit, and how long it waits between, in ms. */
 const TRIES = 5
 const PAUSE = 150
@@ -244,7 +249,11 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly, 
     const edit = (await waitingEdits()).find((one) => one.note === note.id && (one.state !== STATE.refused || one.reason === REFUSED.changed))
     if (edit?.state === STATE.unknown) return
     // The other copy waits to be kept while it cannot be read; each round tries again.
-    if (edit?.state === STATE.refused) return keepBoth(destination, note.id, words)
+    if (edit?.state === STATE.refused) {
+      if (!await keepBoth(destination, note.id, words)) return
+      await settleUnknownBase(edit, route)
+      continue
+    }
     // The copy an applied edit left is read first, after the last edit too, so the page shows it; one that
     // cannot be read keeps the next edit waiting.
     const reading = Date.now()
@@ -334,7 +343,10 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly, 
     const reason = partly ? PARTLY : String(result?.refused ?? REFUSED.invalid)
     // `why` is the connection's own name of the refusal, which the page says in its words (#897).
     await refuse(edit, route, reason, result?.why, partly)
-    if (reason === REFUSED.changed) return keepBoth(destination, note.id, words)
+    if (reason === REFUSED.changed) {
+      if (!await keepBoth(destination, note.id, words)) return
+      await settleUnknownBase(edit, route)
+    }
   }
 }
 
@@ -374,25 +386,36 @@ async function keptInk(destination, edit, route, inkMoved) {
 /**
  * Keeps the other side's copy beside a note whose edit was refused because it changed there: read whole
  * through the connection, at the note's address, and never merged. One that cannot be read now waits for
- * the next round; a note with no address there has only its own copy in the extension.
+ * the next round; a note with no address there has only its own copy in the extension. Resolves true when the other
+ * side holds the kept copy's own bytes: nothing changed there, so no second copy is kept.
  */
 async function keepBoth(destination, id, words) {
   const note = await transaction(['notes'], 'readonly', ({ notes }) => answer(notes.get(id)))
-  if (!note || note.conflict || typeof note.where !== 'string') return
+  if (!note || note.conflict || typeof note.where !== 'string') return false
   let bytes
   try {
     bytes = new Uint8Array((await destination.read(note.where)).bytes)
   } catch {
-    return
+    return false
   }
-  const copy = new Blob([bytes])
   const hash = await sha256(bytes)
+  if (hash === note.hash) return true
+  const copy = new Blob([bytes])
   // A copy the reader cannot read is still kept whole; Find only has none of its words.
   const pages = await words(bytes).catch(() => [])
   // A copy that cannot be kept now, on a full disk for one, is tried again on the next round; the other
   // notes of this round still go.
   await keepBeside(id, { copy, hash, words: pages }).catch(logFailure)
+  return false
 }
+
+/** Gives an edit refused as `changed` its own reason, once the other side proved to hold the kept copy (UNKNOWN_BASE). */
+const settleUnknownBase = (edit, route) => transaction(['edits', 'events'], 'readwrite', async (stores) => {
+  const current = await answer(stores.edits.get(edit.seq))
+  if (current?.state !== STATE.refused || current.reason !== REFUSED.changed) return
+  await answer(stores.edits.put({ ...current, reason: UNKNOWN_BASE }))
+  await record(stores, { note: edit.note, route, kind: EVENTS.refused, reason: UNKNOWN_BASE })
+}).finally(announce)
 
 /**
  * Makes an edit the connection cannot take yet by replacing the whole note (#878): written on the kept copy by

@@ -252,6 +252,7 @@ export const FAILURES = {
   // An edit that was not sent or not applied: the queue's reasons (`queue.js`) and a whole note's save (`save.js`).
   edit: {
     changed: ({ name, place }) => `“${name}” changed on ${place} too, so Ink Pages kept both copies and sent nothing. Open the newer copy and make the edit again there.`,
+    unknownBase: ({ name, place }) => `This edit was made on a copy of “${name}” that Ink Pages no longer knows, and ${place} has the note as it is kept here, so nothing was sent. Make the edit again.`,
     gone: ({ name, place }) => `${capital(place)} no longer has “${name}”, so the edit was not sent. Its copy stays here; choose Save Backups… to keep it as a file.`,
     invalid: ({ name, place }) => `${capital(place)} could not apply this edit to “${name}”, so nothing changed there. Try again.`,
     unknown: ({ name, place }) => `${capital(place)} did not say whether this edit reached “${name}”. Check the note on ${place}, and make the edit again if it is missing.`,
