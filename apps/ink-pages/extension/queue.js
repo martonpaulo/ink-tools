@@ -176,10 +176,13 @@ export function keep(edit, now = Date.now()) {
     if (!kept) throw Object.assign(new Error('no such note'), { kind: 'gone' })
     // The page read a copy a renewal has replaced since, one renewal ago or more: its target names boxes on that copy,
     // which no renewal moved (`renewCopy` moves only the edits kept), so the edit is made again on the new one (#314).
-    const replaced = [kept.renewedFrom ?? []].flat()
-    if (target && replaced.includes(base) && kept.hash !== base) throw Object.assign(new Error('the copy was renewed'), { kind: COPY_CHANGED })
+    const renewed = kept.hash !== base && [kept.renewedFrom ?? []].flat().includes(base)
+    if (target && renewed) throw Object.assign(new Error('the copy was renewed'), { kind: COPY_CHANGED })
+    // An edit that names no element has nothing a renewal would move: it is made on the copy kept now, as `renewCopy`
+    // makes the ones that waited, so it never leaves with a hash the far side no longer holds (#992).
     await answer(edits.add({
-      key, note, base, target: target ?? null, effect: effect ?? null, change, made: now, state: STATE.waiting, backup: null, reason: null,
+      key, note, base: renewed ? kept.hash : base, target: target ?? null, effect: effect ?? null, change, made: now,
+      state: STATE.waiting, backup: null, reason: null,
     }))
     return key
   }).finally(announce)

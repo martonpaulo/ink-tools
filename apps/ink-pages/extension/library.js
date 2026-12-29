@@ -83,8 +83,9 @@ export function renewCopy(id, { from, copy, hash, words, targets = {} }) {
     const own = (await answer(edits.index('note').getAll(id))).filter(({ base }) => base === from)
     const { stale, applied, ...rest } = note
     if (applied && own.some(({ key, target }) => target && !Object.hasOwn(targets, key))) return false
-    // `renewedFrom` is each copy a renewal replaced, newest last: an edit made on one of them is not kept (`keep` of
-    // queue.js). A note kept before held one copy there, not a list.
+    // `renewedFrom` is each copy a renewal replaced, newest last: an edit of elements made on one of them is not kept,
+    // and one with no target is made on the copy kept then (`keep` of queue.js). A note kept before held one copy
+    // there, not a list.
     // shortcut: the newest as many as a note keeps backups; a page holds a copy far older only when it stopped following.
     const renewedFrom = [...[rest.renewedFrom ?? []].flat(), from].slice(-LIMITS.perNote)
     await answer(notes.put({ ...rest, copy, hash, size: copy.size, renewedFrom }))

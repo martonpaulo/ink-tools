@@ -681,9 +681,12 @@ const copies = (on, id) => inPage(on, `const note = await library.noteOf(${JSON.
 
 test('a second edit after an applied one is sent from the copy the connection holds now (#992)', options, async () => {
   const { id, hash } = await heldNote(page, 'Twice.note', [9, 9, 1])
+  // Both are kept before the first one leaves, however slow the computer is: the connection is off meanwhile.
+  await inPage(page, 'await fake.plan({ off: true })')
   for (const key of ['twice-1', 'twice-2']) {
     await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: ${JSON.stringify(hash)}, change: { key: '${key}' } }, '${key}')`)
   }
+  await inPage(page, "await fake.plan({}); await chrome.runtime.sendMessage({ call: 'send' })")
   await eventually(page, `return (await queue.waitingEdits()).every((edit) => edit.note !== ${JSON.stringify(id)})`, 'both edits sent')
   const applied = await inPage(page, 'return fake.applied()')
   assert.deepEqual([applied['twice-1'], applied['twice-2']], [1, 1])
@@ -703,6 +706,22 @@ test('a second edit after an applied one is sent from the copy the connection ho
     assert.ok(Object.values(steps).every((value) => Number.isInteger(value) && value >= 0), JSON.stringify(steps))
     assert.ok(steps.total >= steps.send + steps.backup + steps.aim)
   }
+})
+
+test('an edit with no target kept after its copy was renewed is sent from the new copy, never refused as changed (#992)', options, async () => {
+  const { id, hash } = await heldNote(page, 'Late.note', [9, 9, 4])
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: ${JSON.stringify(hash)}, change: {} }, 'late-1')`)
+  await eventually(page, `const note = await library.noteOf(${JSON.stringify(id)}); return note.hash !== ${JSON.stringify(hash)} && note.stale !== true`, 'the first edit applied and read back')
+  // The page made this one on the copy it still showed: the renewal came first, as on a slow computer.
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: ${JSON.stringify(hash)}, change: {} }, 'late-2')`)
+  await eventually(page, `return (await queue.waitingEdits()).every((edit) => edit.note !== ${JSON.stringify(id)})`, 'the late edit sent')
+  assert.equal((await inPage(page, 'return fake.applied()'))['late-2'], 1)
+  assert.notEqual((await inPage(page, "return fake.sentOf('late-2')")).base, hash, 'it came with the copy the first one left')
+  await eventually(page, `const note = await library.noteOf(${JSON.stringify(id)}); return note.stale !== true`, 'the new copy read')
+  const now = await copies(page, id)
+  assert.equal(now.kept, now.theirs, 'the kept copy is the connection\'s')
+  assert.equal(now.conflict, null)
+  assert.equal((await inPage(page, 'return library.listNotes()')).filter(({ name }) => name === 'Late.note').length, 1, 'no second copy')
 })
 
 test('a note changed on the other side between two edits is still refused and keeps both copies (#992, #360)', options, async () => {
