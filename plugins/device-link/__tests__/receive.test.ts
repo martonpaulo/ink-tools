@@ -280,14 +280,33 @@ test('a background receive shows each refused offer\'s reason as it is refused (
   ];
   const background = fakeRelay({}, [...offers, {kind: 'stopped'}]);
   const lines: string[] = [];
-  await expect(receiveOne(background.api, note(), 'Supernote', undefined, undefined, null, line => lines.push(line))).resolves.toBe(copy.receivedText);
+  // As runBackgroundReceive wires it: with no view, a refusal's reason is a toast like an item's line.
+  const toast = (line: string) => { lines.push(line); };
+  await expect(receiveOne(background.api, note(), 'Supernote', undefined, undefined, null, toast, toast)).resolves.toBe(copy.receivedText);
   expect(lines).toEqual([copy.tooLarge, copy.refusedOffer, copy.tooLarge, copy.receivedText]);
 
-  // A tap's window keeps its view: a refusal is no landed line, which would close the view.
+  // A tap's window keeps its view: a refusal is no landed line, which would close the view, but its
+  // reason shows at once, as «Stop» or the window's end came too late on the owner's round (#677).
   const tapped = fakeRelay({}, offers);
   const tappedLines: string[] = [];
-  await receiveOne(tapped.api, note(), 'Supernote', undefined, undefined, undefined, line => tappedLines.push(line));
+  const tappedRefusals: string[] = [];
+  await receiveOne(tapped.api, note(), 'Supernote', undefined, undefined, undefined, line => tappedLines.push(line), line => tappedRefusals.push(line));
   expect(tappedLines).toEqual([copy.receivedText]);
+  expect(tappedRefusals).toEqual([copy.tooLarge, copy.refusedOffer, copy.tooLarge]);
+});
+
+test('a Live Photo, a photo and its video in one offer, is refused at once with its reason and one log line (#677)', async () => {
+  // The owner's iPhone round (2026-12-14): the tablet showed nothing and logged nothing.
+  const live = offer({p: {fileType: 'image/heic', size: 9, fileName: 'IMG_0001.HEIC'}, v: {fileType: 'video/quicktime', size: 9, fileName: 'IMG_0001.MOV'}});
+  const {api, calls} = fakeRelay({}, [live, {kind: 'stopped'}]);
+  const host = note();
+  const refusals: string[] = [];
+  await expect(receiveOne(api, host, 'Supernote', undefined, undefined, undefined, () => {}, line => refusals.push(line))).resolves.toBe(copy.receiveStopped);
+  expect(calls.answers[0][0]).toBe(403);
+  expect(refusals).toEqual([copy.refusedOffer]);
+  const logged = (host.log as jest.Mock).mock.calls.map(([line]) => line);
+  expect(logged).toContain('receive: refused an offer: shape, 2 files: image/heic, video/quicktime');
+  expect(logged.join('\n')).not.toContain('IMG_0001');
 });
 
 test('a file over the limit is refused with a toast that names the size (#143)', async () => {

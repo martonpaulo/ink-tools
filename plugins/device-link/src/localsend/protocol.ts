@@ -392,6 +392,27 @@ export function readOffer(text: string): Taken {
     : {kind: 'image', fileId, extension};
 }
 
+/** The most file types `offerFiles` names. */
+const LOGGED_TYPES = 4;
+
+/**
+ * What a refused offer held, for its log line (#677): the number of files and their types, a type
+ * not shaped `kind/name` as «?», never a file name or any other field of the untrusted body.
+ */
+export function offerFiles(text: string): string {
+  const body = parseJson(text);
+  if (!isRecord(body) || !isRecord(body.files)) {
+    return 'no files';
+  }
+  const files = Object.values(body.files);
+  const types = files.slice(0, LOGGED_TYPES).map(file => {
+    const type = isRecord(file) && typeof file.fileType === 'string' ? file.fileType.toLowerCase() : '';
+    return /^[a-z0-9.+-]{1,40}\/[a-z0-9.+-]{1,60}$/.test(type) ? type : '?';
+  });
+  const more = files.length > LOGGED_TYPES ? ', …' : '';
+  return `${files.length} file${files.length === 1 ? '' : 's'}${types.length > 0 ? `: ${types.join(', ')}${more}` : ''}`;
+}
+
 function fileSize(size: unknown): boolean {
   return typeof size === 'number' && Number.isInteger(size) && size >= 1 && size <= MAX_FILE_BYTES;
 }

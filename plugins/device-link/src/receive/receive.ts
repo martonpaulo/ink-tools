@@ -28,6 +28,7 @@ import {
   decideOffer,
   LOCALSEND_PORT,
   MULTICAST_GROUP,
+  offerFiles,
   receiverInfo,
   Taken,
 } from '../localsend/protocol';
@@ -641,7 +642,8 @@ const RECEIVE_FAILED: ReceiveHeld = {problem: {what: copy.receiveFailed}, state:
  * `onItem` with each item's line as it lands. A refused offer keeps the window open for the next
  * one. A closed receive took only its first item before (device round 11, #289). A failure the view
  * holds (#438) is answered instead of a line. `windowMs` null is the background receive: no window
- * end, only «Stop» or the switch turned off ends it (#289). Items the receive cannot place, with
+ * end, only «Stop» or the switch turned off ends it (#289). `onRefused` gets a refused offer's
+ * reason at once, which is no landed line, and the log names what the offer held (#677). Items the receive cannot place, with
  * no note open, wait (`pending.ts`), and the ones waiting from before are placed first.
  */
 export async function receiveOne(
@@ -652,6 +654,7 @@ export async function receiveOne(
   now: () => number = Date.now,
   windowMs: number | null = RECEIVE_WINDOW_MS,
   onItem: (line: string) => void = () => {},
+  onRefused: (line: string) => void = () => {},
 ): Promise<string | ReceiveHeld> {
   // Before the first file, note or network call (#163): without it every file call fails.
   const missing = await host.permissions();
@@ -782,11 +785,10 @@ export async function receiveOne(
         }
         if (decision.taken.kind === 'refuse') {
           refused = decision.taken;
-          // A background receive has no window end and no view, so its reason shows at once (#677);
-          // a tap's window keeps its view open and shows it at the end when nothing landed.
-          if (windowMs === null) {
-            onItem(refusedLine(refused));
-          }
+          // Its reason shows at once (#677): on the owner's round a tap's window showed it only at
+          // its end, and «Stop» showed «Stopped» instead, so the tablet seemed to say nothing.
+          host.log(`receive: refused an offer: ${refused.reason}, ${offerFiles(arrival.body)}`);
+          onRefused(refusedLine(refused));
         }
       }
     }

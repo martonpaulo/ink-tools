@@ -177,10 +177,18 @@ onPairingNotice(notice => {
 function receive() {
   clearNoReceiver();
   let landed = 0;
-  runReceive(relay(), noteHost, ALIAS, () => showPluginView(), line => {
-    landed += 1;
-    showLine(line);
-  })
+  runReceive(
+    relay(),
+    noteHost,
+    ALIAS,
+    () => showPluginView(),
+    line => {
+      landed += 1;
+      showLine(line);
+    },
+    // A refusal's reason is a toast over the open view, so the person can send again (#677).
+    line => showToast(line),
+  )
     .then(end => {
       if (end === null) {
         return;

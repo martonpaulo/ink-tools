@@ -93,7 +93,8 @@ export function onReceiveState(listener: (next: ReceiveState) => void): () => vo
  * One receive window; answers its last line, the failure to hold (#438), or null when one is already running. Closing the view
  * never stops it (#289): the native receiver runs on its own thread and takes every item until the
  * window ends or «Stop» is pressed, `onItem` getting each item's line as it lands, so a tap on
- * «Receive» while one runs shows its view again, with «Stop».
+ * «Receive» while one runs shows its view again, with «Stop». `onRefused` gets a refused offer's
+ * reason, which leaves the view open (#677).
  */
 export async function runReceive(
   native: Relay,
@@ -101,6 +102,7 @@ export async function runReceive(
   alias: string,
   showView: () => void,
   onItem: (line: string) => void = () => {},
+  onRefused: (line: string) => void = () => {},
 ): Promise<string | ReceiveHeld | null> {
   wantSettings(false);
   if (state !== 'idle') {
@@ -117,7 +119,7 @@ export async function runReceive(
   stopAsked = false;
   showView();
   try {
-    return await receiveOne(native, host, alias, () => ready(native), undefined, undefined, onItem);
+    return await receiveOne(native, host, alias, () => ready(native), undefined, undefined, onItem, onRefused);
   } finally {
     stopAsked = false;
     setState('idle');
@@ -196,7 +198,8 @@ export async function runBackgroundReceive(
   stopAsked = false;
   inBackground = true;
   try {
-    return await receiveOne(native, host, alias, () => ready(native), undefined, null, onItem);
+    // No view: a refused offer's reason is a toast like an item's line (#677).
+    return await receiveOne(native, host, alias, () => ready(native), undefined, null, onItem, onItem);
   } finally {
     stopAsked = false;
     inBackground = false;
