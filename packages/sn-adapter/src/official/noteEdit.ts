@@ -205,6 +205,36 @@ async function moveOutline(element: Placed, map: PointMap): Promise<Result<true>
   return (await outline.setRange(0, moved.length, moved)) ? ok(true) : fail(THROWN_CODE, 'setRange did not write the outline');
 }
 
+/** The element's stored box as a rect, null when the element has none. */
+function storedRect({recognizeResult: box}: Placed): EditRect | null {
+  const sides = [box?.up_left_point_x, box?.up_left_point_y, box?.down_right_point_x, box?.down_right_point_y];
+  if (!sides.every(side => typeof side === 'number' && Number.isFinite(side))) {
+    return null;
+  }
+  const [left, top, right, bottom] = sides as number[];
+  return {left, top, right, bottom};
+}
+
+/**
+ * The map that places an element, its points in `from`, at `rect`, and whether it is a move alone.
+ * A client reads the stored box, which holds the pen's width around the points, so a rect of that
+ * box's size is a move: everything shifts by the two boxes' difference. Mapped from the points'
+ * bounds instead, each move stretched the ink by the pen's width (#1033). Any other rect is a
+ * resize, from the points' bounds to the rect.
+ */
+function placing(placed: Placed, from: EditRect, rect: EditRect): {map: PointMap; moves: boolean} {
+  const box = storedRect(placed);
+  if (box && rect.right - rect.left === box.right - box.left && rect.bottom - rect.top === box.bottom - box.top) {
+    const dx = rect.left - box.left;
+    const dy = rect.top - box.top;
+    return {
+      map: (point, round) => (round ? {x: Math.round(point.x + dx), y: Math.round(point.y + dy)} : {x: point.x + dx, y: point.y + dy}),
+      moves: true,
+    };
+  }
+  return {map: (point, round) => mapPoint(point, from, rect, round), moves: false};
+}
+
 /**
  * Moves the stroke's stored box (`recognizeResult`) with its points: the bounds of its four mapped
  * corners, rounded outward, so a rotation keeps the ink inside. A modify of the open note keeps the
@@ -213,11 +243,11 @@ async function moveOutline(element: Placed, map: PointMap): Promise<Result<true>
  */
 function moveBox(element: Placed, map: PointMap): void {
   const box = element.recognizeResult;
-  const sides = [box?.up_left_point_x, box?.up_left_point_y, box?.down_right_point_x, box?.down_right_point_y];
-  if (!box || !sides.every(side => typeof side === 'number' && Number.isFinite(side))) {
+  const stored = storedRect(element);
+  if (!box || !stored) {
     return;
   }
-  const [left, top, right, bottom] = sides as number[];
+  const {left, top, right, bottom} = stored;
   const corners = [
     {x: left, y: top},
     {x: right, y: top},
@@ -349,7 +379,7 @@ type StrokeLike = {
  * Moves and sizes an element read by `getElement` to `rect` on `page`, in place, for a modify call.
  * `pageNum` is set to `page`: a read answers -1, -2 or 0 for the same element, and a modify below 0
  * is refused, code 107 (device round 13, #312). A picture's or text box's rect, or a stroke's points,
- * outline and box mapped from the points' bounds to `rect` (`writeStroke`).
+ * outline and box through the map of `placing` (`writeStroke`).
  */
 export async function placeElement(element: object, page: number, rect: EditRect): Promise<Result<object>> {
   const placed = element as Placed;
@@ -369,13 +399,13 @@ export async function placeElement(element: object, page: number, rect: EditRect
   if (!stroke.ok) {
     return stroke;
   }
-  const from = boundsOf(stroke.value.read);
-  return writeStroke(placed, stroke.value.write, stroke.value.read, (point, round) => mapPoint(point, from, rect, round));
+  const {map} = placing(placed, boundsOf(stroke.value.read), rect);
+  return writeStroke(placed, stroke.value.write, stroke.value.read, map);
 }
 
 /**
- * Moves and sizes a shape to `rect` (#463): a line's or polygon's points mapped from their bounds,
- * or an ellipse's centre and radii; a circle sized to a rect that is not square becomes an ellipse.
+ * Moves and sizes a shape to `rect` (#463) through the map of `placing`: a line's or polygon's points,
+ * or an ellipse's center and radii, the radii kept by a move; a circle sized to a rect that is not square becomes an ellipse.
  * The angle goes back in the insert's convention (`insertAngle`), so the shape keeps its look. A
  * circle looks the same at any angle, so it goes back at 0: Smart Pen's circles are stored turned
  * (45.5 measured on the Manta, #459), and a circle sized to a rect that is not square becomes an
@@ -396,10 +426,12 @@ function placeGeometry(placed: Placed, geometry: StoredGeometry, rect: EditRect)
       return fail(THROWN_CODE, `a turned ellipse cannot be moved yet (ellipseAngle ${JSON.stringify(geometry.ellipseAngle)})`);
     }
     const from = {left: center.x - major, top: center.y - minor, right: center.x + major, bottom: center.y + minor};
-    const map: PointMap = (point, round) => mapPoint(point, from, rect, round);
+    const {map, moves} = placing(placed, from, rect);
     geometry.ellipseCenterPoint = map(center, true);
-    geometry.ellipseMajorAxisRadius = Math.round((rect.right - rect.left) / 2);
-    geometry.ellipseMinorAxisRadius = Math.round((rect.bottom - rect.top) / 2);
+    if (!moves) {
+      geometry.ellipseMajorAxisRadius = Math.round((rect.right - rect.left) / 2);
+      geometry.ellipseMinorAxisRadius = Math.round((rect.bottom - rect.top) / 2);
+    }
     if (geometry.ellipseMajorAxisRadius !== geometry.ellipseMinorAxisRadius) {
       geometry.type = 'GEO_ellipse';
     }
@@ -411,8 +443,7 @@ function placeGeometry(placed: Placed, geometry: StoredGeometry, rect: EditRect)
   if (points.length < 2) {
     return fail(THROWN_CODE, 'the shape has no points');
   }
-  const from = boundsOf(points);
-  const map: PointMap = (point, round) => mapPoint(point, from, rect, round);
+  const {map} = placing(placed, boundsOf(points), rect);
   geometry.points = points.map(point => map(point, true));
   moveBox(placed, map);
   return ok(placed);

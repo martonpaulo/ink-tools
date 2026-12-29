@@ -6,8 +6,9 @@
 // It pairs a throwaway headless Brave with the tablet's Receive code, read from the tablet's screen and
 // never printed, opens the note as the library's tablet row does, and drags one stroke there and back:
 // `warm` moves in one Brave (10 by default), then `cold` moves, each the first after Brave opened again
-// on the same profile (10 by default). Each line is one sent edit's steps from `sync.js`, in milliseconds;
-// the note's name and its strokes are never printed. At the end it forgets the pairing on both sides,
+// on the same profile (10 by default). Each line is one sent edit's steps from `sync.js`, in milliseconds,
+// then the width and height of the stroke's frame and the bytes of the copy the move left, as a move keeps the
+// size (#1033); the note's name and its strokes are never printed. At the end it forgets the pairing on both sides,
 // stops the receive and deletes the profile. Every move is undone by the next one, so the note ends as it was.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -142,7 +143,15 @@ async function move(page, id, from, by) {
   return inPage(page, `return (await sync.syncOf(${JSON.stringify(id)})).events.find(({ kind }) => kind === 'sent').steps`)
 }
 
-const line = (kind, at, steps) => console.log([kind, at, ...STEPS.map((step) => steps?.[step] ?? '-')].join('\t'))
+/** The width and height of stroke `number`'s frame on the kept copy, and the copy's bytes. */
+async function sizes(page, id, number) {
+  const bytes = await copyOf(page, id)
+  reader.open(bytes)
+  const [{ frame }] = reader.outlines(0, [number])
+  return [frame.right - frame.left, frame.bottom - frame.top, bytes.length]
+}
+
+const line = (kind, at, steps, sizes) => console.log([kind, at, ...STEPS.map((step) => steps?.[step] ?? '-'), ...sizes].join('\t'))
 
 let page = null
 let profile = null
@@ -156,11 +165,13 @@ try {
   await page.reload("document.documentElement.dataset.ready === 'true'")
   const id = await openFromTablet(page)
   const number = longestStroke(await copyOf(page, id))
-  console.log(['kind', 'move', ...STEPS].join('\t'))
+  console.log(['kind', 'move', ...STEPS, 'width', 'height', 'bytes'].join('\t'))
+  line('before', 0, null, await sizes(page, id, number))
   // Each move goes there and the next one back, from the stroke's place on the copy the last one left.
   let there = false
   const moveOnce = async (kind, at, opened) => {
-    line(kind, at, await move(page, opened, await strokePoint(page, opened, number), there ? { x: -DRAG.x, y: -DRAG.y } : DRAG))
+    const steps = await move(page, opened, await strokePoint(page, opened, number), there ? { x: -DRAG.x, y: -DRAG.y } : DRAG)
+    line(kind, at, steps, await sizes(page, opened, number))
     there = !there
   }
   for (let at = 1; at <= Number(warm); at += 1) {

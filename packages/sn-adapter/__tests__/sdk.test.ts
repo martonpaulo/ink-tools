@@ -452,6 +452,76 @@ describe('the editor helper calls (#312)', () => {
     expect(await page.placeElement(unboxed, 0, rect)).toMatchObject({ok: true, value: {recognizeResult: null}});
   });
 
+  describe('a rect of the size of the stored box is a move, which keeps the size (#1033)', () => {
+    type Box = {up_left_point_x: number; up_left_point_y: number; down_right_point_x: number; down_right_point_y: number};
+    const MOVES = 10;
+    /** The frame a client reads, moved, as the Ink Pages extension sends a move. */
+    const movedFrame = (box: Box, dx: number, dy: number) => ({
+      left: box.up_left_point_x + dx,
+      top: box.up_left_point_y + dy,
+      right: box.down_right_point_x + dx,
+      bottom: box.down_right_point_y + dy,
+    });
+    const moveTenTimes = async (element: {recognizeResult: Box}) => {
+      for (let move = 0; move < MOVES; move += 1) {
+        expect((await page.placeElement(element, 0, movedFrame(element.recognizeResult, 7, -3))).ok).toBe(true);
+      }
+    };
+    /** The box of ink from 100, 200 to 128, 240, two pixels around it for the pen's width. */
+    const inkBox = (): Box => ({up_left_point_x: 98, up_left_point_y: 198, down_right_point_x: 130, down_right_point_y: 242});
+    const movedBox = {up_left_point_x: 168, up_left_point_y: 168, down_right_point_x: 200, down_right_point_y: 212};
+
+    /** A stroke whose points and outline keep what is written, as the tablet does between two moves. */
+    const inkStroke = () => {
+      let points = [{x: 100, y: 200}, {x: 113, y: 231}, {x: 128, y: 240}];
+      let rings = [[{x: 98.25, y: 198.5}, {x: 129.75, y: 241.5}]];
+      return {
+        type: 0,
+        recognizeResult: inkBox(),
+        contoursSrc: {size: async () => rings.length, getRange: async () => rings, setRange: async (_from: number, _to: number, values: typeof rings) => ((rings = values), true)},
+        stroke: {points: {size: async () => points.length, getRange: async () => points, setRange: async (_from: number, _to: number, values: typeof points) => ((points = values), true)}},
+        read: () => ({points, rings}),
+      };
+    };
+
+    it('moves a stroke ten times with its points, outline and box', async () => {
+      const stroke = inkStroke();
+      await moveTenTimes(stroke);
+      expect(stroke.read()).toEqual({
+        points: [{x: 170, y: 170}, {x: 183, y: 201}, {x: 198, y: 210}],
+        rings: [[{x: 168.25, y: 168.5}, {x: 199.75, y: 211.5}]],
+      });
+      expect(stroke.recognizeResult).toEqual(movedBox);
+    });
+
+    it('still sizes a stroke to a rect of another size', async () => {
+      const stroke = inkStroke();
+      expect((await page.placeElement(stroke, 0, {left: 100, top: 200, right: 156, bottom: 280})).ok).toBe(true);
+      expect(stroke.read().points).toEqual([{x: 100, y: 200}, {x: 126, y: 262}, {x: 156, y: 280}]);
+    });
+
+    it.each(['straightLine', 'GEO_polygon'])('moves a %s ten times', async type => {
+      const shape = {type: 700, recognizeResult: inkBox(), geometry: {type, points: [{x: 100, y: 200}, {x: 128, y: 240}]}};
+      await moveTenTimes(shape);
+      expect(shape.geometry.points).toEqual([{x: 170, y: 170}, {x: 198, y: 210}]);
+      expect(shape.recognizeResult).toEqual(movedBox);
+    });
+
+    it.each([
+      ['GEO_circle', 20],
+      ['GEO_ellipse', 14.5],
+    ])('moves a %s ten times with its radii', async (type, minor) => {
+      const shape = {
+        type: 700,
+        recognizeResult: inkBox(),
+        geometry: {type, points: [], ellipseCenterPoint: {x: 114, y: 220}, ellipseMajorAxisRadius: 20, ellipseMinorAxisRadius: minor, ellipseAngle: 0},
+      };
+      await moveTenTimes(shape);
+      expect(shape.geometry).toMatchObject({type, ellipseCenterPoint: {x: 184, y: 190}, ellipseMajorAxisRadius: 20, ellipseMinorAxisRadius: minor});
+      expect(shape.recognizeResult).toEqual(movedBox);
+    });
+  });
+
   it('refuses to place an element it cannot move, and a stroke whose write fails', async () => {
     expect((await page.placeElement({type: 700}, 0, rect)).ok).toBe(false);
     const stroke = {type: 0, stroke: {points: {size: async () => 1, getRange: async () => [{x: 1, y: 1}], setRange: async () => false}}};
