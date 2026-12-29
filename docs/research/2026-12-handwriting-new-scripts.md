@@ -178,14 +178,21 @@ reopens.
 
 - `inkctl ink write` could not draw «ŭ», so no round could measure Esperanto with no pen: fixed
   here. It now draws the breve, tested in `cli/inkctl/tests/inkctl.test.sh`.
-- proposed issue: «Measure how the tablet reads Esperanto and Moon type». One round over `inkctl`
-  as § 6 lists, the Moon letters the only pen step; it gates the next three.
-- proposed issue: «Build an Esperanto language pack». `build_pack.py --language eo` from CLDR,
-  Tatoeba `epo` and wiktextract, published as the other packs are.
-- proposed issue: «Turn the x-system and lost accents into Esperanto letters». A pure `ink-core`
-  function over recognized text with the Esperanto pack's words; the owner picks where it shows.
-- proposed issue: «Read Moon type with a template recognizer». A shared $Q module with Moon's 26
-  letters drawn as synthetic templates; returns Latin letters for a Moon Uniform text box.
+- [#1039](https://github.com/martonpaulo/ink-tools/issues/1039): measure how the tablet reads
+  Esperanto and Moon type. One round over `inkctl` as § 6 lists, the Moon letters the only pen
+  step; it gates the next three.
+- [#1040](https://github.com/martonpaulo/ink-tools/issues/1040): build an Esperanto language pack.
+  `build_pack.py --language eo` from CLDR, Tatoeba `epo` and wiktextract, published as the other
+  packs are.
+- [#1043](https://github.com/martonpaulo/ink-tools/issues/1043): turn the x-system and lost accents
+  into Esperanto letters. A pure `ink-core` function over recognized text with the Esperanto pack's
+  words; the owner picks where it shows.
+- [#1041](https://github.com/martonpaulo/ink-tools/issues/1041): read Moon type with a template
+  recognizer. A shared $Q module with Moon's 26 letters drawn as synthetic templates; returns Latin
+  letters for a Moon Uniform text box.
+- The owner's yes to the recommendation, which also changes
+  [`docs/plugin-scope.md` › Lingo app](../plugin-scope.md#lingo-app): queued for the vision
+  artifact; the three build issues wait for it.
 - nothing to adopt: a new pack or word list inside the tablet's engine, since its resources and SDK
   are MyScript's and licensed to the vendor; Zinnia, since it needs a native C++ build; ML Kit for
   now, since its terms, size and data cost are not needed until the round shows the correction fails.
