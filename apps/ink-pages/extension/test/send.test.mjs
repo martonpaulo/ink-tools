@@ -32,9 +32,14 @@ const inPage = (body) => page.evaluate(`(async () => {
   ${body}
 })()`)
 
-/** Lists the far side, with `plan`, and shows the library with the kept note «Garden.note». */
+/**
+ * Lists the far side, with `plan`, and shows the library with the kept note «Garden.note». The note a test before
+ * read is forgotten first: else the page opens it again over the library (#867), sooner or later than the test's
+ * first press as the computer is fast or slow, and a send's sentence then goes under that note's pages.
+ */
 async function ready(plan) {
   await inPage(`
+    localStorage.removeItem('lastNote')
     await fake.plan(${JSON.stringify({ listed: LISTED, folder: FOLDER, heldAt: 'Note/Far.note', ...plan })})
     if ((await library.listNotes()).length === 0) {
       await library.keepNote({ name: 'Garden.note', copy: new Blob([new Uint8Array(${JSON.stringify(MINE)})]), hash: await (async () => {
