@@ -254,6 +254,8 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly) 
         continue
       }
       if (known !== 'absent') return markUnknown(edit, route)
+      // The person discarded it meanwhile (#838): it never left, so it is never sent now.
+      if (await leaveIfDiscarded(edit)) continue
       // The next answer is the connection's own again, so its ledger settles it.
       if (edit.whole) await amend(edit, { whole: null })
     }
@@ -439,7 +441,21 @@ const amend = (edit, fields) => transaction(['edits'], 'readwrite', async ({ edi
 }).finally(announce)
 
 /** The connection wrote nothing and can take the edit later: it waits as before, with the reason (#878). */
-const backToWaiting = (edit, reason) => amend(edit, { state: STATE.waiting, reason, lost: null, whole: null })
+const backToWaiting = async (edit, reason) => {
+  // A discarded edit that did not leave never waits again (#838).
+  if (!await leaveIfDiscarded(edit)) await amend(edit, { state: STATE.waiting, reason, lost: null, whole: null })
+}
+
+/**
+ * Stops the edit the person discarded while it was being sent (#838), so it is never sent: it is marked refused as
+ * `discarded`, which `discardEdit` reads, removes and reports as removed. Resolves whether it did.
+ */
+const leaveIfDiscarded = (edit) => transaction(['edits'], 'readwrite', async ({ edits }) => {
+  const current = await answer(edits.get(edit.seq))
+  if (!current?.discarded) return false
+  await answer(edits.put({ ...current, state: STATE.refused, reason: DISCARDED_REASON }))
+  return true
+}).finally(announce)
 
 /**
  * The change of an edit as it leaves: the Undo or Redo of a move already sent (`undoes`, #314) names no place
@@ -569,3 +585,39 @@ export const discard = (key) => transaction(['edits'], 'readwrite', async ({ edi
   for (const { seq } of await refusedWith(edits, current)) await answer(edits.delete(seq))
   return true
 }).finally(announce)
+
+/** The reason of an edit that never left because the person discarded it while it was sent; `discardEdit` removes it at once. */
+const DISCARDED_REASON = 'discarded'
+
+/** How long `discardEdit` waits for a send, and how often it looks, in ms. */
+const DISCARD_WAIT = 12_000
+const DISCARD_PAUSE = 50
+
+/** What `discardEdit` says: it never left, it is already there (Undo can take it back), or nobody can tell yet. */
+export const DISCARDED = { removed: 'removed', sent: 'sent', unknown: 'unknown', pending: 'pending' }
+
+/**
+ * Discards the edit `key` (#838): one that waits or is refused leaves the queue and is DISCARDED.removed. One being
+ * sent is marked, so it is never sent again, also after the browser stops the worker; this waits, up to `timeout`
+ * ms, for the send to end and says what happened: DISCARDED.sent when it is already on the far side (the edit
+ * left the queue applied), DISCARDED.removed when it never left, DISCARDED.unknown when nobody can tell, and
+ * DISCARDED.pending when the send still runs at the end of the wait. An edit not in the queue is DISCARDED.sent.
+ */
+export async function discardEdit(key, timeout = DISCARD_WAIT, pause = DISCARD_PAUSE) {
+  const end = Date.now() + timeout
+  for (;;) {
+    const found = await transaction(['edits'], 'readwrite', async ({ edits }) => {
+      const current = await byKey(edits, key)
+      if (!current) return DISCARDED.sent
+      if (current.state === STATE.waiting || current.state === STATE.refused) {
+        for (const { seq } of current.state === STATE.refused ? await refusedWith(edits, current) : [current]) await answer(edits.delete(seq))
+        return DISCARDED.removed
+      }
+      if (current.state === STATE.unknown) return DISCARDED.unknown
+      if (!current.discarded) await answer(edits.put({ ...current, discarded: true }))
+      return DISCARDED.pending
+    }).finally(announce)
+    if (found !== DISCARDED.pending || Date.now() >= end) return found
+    await new Promise((wake) => setTimeout(wake, pause))
+  }
+}

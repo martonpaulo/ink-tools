@@ -187,6 +187,52 @@ test('a worker stopped in the middle of a send, then Brave closed and opened aga
   }
 })
 
+test('a discarded edit is never sent again, before, during or after its send, also after the worker stopped (#838)', options, async () => {
+  let profile = null
+  let running = null
+  try {
+    for (const hang of ['before', 'after']) {
+      const opened = await drive(copy, { profile })
+      running = opened.brave
+      profile = opened.brave.profile
+      const note = await keptNote(opened, `Discarded ${hang}.note`, 'fake')
+      const keys = [1, 2, 3].map((at) => `discard-${hang}-${at}`)
+      await inPage(opened, `await fake.plan({ at: ${JSON.stringify(keys[1])}, hang: ${JSON.stringify(hang)} })`)
+      for (const [at, key] of keys.entries()) {
+        await inPage(opened, `await queue.saveEdit({ note: ${JSON.stringify(note)}, base: 'base', change: { at: ${at} } }, ${JSON.stringify(key)})`)
+      }
+      await eventually(opened, `const [edit] = (await queue.waitingEdits()).filter(({ key }) => key === ${JSON.stringify(keys[1])})
+        return edit?.state === 'sending' && await fake.hanging() && (${hang === 'before'} || (await fake.applied())[${JSON.stringify(keys[1])}] === 1)`, `${keys[1]} in its send`)
+      // The edit behind it waits: discarding it is the plain case. The one in its send is marked and the answer waits.
+      assert.equal(await inPage(opened, `return queue.discardEdit(${JSON.stringify(keys[2])})`), 'removed', `${hang}: a waiting edit`)
+      assert.equal(await inPage(opened, `return queue.discardEdit(${JSON.stringify(keys[1])}, 300, 20)`), 'pending', `${hang}: the send still runs`)
+      const [marked] = await editsWith(opened, keys[1])
+      assert.deepEqual([marked.state, marked.discarded], ['sending', true], hang)
+      await stopWorker(opened)
+      await opened.brave.quit()
+      running = null
+
+      // Brave opens again: the worker asks the connection, and never sends the discarded edit again.
+      const again = await drive(copy, { profile })
+      running = again.brave
+      await eventually(again, `const [edit] = (await queue.waitingEdits()).filter(({ key }) => key === ${JSON.stringify(keys[1])})
+        return !edit || edit.state === 'refused'`, `${keys[1]} settled`)
+      const said = await inPage(again, `return queue.discardEdit(${JSON.stringify(keys[1])})`)
+      assert.equal(said, hang === 'before' ? 'removed' : 'sent', `${hang}: what the discard says`)
+      assert.deepEqual(await inPage(again, `return (await queue.waitingEdits()).filter(({ note }) => note === ${JSON.stringify(note)}).map(({ key }) => key)`), [], hang)
+      const applied = await inPage(again, 'return await fake.applied()')
+      assert.equal(applied[keys[1]] ?? 0, hang === 'before' ? 0 : 1, `${hang}: ${keys[1]} applied`)
+      assert.equal(applied[keys[2]] ?? 0, 0, `${hang}: the discarded waiting edit is never applied`)
+      assert.equal(applied[keys[0]], 1, `${hang}: the edit before it went once`)
+      await again.brave.quit()
+      running = null
+    }
+  } finally {
+    await running?.quit()
+    if (profile) fs.rmSync(profile, REMOVE)
+  }
+})
+
 test('edits made while the connection is away wait through a closed Brave, then arrive once each, in order (#360)', options, async () => {
   let profile = null
   let running = null
