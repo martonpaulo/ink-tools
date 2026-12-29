@@ -20,6 +20,7 @@ Every change follows [`docs/architecture.md` › Layer rules](docs/architecture.
 - Development language: English.
 - Product copy: English only; developer-facing; each subproject follows its own policy.
 - Branch policy: Work on `main` only, no branch protection; branch only when the owner asks.
+- Published branch: download-record
 - Commit policy: Commit each coherent task once it is complete and its subproject's validation passes; only the change's files, one concern per commit; issue commits end with `(#<issue number>)`.
 - Push policy: Push each validated commit to `origin/main` automatically; a cloud session pushes `main` for a `runs: cloud` issue whose gates ran there. Cloud setup command: `bash scripts/cloud-setup.sh`.
 - Cloud hand-off: on (owner, 2026-11-28).
@@ -75,8 +76,7 @@ Long-running work follows `bench-project-standards`'s `references/long-running-o
 1. Check Git status and the current branch.
 2. Search for the behavior, callers, tests, contracts, and nearby patterns; read only the chunks the change needs.
 3. Distinguish verified facts, reasonable inferences, and unknowns, and define the source of truth before changing data or state.
-4. When the project records an upstream or reference project, consult it before planning. When
-   this project solves the problem differently, document the divergence and its reason.
+4. When the project records an upstream or reference project, consult it before planning. When this project solves the problem differently, document the divergence and its reason.
 5. Make a short plan only for complex, risky, ambiguous, or multi-file work.
 
 ## Scope, reuse, and implementation
@@ -128,8 +128,7 @@ Long-running work follows `bench-project-standards`'s `references/long-running-o
 - Every fenced code block you create or materially edit has an explicit language identifier.
 - Never mark an API, a flag or a behavior `implemented` without running it. Fix or drop a broken script; never ship it documented as working.
 - Every issue or pull request reference in Markdown prose is a link to the issue's URL; code,
-  quoted lines and quoted commit subjects stay as written. The `bench-setup` skill's
-  `assets/issue_links.py` checks it in the gate.
+  quoted lines and quoted commit subjects stay as written. The `bench-setup` skill's `assets/issue_links.py` checks it in the gate.
 - Preserve third-party licenses and notices in `NOTICE.md`. Maintain `CHANGELOG.md` when the project has public releases.
 
 ## Durable project learning
