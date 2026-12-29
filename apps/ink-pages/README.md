@@ -73,6 +73,14 @@ meanwhile, a lost connection, a refusal and an answer nobody can tell ([#903](ht
 them against Device Link's real Java where `javac` is. `connections.test.mjs` takes each connection out of a copy
 of the build in turn, and the page still opens a note and keeps its edits.
 
+`extension/test/tablet-timing.mjs` times moves sent to a tablet, warm and cold, and prints the time of each step
+of each send ([#530](https://github.com/martonpaulo/ink-tools/issues/530)). It runs outside the gates, in a Brave
+profile of its own that it deletes. It pairs with the code of Device Link's Receive view, and forgets the pairing at the end:
+
+```sh
+INK_PAGES_EXTENSION="$PWD/build/extension" node extension/test/tablet-timing.mjs <tablet address> "Note/Tests/<name>.note" 10 10
+```
+
 `make screens` draws the screens off screen in that Brave, measures each one at four widths for cut text, overlap
 and sideways scroll, and compares the main ones, light and dark, with the pictures in `extension/test/approved/`
 ([#885](https://github.com/martonpaulo/ink-tools/issues/885)). `SINCE=<revision>` draws only the screens the files

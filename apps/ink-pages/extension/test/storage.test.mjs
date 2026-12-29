@@ -178,6 +178,9 @@ test('a worker stopped in the middle of a send, then Brave closed and opened aga
       const left = await countInWorker(await serviceWorker(running), note)
       assert.equal(left.edits, 0, `${hang}: edits still waiting: ${JSON.stringify(left.states)}`)
       for (const key of keys) assert.equal(left.applied[key], 1, `${hang}: ${key} applied ${left.applied[key] ?? 0} times`)
+      // An edit the tablet had before the worker stopped knows only its whole time; each other one, every step (#530).
+      const whole = 'waited renew aim backup send total'
+      assert.deepEqual(left.steps.toSorted(), (hang === 'after' ? [whole, whole, 'total'] : [whole, whole, whole]).toSorted(), hang)
       await running.quit()
       running = null
     }
@@ -293,7 +296,9 @@ async function countInWorker(worker, note) {
         if (edits === 0) break
       }
       const [keys, counts] = [await read(fake, 'applied', 'getAllKeys'), await read(fake, 'applied', 'getAll')]
-      return { edits, states: globalThis.lastEdits, applied: Object.fromEntries(keys.map((key, at) => [key, counts[at]])) }
+      const steps = (await read(base, 'events', 'getAll')).filter((event) => event.note === ${JSON.stringify(note)} && event.kind === 'sent')
+        .map((event) => Object.keys(event.steps ?? {}).join(' '))
+      return { edits, states: globalThis.lastEdits, applied: Object.fromEntries(keys.map((key, at) => [key, counts[at]])), steps }
     })()`,
   })
   if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
@@ -624,6 +629,9 @@ test('the status line says Synced only once the connection applied the edit, and
   await page.until("document.getElementById('sync').dataset.state === 'synced'")
   assert.equal((await inPage(page, 'return fake.applied()'))['synced-1'], 1)
   assert.deepEqual(await kinds(), ['sent', 'lost'])
+  // The lost send never reached the connection, so the next round sends it whole and times every step (#530).
+  const settled = await inPage(page, `return (await (await import('./sync.js')).syncOf(${JSON.stringify(id)})).events[0].steps`)
+  assert.deepEqual(Object.keys(settled), ['waited', 'renew', 'aim', 'backup', 'send', 'total'])
 
   // A refusal is Cannot Sync, with its sentence and its action.
   await inPage(page, "await fake.plan({ at: 'synced-2', refuse: 'invalid' })")
@@ -687,6 +695,14 @@ test('a second edit after an applied one is sent from the copy the connection ho
   assert.equal(now.kept, now.theirs, 'the kept copy is the connection\'s')
   assert.equal(now.conflict, null)
   assert.equal((await inPage(page, 'return library.listNotes()')).filter(({ name }) => name === 'Twice.note').length, 1, 'no second copy')
+  // Each send keeps the time of its steps (#530), numbers only; the second waited for the copy the first one left.
+  const sends = await inPage(page, `return (await (await import('./sync.js')).syncOf(${JSON.stringify(id)})).events.map(({ steps }) => steps)`)
+  assert.equal(sends.length, 2)
+  for (const steps of sends) {
+    assert.deepEqual(Object.keys(steps), ['waited', 'renew', 'aim', 'backup', 'send', 'total'])
+    assert.ok(Object.values(steps).every((value) => Number.isInteger(value) && value >= 0), JSON.stringify(steps))
+    assert.ok(steps.total >= steps.send + steps.backup + steps.aim)
+  }
 })
 
 test('a note changed on the other side between two edits is still refused and keeps both copies (#992, #360)', options, async () => {

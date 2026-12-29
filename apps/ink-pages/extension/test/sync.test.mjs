@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { WAITS } from '../connection.js'
 import { COPY } from '../copy.js'
-import { COPY_ONLY, downloadedAll, downloadState, EVENTS, SYNC, syncState } from '../sync.js'
+import { COPY_ONLY, downloadedAll, downloadState, EVENTS, STEPS, stepTimes, SYNC, syncState } from '../sync.js'
 
 const edit = (state, reason = null, more = {}) => ({ key: crypto.randomUUID(), state, reason, ...more })
 const event = (kind) => ({ note: 'n', route: 'tablet', kind, reason: null, at: Date.UTC(2026, 11, 24, 9, 30) })
@@ -96,4 +96,13 @@ test('the library row of a note of this computer says whether its edits are down
   assert.match(COPY.kept({ ...row, notDownloaded: false }), / · 2 edits downloaded$/)
   assert.doesNotMatch(COPY.kept({ ...row, notDownloaded: true }), /waiting/)
   assert.match(COPY.kept({ ...row, route: 'tablet' }), / · 2 edits waiting$/)
+})
+
+test('a send keeps only the times of its steps, as whole milliseconds, never another value (#530)', () => {
+  const all = Object.fromEntries(STEPS.map((name, at) => [name, at * 100]))
+  assert.deepEqual(stepTimes(all), all)
+  assert.deepEqual(stepTimes({ send: 812, total: 1500.5, aim: -3, renew: '40', note: 'Garden.note', words: 7 }), { send: 812 })
+  assert.equal(stepTimes({ note: 'Garden.note' }), null)
+  assert.equal(stepTimes(null), null)
+  assert.equal(stepTimes(undefined), null)
 })

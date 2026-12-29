@@ -227,6 +227,8 @@ async function sendRound(destinations, aim, words, write, placed, copyOnly) {
 async function sendNote(destination, note, aim, words, write, placed, copyOnly) {
   const subject = { id: note.id, name: note.name, route: note.route, where: note.where }
   const { route } = note
+  // The times of the edit whose turn it is (#530): when its turn came, and how long reading copies back took.
+  let turn = null
   for (;;) {
     const edit = (await waitingEdits()).find((one) => one.note === note.id && (one.state !== STATE.refused || one.reason === REFUSED.changed))
     if (edit?.state === STATE.unknown) return
@@ -234,8 +236,11 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly) 
     if (edit?.state === STATE.refused) return keepBoth(destination, note.id, words)
     // The copy an applied edit left is read first, after the last edit too, so the page shows it; one that
     // cannot be read keeps the next edit waiting.
+    const reading = Date.now()
     const renewed = await renew(destination, note.id, words, placed)
     if (renewed === false || !edit) return
+    if (turn?.key !== edit.key) turn = { key: edit.key, came: reading, renew: 0 }
+    turn.renew += Date.now() - reading
     // The waiting edits were moved onto the new copy: read them again.
     if (renewed === RENEWED) continue
     // `effect` says what an edit of elements does, so a connection can make it of `aimed` (#314).
@@ -250,7 +255,8 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly) 
         return lost(edit, error, route)
       }
       if (known === 'applied') {
-        await finish(edit, route)
+        // Its other steps ran in an earlier round, after which the answer was lost or the worker stopped.
+        await finish(edit, route, { total: Date.now() - edit.made })
         continue
       }
       if (known !== 'absent') return markUnknown(edit, route)
@@ -263,6 +269,7 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly) 
     // cannot read has no known model, and its edit goes on as before: the shared writer never writes it.
     let only
     let at
+    const aiming = Date.now()
     try {
       only = await copyOnly(note) === true
       if (!only) at = await aimOf(edit, note.id, aim)
@@ -276,8 +283,10 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly) 
       await refuse(edit, route, at.missing)
       continue
     }
+    const backingUp = Date.now()
     // An Undo took it off the queue meanwhile (#314): nothing leaves.
     if (edit.state !== STATE.sending && !await startSending(edit)) continue
+    const sending = Date.now()
     let result
     try {
       result = await destination.send({ ...sent, ...at, change: changeOf(edit) })
@@ -287,7 +296,10 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly) 
       return lost(edit, error, route)
     }
     if (result?.applied === true) {
-      await finish(edit, route)
+      const now = Date.now()
+      await finish(edit, route, {
+        waited: turn.came - edit.made, renew: turn.renew, aim: backingUp - aiming, backup: sending - backingUp, send: now - sending, total: now - edit.made,
+      })
       continue
     }
     if (result?.waits) return backToWaiting(edit, String(result.waits))
@@ -484,14 +496,15 @@ function startSending(edit) {
 }
 
 /**
- * The connection applied the edit: it leaves the queue, the note's list says it arrived, its history keeps the
- * backup that takes it back (#314), and a note the connection can be asked for is marked `stale`, with what
- * the edit did, until its new copy is read (#992).
+ * The connection applied the edit: it leaves the queue, the note's list says it arrived with the time of each
+ * step of its send, `steps` (`sync.js`'s STEPS, #530), its history keeps the backup that takes it back (#314),
+ * and a note the connection can be asked for is marked `stale`, with what the edit did, until its new copy is
+ * read (#992).
  */
-const finish = (edit, route) => transaction(['notes', 'edits', 'events', 'history'], 'readwrite', async (stores) => {
+const finish = (edit, route, steps) => transaction(['notes', 'edits', 'events', 'history'], 'readwrite', async (stores) => {
   const current = await answer(stores.edits.get(edit.seq))
   await answer(stores.edits.delete(edit.seq))
-  await record(stores, { note: edit.note, route, kind: EVENTS.sent })
+  await record(stores, { note: edit.note, route, kind: EVENTS.sent, steps })
   await historyApplied(stores, current ?? edit)
   const note = await answer(stores.notes.get(edit.note))
   // An insert stays drawn until the new copy is read (#264): it moves no element, so it re-aims no later edit.

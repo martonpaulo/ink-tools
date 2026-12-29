@@ -1794,6 +1794,14 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   the older copy went beside the note as a conflict note with both moves, the note stayed as the
   tablet wrote it, and the conflict note opened on the tablet [measured, Manta, 2026-11-27,
   [#317](https://github.com/martonpaulo/ink-tools/issues/317)].
+- A move of one stroke sent by the Ink Pages extension over Wi-Fi, on an open page of 528 strokes, took 849 to
+  2723 ms from the drop to Synced: 10 moves in one Brave took 859 to 1675 ms, and 10 moves, each after Brave
+  started again, took 849 to 2723 ms. The tablet's answer (`send`) was the largest step, 689 to 2569 ms; the
+  aim took 55 to 166 ms and the backup 9 to 26 ms. While the note stayed open, its file grew by about 380 KB
+  per move (573,655 bytes to 21.8 MB), and the tablet saved 577,723 bytes once another note was opened. Each
+  move also made the stroke about 4 units larger, [#1033](https://github.com/martonpaulo/ink-tools/issues/1033)
+  [measured, Manta, Device Link 0.2.0 beta 5, 2026-12-29, `extension/test/tablet-timing.mjs`,
+  [#530](https://github.com/martonpaulo/ink-tools/issues/530)].
 - A picture resized, turned a quarter or flipped through Ink Pages' write path is a new
   picture at its new frame, and the old one is deleted by the number its record stores: on a closed
   note and on an open one, each pulled or reopened note held one picture. The new picture takes a

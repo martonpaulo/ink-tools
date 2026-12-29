@@ -1,7 +1,8 @@
 // Whether the last change of a note reached its connection, and its recent sends (#448). The queue
 // (`queue.js`) records each outcome of a send here, in the same transaction that changes the edit, so the
 // list survives a closed page and a stopped worker. An event holds the note's id, its route, the outcome,
-// its reason and its time: never a word, a stroke or a byte of the note.
+// its reason and its time, and a sent edit's the time of each step of its send (#530): never a name, a word, a
+// stroke or a byte of the note.
 //
 // The page reads a note's state from its edits in the queue and its events: Synced only once the
 // connection itself said the edit was applied (`send` gave `applied`, or `knows` answered `applied`),
@@ -25,12 +26,26 @@ export const MOST_EVENTS = 10
 export const CHANNEL = 'ink-pages-sync'
 
 /**
- * Inside a transaction over `events`: adds one event of the note `note` through `route`, then removes
- * that note's oldest past MOST_EVENTS.
+ * The steps of one send that an applied edit's event keeps, in whole milliseconds (#530): `waited` from its
+ * keeping to its turn, `renew` reading back the copy the edit before it left, `aim` the reader, `backup` the
+ * step that marks it being sent, `send` the connection's round trip, and `total` from its keeping to the answer.
  */
-export async function record({ events }, { note, route, kind, reason = null }, now = Date.now()) {
+export const STEPS = Object.freeze(['waited', 'renew', 'aim', 'backup', 'send', 'total'])
+
+/** Of `steps`, only the names of STEPS with a whole number of 0 or more, so an event holds no other value; null when none is left. */
+export function stepTimes(steps) {
+  const kept = Object.fromEntries(STEPS.filter((name) => Number.isInteger(steps?.[name]) && steps[name] >= 0).map((name) => [name, steps[name]]))
+  return Object.keys(kept).length > 0 ? kept : null
+}
+
+/**
+ * Inside a transaction over `events`: adds one event of the note `note` through `route`, with the times of a
+ * sent edit's `steps` (`stepTimes`), then removes that note's oldest past MOST_EVENTS.
+ */
+export async function record({ events }, { note, route, kind, reason = null, steps = null }, now = Date.now()) {
   if (!Object.values(EVENTS).includes(kind)) throw new TypeError(`no such event: ${kind}`)
-  await answer(events.add({ note, route, kind, reason, at: now }))
+  const times = kind === EVENTS.sent ? stepTimes(steps) : null
+  await answer(events.add({ note, route, kind, reason, at: now, ...(times && { steps: times }) }))
   // The keys of one note come in the order they were added.
   const keys = await answer(events.index('note').getAllKeys(note))
   for (const key of keys.slice(0, -MOST_EVENTS)) await answer(events.delete(key))
