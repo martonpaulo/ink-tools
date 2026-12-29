@@ -1,8 +1,9 @@
 # Handwriting recognition for Esperanto, Moon type and later scripts
 
-Status: research for [#873](https://github.com/martonpaulo/ink-tools/issues/873), 2026-12-26. No
-tablet was touched in this study; each line that needs the tablet names the command that settles
-it. It builds on [`2026-11-handwriting-language.md`](2026-11-handwriting-language.md) and
+Status: research for [#873](https://github.com/martonpaulo/ink-tools/issues/873), 2026-12-26.
+The study itself touched no tablet; § 6 row 1, Esperanto with no pen, ran on the tablet on
+2026-12-30 ([results](#results-of-row-1-2026-12-30)); row 2, the Moon letters, waits for the
+owner's pen, and row 3 did not run. It builds on [`2026-11-handwriting-language.md`](2026-11-handwriting-language.md) and
 [`2026-11-handwriting-language-route.md`](2026-11-handwriting-language-route.md).
 
 Marks, as in [`../supernote.md`](../supernote.md): **[measured]** run or read in this study or in
@@ -32,7 +33,9 @@ reasoned, not run.
   x-system («cx» for «ĉ») maps by rule, and lost accents («cu» for «ĉu») are fixed against an
   Esperanto word list that the existing language pack pipeline can build. Google ML Kit Digital Ink
   reads Esperanto (`eo`) itself, but it is a closed Google library of about 14 MB plus about
-  20 MB per language, and it sends usage data to Google.
+  20 MB per language, and it sends usage data to Google. On the tablet (2026-12-30), `pt_BR`,
+  `es_ES` and `en_US` returned none of the six letters; each came back as a near Latin letter or
+  pair, close enough for the correction to work from [measured, § 6].
 - **Moon type:** Moon is not in Unicode, has 26 letters of lines, curves and angles, and its letters
   differ by orientation. Smart Shapes' recognizer knows only five shapes, so it cannot read Moon as
   it is. A small template recognizer of the $-family ($P or $Q, New BSD license, no model file)
@@ -76,10 +79,11 @@ built from it would fold «ŭ» to «U» [measured, CLDR `cldr-json` `main/eo/ch
 | A close language plus corrections in Ink Tools | **Yes.** The person writes in `pt_BR`, `es_ES` or `en_US`. A pure function turns the x-system into the six letters by rule. A word list turns a word that lost its accent («cu», «gis») into the listed word («ĉu», «ĝis») | One small `ink-core` function and an Esperanto pack (CLDR `eo`, Tatoeba `epo`, wiktextract), which `packages/puzzle-core/scripts/build_pack.py` builds with no code per language | [measured] the pipeline built six languages that way ([`2026-11-language-packs.md`](2026-11-language-packs.md)); [inference] for Esperanto |
 | Ink Tools' own engine: Google ML Kit Digital Ink | **Yes**, it lists Esperanto (`eo`). An Android library, so it lives in Handwriting Language or a plugin's native module | The library file is 13.9 MB; each language model about 20 MB, downloaded from Google; Android API 23 or later. It depends on Play services client libraries, and whether the download works on the tablet is not measured | [official] ML Kit guide and base models list, read 2026-12-26; [measured] the `.aar` size, 13,912,147 bytes, `dl.google.com`, 2026-12-26 |
 
-Two facts are still open, and the tablet settles them with no pen (§ 6): what each installed
-language returns for the six letters, and how many Esperanto words come back right after the
-correction. Each pack's `.conf` turns on MyScript's `EnableAlienCharacters` [measured, earlier
-note], so a letter outside the language may still come back as itself.
+Two facts were open. The first is measured (§ 6, 2026-12-30): no installed language returns any
+of the six letters, though each pack's `.conf` turns on MyScript's `EnableAlienCharacters`
+[measured, earlier note]; each letter comes back as a near Latin letter or pair. The second, how
+many Esperanto words come back right after the correction, is the test set of
+[#1043](https://github.com/martonpaulo/ink-tools/issues/1043).
 
 ML Kit has two more costs. Its terms forbid taking the library apart and let Google collect usage
 metrics, which `docs/security.md` and the privacy policy would have to say [official ML Kit
@@ -144,14 +148,18 @@ All on a note under `Note/Tests/`, then the language set back to the one found.
    inkctl note new "Note/Tests/Esperanto 873.note"
    inkctl lang set pt_BR
    inkctl ink write "ĉu vi ŝatas ĵaŭdon" --at 200 400
-   inkctl lasso last-insert
+   inkctl lasso rect X Y W H
    inkctl lasso press "Recognize as Text"
+   inkctl tap 58 213
    inkctl note element "Note/Tests/Esperanto 873.note" --page 1 --num K
    ```
 
-   Repeat with `es_ES` and `en_US`, and with the x-system («cxu vi sxatas jxauxdon»). `K` is the new
-   text box's number. It settles what each language returns for the six letters, and so whether
-   the rule and the word list are enough. `ink write` draws the breve of «ŭ» since this study.
+   Repeat with `es_ES` and `en_US`, and with the x-system («cxu vi sxatas jxauxdon»). `X Y W H` is
+   the written ink's rect: `lasso last-insert` takes only the last letter. The new text box stays
+   in edit mode, so it has no element number until a tap on the toolbar's pen tool ends it. `K` is
+   the box's number, one to four past the last stroke's, so read a few. It settles what each
+   language returns for the six letters, and so whether the rule and the word list are enough.
+   `ink write` draws the breve of «ŭ» since this study.
 2. Moon type, one pen step: the owner writes the 26 Moon letters once in a test note, one per
    group. Then, with no pen, `inkctl lasso rect X Y W H` around each letter, `inkctl lasso press
    "Recognize as Text"` and `inkctl note element` read what the tablet's engine returns, and
@@ -160,6 +168,42 @@ All on a note under `Note/Tests/`, then the language set back to the one found.
 3. ML Kit, only if row 1 fails: a throwaway build of Handwriting Language that downloads the `eo`
    model, with `inkctl wait log` on its download line. It settles whether the model downloads on a
    tablet without Google Play.
+
+### Results of row 1, 2026-12-30
+
+[measured] on the owner's Manta, firmware `Chauvet.E103.2612031001.2605_release`, in
+`Note/Tests/Esperanto 873 2026-12-30.note`, as row 1 lists. The ink is `inkctl ink write`'s
+synthetic letters at an x-height of 60 px (45 px for the x-system rows, which were too wide at 60),
+not a hand; a person's writing may read better or worse. The language was `pt_BR` before and
+after the round.
+
+| Language | Written | The tablet's text |
+| :--- | :--- | :--- |
+| `pt_BR` | ĉu vi ŝatas ĵaŭdon | Eu vi satas jaúdon |
+| `pt_BR` | ĉu ĝi ŝatas eĥon ĵaŭde | Eu gisatas etion jaúde |
+| `pt_BR` | cxu gxi sxatas ehxon jxauxde | exu gxisxatas etixon jxaux de |
+| `es_ES` | ĉu ĝi ŝatas eĥon ĵaŭde | En ji satas etion jaúde |
+| `es_ES` | cxu gxi sxatas ehxon jxauxde | exugxi sxatas ehxon jxaux de |
+| `en_US` | ĉu vi ŝatas ĵaŭdon | Eu visatas jaudon |
+| `en_US` | ĉu ĝi ŝatas eĥon ĵaŭde | cugisatasetionjau.de |
+| `en_US` | cxu gxi sxatas ehxon jxauxde | exu gxi sxatas etixon jxauxde |
+| `pt_BR`, control | cada coisa tem hora | cada coisa tem hora |
+
+- No language returned any of the six letters. «ŭ» came back as «ú» in `pt_BR` and `es_ES` and as
+  «u» in `en_US`; «ĉ» as «E» or «e», once «c»; «ĝ» as «g», as «j» in `es_ES`; «ĥ» as «t» or «ti»;
+  «ĵ» as «j»; «ŝ» as «s».
+- In the x-system the «x» survives in every language, but «cx» came back as «ex» in all three, and
+  «hx» as «tix» in `pt_BR` and `en_US`. Esperanto puts an «x» only after «c g h j s u», so an «x»
+  after any other letter marks a misread pair, and «ú» is never Esperanto [inference]: both map by
+  rule. A lost hat («s» for «ŝ», «E» for «ĉ») needs the word list.
+- Spaces drift: words join («gisatas», all of the second `en_US` row) or split («jaux de»), so the
+  correction must also split and join words against the word list.
+- The control row reads right, so `ink write`'s plain «c» is readable, and «cx» read as «ex» is the
+  engine's choice [inference].
+- Row 3 did not run: row 1 does not fail outright, since every word came back within about two
+  letter edits and a space of its Esperanto form [inference]. ML Kit stays the fallback if
+  [#1043](https://github.com/martonpaulo/ink-tools/issues/1043)'s test set shows the correction
+  falls short.
 
 ## Recommendation
 
@@ -190,9 +234,10 @@ reopens.
 - [#1041](https://github.com/martonpaulo/ink-tools/issues/1041): read Moon type with a template
   recognizer. A shared $Q module with Moon's 26 letters drawn as synthetic templates; returns Latin
   letters for a Moon Uniform text box.
-- The owner's yes to the recommendation, which also changes
-  [`docs/plugin-scope.md` › Lingo app](../plugin-scope.md#lingo-app): queued for the vision
-  artifact; the three build issues wait for it.
+- The owner accepted the recommendation on 2026-12-29 (INKT-33 A), and
+  [`docs/plugin-scope.md` › Lingo app](../plugin-scope.md#lingo-app) now has Esperanto in scope as
+  a correction. § 6 row 1 ran on 2026-12-30; row 2, the Moon letters, waits for the owner's pen
+  under [#1039](https://github.com/martonpaulo/ink-tools/issues/1039).
 - nothing to adopt: a new pack or word list inside the tablet's engine, since its resources and SDK
   are MyScript's and licensed to the vendor; Zinnia, since it needs a native C++ build; ML Kit for
   now, since its terms, size and data cost are not needed until the round shows the correction fails.
