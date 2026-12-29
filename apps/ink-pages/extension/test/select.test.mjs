@@ -466,6 +466,29 @@ async function pointOf(at, frame) {
   })()`)
 }
 
+/**
+ * The points of the view at the middle of each of `frames` of page `at`, with the middle of them all in the middle of
+ * the view, so nothing scrolls between a press on one and a press on the next. Centered on one alone, another can fall
+ * under the status line (#826), where a click selects nothing: a point outside the pages fails here, by its name.
+ */
+async function pointsOf(at, frames) {
+  const side = (name, furthest) => furthest(...frames.map((frame) => frame[name]))
+  const all = { left: side('left', Math.min), top: side('top', Math.min), right: side('right', Math.max), bottom: side('bottom', Math.max) }
+  await pointOf(at, all)
+  const points = await page.evaluate(`(() => {
+    const sheet = document.querySelectorAll('.sheet')[${at}]
+    const [pageWidth, pageHeight] = ['--width', '--height'].map((name) => Number(sheet.parentElement.style.getPropertyValue(name)))
+    const box = sheet.getBoundingClientRect()
+    return ${JSON.stringify(frames)}.map((frame) => {
+      const x = box.left + (frame.left + frame.right) / 2 * box.width / pageWidth
+      const y = box.top + (frame.top + frame.bottom) / 2 * box.height / pageHeight
+      return { x, y, seen: document.elementFromPoint(x, y)?.closest('.page') === sheet.parentElement }
+    })
+  })()`)
+  for (const [index, { seen }] of points.entries()) assert.ok(seen, `element ${index + 1} of ${frames.length} is in the view, under its click`)
+  return points.map(({ x, y }) => ({ x, y }))
+}
+
 /** The page's pixels in one CSS pixel on page `at`. */
 const perPixel = (at) => page.evaluate(`(() => {
   const sheet = document.querySelectorAll('.sheet')[${at}]
@@ -541,15 +564,7 @@ test('a Shift-click right after a click adds to the selection that click made: t
   reader.open(sample(AREAS).bytes)
   const [text, picture] = reader.elements(0)
   await openEditable(AREAS)
-  await pointOf(0, text.frame)
-  // Both points at once, so nothing scrolls between the two clicks.
-  const [one, two] = await page.evaluate(`(() => {
-    const sheet = document.querySelectorAll('.sheet')[0]
-    const [pageWidth, pageHeight] = ['--width', '--height'].map((name) => Number(sheet.parentElement.style.getPropertyValue(name)))
-    const box = sheet.getBoundingClientRect()
-    return ${JSON.stringify([text.frame, picture.frame])}.map((frame) => ({
-      x: box.left + (frame.left + frame.right) / 2 * box.width / pageWidth, y: box.top + (frame.top + frame.bottom) / 2 * box.height / pageHeight }))
-  })()`)
+  const [one, two] = await pointsOf(0, [text.frame, picture.frame])
   await page.mouse(one)
   await page.mouse(two, { shift: true })
   await page.until("document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === 2")
@@ -756,18 +771,7 @@ test('a selection made while a send is on its way stays once the send ends befor
   reader.open(sample(AREAS).bytes)
   const [start, picture] = reader.elements(0)
   await openEditable(AREAS, { held: true })
-  // The middle of both elements in the middle of the view: centered on the first alone, the picture can fall under the
-  // footer, where the click selects nothing and the send waits for a drawing that never comes.
-  const both = ['left', 'top', 'right', 'bottom'].map((side, at) => Math[at < 2 ? 'min' : 'max'](start.frame[side], picture.frame[side]))
-  await pointOf(0, { left: both[0], top: both[1], right: both[2], bottom: both[3] })
-  // Both points at once, so nothing scrolls between the drag and the click.
-  const [from, other] = await page.evaluate(`(() => {
-    const sheet = document.querySelectorAll('.sheet')[0]
-    const [pageWidth, pageHeight] = ['--width', '--height'].map((name) => Number(sheet.parentElement.style.getPropertyValue(name)))
-    const box = sheet.getBoundingClientRect()
-    return ${JSON.stringify([start.frame, picture.frame])}.map((frame) => ({
-      x: box.left + (frame.left + frame.right) / 2 * box.width / pageWidth, y: box.top + (frame.top + frame.bottom) / 2 * box.height / pageHeight }))
-  })()`)
+  const [from, other] = await pointsOf(0, [start.frame, picture.frame])
   // Force the order of the bug: the reader's question on where the picture is, which its drawing waits for, is held;
   // the copy the send leaves is opened only once it is held, and the question is let go only after that copy's
   // answer, so the page takes the new copy while the picture is not drawn yet.
