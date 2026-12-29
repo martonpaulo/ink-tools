@@ -2,9 +2,9 @@
   "start": "<!-- header:start: written by readme_header.py from product.json; never edit by hand -->",
   "end": "<!-- header:end -->",
   "product": "ce218fb7f8bc90bd3018d88598bcc70f3d5bd507286373e747ef5989703e117c",
-  "block": "4b5651fba7becc80324374d3718bc8f71a47b92584908c1b3e662b758852f5b3",
+  "block": "6577f4f11ed0c2cc881c4dfddf08cadae0af75d37fd6c2289f3aa34224aa7051",
   "pictures": {
-    "count.json": "b052b8e5f29edd170f98f0fd394778d9acaa1ef433b3d9313763a6788ce76672",
+    "count.json": "9de4b388984ece854b3bb7234eb930ff8923a0835e6b3cd48f61eee5a565236a",
     "install-on-your-supernote-dark.svg": "c7b2b673a0c38c68acc5625de28050b3cd1dd0a03dba19ea8b21f82a592119a0",
     "install-on-your-supernote-light.svg": "a42d0813418271614bff7449e1467fd481a4602589df18413538a7bc1223bdce",
     "pypi-dark.svg": "35e258b2d5f1fc63e5d82a92d67eab3cda8848e1ed2ae2af540eb0a024a4a0da",
