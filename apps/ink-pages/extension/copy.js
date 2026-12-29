@@ -261,6 +261,9 @@ export const FAILURES = {
     noTarget: ({ name, place }) => `Ink Pages cannot tell ${place} what you changed in “${name}”, so nothing changed. Change it on ${place}.`,
     'refused-before': ({ name }) => `An earlier edit of the same part of “${name}” was not applied, so this one was not sent. Make both edits again.`,
     partly: ({ name, place }) => `Only part of this edit reached “${name}” on ${place}, so the page shows the note as ${place} has it now. Make the rest of the edit again.`,
+    // A move or a resize that the tablet applied but that also moved or took other ink of its page (#701).
+    inkMoved: ({ name, place }) => `${capital(place)} also moved other ink on this page of “${name}”, so Ink Pages put the note back as it was. Make this change on ${place}.`,
+    inkMovedKept: ({ name, place }) => `${capital(place)} also moved other ink on this page of “${name}”, and Ink Pages could not put the note back. To get the note as it was, choose Save Backups… on the first screen.`,
     signedOut: ({ place }) => `${capital(place)} ended the session, so the edits wait here. Sign in again in Settings.`,
     'no-note-open': ({ name, place }) => `No note is open on ${place}, so the edits wait here. Open “${name}” there, then come back to Ink Pages.`,
     // A note of another model than the Manta, the Nomad first (#923): its edits are never sent.

@@ -9,7 +9,7 @@ import { destinations } from './destinations.js'
 import { logFailure } from './log.js'
 import { entryOf, historyOf, keepHistory } from './history.js'
 import { backupOf, backUpNote, keepBeside, noteOf, renewCopy } from './library.js'
-import { aheadOf, discard, drop, editsAhead, MISSING, PARTLY, REFUSED_BEFORE, retry, saveEdit, STATE, waitingEdits } from './queue.js'
+import { aheadOf, discard, drop, editsAhead, INK_MOVED, INK_MOVED_KEPT, MISSING, PARTLY, REFUSED_BEFORE, retry, saveEdit, STATE, waitingEdits } from './queue.js'
 import { REFUSED } from './connection.js'
 import { replaceNote, sha256 } from './save.js'
 import { shell } from './shell.js'
@@ -19,7 +19,7 @@ const $ = (id) => document.getElementById(id)
 /** What the writer leaves out of a page's drawing: an edit it does not make yet, or one with no effect. */
 const NOT_DRAWN = new Set(['move', 'delete', 'change', 'insert'])
 /** Refusals that the same edit, sent again, would meet again: their sentence says what to do instead. */
-const FINAL = new Set([REFUSED.changed, REFUSED.gone, ...Object.values(MISSING), PARTLY, 'no-element', 'page-out-of-range'])
+const FINAL = new Set([REFUSED.changed, REFUSED.gone, ...Object.values(MISSING), PARTLY, INK_MOVED, INK_MOVED_KEPT, 'no-element', 'page-out-of-range'])
 /** What a step's queue change throws when its target left the queue meanwhile, so the choice is made again. */
 const AGAIN = Symbol('again')
 

@@ -87,10 +87,10 @@ async function changed(than) {
  * A fresh profile's data, editing on, and the sample opened on the stand-in, which holds its bytes: as a note
  * opened from the tablet. Resolves the kept note's id and hash.
  */
-async function opened(plan = {}) {
+async function opened(plan = {}, file = sample(INK).file) {
   await clearData(page)
   await page.reload("document.body.dataset.view === 'start'")
-  await page.choose(sample(INK).file)
+  await page.choose(file)
   await page.until(`document.getElementById('name').textContent === '${INK}.note' && Boolean(localStorage.lastNote)`)
   const note = await inPage(`
     await (await import('./editing.js')).turnOnEditing()
@@ -463,6 +463,82 @@ test('an edit made on a copy that two renewals replaced is not kept either (#314
 })
 
 /** A box no element of a page has, and a sample with none of INK's pages. */
+/** The sample with `edits` written in by the reader's writer, each one aimed at page 0 of the copy before it. */
+function writtenOn(bytes, ...edits) {
+  for (const { elements = [], ...edit } of edits) {
+    reader.open(bytes)
+    const copy = reader.copy([{ target: reader.target(0, elements), effect: null, ...edit }])
+    assert.deepEqual(copy.refused, [])
+    bytes = copy.bytes
+  }
+  return bytes
+}
+
+/**
+ * The sample with a picture inserted under stroke FIRST, as a file named as the sample in a folder of its own; the
+ * targets of the picture and of FIRST on it; and, in base64, the same note with FIRST gone, as a tablet that took
+ * the ink over the picture leaves it (#701).
+ */
+function underInk() {
+  reader.open(sample(INK).bytes)
+  const { frame } = reader.elements(0).find(({ number }) => number === FIRST)
+  const [width, height] = [frame.right - frame.left + 20, frame.bottom - frame.top + 20].map(Math.round)
+  const png = Buffer.from(reader.toned(new Uint8Array(width * height * 4).fill(200), width, height)).toString('base64')
+  const rect = { left: Math.round(frame.left) - 10, top: Math.round(frame.top) - 10 }
+  Object.assign(rect, { right: rect.left + width, bottom: rect.top + height })
+  const insert = { insert: [{ kind: 'picture', rect, png }] }
+  const bytes = writtenOn(sample(INK).bytes, insert)
+  // The writer deletes no ink a picture lies under, so the note without it is made the other way round.
+  const taken = writtenOn(sample(INK).bytes, { elements: [FIRST], effect: 'removed' }, insert)
+  const file = path.join(folder, 'under-ink', `${INK}.note`)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, bytes)
+  reader.open(bytes)
+  const picture = reader.elements(0).find(({ kind }) => kind === 'picture').number
+  return { file, picture: reader.target(0, [picture]), ink: reader.target(0, [FIRST]), leaves: Buffer.from(taken).toString('base64') }
+}
+
+test('a picture moved on the tablet that also took the ink over it is refused, and the note put back as it was (#701)', options, async () => {
+  const { file, picture, ink, leaves } = underInk()
+  const note = await opened({ leaves }, file)
+  assert.equal(await edit({ note: note.id, base: note.hash, target: picture, effect: shift(30, 40), change: { kind: 'move' } }, 'moved'), 'moved')
+  await page.until("!document.getElementById('refused').hidden")
+  assert.deepEqual(await queued(), [{ key: 'moved', state: 'refused', reason: 'inkMoved' }])
+  const now = Uint8Array.from(await held())
+  assert.equal(await sha256(now), note.hash, 'the note there is the one before the move')
+  reader.open(now)
+  assert.equal(reader.aim(ink).page, 0, 'the ink is on its page, in its place')
+  const said = await inPage(`const [edit] = await queue.waitingEdits()
+    return { sentence: copy.COPY.editFailure(edit, { name: '${INK}.note', route: 'fake' }), shown: document.getElementById('refused-notice').textContent,
+      retry: document.getElementById('retry').hidden }`)
+  assert.equal(said.shown, said.sentence)
+  assert.match(said.shown, /put the note back/)
+  assert.equal(said.retry, true, 'no Try Again: the same move would take the ink again')
+})
+
+test('when the note cannot be put back, the refusal says so and the page reads what the tablet wrote (#701)', options, async () => {
+  const { file, picture, ink, leaves } = underInk()
+  const note = await opened({ leaves, stageFails: true }, file)
+  assert.equal(await edit({ note: note.id, base: note.hash, target: picture, effect: shift(30, 40), change: { kind: 'move' } }, 'kept'), 'kept')
+  await page.until("!document.getElementById('refused').hidden")
+  assert.deepEqual(await queued(), [{ key: 'kept', state: 'refused', reason: 'inkMovedKept' }])
+  const now = Uint8Array.from(await held())
+  reader.open(now)
+  assert.deepEqual(reader.aim(ink), { missing: 'element' })
+  await showing(await sha256(now))
+})
+
+test('a picture moved on the tablet with the ink around it kept is applied (#701)', options, async () => {
+  const { file, picture } = underInk()
+  const note = await opened({ writes: true }, file)
+  assert.equal(await edit({ note: note.id, base: note.hash, target: picture, effect: shift(30, 40), change: { kind: 'move' } }, 'applied'), 'applied')
+  await delivered()
+  assert.deepEqual(await queued(), [])
+  // The kept copy is the one the tablet holds now: the move counted, and nothing was put back.
+  assert.equal(await inPage(`return (await library.noteOf(${JSON.stringify(note.id)})).hash`), await sha256(await held()))
+  assert.equal(await inPage('return fake.saves()'), 0)
+})
+
 const NOWHERE = { left: 0, top: 0, right: 1, bottom: 1 }
 const ELSEWHERE = 'templates'
 

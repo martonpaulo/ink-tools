@@ -2,7 +2,7 @@
 // (scripts/extension.sh). Brave stops it after 30 s with nothing to do, so it holds nothing
 // in memory: the waiting edits are in the database, and it sends them when Brave opens again and after
 // each edit it keeps.
-import { aimOnCopy, copyOnlyCopy, placedAfter, wordsOfCopy, writeOnCopy } from '../../aim.js'
+import { aimOnCopy, copyOnlyCopy, inkMovedOnCopy, placedAfter, wordsOfCopy, writeOnCopy } from '../../aim.js'
 import { destinations } from '../../destinations.js'
 import { logFailure } from '../../log.js'
 import { keep, sendWaiting } from '../../queue.js'
@@ -13,7 +13,7 @@ chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: 'page.html' 
 
 // Brave's start, and an install or update, which is also what a folder loaded with --load-extension gets
 // at each start: the tests see that one.
-const send = () => sendWaiting(destinations, aimOnCopy, wordsOfCopy, writeOnCopy, placedAfter, copyOnlyCopy)
+const send = () => sendWaiting(destinations, aimOnCopy, wordsOfCopy, writeOnCopy, placedAfter, copyOnlyCopy, inkMovedOnCopy)
 const resume = () => void send().catch(logFailure)
 chrome.runtime.onStartup.addListener(resume)
 chrome.runtime.onInstalled.addListener(resume)

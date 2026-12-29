@@ -13,7 +13,7 @@ import { REFUSED, SIGNED_OUT, WAITS } from '../connection.js'
 import { CONNECTIONS, COPY, FAILURES } from '../copy.js'
 import { destinations } from '../destinations.js'
 import { REFUSAL as CONTRACT_WORDS } from '../paired.js'
-import { EDITING_OFF, MISSING, PARTLY, REFUSED_BEFORE, STATE } from '../queue.js'
+import { EDITING_OFF, INK_MOVED, INK_MOVED_KEPT, MISSING, PARTLY, REFUSED_BEFORE, STATE } from '../queue.js'
 import { COPY_ONLY } from '../sync.js'
 
 const EXTENSION = path.join(import.meta.dirname, '..')
@@ -127,7 +127,7 @@ test('every failure of Supernote Cloud has its row: signing in, each request, an
 })
 
 test('every reason the queue keeps for an edit that was not sent has its row', () => {
-  const kinds = unique([...Object.values(REFUSED), ...Object.values(MISSING), REFUSED_BEFORE, PARTLY, EDITING_OFF, STATE.unknown, SIGNED_OUT, COPY_ONLY,
+  const kinds = unique([...Object.values(REFUSED), ...Object.values(MISSING), REFUSED_BEFORE, PARTLY, INK_MOVED, INK_MOVED_KEPT, EDITING_OFF, STATE.unknown, SIGNED_OUT, COPY_ONLY,
     ...Object.values(WAITS), ...thrown('queue.js'), ...thrown('save.js')])
   assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.edit, kind)), [])
 })

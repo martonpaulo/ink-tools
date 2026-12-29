@@ -183,4 +183,29 @@ extension NoteCheck {
         }
         return new.dropFirst(old.count).first.map { $0.record + 1 }
     }
+
+    /// The first element of page `index` of `before`, by its number from 1, that the edit of the elements `changed`
+    /// names did not name and that page `other` of `after` no longer holds the same; nil when every one is there
+    /// (#701). The same is its content with its tone, its shape, its layer, its box, its points and its outline,
+    /// whatever its record number and its place: the tablet moves a record it rewrites to the end and numbers a
+    /// moved copy anew. Each element of `after` stands for one of `before` at most; one more is allowed, as the
+    /// edited elements come back there. It is what a tablet that applied a move or a resize must leave.
+    /// shortcut: it reads the element records, not the layer's pixels, so ink the tablet drew anew under the same
+    /// records is not seen; compare the drawn ink outside the edited frames once a device round shows such a case.
+    public static func inkMoved(
+        _ before: NoteFile, page index: Int, _ after: NoteFile, page other: Int, except changed: Set<Int>
+    ) throws -> Int? {
+        var left = try after.elements(page: other)
+        for element in try before.elements(page: index) where !changed.contains(element.record) {
+            guard let found = left.firstIndex(where: { sameInk($0, element) }) else { return element.record + 1 }
+            left.remove(at: found)
+        }
+        return nil
+    }
+
+    /// Whether two elements hold the same ink in the same place, whatever their record numbers.
+    private static func sameInk(_ one: PageElement, _ other: PageElement) -> Bool {
+        one.content == other.content && one.shape == other.shape && one.layer == other.layer
+            && one.bounds == other.bounds && one.points == other.points && one.outline == other.outline
+    }
 }

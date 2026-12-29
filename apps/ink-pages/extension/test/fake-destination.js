@@ -23,7 +23,8 @@
 // loses the answer of the next swap after it was made, with the note out of reach until the next plan.
 // For #314: `plan({ writes: true })` writes an applied edit of elements into the note it holds with the
 // reader's own writer, as the tablet's helper writes it, and a picture an edit inserts (#264); an edit the writer
-// cannot make changes the bytes as above.
+// cannot make changes the bytes as above. For #701: `plan({ leaves })` holds the note `leaves`, in base64, once it
+// applied an edit, as a tablet that moved a picture and took the ink over it.
 // For #504: `plan({ listed, folder, heldAt })` lists `listed` under `folder`, and makes the held note the one at
 // `heldAt` alone: a note sent to another path is kept apart, as `placed(where)`, and `look` and `swap` read it there.
 // `plan({ stageFails: true })` makes every `stage` fail, as a connection cut in the middle of a transfer, and
@@ -198,7 +199,8 @@ export const fakeConnection = {
     await run('sent', (store) => store.put({ base, aimed: aimed ?? null, ...(effect && { effect }), change }, key))
     await apply(key)
     // The note an applied edit leaves is another copy, with another hash.
-    if (own) await hold(planned?.writes ? await written(own, aimed, effect, change) : [...own, own.length % 256])
+    if (own && typeof planned?.leaves === 'string') await hold(Uint8Array.from(atob(planned.leaves), (char) => char.charCodeAt(0)))
+    else if (own) await hold((planned?.writes && await written(own, aimed, effect, change)) || [...own, own.length % 256])
     if (hang === 'after') return never()
     return { applied: true }
   },
@@ -213,8 +215,8 @@ export const fakeConnection = {
 let compiled = null
 
 /**
- * `own` with the edit aimed at `aimed` written in by the reader's writer, a picture it inserts too (#264), or one more
- * byte when it cannot be.
+ * `own` with the edit aimed at `aimed` written in by the reader's writer, a picture it inserts too (#264), or null
+ * when it cannot be.
  */
 async function written(own, aimed, effect, change) {
   const bytes = new Uint8Array(own)
@@ -226,7 +228,7 @@ async function written(own, aimed, effect, change) {
     const { bytes: copy, refused } = reader.copy([{ target: reader.target(aimed.page, aimed.elements), effect: effect ?? null, ...insert }])
     if (refused.length === 0) return [...copy]
   }
-  return [...own, own.length % 256]
+  return null
 }
 
 export const destinations = connected([fakeConnection])

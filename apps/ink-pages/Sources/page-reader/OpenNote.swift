@@ -536,6 +536,25 @@ struct OpenNote {
         let missing: String?
     }
 
+    /// Whether the note in `bytes`, read again after a tablet applied `target`'s move or resize, keeps every other
+    /// element of that page as this copy has it (#701): the number, from 1, of the first one it moved or took,
+    /// else nil. A page the new note no longer has took them all; a target this copy cannot aim is damaged.
+    func inkMoved(_ target: EditTarget, in bytes: [UInt8]) throws -> InkLeft {
+        let aimed = try aim(target)
+        guard let page = aimed.page, let elements = aimed.elements else { throw PageFailure.damaged }
+        let changed = Set(elements.map { $0 - 1 })
+        let after = try NoteFile(bytes: bytes)
+        guard let other = after.pages.firstIndex(where: { $0.metadata["PAGEID"] == target.page }) else {
+            let kept = try note.elements(page: page).first { !changed.contains($0.record) }
+            return InkLeft(moved: kept.map { $0.record + 1 })
+        }
+        return InkLeft(moved: try NoteCheck.inkMoved(note, page: page, after, page: other, except: changed))
+    }
+
+    struct InkLeft: Encodable {
+        let moved: Int?
+    }
+
     /// Every page's `PAGEID`, and the element boxes of the pages `read` names alone, so a page that cannot
     /// be read elsewhere in the note never stops an aim. An element's number is its record's, from 1 (#471).
     private func outline(_ read: (Int, String?) -> Bool) throws -> NoteOutline {

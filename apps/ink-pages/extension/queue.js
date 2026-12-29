@@ -65,6 +65,12 @@ export const EDITING_OFF = 'editingOff'
 const COPY_CHANGED = 'copyChanged'
 /** Why an edit was refused after part of it reached the note: the connection wrote some of it (#314). */
 export const PARTLY = 'partly'
+/**
+ * Why an applied move or resize was refused: the tablet also moved or took ink the edit did not name, and its note
+ * was put back as it was (#701). INK_MOVED_KEPT: it could not be put back, so the note keeps what the tablet wrote.
+ */
+export const INK_MOVED = 'inkMoved'
+export const INK_MOVED_KEPT = 'inkMovedKept'
 /** How many times the page asks the worker to keep an edit, and how long it waits between, in ms. */
 const TRIES = 5
 const PAUSE = 150
@@ -190,8 +196,10 @@ let again = false
  * `write(note, target, change)` the whole note with an edit made by the shared writer, or null, and
  * `placed(target, edits)` where a target's elements are after edits, as the reader's `placed` (`aim.js`).
  * `copyOnly(note)` whether its copy may be written only as a copy, null when that is not known (`aim.js`).
+ * `inkMoved(note, target, bytes)` the number of the first element of a kept note's copy that the note `bytes` moved
+ * or took besides `target`'s, else null (`aim.js`, #701).
  */
-export function sendWaiting(destinations, aim, words, write, placed, copyOnly) {
+export function sendWaiting(destinations, aim, words, write, placed, copyOnly, inkMoved) {
   if (running) {
     again = true
     return running
@@ -200,7 +208,7 @@ export function sendWaiting(destinations, aim, words, write, placed, copyOnly) {
     try {
       do {
         again = false
-        await sendRound(destinations, aim, words, write, placed, copyOnly)
+        await sendRound(destinations, aim, words, write, placed, copyOnly, inkMoved)
       } while (again)
     } finally {
       running = null
@@ -209,14 +217,14 @@ export function sendWaiting(destinations, aim, words, write, placed, copyOnly) {
   return running
 }
 
-async function sendRound(destinations, aim, words, write, placed, copyOnly) {
+async function sendRound(destinations, aim, words, write, placed, copyOnly, inkMoved) {
   const edits = await waitingEdits()
   const notes = [...new Set(edits.map(({ note }) => note))]
   for (const id of notes) {
     const note = await transaction(['notes'], 'readonly', ({ notes: kept }) => answer(kept.get(id)))
     const destination = note && Object.hasOwn(destinations, note.route) ? destinations[note.route] : null
     // An edit sent through a connection that is off would only fall in doubt.
-    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note, aim, words, write, placed, copyOnly)
+    if (destination && await destination.on().catch(() => false)) await sendNote(destination, note, aim, words, write, placed, copyOnly, inkMoved)
   }
 }
 
@@ -224,7 +232,7 @@ async function sendRound(destinations, aim, words, write, placed, copyOnly) {
  * Sends one note's edits until one stops the others: a note changed on the other side, an answer lost, an edit
  * nobody can tell, one that has to wait. A refused edit stops none (#314): the next one goes.
  */
-async function sendNote(destination, note, aim, words, write, placed, copyOnly) {
+async function sendNote(destination, note, aim, words, write, placed, copyOnly, inkMoved) {
   const subject = { id: note.id, name: note.name, route: note.route, where: note.where }
   const { route } = note
   // The times of the edit whose turn it is (#530): when its turn came, and how long reading copies back took.
@@ -255,8 +263,11 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly) 
         return lost(edit, error, route)
       }
       if (known === 'applied') {
+        // A whole save was the shared writer's, which reads its note back before it counts.
+        const kept = edit.whole ? true : await keptInk(destination, edit, route, inkMoved)
+        if (kept === null) return
         // Its other steps ran in an earlier round, after which the answer was lost or the worker stopped.
-        await finish(edit, route, { total: Date.now() - edit.made })
+        if (kept) await finish(edit, route, { total: Date.now() - edit.made })
         continue
       }
       if (known !== 'absent') return markUnknown(edit, route)
@@ -288,18 +299,30 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly) 
     if (edit.state !== STATE.sending && !await startSending(edit)) continue
     const sending = Date.now()
     let result
+    let whole = false
     try {
       result = await destination.send({ ...sent, ...at, change: changeOf(edit) })
-      if (result?.waits) result = await saveWhole(destination, edit, at, subject, write) ?? result
+      if (result?.waits) {
+        const saved = await saveWhole(destination, edit, at, subject, write)
+        whole = Boolean(saved)
+        result = saved ?? result
+      }
     } catch (error) {
       // A lost answer is never a refusal: the edit stays in doubt for `knows` on the next round.
       return lost(edit, error, route)
     }
     if (result?.applied === true) {
+      // The times end at the answer (`sync.js`'s STEPS); the read-back below is not one of them.
       const now = Date.now()
-      await finish(edit, route, {
-        waited: turn.came - edit.made, renew: turn.renew, aim: backingUp - aiming, backup: sending - backingUp, send: now - sending, total: now - edit.made,
-      })
+      // The shared writer reads its note back before it counts (`NoteWriter.readBack`); a connection's is read here.
+      const kept = whole ? true : await keptInk(destination, edit, route, inkMoved)
+      // The note cannot be read now: the edit stays being sent, and `knows` settles it on the next round.
+      if (kept === null) return
+      if (kept) {
+        await finish(edit, route, {
+          waited: turn.came - edit.made, renew: turn.renew, aim: backingUp - aiming, backup: sending - backingUp, send: now - sending, total: now - edit.made,
+        })
+      }
       continue
     }
     if (result?.waits) return backToWaiting(edit, String(result.waits))
@@ -310,6 +333,39 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly) 
     await refuse(edit, route, reason, result?.why, partly)
     if (reason === REFUSED.changed) return keepBoth(destination, note.id, words)
   }
+}
+
+/**
+ * Whether the connection that applied a move or a resize left the rest of its page as the kept copy has it (#701):
+ * the tablet may move or take ink under a picture it moves. Resolves true for any other edit, and for a note the
+ * reader cannot read, which `renew` keeps as the far side's copy; false once the edit is refused, the note put back
+ * as it was when it can be (`save.js`), else marked `stale`; null when the note cannot be read now.
+ */
+async function keptInk(destination, edit, route, inkMoved) {
+  if (typeof inkMoved !== 'function' || !edit.target || !Array.isArray(edit.effect) || edit.effect.length !== MAP_VALUES) return true
+  const note = await transaction(['notes'], 'readonly', ({ notes }) => answer(notes.get(edit.note)))
+  // The kept copy is still the one the edit was aimed on: `finish` has not replaced it.
+  if (typeof note?.where !== 'string') return true
+  let now
+  try {
+    now = new Uint8Array((await destination.read(note.where)).bytes)
+  } catch {
+    return null
+  }
+  // shortcut: a note the reader cannot read is not checked; it is kept as the far side's copy, as `renew` does.
+  const moved = await inkMoved(note, edit.target, now).catch(() => null)
+  if (!Number.isInteger(moved)) return true
+  let back = null
+  if (['stage', 'swap', 'discard'].every((call) => typeof destination[call] === 'function')) {
+    const bytes = new Uint8Array(await note.copy.arrayBuffer())
+    // `startSending` kept the backup, in the step that marked the edit as being sent.
+    back = await replaceNote(destination, { note: note.where, before: await sha256(now), bytes, backUp: async () => {} })
+      .catch(logFailure)
+  }
+  const put = back === 'replaced'
+  // A note put back is the kept copy again; one that is not is read again, so the page shows what the tablet wrote.
+  await refuse(edit, route, put ? INK_MOVED : INK_MOVED_KEPT, undefined, !put)
+  return false
 }
 
 /**

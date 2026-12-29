@@ -67,6 +67,17 @@ export async function writeOnCopy(note, target, change) {
   }
 }
 
+/**
+ * The number of the first element of `note`'s copy that the note `bytes`, read again after a tablet applied the move
+ * or resize of `target`, moved or took besides the target's own, else null (#701), as the reader's `inkMoved`.
+ * Rejects with a ReaderError when the reader cannot read either.
+ */
+export async function inkMovedOnCopy(note, target, bytes) {
+  const open = await reader()
+  open.open(new Uint8Array(await note.copy.arrayBuffer()))
+  return open.inkMoved(target, bytes)
+}
+
 /** The recognized words of a note's bytes, each page's lines, for the other copy of a conflict (#360). */
 export async function wordsOfCopy(bytes) {
   return (await reader()).open(bytes).words

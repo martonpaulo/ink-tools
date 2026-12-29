@@ -257,6 +257,20 @@ func aim() -> Int32 {
     }
 }
 
+/// Whether a tablet that applied a move or a resize kept the rest of its page (#701): the input is the target's
+/// JSON, `length` bytes, then the bytes of the note read again; the answer `{"moved"}`, the number of the first
+/// element of the open note that moved or left, or no key when none did.
+@_expose(wasm, "inkMoved")
+@_cdecl("page_reader_ink_moved")
+func inkMoved(length: Int32) -> Int32 {
+    answer {
+        let bytes = takeInput()
+        let split = Int(length)
+        guard split >= 0, split <= bytes.count else { throw PageFailure.damaged }
+        return try json(opened().inkMoved(decoded(Array(bytes[..<split])), in: Array(bytes[split...])))
+    }
+}
+
 /// Where each element of a target is after the edits still on their way (#893): the input is JSON,
 /// `{"target", "edits"}`, each edit `{"target", "effect"}`; the answer each element's box, or `null` once one
 /// deleted it. Needs no open note.

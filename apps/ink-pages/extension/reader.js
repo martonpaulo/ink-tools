@@ -228,6 +228,18 @@ export class Reader {
   }
 
   /**
+   * Whether the note `bytes`, read again after a tablet applied the move or resize of `target`, keeps every other
+   * element of that page as the open note has it (#701): the number of the first one that moved or left, or null.
+   */
+  inkMoved(target, bytes) {
+    const json = encoded(target)
+    const input = new Uint8Array(json.length + bytes.length)
+    input.set(json)
+    input.set(bytes, json.length)
+    return this.#json('inkMoved', input, json.length).moved ?? null
+  }
+
+  /**
    * Where each element of `target` is after `edits`, the edits still on their way that a command reads
    * (`editsAhead` of `queue.js`), in order (#893): its box, or null once one deleted it. Needs no open note.
    */
