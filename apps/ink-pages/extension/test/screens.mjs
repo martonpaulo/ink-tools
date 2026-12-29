@@ -13,7 +13,7 @@ export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
   'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
-  'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot',
+  'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded',
   'not-downloaded', 'downloaded',
   'edit-waiting', 'insert-menu', 'insert-read-only', 'inserted', 'edit-refused',
 ]
@@ -33,7 +33,7 @@ const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'setti
 /** A selection on a page, while it moves or is resized (#1011), resized by keys (#1018), its menu (#898), a selection rectangle (#1010), and Delete and Cut that remove nothing (#883). */
 const SELECT = ['selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed']
 /** The status line of an open note and its recent sends (#448). */
-const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'not-downloaded', 'downloaded']
+const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded', 'not-downloaded', 'downloaded']
 /** An edit drawn at once with Undo, and a refused one with Try Again (#314). */
 const EDITS = ['edit-waiting', 'edit-refused']
 /** The Insert list, on a note that takes an edit and on one that does not (#919), and a picture inserted (#264). */

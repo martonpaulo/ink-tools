@@ -660,6 +660,33 @@ test('the status line says Synced only once the connection applied the edit, and
   assert.match(await page.evaluate("document.querySelector('#sync-list li').textContent"), /^Reached fake/)
 })
 
+test('Discard on a row of the sync list removes a waiting edit and says so on the row (#838)', options, async () => {
+  const name = 'shapes-tablet'
+  await page.choose(sample(name).file)
+  await page.until(`document.getElementById('name').textContent === '${name}.note'`)
+  await eventually(page, `return (await library.listNotes()).some((one) => one.name === '${name}.note')`, 'the note kept')
+  const id = await inPage(page, `const note = (await library.listNotes()).find((one) => one.name === '${name}.note')
+    await store.transaction(['notes'], 'readwrite', async ({ notes }) => store.answer(notes.put({ ...(await store.answer(notes.get(note.id))), route: 'fake' })))
+    return note.id`)
+  const queued = () => inPage(page, `return (await queue.waitingEdits()).filter((one) => one.key === 'discard-row').length`)
+  // The connection is away, so the edit waits and its row has Discard.
+  await inPage(page, "await fake.plan({ off: true })")
+  await inPage(page, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: 'base', change: { at: 1 } }, 'discard-row')`)
+  await page.until("document.getElementById('sync').dataset.state === 'waiting'")
+  await page.evaluate("document.getElementById('sync-state').click()")
+  await page.until("document.querySelectorAll('#sync-edits li button').length === 1")
+  assert.equal(await queued(), 1)
+  await page.evaluate("document.querySelector('#sync-edits li button').click()")
+  // The result is said on the row itself, and the edit never leaves.
+  await page.until("document.querySelector('#sync-edits li .said')?.textContent.startsWith('Removed before it left')")
+  assert.equal(await queued(), 0)
+  await inPage(page, "await fake.plan({}); await chrome.runtime.sendMessage({ call: 'send' })")
+  assert.equal((await inPage(page, 'return fake.applied()'))['discard-row'], undefined)
+  // Closing the list takes the row away.
+  await page.evaluate("document.getElementById('sync-events').hidePopover()")
+  await page.until("document.querySelectorAll('#sync-edits li').length === 0")
+})
+
 /**
  * A note of the stand-in connection, which holds it and checks each edit's `base` as Device Link does
  * (#992): kept with its real SHA-256 and an address there. Resolves its id and that hash.

@@ -7,7 +7,7 @@
 // a pick, a drop or a paste, and lands where the core's one place rule says (#919, #264, #881).
 import { COPY } from './copy.js'
 import { coverOf, forgetCover } from './covers.js'
-import { SIGNED_OUT, STATES } from './connection.js'
+import { REFUSED, SIGNED_OUT, STATES } from './connection.js'
 import { destinations } from './destinations.js'
 import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
@@ -15,14 +15,14 @@ import { base64 } from './helper-request.js'
 import { backupsZip, COMPUTER, keepNote, listNotes, loadIndex, markDownloaded, noteOf, removeNote, space, starNote } from './library.js'
 import { logFailure } from './log.js'
 import { NoteWorker } from './note-worker.js'
-import { editsAhead, EDITING_OFF, editsToCopy, MISSING, MOST_CHANGE, saveEdit } from './queue.js'
+import { DISCARDED, discardEdit, editsAhead, EDITING_OFF, editsToCopy, MISSING, MOST_CHANGE, saveEdit, STATE } from './queue.js'
 import { PARTS } from './reader.js'
 import { replaceNote, SaveError } from './save.js'
 import { showSettings, startSettings } from './settings.js'
 import { shell } from './shell.js'
 import { answer, transaction } from './store.js'
 import { CHANNEL, downloadState, syncOf, syncState } from './sync.js'
-import { follow as followQueue, followEdits, made } from './undo.js'
+import { discarded, follow as followQueue, followEdits, made, undoTakes } from './undo.js'
 
 /** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
 const MOST_BYTES = 512 * 1024 * 1024
@@ -2319,6 +2319,10 @@ async function showSync() {
   $('sync').inert = !state
   if (!state) {
     delete $('sync').dataset.state
+    // The last edit discarded: its result stays on its row until the list is closed (#838).
+    if ([...discards.values()].some((one) => one.note === shown?.id)) return void showUnsent(shown, route, [])
+    $('sync-edits').replaceChildren()
+    $('sync-edits-title').hidden = true
     if ($('sync-events').matches(':popover-open')) $('sync-events').hidePopover()
     said.textContent = ''
     return
@@ -2332,12 +2336,67 @@ async function showSync() {
   if (said.textContent !== sentence) said.textContent = sentence
   $('sync-failure').textContent = failure
   $('sync-failure').hidden = !failure
+  showUnsent(shown, route, kept.edits)
   $('sync-list').replaceChildren(...events.map((event) => element('li', {},
     element('span', { textContent: COPY.syncEvent(event) }),
     element('time', { dateTime: new Date(event.at).toISOString(), textContent: COPY.syncTime(event.at) }))))
   $('sync-none').hidden = events.length > 0
 }
 
+/**
+ * The edits of the open note not on the far side yet, each with Discard (#838), and the edits discarded in this
+ * list, each with what happened to it, said on its own row; the rows go when the list closes.
+ */
+const discards = new Map()
+function showUnsent(shown, route, queued) {
+  const open = queued.filter((edit) => !discards.has(edit.key) && (edit.state !== STATE.refused || edit.reason !== REFUSED.changed))
+  const rows = [...open.map((edit) => ({ edit })), ...[...discards.values()].filter((one) => one.note === shown.id)]
+  $('sync-edits-title').hidden = rows.length === 0
+  $('sync-edits-title').textContent = COPY.syncEditsTitle
+  $('sync-edits').replaceChildren(...rows.map((row) => unsentRow(shown, route, row)))
+}
+
+/** One row: the edit's name and Discard; once discarded, the result, and Undo when the edit is already there. */
+function unsentRow(shown, route, { edit, key = edit?.key, name = COPY.editName(edit.effect, Array.isArray(edit.change?.insert)), said: result = null, undo = false }) {
+  const discard = element('button', { type: 'button', textContent: result ? COPY.discarding : COPY.discard, ariaLabel: COPY.discardLabel(name) })
+  discard.addEventListener('click', () => void discardRow(shown, route, key, name, discard))
+  const row = element('li', {}, element('span', { textContent: name }))
+  if (result === null) {
+    row.append(element('span', { className: 'acts' }, discard))
+    return row
+  }
+  row.append(element('p', { className: 'said', role: 'status', textContent: result }))
+  if (undo) {
+    const button = element('button', { type: 'button', textContent: COPY.discardUndo })
+    button.addEventListener('click', () => { $('undo').click(); discards.delete(key); void showSync() })
+    row.querySelector('p').after(element('span', { className: 'acts' }, button))
+  }
+  return row
+}
+
+/** Discards the edit `key`, which waits for a send to end, and says what happened on its row. */
+async function discardRow(shown, route, key, name, button) {
+  button.disabled = true
+  button.textContent = COPY.discarding
+  let found
+  try {
+    found = await discardEdit(key)
+  } catch (error) {
+    logFailure(error)
+    discards.set(key, { note: shown.id, key, name, said: COPY.discarded.failed })
+    return void showSync()
+  }
+  const words = COPY.discarded
+  const said = { removed: words.removed, sent: words.sent(route), unknown: words.unknown(route), pending: words.pending }[found]
+  if (found === DISCARDED.removed) await discarded(key).catch(logFailure)
+  const undo = found === DISCARDED.sent && await undoTakes(key).catch(() => false)
+  discards.set(key, { note: shown.id, key, name, said, undo })
+  void showSync()
+}
+
+$('sync-events').addEventListener('toggle', (event) => {
+  if (event.newState === 'closed') { discards.clear(); void showSync() }
+})
 $('sync-state').title = COPY.syncShow
 $('sync-title').textContent = COPY.syncTitle
 $('sync-none').textContent = COPY.syncNone

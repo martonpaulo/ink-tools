@@ -142,6 +142,30 @@ async function forget(shown, key) {
   await keepHistory({ ...kept, state })
 }
 
+/**
+ * The edit `key` left the queue because the person discarded it before it left (#838): a first send is forgotten, as a
+ * refused one; the present edit of any other entry is marked dropped, so Undo never takes back what never happened.
+ */
+export async function discarded(key) {
+  const shown = page?.current()
+  if (!shown?.id) return
+  const kept = await historyOf(shown.id)
+  const found = Object.entries(kept.entries).find(([, one]) => one.now.key === key)
+  if (!found) return
+  const [first, entry] = found
+  if (entry.prev === null) return forget(shown, first)
+  await keepHistory({ ...kept, entries: { ...kept.entries, [first]: { ...entry, now: { ...entry.now, dropped: true } } } })
+}
+
+/** Whether Undo, as it is now, takes back the edit `key` of the open note: the one left on the far side (#838). */
+export async function undoTakes(key) {
+  const shown = page?.current()
+  if (!shown?.id) return false
+  const kept = await historyOf(shown.id)
+  const look = await shown.worker.call('history', { state: kept.state, action: 'look' })
+  return Boolean(look.undo) && kept.entries[look.undo]?.now.key === key
+}
+
 // MARK: Undo and Redo
 
 /** Where the present edit of an entry stands, for the core's `UndoChoice`. */

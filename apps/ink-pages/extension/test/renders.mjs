@@ -420,6 +420,9 @@ const STATES = {
   'sync-sending': syncing({ edits: [['sending', null], ['waiting', null]], events: ['sent'] }),
   'sync-waiting': syncing({ edits: [['waiting', null], ['waiting', null], ['waiting', null]], events: [] }),
   'sync-cannot': syncing({ edits: [['refused', 'changed']], events: ['sent', 'refused'], list: true }),
+  // The list of edits not sent, each with Discard (#838); then one discarded, its result said on its row.
+  'sync-unsent': syncing({ edits: [['waiting', null], ['waiting', null]], events: ['sent'], list: true }),
+  'sync-discarded': syncing({ edits: [['waiting', null], ['waiting', null]], events: ['sent'], list: true, discard: true }),
   // A note only on this computer: its edits are in no downloaded copy, then in the last one (#683).
   'not-downloaded': syncing({ edits: [['waiting', null], ['waiting', null]], events: [], route: 'computer' }),
   downloaded: syncing({ edits: [['waiting', null], ['waiting', null]], events: [], route: 'computer', held: true }),
@@ -522,7 +525,7 @@ const pictureMiddle = (page) => page.evaluate(`(() => {
  * Opens a sample, makes it a note of the tablet with `edits`, [state, reason] each, and `events`, oldest first,
  * a minute apart, then waits for the status line; `list` opens the recent sends.
  */
-function syncing({ edits, events, list = false, route = 'tablet', held = false }) {
+function syncing({ edits, events, list = false, route = 'tablet', held = false, discard = false }) {
   return async (page) => {
     await open(WITH_WORDS)(page)
     await page.until(kept(1))
@@ -548,6 +551,10 @@ function syncing({ edits, events, list = false, route = 'tablet', held = false }
     if (list) {
       await page.evaluate("document.getElementById('sync-state').click()")
       await page.until("document.getElementById('sync-events').matches(':popover-open')")
+    }
+    if (discard) {
+      await page.evaluate("document.querySelector('#sync-edits li button').click()")
+      await page.until("document.querySelector('#sync-edits li .said')")
     }
   }
 }
