@@ -10,7 +10,6 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
 import java.nio.charset.Charset;
-import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -34,20 +33,6 @@ public final class HandoverTest {
   private static final long SHORT_WINDOW_MS = 300;
   private static final long WAIT_MS = 5000;
 
-  /** The Wi-Fi interface's address wins over a USB network's or a VPN's listed first (#493). */
-  private static void lanAddress() throws Exception {
-    Map<String, java.util.List<InetAddress>> faces = new java.util.LinkedHashMap<>();
-    faces.put("rndis0", java.util.Arrays.asList(InetAddress.getByName("192.168.42.129")));
-    faces.put("tun0", java.util.Arrays.asList(InetAddress.getByName("10.8.0.2")));
-    faces.put("wlan0", java.util.Arrays.asList(InetAddress.getByName("fe80::1"), InetAddress.getByName("192.168.1.20")));
-    check("192.168.1.20".equals(Handover.lanAddress(faces).getHostAddress()), "the Wi-Fi address wins");
-    faces.remove("wlan0");
-    check("192.168.42.129".equals(Handover.lanAddress(faces).getHostAddress()), "with no Wi-Fi, the first site-local one");
-    faces.clear();
-    faces.put("wlan0", java.util.Arrays.asList(InetAddress.getByName("8.8.8.8")));
-    check(Handover.lanAddress(faces) == null, "no site-local address: none");
-  }
-
   public static void main(String[] args) throws Exception {
     PrintStream out = System.out;
     PrintStream err = System.err;
@@ -63,7 +48,6 @@ public final class HandoverTest {
       redirect();
       late();
       pkce();
-      lanAddress();
     } finally {
       System.setOut(out);
       System.setErr(err);

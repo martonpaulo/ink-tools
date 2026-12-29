@@ -7,10 +7,15 @@ import java.io.OutputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
 import java.net.ServerSocket;
+import java.net.SocketException;
 import java.net.URLDecoder;
 import java.nio.charset.Charset;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -44,6 +49,38 @@ public final class HttpRequests {
     socket.setReuseAddress(true);
     socket.bind(new InetSocketAddress(bind, port));
     return socket;
+  }
+
+  /**
+   * The tablet's site-local IPv4 address, the one a phone on the same Wi-Fi reaches; null with none.
+   * The Wi-Fi interface wins over a USB network or a VPN that is up too (#493).
+   */
+  public static InetAddress lanAddress() throws SocketException {
+    Map<String, List<InetAddress>> faces = new LinkedHashMap<>();
+    for (NetworkInterface face : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+      if (face.isUp() && !face.isLoopback()) {
+        faces.put(face.getName(), Collections.list(face.getInetAddresses()));
+      }
+    }
+    return lanAddress(faces);
+  }
+
+  /** The first site-local IPv4 address of a `wlan` interface, else of any one, in the given order. */
+  public static InetAddress lanAddress(Map<String, List<InetAddress>> faces) {
+    InetAddress other = null;
+    for (Map.Entry<String, List<InetAddress>> face : faces.entrySet()) {
+      for (InetAddress address : face.getValue()) {
+        if (address instanceof Inet4Address && address.isSiteLocalAddress()) {
+          if (face.getKey().startsWith("wlan")) {
+            return address;
+          }
+          if (other == null) {
+            other = address;
+          }
+        }
+      }
+    }
+    return other;
   }
 
   /** True for a peer on the LAN (or loopback, for the test): a listener serves no one else. */

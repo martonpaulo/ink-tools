@@ -7,9 +7,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UnsupportedEncodingException;
 import java.net.HttpURLConnection;
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
@@ -19,11 +16,7 @@ import java.nio.charset.Charset;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -121,38 +114,6 @@ public final class Handover {
             "bridge-handover");
     thread.setDaemon(true);
     thread.start();
-  }
-
-  /**
-   * The tablet's site-local IPv4 address, the one a phone on the same Wi-Fi reaches; null with none.
-   * The Wi-Fi interface wins over a USB network or a VPN that is up too (#493).
-   */
-  public static InetAddress lanAddress() throws SocketException {
-    Map<String, List<InetAddress>> faces = new LinkedHashMap<>();
-    for (NetworkInterface face : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-      if (face.isUp() && !face.isLoopback()) {
-        faces.put(face.getName(), Collections.list(face.getInetAddresses()));
-      }
-    }
-    return lanAddress(faces);
-  }
-
-  /** The first site-local IPv4 address of a `wlan` interface, else of any one, in the given order. */
-  static InetAddress lanAddress(Map<String, List<InetAddress>> faces) {
-    InetAddress other = null;
-    for (Map.Entry<String, List<InetAddress>> face : faces.entrySet()) {
-      for (InetAddress address : face.getValue()) {
-        if (address instanceof Inet4Address && address.isSiteLocalAddress()) {
-          if (face.getKey().startsWith("wlan")) {
-            return address;
-          }
-          if (other == null) {
-            other = address;
-          }
-        }
-      }
-    }
-    return other;
   }
 
   /** The page's URL on `host`, for the QR code. */

@@ -541,7 +541,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
           @Override
           public void run() {
             try {
-              InetAddress address = Handover.lanAddress();
+              InetAddress address = HttpRequests.lanAddress();
               promise.resolve(address == null ? null : address.getHostAddress());
             } catch (Throwable error) {
               reject(promise, error);

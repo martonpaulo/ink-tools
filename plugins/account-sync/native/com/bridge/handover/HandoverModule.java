@@ -57,7 +57,7 @@ public final class HandoverModule extends ReactContextBaseJavaModule {
         () -> {
           try {
             closeHandover();
-            InetAddress address = Handover.lanAddress();
+            InetAddress address = HttpRequests.lanAddress();
             if (address == null) {
               promise.reject("NO_WIFI", "the tablet has no Wi-Fi address");
               return;

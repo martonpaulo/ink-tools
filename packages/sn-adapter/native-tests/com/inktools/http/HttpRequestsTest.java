@@ -3,6 +3,7 @@ package com.inktools.http;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.net.InetAddress;
+import java.util.Map;
 
 /**
  * JVM checks of the shared HTTP reading (#791), moved from Device Link's ReceiverTest; run by the
@@ -13,6 +14,7 @@ public final class HttpRequestsTest {
     chunked();
     lengths();
     peers();
+    lanAddress();
     System.out.println("HttpRequestsTest ok");
   }
 
@@ -71,6 +73,20 @@ public final class HttpRequestsTest {
 
   private static byte[] bytes(String text) throws Exception {
     return text.getBytes("UTF-8");
+  }
+
+  /** The Wi-Fi interface's address wins over a USB network's or a VPN's listed first (#493). */
+  private static void lanAddress() throws Exception {
+    Map<String, java.util.List<InetAddress>> faces = new java.util.LinkedHashMap<>();
+    faces.put("rndis0", java.util.Arrays.asList(InetAddress.getByName("192.168.42.129")));
+    faces.put("tun0", java.util.Arrays.asList(InetAddress.getByName("10.8.0.2")));
+    faces.put("wlan0", java.util.Arrays.asList(InetAddress.getByName("fe80::1"), InetAddress.getByName("192.168.1.20")));
+    check("192.168.1.20".equals(HttpRequests.lanAddress(faces).getHostAddress()), "the Wi-Fi address wins");
+    faces.remove("wlan0");
+    check("192.168.42.129".equals(HttpRequests.lanAddress(faces).getHostAddress()), "with no Wi-Fi, the first site-local one");
+    faces.clear();
+    faces.put("wlan0", java.util.Arrays.asList(InetAddress.getByName("8.8.8.8")));
+    check(HttpRequests.lanAddress(faces) == null, "no site-local address: none");
   }
 
   private static void check(boolean condition, String what) {
