@@ -104,20 +104,26 @@ async function copyOf(page, id) {
 
 const reader = new Reader(new WebAssembly.Module(fs.readFileSync(path.join(extension, 'page-reader.wasm'))))
 
-/** The number of the stroke with the most points on page 1, which every move drags. */
-function longestStroke(bytes) {
+/** The number of the stroke of page 1 farthest from every other one, which every move drags: no press takes a neighbor. */
+function loneStroke(bytes) {
   reader.open(bytes)
   const strokes = reader.elements(0).filter(({ kind }) => kind === 'stroke')
   if (strokes.length < 500) throw new Error(`page 1 has ${strokes.length} strokes, not 500 or more`)
-  return strokes.map(({ number }) => ({ number, length: reader.outlines(0, [number])[0].points.length }))
-    .toSorted((one, other) => other.length - one.length)[0].number
+  const outlines = strokes.map(({ number }) => ({ number, points: reader.outlines(0, [number])[0].points }))
+  const room = ({ number, points }) => Math.min(...outlines.filter((other) => other.number !== number)
+    .flatMap((other) => other.points.map(([x, y]) => Math.min(...points.map((point) => Math.hypot(x - point[0], y - point[1]))))))
+  return outlines.map((outline) => ({ number: outline.number, room: room(outline) })).toSorted((one, other) => other.room - one.room)[0].number
 }
 
-/** The point of the view on the middle of stroke `number` of page 1 as the open copy has it, scrolled into view. */
+/**
+ * The point of the view on stroke `number` of page 1 as the open copy has it, scrolled into view: its point nearest to
+ * the middle of its frame. Nothing stays selected, as a press on a small selected stroke takes a resize handle (#1033).
+ */
 async function strokePoint(page, id, number) {
   reader.open(await copyOf(page, id))
-  const [{ points }] = reader.outlines(0, [number])
-  const [x, y] = points[Math.floor(points.length / 2)]
+  const [{ points, frame }] = reader.outlines(0, [number])
+  const off = ([x, y]) => Math.hypot(x - (frame.left + frame.right) / 2, y - (frame.top + frame.bottom) / 2)
+  const [x, y] = points.toSorted((one, other) => off(one) - off(other))[0]
   return page.evaluate(`(() => {
     const sheet = document.querySelectorAll('.sheet')[0]
     const [width, height] = ['--width', '--height'].map((name) => Number(sheet.parentElement.style.getPropertyValue(name)))
@@ -143,12 +149,12 @@ async function move(page, id, from, by) {
   return inPage(page, `return (await sync.syncOf(${JSON.stringify(id)})).events.find(({ kind }) => kind === 'sent').steps`)
 }
 
-/** The width and height of stroke `number`'s frame on the kept copy, and the copy's bytes. */
-async function sizes(page, id, number) {
+/** Stroke `number`'s frame on the kept copy: its left side, and its width, its height and the copy's bytes. */
+async function measured(page, id, number) {
   const bytes = await copyOf(page, id)
   reader.open(bytes)
   const [{ frame }] = reader.outlines(0, [number])
-  return [frame.right - frame.left, frame.bottom - frame.top, bytes.length]
+  return { left: frame.left, sizes: [frame.right - frame.left, frame.bottom - frame.top, bytes.length] }
 }
 
 const line = (kind, at, steps, sizes) => console.log([kind, at, ...STEPS.map((step) => steps?.[step] ?? '-'), ...sizes].join('\t'))
@@ -164,14 +170,22 @@ try {
   await inPage(page, `await paired.finishTabletPairing(${JSON.stringify(code)})`)
   await page.reload("document.documentElement.dataset.ready === 'true'")
   const id = await openFromTablet(page)
-  const number = longestStroke(await copyOf(page, id))
+  const number = loneStroke(await copyOf(page, id))
   console.log(['kind', 'move', ...STEPS, 'width', 'height', 'bytes'].join('\t'))
-  line('before', 0, null, await sizes(page, id, number))
+  const start = await measured(page, id, number)
+  line('before', 0, null, start.sizes)
+  let { left } = start
   // Each move goes there and the next one back, from the stroke's place on the copy the last one left.
   let there = false
   const moveOnce = async (kind, at, opened) => {
+    await page.press('Escape')
+    await page.until("document.querySelectorAll('.chosen .box').length === 0")
     const steps = await move(page, opened, await strokePoint(page, opened, number), there ? { x: -DRAG.x, y: -DRAG.y } : DRAG)
-    line(kind, at, steps, await sizes(page, opened, number))
+    const after = await measured(page, opened, number)
+    line(kind, at, steps, after.sizes)
+    // A drag that took a resize handle keeps the side across from it: no move, so its size proves nothing.
+    if (Math.sign(after.left - left) !== (there ? -1 : 1)) throw new Error('the drag did not move the stroke')
+    left = after.left
     there = !there
   }
   for (let at = 1; at <= Number(warm); at += 1) {

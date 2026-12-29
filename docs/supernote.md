@@ -1771,9 +1771,10 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   `placeElement` reads a rect of the box's own size as a move and shifts everything by the
   difference; mapped from the points' bounds, each move made a stroke about 4 pixels wider and
   taller [measured, Manta, 2026-12-29, [#1033](https://github.com/martonpaulo/ink-tools/issues/1033)].
-- A note's file grows while the note stays open and is edited through the plugin API: about 380 KB for
-  each move of one stroke on a page of 528 strokes, 573,655 bytes to 21.8 MB over a round. The tablet
-  writes it small again, 577,723 bytes, when the note closes. So a pull of an open note can be much
+- A note's file grows while the note stays open and is edited through the plugin API: 380 to 574 KB
+  for each move of one stroke on a page of 528 strokes, 573,655 bytes to 21.8 MB over a round and to
+  6.3 MB over ten moves. The tablet writes it small again, 573,655 to 577,723 bytes, when the note
+  closes. So a pull of an open note can be much
   larger than the note [measured, Manta, 2026-12-29,
   [#1033](https://github.com/martonpaulo/ink-tools/issues/1033)].
 - The number the plugin API gives an element (`getElement(path, page, num)`, `numInPage`) is kept in
