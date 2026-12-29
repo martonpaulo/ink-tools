@@ -92,6 +92,43 @@ test('the 19 drawn lines of the approved drawing', () => {
   }
 });
 
+/** Four-sided lines drawn by hand on the page: bent sides, leaning corners, ends that cross. */
+const HAND_DRAWN = [
+  ['bent sides', 'square', [[172, 182], [195, 187], [240, 180], [320, 171], [400, 163], [470, 160], [480, 162], [490, 210], [492, 330], [500, 420], [527, 495], [529, 520], [515, 516], [455, 515], [355, 505], [275, 491], [215, 484], [178, 489], [176, 465], [184, 420], [182, 300], [175, 168]]],
+  ['a leaning side', 'square', [[355, 177], [360, 250], [364, 438], [425, 421], [500, 419], [560, 425], [632, 439], [632, 430], [615, 370], [607, 280], [611, 180], [590, 190], [540, 195], [460, 190], [380, 183], [357, 189]]],
+  ['ends that cross', 'square', [[912, 367], [914, 450], [919, 551], [1000, 541], [1110, 535], [1112, 515], [1105, 470], [1074, 365], [1073, 351], [1035, 366], [985, 372], [940, 369], [899, 360]]],
+  ['a small upright one', 'rectangle', [[762, 115], [766, 165], [764, 203], [793, 193], [824, 193], [824, 160], [829, 101], [780, 114], [762, 115]]],
+  ['a wide one', 'rectangle', [[910, 132], [934, 259], [1000, 241], [1073, 241], [1060, 190], [1070, 131], [1040, 136], [912, 141]]],
+];
+
+/** The line with a point every 4 pixels, as the page records it. */
+const dense = (line) =>
+  line.flatMap((a, i) => {
+    const b = line[i + 1];
+    if (!b) return [a];
+    const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
+    return Array.from({length: n}, (_, k) => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  });
+
+test('a square or a rectangle drawn by an unsteady hand is never a circle or an oval (#1038)', () => {
+  for (const [name, want, line] of HAND_DRAWN) {
+    assert.equal(cleanShape(dense(line))?.kind, want, name);
+    assert.equal(cleanShape(dense(line).reverse())?.kind, want, `${name}, drawn the other way`);
+  }
+});
+
+test('a rough circle or oval at any tilt is never a square or a rectangle (#1038)', () => {
+  for (let degrees = 0; degrees < 180; degrees += 5) {
+    const tilt = (degrees * Math.PI) / 180;
+    for (const wobble of [0, 3, 7, 10]) {
+      for (const [name, line] of [['circle', ell(110, 110, tilt, wobble)], ['oval', ell(150, 80, tilt, wobble)]]) {
+        const got = recognize(line)?.kind;
+        assert.ok(got !== 'square' && got !== 'rectangle', `${name}, ${degrees} degrees, wobble ${wobble}: ${got}`);
+      }
+    }
+  }
+});
+
 /** The corners of a path made of M and L steps. */
 const corners = (d) => [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
 

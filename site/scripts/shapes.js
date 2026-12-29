@@ -3,8 +3,9 @@
  * scripts/site_shapes.test.mjs runs it with no browser.
  *
  * The smallest rectangle around the line, at any angle, says what the shape is: a rectangle fills it,
- * an oval fills about 79% of it and a triangle half. The classification is the approved drawing's
- * (martonpaulo/workbench#3127). The clean shape is then drawn as Smart Pen draws it on the tablet
+ * an oval fills about 79% of it and a triangle half. A square with bent or leaning sides fills no more
+ * than an oval, so a line that stays near four straight sides is a rectangle too (#1038).
+ * The classification is the approved drawing's (martonpaulo/workbench#3127). The clean shape is then drawn as Smart Pen draws it on the tablet
  * (plugins/smart-pen/src/modules/shapes/recognize.ts): a square or a rectangle level with the page
  * (#824), a circle round, and a triangle equilateral, pointing up or down. Smart Pen makes no oval, so
  * an oval keeps its line.
@@ -23,6 +24,13 @@
   /** How much of its smallest box the line fills: a rectangle, else a round line. */
   const FILL_RECTANGLE = 0.86;
   const FILL_ROUND = 0.66;
+  /**
+   * A line has four sides when its mean distance to them is under this share of the box's short side:
+   * squares drawn by hand measure up to 0.027, rough circles 0.067 or more (#1038).
+   */
+  const FOUR_SIDED = 0.047;
+  /** The share of the points, at each end of the line, where the two ends may cross. */
+  const END_SHARE = 0.14;
   /** Two sides that differ by less than this share of the longer one are equal. */
   const EQUAL_SHARE = 0.2;
   /** The corner search keeps a point further than this share of the size from the line it cuts. */
@@ -110,6 +118,48 @@
     return Math.abs(twice / 2);
   }
 
+  /** The line without the ends that run past the place where it closes. */
+  function withoutLooseEnds(points) {
+    const reach = Math.floor(points.length * END_SHARE);
+    let best = {gap: Infinity, from: 0, to: points.length - 1};
+    for (let from = 0; from <= reach; from++) {
+      for (let to = points.length - 1; to >= points.length - 1 - reach; to--) {
+        const gap = Math.hypot(points[from][0] - points[to][0], points[from][1] - points[to][1]);
+        if (gap < best.gap) best = {gap, from, to};
+      }
+    }
+    return points.slice(best.from, best.to + 1);
+  }
+
+  /** The point furthest from the line through a and b, on the side that `sign` names. */
+  function furthestOnSide(points, a, b, sign) {
+    const side = (p) => sign * ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0]));
+    return points.reduce((far, p) => (side(p) > side(far) ? p : far), a);
+  }
+
+  /**
+   * How far a closed line stays, on average, from four straight sides. Its corners are the two points
+   * furthest apart and the furthest point on each side of the line between them.
+   */
+  function distanceToFourSides(points) {
+    let a = points[0];
+    let c = points[0];
+    let far = 0;
+    points.forEach((p, i) => {
+      for (const q of points.slice(i + 1)) {
+        const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+        if (d > far) {
+          far = d;
+          a = p;
+          c = q;
+        }
+      }
+    });
+    const corners = [a, furthestOnSide(points, a, c, 1), c, furthestOnSide(points, a, c, -1)];
+    const nearest = (p) => Math.min(...corners.map((q, i) => distanceToLine(p, q, corners[(i + 1) % corners.length])));
+    return points.reduce((sum, p) => sum + nearest(p), 0) / points.length;
+  }
+
   /** The three corners of a line, or fewer or more when it is no triangle. */
   function cornersOf(points, size) {
     let far = 0;
@@ -142,10 +192,11 @@
 
   /**
    * What a drawn line is: `{kind, box}` for a square, rectangle, circle or oval, `{kind, corners}` for
-   * a triangle, or null for a dot, an open line or another shape. `points` is a list of [x, y].
+   * a triangle, or null for a dot, an open line or another shape. `drawn` is a list of [x, y].
    */
-  function recognize(points) {
-    if (points.length < TRIANGLE_CORNERS) return null;
+  function recognize(drawn) {
+    if (drawn.length < TRIANGLE_CORNERS) return null;
+    const points = withoutLooseEnds(drawn);
     const level = boxAt(points, 0);
     const size = Math.hypot(level.w, level.h);
     const gap = Math.hypot(points[0][0] - last(points)[0], points[0][1] - last(points)[1]);
@@ -158,7 +209,8 @@
     if (level.area <= box.area * LEVEL_PREFERENCE) box = level;
     const fill = areaOf(points) / box.area;
     const equal = Math.abs(box.w - box.h) < Math.max(box.w, box.h) * EQUAL_SHARE;
-    if (fill >= FILL_RECTANGLE) return {kind: equal ? 'square' : 'rectangle', box};
+    const fourSided = () => distanceToFourSides(points) < Math.min(box.w, box.h) * FOUR_SIDED;
+    if (fill >= FILL_RECTANGLE || (fill >= FILL_ROUND && fourSided())) return {kind: equal ? 'square' : 'rectangle', box};
     if (fill >= FILL_ROUND) return {kind: equal ? 'circle' : 'oval', box};
     const corners = cornersOf(points, size);
     return corners.length === TRIANGLE_CORNERS ? {kind: 'triangle', corners} : null;
