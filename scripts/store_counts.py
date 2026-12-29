@@ -41,6 +41,7 @@ import json
 import os
 import re
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -152,9 +153,9 @@ def keep(stores: list[dict], days: Path) -> int:
         record[key(item["url"])] = dict(sorted({**record.get(key(item["url"]), {}), **now}.items()))
     text = json.dumps(record, indent=1, sort_keys=True) + "\n"
     if record and (not days.exists() or days.read_text(encoding="utf-8") != text):
-        fresh = days.with_name(days.name + ".new")
-        fresh.write_text(text, encoding="utf-8")
-        os.replace(fresh, days)
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=days.parent, delete=False) as fresh:
+            fresh.write(text)
+        os.replace(fresh.name, days)
     return failed
 
 
