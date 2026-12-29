@@ -607,7 +607,7 @@ test('the status line says Synced only once the connection applied the edit, and
   const id = await inPage(page, `const note = (await library.listNotes()).find((one) => one.name === '${name}.note')
     await store.transaction(['notes'], 'readwrite', async ({ notes }) => store.answer(notes.put({ ...(await store.answer(notes.get(note.id))), route: 'fake' })))
     return note.id`)
-  const line = () => page.evaluate("document.getElementById('sync').hidden ? null : [document.getElementById('sync').dataset.state, document.getElementById('sync-word').textContent, document.getElementById('sync-said').textContent]")
+  const line = () => page.evaluate("document.getElementById('sync-state').hidden ? null : [document.getElementById('sync').dataset.state, document.getElementById('sync-word').textContent, document.getElementById('sync-said').textContent]")
   const kinds = () => inPage(page, `return (await (await import('./sync.js')).syncOf(${JSON.stringify(id)})).events.map(({ kind }) => kind)`)
 
   // The send leaves, and its answer is lost: never Synced, and one event however many rounds find no answer.

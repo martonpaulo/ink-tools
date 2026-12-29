@@ -63,7 +63,7 @@ function element(tag, properties = {}, ...children) {
   return made
 }
 
-/** Says a sentence where the person looks: under the first screen's words, or in the bar over the note. */
+/** Says a sentence where the person looks: under the first screen's words, or in the bar under the note's pages. */
 function say(sentence = '') {
   $('start-notice').textContent = note ? '' : sentence
   $('bar').hidden = !note || !sentence
@@ -351,8 +351,12 @@ function put(page, rgba, templateMissing) {
 
 /** The scroll place this code set last: the page it chose stays the current one there. */
 let settled = null
-/** What the view shows, kept when the size changes: the page at its top and how far down it, and its middle across. */
-let anchor = { page: 0, part: 0, across: 1 / 2 }
+/**
+ * What the view shows, kept when the size changes: the page at its top, how far down its sheet (`part`), or how far
+ * above it in the page's caption (`over`, in pixels, which do not scale), and its middle across. The sheet, not the
+ * whole page, so the first line seen stays when a panel changes the pages' width (#826).
+ */
+let anchor = { page: 0, part: 0, over: 0, across: 1 / 2 }
 
 function scrollTo(top, left = view.scrollLeft) {
   view.scrollTo({ top, left, behavior: 'instant' })
@@ -360,14 +364,23 @@ function scrollTo(top, left = view.scrollLeft) {
   keepAnchor()
 }
 
+/**
+ * Where a page's sheet is in the view's scroll, to a fraction of a pixel (whole pixels,
+ * rounded twice, moved the line by more than one).
+ */
+function sheetBox(page) {
+  const box = page.sheet.getBoundingClientRect()
+  return { top: box.top - view.getBoundingClientRect().top - view.clientTop + view.scrollTop, height: box.height }
+}
+
 function keepAnchor() {
   const top = view.scrollTop
   const shown = note.pages.filter(({ section }) => !section.hidden)
   const page = shown.findLast(({ section }) => section.offsetTop <= top) ?? shown[0]
   if (!page) return
-  const { offsetTop, offsetHeight } = page.section
+  const sheet = sheetBox(page)
   anchor = {
-    page: page.page, part: (top - offsetTop) / Math.max(offsetHeight, 1),
+    page: page.page, part: Math.max(top - sheet.top, 0) / Math.max(sheet.height, 1), over: Math.min(top - sheet.top, 0),
     across: (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth,
   }
 }
@@ -375,8 +388,8 @@ function keepAnchor() {
 function restoreAnchor() {
   const page = note?.pages[anchor.page]
   if (!page || view.clientHeight === 0) return
-  scrollTo(page.section.offsetTop + anchor.part * page.section.offsetHeight,
-    anchor.across * view.scrollWidth - view.clientWidth / 2)
+  const sheet = sheetBox(page)
+  scrollTo(sheet.top + anchor.over + anchor.part * sheet.height, anchor.across * view.scrollWidth - view.clientWidth / 2)
 }
 
 /**
@@ -2301,8 +2314,11 @@ async function showSync() {
   // A note only on this computer has no connection: its line says whether a downloaded copy holds its edits (#683).
   const state = kept && (kept.route === COMPUTER ? downloadState(kept.edits, kept.downloaded) : syncState(kept.edits, kept.events))
   const { route, events } = kept ?? {}
-  $('sync').hidden = !state
+  // The line keeps its height with no state, so the pages never move when one comes (#826); empty, it is no landmark.
+  $('sync-state').hidden = !state
+  $('sync').inert = !state
   if (!state) {
+    delete $('sync').dataset.state
     if ($('sync-events').matches(':popover-open')) $('sync-events').hidePopover()
     said.textContent = ''
     return

@@ -172,3 +172,114 @@ test('Find goes to the page of its result in each view', inBrave, async () => {
     })()`), `${layout}: the result is in view`)
   }
 })
+
+// Nothing moves the page or the list (#826): each panel, tool and status that comes or goes leaves the first line seen,
+// and the chosen row of the list, where they were on the screen, within one pixel, at each width.
+const SMALL = { width: 320, height: 800 }
+const STILL = 1
+
+/** The first line seen: the page at the top of the pages, how far down its sheet, and where on the screen. */
+const eye = () => page.evaluate(`(() => {
+  const y = document.getElementById('pages').getBoundingClientRect().top + 1
+  const sheets = [...document.querySelectorAll('#pages .sheet')]
+  // Over a page's caption, the line is the paper's top edge under it, in pixels, which do not scale.
+  const at = sheets.findIndex((sheet) => sheet.getBoundingClientRect().bottom > y)
+  const { top, height } = sheets[at].getBoundingClientRect()
+  return { at, part: Math.max(y - top, 0) / height, over: Math.min(y - top, 0), y }
+})()`)
+
+/** Where the line `seen` is on the screen now. */
+const eyeNow = ({ at, part, over }) => page.evaluate(`(() => {
+  const { top, height } = document.querySelectorAll('#pages .sheet')[${at}].getBoundingClientRect()
+  return top + ${part} * height + ${over}
+})()`)
+
+/** The list shown and where its chosen row is on the screen, or null when no list shows. */
+const row = () => page.evaluate(`(() => {
+  const chosen = document.querySelector('#side:not([hidden]) ol:not([hidden]) [aria-current]')
+  return chosen && chosen.offsetParent ? { list: chosen.closest('ol').id, top: chosen.getBoundingClientRect().top } : null
+})()`)
+
+// Every small page in the list's view is drawn.
+const listed = `(() => {
+  const side = document.getElementById('side').getBoundingClientRect()
+  return [...document.querySelectorAll('#list canvas')].every((one) => {
+    const { top, bottom, height } = one.getBoundingClientRect()
+    return one.width > 0 || height === 0 || bottom <= side.top || top >= side.bottom
+  })
+})()`
+
+const frames = () => page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))')
+
+/** Runs `change`, then fails when the line under the eye or the chosen row moved by more than a pixel. */
+async function stays(what, change) {
+  const [line, chosen] = [await eye(), await row()]
+  await change()
+  await frames()
+  const moved = Math.abs((await eyeNow(line)) - line.y)
+  assert.ok(moved <= STILL, `${what}: the page moved ${moved.toFixed(2)} px`)
+  // Find shows its results in the list's place, which has a chosen row of its own.
+  const now = await row()
+  if (chosen === null || now === null || now.list !== chosen.list) return
+  assert.ok(Math.abs(now.top - chosen.top) <= STILL, `${what}: the chosen row moved from ${chosen.top} to ${now.top}`)
+}
+
+/** Keeps an edit of the open note, as the queue does, and tells the page, so its status line shows Not Downloaded. */
+const keepEdit = () => page.evaluate(`(async () => {
+  const [library, { answer, transaction }, { CHANNEL }] = await Promise.all([import('./library.js'), import('./store.js'), import('./sync.js')])
+  const [note] = await library.listNotes()
+  await transaction(['edits'], 'readwrite', async ({ edits }) => {
+    await answer(edits.add({ key: crypto.randomUUID(), note: note.id, base: note.hash, target: null, effect: null, change: {},
+      made: Date.now(), state: 'waiting', backup: null, reason: null }))
+  })
+  new BroadcastChannel(CHANNEL).postMessage('changed')
+})()`)
+
+test('a message, Find, the list and the status line never move the page or the chosen row, at each width', inBrave, async () => {
+  for (const size of [WIDE, NARROW, SMALL]) {
+    await page.resize(size)
+    try {
+      // No edit is kept yet, so the status line comes when one is.
+      await page.evaluate(`(async () => {
+        const { answer, transaction } = await import('./store.js')
+        await transaction(['edits'], 'readwrite', async ({ edits }) => { await answer(edits.clear()) })
+      })()`)
+      await open(LONG)
+      await page.until("document.querySelectorAll('#list button')[39]")
+      // The list's own choice, then a place partway down a page, as a person reading.
+      if (await page.evaluate("document.getElementById('side').hidden")) await page.evaluate("document.getElementById('toggle').click()")
+      await page.evaluate("document.querySelectorAll('#list button')[39].click()")
+      if (await page.evaluate("document.getElementById('side').hidden")) await page.evaluate("document.getElementById('toggle').click()")
+      await page.evaluate("(() => { const view = document.getElementById('pages'); view.scrollTop += view.clientHeight / 3 })()")
+      await frames()
+      const label = `${size.width} px`
+      // Under 40 rem the open list takes the whole width, so the page is measured with it closed.
+      if (size === SMALL) {
+        await page.evaluate("document.getElementById('toggle').click()")
+        await frames()
+      }
+      await stays(`${label}, the small pages drawn`, () => page.until(listed))
+      await stays(`${label}, Check Note's message`, async () => {
+        await page.evaluate("document.getElementById('check').click()")
+        await page.until("!document.getElementById('bar').hidden")
+      })
+      await stays(`${label}, the message closed`, () => page.evaluate("document.getElementById('dismiss').click()"))
+      await stays(`${label}, Find with no result`, async () => {
+        await page.evaluate("(() => { const box = document.getElementById('query'); box.value = 'qqqzzz'; box.dispatchEvent(new Event('input')) })()")
+        await page.until("document.getElementById('count').textContent")
+      })
+      await stays(`${label}, Find cleared`, () => page.evaluate("(() => { const box = document.getElementById('query'); box.value = ''; box.dispatchEvent(new Event('input')) })()"))
+      if (size !== SMALL) {
+        await stays(`${label}, the list closed`, () => page.evaluate("document.getElementById('toggle').click()"))
+        await stays(`${label}, the list opened`, () => page.evaluate("document.getElementById('toggle').click()"))
+      }
+      await stays(`${label}, the status line`, async () => {
+        await keepEdit()
+        await page.until("document.getElementById('sync-word').textContent")
+      })
+      assert.ok(await page.evaluate("document.getElementById('sync-state').getBoundingClientRect().height > 0"), `${label}: the status line shows`)
+    } finally {
+      await page.resize(WIDE)
+    }
+  }
+})

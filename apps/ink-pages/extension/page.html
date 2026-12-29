@@ -203,10 +203,6 @@
       <button type="submit" id="next" class="icon" aria-label="Next Result" title="Next Result"><svg aria-hidden="true"><use href="#icon-down"/></svg></button>
     </form>
   </header>
-  <div id="bar" hidden>
-    <p id="bar-notice" class="notice" role="alert"></p>
-    <button type="button" id="dismiss" class="icon" aria-label="Close Message" title="Close Message"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
-  </div>
   <main class="panes">
     <nav id="side" aria-labelledby="side-title">
       <div class="side-head">
@@ -228,9 +224,13 @@
       <button type="button" id="refused-close" class="icon" aria-label="Close Message" title="Close Message"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
     </div>
   </main>
+  <div id="bar" hidden>
+    <p id="bar-notice" class="notice" role="alert"></p>
+    <button type="button" id="dismiss" class="icon" aria-label="Close Message" title="Close Message"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
+  </div>
   <p id="undo-said" class="unseen" role="status"></p>
   <p id="place-said" class="unseen" role="status"></p>
-  <footer id="sync" hidden>
+  <footer id="sync">
     <button type="button" id="sync-state" popovertarget="sync-events" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#icon-synced"/></svg><span id="sync-word"></span></button>
     <p id="sync-said" class="unseen" role="status"></p>
   </footer>

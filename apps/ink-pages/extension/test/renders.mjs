@@ -507,9 +507,14 @@ function openTabletNote(name) {
   }
 }
 
-/** The middle of the second element selected, the picture of the sample `content`, in the view. */
+/**
+ * The middle of the second element selected, the picture of the sample `content`, in the view: brought into it first,
+ * so a press there lands on the picture and not on what is under the pages.
+ */
 const pictureMiddle = (page) => page.evaluate(`(() => {
-  const { left, top, width, height } = document.querySelectorAll('.chosen .box')[1].getBoundingClientRect()
+  const box = document.querySelectorAll('.chosen .box')[1]
+  box.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+  const { left, top, width, height } = box.getBoundingClientRect()
   return { x: left + width / 2, y: top + height / 2 }
 })()`)
 
@@ -539,7 +544,7 @@ function syncing({ edits, events, list = false, route = 'tablet', held = false }
       if (${held}) await library.markDownloaded(note.id, (await transaction(['edits'], 'readonly', ({ edits }) => answer(edits.getAll()))).map(({ key }) => key))
       sync.announce()
     })()`)
-    await page.until("!document.getElementById('sync').hidden")
+    await page.until("!document.getElementById('sync-state').hidden")
     if (list) {
       await page.evaluate("document.getElementById('sync-state').click()")
       await page.until("document.getElementById('sync-events').matches(':popover-open')")

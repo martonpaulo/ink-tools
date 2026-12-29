@@ -267,13 +267,15 @@ header {
 .find input { width: var(--field); min-width: 0; }
 .find output { margin-inline: var(--space-3xs); color: var(--secondary); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .find output:empty { display: none; }
+/* The message bar comes under the pages, above the status line: the view gives it room at its foot, so the line at
+   its top never moves when one comes or goes (#826). */
 #bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-s);
   padding: var(--space-3xs) var(--space-s);
-  border-bottom: var(--hairline) solid var(--line);
+  border-top: var(--hairline) solid var(--line);
   background: var(--surface);
 }
 #bar p { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
@@ -452,13 +454,17 @@ header {
 #place.tight .where { display: none; }
 
 /* 7b Status line (#448): one button under the pages; its shape and its word say the state, never a colour alone. */
+/* One height with a state or none, so the pages never move when one comes (#826). */
 #sync {
   display: flex;
   align-items: center;
+  min-height: calc(var(--control) + 2 * var(--space-3xs) + var(--hairline));
   padding: var(--space-3xs) var(--space-s);
   border-top: var(--hairline) solid var(--line);
   background: var(--surface);
 }
+/* With no state, an empty band of the window's own ground, so it reads as no panel. */
+#sync:not([data-state]) { border-top-color: transparent; background: transparent; }
 #sync-state { display: inline-flex; align-items: center; gap: var(--space-2xs); border-color: transparent; background: transparent; font-size: var(--text-sm); }
 #sync-state:hover { background: var(--hover); }
 #sync[data-state="cannot"] #sync-state { color: var(--danger); font-weight: 600; }
