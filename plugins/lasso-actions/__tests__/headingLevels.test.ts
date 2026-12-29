@@ -14,8 +14,8 @@ const PAGE = {width: 1404, height: 1872};
 test('each level has its own native style, level 1 the strongest', () => {
   expect(HEADING_LEVELS.map(levelStyle)).toEqual([
     TITLE_STYLE.black,
-    TITLE_STYLE.darkGrey,
     TITLE_STYLE.lightGrey,
+    TITLE_STYLE.darkGrey,
     TITLE_STYLE.shadow,
   ]);
   expect(new Set(HEADING_LEVELS.map(levelStyle)).size).toBe(4);

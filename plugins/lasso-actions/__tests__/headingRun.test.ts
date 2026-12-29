@@ -71,7 +71,7 @@ test('a lassoed word becomes a level 2 heading at the leading margin, at its own
   // The title clears the lasso on the tablet (device round 6), so its strokes are lassoed again.
   // A move sent before the title in the same press was lost (device round 9): the title stays first.
   expect(calls).toEqual([
-    `title ${TITLE_STYLE.darkGrey}`,
+    `title ${TITLE_STYLE.lightGrey}`,
     'select 600,400,800,460',
     `resize ${HEADING_MARGIN},400,${HEADING_MARGIN + 200},460`,
   ]);
@@ -86,7 +86,7 @@ describe('the move-first flag of the settings file (#252)', () => {
     expect(calls).toEqual([
       `resize ${HEADING_MARGIN},400,${HEADING_MARGIN + 200},460`,
       'wait 250',
-      `title ${TITLE_STYLE.darkGrey}`,
+      `title ${TITLE_STYLE.lightGrey}`,
     ]);
     expect(failures).toEqual([]);
     expect(lines[0]).toMatch(/move first \(reads \d+, move \d+, wait \d+, title \d+\)$/);
@@ -108,7 +108,7 @@ test('a lasso the title cleared and that cannot be made again keeps the title, u
     select: async () => fail(904, 'No lasso action has been performed'),
   });
   expect(await applyHeading(2, host)).toEqual({ok: false, why: 'relasso'});
-  expect(calls).toEqual([`title ${TITLE_STYLE.darkGrey}`]);
+  expect(calls).toEqual([`title ${TITLE_STYLE.lightGrey}`]);
   expect(failures).toEqual([{what: copy['heading.notMoved']}]); // held, not a toast alone (#438)
 });
 
@@ -118,7 +118,7 @@ test('a level pressed twice only sets the style again, at the same place', async
   await applyHeading(3, host);
   expect(calls.filter(call => call.startsWith('title'))).toEqual([
     `title ${TITLE_STYLE.black}`,
-    `title ${TITLE_STYLE.lightGrey}`,
+    `title ${TITLE_STYLE.darkGrey}`,
   ]);
   expect(new Set(calls.filter(call => call.startsWith('resize'))).size).toBe(1);
 });
@@ -169,7 +169,7 @@ test('a failed resize keeps the title and says the heading was not moved', async
     resize: async () => fail(-1, 'thrown'),
   });
   expect(await applyHeading(2, host)).toEqual({ok: false, why: 'resize'});
-  expect(calls).toEqual([`title ${TITLE_STYLE.darkGrey}`, 'select 600,400,800,460']);
+  expect(calls).toEqual([`title ${TITLE_STYLE.lightGrey}`, 'select 600,400,800,460']);
   expect(failures).toEqual([{what: copy['heading.notMoved']}]); // held, not a toast alone (#438)
 });
 
@@ -291,7 +291,7 @@ describe('a lassoed line becomes a typed heading (#755)', () => {
       'erase',
       `insert Shopping list 56 bold true ${box.left},${box.top},${box.right},${box.bottom}`,
       `select ${box.left - s},${box.top - s},${box.right + s},${box.bottom + s}`,
-      `title ${TITLE_STYLE.darkGrey}`,
+      `title ${TITLE_STYLE.lightGrey}`,
     ]);
     expect(failures).toEqual([]);
   });
@@ -328,7 +328,7 @@ describe('a lassoed line becomes a typed heading (#755)', () => {
     });
     expect(await applyHeading(2, host)).toMatchObject({ok: true});
     expect(read).toBe(false);
-    expect(calls[0]).toBe(`title ${TITLE_STYLE.darkGrey}`);
+    expect(calls[0]).toBe(`title ${TITLE_STYLE.lightGrey}`);
   });
 });
 
@@ -350,7 +350,7 @@ describe('the Ink form keeps the handwriting (#820)', () => {
     expect(outcome).toEqual({ok: true, rect: {left: HEADING_MARGIN, top: 400, right: HEADING_MARGIN + 200, bottom: 460}});
     expect(read).toBe(false);
     expect(calls).toEqual([
-      `title ${TITLE_STYLE.darkGrey}`,
+      `title ${TITLE_STYLE.lightGrey}`,
       'select 600,400,800,460',
       `resize ${HEADING_MARGIN},400,${HEADING_MARGIN + 200},460`,
     ]);
@@ -362,7 +362,7 @@ describe('the Ink form keeps the handwriting (#820)', () => {
     for (const form of ['typed', 'ink'] as const) {
       const {host, calls} = fakeHost();
       await applyHeading(3, host, form);
-      expect(calls[0]).toBe(`title ${TITLE_STYLE.lightGrey}`);
+      expect(calls[0]).toBe(`title ${TITLE_STYLE.darkGrey}`);
       expect(calls).not.toContain('erase');
     }
   });

@@ -11,6 +11,7 @@ import * as page from '../src/official';
 import * as plugin from '../src/official';
 import {THROWN_CODE} from '../src/official';
 import {textBoxFields} from '../src/official/elements';
+import {REGISTRY} from '../src/registry.generated';
 
 const sdkFailure = {success: false, error: {code: 904, message: 'no lasso'}};
 const success = (result: unknown) => ({success: true, result});
@@ -254,10 +255,23 @@ describe('Headings calls (#252)', () => {
   it('maps each Heading level to its own native style, level 1 the strongest (#252, #345)', () => {
     expect(note.HEADING_LEVELS.map(note.headingStyle)).toEqual([
       note.TITLE_STYLE.black,
-      note.TITLE_STYLE.darkGrey,
       note.TITLE_STYLE.lightGrey,
+      note.TITLE_STYLE.darkGrey,
       note.TITLE_STYLE.shadow,
     ]);
+  });
+
+  it('writes each level as the band Ink Pages reads for it, so one map serves both (#1029)', () => {
+    // The TITLESTYLE each SDK style wrote on the Manta [measured, 2026-12-29, #1029].
+    const written: Record<number, string> = {
+      [note.TITLE_STYLE.black]: '1000254',
+      [note.TITLE_STYLE.lightGrey]: '1157254',
+      [note.TITLE_STYLE.darkGrey]: '1201000',
+      [note.TITLE_STYLE.shadow]: '1000000',
+    };
+    expect(note.HEADING_LEVELS.map(level => written[note.headingStyle(level)])).toEqual(
+      REGISTRY.notefileFormatVersions.headingStyles,
+    );
   });
 
   it('reads an element\'s place by its own rect, or by its points (#345)', async () => {

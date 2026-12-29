@@ -16,14 +16,17 @@ export type TitleStyle = (typeof TITLE_STYLE)[keyof typeof TITLE_STYLE];
  * The Heading levels: Lasso Actions' «Heading 1» to «Heading 4» buttons (#252) and Ink Pages'
  * Format › Heading (#345) use this one map onto the four native styles, level 1 the strongest: black, mid grey, light grey, then the hatch (#1029). Ink Pages reads
  * the same order from `Registry.NotefileFormatVersions.headingStyles`.
+ * The SDK names of the two greys are the other way round on the Manta [measured, 2026-12-29, #1029]:
+ * `lightGrey` writes `TITLESTYLE` 1157254 and draws mid grey (157), `darkGrey` writes 1201000 and
+ * draws light grey (201). So level 2 takes `lightGrey` and level 3 `darkGrey`.
  */
 export const HEADING_LEVELS = [1, 2, 3, 4] as const;
 export type HeadingLevel = (typeof HEADING_LEVELS)[number];
 
 const HEADING_STYLE: Readonly<Record<HeadingLevel, TitleStyle>> = {
   1: TITLE_STYLE.black,
-  2: TITLE_STYLE.darkGrey,
-  3: TITLE_STYLE.lightGrey,
+  2: TITLE_STYLE.lightGrey,
+  3: TITLE_STYLE.darkGrey,
   4: TITLE_STYLE.shadow,
 };
 
