@@ -313,8 +313,9 @@ header {
 #side li button:hover { background: var(--hover); }
 #side li button:focus-visible { outline-offset: calc(-1 * var(--focus)); }
 #side li button[aria-current] { border-color: var(--accent); background: var(--accent-tint); font-weight: 600; }
+/* The small page fills the list's width, within its padding, so it grows with the list (#1045). */
 #side canvas {
-  width: var(--thumb);
+  width: 100%;
   aspect-ratio: var(--width) / var(--height);
   border-radius: var(--radius-s);
   background: var(--paper);
@@ -405,7 +406,7 @@ header {
   width: min(50cqw - var(--space-s) - var(--page-start), (100cqh - 2 * var(--space-l) - var(--space-3xs)) * var(--width) / var(--height));
 }
 .sheet canvas { display: block; width: 100%; height: 100%; }
-.sheet canvas[data-freed] { opacity: 0; }
+.sheet canvas[data-freed], #side canvas[data-freed] { opacity: 0; }
 .sheet .notice { position: absolute; inset: 0; display: grid; place-content: center; padding: var(--space-m); text-align: center; }
 .found {
   position: absolute;
@@ -567,6 +568,8 @@ header {
   .find { flex-basis: 100%; }
   #side { width: 100%; border-right: 0; }
   #side-edge { display: none; }
+  /* With no edge to drag, the list fills the window and a small page keeps its own width. */
+  #side canvas { width: var(--thumb); }
   #side:not([hidden]) ~ #pages { display: none; }
   #side:not([hidden]) ~ #refused { left: var(--space-s); }
   .page:last-child { padding-bottom: calc(2 * var(--clear)); }

@@ -209,6 +209,23 @@ const listed = `(() => {
   })
 })()`
 
+/**
+ * The long note in Continuous, its list shown. Not the view an earlier test left: a spread that fits the window, also
+ * once the list is wider, has no place to keep.
+ */
+async function openList() {
+  await open(LONG)
+  await pick('continuous')
+  await page.until("document.querySelectorAll('#list button')[39]")
+  if (await page.evaluate("document.getElementById('side').hidden")) await page.evaluate("document.getElementById('toggle').click()")
+}
+
+/** The middle of the list's edge, where a person takes it. */
+const edgeMiddle = () => page.evaluate(`(() => {
+  const { left, width, top, height } = document.getElementById('side-edge').getBoundingClientRect()
+  return { x: Math.round(left + width / 2), y: Math.round(top + height / 2) }
+})()`)
+
 const frames = () => page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))')
 
 /** Runs `change`, then fails when the line under the eye or the chosen row moved by more than a pixel. */
@@ -244,12 +261,8 @@ test('a message, Find, the list and the status line never move the page or the c
         const { answer, transaction } = await import('./store.js')
         await transaction(['edits'], 'readwrite', async ({ edits }) => { await answer(edits.clear()) })
       })()`)
-      await open(LONG)
-      // Not the view an earlier test left: a spread that fits the window has no place to keep.
-      await pick('continuous')
-      await page.until("document.querySelectorAll('#list button')[39]")
+      await openList()
       // The list's own choice, then a place partway down a page, as a person reading.
-      if (await page.evaluate("document.getElementById('side').hidden")) await page.evaluate("document.getElementById('toggle').click()")
       await page.evaluate("document.querySelectorAll('#list button')[39].click()")
       if (await page.evaluate("document.getElementById('side').hidden")) await page.evaluate("document.getElementById('toggle').click()")
       await page.evaluate("(() => { const view = document.getElementById('pages'); view.scrollTop += view.clientHeight / 3 })()")
@@ -290,19 +303,93 @@ test('a message, Find, the list and the status line never move the page or the c
 // stays, and the width dragged last is the list's width after the page opens again.
 const sideWidth = () => page.evaluate("document.getElementById('side').getBoundingClientRect().width")
 
+/** The first small page: its width, the width its row leaves it, and the pixels its picture has. */
+const smallPage = () => page.evaluate(`(() => {
+  const canvas = document.querySelector('#list canvas')
+  const button = canvas.closest('button')
+  const style = getComputedStyle(button)
+  const room = button.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+  return { width: canvas.getBoundingClientRect().width, room, pixels: canvas.width }
+})()`)
+
+// The small pages grow with the list (#1045, INKT-37 A): they fill its width, and are drawn again once a drag ends.
+test('the small pages fill the list\'s width, and a drag keeps the chosen row and draws them again only at its end', inBrave, async () => {
+  await openList()
+  await page.evaluate("document.querySelectorAll('#list button')[19].click()")
+  await frames()
+  const key = async (name) => {
+    await page.evaluate("document.getElementById('side-edge').focus()")
+    await page.press(name)
+    await frames()
+  }
+  // Drawn at twice its width on the screen.
+  const sharp = () => page.until(`(() => {
+    const canvas = document.querySelector('#list [aria-current] canvas')
+    return canvas.width === Math.round(canvas.clientWidth * 2)
+  })()`)
+  const widths = []
+  try {
+    for (const name of ['Home', 'End']) {
+      await key(name)
+      const { width, room } = await smallPage()
+      assert.ok(Math.abs(width - room) <= 1, `${name}: the small page is ${width} px wide in ${room} px`)
+      widths.push(width)
+    }
+    assert.ok(widths[1] > 2 * widths[0], `the small pages grow with the list: ${widths}`)
+    // A window with no edge to drag keeps the small page's own width.
+    await page.resize(SMALL)
+    try {
+      await frames()
+      if (await page.evaluate("document.getElementById('side').hidden")) await page.evaluate("document.getElementById('toggle').click()")
+      assert.equal((await smallPage()).width, 112, 'in a small window the small page keeps 7 rem')
+    } finally {
+      await page.resize(WIDE)
+    }
+    await key('Home')
+    await page.evaluate("document.querySelector('#list [aria-current]').scrollIntoView({ block: 'center' })")
+    await page.until(listed)
+    await sharp()
+    const chosenPixels = () => page.evaluate("document.querySelector('#list [aria-current] canvas').width")
+    const drawnAt = await chosenPixels()
+    const edge = await edgeMiddle()
+    let release
+    try {
+      // Wider and then narrower again, one step at a time.
+      for (const by of [60, 120, 200, 120, 40]) {
+        const to = { x: edge.x + by, y: edge.y }
+        await stays(`a drag ${by} px wider`, async () => {
+          if (!release) release = await page.mouse(edge, { through: [to], hold: true })
+          else await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...to, button: 'left', buttons: 1 })
+          await frames()
+        })
+        assert.equal(await chosenPixels(), drawnAt, `${by} px: not drawn again during the drag`)
+      }
+    } finally {
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: edge.x + 40, y: edge.y, button: 'left', buttons: 0, clickCount: 1 })
+    }
+    await sharp()
+    assert.ok(await chosenPixels() > drawnAt, 'drawn again at the new size once the drag ended')
+    // A small page out of the list's view is freed, and drawn again on the way back.
+    const first = "document.querySelector('#list canvas')"
+    await page.evaluate("document.querySelector('#list li:last-child').scrollIntoView()")
+    await page.until(`${first}.width === 0`)
+    await page.evaluate("document.getElementById('side').scrollTop = 0")
+    await page.until(`${first}.width > 0`)
+  } finally {
+    await page.evaluate(`(async () => {
+      const { transaction } = await import('./store.js')
+      await transaction(['settings'], 'readwrite', ({ settings }) => { settings.delete('sideWidth') })
+    })()`)
+    await page.reload("document.body.dataset.view === 'start'")
+  }
+})
+
 test('a drag on the list\'s edge and its keys change its width, which stays after the page opens again', inBrave, async () => {
-  await open(LONG)
-  // Not the view an earlier test left: a spread that fits the window once the list is wider scrolls back to its top.
-  await pick('continuous')
-  await page.until("document.querySelectorAll('#list button')[39]")
-  if (await page.evaluate("document.getElementById('side').hidden")) await page.evaluate("document.getElementById('toggle').click()")
+  await openList()
   await page.evaluate("(() => { const view = document.getElementById('pages'); view.scrollTop += view.clientHeight / 3 })()")
   await frames()
   const before = await sideWidth()
-  const edge = await page.evaluate(`(() => {
-    const { left, width, top, height } = document.getElementById('side-edge').getBoundingClientRect()
-    return { x: Math.round(left + width / 2), y: Math.round(top + height / 2) }
-  })()`)
+  const edge = await edgeMiddle()
   // The edge takes 24 pixels of presses, all beside the page: none on the paper.
   assert.ok(await page.evaluate(`document.getElementById('side-edge').getBoundingClientRect().right
     <= document.querySelector('#pages .sheet').getBoundingClientRect().left`), 'the edge leaves the paper alone')

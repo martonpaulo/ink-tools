@@ -269,7 +269,10 @@ const near = watch(view, 'section', (page, isNear) => {
   if (!isNear) release(page)
   mark(page)
 })
-const nearInList = watch(side, 'item', (page, isNear) => { page.nearInList = isNear })
+const nearInList = watch(side, 'item', (page, isNear) => {
+  page.nearInList = isNear
+  if (!isNear) releaseSmall(page)
+})
 
 // A freed canvas is see-through: shown again, an opaque canvas of no size paints black until it is drawn (#937). It
 // stays in the page, so a screen reader still gets the page's picture by name.
@@ -279,12 +282,33 @@ function release(page) {
   page.drawn = false
 }
 
+// The small pictures out of the list's view are freed too: each takes some megabytes in a wide list (#1045).
+function releaseSmall(page) {
+  if (!page.pictured) return
+  page.thumbnail.width = page.thumbnail.height = 0
+  page.thumbnail.dataset.freed = ''
+  page.pictured = false
+}
+
+/** The width in display pixels of `page`'s small picture now: 0 while the list does not show it. */
+const smallWidth = ({ thumbnail }) => Math.round(thumbnail.clientWidth * THUMBNAIL_SCALE)
+
+/**
+ * Whether `page`'s small picture is to be drawn: not drawn yet, or drawn for another width of the list (#1045), which
+ * then waits for a drag of the list's edge to end.
+ */
+function wantsSmall(page) {
+  const width = smallWidth(page)
+  if (width === 0) return false
+  return !page.pictured || (page.thumbnail.width !== width && !('sideDragging' in document.body.dataset))
+}
+
 /** The page to draw next: one in view, the nearest to the current page first, then a thumbnail. */
 function nextToDraw({ pages, page: current }) {
   const nearest = (one, other) => Math.abs(one.page - current) - Math.abs(other.page - current)
   const waiting = pages.filter(({ failure }) => !failure)
   return waiting.filter((page) => page.near && !page.drawn).sort(nearest)[0]
-    ?? waiting.filter((page) => page.nearInList && !page.pictured).sort(nearest)[0]
+    ?? waiting.filter((page) => page.nearInList && wantsSmall(page)).sort(nearest)[0]
 }
 
 /** Draws one page after another, so that the page in view never waits for the ones passed by. */
@@ -297,7 +321,7 @@ async function draw() {
     // older than the page: it is dropped and the page drawn again, so the page and its small picture never go back (#508).
     const { version } = page
     try {
-      const small = page.pictured ? 0 : Math.round(parseFloat(getComputedStyle(page.thumbnail).width) * THUMBNAIL_SCALE || 0)
+      const small = page.nearInList && wantsSmall(page) ? smallWidth(page) : 0
       const drawn = await drawing.worker.call('drawPage', page.page, page.width, page.height, small)
       if (drawing === note && page.version === version) put(page, drawn)
       else for (const one of [drawn.bitmap, drawn.thumbnail]) one?.close()
@@ -325,7 +349,7 @@ function drawAgain(page) {
   page.sheet.prepend(page.canvas)
 }
 
-/** Shows the pictures of `page` that the worker made (#852): the page, and its small picture once; then lets them go. */
+/** Shows the pictures of `page` that the worker made (#852): the page, and its small picture when asked for; then lets them go. */
 function put(page, { bitmap, thumbnail: small, templateMissing }) {
   const { canvas, width, height, thumbnail } = page
   Object.assign(canvas, { width, height })
@@ -333,7 +357,9 @@ function put(page, { bitmap, thumbnail: small, templateMissing }) {
   canvas.getContext('2d', { alpha: false }).drawImage(bitmap, 0, 0)
   bitmap.close()
   page.drawn = true
-  if (small && !page.pictured) {
+  // A row that left the list's view while its picture was drawn keeps none (#1045).
+  if (small && page.nearInList) {
+    delete thumbnail.dataset.freed
     Object.assign(thumbnail, { width: small.width, height: small.height })
     thumbnail.getContext('2d', { alpha: false }).drawImage(small, 0, 0)
     page.pictured = true
@@ -662,11 +688,32 @@ function sideLimits() {
   return { least, most: Math.max(least, Math.min(WIDEST_SIDE * rem, (panes.clientWidth || innerWidth) / 2)), rem }
 }
 
-/** Gives the list `width` pixels, within its limits, and says the width on its edge; the page in view stays (#826). */
-function setSideWidth(width) {
+/**
+ * Holds the chosen row of the list, or else its first row in view, while the list's width, and so the height of its
+ * rows, changes (#1045): the returned step scrolls the list so that the row is where it was.
+ */
+function holdRow() {
+  const shown = side.getBoundingClientRect()
+  const inView = (row) => {
+    const { top, bottom } = row.getBoundingClientRect()
+    return bottom > shown.top && top < shown.bottom
+  }
+  const chosen = side.querySelector('ol:not([hidden]) [aria-current]')?.parentElement
+  const row = chosen && inView(chosen) ? chosen : [...side.querySelectorAll('ol:not([hidden]) > li')].find(inView)
+  if (!row) return () => {}
+  const at = row.getBoundingClientRect().top
+  return () => { side.scrollTop += row.getBoundingClientRect().top - at }
+}
+
+/**
+ * Gives the list `width` pixels, within its limits, and says the width on its edge; the page in view stays (#826),
+ * and `putBack` keeps the list's row where it was.
+ */
+function setSideWidth(width, putBack = holdRow()) {
   const { least, most } = sideLimits()
   const shown = Math.round(Math.min(Math.max(width, least), most))
   panes.style.setProperty('--side', `${shown}px`)
+  putBack()
   sayWidth()
   return shown
 }
@@ -684,7 +731,11 @@ function sayWidth() {
   edge.setAttribute('aria-valuenow', String(now))
   edge.setAttribute('aria-valuetext', `${Math.round((100 * now) / (panes.clientWidth || innerWidth))}%`)
 }
-const sayer = new ResizeObserver(sayWidth)
+// The small pages are drawn again at a new width of the list, after a drag only once it ends (#1045).
+const sayer = new ResizeObserver(() => {
+  sayWidth()
+  void draw()
+})
 sayer.observe(side)
 sayer.observe(panes)
 
@@ -704,14 +755,17 @@ edge.addEventListener('pointerdown', (event) => {
   edge.setPointerCapture(event.pointerId)
   const start = { x: event.clientX, width: side.getBoundingClientRect().width }
   let width = start.width
+  // One row for the whole drag, so rounding never adds up.
+  const putBack = holdRow()
   edge.dataset.dragging = ''
   document.body.dataset.sideDragging = ''
-  const follow = (moved) => { width = setSideWidth(start.width + moved.clientX - start.x) }
+  const follow = (moved) => { width = setSideWidth(start.width + moved.clientX - start.x, putBack) }
   const end = () => {
     edge.removeEventListener('pointermove', follow)
     delete edge.dataset.dragging
     delete document.body.dataset.sideDragging
     keepSideWidth(width)
+    void draw()
   }
   edge.addEventListener('pointermove', follow)
   edge.addEventListener('lostpointercapture', end, { once: true })
