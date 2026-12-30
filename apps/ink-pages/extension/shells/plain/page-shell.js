@@ -5,6 +5,7 @@ import { useShell } from '../../shell.js'
 
 useShell({
   name: 'plain',
+  version: 'plain',
   offers: { keep: false },
   keep: async () => ({ failure: 'this shell keeps no edit' }),
   send: async () => {},

@@ -9,6 +9,8 @@ import { COPY } from './copy.js'
 import { destinations } from './destinations.js'
 import { logFailure } from './log.js'
 import { listNotes, space } from './library.js'
+import { reportBugUrl, systemFacts } from './report.js'
+import { shell } from './shell.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -208,5 +210,9 @@ export function startSettings() {
   $('connections-title').textContent = COPY.connectionsTitle
   $('space-title').textContent = COPY.spaceTitle
   $('free-space').textContent = COPY.freeSpace
+  $('report-title').textContent = COPY.reportTitle
+  $('report-about').textContent = COPY.reportAbout
+  $('report-bug').textContent = COPY.reportBug
+  $('report-bug').href = reportBugUrl({ version: shell.version, ...systemFacts(globalThis.navigator) })
   $('settings-details').querySelector('summary').textContent = COPY.details
 }

@@ -4,6 +4,7 @@ import { CALLS, useShell } from '../../shell.js'
 
 useShell({
   name: 'extension',
+  version: chrome.runtime.getManifest().version,
   offers: { keep: true },
   async keep(edit) {
     try {

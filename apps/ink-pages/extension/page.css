@@ -242,6 +242,8 @@ button.destructive:hover { border-color: var(--danger-hover); background: var(--
 #details-rows li { color: var(--secondary); font-size: var(--text-sm); overflow-wrap: anywhere; }
 #settings p { color: var(--secondary); font-size: var(--text-sm); text-wrap: pretty; }
 #settings .notice { color: var(--text); font-weight: 600; }
+#report-bug { width: fit-content; color: var(--accent); text-underline-offset: 0.2em; }
+#report-bug:hover { color: var(--accent-hover); }
 #settings summary { width: fit-content; padding: var(--space-3xs) 0; cursor: default; }
 #settings details[open] summary { margin-bottom: var(--space-2xs); }
 .place > button { justify-self: start; }

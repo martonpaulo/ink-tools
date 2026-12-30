@@ -4,7 +4,7 @@
 // `shells/plain/` opens a note with no extension, for tests only. `scripts/boundaries.py` fails on a call of
 // the extension's interface outside `shells/extension/`.
 //
-// An adapter is `{ name, offers, keep(edit), send(), allowSites(origins), dropSites(origins), keepRule(rule), dropRule(id) }`:
+// An adapter is `{ name, version, offers, keep(edit), send(), allowSites(origins), dropSites(origins), keepRule(rule), dropRule(id) }`:
 // - `offers`: what the shell can do, so the page hides what it cannot. `keep` is true when the shell can keep
 //   an edit and send it to a tablet in the background.
 // - `keep(edit)` resolves `{ kept: edit.key }`, or `{ failure }`: it never rejects.
@@ -33,6 +33,7 @@ const present = () => {
 export const shell = {
   get name() { return present().name },
   get offers() { return present().offers },
+  get version() { return present().version },
   keep: (edit) => present().keep(edit),
   send: () => present().send(),
   allowSites: (origins) => present().allowSites(origins),
