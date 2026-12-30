@@ -239,6 +239,23 @@ class Pieces(unittest.TestCase):
         with self.assertRaises(SystemExit):
             readme_figures.tool_view(dict(tool, kind="phone app"), releases)
 
+    def test_a_feature_newer_than_the_offered_download_is_coming(self):
+        # #979: Send & Insert offered 0.1.0 and listed Send Note, which came in 0.2.0-beta.2, as available.
+        tool = {"name": "A", "section": "tools", "status": "Stable", "kind": "plugin", "icon": "i.png",
+                "link": "https://github.com/martonpaulo/ink-tools/releases?q=a&expanded=true",
+                "features": [{"name": "F", "text": "f."}, {"name": "G", "text": "g.", "since": "0.2.0-beta.2"}]}
+        names = lambda view: ([f["name"] for f in view.features], [f["name"] for f in view.coming])
+        for version, shown in [("0.1.0", (["F"], ["G"])), ("0.2.0-beta.1", (["F"], ["G"])),
+                               ("0.2.0-beta.2", (["F", "G"], [])), ("0.2.0", (["F", "G"], []))]:
+            releases = {"a": {"tag": f"a-v{version}", "version": version, "file": "A.snplg", "stable": True}}
+            self.assertEqual(names(readme_figures.tool_view(tool, releases)), shown, version)
+        self.assertLess(readme_figures.version_key("0.2.0-dev.9"), readme_figures.version_key("0.2.0-beta.1"))
+        problems = lambda feature: [p for p in readme_figures.data_problems(
+            Path(tempfile.gettempdir()), {"tools": [dict(tool, features=[feature])]}) if "`since`" in p]
+        self.assertEqual(problems({"name": "G", "since": "0.2.0-beta.2"}), [])
+        self.assertTrue(problems({"name": "G", "since": "soon"}))
+        self.assertTrue(problems({"name": "G", "since": "0.2.0", "status": "Coming soon", "issue": 1}))
+
     def test_a_cell_of_several_values_is_a_bullet_list(self):
         # Owner, 2026-12-10, #816: every table cell that lists several values shows bullets, not bare lines.
         self.assertEqual(readme_figures.cell(["a"]), "a")

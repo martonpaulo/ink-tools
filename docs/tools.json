@@ -68,12 +68,12 @@
       "features": [
         {"name": "Send Page", "text": "send the open page to an iPhone or a Mac with the LocalSend app."},
         {"name": "Send Selection", "text": "send a lassoed part as typed text or as an image."},
-        {"name": "Send Note", "text": "send the open note whole, as its own note file."},
-        {"name": "Send File", "text": "send a PDF, picture, document or note stored on the tablet whole, up to 30 MB."},
+        {"name": "Send Note", "text": "send the open note whole, as its own note file.", "since": "0.2.0-beta.2"},
+        {"name": "Send File", "text": "send a PDF, picture, document or note stored on the tablet whole, up to 30 MB.", "since": "0.2.0-beta.3"},
         {"name": "Receive", "text": "receive text, an image or a PDF into the open note."},
-        {"name": "Insert Picture", "text": "put a PNG or JPEG picture stored on the tablet onto the open page."},
-        {"name": "Insert PDF Page", "text": "put one page of a PDF stored on the tablet onto the open page."},
-        {"name": "Add Page to Note", "text": "add the PDF or EPUB page open in the Document app to a note."},
+        {"name": "Insert Picture", "text": "put a PNG or JPEG picture stored on the tablet onto the open page.", "since": "0.2.0-beta.2"},
+        {"name": "Insert PDF Page", "text": "put one page of a PDF stored on the tablet onto the open page.", "since": "0.2.0-beta.3"},
+        {"name": "Add Page to Note", "text": "add the PDF or EPUB page open in the Document app to a note.", "since": "0.2.0-beta.2"},
         {"name": "Editor helper", "text": "writes the changes you make in Ink Pages on a computer into the note on the tablet.", "status": "Coming soon", "issue": 493},
         {"name": "Share Sheet", "text": "send any file to the tablet from the Share menu of an iPhone or a Mac.", "status": "Coming soon", "issue": 752}
       ],

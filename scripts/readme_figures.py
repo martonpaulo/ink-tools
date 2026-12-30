@@ -182,6 +182,27 @@ def feature_status(tool, feature):
     return feature.get("status", tool["status"])
 
 
+VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-(dev|alpha|beta|rc)\.(\d+))?$")
+PRE_RELEASES = ("dev", "alpha", "beta", "rc")
+
+
+def version_key(version):
+    """A SemVer version with a numbered pre-release as a sortable key, a stable version after its betas
+    (docs/product.md › Product versioning); None for any other text."""
+    match = VERSION.match(version)
+    if not match:
+        return None
+    major, minor, patch, pre, number = match.groups()
+    return (int(major), int(minor), int(patch)) + ((PRE_RELEASES.index(pre), int(number)) if pre else (len(PRE_RELEASES), 0))
+
+
+def in_offered(feature, row):
+    """Whether the offered release `row` holds the feature: one with `since`, the first version that has it,
+    is only in that version or a later one (#979); with no release, the tool's status already says it."""
+    since = feature.get("since")
+    return not (since and row) or version_key(row["version"]) >= version_key(since)
+
+
 REPO_URL = f"https://github.com/{REPO_NAME}"
 # docs/releases.json, written by site_figures.py fetch: the version and file both pages link (#816).
 # shortcut: the README holds the last committed fetch while a deploy fetches afresh; refresh it on a
@@ -252,8 +273,9 @@ def tool_view(tool, releases):
         version_url=f"{REPO_URL}/releases/tag/{row['tag']}" if row else None,
         full_version=row["version"] if row else None, status=tool["status"],
         download=download_url(row) if row else None,
-        features=[f for f in tool["features"] if feature_status(tool, f) not in UNSHIPPED],
-        coming=[f for f in tool["features"] if feature_status(tool, f) in UNSHIPPED])
+        # A feature newer than the offered download is coming on both pages until a release holds it (#979).
+        features=[f for f in tool["features"] if feature_status(tool, f) not in UNSHIPPED and in_offered(f, row)],
+        coming=[f for f in tool["features"] if feature_status(tool, f) in UNSHIPPED or not in_offered(f, row)])
 
 
 def feature_lines(view):
@@ -551,6 +573,9 @@ def data_problems(root, data):
             elif status not in UNSHIPPED and "issue" in f:
                 problems.append(f"{where}: status {status or tool['status']} names no open issue; "
                                 "drop `issue` or set Coming soon")
+            if "since" in f and (status in UNSHIPPED or version_key(str(f["since"])) is None):
+                problems.append(f"{where}: `since` names the first released version that has the feature, "
+                                "such as 0.2.0-beta.2, and a Coming soon feature has none (#979)")
             if "planned" in f:
                 problems.append(f"{where}: `planned` is gone; set `status` to Coming soon and name its `issue` (#781)")
             if "hidden" in f:
