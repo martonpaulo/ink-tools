@@ -29,9 +29,12 @@ import Testing
 
     /// The edit in doubt a send left, or a recorded failure.
     func doubt(_ operation: TabletOperation, on path: WritePath) async throws -> EditInDoubt {
+        // The failure is bound first and matched after: Swift 6.3.2 on Linux fails its ownership check on a
+        // `catch` that matches an enum case of a payload, a compiler crash, not a test failure.
         do {
             try await path.send(operation, copy: copy)
-        } catch WriteFailure.inDoubt(let doubt, .unreachable) {
+        } catch {
+            guard case .inDoubt(let doubt, .unreachable) = error else { throw error }
             return doubt
         }
         throw CocoaError(.featureUnsupported)
