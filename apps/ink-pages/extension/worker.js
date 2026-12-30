@@ -78,6 +78,9 @@ const calls = {
   // Where an inserted picture lands, and the picture in the Manta's greys (#264, #881).
   place: (asked) => reader.place(asked),
   toned: (rgba, width, height) => reader.toned(rgba, width, height),
+  // What Cut and Copy keep for a paste, and where a paste lands (#327).
+  clipping: (page, numbers) => reader.clipping(page, numbers),
+  paste: (asked) => reader.paste(asked),
   // The edits ahead that each page is drawn with, and Undo's rules (#314).
   ahead: (edits) => reader.ahead(edits),
   history: (step) => reader.history(step),

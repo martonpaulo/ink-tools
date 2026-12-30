@@ -1430,11 +1430,11 @@ test('the context menu holds the commands of the bar, and works by keyboard', in
   assert.equal(await boxes(0), 1)
   assert.equal(await page.evaluate("document.getElementById('edit-menu').getAttribute('role')"), 'menu')
   assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#edit-menu > *')].map((item) => [item.getAttribute('role'), item.getAttribute('aria-keyshortcuts')])"),
-    [['menuitem', 'Control+X Meta+X'], ['menuitem', 'Delete Backspace'], ...['Left', 'Right', 'Up', 'Down'].map((name) => ['menuitem', `Arrow${name} Shift+Arrow${name}`]),
+    [['menuitem', 'Control+X Meta+X'], ['menuitem', 'Control+C Meta+C'], ['menuitem', 'Delete Backspace'], ...['Left', 'Right', 'Up', 'Down'].map((name) => ['menuitem', `Arrow${name} Shift+Arrow${name}`]),
       ['menuitem', 'Shift+Alt+ArrowUp Shift+Alt+ArrowRight'], ['menuitem', 'Shift+Alt+ArrowDown Shift+Alt+ArrowLeft'], ['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
   // The arrows go round, Home and End go to the ends.
   const commands = Object.keys(COPY.commands)
-  assert.deepEqual(commands, ['cut', 'delete', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'selectAll', 'deselect'])
+  assert.deepEqual(commands, ['cut', 'copy', 'delete', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'selectAll', 'deselect'])
   assert.equal(await focused(), 'cut', 'with something selected the first command is Cut')
   await page.press('ArrowUp')
   assert.equal(await focused(), 'deselect')
@@ -1573,8 +1573,10 @@ test('Edit › Cut puts a picture of the selection on the clipboard before it re
   await page.evaluate("document.querySelector('#edit-menu [data-command=cut]').click()")
   const one = await delivered(1)
   assert.deepEqual(await page.evaluate('globalThis.writes'), [0], 'the clipboard was asked while no edit was kept')
-  // The picture, and the same as HTML marked as Ink Pages' own cut, so its paste can tell it (#881).
-  assert.deepEqual((await clipboardTypes()).sort(), ['image/png', 'text/html'])
+  // The picture, the same as HTML marked with Ink Pages' own clipping (#881, #327), and the words recognized in it.
+  reader.open(start)
+  const words = reader.clipping(0, [first, second]).text
+  assert.deepEqual((await clipboardTypes()).sort(), ['image/png', 'text/html', ...(words ? ['text/plain'] : [])])
   const size = await page.evaluate(`(async () => {
     const [item] = await navigator.clipboard.read()
     const picture = await createImageBitmap(await item.getType('image/png'))
@@ -1591,6 +1593,179 @@ test('Edit › Cut puts a picture of the selection on the clipboard before it re
   assert.equal(strokes(two.bytes).length, strokes(start).length - 3)
 })
 
+// MARK: Copy and Paste of ink (#327)
+
+/** The clipboard's HTML as Ink Pages wrote it, unsanitized, as a paste in the page reads it. */
+const clipboardHtml = () => page.evaluate(`(async () => {
+  const [item] = await navigator.clipboard.read({ unsanitized: ['text/html'] })
+  return item.getType('text/html').then((blob) => blob.text())
+})()`)
+/** The reader's clipping that `html` holds. */
+const clippingOf = (html) => page.evaluate(`JSON.parse(new DOMParser().parseFromString(${JSON.stringify(html)}, 'text/html')
+  .querySelector('[data-ink-pages]').getAttribute('data-ink-pages'))`)
+/** Pastes `html` as the system's paste does, on the pages. */
+const pasteHtml = (html) => page.evaluate(`(() => {
+  const data = new DataTransfer()
+  data.setData('text/html', ${JSON.stringify(html)})
+  document.getElementById('pages').focus()
+  document.getElementById('pages').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+})()`)
+/** HTML marked as Ink Pages' own, with `clipping` in it. */
+const markedHtml = (clipping) => `<img data-ink-pages="${JSON.stringify(clipping).replaceAll('&', '&amp;').replaceAll('"', '&quot;')}" alt="">`
+/** The one offset that moves every point of `from` onto `to`, each a list of strokes; fails when there is none. */
+function offsetOf(from, to) {
+  assert.equal(to.length, from.length)
+  const [dx, dy] = [to[0].points[0][0] - from[0].points[0][0], to[0].points[0][1] - from[0].points[0][1]]
+  for (const [at, stroke] of from.entries()) {
+    assert.deepEqual(to[at], { ...stroke, points: stroke.points.map(([x, y]) => [x + dx, y + dy]) }, 'the layout is kept')
+  }
+  return { dx, dy }
+}
+
+test('the reader\'s clipping holds the strokes of a selection where the page shows them, and its words (#327)', needsBuild, () => {
+  const start = sample(STROKES).bytes
+  const [first, second] = strokes(start)
+  reader.open(start)
+  const clipping = reader.clipping(0, [first, second])
+  assert.deepEqual(clipping.held, [])
+  assert.deepEqual(clipping.elements.map(({ kind }) => kind), ['stroke', 'stroke'])
+  const [one] = reader.outlines(0, [first])
+  assert.ok(clipping.elements[0].points.length >= 2 && clipping.elements[0].points.length <= one.points.length)
+  assert.equal(typeof clipping.text, 'string')
+  // A text box is held, never left out unnamed; a number not on the page is a failure.
+  reader.open(sample(AREAS).bytes)
+  const [text, picture] = reader.elements(0)
+  const areas = reader.clipping(0, [text.number, picture.number])
+  assert.deepEqual([areas.held, areas.elements.map(({ kind }) => kind)], [['textBox'], ['picture']])
+  assert.throws(() => reader.clipping(0, [9999]), { kind: 'damaged' })
+  // A paste lands in the middle of the page seen, its layout kept, and one wider than the safe area lands nowhere.
+  const seen = [{ page: 0, seen: { left: 0, top: 0, right: 1920, bottom: 2560 }, area: 1 }]
+  const pasted = reader.paste({ seen, elements: clipping.elements })
+  assert.equal(pasted.page, 0)
+  offsetOf(clipping.elements, pasted.elements)
+  const wide = [{ kind: 'stroke', points: [[0, 10], [1900, 10]], penColor: 0, thickness: 400 }]
+  assert.equal(reader.paste({ seen, elements: wide }), null)
+})
+
+test('Edit › Copy and Control+C put the selection on the clipboard and remove nothing; a paste of it is one edit that keeps its layout (#327)', inBrave, async () => {
+  const start = sample(STROKES).bytes
+  const [first, second] = strokes(start)
+  await openEditable(STROKES, { held: true })
+  await watchClipboard()
+  await selectStrokes(start, [first, second])
+  await page.evaluate("document.getElementById('edit').click()")
+  await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  assert.equal(await page.evaluate("document.querySelector('#edit-menu [data-command=copy]').getAttribute('aria-disabled')"), 'false')
+  await page.evaluate("document.querySelector('#edit-menu [data-command=copy]').click()")
+  await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.copied(2, 0))}`)
+  assert.deepEqual(await page.evaluate('globalThis.writes'), [0])
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [], 'Copy removes nothing')
+  assert.equal(await boxes(0), 2, 'the selection stays')
+  const html = await clipboardHtml()
+  reader.open(start)
+  const clipping = reader.clipping(0, [first, second])
+  assert.deepEqual(await clippingOf(html), clipping, 'the clipboard holds the reader\'s clipping')
+
+  await pasteHtml(html)
+  const one = await delivered(1)
+  const sent = await sentWithout(one.key)
+  assert.deepEqual(sent.aimed, { page: 0, elements: [] }, 'an insert names its page alone')
+  assert.ok(sent.effect == null, 'an insert has no effect')
+  offsetOf(clipping.elements, sent.change.insert)
+  assert.equal(strokes(one.bytes).length, strokes(start).length + 2, 'the stand-in wrote both strokes with the shared writer')
+  await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.pasted(2, 0))}`)
+  assert.equal(await boxes(0), 2, 'what was pasted is selected')
+
+  // Control+C copies too, and still removes nothing.
+  const left = strokes(one.bytes)
+  await selectStrokes(one.bytes, [left[0]])
+  await page.press('c', 'control')
+  await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.copied(1, 0))}`)
+  assert.deepEqual(await page.evaluate('globalThis.writes'), [0, 0])
+  assert.equal((await applied()).length, 1)
+})
+
+test('a Cut pasted with the next page in view lands there, and in a note of another connection too (#327, #881)', inBrave, async () => {
+  const start = sample(STROKES).bytes
+  const [first] = strokes(start)
+  await openEditable(STROKES, { held: true })
+  await watchClipboard()
+  await selectStrokes(start, [first])
+  await page.press('x', 'control')
+  await delivered(1)
+  const html = await clipboardHtml()
+  const clipping = await clippingOf(html)
+  // Page 2 fills more of the view once page 1's top is 0.3 of the way down it.
+  await page.evaluate(`(() => {
+    const pages = document.getElementById('pages')
+    const second = document.querySelectorAll('.sheet')[1]
+    pages.scrollTo({ top: pages.scrollTop + second.getBoundingClientRect().top - pages.getBoundingClientRect().top - 0.3 * pages.clientHeight, behavior: 'instant' })
+  })()`)
+  await page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())))')
+  await pasteHtml(html)
+  const two = await delivered(2)
+  const sent = await sentWithout(two.key)
+  assert.deepEqual(sent.aimed, { page: 1, elements: [] })
+  offsetOf(clipping.elements, sent.change.insert)
+  await page.until("document.querySelectorAll('.sheet')[1].querySelectorAll('.chosen .box').length === 1")
+
+  // A note of this computer is another connection: the same clipping is one edit there, kept for its copy.
+  await openFile(STROKES)
+  await inPage('await editing.turnOnEditing()')
+  await pasteHtml(html)
+  await eventually('return (await queue.waitingEdits()).length === 1', 'the paste is kept on the note of this computer')
+  const [edit] = await inPage('return queue.waitingEdits()')
+  assert.deepEqual(edit.target.elements, [])
+  offsetOf(clipping.elements, edit.change.insert)
+})
+
+test('a paste of a text box or a shape alone names it, and one larger than the safe area is refused; nothing changes (#327)', inBrave, async () => {
+  await openEditable(STROKES, { held: true })
+  const untouched = await page.evaluate(PAGE_SUM)
+  const wide = { kind: 'stroke', points: [[0, 10], [1900, 10]], penColor: 0, thickness: 400 }
+  for (const [clipping, sentence] of [
+    [{ elements: [], held: ['textBox'], text: '' }, COPY.pasteHeld(['textBox'], false)],
+    [{ elements: [], held: ['shape', 'textBox'], text: '' }, COPY.pasteHeld(['shape', 'textBox'], false)],
+    [{ elements: [wide], held: [], text: '' }, COPY.pasteTooLarge],
+    [{ elements: 'none' }, COPY.pasteCut],
+  ]) {
+    await page.evaluate("document.getElementById('bar-notice').textContent = ''")
+    await pasteHtml(markedHtml(clipping))
+    await barSaid(sentence)
+  }
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [])
+  assert.equal(await page.evaluate(PAGE_SUM), untouched)
+})
+
+test('a Copy clears the bar\'s last sentence, and one of a text box alone says it is only a picture (#327)', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const [text] = reader.elements(0)
+  assert.equal(reader.clipping(0, [text.number]).text, '', 'the sample\'s text box holds no recognized words')
+  await openEditable(AREAS)
+  await watchClipboard()
+  await page.mouse(await pointOf(0, text.frame))
+  await page.until("document.querySelectorAll('.chosen .box').length === 1")
+  await page.evaluate("document.getElementById('pages').focus()")
+  await page.press('c', 'control')
+  await barSaid(COPY.copiedAsPicture(['textBox']))
+  await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.copied(1, 0))}`)
+  // Copy again, with a refusal of a paste in the bar: the sentence of the new Copy replaces it.
+  await pasteHtml(markedHtml({ elements: 'none' }))
+  await barSaid(COPY.pasteCut)
+  // The picture alone this time: nothing selected first, so the wait below is for its own selection.
+  await page.press('Escape')
+  await page.until("!document.querySelector('.chosen .box')")
+  await page.mouse(await pointOf(0, reader.elements(0)[1].frame))
+  await page.until("document.querySelectorAll('.chosen .box').length === 1")
+  await page.evaluate("document.getElementById('pages').focus()")
+  await page.press('c', 'control')
+  await barSaid('')
+  assert.equal(await waiting(), 0)
+})
+
 test('Edit › Delete is a command too, and runs on the selection of its page', inBrave, async () => {
   const start = sample(STROKES).bytes
   const [first] = strokes(start)
@@ -1603,8 +1778,8 @@ test('Edit › Delete is a command too, and runs on the selection of its page', 
   // With nothing selected the commands cannot run.
   await page.evaluate("document.getElementById('edit').click()")
   await page.until("document.getElementById('edit-menu').matches(':popover-open')")
-  const disabled = await page.evaluate("['cut', 'delete'].map((name) => document.querySelector(`#edit-menu [data-command=${name}]`).getAttribute('aria-disabled'))")
-  assert.deepEqual(disabled, ['true', 'true'])
+  const disabled = await page.evaluate("['cut', 'copy', 'delete'].map((name) => document.querySelector(`#edit-menu [data-command=${name}]`).getAttribute('aria-disabled'))")
+  assert.deepEqual(disabled, ['true', 'true', 'true'])
 })
 
 test('a removal whose edit is not kept says nothing was removed, and the selection stays (#1004)', inBrave, async () => {

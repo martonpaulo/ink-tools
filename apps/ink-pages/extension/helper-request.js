@@ -19,8 +19,9 @@ export function base64(bytes) {
 /**
  * The editor helper's request, `{ path, ops }`, for a change: a move made on a page (#898, `connection.js`)
  * or the Undo of one (#314) places each element where the queue aimed it at its new box, by `modifyElements` at the note's path on the
- * tablet; a removal (#883) is one `deleteElements` of the elements the queue aimed; an insert (#264) is one
- * `insertElements` of its new elements on the page the queue aimed, each picture with its PNG; a resize (#1011) is
+ * tablet; a removal (#883) is one `deleteElements` of the elements the queue aimed; an insert (#264, #327) is
+ * `insertElements` of its new elements on the page the queue aimed, as many as one operation takes each, each picture
+ * with its PNG; a resize (#1011) is
  * `resizeRequest`'s; any other change
  * already is one. Null for one that cannot be: no aim, no path, or a box for each element it does not have.
  */
@@ -28,7 +29,7 @@ export function helperRequest(change, aimed, note) {
   if (Array.isArray(change?.insert)) {
     const { page, elements } = aimed ?? {}
     if (!Number.isInteger(page) || elements?.length !== 0 || typeof note?.where !== 'string') return null
-    return { path: note.where, ops: [{ op: 'insertElements', page, elements: change.insert }] }
+    return { path: note.where, ops: inCalls(change.insert).map((part) => ({ op: 'insertElements', page, elements: part })) }
   }
   const boxes = change?.move ?? change?.remove ?? change?.resize
   if (!Array.isArray(boxes)) return change
@@ -72,7 +73,7 @@ function resizeRequest({ resize, matrix, areas }, page, elements, path) {
 }
 
 /**
- * `nums` in runs of at most the numbers one helper operation takes (`EDIT_LIMITS.elements`), in order, as the core's
+ * `nums`, or the elements of an insert, in runs of at most the numbers one helper operation takes (`EDIT_LIMITS.elements`), in order, as the core's
  * `ElementTransform.targets` splits them (`numbersPerCall`), so a large selection is not refused for its size alone.
  */
 function inCalls(nums) {

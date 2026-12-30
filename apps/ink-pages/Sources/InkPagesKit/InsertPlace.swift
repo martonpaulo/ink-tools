@@ -79,8 +79,30 @@ public enum InsertPlace {
             width: max(Int((pixels.width * scale).rounded(.down)), 1),
             height: max(Int((pixels.height * scale).rounded(.down)), 1)
         )
+        let (left, top) = corner(of: size, at: point, in: area)
+        return EditRect(left: left, top: top, right: left + size.width, bottom: top + size.height)
+    }
+
+    /// A clipping Ink Pages cut or copied, `elements`, as it lands centered on `point`, on a page of `page` pixels
+    /// (#327): every element moved by the same offset, so their layout stays, and the whole of them inside the
+    /// page's safe area. Nil for no element, or one whose box is wider or taller than the safe area: a paste is never
+    /// made smaller, as its strokes keep their width.
+    public static func clipping(
+        _ elements: [InsertedElement], at point: Point, page: (width: Int, height: Int)
+    ) -> [InsertedElement]? {
+        guard let first = elements.first?.box else { return nil }
+        let frame = elements.dropFirst().reduce(first) { $0.union($1.box) }
+        let area = PageSafeArea.of(width: page.width, height: page.height)
+        let size = (width: frame.right - frame.left, height: frame.bottom - frame.top)
+        guard size.width <= area.right - area.left, size.height <= area.bottom - area.top else { return nil }
+        let (left, top) = corner(of: size, at: point, in: area)
+        return elements.map { $0.moved(left - frame.left, top - frame.top) }
+    }
+
+    /// The top left corner of a box of `size` centered on `point`, moved the least that keeps it inside `area`.
+    private static func corner(of size: (width: Int, height: Int), at point: Point, in area: EditRect) -> (Int, Int) {
         let left = min(max(Int((point.x - Double(size.width) / 2).rounded()), area.left), area.right - size.width)
         let top = min(max(Int((point.y - Double(size.height) / 2).rounded()), area.top), area.bottom - size.height)
-        return EditRect(left: left, top: top, right: left + size.width, bottom: top + size.height)
+        return (left, top)
     }
 }

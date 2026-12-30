@@ -66,6 +66,9 @@ function problem({ problem: kind, part, page }) {
     : `${where} has a part that Ink Pages would not write back exactly`
 }
 const capital = (text) => text[0].toUpperCase() + text.slice(1)
+/** The kinds a paste leaves out (#327), by the reader's `held` names. */
+const HELD_KINDS = { textBox: 'text boxes', shape: 'shapes' }
+const heldNames = (held) => list.format(held.map((kind) => HELD_KINDS[kind] ?? 'some elements'))
 /** The most notes a sentence names; the rest are counted (#519). */
 const MOST_NAMED = 5
 const namedNotes = (names) => list.format([...names.slice(0, MOST_NAMED).map((name) => `“${name}”`),
@@ -445,10 +448,10 @@ export const COPY = {
   // Selecting and moving what is on a page (#898). The commands are in the order of the menu, by their names
   // in `COMMANDS` of page.js; each one's keys as the menu shows them, on a Mac or elsewhere.
   commands: {
-    cut: 'Cut', delete: 'Delete', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', larger: 'Make Larger', smaller: 'Make Smaller', selectAll: 'Select All', deselect: 'Deselect',
+    cut: 'Cut', copy: 'Copy', delete: 'Delete', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', larger: 'Make Larger', smaller: 'Make Smaller', selectAll: 'Select All', deselect: 'Deselect',
   },
   commandKeys: {
-    cut: (mac) => (mac ? '⌘X' : 'Ctrl+X'), delete: (mac) => (mac ? '⌫' : 'Del'),
+    cut: (mac) => (mac ? '⌘X' : 'Ctrl+X'), copy: (mac) => (mac ? '⌘C' : 'Ctrl+C'), delete: (mac) => (mac ? '⌫' : 'Del'),
     moveLeft: () => '←', moveRight: () => '→', moveUp: () => '↑', moveDown: () => '↓',
     larger: (mac) => (mac ? '⌥⇧↑' : 'Shift+Alt+↑'), smaller: (mac) => (mac ? '⌥⇧↓' : 'Shift+Alt+↓'),
     selectAll: (mac) => (mac ? '⌘A' : 'Ctrl+A'), deselect: () => 'Esc',
@@ -457,6 +460,10 @@ export const COPY = {
   // sentences of a removal that does not happen. Each says that nothing was removed.
   removed: (count, page) => `${capital(counted(count, 'element'))} removed from page ${number.format(page + 1)}. Undo brings ${count === 1 ? 'it' : 'them'} back.`,
   cutFailed: 'Ink Pages could not copy the selection to the clipboard, so nothing was cut. Try Cut again.',
+  // Copy (#327): what a screen reader hears once the clipboard took the selection, and its failure.
+  copied: (count, page) => `${capital(counted(count, 'element'))} of page ${number.format(page + 1)} copied.`,
+  copyFailed: 'Ink Pages could not copy the selection to the clipboard. Try Copy again.',
+  copiedAsPicture: (held) => `Ink Pages copied ${heldNames(held)} only as a picture for other apps, as it cannot paste them yet. Add them on the tablet.`,
   resizeRefused: 'Ink Pages cannot resize a picture yet, so nothing changed. To resize the ink and text, select them without the picture.',
   // Under Make Larger and Make Smaller in the Edit menu, while they are dimmed for a picture (#1018).
   resizeWhy: 'A picture cannot be resized here yet. Select the ink and text without it.',
@@ -473,7 +480,12 @@ export const COPY = {
   onePicture: 'Drop or paste one picture at a time.',
   // A note of this computer is never sent (#683): its picture is in a downloaded copy alone.
   insertedWaits: (own) => `The picture you inserted is ${own ? 'not in this note’s file' : 'not sent yet'}, so it cannot be moved or deleted ${own ? 'here' : 'now'}. Undo takes it back.`,
-  pasteCut: 'Ink Pages cannot paste handwriting it cut yet, so nothing changed. Undo puts the cut back in its place.',
+  // A paste of what Ink Pages cut or copied (#327): pasteCut for one whose clipping cannot be read, as an older
+  // Ink Pages wrote none.
+  pasteCut: 'Ink Pages cannot read what was cut or copied, so nothing changed. To get a cut back, choose Undo.',
+  pasted: (count, page) => `${capital(counted(count, 'element'))} pasted on page ${number.format(page + 1)}. Undo takes ${count === 1 ? 'it' : 'them'} back.`,
+  pasteHeld: (held, some) => `Ink Pages cannot paste ${heldNames(held)} yet, so ${some ? 'they were left out' : 'nothing changed'}. Add them on the tablet.`,
+  pasteTooLarge: 'What you cut or copied is larger than the area of this page that can hold ink, so nothing changed. Cut or copy less, then paste again.',
   pasteText: 'Ink Pages cannot paste text on a page yet, so nothing changed. Paste a picture, or type the text on the tablet.',
   pasteNothing: 'There is nothing on the clipboard that Ink Pages can paste, so nothing changed. Copy a picture, then paste again.',
   selected: (count, page) => (count === 0 ? 'Nothing selected.'

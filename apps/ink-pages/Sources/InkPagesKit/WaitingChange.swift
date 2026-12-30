@@ -2,23 +2,96 @@
 // tablet helper's request, `{ path, ops }`, beside the edit's effect (#893), which says where the elements go
 // and not what else changes. A whole note written from the effect alone would lose the rest, so this reads the
 // request itself and answers only for one that is a deletion or a move and nothing more, or an insert of pictures
-// alone (#264). Pure.
+// and strokes alone (#264, #327). Pure.
 import PortableFoundation
 
-/// A new element as the page makes it and the helper's `insertElements` reads it from the browser (#264): a picture
-/// at `rect`, in page pixels, its PNG in `png` as base64, already in the Manta's greys.
-public struct InsertedElement: Sendable, Equatable, Codable {
-    public let kind: String
-    public let rect: EditRect
-    public let png: String
+/// A new element as the page makes it and the helper's `insertElements` reads it from the browser: a picture at
+/// `rect`, in page pixels, its PNG in `png` as base64, already in the Manta's greys (#264); or a stroke through
+/// `points`, `[x, y]` in page pixels, with its pen tone and its width in the helper's units, the units
+/// `PageElement.Content.stroke` reads (#327). One with a field this does not know is not read.
+public enum InsertedElement: Sendable, Equatable, Codable {
+    case picture(rect: EditRect, png: String)
+    case stroke(points: [[Int]], penColor: Int, thickness: Int)
 
-    /// The one kind the page inserts so far.
-    public static let picture = "picture"
+    /// The kind names the helper reads.
+    public static let pictureKind = "picture"
+    public static let strokeKind = "stroke"
 
     public init(picture rect: EditRect, png: String) {
-        kind = Self.picture
-        self.rect = rect
-        self.png = png
+        self = .picture(rect: rect, png: png)
+    }
+
+    /// The kind name, as `kind` holds it.
+    public var kind: String {
+        switch self {
+        case .picture: Self.pictureKind
+        case .stroke: Self.strokeKind
+        }
+    }
+
+    /// The box it takes in page pixels: a picture's rect, a stroke's points, which the writer and the helper keep
+    /// inside the page.
+    public var box: EditRect {
+        switch self {
+        case .picture(let rect, _): return rect
+        case .stroke(let points, _, _):
+            let xs = points.map { $0.first ?? 0 }
+            let ys = points.map { $0.last ?? 0 }
+            return EditRect(left: xs.min() ?? 0, top: ys.min() ?? 0, right: xs.max() ?? 0, bottom: ys.max() ?? 0)
+        }
+    }
+
+    /// The same element `dx` and `dy` page pixels further.
+    public func moved(_ dx: Int, _ dy: Int) -> InsertedElement {
+        switch self {
+        case .picture(let rect, let png): .picture(rect: ElementMove.offset(rect, dx, dy), png: png)
+        case .stroke(let points, let penColor, let thickness):
+            .stroke(
+                points: points.map { [($0.first ?? 0) + dx, ($0.last ?? 0) + dy] }, penColor: penColor,
+                thickness: thickness)
+        }
+    }
+
+    private enum Key: String, CodingKey {
+        case kind, rect, png, points, penColor, thickness
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let fields = try decoder.container(keyedBy: Key.self)
+        // Every name it holds, not only those of `Key`: one with a field this does not know is not written whole.
+        let names = Set(try decoder.container(keyedBy: FieldName.self).allKeys.map(\.stringValue))
+        switch try fields.decode(String.self, forKey: .kind) {
+        case Self.pictureKind where names == ["kind", "rect", "png"]:
+            self = .picture(
+                rect: try fields.decode(EditRect.self, forKey: .rect), png: try fields.decode(String.self, forKey: .png)
+            )
+        case Self.strokeKind where names == ["kind", "points", "penColor", "thickness"]:
+            let points = try fields.decode([[Int]].self, forKey: .points)
+            guard !points.isEmpty, points.allSatisfy({ $0.count == 2 }) else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .points, in: fields, debugDescription: "a point is not [x, y]")
+            }
+            self = .stroke(
+                points: points, penColor: try fields.decode(Int.self, forKey: .penColor),
+                thickness: try fields.decode(Int.self, forKey: .thickness))
+        default:
+            throw DecodingError.dataCorruptedError(
+                forKey: .kind, in: fields, debugDescription: "not an element the page inserts")
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var fields = encoder.container(keyedBy: Key.self)
+        try fields.encode(kind, forKey: .kind)
+        switch self {
+        case .picture(let rect, let png):
+            try fields.encode(rect, forKey: .rect)
+            try fields.encode(png, forKey: .png)
+        case .stroke(let points, let penColor, let thickness):
+            try fields.encode(points, forKey: .points)
+            try fields.encode(penColor, forKey: .penColor)
+            try fields.encode(thickness, forKey: .thickness)
+        }
     }
 }
 
@@ -46,13 +119,17 @@ public struct WaitingChange: Sendable, Equatable, Decodable {
         }
     }
 
-    /// The pictures this inserts on `target`'s page, when that is all it does: one `insertElements` of pictures
-    /// alone, on a target that names no element; nil for any other request (#264).
+    /// The pictures and strokes this inserts on `target`'s page, in order, when that is all it does: `insertElements`
+    /// of them alone, one or more, as a paste larger than one operation's elements is split (#327), on a target that
+    /// names no element; nil for any other request (#264).
     public func inserted(on target: EditTarget) -> [InsertedElement]? {
-        guard ops.count == 1, case .insert(let elements)? = ops.first, target.elements.isEmpty, !elements.isEmpty else {
-            return nil
+        guard !ops.isEmpty, target.elements.isEmpty else { return nil }
+        var inserted: [InsertedElement] = []
+        for operation in ops {
+            guard case .insert(let elements) = operation, !elements.isEmpty else { return nil }
+            inserted += elements
         }
-        return elements
+        return inserted
     }
 
     private enum Operation: Sendable, Equatable, Decodable {
@@ -60,45 +137,43 @@ public struct WaitingChange: Sendable, Equatable, Decodable {
         case delete(count: Int)
         /// `modifyElements` with a new box alone.
         case place(EditRect)
-        /// `insertElements` of pictures alone, each with its PNG and nothing more.
+        /// `insertElements` of pictures, each with its PNG, and strokes alone, each with nothing more.
         case insert([InsertedElement])
         case other
 
-        private struct Key: CodingKey {
-            let stringValue: String
-            let intValue: Int? = nil
-            init(_ name: String) { stringValue = name }
-            init?(stringValue: String) { self.init(stringValue) }
-            init?(intValue: Int) { nil }
-        }
-
-        /// An element of `insertElements`, read whole, so one with a field this does not know is no picture here.
+        /// An element of `insertElements`, read whole: nil for one this does not write, so nothing is left out.
         private struct Element: Decodable {
             let inserted: InsertedElement?
-            let isPicture: Bool
 
             init(from decoder: any Decoder) throws {
-                let fields = try decoder.container(keyedBy: Key.self)
-                let names = Set(fields.allKeys.map(\.stringValue))
                 inserted = try? InsertedElement(from: decoder)
-                isPicture = names == ["kind", "rect", "png"] && inserted?.kind == InsertedElement.picture
             }
         }
 
         init(from decoder: any Decoder) throws {
-            let fields = try decoder.container(keyedBy: Key.self)
+            let fields = try decoder.container(keyedBy: FieldName.self)
             let names = Set(fields.allKeys.map(\.stringValue))
-            switch try fields.decode(String.self, forKey: Key("op")) {
+            switch try fields.decode(String.self, forKey: FieldName("op")) {
             case "deleteElements" where names == ["op", "page", "nums"]:
-                self = .delete(count: try fields.decode([Int].self, forKey: Key("nums")).count)
+                self = .delete(count: try fields.decode([Int].self, forKey: FieldName("nums")).count)
             case "modifyElements" where names == ["op", "page", "num", "rect"]:
-                self = .place(try fields.decode(EditRect.self, forKey: Key("rect")))
+                self = .place(try fields.decode(EditRect.self, forKey: FieldName("rect")))
             case "insertElements" where names == ["op", "page", "elements"]:
-                let elements = try fields.decode([Element].self, forKey: Key("elements"))
-                self = elements.allSatisfy(\.isPicture) ? .insert(elements.compactMap(\.inserted)) : .other
+                let elements = try fields.decode([Element].self, forKey: FieldName("elements"))
+                let inserted = elements.compactMap(\.inserted)
+                self = inserted.count == elements.count ? .insert(inserted) : .other
             default:
                 self = .other
             }
         }
     }
+}
+
+/// Any field name of a request, so a field this does not know is seen, never dropped.
+private struct FieldName: CodingKey {
+    let stringValue: String
+    let intValue: Int? = nil
+    init(_ name: String) { stringValue = name }
+    init?(stringValue: String) { self.init(stringValue) }
+    init?(intValue: Int) { nil }
 }

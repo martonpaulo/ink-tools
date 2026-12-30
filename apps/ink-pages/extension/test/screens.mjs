@@ -15,7 +15,7 @@ export const SCREENS = [
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded',
   'not-downloaded', 'downloaded',
-  'edit-waiting', 'insert-menu', 'insert-read-only', 'inserted', 'edit-refused',
+  'edit-waiting', 'insert-menu', 'insert-read-only', 'inserted', 'ink-pasted', 'edit-refused',
 ]
 /** The main screens: only these have approved pictures, light and dark, at the default size (owner, 2026-12-15). */
 export const MAIN = ['start', 'reading', 'results', 'library']
@@ -36,8 +36,8 @@ const SELECT = ['selected', 'moving', 'resizing', 'resize-small', 'resize-edge',
 const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded', 'not-downloaded', 'downloaded']
 /** An edit drawn at once with Undo, and a refused one with Try Again (#314). */
 const EDITS = ['edit-waiting', 'edit-refused']
-/** The Insert list, on a note that takes an edit and on one that does not (#919), and a picture inserted (#264). */
-const INSERT = ['insert-menu', 'insert-read-only', 'inserted']
+/** The Insert list, on a note that takes an edit and on one that does not (#919), a picture inserted (#264), and ink pasted (#327). */
+const INSERT = ['insert-menu', 'insert-read-only', 'inserted', 'ink-pasted']
 /**
  * Each input of the screens, by path from the repository root, with the screens it can change and why. The
  * longest path that starts a file wins. A part that the page or its worker loads draws the first screen at
@@ -83,7 +83,7 @@ const RULES = [
     screens: ['start', 'reading', ...SELECT, ...EDITS, 'inserted'], why: 'the edits drawn at once with the selection over them, the refusal over the pages, and Undo and Redo',
   },
   { paths: [`${EXTENSION}/editing.js`], screens: ['start', 'editing'], why: 'the choice to edit, which the notice before the first edit turns on' },
-  { paths: [`${EXTENSION}/helper-request.js`], screens: ['start', 'inserted'], why: 'the request of an edit that the tablet and the shared writer read, and the base64 of an inserted picture' },
+  { paths: [`${EXTENSION}/helper-request.js`], screens: ['start', 'inserted', 'ink-pasted'], why: 'the request of an edit that the tablet and the shared writer read, the base64 of an inserted picture, and a paste split into calls' },
   { paths: [`${EXTENSION}/settings.js`, `${EXTENSION}/report.js`], screens: ['start', ...CONNECTED], why: 'the code of Settings, with its Report a Bug link (#659)' },
   { paths: [`${EXTENSION}/sync.js`], screens: ['start', ...SYNC], why: 'the state of the status line and its recent sends' },
   {

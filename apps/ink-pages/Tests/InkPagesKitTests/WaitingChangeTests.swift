@@ -49,30 +49,43 @@ import Testing
         #expect(try Self.change(json: unknown, on: [Self.box]) == nil)
     }
 
-    /// An insert of pictures alone, as the browser sends it with each PNG (#264), is the only insert written whole.
-    @Test func anInsertOfPicturesAloneGivesItsPictures() throws {
+    /// An insert of pictures and strokes, as the browser sends a picture (#264) and a paste (#327), in one request or
+    /// in several of at most 64 elements each, is the only insert written whole.
+    @Test func anInsertOfPicturesAndStrokesGivesThem() throws {
         let rect = "{\"left\":10,\"top\":20,\"right\":110,\"bottom\":95}"
         let picture = "{\"kind\":\"picture\",\"rect\":\(rect),\"png\":\"iVBORw0KGgo=\"}"
-        func inserted(_ elements: String, on target: [EditRect] = []) throws -> [InsertedElement]? {
-            let op = "{\"op\":\"insertElements\",\"page\":0,\"elements\":\(elements)}"
-            let json = "{\"path\":\"/Note/Sample.note\",\"ops\":[\(op)]}"
+        let stroke = "{\"kind\":\"stroke\",\"points\":[[1,2],[3,4]],\"penColor\":0,\"thickness\":300}"
+        func inserted(_ requests: [String], on target: [EditRect] = []) throws -> [InsertedElement]? {
+            let ops = requests.map { "{\"op\":\"insertElements\",\"page\":0,\"elements\":\($0)}" }
+            let json = "{\"path\":\"/Note/Sample.note\",\"ops\":[\(ops.joined(separator: ","))]}"
             let waiting = try JSONDecoder().decode(WaitingChange.self, from: Data(json.utf8))
             #expect(waiting.effect(on: EditTarget(page: "A", elements: target.isEmpty ? [Self.box] : target)) == nil)
             return waiting.inserted(on: EditTarget(page: "A", elements: target))
+        }
+        func inserted(_ elements: String, on target: [EditRect] = []) throws -> [InsertedElement]? {
+            try inserted([elements], on: target)
         }
         let one = try #require(try inserted("[\(picture)]"))
         let box = EditRect(left: 10, top: 20, right: 110, bottom: 95)
         #expect(one == [InsertedElement(picture: box, png: "iVBORw0KGgo=")])
         #expect(try inserted("[\(picture),\(picture)]")?.count == 2)
-        // A stroke, a text box, a picture named by a file, or a field this does not know is not written whole.
+        let ink = InsertedElement.stroke(points: [[1, 2], [3, 4]], penColor: 0, thickness: 300)
+        #expect(try inserted("[\(stroke),\(picture)]") == [ink, InsertedElement(picture: box, png: "iVBORw0KGgo=")])
+        #expect(try inserted(["[\(stroke)]", "[\(stroke),\(stroke)]"]) == [ink, ink, ink])
+        #expect(ink.box == EditRect(left: 1, top: 2, right: 3, bottom: 4))
+        #expect(ink.moved(10, -1) == .stroke(points: [[11, 1], [13, 3]], penColor: 0, thickness: 300))
+        // A text box, a picture named by a file, a point that is not two numbers, or a field this does not know is
+        // not written whole, nor is an insert beside any other operation.
         let others = [
-            "[\(picture),{\"kind\":\"stroke\",\"points\":[[1,2],[3,4]],\"penColor\":0,\"thickness\":300}]",
             "[{\"kind\":\"text\",\"text\":\"a\",\"rect\":\(rect),\"fontSize\":40}]",
             "[{\"kind\":\"picture\",\"rect\":\(rect),\"file\":\"/picture.png\"}]",
             "[{\"kind\":\"picture\",\"rect\":\(rect),\"png\":\"iVBORw0KGgo=\",\"layer\":1}]",
+            "[\(stroke),{\"kind\":\"stroke\",\"points\":[[1,2,3]],\"penColor\":0,\"thickness\":300}]",
+            "[{\"kind\":\"stroke\",\"points\":[[1,2]],\"penColor\":0,\"thickness\":300,\"shape\":1}]",
             "[]",
         ]
         for elements in others { #expect(try inserted(elements) == nil, "\(elements)") }
+        #expect(try inserted(["[\(picture)]", "[]"]) == nil)
         // An insert names no element of its page.
         #expect(try inserted("[\(picture)]", on: [Self.box]) == nil)
     }

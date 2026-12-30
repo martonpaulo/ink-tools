@@ -180,6 +180,24 @@ export class Reader {
   }
 
   /**
+   * What Cut and Copy put on the clipboard for a paste in Ink Pages (#327): the `numbers` of elements of `page`, as
+   * `{ elements, held, text }`: the strokes and pictures as `insertElements` takes them, in page pixels where they are
+   * drawn now; `held` the kinds a paste cannot write yet (`shape`, `textBox`); `text` the recognized words inside.
+   */
+  clipping(page, numbers) {
+    return this.#json('clipping', encoded(numbers), page)
+  }
+
+  /**
+   * Where a clipping lands (#327), by the same place rule as a picture: `{ seen, at, elements }` as `place` takes
+   * them, with the clipping's elements. Answers `{ page, elements }`, moved there with their layout kept, or null when
+   * no page is seen or the clipping is larger than the page's safe area.
+   */
+  paste(asked) {
+    return this.#json('paste', encoded({ at: null, ...asked }))
+  }
+
+  /**
    * A picture coming in, `width` by `height` RGBA pixels, in the Manta's greys as the tablet will show it (#264):
    * the bytes of a grey PNG of the same size, by the core's `MantaGreys`. Needs no open note.
    */

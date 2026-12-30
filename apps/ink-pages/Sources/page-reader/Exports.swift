@@ -209,6 +209,27 @@ func place() -> Int32 {
     }
 }
 
+/// What Cut and Copy put on the clipboard for Ink Pages' own paste (#327): the input is the JSON list of the numbers
+/// of elements of page `page`, from 0; the answer `{"elements", "held", "text"}`, the strokes then the pictures as
+/// `insertElements` takes them, the kinds a paste cannot write yet, and the recognized words inside the selection.
+@_expose(wasm, "clipping")
+@_cdecl("page_reader_clipping")
+func clipping(page: Int32) -> Int32 {
+    answer { try json(opened().clipping(page: Int(page), numbers: decoded(takeInput()))) }
+}
+
+/// Where a clipping lands (#327): the input is JSON, `{"seen", "at", "elements"}`, as `place` takes them, with the
+/// clipping's elements; the answer `{"page", "elements"}`, moved there, or `null` when no page is seen or the clipping
+/// is larger than the page's safe area.
+@_expose(wasm, "paste")
+@_cdecl("page_reader_paste")
+func paste() -> Int32 {
+    answer {
+        let pasted: OpenNote.Pasted? = try opened().paste(decoded(takeInput()))
+        return try json(pasted)
+    }
+}
+
 /// A picture coming in, in the Manta's greys (#264): the input is its RGBA pixels, `width` by `height`; the answer a
 /// grey PNG of the same size. Needs no open note.
 @_expose(wasm, "toned")

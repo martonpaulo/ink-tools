@@ -1930,19 +1930,29 @@ async function removeSelection(cut) {
   }
 }
 
-/** The attribute that marks a selection Ink Pages cut (#883) in the clipboard's HTML, for its own paste (#881). */
+/**
+ * The attribute that marks what Ink Pages cut or copied (#883) in the clipboard's HTML: its value is the reader's
+ * clipping of the selection, which its own paste writes back (#327).
+ */
 const INK_MARK = 'data-ink-pages'
 
+/** `text` as the value of an HTML attribute in double quotes. */
+const attributeValue = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
+
 /**
- * Puts a picture of the selection, its ink alone and cut along each shape, on the clipboard, and resolves whether
- * the clipboard took it. The picture is promised to the clipboard in the same step, so the key press that asked for
- * it still counts when the page is drawn.
- * shortcut: the reader copies no element as text or as the tablet's own form (`ElementClipboard` is the Mac app's);
- * a picture is the smallest format that is honest for ink. A text box has no picture, and is refused before
- * this is asked, as its removal is.
+ * Puts the selection on the clipboard, and resolves to the reader's clipping once the clipboard took it, else to null: a picture of it, its ink alone and
+ * cut along each shape, for any app; the same picture as HTML marked with the reader's clipping, for Ink Pages' own
+ * paste (#327); and the words the tablet recognized inside it as plain text, when it recognized any. Each is promised
+ * to the clipboard in the same step, so the key press that asked for it still counts when the page is drawn.
+ * shortcut: the clipping holds strokes and pictures alone, as the shared writer inserts no text box or shape yet;
+ * the paste names what it left out.
  */
 async function copyToClipboard(shown, selection) {
   const page = shown.pages[selection.page]
+  const clipping = shown.worker.call('clipping', page.page, selection.ids).catch((error) => {
+    logFailure(error)
+    return null
+  })
   const picture = (async () => {
     const parts = await Promise.all([
       shown.worker.call('outlines', page.page, selection.ids),
@@ -1960,30 +1970,60 @@ async function copyToClipboard(shown, selection) {
       reading.addEventListener('error', () => fail(reading.error))
       reading.readAsDataURL(blob)
     })
-    return new Blob([`<img ${INK_MARK}="ink" alt="" src="${address}">`], { type: 'text/html' })
+    const value = attributeValue(JSON.stringify(await clipping))
+    return new Blob([`<img ${INK_MARK}="${value}" alt="" src="${address}">`], { type: 'text/html' })
   })
+  // A selection the reader cannot read into a clipping is not copied at all, so no paste of it fails later.
+  const found = await clipping
+  if (!found) return null
   try {
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture, 'text/html': marked })])
-    return true
+    const kinds = { 'image/png': picture, 'text/html': marked, ...(found.text && { 'text/plain': new Blob([found.text], { type: 'text/plain' }) }) }
+    await navigator.clipboard.write([new ClipboardItem(kinds)])
+    return found
   } catch (error) {
     logFailure(error)
-    return false
+    return null
   }
 }
 
 /**
- * The keys of the commands (#883): Delete or Backspace remove, Control or Command with X cuts. A field, a list, a
- * menu and a dialog keep their own keys, so typing and picking never remove the selection.
+ * Copy (#327): the selection on the clipboard, as Cut puts it, and nothing removed; a note that takes no edit is
+ * copied too, as what it holds is the person's own.
+ */
+async function copySelection() {
+  const shown = note
+  const { selection } = shown
+  if (selection.page === null) return
+  const copied = await copyToClipboard(shown, selection)
+  if (shown !== note) return
+  if (!copied) return say(COPY.copyFailed)
+  // A copy of text boxes or shapes alone is a picture for other apps: the bar says Ink Pages cannot paste it.
+  say(copied.elements.length === 0 && !copied.text ? COPY.copiedAsPicture(copied.held) : '')
+  announce(COPY.copied(selection.ids.length, selection.page))
+}
+
+/** Says `text` to a screen reader, also when it is the sentence said last, which a live region would not repeat. */
+function announce(text) {
+  $('selection-said').textContent = ''
+  requestAnimationFrame(() => {
+    $('selection-said').textContent = text
+  })
+}
+
+/**
+ * The keys of the commands (#883, #327): Delete or Backspace remove, Control or Command with X cuts and with C copies.
+ * A field, a list, a menu and a dialog keep their own keys, so typing and picking never remove the selection.
  */
 addEventListener('keydown', (event) => {
   if (!note || event.defaultPrevented || document.body.dataset.view !== 'reading' || event.altKey || event.isComposing) return
   const plain = !event.ctrlKey && !event.metaKey && !event.shiftKey
-  const cutting = (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'x'
-  if (!cutting && !(plain && (event.key === 'Delete' || event.key === 'Backspace'))) return
+  const command = (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase()
+  const cutting = command === 'x'
+  if (!cutting && command !== 'c' && !(plain && (event.key === 'Delete' || event.key === 'Backspace'))) return
   if (!event.target.closest || event.target.closest(KEEPS_KEYS)
     || document.querySelector(OVERLAY) || note.selection.page === null) return
   event.preventDefault()
-  void removeSelection(cutting)
+  void (command === 'c' ? copySelection() : removeSelection(cutting))
 })
 
 // MARK: Commands
@@ -2002,6 +2042,7 @@ for (const id of ['edit', 'insert', 'undo', 'redo']) $(id).hidden = !shell.offer
  */
 const COMMANDS = [
   { name: 'cut', keys: 'Control+X Meta+X', can: () => note.selection.ids.length > 0, run: () => removeSelection(true) },
+  { name: 'copy', keys: 'Control+C Meta+C', can: () => note.selection.ids.length > 0, run: () => copySelection() },
   { name: 'delete', keys: 'Delete Backspace', can: () => note.selection.ids.length > 0, run: () => removeSelection(false) },
   ...Object.keys(ARROWS).map((arrow) => ({
     name: `move${arrow.slice(5)}`, keys: `${arrow} Shift+${arrow}`, can: () => note.selection.ids.length > 0, run: () => nudge(arrow, false),
@@ -2378,10 +2419,65 @@ $('picture').addEventListener('change', ({ target }) => { if (target.files[0]) v
 
 const isOwnCut = (html) => html.includes(INK_MARK)
 
+/** The clipping in the clipboard's HTML that Ink Pages cut or copied, or null for one it cannot read (#327). */
+function clippingIn(html) {
+  try {
+    const value = new DOMParser().parseFromString(html, 'text/html').querySelector(`[${INK_MARK}]`)?.getAttribute(INK_MARK)
+    const clipping = JSON.parse(value ?? 'null')
+    return Array.isArray(clipping?.elements) && Array.isArray(clipping.held) ? clipping : null
+  } catch {
+    return null
+  }
+}
+
 /**
- * Paste on the page in view (#881), by Control or Command with V: a picture lands by the same rule as a pick. A
- * selection Ink Pages cut, plain text (until #976) and anything else are refused with one sentence, and nothing
- * changes. A field keeps its own paste.
+ * Pastes what Ink Pages cut or copied (#327), on this note or another: its strokes and pictures as they were laid
+ * out, by the core's place rule (`InsertPlace.clipping`), at the middle of what is seen of the page that fills more of
+ * the view (#881). It is one edit through `edit`, drawn at once, then selected and in view; Undo takes it back. A text
+ * box or a shape in it is named and left out; a clipping larger than the page's safe area is refused.
+ */
+async function pasteClipping({ elements, held }) {
+  const shown = note
+  if (!shown || shown.inserting) return
+  const blocked = insertBlocked(shown)
+  if (blocked) return say(blocked)
+  if (elements.length === 0) return say(COPY.pasteHeld(held, false))
+  const facts = { name: shown.name, route: shown.route }
+  shown.inserting = true
+  try {
+    const keptAs = await keptId(shown)
+    if (shown !== note) return
+    if (!keptAs) return say(COPY.libraryFailure('notKept', shown.name))
+    const pasted = await shown.worker.call('paste', { seen: seenPages(), elements })
+    if (!pasted) return say(seenPages().length === 0 ? COPY.noPageSeen : COPY.pasteTooLarge)
+    // A send since the note opened may have left another copy (#314): the edit is made on the one kept now.
+    if ((await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(logFailure)
+    if (shown !== note) return
+    const target = await shown.worker.call('target', pasted.page, [])
+    if (!target) return say(COPY.editFailure({ reason: NO_TARGET }, facts))
+    say('')
+    const change = { insert: pasted.elements }
+    const kept = await makeEdit(shown, facts, { note: shown.id, base: shown.hash, target, effect: null, change })
+    if (!kept || shown !== note) return
+    // What was just drawn is the last of what the edits ahead insert on its page.
+    shown.elements.delete(pasted.page)
+    const added = (await elementsOf(shown, pasted.page)).filter(({ inserted }) => inserted).slice(-elements.length)
+    if (added.length > 0) await setSelection({ page: pasted.page, ids: added.map(({ number }) => number) })
+    if (added.length > 0) showInView(shown.pages[pasted.page], around(added.map(({ frame }) => frame)))
+    if (held.length > 0) say(COPY.pasteHeld(held, true))
+    $('selection-said').textContent = COPY.pasted(elements.length, pasted.page)
+  } catch (error) {
+    logFailure(error)
+    say(COPY.editFailure({ reason: 'notSaved' }, facts))
+  } finally {
+    shown.inserting = false
+  }
+}
+
+/**
+ * Paste on the page in view (#881), by Control or Command with V: what Ink Pages cut or copied lands as it was laid
+ * out (#327), a picture by the same rule as a pick. Plain text (until #976) and anything else are refused with one
+ * sentence, and nothing changes. A field keeps its own paste.
  */
 addEventListener('paste', (event) => {
   if (!note || document.body.dataset.view !== 'reading' || isField(event.target)
@@ -2389,7 +2485,11 @@ addEventListener('paste', (event) => {
   event.preventDefault()
   const data = event.clipboardData
   const pictures = [...(data?.files ?? [])].filter(({ type }) => type.startsWith('image/'))
-  if (isOwnCut(data?.getData('text/html') ?? '')) return say(COPY.pasteCut)
+  const html = data?.getData('text/html') ?? ''
+  if (isOwnCut(html)) {
+    const clipping = clippingIn(html)
+    return clipping ? void pasteClipping(clipping) : say(COPY.pasteCut)
+  }
   if (pictures.length === 1) return void insertPicture(pictures[0])
   if (pictures.length > 1) return say(COPY.onePicture)
   say(data?.getData('text/plain') ? COPY.pasteText : COPY.pasteNothing)

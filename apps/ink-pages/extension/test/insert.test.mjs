@@ -13,9 +13,11 @@ import test, { after, before } from 'node:test'
 import zlib from 'node:zlib'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY } from '../copy.js'
+import { helperRequest } from '../helper-request.js'
 import { connectionOver } from '../paired.js'
 import { MOST_CHANGE } from '../queue.js'
 import { Reader } from '../reader.js'
+import { limitRefusal } from '../tablet.js'
 import { catchDownloads, clearData, downloadsOf, driveFakeCopy, leave, stateOf } from './driver.mjs'
 import { sample, UNKNOWN_PART, WITH_WORDS, withUnknownPart } from './samples.mjs'
 
@@ -119,6 +121,17 @@ test('the tablet writes an insert as one insertElements of the new pictures, wit
     assert.deepEqual(await connection.send({ key: 'k', base: '0'.repeat(64), note, aimed, change: { insert } }), { refused: 'invalid' })
   }
   assert.equal(asked.length, 1)
+})
+
+test('a paste of more elements than one change takes leaves as several insertElements, in order, in one request (#327)', () => {
+  const stroke = (at) => ({ kind: 'stroke', points: [[at, 10], [at, 20]], penColor: 0, thickness: 400 })
+  const insert = Array.from({ length: 130 }, (_, at) => stroke(at + 200))
+  const note = { where: '/storage/emulated/0/Note/Tests/Plans.note' }
+  const { ops } = helperRequest({ insert }, { page: 2, elements: [] }, note)
+  assert.deepEqual(ops.map(({ elements }) => elements.length), [64, 64, 2])
+  assert.deepEqual(ops.flatMap(({ elements }) => elements), insert)
+  assert.ok(ops.every(({ op, page }) => op === 'insertElements' && page === 2))
+  assert.equal(limitRefusal({ path: note.where, ops }), null, 'no change names more than the tablet takes')
 })
 
 // MARK: The page, in Brave

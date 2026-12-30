@@ -88,9 +88,9 @@ struct OpenNote {
     private var editedPages = Set<Int>()
     /// The edits `edited` holds, in order: where a click finds the elements they moved or deleted (#314).
     private var shownEdits: [WaitingEdit] = []
-    /// The boxes of the pictures the edits ahead insert, by page from 0, in order (#264): a click finds them before
-    /// they are sent, though no target can name them yet.
-    private var shownInserts: [Int: [EditRect]] = [:]
+    /// The pictures and strokes the edits ahead insert, by page from 0, in order, as the working copy holds them
+    /// (#264, #327): a click finds them before they are sent, though no target can name them yet.
+    private var shownInserts: [Int: [PageElement]] = [:]
 
     init(bytes: [UInt8]) throws {
         let note = try NoteFile(bytes: bytes)
@@ -155,8 +155,8 @@ struct OpenNote {
 
     /// An element of a page as the page selects it (#898): its number, from 1, which names it to the
     /// tablet's helper and to `target`; its frame in page pixels, the box a target names it by (#892); and
-    /// its kind, `stroke`, `picture` or `textBox`. `inserted` marks a picture an edit ahead inserts (#264): its
-    /// number comes after the page's own, only until it is sent, and no target names it.
+    /// its kind, `stroke`, `picture` or `textBox`. `inserted` marks a picture or a stroke an edit ahead inserts (#264,
+    /// #327): its number comes after the page's own, only until it is sent, and no target names it.
     struct Element: Encodable {
         let number: Int
         let frame: EditRect
@@ -165,30 +165,27 @@ struct OpenNote {
     }
 
     /// The elements of page `page`, in the order the page stores them, the last one on top, then the pictures
-    /// the edits ahead insert there.
+    /// and strokes the edits ahead insert there.
     func elements(page: Int) throws -> [Element] {
         let own = try note.elements(page: page).map {
             Element(number: $0.record + 1, frame: EditRect($0.bounds), kind: "\($0.kind)", inserted: false)
         }
         let inserted = inserts(page: page, after: own.map(\.number)).map { item in
-            Element(number: item.id, frame: EditRect(item.bounds), kind: InsertedElement.picture, inserted: true)
+            Element(
+                number: item.id, frame: EditRect(item.bounds),
+                kind: item.isPicture ? InsertedElement.pictureKind : InsertedElement.strokeKind, inserted: true)
         }
         return own + inserted
     }
 
-    /// The pictures the edits ahead insert on page `page`, as the selection rules read them, numbered after
-    /// `numbers`, the page's own elements.
+    /// The pictures and strokes the edits ahead insert on page `page`, as the selection rules read them, numbered
+    /// after `numbers`, the page's own elements.
     private func inserts(page: Int, after numbers: [Int]) -> [Selectable] {
         let first = (numbers.max() ?? 0) + 1
-        return (shownInserts[page] ?? []).enumerated().map { offset, box in
-            let rect = box.rect
-            let corners = [
-                CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
-                CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY),
-            ]
-            return Selectable(
-                id: first + offset, bounds: rect, points: corners, isArea: true, isPicture: true,
-                record: first + offset - 1)
+        return (shownInserts[page] ?? []).enumerated().map { offset, element in
+            Selectable(
+                id: first + offset, bounds: element.bounds, points: element.points, isArea: element.kind != .stroke,
+                isPicture: element.kind == .picture, record: first + offset - 1)
         }
     }
 
@@ -683,7 +680,7 @@ struct OpenNote {
         }
         shownInserts = try counts.reduce(into: [:]) { shown, count in
             guard let edited else { return }
-            shown[count.key] = try edited.elements(page: count.key).suffix(count.value).map { EditRect($0.bounds) }
+            shown[count.key] = Array(try edited.elements(page: count.key).suffix(count.value))
         }
         return Ahead(pages: pages, unwritten: unwritten)
     }
@@ -710,8 +707,19 @@ struct OpenNote {
             }
             if let insert = edit.insert, !insert.isEmpty, numbers.isEmpty, !readOnly {
                 do {
-                    let elements = try insert.map(Self.added)
-                    file = try NoteFile(bytes: try NoteWriter.addElements(file, page: page, elements: elements))
+                    // Strokes first, then pictures, as the page orders a clipping (#327), so the working copy holds
+                    // them in the order the helper inserts them.
+                    let strokes = insert.compactMap(Self.stroke)
+                    let pictures = try insert.filter { $0.kind == InsertedElement.pictureKind }.map(Self.added)
+                    guard strokes.count + pictures.count == insert.count,
+                        insert.prefix(strokes.count).allSatisfy({ $0.kind == InsertedElement.strokeKind })
+                    else { throw PageFailure.damaged }
+                    if !strokes.isEmpty {
+                        file = try NoteFile(bytes: try NoteWriter.addStrokes(file, page: page, strokes: strokes))
+                    }
+                    if !pictures.isEmpty {
+                        file = try NoteFile(bytes: try NoteWriter.addElements(file, page: page, elements: pictures))
+                    }
                     written.insert(page)
                 } catch {
                     unwritten.append(Unwritten(edit: index, page: page, kind: .insert))
@@ -758,13 +766,111 @@ struct OpenNote {
 
     /// The writer's new element for an inserted picture; one whose PNG is not base64 is refused, never left out.
     private static func added(_ element: InsertedElement) throws -> NewElement {
-        let rect = element.rect
-        guard element.kind == InsertedElement.picture, let png = Data(base64Encoded: element.png) else {
+        guard case .picture(let rect, let base64) = element, let png = Data(base64Encoded: base64) else {
             throw PageFailure.damaged
         }
         return .picture(
             rect: PageRect(x: rect.left, y: rect.top, width: rect.right - rect.left, height: rect.bottom - rect.top),
             png: png)
+    }
+
+    /// The writer's stroke for an inserted one, nil for a picture (#327). The writer checks its tone, width and points.
+    /// shortcut: the reader reads no pen type and no pressure, so a pasted stroke is the needle pen at its own width;
+    /// read both once a fixture measures them.
+    private static func stroke(_ element: InsertedElement) -> PenStroke? {
+        guard case .stroke(let points, let penColor, let thickness) = element else { return nil }
+        return PenStroke(
+            points: points.map { CGPoint(x: Double($0.first ?? 0), y: Double($0.last ?? 0)) }, tone: penColor,
+            thickness: thickness)
+    }
+
+    // MARK: Cut, Copy and Paste of elements (#327)
+
+    /// What Cut and Copy put on the clipboard for Ink Pages' own paste: the strokes, then the pictures, of a
+    /// selection, where the page shows them; the kinds it holds that a paste cannot write yet (`textBox`, `shape`);
+    /// and the recognized words inside its frame, for other apps.
+    struct Clipping: Encodable {
+        let elements: [InsertedElement]
+        let held: [String]
+        let text: String
+    }
+
+    /// The clipping of the elements of page `page` numbered `numbers` (#327): each where `draw` shows it, an own
+    /// element moved by the edits ahead and one they insert, so a paste keeps the layout seen. A number not on the
+    /// page is `PageFailure.damaged`, never left out.
+    func clipping(page: Int, numbers: [Int]) throws -> Clipping {
+        let own = try note.elements(page: page)
+        let shown = Dictionary(try shownElements(page: page).map { ($0.id, $0) }) { first, _ in first }
+        let first = (own.map(\.record).max() ?? -1) + 2
+        let wanted = Set(numbers)
+        var picked: [(element: PageElement, dx: Int, dy: Int)] = []
+        for element in own where wanted.contains(element.record + 1) {
+            guard let place = shown[element.record + 1] else { throw PageFailure.damaged }
+            let dx = Int((place.bounds.minX - element.bounds.minX).rounded())
+            let dy = Int((place.bounds.minY - element.bounds.minY).rounded())
+            picked.append((element, dx, dy))
+        }
+        for (offset, element) in (shownInserts[page] ?? []).enumerated() where wanted.contains(first + offset) {
+            picked.append((element, 0, 0))
+        }
+        guard picked.count == wanted.count, !picked.isEmpty else { throw PageFailure.damaged }
+        var strokes: [InsertedElement] = []
+        var pictures: [InsertedElement] = []
+        var held = Set<String>()
+        for (element, dx, dy) in picked {
+            switch element.content {
+            case .stroke(let penColor, let thickness) where element.shape == nil:
+                let stroke = InsertedElement.stroke(
+                    points: Self.path(element.points), penColor: penColor, thickness: thickness)
+                strokes.append(stroke.moved(dx, dy))
+            case .stroke: held.insert("shape")
+            case .textBox: held.insert("textBox")
+            case .picture(let png):
+                let picture = InsertedElement.picture(rect: EditRect(element.bounds), png: png.base64EncodedString())
+                pictures.append(picture.moved(dx, dy))
+            }
+        }
+        let frame = picked.dropFirst().reduce(picked[0].element.bounds) { $0.union($1.element.bounds) }
+        let words = (recognized[page] ?? []).map { line in
+            line.filter { frame.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
+        }
+        return Clipping(
+            elements: strokes + pictures, held: held.sorted(),
+            text: words.filter { !$0.isEmpty }.map(Self.text).joined(separator: "\n"))
+    }
+
+    /// A stroke's points in whole page pixels, less each on the same pixel as the one before, as the helper reads
+    /// them; a dot keeps the 2 points a stroke needs (`HelperElement`'s rule, #884).
+    private static func path(_ points: [CGPoint]) -> [[Int]] {
+        let pixels = points.map { [Int($0.x.rounded()), Int($0.y.rounded())] }
+        let path = pixels.indices.filter { $0 == 0 || pixels[$0] != pixels[$0 - 1] }.map { pixels[$0] }
+        return path.count > 1 ? path : Array(repeating: pixels.first ?? [0, 0], count: 2)
+    }
+
+    /// Where a clipping lands (#327): at `at`, the point it was dropped at, else in the middle of what is seen of the
+    /// page of `seen` that fills more of the view, the rule of a picture (#881).
+    struct Pasting: Decodable {
+        let seen: [SeenPage]
+        let at: InsertPlace.Point?
+        let elements: [InsertedElement]
+    }
+
+    /// The page a clipping lands on, from 0, and its elements moved there.
+    struct Pasted: Encodable {
+        let page: Int
+        let elements: [InsertedElement]
+    }
+
+    /// Where a clipping lands, by the core's place rule (`InsertPlace.clipping`); nil when no page is seen or the
+    /// clipping is larger than the page's safe area. Its elements are written, and checked, only by `written`.
+    func paste(_ asked: Pasting) throws -> Pasted? {
+        guard let point = asked.at ?? InsertPlace.inView(asked.seen) else { return nil }
+        let sizes = pages
+        guard sizes.indices.contains(point.page) else { throw PageFailure.damaged }
+        let size = (width: sizes[point.page].width, height: sizes[point.page].height)
+        return InsertPlace.clipping(asked.elements, at: point, page: size).map {
+            Pasted(page: point.page, elements: $0)
+        }
     }
 
     /// The writer's change for `effect` on elements whose boxes are `boxes`: a deletion with the lasso drawn
