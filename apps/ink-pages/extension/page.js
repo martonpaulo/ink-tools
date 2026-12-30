@@ -1691,6 +1691,13 @@ const HANDLE_HALF = 4
 
 const inside = ({ left, top, right, bottom }, { clientX, clientY }) => clientX >= left && clientX < right && clientY >= top && clientY < bottom
 
+/** Where a press between the handles at `from` and `to`, on one axis, moves the selection, in CSS pixels. */
+function movesBetween(from, to) {
+  if (to - from >= 4 * HANDLE_HALF) return [from + HANDLE_HALF, to - HANDLE_HALF]
+  const middle = (from + to) / 2
+  return [middle - HANDLE_HALF, middle + HANDLE_HALF]
+}
+
 /**
  * The name of the handle of the selection frame under the pointer `at`, else null (#1011). The paper lies under the
  * ring of the focused view, so a handle is found by its place, never as the pointer's target; only where it shows,
@@ -1709,8 +1716,11 @@ function handleUnder(at) {
     return { x: left + width / 2, y: top + height / 2 }
   }
   const [from, to] = [middle('topLeft'), middle('bottomRight')]
-  const within = { left: from.x + HANDLE_HALF, top: from.y + HANDLE_HALF, right: to.x - HANDLE_HALF, bottom: to.y - HANDLE_HALF }
-  if (inside(within, at)) return null
+  // A frame thinner than two handles on one side, a line across the page (#1035), keeps a band of two half handles
+  // around its middle on that side, as wide as a click reaches (REACH), so a press on it still moves it.
+  const [left, right] = movesBetween(from.x, to.x)
+  const [top, bottom] = movesBetween(from.y, to.y)
+  if (inside({ left, top, right, bottom }, at)) return null
   return [...handles].find((handle) => inside(handle.getBoundingClientRect(), at))?.dataset.handle ?? null
 }
 

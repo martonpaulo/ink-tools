@@ -981,6 +981,35 @@ test('a drag on a corner and on an edge resizes the selection, and the tablet re
   }
 })
 
+test('a thin selection dragged from inside moves, not resizes, and keeps its handles past its ends (#1035)', inBrave, async () => {
+  reader.open(sample(STROKES).bytes)
+  // A short line across the page, a few page pixels high.
+  const line = reader.elements(0).find(({ frame: { left, top, right, bottom } }) => bottom - top < 8 && right - left > 20)
+  await openEditable(STROKES)
+  const point = await pointOf(0, line.frame)
+  await page.mouse(point)
+  await page.until("document.querySelectorAll('.grips .handle').length === 8")
+  const [from, to] = [await handleAt('topLeft'), await handleAt('bottomRight')]
+  assert.ok(to.y - from.y < 8, `the line is less than 8 CSS pixels high on screen: ${to.y - from.y}`)
+  // Past its end, a handle still resizes it; Escape sends nothing.
+  const past = { x: (await handleAt('right')).x + 6, y: point.y }
+  const resizing = await page.mouse(past, { through: through(past, { x: 30, y: 0 }), hold: true })
+  await page.until("'resizing' in document.body.dataset")
+  await page.press('Escape')
+  await page.until("!('resizing' in document.body.dataset)")
+  await resizing()
+  await nothingSent()
+  // From its inside, it moves.
+  const release = await page.mouse(point, { through: through(point, DRAG), hold: true })
+  await page.until("document.body.dataset.moving === ''")
+  assert.equal(await page.evaluate("'resizing' in document.body.dataset"), false, 'a press on its inside resizes nothing')
+  await release()
+  await eventually('return (await fake.order()).length === 1', 'one edit was applied')
+  const sent = await inPage(`return fake.sentOf((await fake.order())[0])`)
+  assert.deepEqual(sent.aimed, { page: 0, elements: [line.number] })
+  assert.ok(sent.change.move, `a move, not ${Object.keys(sent.change)}`)
+})
+
 /** The rectangle of SHAPES resized by `step` page pixels, as the reader gives it to a key or the menu (#1018). */
 function steppedRectangle(step) {
   reader.open(sample(SHAPES).bytes)
