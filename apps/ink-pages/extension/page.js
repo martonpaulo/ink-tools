@@ -315,12 +315,15 @@ function nextToDraw({ pages, page: current }) {
     ?? waiting.filter((page) => page.nearInList && wantsSmall(page)).sort(nearest)[0]
 }
 
-/** Draws one page after another, so that the page in view never waits for the ones passed by. */
+/**
+ * Draws one page after another, so that the page in view never waits for the ones passed by. A hidden page draws
+ * nothing and starts again when it is shown (#902).
+ */
 async function draw() {
   const drawing = note
-  if (!drawing || drawing.drawing) return
+  if (!drawing || drawing.drawing || document.hidden) return
   drawing.drawing = true
-  for (let page; drawing === note && (page = nextToDraw(drawing));) {
+  for (let page; drawing === note && !document.hidden && (page = nextToDraw(drawing));) {
     // An answer asked for before the page was to be drawn again, from another copy or with other edits ahead, is
     // older than the page: it is dropped and the page drawn again, so the page and its small picture never go back (#508).
     const { version } = page
@@ -3256,6 +3259,7 @@ for (const id of ['save-backups', 'editing-backups']) $(id).addEventListener('cl
 // Another tab may have kept or removed a note meanwhile, and a connection may be back: its waiting edits leave (#360).
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return
+  void draw()
   void shell.send()
   void showLibrary()
   void showSync()
