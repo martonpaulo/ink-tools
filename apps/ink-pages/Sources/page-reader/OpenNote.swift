@@ -792,8 +792,42 @@ struct OpenNote {
             thickness: thickness)
     }
 
-    // MARK: Cut, Copy and Paste of elements (#327)
+    /// The writer's change for `effect` on elements whose boxes are `boxes`: a deletion with the lasso drawn
+    /// around them, on the page, and a move by its shift; nil for a map that is more than a shift.
+    private static func change(
+        _ effect: ElementEffect, around boxes: [EditRect], page: (width: Int, height: Int)
+    ) -> ElementChange? {
+        switch effect {
+        case .removed:
+            let box = boxes.dropFirst().reduce(boxes[0]) { $0.union($1) }
+            let left = CGFloat(max(box.left - lassoMargin, 0))
+            let top = CGFloat(max(box.top - lassoMargin, 0))
+            let right = CGFloat(min(box.right + lassoMargin, page.width - 1))
+            let bottom = CGFloat(min(box.bottom + lassoMargin, page.height - 1))
+            let (topLeft, bottomRight) = (CGPoint(x: left, y: top), CGPoint(x: right, y: bottom))
+            return .delete(loop: [
+                topLeft, CGPoint(x: right, y: top), bottomRight, CGPoint(x: left, y: bottom), topLeft,
+            ])
+        case .mapped(let matrix):
+            guard matrix.a == 1, matrix.b == 0, matrix.c == 0, matrix.d == 1 else { return nil }
+            return .move(dx: matrix.tx, dy: matrix.ty)
+        }
+    }
 
+    /// Reads `bytes` back and proves them a copy of `before` with only the pages `written` changed, which
+    /// survives being written again; else the copy is `damaged`.
+    private static func prove(_ bytes: [UInt8], from before: NoteFile, written: Set<Int>) throws {
+        let again = try NoteFile(bytes: bytes)
+        guard NoteCheck.problem(in: again) == nil, let changed = NoteDiff.changedPages(before, again),
+            changed.isSubset(of: written), NoteDiff.untouchedChanged(before, again, edited: written).isEmpty
+        else { throw PageFailure.damaged }
+    }
+}
+
+// MARK: Cut, Copy and Paste of elements (#327)
+
+// An extension of its own keeps `OpenNote`'s body under SwiftLint's `type_body_length`.
+extension OpenNote {
     /// What Cut and Copy put on the clipboard for Ink Pages' own paste: the strokes, then the pictures and text boxes,
     /// of a selection, where the page shows them; the kinds it holds that a paste cannot write yet (`shape`);
     /// and the recognized words inside its frame, for other apps.
@@ -882,37 +916,6 @@ struct OpenNote {
         return InsertPlace.clipping(asked.elements, at: point, page: size).map {
             Pasted(page: point.page, elements: $0)
         }
-    }
-
-    /// The writer's change for `effect` on elements whose boxes are `boxes`: a deletion with the lasso drawn
-    /// around them, on the page, and a move by its shift; nil for a map that is more than a shift.
-    private static func change(
-        _ effect: ElementEffect, around boxes: [EditRect], page: (width: Int, height: Int)
-    ) -> ElementChange? {
-        switch effect {
-        case .removed:
-            let box = boxes.dropFirst().reduce(boxes[0]) { $0.union($1) }
-            let left = CGFloat(max(box.left - lassoMargin, 0))
-            let top = CGFloat(max(box.top - lassoMargin, 0))
-            let right = CGFloat(min(box.right + lassoMargin, page.width - 1))
-            let bottom = CGFloat(min(box.bottom + lassoMargin, page.height - 1))
-            let (topLeft, bottomRight) = (CGPoint(x: left, y: top), CGPoint(x: right, y: bottom))
-            return .delete(loop: [
-                topLeft, CGPoint(x: right, y: top), bottomRight, CGPoint(x: left, y: bottom), topLeft,
-            ])
-        case .mapped(let matrix):
-            guard matrix.a == 1, matrix.b == 0, matrix.c == 0, matrix.d == 1 else { return nil }
-            return .move(dx: matrix.tx, dy: matrix.ty)
-        }
-    }
-
-    /// Reads `bytes` back and proves them a copy of `before` with only the pages `written` changed, which
-    /// survives being written again; else the copy is `damaged`.
-    private static func prove(_ bytes: [UInt8], from before: NoteFile, written: Set<Int>) throws {
-        let again = try NoteFile(bytes: bytes)
-        guard NoteCheck.problem(in: again) == nil, let changed = NoteDiff.changedPages(before, again),
-            changed.isSubset(of: written), NoteDiff.untouchedChanged(before, again, edited: written).isEmpty
-        else { throw PageFailure.damaged }
     }
 }
 
