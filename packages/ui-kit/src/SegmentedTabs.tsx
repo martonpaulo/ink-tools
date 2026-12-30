@@ -5,11 +5,12 @@
  * does not fit wraps and the row grows with it, so every tab stays in one row on the Nomad. A label
  * is never cut, as `OptionCard`'s is not: «Crop & Rotate» takes three lines in a Nomad segment,
  * where a cut at two would end it in «…». So labels stay one or two short words. The open tab is
- * told by its `selected` state as well as by the fill, never by grey alone. A finger down shows the
+ * told by its `selected` state as well as by the fill, never by gray alone. A finger down shows the
  * press bar along the segment's bottom edge, as `Button` does (#287). The outlined `Tabs` that wrap
  * stay for screens whose tabs are buttons (#665). With `disabled`, as while a pen mode runs, no tab
- * takes a tap: the open one keeps its fill, the others show the kit's dashed grey outline and grey
- * word, and the screen reader hears each as disabled.
+ * takes a tap: the open one keeps its fill with a dashed paper outline inside it, the others show the
+ * kit's dashed gray outline and gray word, so the off state is a dashed line on every tab, never gray
+ * alone (#287's audit), and the screen reader hears each as disabled.
  */
 import React from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
@@ -63,7 +64,7 @@ export function SegmentedTabs<K extends string>({items, openKey, onOpen, disable
                     {item.label}
                   </Text>
                 </View>
-                {disabled && !open && <View testID="off-outline" style={segmentGroup.offOutline} />}
+                {disabled && <View testID="off-outline" style={[segmentGroup.offOutline, open && styles.openOffOutline]} />}
                 {pressed && <View testID="press-bar" style={[segmentGroup.pressBar, open && segmentGroup.pressBarOnInk]} />}
               </>
             )}
@@ -80,6 +81,8 @@ const styles = StyleSheet.create({
   // Equal segments: each takes one share of the row, whatever its label's length.
   segment: {flex: 1, flexBasis: 0, paddingHorizontal: metrics.controlPadding / 2},
   open: {backgroundColor: metrics.ink},
+  // The open tab's off outline, in paper on its ink fill (#287's audit).
+  openOffOutline: {borderColor: metrics.paper},
   openLabel: {color: metrics.paper, fontWeight: 'bold'},
   // The bold label that only reserves room: never seen nor heard. It takes the same inset as the
   // label people see, so both wrap alike.

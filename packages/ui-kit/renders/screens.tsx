@@ -39,6 +39,8 @@ import {copy as accountSyncCopy, format as accountSyncFormat} from '../../../plu
 
 // Lasso Actions' and Device Link's Storage groups with synthetic sizes (#645).
 import {LASSO_STORAGE, LINK_STORAGE} from './kitScreens';
+// The component sheet, every component beside its native counterpart (#287).
+import {SHEET_SCREENS} from './sheetScreens';
 
 /** Account Sync's Storage group with synthetic sizes, the shared folder's places too (#645). */
 const BRIDGE_STORAGE = async () => ({
@@ -1187,6 +1189,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'ui-kit-working', render: () => mount(<WorkingStrip working={WORKING} />), notFullView: 'the «Loading…» box sits over the note, as the native loading box does'},
   {name: 'ui-kit-controls', render: () => mount(<ControlsSheet />)},
   {name: 'ui-kit-control-rows', render: () => mount(<ControlRowsSheet />)},
+  ...SHEET_SCREENS,
   {name: 'image-editing-editor', render: () => imageEditor()},
   {name: 'image-editing-adjust', render: () => imageEditor(IMAGE_EDITED)},
   {name: 'image-editing-crop-rotate', render: () => imageEditor({...IMAGE_EDITED, tab: 'crop'})},

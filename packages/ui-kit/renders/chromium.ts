@@ -3,6 +3,8 @@
  * may ship another revision under `PLAYWRIGHT_BROWSERS_PATH` and refuse the download of the pinned
  * one, so the renders then launch the newest build that folder holds. A revision other than the
  * pinned one can move a render by a pixel; the renders are compared by eye, so that is accepted.
+ * Without that variable the folder is Playwright's default, the one that holds `wanted`, so a
+ * computer whose Playwright installed a newer build than the pin still renders (#287).
  */
 import fs from 'fs';
 import path from 'path';
@@ -28,6 +30,7 @@ export function chooseChromium(
   exists: (file: string) => boolean = file => fs.existsSync(file),
   list: (dir: string) => string[] = dir => fs.readdirSync(dir),
 ): ChromiumChoice {
+  browsers ??= browsersOf(wanted);
   if (exists(wanted) || !browsers || !exists(browsers)) {
     return {note: null};
   }
@@ -42,4 +45,14 @@ export function chooseChromium(
     }
   }
   return {note: null};
+}
+
+/** The browsers folder that holds `wanted`: the parent of its `chromium…-<revision>` folder, else undefined. */
+function browsersOf(wanted: string): string | undefined {
+  for (let dir = path.dirname(wanted); dir !== path.dirname(dir); dir = path.dirname(dir)) {
+    if (/^chromium(_headless_shell)?-\d+$/.test(path.basename(dir))) {
+      return path.dirname(dir);
+    }
+  }
+  return undefined;
 }

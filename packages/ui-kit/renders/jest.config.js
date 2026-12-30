@@ -11,6 +11,7 @@ const snAdapter = require('../../sn-adapter/plugin-config');
 const pictureSearch = require('../../picture-search/plugin-config');
 const puzzleCore = require('../../puzzle-core/plugin-config');
 const packStore = require('../../pack-store/plugin-config');
+const {holdsBuildFor} = require('./browserPlatform');
 
 /** The plugin whose React Native, Jest setup and node_modules the renders use. */
 const HOST = path.join(__dirname, '../../../plugins/account-sync');
@@ -45,7 +46,11 @@ const commonDir = (() => {
 const SHARED_COPY = commonDir && path.join(path.dirname(commonDir), '.scratch', 'pw255');
 if (!process.env.NODE_PATH && SHARED_COPY && fs.existsSync(path.join(SHARED_COPY, 'node_modules'))) {
   process.env.NODE_PATH = path.join(SHARED_COPY, 'node_modules');
-  process.env.PLAYWRIGHT_BROWSERS_PATH ??= path.join(SHARED_COPY, 'browsers');
+  // Its browsers only when they run here: a copy made on the Mac holds none for Linux (#287).
+  const sharedBrowsers = path.join(SHARED_COPY, 'browsers');
+  if (holdsBuildFor(sharedBrowsers, process.platform)) {
+    process.env.PLAYWRIGHT_BROWSERS_PATH ??= sharedBrowsers;
+  }
 }
 
 /**

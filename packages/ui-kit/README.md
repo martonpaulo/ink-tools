@@ -193,7 +193,9 @@ screen draws no control of its own; the `controls` rule of `scripts/boundaries.p
 tokens are defaults marked for [#272](https://github.com/martonpaulo/ink-tools/issues/272), whose catalog replaces them in
 `metrics.ts` alone. Every glyph and icon is redrawn, never a native drawable. The native confirm
 and error dialogs are `sn-plugin-lib`'s `NativeUIUtils.showRattaDialog` and `showErrorTipDialog`,
-never a redrawn copy; sn-adapter does not wrap them yet, so no plugin calls them today.
+never a redrawn copy; sn-adapter's `confirm` (`packages/sn-adapter/src/official/dialog.ts`) wraps the confirm dialog, and `ConfirmedRow` asks through it.
+
+The component sheet, `renders/sheetScreens.tsx`, draws every component of the set in its states (normal, pressed or selected, disabled), each with its native counterpart from [`native-catalog.md`](native-catalog.md) in words under it, one page per family (`ui-kit-sheet-*`); the owner approves it beside the tablet's screens ([#287](https://github.com/martonpaulo/ink-tools/issues/287)).
 
 | Component | What it draws |
 | :--- | :--- |
@@ -202,7 +204,7 @@ never a redrawn copy; sn-adapter does not wrap them yet, so no plugin calls them
 | `NavIcon` | a Settings menu item's icon in the native outline style, drawn with views: one per function a section holds (`NavIconName`), never a service's ([#773](https://github.com/martonpaulo/ink-tools/issues/773)) |
 | `ToolPopup` | a small choice in a native popup anchored to its row (`useAnchor`), below it or above it, never over it: a title band, the caller's rows, `PopupGrid` and `PopupAction`; a tap outside or Back closes it. `SplitSettings` holds its `PopupLayer` ([#777](https://github.com/martonpaulo/ink-tools/issues/777)) |
 | `Tabs` | tabs over one screen's content: an outlined button per tab in a row that wraps, the open one in the selection border, the row's role `tablist` ([#665](https://github.com/martonpaulo/ink-tools/issues/665)) |
-| `SegmentedTabs` | an editor's tabs: equal segments in one rounded outline in one row, a label that wraps and is never cut (a third line grows the row), the open one filled black with its label in white bold and its `selected` state, the role `tablist`; `disabled` turns every tab off while a pen mode runs ([#719](https://github.com/martonpaulo/ink-tools/issues/719)) |
+| `SegmentedTabs` | an editor's tabs: equal segments in one rounded outline in one row, a label that wraps and is never cut (a third line grows the row), the open one filled black with its label in white bold and its `selected` state, the role `tablist`; `disabled` turns every tab off while a pen mode runs, each with a dashed outline, paper on the open one ([#719](https://github.com/martonpaulo/ink-tools/issues/719), [#287](https://github.com/martonpaulo/ink-tools/issues/287)) |
 | `HistoryPill` | an editor's Revert, Undo and Redo, in that order, as one group with the segmented tabs' outline and height, on the tab row; an empty step is off, its word gray and spoken as disabled; Revert is spoken «Revert to Original»; `disabled` turns every step off, while a pen mode keeps Undo and Redo on for its strokes and turns only Revert off ([#719](https://github.com/martonpaulo/ink-tools/issues/719)) |
 | `OptionCard`, `OptionGrid` | an editor's option: a rounded outlined card, a fixed picture over a short label that is never cut (a third line grows its card), every card one width per tablet (`metrics.optionCard`), spoken by its full name; in a pen mode its tool's card is `active` (black) and the others `disabled`; the grid sets them centered and from the top, wrapping when full ([#719](https://github.com/martonpaulo/ink-tools/issues/719)) |
 | `StatusLine` | a view's one status line: after every action, what happened and how to take it back, in ink; it keeps two lines of room (owner D174 B), empty or not, so a long failure sentence fits whole and nothing under it moves, and is read as a polite live region ([#719](https://github.com/martonpaulo/ink-tools/issues/719)) |
@@ -213,6 +215,10 @@ never a redrawn copy; sn-adapter does not wrap them yet, so no plugin calls them
 | `Radio` | an ink ring, with a filled dot when `checked`; role `radio` |
 | `CheckMark` | the ✓ on the leading side of a chosen row; unchecked, the same width empty |
 | `Chevron` | the › that says a row opens a page |
+| `TextField` | the native plain field: an ink underline with no box, the text at the row title's size, a gray placeholder; disabled, the kit's dashed gray outline and no input ([#287](https://github.com/martonpaulo/ink-tools/issues/287)) |
+| `Divider` | the native lines: `solid` (after a group, under a menu's title) and `light` (dotted, between two rows); `RowGroup` draws its lines with it ([#287](https://github.com/martonpaulo/ink-tools/issues/287)) |
+| `Notice` | an inline notice inside a screen: the ⓘ beside one paragraph; with `error`, it starts with «Error» and speaks as an alert ([#287](https://github.com/martonpaulo/ink-tools/issues/287)) |
+| `EmptyState` | a list with nothing in it yet: the ⓘ over one bold line, an optional hint and an optional primary action, centered ([#287](https://github.com/martonpaulo/ink-tools/issues/287)) |
 | `SearchField` | a bordered field with a drawn magnifier and a gray placeholder, its spoken name; a × that clears the text while the field has text |
 | `Pager` | \|‹ ‹ page / total › ›\| with drawn arrows, the current page in bold; a button that would leave the range is disabled, its arrow gray |
 | `IconButton` | `remove` (⊖), `delete` (a trash) and `download` (an arrow over a tray), each with its spoken name |

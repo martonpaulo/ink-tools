@@ -306,7 +306,8 @@ describe('the native controls (#273)', () => {
     // The solid line closes the group: it is the group's last child.
     const group = three.root.findAll(n => typeof n.type === 'string')[0];
     const last = group.children[group.children.length - 1] as ReactTestInstance;
-    expect(last.props.testID).toBe('group-line');
+    // The last child is the shared Divider, whose one host view is the solid line (#287).
+    expect(last.findAll(n => typeof n.type === 'string' && n.props.testID === 'group-line')).toHaveLength(1);
     // An on/off setting with no caption is its own group, closed by the solid line.
     const lone = render(<SwitchGroup title="Data saver" value onChange={noop} />);
     expect(texts(lone)).toEqual(['Data saver', 'ON']);
@@ -393,7 +394,8 @@ describe('the native controls (#273)', () => {
     // The solid line comes after the note, which belongs to the last row.
     const group = tree.root.findAll(n => typeof n.type === 'string')[0];
     const last = group.children[group.children.length - 1] as ReactTestInstance;
-    expect(last.props.testID).toBe('group-line');
+    // The last child is the shared Divider, whose one host view is the solid line (#287).
+    expect(last.findAll(n => typeof n.type === 'string' && n.props.testID === 'group-line')).toHaveLength(1);
   });
 
   it('draws the native switch: the word beside a pill, filled when on, its knob at the trailing end (#272)', () => {

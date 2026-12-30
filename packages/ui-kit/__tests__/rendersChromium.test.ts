@@ -20,6 +20,12 @@ describe('chooseChromium (#736)', () => {
     expect(choice.note).toContain('using /browsers/chromium-1243/chrome-linux64/chrome');
   });
 
+  test('searches the folder that holds Playwright\'s own build when no folder is set (#287)', () => {
+    const wanted = '/cache/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
+    const {exists, list} = fake(['/cache/chromium-1260/chrome-linux64/chrome', '/cache/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell']);
+    expect(chooseChromium(wanted, undefined, exists, list).executablePath).toBe('/cache/chromium-1260/chrome-linux64/chrome');
+  });
+
   test('leaves the launch to Playwright when no folder or no build stands in', () => {
     const {exists, list} = fake(['/browsers/ffmpeg-1011/ffmpeg']);
     expect(chooseChromium(WANTED, undefined, exists, list)).toEqual({note: null});

@@ -69,6 +69,15 @@ export type {RadioProps} from './Radio';
 // A caption is drawn only by RowGroup, so no screen sets one apart from its rows (#275).
 export {CheckMark, Chevron} from './marks';
 export {SearchField} from './SearchField';
+// The sheet's missing components (#287): the native lines, the plain field, an inline notice and an empty list.
+export {Divider, DIVIDER_IDS} from './Divider';
+export type {DividerKind, DividerProps} from './Divider';
+export {TEXT_FIELD_ID, TextField} from './TextField';
+export type {TextFieldProps} from './TextField';
+export {NOTICE_ID, Notice} from './Notice';
+export type {NoticeProps} from './Notice';
+export {EMPTY_STATE_ID, EmptyState} from './EmptyState';
+export type {EmptyStateProps} from './EmptyState';
 export type {SearchFieldProps} from './SearchField';
 export {Pager} from './Pager';
 export type {PagerProps} from './Pager';

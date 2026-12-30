@@ -64,6 +64,8 @@ export const DEVELOPER_TEXT = {
   turnOffAction: 'Turn Off',
   turnOffNote: 'Hides this section and turns its options off.',
 } as const;
+/** The word an inline error starts with, so it never reads as a notice by its look alone (#287). */
+export const ERROR_TEXT = 'Error';
 /** The spoken name of the field's ×, which clears its text (#287). */
 export const CLEAR_LABEL = 'Clear';
 /** The code block's «Copy» and the toast that confirms it (#405). */

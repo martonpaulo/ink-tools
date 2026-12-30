@@ -67,7 +67,7 @@ describe('SegmentedTabs (#719)', () => {
     expect(found.map(tab => tab.props.disabled)).toEqual([true, true, true, true]);
     expect(found.map(tab => tab.props.accessibilityState.disabled)).toEqual([true, true, true, true]);
     expect(StyleSheet.flatten(found[1].props.style).backgroundColor).toBe(metrics.ink);
-    expect(found.map(tab => tab.findAll(node => node.type === View && node.props.testID === 'off-outline').length)).toEqual([1, 0, 1, 1]);
+    expect(found.map(tab => tab.findAll(node => node.type === View && node.props.testID === 'off-outline').length)).toEqual([1, 1, 1, 1]);
     const colours = tree.root.findAll(seen).map(node => StyleSheet.flatten(node.props.style).color);
     expect(colours).toEqual([metrics.context, metrics.paper, metrics.context, metrics.context]);
   });
@@ -113,4 +113,19 @@ test('an off tab keeps its label clear of its dashed outline, and the room wraps
   expect(shown.paddingHorizontal).toBeGreaterThan((outline.margin as number) + metrics.border);
   // The unseen room has the same width as the label people see, so the row reserves the right lines.
   expect(segmentPad + (room.paddingHorizontal as number)).toBe(shown.paddingHorizontal);
+});
+
+test('a disabled group marks its open tab off by a dashed paper outline, never by grey alone (#287)', () => {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<SegmentedTabs items={ITEMS} openKey="crop" onOpen={() => {}} disabled />);
+  });
+  const open = tabs(tree)[1];
+  const outline = StyleSheet.flatten(open.find(node => node.type === View && node.props.testID === 'off-outline').props.style);
+  expect(outline).toMatchObject({borderStyle: 'dashed', borderColor: metrics.paper});
+  // Enabled, no tab draws an off outline.
+  act(() => {
+    tree.update(<SegmentedTabs items={ITEMS} openKey="crop" onOpen={() => {}} />);
+  });
+  expect(tree.root.findAll(node => node.type === View && node.props.testID === 'off-outline')).toHaveLength(0);
 });

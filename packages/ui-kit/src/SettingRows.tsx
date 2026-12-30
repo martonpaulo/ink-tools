@@ -7,6 +7,7 @@
 import React, {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {Button} from './Button';
+import {Divider} from './Divider';
 import {CANCEL_TEXT} from './controlsCopy';
 import {ListRow} from './ListRow';
 import {metrics} from './metrics';
@@ -42,7 +43,7 @@ export function RowGroup({caption, children, note}: RowGroupProps): React.JSX.El
       {caption !== undefined && <SectionCaption>{caption}</SectionCaption>}
       {rows.map((row, index) => (
         <React.Fragment key={React.isValidElement(row) && row.key !== null ? row.key : index}>
-          {index > 0 && <LightLine />}
+          {index > 0 && <Divider kind="light" />}
           {row}
         </React.Fragment>
       ))}
@@ -51,21 +52,7 @@ export function RowGroup({caption, children, note}: RowGroupProps): React.JSX.El
           {paragraph}
         </Text>
       ))}
-      <View testID="group-line" style={styles.separator} />
-    </View>
-  );
-}
-
-/**
- * The light dotted line: the top edge of a dashed box cut to the line's height, since React Native
- * dashes a border only when all four sides are drawn. shortcut: React Native draws 3 on, 3 off at
- * 1 px where the native line is 3 on, 4 off (`lightDash`, `lightGap`); Ink.java draws the native
- * pattern. Upgrade with a drawn line if the owner sees the difference.
- */
-function LightLine(): React.JSX.Element {
-  return (
-    <View testID="row-light-line" style={styles.lightBox}>
-      <View style={styles.lightDashes} />
+      <Divider />
     </View>
   );
 }
@@ -348,14 +335,5 @@ const styles = StyleSheet.create({
   group: {marginBottom: metrics.sectionGap},
   radioList: {marginRight: metrics.radioListTrailingMargin - metrics.sideMargin},
   pagedList: {flex: 1},
-  separator: {height: metrics.separator, backgroundColor: metrics.ink},
-  lightBox: {height: metrics.lightLine, overflow: 'hidden'},
-  lightDashes: {
-    // Any height over two borders: the box above shows only the top one.
-    height: metrics.markStroke,
-    borderWidth: metrics.lightLine,
-    borderStyle: 'dashed',
-    borderColor: metrics.ink,
-  },
   note: {paddingBottom: metrics.rowPadding},
 });
