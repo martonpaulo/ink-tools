@@ -69,6 +69,8 @@ back while the note is the one the edit left, else both copies stay ([#314](http
 | Action | Key | What it changes | Tablet's Undo | Own undo | Evidence |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Ink Pages › Cut | `cut` | removes the selection, which goes to the clipboard as a picture | to check | Undo | `extension/test/drawn.test.mjs`; device step 7 |
+| Ink Pages › Copy | `copy` | nothing of the note: the selection goes to the clipboard | exempt: changes no data | not needed | `extension/test/select.test.mjs` |
+| Ink Pages › Paste of ink | - | inserts what Ink Pages cut or copied, as one edit ([#327](https://github.com/martonpaulo/ink-tools/issues/327)) | to check | Undo takes it back | `extension/test/select.test.mjs`; device step 7 |
 | Ink Pages › Delete | `delete` | removes the selection | to check | Undo | `extension/test/drawn.test.mjs`; device step 7 |
 | Ink Pages › Move Left | `moveLeft` | moves the selection one step | to check | Undo, a move back | `extension/test/drawn.test.mjs`; device step 7 |
 | Ink Pages › Move Right | `moveRight` | moves the selection one step | to check | Undo, a move back | the same |
