@@ -1693,7 +1693,7 @@ const THIN_FRAME = 4 * HANDLE_HALF
 
 const inside = ({ left, top, right, bottom }, { clientX, clientY }) => clientX >= left && clientX < right && clientY >= top && clientY < bottom
 
-/** Where a press between the handles at `from` and `to`, on one axis, moves the selection, in CSS pixels. */
+/** Where a press between the handles at the two given places, on one axis, moves the selection, in CSS pixels. */
 function movesBetween(from, to) {
   if (to - from >= THIN_FRAME) return [from + HANDLE_HALF, to - HANDLE_HALF]
   const middle = (from + to) / 2
