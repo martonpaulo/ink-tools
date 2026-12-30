@@ -167,7 +167,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   const editable = (route === COMPUTER || (Object.hasOwn(destinations, route) && !destinations[route].readOnly)) && !check.problem
   note = {
     name, worker, steps, words, check, route, where, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
-    selection: NONE, selectionDrawn: null, elements: new Map(), painted: null, resizable: null, saving: false, lifted: null, drag: null, copyOnly: Boolean(copyOnly),
+    selection: NONE, selectionDrawn: null, elements: new Map(), painted: null, resizable: null, saving: false, lifted: null, parts: null, drag: null, copyOnly: Boolean(copyOnly),
     inserting: false, finding: false, headings: null, headingsAsked: false, headingsFailed: false, kept: null,
   }
   $('selection-said').textContent = ''
@@ -297,8 +297,10 @@ async function draw() {
     // older than the page: it is dropped and the page drawn again, so the page and its small picture never go back (#508).
     const { version } = page
     try {
-      const { rgba, templateMissing } = await drawing.worker.call('draw', page.page)
-      if (drawing === note && page.version === version) put(page, rgba, templateMissing)
+      const small = page.pictured ? 0 : Math.round(parseFloat(getComputedStyle(page.thumbnail).width) * THUMBNAIL_SCALE || 0)
+      const drawn = await drawing.worker.call('drawPage', page.page, page.width, page.height, small)
+      if (drawing === note && page.version === version) put(page, drawn)
+      else for (const one of [drawn.bitmap, drawn.thumbnail]) one?.close()
     } catch (error) {
       if (page.version !== version) continue
       page.failure = error.kind
@@ -323,23 +325,20 @@ function drawAgain(page) {
   page.sheet.prepend(page.canvas)
 }
 
-function put(page, rgba, templateMissing) {
-  const { canvas, width, height } = page
+/** Shows the pictures of `page` that the worker made (#852): the page, and its small picture once; then lets them go. */
+function put(page, { bitmap, thumbnail: small, templateMissing }) {
+  const { canvas, width, height, thumbnail } = page
   Object.assign(canvas, { width, height })
   delete canvas.dataset.freed
-  canvas.getContext('2d', { alpha: false }).putImageData(new ImageData(rgba, width, height), 0, 0)
+  canvas.getContext('2d', { alpha: false }).drawImage(bitmap, 0, 0)
+  bitmap.close()
   page.drawn = true
-  if (!page.pictured) {
-    const { thumbnail } = page
-    thumbnail.width = parseFloat(getComputedStyle(thumbnail).width) * THUMBNAIL_SCALE || 0
-    if (thumbnail.width > 0) {
-      thumbnail.height = Math.round(thumbnail.width * height / width)
-      const context = thumbnail.getContext('2d', { alpha: false })
-      context.imageSmoothingQuality = 'high'
-      context.drawImage(canvas, 0, 0, thumbnail.width, thumbnail.height)
-      page.pictured = true
-    }
+  if (small && !page.pictured) {
+    Object.assign(thumbnail, { width: small.width, height: small.height })
+    thumbnail.getContext('2d', { alpha: false }).drawImage(small, 0, 0)
+    page.pictured = true
   }
+  small?.close()
   if (templateMissing && !page.remarks.includes(COPY.templateMissing)) {
     page.remarks.push(COPY.templateMissing)
     describe(page)
@@ -1005,6 +1004,7 @@ async function drawSelection(shown) {
     if (page.page !== selection.page) page.chosen.replaceChildren()
     if (page.page !== selection.page) page.grips.replaceChildren()
   }
+  if (shown.parts && shown.parts.page !== shown.pages[selection.page]) shown.parts = null
   if (selection.page === null) return void delete view.dataset.handle
   let where
   try {
@@ -1017,6 +1017,24 @@ async function drawSelection(shown) {
   // Whether the core resizes it, for the menu's Make Larger and Make Smaller (#1018).
   shown.resizable = { selection, can: where.resizable }
   paint(shown.pages[selection.page], where, shown.lifted)
+  // Asked last, so the reader answers the selection's own questions first.
+  if (shown.editable) partsOf(shown, shown.pages[selection.page]).catch(() => {})
+}
+
+/**
+ * The ink and the template of `page` that a lift cuts the selection from (#852): drawn once the selection shows, and
+ * kept while it stays on that page of that copy, so a drag moves at its first step and never waits for a page to be
+ * drawn. They are two whole pages of pixels, let go once nothing on the page is selected.
+ */
+function partsOf(shown, page) {
+  const { hash } = shown
+  const { version } = page
+  const kept = shown.parts
+  if (kept?.page === page && kept.hash === hash && kept.version === version) return kept.drawn
+  const drawn = Promise.all([PARTS.ink, PARTS.paper].map((part) => shown.worker.call('draw', page.page, part)))
+  shown.parts = { page, hash, version, drawn }
+  drawn.catch(() => { if (shown.parts?.drawn === drawn) shown.parts = null })
+  return drawn
 }
 
 const sameBox = (one, other) => ['left', 'top', 'right', 'bottom'].every((side) => one[side] === other[side])
@@ -1254,11 +1272,14 @@ async function pressOn(pressed) {
   // Shift on what is selected can start a drag along one line; it takes the element out only if nothing moved (#1012).
   const held = hit !== null && (!pressed.shift || onSelection)
   if (onSelection) pressed.click = selection
-  else await setSelection(selection)
-  if (!held || shown !== note) return
-  const drag = { press: pressed, page, selection: shown.selection, moving: false, wanted: null, moved: null, pending: null, done: false }
-  drag.ready = whereSelected(shown, drag.selection)
-  drag.ready.catch(() => {})
+  // Where a drag's selection is is asked before the selection is drawn, so it waits behind no drawing of a lift (#852);
+  // a selection that changed meanwhile, by Select All or an edit, is not dragged with the boxes of another.
+  const dragged = onSelection ? shown.selection : selection
+  const ready = held ? whereSelected(shown, dragged) : null
+  ready?.catch(() => {})
+  if (!onSelection) await setSelection(selection)
+  if (!held || shown !== note || !sameSelection(dragged, shown.selection)) return
+  const drag = { press: pressed, page, selection: shown.selection, moving: false, wanted: null, moved: null, pending: null, done: false, ready }
   shown.drag = drag
   if (!pressed.up) view.setPointerCapture(pressed.id)
   dragTo(drag)
@@ -1393,10 +1414,8 @@ async function lift(drag) {
     by = { dx: to.left - from.left, dy: to.top - from.top }
     const { lifted } = shown
     if (lifted && sameSelection(lifted.selection, selection) && lifted.dx === by.dx && lifted.dy === by.dy) return
-    parts = await Promise.all([
-      shown.worker.call('outlines', page.page, selection.ids),
-      shown.worker.call('draw', page.page, PARTS.ink), shown.worker.call('draw', page.page, PARTS.paper),
-    ])
+    const [outlines, [ink, paper]] = await Promise.all([shown.worker.call('outlines', page.page, selection.ids), partsOf(shown, page)])
+    parts = [outlines, ink, paper]
   } catch (error) {
     // The boxes still move; only the ink stays where it is.
     return logFailure(error)

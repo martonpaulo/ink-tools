@@ -26,6 +26,17 @@ const calls = {
     const { pixels, templateMissing } = await reader.draw(page, greysOfPicture, part)
     return { rgba: rgbaOf(pixels), templateMissing }
   },
+  // A whole page for the view, `width` by `height`, as a picture made here (#852), and its small picture `small`
+  // pixels wide when `small` is more than 0: the page's thread only shows them, so no frame of a scroll or a zoom
+  // waits for pixels to be copied or made smaller.
+  drawPage: async (page, width, height, small) => {
+    const { pixels, templateMissing } = await reader.draw(page, greysOfPicture)
+    const bitmap = await createImageBitmap(new ImageData(rgbaOf(pixels), width, height))
+    const thumbnail = small > 0 ? await createImageBitmap(bitmap, {
+      resizeWidth: small, resizeHeight: Math.round(small * height / width), resizeQuality: 'high',
+    }) : null
+    return { bitmap, thumbnail, templateMissing }
+  },
   // The picture of a note's first page for the library (#333), `width` pixels wide, as a PNG. The worker
   // that makes them opens one note after another; the note open in a page has a worker of its own.
   cover: async (file, width) => {
@@ -77,7 +88,7 @@ const calls = {
 self.addEventListener('message', async ({ data: { id, call, args } }) => {
   try {
     const value = await calls[call](...args)
-    self.postMessage({ id, value }, value?.rgba ? [value.rgba.buffer] : [])
+    self.postMessage({ id, value }, value?.rgba ? [value.rgba.buffer] : value?.bitmap ? [value.bitmap, value.thumbnail].filter(Boolean) : [])
   } catch (error) {
     if (!error.kind) logFailure(error)
     self.postMessage({ id, failure: error.kind ?? 'stopped', check: error.check ?? null })

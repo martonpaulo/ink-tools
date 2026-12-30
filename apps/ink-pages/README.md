@@ -101,6 +101,12 @@ time of a search over 5,000 notes; `INK_PAGES_PERF_TESTS=1` also holds it under 
 Escape makes none, a command uses the page of the selection, and the context menu holds the bar's commands and works by
 keyboard ([#898](https://github.com/martonpaulo/ink-tools/issues/898)).
 
+`smooth.test.mjs` scrolls and zooms the 54-page sample and drags a selection: the page's thread copies no pixels into a
+page and runs no reader, as the worker makes each page's picture, and a drag asks for no drawing of its page, as the
+selection's ink and template are drawn when it shows. It prints each frame and the time to a drag's first movement;
+`INK_PAGES_PERF_TESTS=1` also holds a scroll and a zoom to one late frame at most and the first movement under 0.1 s
+([#852](https://github.com/martonpaulo/ink-tools/issues/852)).
+
 `aim.test.mjs` aims every page and element of every sample note back at itself, and keeps an edit's target in the
 queue until it is sent: the edit reaches its own page, and one whose page or element is gone is not sent ([#892](https://github.com/martonpaulo/ink-tools/issues/892)).
 

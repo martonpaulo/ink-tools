@@ -661,7 +661,7 @@ test('a drawing of an older copy that arrives after a newer copy never replaces 
     Object.assign(globalThis, { release, held: false })
     NoteWorker.prototype.call = function (name, ...args) {
       const answer = real.call(this, name, ...args)
-      if (name !== 'draw' || args.length !== 1 || args[0] !== 0 || globalThis.held) return answer
+      if (name !== 'drawPage' || args[0] !== 0 || globalThis.held) return answer
       globalThis.held = true
       return answer.then((value) => gate.then(() => value), (error) => gate.then(() => { throw error }))
     }`)
