@@ -20,6 +20,7 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -47,6 +48,10 @@ def typecheck_dirs(root: pathlib.Path, paths: list[str]) -> list[str]:
         if "typecheck" in scripts:
             found.append(match.group(1))
     return found
+
+
+# The tools `make lint` runs: SwiftLint, then `swift format` (#460).
+LINT_TOOLS = ("swiftlint", "swift")
 
 
 def lint_dirs(root: pathlib.Path, paths: list[str]) -> list[str]:
@@ -110,10 +115,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"quick {folder}: pass")
     for folder in linted:
-        # shortcut: the one lint target is Ink Pages' Swift lint, whose tools exist only on macOS;
-        # a lint target of another platform would need its own test for its tools.
-        if sys.platform != "darwin":
-            print(f"quick {folder}: lint skipped off macOS (the gate runs it)")
+        # shortcut: the one lint target is Ink Pages' Swift lint, so its tools are LINT_TOOLS; a lint target of
+        # another language would need its own list. It runs wherever they are, on Linux too: skipped off macOS,
+        # a SwiftLint finding reached main and turned CI red (#327).
+        missing = [tool for tool in LINT_TOOLS if shutil.which(tool) is None]
+        if missing:
+            print(f"quick {folder}: lint skipped, {' and '.join(missing)} not installed (the gate runs it)")
             continue
         result = subprocess.run(["make", "lint"], cwd=root / folder, capture_output=True, text=True, check=False)
         if result.returncode != 0:

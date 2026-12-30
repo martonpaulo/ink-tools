@@ -1,6 +1,8 @@
 """Path selection of scripts/quick_check.py (#180)."""
 import pathlib
+import subprocess
 import unittest
+from unittest import mock
 
 import gates
 import quick_check
@@ -36,6 +38,28 @@ class QuickCheckSelection(unittest.TestCase):
             quick_check.lint_dirs(ROOT, ["apps/ink-pages/Sources/InkPagesKit/WritePath.swift"]),
             ["apps/ink-pages"])
         self.assertEqual(quick_check.lint_dirs(ROOT, ["plugins/lasso-actions/src/a.ts"]), [])
+
+    def test_the_swift_lint_runs_off_macos_where_its_tools_are(self):
+        # Skipped off macOS, a struct too long for SwiftLint reached main from Linux and turned CI red (#327).
+        ran = []
+
+        def run(command, **_):
+            ran.append(command)
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        swift = "apps/ink-pages/Sources/page-reader/OpenNote.swift"
+        with mock.patch.object(quick_check.sys, "platform", "linux"), \
+                mock.patch.object(quick_check.shutil, "which", lambda tool: f"/usr/bin/{tool}"), \
+                mock.patch.object(quick_check.subprocess, "run", run), \
+                mock.patch.object(quick_check.public_wording, "hits", lambda root: []):
+            self.assertEqual(quick_check.main([swift]), 0)
+        self.assertIn(["make", "lint"], ran)
+        with mock.patch.object(quick_check.shutil, "which", lambda tool: None), \
+                mock.patch.object(quick_check.subprocess, "run", run), \
+                mock.patch.object(quick_check.public_wording, "hits", lambda root: []):
+            ran.clear()
+            self.assertEqual(quick_check.main([swift]), 0)
+        self.assertNotIn(["make", "lint"], ran)
 
     def test_the_paths_land_py_commits_are_read(self):
         # land.py finish passes BENCH_CHANGED_PATHS; the old SKD_ name left a landing's lint unrun (#520).
