@@ -71,7 +71,7 @@ import Testing
         let one = try NotePreview.removingPage(
             NotePreview.removingPage(NotePreview.removingPage(file, at: 0), at: 0), at: 0)
         #expect(one.pages.count == 1)
-        #expect(throws: NoteFormatError.badPage(0)) { try NotePreview.removingPage(one, at: 0) }
+        #expect(throws: NoteFormatError.lastPage) { try NotePreview.removingPage(one, at: 0) }
         #expect(throws: NoteFormatError.badPage(5)) { try NotePreview.insertingPage(file, at: 5, like: 0) }
         #expect(throws: NoteFormatError.badPage(4)) { try NotePreview.insertingPage(file, at: 0, like: 4) }
     }

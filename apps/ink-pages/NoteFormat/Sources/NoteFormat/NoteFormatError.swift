@@ -17,6 +17,10 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
     case badBitmapSize(width: Int, height: Int)
     /// A page number outside the note, counted from 0.
     case badPage(Int)
+    /// A note keeps one page at least: its last page is never deleted.
+    case lastPage
+    /// The page list cannot change, for the reason given.
+    case badPageList(String)
     /// A background picture of a custom template could not be decoded.
     case badPicture(String)
     /// A page's element records cannot be read (#324): its page, counted from 0, and why.
@@ -63,6 +67,10 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
             return "A picture of \(width) by \(height) pixels cannot be read."
         case .badPage(let page):
             return "The note has no page \(page + 1)."
+        case .lastPage:
+            return "A note keeps one page at least, so its last page cannot be deleted."
+        case .badPageList(let reason):
+            return "The pages of the note cannot be changed: \(reason)."
         case .badPicture(let layer):
             return "The background picture of layer \(layer) cannot be decoded."
         case .badElement(let page, let reason):

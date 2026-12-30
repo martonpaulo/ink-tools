@@ -60,6 +60,8 @@ public enum Registry {
     /// NoteWriter edits a .note file's bytes in place (notefile.writer-byte-edit).
     public enum NotefileWriterByteEdit {
         public static let tailMarker: String = "tail"
+        public static let blankPageLayerSequence: String = "MAINLAYER,BGLAYER"
+        public static let blankPageLayerInfo: String = "[{\"layerId\"#3,\"name\"#\"Layer 3\",\"isBackgroundLayer\"#false,\"isAllowAdd\"#false,\"isCurrentLayer\"#false,\"isVisible\"#true,\"isDeleted\"#true,\"isAllowUp\"#false,\"isAllowDown\"#false},{\"layerId\"#2,\"name\"#\"Layer 2\",\"isBackgroundLayer\"#false,\"isAllowAdd\"#false,\"isCurrentLayer\"#false,\"isVisible\"#true,\"isDeleted\"#true,\"isAllowUp\"#false,\"isAllowDown\"#false},{\"layerId\"#1,\"name\"#\"Layer 1\",\"isBackgroundLayer\"#false,\"isAllowAdd\"#false,\"isCurrentLayer\"#false,\"isVisible\"#true,\"isDeleted\"#true,\"isAllowUp\"#false,\"isAllowDown\"#false},{\"layerId\"#0,\"name\"#\"Main Layer\",\"isBackgroundLayer\"#false,\"isAllowAdd\"#false,\"isCurrentLayer\"#true,\"isVisible\"#true,\"isDeleted\"#false,\"isAllowUp\"#false,\"isAllowDown\"#false},{\"layerId\"#-1,\"name\"#\"Background Layer\",\"isBackgroundLayer\"#true,\"isAllowAdd\"#true,\"isCurrentLayer\"#false,\"isVisible\"#true,\"isDeleted\"#false,\"isAllowUp\"#false,\"isAllowDown\"#false}]"
         public static let pageKeyPrefixes: [String] = ["TITLE_", "KEYWORD_", "LINKO_", "LINKI_"]
         public static let penTones: [Int] = [0, 157, 201, 254]
         public static let strokeHead: [Int] = [0, 32, 32, 0]

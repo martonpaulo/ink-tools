@@ -122,8 +122,8 @@
       ],
       "reason": "no API writes a note; the byte layout was learned from supernotelib and test files",
       "evidence": {
-        "source": "NoteWriter.swift; supernotelib; the stroke record of a study note written on the Mac, opened and lassoed on a Manta in device round 13 (2026-11-26); the text box, picture and Heading records of the fixtures elements-tablet.note, picture-tablet.note and headings-tablet.note (#649); the names of the footer, page and layer keys counted over the bundled samples and notes of a Manta (#891); the head words and record end of the eraser and lasso records of the public sample erase-n5-20260016-all-mechanisms.note, and the whole-stroke erase, lasso Delete, partial erase, erase on a shape and lasso move of a text box on the owner's reference notes of firmware 3.32.46, by byte layout only (#911)",
-        "date": "2026-12-24"
+        "source": "NoteWriter.swift; supernotelib; the stroke record of a study note written on the Mac, opened and lassoed on a Manta in device round 13 (2026-11-26); the text box, picture and Heading records of the fixtures elements-tablet.note, picture-tablet.note and headings-tablet.note (#649); the names of the footer, page and layer keys counted over the bundled samples and notes of a Manta (#891); the head words and record end of the eraser and lasso records of the public sample erase-n5-20260016-all-mechanisms.note, and the whole-stroke erase, lasso Delete, partial erase, erase on a shape and lasso move of a text box on the owner's reference notes of firmware 3.32.46, by byte layout only (#911); the layers of a new page from the blank page of the fixture blank.note, made on a Manta (#922)",
+        "date": "2026-12-30"
       },
       "upgradePath": "a documented format or a write API",
       "lastVerified": "unverified",
@@ -137,10 +137,13 @@
         648,
         649,
         891,
-        911
+        911,
+        922
       ],
       "values": {
         "tailMarker": "tail",
+        "blankPageLayerSequence": "MAINLAYER,BGLAYER",
+        "blankPageLayerInfo": "[{\"layerId\"#3,\"name\"#\"Layer 3\",\"isBackgroundLayer\"#false,\"isAllowAdd\"#false,\"isCurrentLayer\"#false,\"isVisible\"#true,\"isDeleted\"#true,\"isAllowUp\"#false,\"isAllowDown\"#false},{\"layerId\"#2,\"name\"#\"Layer 2\",\"isBackgroundLayer\"#false,\"isAllowAdd\"#false,\"isCurrentLayer\"#false,\"isVisible\"#true,\"isDeleted\"#true,\"isAllowUp\"#false,\"isAllowDown\"#false},{\"layerId\"#1,\"name\"#\"Layer 1\",\"isBackgroundLayer\"#false,\"isAllowAdd\"#false,\"isCurrentLayer\"#false,\"isVisible\"#true,\"isDeleted\"#true,\"isAllowUp\"#false,\"isAllowDown\"#false},{\"layerId\"#0,\"name\"#\"Main Layer\",\"isBackgroundLayer\"#false,\"isAllowAdd\"#false,\"isCurrentLayer\"#true,\"isVisible\"#true,\"isDeleted\"#false,\"isAllowUp\"#false,\"isAllowDown\"#false},{\"layerId\"#-1,\"name\"#\"Background Layer\",\"isBackgroundLayer\"#true,\"isAllowAdd\"#true,\"isCurrentLayer\"#false,\"isVisible\"#true,\"isDeleted\"#false,\"isAllowUp\"#false,\"isAllowDown\"#false}]",
         "pageKeyPrefixes": [
           "TITLE_",
           "KEYWORD_",

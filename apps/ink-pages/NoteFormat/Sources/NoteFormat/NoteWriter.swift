@@ -595,9 +595,9 @@ extension ElementRecord {
 
 extension NoteWriter {
     /// What a write stores on a page: a new stroke; a new text box, picture, Heading or keyword; whole strokes
-    /// taken out; a partial erase; a move.
+    /// taken out; a partial erase; a move; a new page, added or a copy (#922).
     enum Write {
-        case stroke, area, removal, cut, move
+        case stroke, area, removal, cut, move, page
     }
 
     /// The one landscape turn whose records are measured: `ORIENTATION` 1090, on `landscape-tablet.note` and the
@@ -627,6 +627,8 @@ extension NoteWriter {
                 return
                     "a partial erase on a landscape page is not measured: no note here holds the eraser's record on one"
             case .move: return "a move on a landscape page is not measured: no note here holds a text box on one"
+            case .page:
+                return "a new page like a landscape page is not measured: no note here holds one the computer added"
             }
         }
         guard manta || write == .removal else {

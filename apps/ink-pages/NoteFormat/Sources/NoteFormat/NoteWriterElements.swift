@@ -151,9 +151,10 @@ extension NoteWriter {
     }
 
     /// The tablet's creation stamp: the local time to the microsecond, `yyyyMMddHHmmss` and six digits.
-    static func creationStamp(_ date: Date) -> String {
-        let parts = Calendar(identifier: .gregorian)
-            .dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+    static func creationStamp(_ date: Date, in timeZone: TimeZone = .current) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
         let digits = [parts.month, parts.day, parts.hour, parts.minute, parts.second]
             .map { String(format: "%02d", $0 ?? 0) }.joined()
         let micro = Int64((date.timeIntervalSince1970 * 1_000_000).rounded(.down)) % 1_000_000

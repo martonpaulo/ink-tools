@@ -71,14 +71,15 @@ public enum NoteCheck {
 
     /// The first page, counted from 1 in `after`, that is not what an edit on the Mac asked for; nil
     /// when every one is. `order` holds the page of `before`, from 0, that each page of `after` must
-    /// be, and `restyled` the pages of `before` that take `template`. Every block `before` has must be in
-    /// `after` byte for byte.
+    /// be, or nil for a page the edit added (#922), and `restyled` the pages of `before` that take `template`.
+    /// Every block `before` has must be in `after` byte for byte.
     public static func unproved(
-        _ before: NoteFile, _ after: NoteFile, order: [Int], restyled: Set<Int> = [], template: String? = nil
+        _ before: NoteFile, _ after: NoteFile, order: [Int?], restyled: Set<Int> = [], template: String? = nil
     ) -> Int? {
         let blocks = before.bytes[..<NoteWriter.footerAddress(before)]
         guard after.bytes.starts(with: blocks), after.header == before.header else { return 1 }
         for (place, old) in order.enumerated() {
+            guard let old else { continue }
             guard before.pages.indices.contains(old), after.pages.indices.contains(place) else { return place + 1 }
             let isRestyled = restyled.contains(old)
             let page = after.pages[place]
@@ -97,7 +98,7 @@ public enum NoteCheck {
 
     /// `written`, once it is proved to hold `before` with only the edit asked for (see `unproved`).
     public static func proved(
-        _ written: [UInt8], from before: NoteFile, order: [Int], restyled: Set<Int> = [], template: String? = nil
+        _ written: [UInt8], from before: NoteFile, order: [Int?], restyled: Set<Int> = [], template: String? = nil
     ) throws -> [UInt8] {
         let after = try NoteFile(bytes: written)
         if let page = unproved(before, after, order: order, restyled: restyled, template: template) {

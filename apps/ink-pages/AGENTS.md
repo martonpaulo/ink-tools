@@ -100,6 +100,9 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
     layer and element block byte-equal, and the tablet's save rewrites only page metadata, and it keeps the page's
     `PAGEID` as the tablet's own move does, where the file API's copy and delete gives a new one
     that breaks links to the page ([`docs/research/2026-11-editor-dependency-levels.md`](../../docs/research/2026-11-editor-dependency-levels.md));
+  - a page added, duplicated or deleted, and a new empty note: `NoteWriter.addPage`, `duplicatePage`, `removePage` and `emptyNote`,
+    each only new blocks and a new footer; a link into a deleted page is named first (`linksInto`), the last page stays, and a Manta
+    landscape page or another model is refused ([#922](https://github.com/martonpaulo/ink-tools/issues/922)). The tablet's reading of them waits for its device check.
   - Revert to Backup: the backup's own bytes through `replaceNote`, compared byte for byte.
   - an erase, a lasso Delete or a partial erase of ink, a partial erase of a polygon, and a lasso move of one text box:
     `NoteWriter.change` leaves the marks firmware 3.32.46 leaves, measured on the owner's reference notes ([#911](https://github.com/martonpaulo/ink-tools/issues/911),

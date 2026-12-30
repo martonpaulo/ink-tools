@@ -126,6 +126,10 @@ struct NoteFacts {
 
     // MARK: - Written bytes
 
+    /// The ids of a page and a note the facts write: fixed, so both builds write the same bytes (#922).
+    static let newPage = "P20261230040000000000abcdefABCDEF"
+    static let newFile = "F20261230040000000000abcdefABCDEF"
+
     private func write(_ note: NoteFile) {
         let last = note.pages.count - 1
         let bytes: ([UInt8]) -> String = { "\($0.count) bytes \(checksum($0))" }
@@ -142,6 +146,13 @@ struct NoteFacts {
             show: { proof(note, $0, order: unmoved, restyled: [0], template: template) })
         fact("page added", { try NotePreview.insertingPage(note, at: 1, like: 0).bytes }, show: bytes)
         fact("page removed", { try NotePreview.removingPage(note, at: 0).bytes }, show: bytes)
+        fact("page written", { try NoteWriter.addPage(note, at: 1, like: last, pageID: Self.newPage) }, show: bytes)
+        fact("page duplicated", { try NoteWriter.duplicatePage(note, at: 0, pageID: Self.newPage) }, show: bytes)
+        fact("page deleted", { try NoteWriter.removePage(note, at: 0) }, show: bytes)
+        fact("links into page 1", { try NoteWriter.linksInto(note, page: 0) }, show: { "\($0.count)" })
+        fact(
+            "empty note", { try NoteWriter.emptyNote(like: note, fileID: Self.newFile, pageID: Self.newPage) },
+            show: bytes)
         let elements: [NewElement] = [
             .heading(rect: Self.addedArea, style: "1000254"), .keyword(rect: Self.addedArea, text: "Ação rápida"),
         ]
