@@ -15,11 +15,12 @@ import java.util.regex.Pattern;
  *   --es op allow   --es pluginID ID --es perm A,B [--ei status 2]
  *   --es op ping
  *   --es op watch [--ez force true]          (the firmware watch, #293)
+ *   --es op activity --es state start|end   (inkctl's command signal for the mark, #430)
  * </pre>
  */
 public final class Command {
-  public enum Op { PING, INSTALL, ENABLE, DISABLE, UNINSTALL, ALLOW, WATCH }
-  private static final String OPS = "ping, install, enable, disable, uninstall, allow or watch";
+  public enum Op { PING, INSTALL, ENABLE, DISABLE, UNINSTALL, ALLOW, WATCH, ACTIVITY }
+  private static final String OPS = "ping, install, enable, disable, uninstall, allow, watch or activity";
 
   /** PluginPermissionManager.STATUS_ALWAYS, «Always Allow» (registry item pluginhost.permission-status). */
   public static final int STATUS_ALWAYS = Registry.PluginhostPermissionStatus.ALWAYS;
@@ -37,18 +38,21 @@ public final class Command {
   public final int status;
   /** For watch: run the probes even when the fingerprint did not change. */
   public final boolean force;
+  /** For activity: {@link Mark#START} or {@link Mark#END}. */
+  public final String state;
 
   private Command(Op op, String path, String pluginId, List<String> permissions, int status) {
-    this(op, path, pluginId, permissions, status, false);
+    this(op, path, pluginId, permissions, status, false, null);
   }
 
-  private Command(Op op, String path, String pluginId, List<String> permissions, int status, boolean force) {
+  private Command(Op op, String path, String pluginId, List<String> permissions, int status, boolean force, String state) {
     this.op = op;
     this.path = path;
     this.pluginId = pluginId;
     this.permissions = permissions;
     this.status = status;
     this.force = force;
+    this.state = state;
   }
 
   /** Throws IllegalArgumentException with a message for the shell when a value is missing or wrong. */
@@ -58,6 +62,12 @@ public final class Command {
 
   /** As {@link #parse(String, String, String, String, Integer)}, with watch's {@code --ez force}. */
   public static Command parse(String op, String path, String pluginId, String perm, Integer status, boolean force) {
+    return parse(op, path, pluginId, perm, status, force, null);
+  }
+
+  /** As {@link #parse(String, String, String, String, Integer, boolean)}, with activity's {@code --es state}. */
+  public static Command parse(String op, String path, String pluginId, String perm, Integer status, boolean force,
+      String state) {
     if (op == null) {
       throw new IllegalArgumentException("missing --es op: " + OPS);
     }
@@ -72,7 +82,12 @@ public final class Command {
       case PING:
         return new Command(parsed, null, null, none, 0);
       case WATCH:
-        return new Command(parsed, null, null, none, 0, force);
+        return new Command(parsed, null, null, none, 0, force, null);
+      case ACTIVITY:
+        if (!Mark.START.equals(state) && !Mark.END.equals(state)) {
+          throw new IllegalArgumentException("--es state must be " + Mark.START + " or " + Mark.END + ": " + state);
+        }
+        return new Command(parsed, null, null, none, 0, false, state);
       case INSTALL:
         if (path == null || path.contains("/../") || !SHARED_PATH.matcher(path).matches()) {
           throw new IllegalArgumentException("--es path must be an absolute .snplg path under /sdcard: " + path);
