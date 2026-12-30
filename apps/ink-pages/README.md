@@ -99,7 +99,8 @@ time of a search over 5,000 notes; `INK_PAGES_PERF_TESTS=1` also holds it under 
 
 `select.test.mjs` selects, moves and right-clicks on a page in Brave, against the same stand-in: a drag makes one edit,
 Escape makes none, a command uses the page of the selection, and the context menu holds the bar's commands and works by
-keyboard ([#898](https://github.com/martonpaulo/ink-tools/issues/898)).
+keyboard ([#898](https://github.com/martonpaulo/ink-tools/issues/898)). A text box moved by a drag or an arrow key is drawn
+with the same pixels where it lands, and a press that moves less than 4 pixels only selects it ([#853](https://github.com/martonpaulo/ink-tools/issues/853)).
 
 `smooth.test.mjs` scrolls and zooms the 54-page sample and drags a selection: the page's thread copies no pixels into a
 page and runs no reader, as the worker makes each page's picture, and a drag asks for no drawing of its page, as the

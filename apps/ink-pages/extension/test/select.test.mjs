@@ -651,6 +651,46 @@ test('the element just moved is moved again from the same open page, and Undo mo
   assert.deepEqual(textBox((await delivered(5)).bytes).frame, once)
 })
 
+const greys = async (png) => ({ ...pngSize(Buffer.from(png)), pixels: greyPixels(Buffer.from(png)) })
+/** The gray pixels of `frame` on page 0 of `bytes`, as drawn by the reader: what the text box shows, its text, size and style. */
+async function drawnIn(bytes, { left, top, right, bottom }) {
+  const { width } = reader.open(bytes).pages[0]
+  const { pixels } = await reader.draw(0, greys)
+  return Array.from({ length: bottom - top }, (_, row) => Buffer.from(pixels.subarray((top + row) * width + left, (top + row) * width + right)).toString('hex')).join('\n')
+}
+
+test('a text box: a press that moves less than 4 pixels selects it, a drag and the arrow keys move it, its text, size and style kept (#853)', inBrave, async () => {
+  const start = textBox(sample(AREAS).bytes)
+  const shows = await drawnIn(sample(AREAS).bytes, start.frame)
+  assert.match(shows, /[0-e]/, 'the box shows text, not white paper alone')
+  await openEditable(AREAS, { held: true })
+  const from = await pointOf(0, start.frame)
+  // Less than REACH of page.js: a click, which selects and keeps nothing.
+  await page.mouse(from, { through: through(from, { x: 2, y: 2 }) })
+  await page.until("document.querySelector('.chosen .box')")
+  assert.equal(await boxes(0), 1)
+  assert.equal(await page.evaluate("'moving' in document.body.dataset"), false)
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  assert.equal(await waiting(), 0, 'a short press makes no edit')
+  assert.deepEqual(await applied(), [])
+
+  await page.mouse(from, { through: through(from, DRAG) })
+  const one = await delivered(1)
+  const dragged = moveOf(start.frame, (await inPage(`return fake.sentOf('${one.key}')`)).effect)
+  assert.notDeepEqual(dragged, start.frame)
+  assert.deepEqual(textBox(one.bytes).frame, dragged, 'the same size, where the drag left it')
+  assert.equal(await drawnIn(one.bytes, dragged), shows, 'the same text in the same style')
+
+  // The arrow keys take the core's step, which names no kind of element: the same on every element.
+  const step = reader.step({ perPixel: await perPixel(0), shift: false })
+  await page.press('ArrowRight')
+  const two = await delivered(2)
+  const nudged = moveOf(dragged, [1, 0, 0, 1, step, 0])
+  assert.deepEqual((await inPage(`return fake.sentOf('${two.key}')`)).effect, [1, 0, 0, 1, step, 0])
+  assert.deepEqual(textBox(two.bytes).frame, nudged)
+  assert.equal(await drawnIn(two.bytes, nudged), shows)
+})
+
 test('a drag with Shift moves the selection across or down only, whichever is larger (#1012)', inBrave, async () => {
   const { frame } = textBox(sample(AREAS).bytes)
   await openEditable(AREAS, { held: true })
