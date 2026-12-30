@@ -237,7 +237,10 @@ button.destructive:hover { border-color: var(--danger-hover); background: var(--
 #connections .detail { color: var(--secondary); font-size: var(--text-sm); overflow-wrap: anywhere; }
 #connections .detail:empty { display: none; }
 #connections .controls { display: flex; align-items: center; gap: var(--space-xs); }
-#connections input[role="switch"] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+#connections input[role="switch"], #show-developer, #developer-detailed { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+/* A long note name never makes Settings scroll sideways at the smallest width (#767). */
+#developer { grid-template-columns: minmax(0, 1fr); }
+#developer select { max-width: 100%; }
 #used li, #details-rows li { padding: var(--space-2xs); font-variant-numeric: tabular-nums; }
 #details-rows li { color: var(--secondary); font-size: var(--text-sm); overflow-wrap: anywhere; }
 #settings p { color: var(--secondary); font-size: var(--text-sm); text-wrap: pretty; }
