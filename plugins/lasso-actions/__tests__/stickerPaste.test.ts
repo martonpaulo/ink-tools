@@ -133,3 +133,45 @@ test('on the Manta the sticker waits for its lasso and lands at its place (#249,
   expect(at).toEqual(TARGET);
   expect(fake.logs).toContain(`sticker: the pasted piece was lassoed after ${MANTA_ASKS} asks`);
 });
+
+/**
+ * Insert Sticker changed other elements of the note (#844): `resizeLassoRect` moves whatever is
+ * lassoed, and the paste sent its move again three times. A page with the word and ink around it:
+ * after the first move NOTE lassoes the word again, and no later move may touch it.
+ */
+test('a lasso that is no longer the pasted piece is never moved, and the ink around the word stays (#844)', async () => {
+  const WORD = {left: 650, top: 1500, right: 920, bottom: 1630};
+  const page = new Map<string, Rect>([
+    ['word', WORD],
+    ['left', {left: 305, top: 1500, right: 520, bottom: 1600}],
+    ['below', {left: 650, top: 1680, right: 900, bottom: 1760}],
+  ]);
+  const before = new Map(page);
+  let lassoed: string | null = null;
+  const fake = fakeHost({
+    lassoRect: async () => (lassoed ? ok(page.get(lassoed)!) : NO_LASSO),
+    insertSticker: async () => {
+      page.set('sticker', {left: -40, top: 1, right: 140, bottom: 181});
+      lassoed = 'sticker';
+      return ok(true);
+    },
+    resize: async rect => {
+      fake.calls.push(`move ${lassoed}`);
+      if (lassoed === null) {
+        return NO_LASSO;
+      }
+      page.set(lassoed, rect);
+      // NOTE lassoes the word again once the piece moved, as a lasso that changed under the paste.
+      lassoed = 'word';
+      return ok(true);
+    },
+    saveNote: async () => ok(true),
+  });
+  expect(await pasteStickerAt('/s/star.sticker', () => TARGET, fake.host)).toEqual(ok(true));
+  expect(fake.calls.filter(call => call.startsWith('move'))).toEqual(['move sticker']);
+  for (const [name, rect] of before) {
+    expect([name, page.get(name)]).toEqual([name, rect]);
+  }
+  expect(page.get('sticker')).toEqual(TARGET);
+  expect(fake.logs).toContain('sticker: the lasso is no longer the pasted piece after 1 moves; no more moves');
+});

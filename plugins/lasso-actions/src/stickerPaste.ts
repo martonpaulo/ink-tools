@@ -73,10 +73,14 @@ async function currentLasso(host: StickerHost): Promise<Result<Rect | null>> {
  * Moves the pasted piece to `rect`, then again every PASTE_MOVE_GAP_MS while the selection may
  * not be ready, asking `getLassoRect` meanwhile so the wait needs no timer; the failed call, or
  * null when every move answered success.
+ * `resizeLassoRect` moves whatever is lassoed, so a repeat goes only while the lasso is still the
+ * piece, at its pasted rect or at `rect`; a lasso that became anything else is never moved (#844).
  */
 async function moveUntilReady(
   host: StickerHost,
+  pasted: Rect,
   rect: Rect,
+  tag: string,
 ): Promise<{call: string; result: Result<boolean>} | null> {
   for (let sent = 0; sent <= PASTE_MOVE_REPEATS; sent++) {
     if (sent > 0) {
@@ -85,6 +89,10 @@ async function moveUntilReady(
         const lasso = await currentLasso(host);
         if (!lasso.ok) {
           return {call: 'getLassoRect', result: lasso};
+        }
+        if (lasso.value === null || !(sameRect(lasso.value, pasted) || sameRect(lasso.value, rect))) {
+          host.log(`${tag}: the lasso is no longer the pasted piece after ${sent} moves; no more moves`);
+          return null;
         }
       }
     }
@@ -132,7 +140,7 @@ export async function pasteAndMove(
       }
       // A target read from the pasted piece's own rect; null leaves it where NOTE pasted it.
       const rect = typeof target === 'function' ? target(now.value) : target;
-      const moved = rect ? await moveUntilReady(host, rect) : null;
+      const moved = rect ? await moveUntilReady(host, now.value, rect, tag) : null;
       if (moved) {
         return moved;
       }
