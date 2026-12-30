@@ -2459,19 +2459,25 @@ function showUnsent(shown, route, queued) {
   const rows = [...open.map((edit) => ({ edit })), ...[...discards.values()].filter((one) => one.note === shown.id)]
   $('sync-edits-title').hidden = rows.length === 0
   $('sync-edits-title').textContent = COPY.syncEditsTitle
+  // The list is drawn again at each change: the row that has the keyboard's focus keeps it.
+  const focused = document.activeElement?.closest('#sync-edits li')?.dataset.key
   $('sync-edits').replaceChildren(...rows.map((row) => unsentRow(shown, route, row)))
+  const row = [...$('sync-edits').children].find((one) => one.dataset.key === focused)
+  if (row) (row.querySelector('button') ?? row).focus()
 }
 
 /** One row: the edit's name and Discard; once discarded, the result, and Undo when the edit is already there. */
-function unsentRow(shown, route, { edit, key = edit?.key, name = COPY.editName(edit.effect, Array.isArray(edit.change?.insert)), said: result = null, undo = false }) {
-  const discard = element('button', { type: 'button', textContent: result ? COPY.discarding : COPY.discard, ariaLabel: COPY.discardLabel(name) })
+function unsentRow(shown, route, { edit, key = edit?.key, name = COPY.editName(edit.effect, Array.isArray(edit.change?.insert)), said: result = null, undo = false, again = false }) {
+  const discard = element('button', { type: 'button', textContent: COPY.discard, ariaLabel: COPY.discardLabel(name) })
   discard.addEventListener('click', () => void discardRow(shown, route, key, name, discard))
-  const row = element('li', {}, element('span', { textContent: name }))
+  const row = element('li', { tabIndex: -1 }, element('span', { textContent: name }))
+  row.dataset.key = key
   if (result === null) {
     row.append(element('span', { className: 'acts' }, discard))
     return row
   }
   row.append(element('p', { className: 'said', role: 'status', textContent: result }))
+  if (again) row.append(element('span', { className: 'acts' }, discard))
   if (undo) {
     const button = element('button', { type: 'button', textContent: COPY.discardUndo })
     button.addEventListener('click', () => { $('undo').click(); discards.delete(key); void showSync() })
@@ -2482,6 +2488,7 @@ function unsentRow(shown, route, { edit, key = edit?.key, name = COPY.editName(e
 
 /** Discards the edit `key`, which waits for a send to end, and says what happened on its row. */
 async function discardRow(shown, route, key, name, button) {
+  button.closest('li').focus() // a disabled button would drop the keyboard's focus
   button.disabled = true
   button.textContent = COPY.discarding
   let found
@@ -2496,7 +2503,7 @@ async function discardRow(shown, route, key, name, button) {
   const said = { removed: words.removed, sent: words.sent(route), unknown: words.unknown(route), pending: words.pending }[found]
   if (found === DISCARDED.removed) await discarded(key).catch(logFailure)
   const undo = found === DISCARDED.sent && await undoTakes(key).catch(() => false)
-  discards.set(key, { note: shown.id, key, name, said, undo })
+  discards.set(key, { note: shown.id, key, name, said, undo, again: found === DISCARDED.pending })
   void showSync()
 }
 

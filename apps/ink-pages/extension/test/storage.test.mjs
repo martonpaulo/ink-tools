@@ -604,14 +604,19 @@ test('1,000 kept notes scroll with no long frame (#333, #852)', options, async (
   }
 })
 
-test('the status line says Synced only once the connection applied the edit, and its sends outlive the page (#448)', options, async () => {
-  const name = 'shapes-tablet'
-  await page.choose(sample(name).file)
-  await page.until(`document.getElementById('name').textContent === '${name}.note'`)
-  await eventually(page, `return (await library.listNotes()).some((one) => one.name === '${name}.note')`, 'the note kept')
-  const id = await inPage(page, `const note = (await library.listNotes()).find((one) => one.name === '${name}.note')
+/** The kept id of the sample note opened on this page, with its edits going to the stand-in connection. */
+async function fakeNote(on, name) {
+  await on.choose(sample(name).file)
+  await on.until(`document.getElementById('name').textContent === '${name}.note'`)
+  await eventually(on, `return (await library.listNotes()).some((one) => one.name === '${name}.note')`, 'the note kept')
+  return inPage(on, `const note = (await library.listNotes()).find((one) => one.name === '${name}.note')
     await store.transaction(['notes'], 'readwrite', async ({ notes }) => store.answer(notes.put({ ...(await store.answer(notes.get(note.id))), route: 'fake' })))
     return note.id`)
+}
+
+test('the status line says Synced only once the connection applied the edit, and its sends outlive the page (#448)', options, async () => {
+  const name = 'shapes-tablet'
+  const id = await fakeNote(page, name)
   const line = () => page.evaluate("document.getElementById('sync-state').hidden ? null : [document.getElementById('sync').dataset.state, document.getElementById('sync-word').textContent, document.getElementById('sync-said').textContent]")
   const kinds = () => inPage(page, `return (await (await import('./sync.js')).syncOf(${JSON.stringify(id)})).events.map(({ kind }) => kind)`)
 
@@ -663,12 +668,7 @@ test('the status line says Synced only once the connection applied the edit, and
 test('Discard on a row of the sync list removes a waiting edit and says so on the row (#838)', options, async () => {
   // A note of its own: a refused edit an earlier test left on a note keeps that note at Cannot Sync.
   const name = 'landscape-tablet'
-  await page.choose(sample(name).file)
-  await page.until(`document.getElementById('name').textContent === '${name}.note'`)
-  await eventually(page, `return (await library.listNotes()).some((one) => one.name === '${name}.note')`, 'the note kept')
-  const id = await inPage(page, `const note = (await library.listNotes()).find((one) => one.name === '${name}.note')
-    await store.transaction(['notes'], 'readwrite', async ({ notes }) => store.answer(notes.put({ ...(await store.answer(notes.get(note.id))), route: 'fake' })))
-    return note.id`)
+  const id = await fakeNote(page, name)
   const queued = () => inPage(page, `return (await queue.waitingEdits()).filter((one) => one.key === 'discard-row').length`)
   // The connection is away, so the edit waits and its row has Discard.
   await inPage(page, "await fake.plan({ off: true })")
@@ -677,15 +677,37 @@ test('Discard on a row of the sync list removes a waiting edit and says so on th
   await page.evaluate("document.getElementById('sync-state').click()")
   await page.until("document.querySelectorAll('#sync-edits li button').length === 1")
   assert.equal(await queued(), 1)
-  await page.evaluate("document.querySelector('#sync-edits li button').click()")
+  await page.evaluate("(() => { const button = document.querySelector('#sync-edits li button'); button.focus(); button.click() })()")
   // The result is said on the row itself, and the edit never leaves.
   await page.until("document.querySelector('#sync-edits li .said')?.textContent.startsWith('Removed before it left')")
   assert.equal(await queued(), 0)
+  assert.equal(await page.evaluate("document.activeElement?.matches('#sync-edits li') ?? false"), true, 'the keyboard stays on the row')
   await inPage(page, "await fake.plan({}); await chrome.runtime.sendMessage({ call: 'send' })")
   assert.equal((await inPage(page, 'return fake.applied()'))['discard-row'], undefined)
   // Closing the list takes the row away.
   await page.evaluate("document.getElementById('sync-events').hidePopover()")
   await page.until("document.querySelectorAll('#sync-edits li').length === 0")
+})
+
+test('a send that outlives Discard keeps the button on its row, to discard again (#838)', options, async () => {
+  let running = null
+  try {
+    const opened = await drive(copy, {})
+    running = opened.brave
+    const name = 'landscape-tablet'
+    const id = await fakeNote(opened, name)
+    await inPage(opened, "await fake.plan({ at: 'discard-slow', hang: 'before' })")
+    await inPage(opened, `await queue.saveEdit({ note: ${JSON.stringify(id)}, base: 'base', change: { at: 1 } }, 'discard-slow')`)
+    await eventually(opened, 'return await fake.hanging()', 'the edit in its send')
+    await opened.until("['sending', 'waiting'].includes(document.getElementById('sync').dataset.state)")
+    await opened.evaluate("document.getElementById('sync-state').click()")
+    await opened.until("document.querySelectorAll('#sync-edits li button').length === 1")
+    await opened.evaluate("document.querySelector('#sync-edits li button').click()")
+    await opened.until("document.querySelector('#sync-edits li .said')?.textContent.startsWith('Still being sent')")
+    assert.deepEqual(await opened.evaluate("[...document.querySelectorAll('#sync-edits li button')].map((one) => [one.textContent, one.disabled])"), [['Discard', false]])
+  } finally {
+    await running?.quit()
+  }
 })
 
 /**
