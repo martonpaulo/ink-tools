@@ -44,13 +44,14 @@ export const turnDetailedLogs = (on, now = Date.now()) => transaction(['settings
 
 /**
  * Keeps `lines` for Export Logs while Developer Tools are shown, and a detailed line only while Detailed Logs
- * are on; then removes the oldest past LOG_MAX_LINES. Off, it reads the choice and keeps nothing.
+ * are on; then removes the oldest past LOG_MAX_LINES. Off, it reads the choice and keeps nothing. The choice is
+ * read in the transaction that adds the lines, so turning the tools off meanwhile never leaves a line kept.
  */
 export async function keepLines(lines, { detailed = false, now = Date.now() } = {}) {
   if (typeof indexedDB === 'undefined' || lines.length === 0) return
-  const choice = await developerTools(now)
-  if (!choice.show || (detailed && !choice.detailed)) return
-  await transaction(['logs'], 'readwrite', async ({ logs }) => {
+  await transaction(['settings', 'logs'], 'readwrite', async ({ settings, logs }) => {
+    const choice = choiceOf(await answer(settings.get(DEVELOPER)), now)
+    if (!choice.show || (detailed && !choice.detailed)) return
     for (const line of lines) await answer(logs.add({ at: now, line }))
     const count = await answer(logs.count())
     if (count <= LOG_MAX_LINES) return

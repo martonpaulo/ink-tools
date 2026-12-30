@@ -160,3 +160,12 @@ test('in Brave: Turn Off hides the section, turns Detailed Logs off and removes 
   assert.deepEqual(await inPage('return developer.developerTools()'), { show: false, detailed: false, until: null })
   assert.deepEqual(await writeMarked(), [])
 })
+
+test('in Brave: turning the tools off while lines are being kept leaves no line kept (#767)', inBrave, async () => {
+  assert.deepEqual(await inPage(`await developer.showDeveloperTools(true)
+    // The keep starts first; the switch is turned off before it ends.
+    const keeping = developer.keepLines(['ink-pages: Error'])
+    await developer.showDeveloperTools(false)
+    await keeping
+    return kept()`), [])
+})
