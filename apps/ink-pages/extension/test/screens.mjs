@@ -84,7 +84,7 @@ const RULES = [
   },
   { paths: [`${EXTENSION}/editing.js`], screens: ['start', 'editing'], why: 'the choice to edit, which the notice before the first edit turns on' },
   { paths: [`${EXTENSION}/helper-request.js`], screens: ['start', 'inserted'], why: 'the request of an edit that the tablet and the shared writer read, and the base64 of an inserted picture' },
-  { paths: [`${EXTENSION}/settings.js`], screens: ['start', ...CONNECTED], why: 'the code of Settings' },
+  { paths: [`${EXTENSION}/settings.js`, `${EXTENSION}/report.js`], screens: ['start', ...CONNECTED], why: 'the code of Settings, with its Report a Bug link (#659)' },
   { paths: [`${EXTENSION}/sync.js`], screens: ['start', ...SYNC], why: 'the state of the status line and its recent sends' },
   {
     paths: [
