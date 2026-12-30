@@ -501,7 +501,7 @@ export const COPY = {
   details: 'Details',
   // Report a Bug (#659): a link to the bug form with the version, the browser and the system filled in.
   reportTitle: 'Report a Bug',
-  reportAbout: 'Opens the bug form on GitHub with the Ink Pages version, the browser and the system filled in. Nothing about your notes is sent. You read the form and send it yourself.',
+  reportAbout: 'Opens the bug form on GitHub, with the Ink Pages version, browser and system filled in. Your notes are never included. You review the form and submit it yourself.',
   reportBug: 'Report a Bug…',
   connection: (route) => CONNECTIONS[route],
   on: 'On',
