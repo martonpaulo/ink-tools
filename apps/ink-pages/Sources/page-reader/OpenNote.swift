@@ -124,6 +124,37 @@ struct OpenNote {
 
     var lines: [Lines] { recognized.map { Lines(lines: $0?.map(Self.text)) } }
 
+    /// What an export of the note needs beside its pixels (#901, #941): the pages' dots per inch, which give a PDF
+    /// page its size; each page's recognized words, each with its box in page pixels, in reading order, empty where
+    /// none was read; and the pages, from 0, whose words were not read: those whose recognition cannot be read, and
+    /// those that hold handwriting with no word. A page with no stroke is empty, never counted.
+    struct ExportFacts: Encodable {
+        struct Word: Encodable {
+            let text: String
+            let box: EditRect
+        }
+
+        let dotsPerInch: Int
+        let words: [[Word]]
+        let unread: [Int]
+    }
+
+    var exportFacts: ExportFacts {
+        let unread = recognized.indices.filter { page in
+            guard let lines = recognized[page] else { return true }
+            guard lines.allSatisfy(\.isEmpty) else { return false }
+            // Elements that cannot be read leave it unknown whether the page holds handwriting: it is named.
+            guard let elements = try? note.elements(page: page) else { return true }
+            return elements.contains { $0.kind == .stroke }
+        }
+        return ExportFacts(
+            dotsPerInch: Registry.NotefileFormatVersions.recognitionBoxDotsPerInch,
+            words: recognized.map { lines in
+                (lines ?? []).joined().map { ExportFacts.Word(text: $0.text, box: EditRect($0.box)) }
+            },
+            unread: unread)
+    }
+
     func template(page: Int) throws -> [UInt8] {
         guard note.pages.indices.contains(page) else { throw PageFailure.damaged }
         // A template that cannot be found is drawn without, and `draw` says so.

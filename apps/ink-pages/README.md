@@ -59,6 +59,7 @@ INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/connection
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/aim.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/editing.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/download.test.mjs
+INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/export.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/select.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/drawn.test.mjs
 INK_PAGES_EXTENSION="$PWD/build/extension" node --test extension/test/insert.test.mjs

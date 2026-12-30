@@ -460,8 +460,9 @@ header {
 [data-marking], [data-marking] * { user-select: none; }
 
 /* 7a The commands of the selection (#898): one menu, from the bar's Edit and from a right click; and the bar's Insert
-   (#919), whose entry says under its name why nothing can be inserted, so the pages never move. */
-#edit-menu, #insert-menu {
+   (#919), whose entry says under its name why nothing can be inserted, so the pages never move; and Download a Copy's
+   list of what it downloads (#901). */
+#edit-menu, #insert-menu, #download-menu {
   inset: auto;
   min-width: 12rem;
   max-width: calc(100vw - 2 * var(--space-s));
@@ -473,9 +474,9 @@ header {
   color: var(--text);
   box-shadow: var(--shadow);
 }
-#edit-menu button, #insert-menu button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-l); width: 100%; border-color: transparent; background: transparent; text-align: start; }
-#edit-menu button:hover, #edit-menu button:focus-visible, #insert-menu button:hover, #insert-menu button:focus-visible { background: var(--hover); }
-#edit-menu button:focus-visible, #insert-menu button:focus-visible { outline-offset: calc(-1 * var(--focus)); }
+#edit-menu button, #insert-menu button, #download-menu button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-l); width: 100%; border-color: transparent; background: transparent; text-align: start; }
+#edit-menu button:hover, #edit-menu button:focus-visible, #insert-menu button:hover, #insert-menu button:focus-visible, #download-menu button:hover, #download-menu button:focus-visible { background: var(--hover); }
+#edit-menu button:focus-visible, #insert-menu button:focus-visible, #download-menu button:focus-visible { outline-offset: calc(-1 * var(--focus)); }
 #edit-menu .keys { color: var(--secondary); font-size: var(--text-sm); }
 /* A dimmed command that says why under its name and keys (#1018); the menu then wraps its sentence. */
 #edit-menu { max-width: min(calc(100vw - 2 * var(--space-s)), 24rem); }

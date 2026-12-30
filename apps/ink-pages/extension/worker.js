@@ -1,6 +1,7 @@
 // One note's reader, away from the page's thread (#970). A message is one call; the answer has its number.
 import { Reader, greysOf } from './reader.js'
 import { logFailure } from './log.js'
+import { pdfOf } from './export.js'
 
 const RGBA = 4
 const ALPHA = 3
@@ -83,6 +84,29 @@ const calls = {
     const bitmap = await createImageBitmap(whole, { resizeWidth: width, resizeHeight: Math.max(1, Math.round(width * high / wide)), resizeQuality: 'high' })
     whole.close()
     return { bitmap }
+  },
+  // An export of what the page shows (#901): one page as a PNG of the pixels `drawPage` shows, with the edits ahead,
+  // and the note as a PDF, one page each, with its recognized words as text; a page that cannot be drawn is left out
+  // and named in `failed` as `{ page, kind }`, so the page asks before it downloads.
+  exportFacts: () => reader.exportFacts(),
+  png: async (page, width, height) => {
+    const { pixels } = await reader.draw(page, greysOfPicture)
+    const canvas = new OffscreenCanvas(width, height)
+    canvas.getContext('2d', { alpha: false }).putImageData(new ImageData(rgbaOf(pixels), width, height), 0, 0)
+    return canvas.convertToBlob({ type: 'image/png' })
+  },
+  pdf: async (pages) => {
+    const { dotsPerInch, words } = reader.exportFacts()
+    const [drawn, failed] = [[], []]
+    for (const { page, width, height } of pages) {
+      try {
+        drawn.push({ width, height, greys: (await reader.draw(page, greysOfPicture)).pixels, words: words[page] ?? [] })
+      } catch (error) {
+        if (!error.kind) throw error
+        failed.push({ page, kind: error.kind })
+      }
+    }
+    return { bytes: drawn.length > 0 ? await pdfOf(drawn, dotsPerInch) : null, failed }
   },
   // A copy of the open note with its edits waiting (#887); the open note stays as it is.
   copy: (edits) => reader.copy(edits),

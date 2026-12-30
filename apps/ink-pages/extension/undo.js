@@ -97,10 +97,17 @@ async function drawAhead(shown, extra = []) {
   const { pages, unwritten } = await shown.worker.call('ahead', edits)
   if (shown !== page.current()) return false
   page.redraw(pages)
-  const left = new Set(unwritten.filter(({ kind, page: on }) => NOT_DRAWN.has(kind) && on !== null).map(({ page: on }) => on))
+  known.notDrawn = unwritten.filter(({ kind, page: on }) => NOT_DRAWN.has(kind) && on !== null)
+  const left = new Set(known.notDrawn.map(({ page: on }) => on))
   for (const { page: on } of shown.pages) page.remark(on, COPY.notShownYet, left.has(on))
   return true
 }
+
+/**
+ * The edits ahead the pages of `shown` do not draw yet, as the reader's `ahead` names them (#901): an export, drawn
+ * as the pages are, names them before it starts.
+ */
+export const notDrawn = (shown) => (known?.worker === shown.worker ? known.notDrawn ?? [] : [])
 
 /**
  * A new edit `key` through the page's one door: drawn before the background worker answers, recorded for Undo,

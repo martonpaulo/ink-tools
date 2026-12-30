@@ -86,6 +86,11 @@ func unreadableCheck() -> Int32 { answer { try json(OpenNote.Check(unreadable)) 
 @_cdecl("page_reader_words")
 func words() -> Int32 { answer { try json(opened().lines) } }
 
+/// What an export needs beside the pixels, as JSON: `{"dotsPerInch", "words", "unread"}` (#901, #941).
+@_expose(wasm, "exportFacts")
+@_cdecl("page_reader_export_facts")
+func exportFacts() -> Int32 { answer { try json(opened().exportFacts) } }
+
 /// Whether the note survives being written again, as JSON: the part and the page that keep it read-only (#891).
 @_expose(wasm, "check")
 @_cdecl("page_reader_check")

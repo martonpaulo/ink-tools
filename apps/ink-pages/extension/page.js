@@ -22,7 +22,8 @@ import { showSettings, startSettings } from './settings.js'
 import { shell } from './shell.js'
 import { answer, transaction } from './store.js'
 import { CHANNEL, downloadState, syncOf, syncState } from './sync.js'
-import { discarded, follow as followQueue, followEdits, made, undoTakes } from './undo.js'
+import { noteText } from './export.js'
+import { discarded, follow as followQueue, followEdits, made, notDrawn, undoTakes } from './undo.js'
 
 /** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
 const MOST_BYTES = 512 * 1024 * 1024
@@ -2154,8 +2155,9 @@ addEventListener('keydown', (event) => {
 
 const menu = $('edit-menu')
 const insertMenu = $('insert-menu')
-/** The bar's two menus, each with the button that opens it. */
-const MENUS = [[menu, $('edit')], [insertMenu, $('insert')]]
+const downloadMenu = $('download-menu')
+/** The bar's menus, each with the button that opens it. */
+const MENUS = [[menu, $('edit')], [insertMenu, $('insert')], [downloadMenu, $('download')]]
 // A shell that keeps no edit offers no way to make one: the bar shows no Edit, Insert, Undo or Redo (#997).
 for (const id of ['edit', 'insert', 'undo', 'redo']) $(id).hidden = !shell.offers.keep
 /**
@@ -2186,6 +2188,17 @@ const COMMANDS = [
  * Only what works is listed: typed text joins once the shared writer writes it in the browser (#976).
  */
 const INSERTS = [{ name: 'picture', run: () => choosePicture() }]
+/**
+ * What Download a Copy lists (#901), in its order: one entry each, its name in `COPY.downloads` and what it does. The
+ * note's file is the copy of #887; the others are what the page shows, and the text, which names the pages not read (#941).
+ */
+const DOWNLOADS = [
+  { name: 'note', run: () => downloadCopy() },
+  { name: 'png', run: () => exportPage() },
+  { name: 'pdf', run: () => exportNote(EXPORTS.pdf) },
+  { name: 'text', run: () => exportNote(EXPORTS.text) },
+  { name: 'copyText', run: () => exportNote(EXPORTS.copy) },
+]
 /** The page the open menu was opened on, for a command when nothing is selected. */
 let menuPage = null
 /** The space between the menu and the window's edge, and between Edit and the menu under it, in CSS pixels. */
@@ -2222,6 +2235,18 @@ for (const entry of INSERTS) {
     void entry.run()
   })
   insertMenu.append(item)
+}
+
+for (const entry of DOWNLOADS) {
+  const item = element('button', { type: 'button', tabIndex: -1 }, element('span', { textContent: COPY.downloads[entry.name] }))
+  item.setAttribute('role', 'menuitem')
+  item.setAttribute('aria-disabled', 'false')
+  item.dataset.download = entry.name
+  item.addEventListener('click', () => {
+    downloadMenu.hidePopover()
+    void entry.run()
+  })
+  downloadMenu.append(item)
 }
 
 /** The items of a menu, in their order. */
@@ -2322,6 +2347,11 @@ for (const [which, button] of MENUS) {
     if (wasOpen) return closeMenu()
     if (which === insertMenu) return openInsertMenu()
     const { left, bottom } = button.getBoundingClientRect()
+    if (which === downloadMenu) {
+      // An export already on its way takes no second one.
+      if (note && button.getAttribute('aria-disabled') !== 'true') showMenu(downloadMenu, { x: left, y: bottom + MENU_GAP }, button)
+      return
+    }
     openMenu({ x: left, y: bottom + MENU_GAP }, null, button)
   })
 }
@@ -3300,11 +3330,8 @@ async function downloadCopy() {
   try {
     const edits = shown.id ? await editsToCopy(shown.id) : []
     const { bytes, refused } = await shown.worker.call('copy', edits)
-    if (shown !== note || (refused.length > 0 && !await askUnwritten(shown.name, refused))) return
-    const address = URL.createObjectURL(new Blob([bytes]))
-    element('a', { href: address, download: COPY.copyName(shown.name) }).click()
-    // The download has its own copy once it started.
-    setTimeout(() => URL.revokeObjectURL(address), LINK_LIFE)
+    if (shown !== note || (refused.length > 0 && !await askWithout(COPY.unwrittenTitle(shown.name, refused.length), refused.map(COPY.unwritten), COPY.unwrittenDetail(refused.length)))) return
+    downloadFile(bytes, COPY.copyName(shown.name))
     if (shown.route === COMPUTER && shown.id) await keptDownloaded(shown, edits, refused)
   } catch (error) {
     logFailure(error)
@@ -3331,15 +3358,107 @@ async function keptDownloaded(shown, edits, refused) {
   void showLibrary()
 }
 
-/** Asks in a dialog whether to download a copy without the edits `refused`; Cancel is the default and Escape cancels. */
-function askUnwritten(name, refused) {
-  $('unwritten-title').textContent = COPY.unwrittenTitle(name, refused.length)
-  $('unwritten-list').replaceChildren(...refused.map((one) => element('li', { textContent: COPY.unwritten(one) })))
-  $('unwritten-detail').textContent = COPY.unwrittenDetail(refused.length)
+/**
+ * Asks in a dialog whether to download without what `lines` names, under `title`, with `detail` under them: the edits
+ * a copy cannot hold (#887), or what an export leaves out (#901). Cancel is the default and Escape cancels.
+ */
+function askWithout(title, lines, detail) {
+  $('unwritten-title').textContent = title
+  $('unwritten-list').replaceChildren(...lines.map((line) => element('li', { textContent: line })))
+  $('unwritten-detail').textContent = detail
   unwritten.returnValue = 'cancel'
   return new Promise((resolve) => {
     unwritten.addEventListener('close', () => resolve(unwritten.returnValue === 'download'), { once: true })
     unwritten.showModal()
+  })
+}
+
+// MARK: Export
+
+/** What an export of the whole note gives (#901): a PDF, a text file, or the text on the clipboard. */
+const EXPORTS = Object.freeze({ pdf: 'pdf', text: 'text', copy: 'copy' })
+
+/** Downloads `bytes` as `name`, through a link that lives as long as the download needs. */
+function downloadFile(bytes, name) {
+  const address = URL.createObjectURL(new Blob([bytes]))
+  element('a', { href: address, download: name }).click()
+  // The download has its own copy once it started.
+  setTimeout(() => URL.revokeObjectURL(address), LINK_LIFE)
+}
+
+/**
+ * Runs `body` on the open note with Download a Copy dimmed, so one export runs at a time; a failure says so in the
+ * bar, in `COPY.exportFailure`'s words, and changes nothing.
+ */
+async function exporting(body) {
+  const shown = note
+  const button = $('download')
+  if (!shown || button.getAttribute('aria-disabled') === 'true') return
+  button.setAttribute('aria-disabled', 'true')
+  try {
+    await body(shown)
+  } catch (error) {
+    logFailure(error)
+    if (shown === note) say(COPY.exportFailure(error.kind, shown.name))
+  } finally {
+    button.removeAttribute('aria-disabled')
+  }
+}
+
+/**
+ * Asks before an export without what it leaves out (#901): the edits ahead the pages `pages` do not draw yet, and the
+ * pages in `failed`, `{ page, kind }`, that cannot be drawn whole. Resolves whether to go on.
+ */
+function askLeftOut(shown, pages, failed) {
+  const on = new Set(pages)
+  const edits = notDrawn(shown).filter(({ page }) => on.has(page))
+  const lines = [...failed.map(COPY.pageLeftOut), ...edits.map(COPY.unwritten)]
+  return lines.length === 0 || askWithout(COPY.exportWithoutTitle(shown.name, lines.length), lines, COPY.exportWithoutDetail(lines.length))
+}
+
+/** Downloads the page in view as a PNG of the pixels it shows, with the edits ahead drawn as the page draws them (#901). */
+function exportPage() {
+  return exporting(async (shown) => {
+    const { page, width, height } = shown.pages[shown.page]
+    let png
+    try {
+      png = await shown.worker.call('png', page, width, height)
+    } catch (error) {
+      // A page that cannot be drawn whole is named, and nothing is downloaded.
+      if (shown === note && error.kind) return say(COPY.pageLeftOut({ page, kind: error.kind }))
+      throw error
+    }
+    if (shown !== note || !await askLeftOut(shown, [page], [])) return
+    downloadFile(png, COPY.exportName(shown.name, 'png', page))
+  })
+}
+
+/**
+ * Exports the whole note as `kind` of EXPORTS: a PDF of what the pages show with the recognized words as text, or the
+ * text, as a file or on the clipboard. What it leaves out is named before (#901), and the pages whose words were not
+ * read after, in Find's own words (#941).
+ */
+function exportNote(kind) {
+  return exporting(async (shown) => {
+    const { unread } = await shown.worker.call('exportFacts')
+    let bytes
+    if (kind === EXPORTS.pdf) {
+      const pages = shown.pages.map(({ page, width, height }) => ({ page, width, height }))
+      const made = await shown.worker.call('pdf', pages)
+      if (shown !== note || !await askLeftOut(shown, pages.map(({ page }) => page), made.failed)) return
+      if (!made.bytes) return say(COPY.nothingExported(shown.name))
+      bytes = made.bytes
+    } else {
+      bytes = noteText(shown.words, unread, COPY.unreadLine)
+    }
+    if (shown !== note) return
+    // As Copy does (#327): the system's clipboard, plain text only.
+    if (kind === EXPORTS.copy) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([bytes], { type: 'text/plain' }) })])
+    else downloadFile(bytes, COPY.exportName(shown.name, kind))
+    const [failed, empty] = [unread.filter((page) => shown.words[page] === null), unread.filter((page) => shown.words[page] !== null)]
+    const leftOut = [empty.length > 0 && COPY.without(empty), failed.length > 0 && COPY.wordsFailed(failed)].filter(Boolean)
+    const said = [kind === EXPORTS.copy && COPY.textCopied(shown.name), ...leftOut].filter(Boolean).join(' ')
+    if (said) say(said)
   })
 }
 
@@ -3378,7 +3497,6 @@ function chooseFile() {
 for (const button of document.querySelectorAll('[data-open]')) button.addEventListener('click', chooseFile)
 $('file').addEventListener('change', ({ target }) => { if (target.files[0]) void open(target.files[0]) })
 $('check').addEventListener('click', () => void checkNote())
-$('download').addEventListener('click', () => void downloadCopy())
 $('dismiss').addEventListener('click', () => {
   say()
   view.focus()

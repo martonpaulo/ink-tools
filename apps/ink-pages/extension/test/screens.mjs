@@ -11,6 +11,7 @@ const EXTENSION = `${APP}/extension`
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'list-width', 'stars', 'no-stars', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
+  'download-menu', 'export-left-out', 'exported',
   'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded',
@@ -81,12 +82,13 @@ const RULES = [
     paths: [`${EXTENSION}/developer.js`, `${EXTENSION}/log.js`],
     screens: ['start', ...DEVELOPER], why: 'Developer Tools and the lines they keep for Export Logs (#767)',
   },
+  { paths: [`${EXTENSION}/export.js`], screens: ['start', 'reading', 'download-menu', 'export-left-out', 'exported'], why: 'the text and the PDF an export gives, loaded by the note\'s worker (#901, #941)' },
   { paths: [`${EXTENSION}/save.js`], screens: ['start', 'send', 'send-taken'], why: 'sends a whole note (#504)' },
   { paths: [`${EXTENSION}/search.js`], screens: ['start', 'search-all'], why: 'the search over every kept note (#519)' },
   { paths: [`${EXTENSION}/queue.js`], screens: ['start', 'download', 'editing', ...SELECT, ...SYNC, ...EDITS, 'inserted'], why: 'the waiting edits, which Download a Copy names, the sends the status line shows, the refusal that opens the notice, where the edits ahead put a selection, and the size limit of an inserted picture' },
   {
     paths: [`${EXTENSION}/undo.js`, `${EXTENSION}/history.js`],
-    screens: ['start', 'reading', ...SELECT, ...EDITS, 'inserted'], why: 'the edits drawn at once with the selection over them, the refusal over the pages, and Undo and Redo',
+    screens: ['start', 'reading', ...SELECT, ...EDITS, 'inserted', 'export-left-out'], why: 'the edits drawn at once with the selection over them, the refusal over the pages, Undo and Redo, and the edits an export names',
   },
   { paths: [`${EXTENSION}/editing.js`], screens: ['start', 'editing'], why: 'the choice to edit, which the notice before the first edit turns on' },
   { paths: [`${EXTENSION}/helper-request.js`], screens: ['start', 'inserted', 'ink-pasted'], why: 'the request of an edit that the tablet and the shared writer read, the base64 of an inserted picture, and a paste split into calls' },

@@ -161,8 +161,39 @@ const STATES = {
         await answer(edits.add(edit(null, null)))
       })
     })()`)
-    await page.evaluate("document.getElementById('download').click()")
+    await page.evaluate("document.getElementById('download').click(); document.querySelector('[data-download=note]').click()")
     await page.until("document.getElementById('unwritten').open")
+  },
+  // Download a Copy's list (#901).
+  'download-menu': async (page) => {
+    await open(WITH_WORDS)(page)
+    await page.evaluate("document.getElementById('download').click()")
+    await page.until("document.getElementById('download-menu').matches(':popover-open')")
+  },
+  // This Page as PNG with a waiting move the page does not draw yet, named before the export (#901).
+  'export-left-out': async (page) => {
+    const name = 'erase-n5-20260016-all-mechanisms'
+    const reader = new Reader(new WebAssembly.Module(fs.readFileSync(path.join(process.env.INK_PAGES_EXTENSION, 'page-reader.wasm'))))
+    reader.open(sample(name).bytes)
+    const target = reader.target(0, [9])
+    await open(name)(page)
+    await page.until("document.querySelectorAll('#kept li').length === 1")
+    await page.evaluate(`(async () => {
+      const [library, queue] = await Promise.all([import('./library.js'), import('./queue.js')])
+      await (await import('./editing.js')).turnOnEditing()
+      const [note] = await library.listNotes()
+      await queue.saveEdit({ note: note.id, base: note.hash, target: ${JSON.stringify(target)}, effect: [1, 0, 0, 1, 30, 40], change: { kind: 'move' } })
+    })()`)
+    await page.until(`document.querySelector('.page h2').textContent.includes(${JSON.stringify(COPY.notShownYet)})`)
+    await page.evaluate("document.getElementById('download').click(); document.querySelector('[data-download=png]').click()")
+    await page.until("document.getElementById('unwritten').open")
+  },
+  // Copy Text of Note, which names the pages not read in Find's words (#941).
+  exported: async (page) => {
+    await open(WITH_WORDS)(page)
+    await page.evaluate('navigator.clipboard.write = async () => {}')
+    await page.evaluate("document.getElementById('download').click(); document.querySelector('[data-download=copyText]').click()")
+    await page.until("document.getElementById('bar-notice').textContent")
   },
   notice: async (page) => {
     await open(WITH_WORDS)(page)

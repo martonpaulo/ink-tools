@@ -173,6 +173,8 @@ const state = (id) => inPage(`
   return { hash, edits: await queue.waitingEdits(), space: await library.space().then(({ notes, backups, edits }) => ({ notes, backups, edits })) }`)
 
 const click = (id) => page.evaluate(`document.getElementById('${id}').click()`)
+/** Download a Copy's first entry, the note's file (#901). */
+const downloadNote = () => page.evaluate("document.getElementById('download').click(); document.querySelector('[data-download=note]').click()")
 
 test('Download a Copy names the edit it cannot write, Cancel downloads nothing, and the copy holds the deletion', inBrave, async () => {
   const { id, file } = await openKept(INK, 'Waiting.note')
@@ -186,7 +188,7 @@ test('Download a Copy names the edit it cannot write, Cancel downloads nothing, 
   assert.equal(kept.edits.length, 2)
   await catchDownloads(page)
 
-  await click('download')
+  await downloadNote()
   await page.until("document.getElementById('unwritten').open")
   assert.equal(await page.evaluate("document.getElementById('unwritten-title').textContent"), COPY.unwrittenTitle('Waiting.note', 1))
   assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#unwritten-list li')].map(({ textContent }) => textContent)"),
@@ -198,7 +200,7 @@ test('Download a Copy names the edit it cannot write, Cancel downloads nothing, 
 
   // The button takes a click again once the first one ended.
   await page.until("!document.getElementById('download').hasAttribute('aria-disabled')")
-  await click('download')
+  await downloadNote()
   await page.until("document.getElementById('unwritten').open")
   await page.evaluate("document.querySelector('#unwritten button[value=download]').click()")
   await page.until('globalThis.downloads.length === 1')
@@ -220,7 +222,7 @@ test('Download a Copy names the edit it cannot write, Cancel downloads nothing, 
   // Once the move is taken back, a copy holds every edit: Downloaded, on the line and in the library.
   await inPage(`await queue.drop(${JSON.stringify(kept.edits.find(({ effect }) => Array.isArray(effect)).key)})`)
   await page.until("!document.getElementById('download').hasAttribute('aria-disabled')")
-  await click('download')
+  await downloadNote()
   await page.until('globalThis.downloads.length === 2')
   assert.equal(await page.evaluate("document.getElementById('unwritten').open"), false)
   await page.until(`document.getElementById('sync-word').textContent === ${word(true)}`)
@@ -237,7 +239,7 @@ test('Download a Copy names the edit it cannot write, Cancel downloads nothing, 
 test('a note with no edit waiting downloads at once, its own bytes', inBrave, async () => {
   await openKept(WITH_WORDS, 'Nothing waiting.note')
   await catchDownloads(page)
-  await click('download')
+  await downloadNote()
   await page.until('globalThis.downloads.length === 1')
   assert.equal(await page.evaluate("document.getElementById('unwritten').open"), false)
   const [{ download, bytes }] = await downloadsOf(page)
@@ -257,7 +259,7 @@ test('a copy that fails is never downloaded, and the bar says so in one sentence
       setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: { id: message.id, failure: 'damaged' } })))
     }
   })()`)
-  await click('download')
+  await downloadNote()
   await page.until("document.getElementById('bar-notice').textContent")
   assert.equal(await page.evaluate("document.getElementById('bar-notice').textContent"), COPY.copyFailure('damaged', 'Fails.note'))
   assert.deepEqual(await downloadsOf(page), [])

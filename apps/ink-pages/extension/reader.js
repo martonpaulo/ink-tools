@@ -326,6 +326,15 @@ export class Reader {
     return this.#json('undoChoice', encoded({ target, effect: effect ?? null }))
   }
 
+  /**
+   * What an export needs beside the pixels (#901, #941): `{ dotsPerInch, words, unread }`, the pages' dots per inch,
+   * each page's recognized words as `{ text, box }` in reading order, and the pages, from 0, whose words were not
+   * read, which a page with no handwriting never is.
+   */
+  exportFacts() {
+    return this.#json('exportFacts')
+  }
+
   /** The next zoom step above or below the magnification `shown`; the same one at the end. */
   zoom(shown, larger) {
     return this.#calls.zoom(shown, larger ? 1 : 0)

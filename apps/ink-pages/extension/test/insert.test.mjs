@@ -382,7 +382,7 @@ test('#264, #683: a picture inserted in a note of this computer is in its downlo
   await page.press('ArrowRight')
   await barSaid(COPY.insertedWaits(true))
   await catchDownloads(page)
-  await page.evaluate("document.getElementById('download').click()")
+  await page.evaluate("document.getElementById('download').click(); document.querySelector('[data-download=note]').click()")
   await page.until('globalThis.downloads.length === 1')
   assert.equal(await page.evaluate("document.getElementById('unwritten').open"), false, 'the copy holds every edit')
   const [{ bytes }] = await downloadsOf(page)

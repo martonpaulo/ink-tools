@@ -286,6 +286,11 @@ export const FAILURES = {
     notSent: ({ name, place }) => `“${name}” was not sent to ${place}, and nothing was left there. Try again.`,
     unknown: ({ name, place }) => `${capital(place)} did not say whether “${name}” arrived. Look for it in the list, and send it again if it is missing.`,
   },
+  // An export of what the page shows (#901): a page as a PNG, the note as a PDF or as text.
+  export: {
+    damaged: ({ name }) => `Ink Pages could not read “${name}” to export it, so nothing was downloaded or copied. ${UNCHANGED} Open the note again, then try again.`,
+    stopped: ({ name }) => `Ink Pages stopped while it exported “${name}”, so nothing was downloaded or copied. ${UNCHANGED} Try again.`,
+  },
   // Download a Copy (#887): the reader's `copy`, which reads its copy back and checks it before the download.
   copy: {
     damaged: ({ name }) => `Ink Pages could not make a copy of “${name}” that passes its check, so nothing was downloaded. The note and its edits waiting did not change. Open the note again, then try again.`,
@@ -397,6 +402,19 @@ export const COPY = {
   copyName: (name) => `${name.replace(/\.note$/i, '')} copy.note`,
   copyFailure: (kind, name) => said('copy', kind, 'stopped', { name }),
   downloadedNotKept: (name) => `The copy of “${name}” was downloaded, but Ink Pages could not keep that it was, so the note still says Not Downloaded. Download a Copy again.`,
+  // Download a Copy's list (#901), what an export leaves out, named before it, and the pages not read (#941).
+  downloads: { note: 'Note File', png: 'This Page as PNG', pdf: 'Note as PDF', text: 'Note as Text', copyText: 'Copy Text of Note' },
+  exportName: (name, kind, page = 0) => {
+    const base = name.replace(/\.note$/i, '')
+    return kind === 'png' ? `${base} page ${number.format(page + 1)}.png` : `${base}.${kind === 'pdf' ? 'pdf' : 'txt'}`
+  },
+  exportFailure: (kind, name) => said('export', kind, 'stopped', { name }),
+  exportWithoutTitle: (name, count) => `Download “${name}” without ${count === 1 ? 'one part' : `${number.format(count)} parts`}?`,
+  exportWithoutDetail: (count) => `Ink Pages cannot draw ${count === 1 ? 'it yet, so the download leaves it' : 'them yet, so the download leaves them'} out. The note and its edits waiting do not change.`,
+  pageLeftOut: ({ page, kind }) => `Page ${number.format(page + 1)}: ${COPY.pageFailure(kind)}`,
+  nothingExported: (name) => `No page of “${name}” can be drawn, so nothing was downloaded. Look at the note on the tablet.`,
+  unreadLine: (page) => `[Page ${number.format(page + 1)}: no recognized words]`,
+  textCopied: (name) => `The text of “${name}” was copied.`,
   unwrittenTitle: (name, count) => `Download a copy of “${name}” without ${count === 1 ? 'one edit' : `${number.format(count)} edits`}?`,
   unwrittenDetail: (count) => `Ink Pages cannot write ${count === 1 ? 'this edit' : 'these edits'} into a file yet. ${count === 1 ? 'It stays' : 'They stay'} waiting, and the note does not change.`,
   /** An edit the copy does not hold, by the reader's `kind`, on `page` from 0, or null when no page is known. */
