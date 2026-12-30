@@ -642,6 +642,93 @@ layoutMenu.addEventListener('change', () => {
 // A window made narrower than Two Pages needs shows one page, and two again when it widens; the choice stays.
 wide.addEventListener('change', () => { if (note) setLayout(layoutMenu.value) })
 
+// MARK: List width
+
+/** The record of the store `settings` that keeps the width the person dragged the list to, in CSS pixels (#826). */
+const SIDE_WIDTH = 'sideWidth'
+/** The narrowest list, in rem, where a small page and its number still show whole. */
+const THINNEST_SIDE = 10
+/** The widest list, in rem; `sideLimits` and CSS also keep it at most half the panes. */
+const WIDEST_SIDE = 30
+/** How far one press of an arrow key on the list's edge moves it, in rem. */
+const SIDE_STEP = 1
+const edge = $('side-edge')
+const panes = side.parentElement
+
+/** The list's limits now, in pixels: never wider than half the panes, so the page keeps the larger part. */
+function sideLimits() {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+  const least = THINNEST_SIDE * rem
+  // Before a note opens the panes are not laid out, and the window stands for them.
+  return { least, most: Math.max(least, Math.min(WIDEST_SIDE * rem, (panes.clientWidth || innerWidth) / 2)), rem }
+}
+
+/** Gives the list `width` pixels, within its limits, and says the width on its edge; the page in view stays (#826). */
+function setSideWidth(width) {
+  const { least, most } = sideLimits()
+  const shown = Math.round(Math.min(Math.max(width, least), most))
+  panes.style.setProperty('--side', `${shown}px`)
+  sayWidth()
+  return shown
+}
+
+/**
+ * Says on the edge the width the list has now, which a narrower window can make less than the one kept, in pixels
+ * and as a part of the panes: a bare pixel count means little when heard.
+ */
+function sayWidth() {
+  const { least, most } = sideLimits()
+  const now = Math.round(side.getBoundingClientRect().width)
+  if (now === 0) return
+  edge.setAttribute('aria-valuemin', String(Math.round(least)))
+  edge.setAttribute('aria-valuemax', String(Math.round(most)))
+  edge.setAttribute('aria-valuenow', String(now))
+  edge.setAttribute('aria-valuetext', `${Math.round((100 * now) / (panes.clientWidth || innerWidth))}%`)
+}
+const sayer = new ResizeObserver(sayWidth)
+sayer.observe(side)
+sayer.observe(panes)
+
+function keepSideWidth(width) {
+  transaction(['settings'], 'readwrite', ({ settings }) => answer(settings.put({ name: SIDE_WIDTH, value: width })))
+    .catch(logFailure)
+}
+
+async function readSideWidth() {
+  const kept = await transaction(['settings'], 'readonly', ({ settings }) => answer(settings.get(SIDE_WIDTH)))
+  if (Number.isFinite(kept?.value) && !edge.dataset.dragging) setSideWidth(kept.value)
+}
+
+edge.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return
+  event.preventDefault()
+  edge.setPointerCapture(event.pointerId)
+  const start = { x: event.clientX, width: side.getBoundingClientRect().width }
+  let width = start.width
+  edge.dataset.dragging = ''
+  document.body.dataset.sideDragging = ''
+  const follow = (moved) => { width = setSideWidth(start.width + moved.clientX - start.x) }
+  const end = () => {
+    edge.removeEventListener('pointermove', follow)
+    delete edge.dataset.dragging
+    delete document.body.dataset.sideDragging
+    keepSideWidth(width)
+  }
+  edge.addEventListener('pointermove', follow)
+  edge.addEventListener('lostpointercapture', end, { once: true })
+})
+
+// The window splitter's keys: the arrows by one step, Home to the narrowest and End to the widest.
+edge.addEventListener('keydown', (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return
+  const { least, most, rem } = sideLimits()
+  const now = side.getBoundingClientRect().width
+  const to = { ArrowLeft: now - SIDE_STEP * rem, ArrowRight: now + SIDE_STEP * rem, Home: least, End: most }[event.key]
+  if (to === undefined) return
+  event.preventDefault()
+  keepSideWidth(setSideWidth(to))
+})
+
 /**
  * The keys of Single Page and Two Pages: Page Down and Page Up turn at the end of the spread's scroll, Space too,
  * the Right and Left arrows turn when nothing is selected and the spread does not scroll across, and Home and End go
@@ -3151,6 +3238,9 @@ async function reopenLast() {
 
 // The view of the pages chosen last (#937).
 readLayout().catch(logFailure)
+// The list's width dragged last (#826).
+setSideWidth(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--side')) * sideLimits().rem)
+readSideWidth().catch(logFailure)
 // Edits waiting since Brave was closed leave when a page opens, as at Brave's start (#971).
 void shell.send()
 // `page.html#settings` opens on Settings.

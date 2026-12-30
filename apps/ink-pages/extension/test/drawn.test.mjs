@@ -159,6 +159,35 @@ test('an edit is drawn within 100 ms, before any connection answers (#314)', opt
   assert.deepEqual(await queued(), [{ key: 'at-once', state: 'waiting', reason: null }])
 })
 
+// The page list keeps its place when a page is drawn again (#826): the chosen row, the list's scroll and the small
+// page's size stay within one pixel while the edited page and its small picture are drawn again.
+test('the page list keeps its place when an edit draws a page again (#826)', options, async () => {
+  const { first } = targets()
+  const note = await opened({ off: true })
+  const THUMB = `(() => {
+    const canvas = document.querySelector('#list canvas')
+    if (!canvas || canvas.width === 0) return null
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    let sum = 2166136261
+    for (let at = 0; at < data.length; at += 4) sum = Math.imul(sum ^ data[at], 16777619)
+    return sum >>> 0
+  })()`
+  await page.until(`!document.getElementById('side').hidden && ${THUMB} !== null`)
+  const place = () => page.evaluate(`(() => {
+    const side = document.getElementById('side')
+    const chosen = side.querySelector('#list [aria-current]').getBoundingClientRect()
+    return { scroll: side.scrollTop, row: chosen.top, height: chosen.height }
+  })()`)
+  const [before, shown, small] = [await place(), await pixels(), await page.evaluate(THUMB)]
+  assert.equal(await edit({ note: note.id, base: note.hash, target: first, effect: 'removed', change: { kind: 'delete' } }, 'drawn-again'), 'drawn-again')
+  await changed(shown)
+  await page.until(`${THUMB} !== null && ${THUMB} !== ${small}`)
+  const after = await place()
+  for (const part of ['scroll', 'row', 'height']) {
+    assert.ok(Math.abs(after[part] - before[part]) <= 1, `the list's ${part} went from ${before[part]} to ${after[part]}`)
+  }
+})
+
 test('a refused edit leaves the page as it was, with its reason and Try Again (#314)', options, async () => {
   const { first } = targets()
   const note = await opened({ writes: true, at: 'refused', refuse: REFUSED.invalid, why: 'pen-down' })

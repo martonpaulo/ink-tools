@@ -283,3 +283,65 @@ test('a message, Find, the list and the status line never move the page or the c
     }
   }
 })
+
+// The list's edge (#826, owner's choice of 2026-12-29): a drag and the keys change the list's width, the page in view
+// stays, and the width dragged last is the list's width after the page opens again.
+const sideWidth = () => page.evaluate("document.getElementById('side').getBoundingClientRect().width")
+
+test('a drag on the list\'s edge and its keys change its width, which stays after the page opens again', inBrave, async () => {
+  await open(LONG)
+  await page.until("document.querySelectorAll('#list button')[39]")
+  if (await page.evaluate("document.getElementById('side').hidden")) await page.evaluate("document.getElementById('toggle').click()")
+  await page.evaluate("(() => { const view = document.getElementById('pages'); view.scrollTop += view.clientHeight / 3 })()")
+  await frames()
+  const before = await sideWidth()
+  const edge = await page.evaluate(`(() => {
+    const { left, width, top, height } = document.getElementById('side-edge').getBoundingClientRect()
+    return { x: Math.round(left + width / 2), y: Math.round(top + height / 2) }
+  })()`)
+  // The edge takes 24 pixels of presses, all beside the page: none on the paper.
+  assert.ok(await page.evaluate(`document.getElementById('side-edge').getBoundingClientRect().right
+    <= document.querySelector('#pages .sheet').getBoundingClientRect().left`), 'the edge leaves the paper alone')
+  try {
+    await stays('a drag on the list\'s edge', () => page.mouse(edge, { through: [{ x: edge.x + 60, y: edge.y }, { x: edge.x + 120, y: edge.y }] }))
+    const dragged = await sideWidth()
+    assert.ok(Math.abs(dragged - (before + 120)) <= 1, `the list followed the drag: ${before} to ${dragged}`)
+    assert.equal(await page.evaluate("document.getElementById('side-edge').getAttribute('aria-valuenow')"), String(Math.round(dragged)))
+    // The window splitter's keys: one step of 1 rem, and End to the widest, which leaves the page the larger part.
+    await page.evaluate("document.getElementById('side-edge').focus()")
+    await page.press('ArrowLeft')
+    assert.ok(Math.abs((await sideWidth()) - (dragged - 16)) <= 1, 'an arrow key moves the edge by one step')
+    await page.press('End')
+    const widest = await sideWidth()
+    assert.ok(widest <= await page.evaluate("document.querySelector('.panes').clientWidth / 2"), `at most half the panes: ${widest}`)
+    // A narrower window makes the list narrower, and the edge says the width shown, not the one kept.
+    await page.resize({ width: 720, height: WIDE.height })
+    try {
+      const narrower = await sideWidth()
+      assert.ok(narrower < widest, `the list is narrower in a narrower window: ${widest} to ${narrower}`)
+      await page.until(`document.getElementById('side-edge').getAttribute('aria-valuenow') === '${Math.round(narrower)}'`)
+      assert.match(await page.evaluate("document.getElementById('side-edge').getAttribute('aria-valuetext')"), /^\d+%$/)
+    } finally {
+      await page.resize(WIDE)
+    }
+    // A wider window again: the edge says the larger limit.
+    await page.until(`document.getElementById('side-edge').getAttribute('aria-valuemax')
+      === String(Math.round(Math.min(480, document.querySelector('.panes').clientWidth / 2)))`)
+    // A drag far past either end stops at the limit.
+    const now = { x: Math.round(widest), y: edge.y }
+    await page.mouse(now, { through: [{ x: 2, y: edge.y }] })
+    assert.equal(await sideWidth(), 160, 'the narrowest list is 10 rem')
+    await page.mouse({ x: 159, y: edge.y }, { through: [{ x: 159 + 100, y: edge.y }] })
+    const kept = await sideWidth()
+    // Kept in the store once the drag ends; a reload in the same instant could stop the write.
+    await page.until(`(await (await import('./store.js')).transaction(['settings'], 'readonly',
+      ({ settings }) => new Promise((done) => { settings.get('sideWidth').onsuccess = ({ target }) => done(target.result) })))?.value === ${kept}`)
+    await open(LONG)
+    await page.until(`document.getElementById('side').getBoundingClientRect().width === ${kept}`)
+  } finally {
+    await page.evaluate(`(async () => {
+      const { answer, transaction } = await import('./store.js')
+      await transaction(['settings'], 'readwrite', async ({ settings }) => { await answer(settings.delete('sideWidth')) })
+    })()`)
+  }
+})

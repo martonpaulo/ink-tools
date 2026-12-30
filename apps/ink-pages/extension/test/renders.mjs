@@ -94,6 +94,13 @@ const STATES = {
     await page.evaluate("document.getElementById('side').hidden && document.getElementById('toggle').click()")
     await page.until(listed)
   },
+  // The list made wider from its edge's keys, the edge in focus (#826).
+  'list-width': async (page) => {
+    await STATES.list(page)
+    await page.evaluate("document.getElementById('side-edge').focus()")
+    for (let step = 0; step < 4; step += 1) await page.press('ArrowRight')
+    await page.until(listed)
+  },
   find: find(WITH_WORDS, 'e'),
   results: async (page) => {
     await find(WITH_WORDS, 'e')(page)
