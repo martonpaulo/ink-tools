@@ -1,0 +1,422 @@
+{
+ "fingerprint": "da344650c54768403602f631706f7493f5457053e2b25a6d64f4e92424ac5323",
+ "firmware": "Supernote/Supernote/Supernote:11/RQ2A.210505.003/eng.supern.20261203.144512:user/release-keys",
+ "apps": {
+  "com.ratta.drawpath": 2026111101,
+  "com.ratta.search": 100296,
+  "com.ratta.settings": 1001391,
+  "com.ratta.supernote.background": 1000021,
+  "com.ratta.supernote.browser": 100004,
+  "com.ratta.supernote.calendar": 100532,
+  "com.ratta.supernote.email": 100303,
+  "com.ratta.supernote.inbox": 100249,
+  "com.ratta.supernote.inkhub": 99,
+  "com.ratta.supernote.knowledge": 100154,
+  "com.ratta.supernote.launcher": 1010090,
+  "com.ratta.supernote.note": 100261201,
+  "com.ratta.supernote.pluginhost": 1002611200,
+  "com.ratta.supernote.screencast": 165,
+  "com.ratta.supernote.setupwizard": 100141,
+  "com.ratta.supernote.supernotefactorytest": 1,
+  "com.ratta.supernote.task": 100466,
+  "com.ratta.supernote.unlock": 1000107
+ },
+ "registry": "2026.11.25",
+ "items": [
+  {
+   "id": "calendar.provider",
+   "level": 2,
+   "owner": "sn-adapter",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "calendar.reading-rules",
+   "level": 5,
+   "owner": "sn-adapter",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "calendar.sync-broadcast",
+   "level": 3,
+   "owner": "inkctl",
+   "status": "unprobed",
+   "detail": "the receiver com.ratta.supernote.calendar.notify.sync registers only while its app runs; open the app and check again"
+  },
+  {
+   "id": "diagnostics.provider-probes",
+   "level": 2,
+   "owner": "ink-tools-probe",
+   "status": "unprobed",
+   "detail": "probed by ink-tools-probe Run Probe"
+  },
+  {
+   "id": "digest.provider",
+   "level": 2,
+   "owner": "sn-adapter",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "handwriting.language-file",
+   "level": 2,
+   "owner": "handwriting-language",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "handwriting.changed-broadcast",
+   "level": 3,
+   "owner": "handwriting-language",
+   "status": "unprobed",
+   "detail": "sending it is the change itself"
+  },
+  {
+   "id": "image-editing.styles",
+   "level": 1,
+   "owner": "lasso-actions",
+   "status": "unprobed",
+   "detail": "our own names, no device fact; Image Editing's tests and Ink Pages' ImageStylesTests read them"
+  },
+  {
+   "id": "note.activity",
+   "level": 3,
+   "owner": "inkctl",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "note.screen-ids",
+   "level": 4,
+   "owner": "inkctl",
+   "status": "unprobed",
+   "detail": "finding the controls is the test itself"
+  },
+  {
+   "id": "note.fonts-folder",
+   "level": 5,
+   "owner": "inkctl",
+   "status": "unprobed",
+   "detail": "the font menu shows only on the screen"
+  },
+  {
+   "id": "notefile.format-versions",
+   "level": 2,
+   "owner": "ink-pages",
+   "status": "unprobed",
+   "detail": "probed by ink-pages FirmwareFixtureTests"
+  },
+  {
+   "id": "notefile.picture-png",
+   "level": 2,
+   "owner": "lasso-actions",
+   "status": "unprobed",
+   "detail": "NotePictures' JVM tests read the fixture notes the tablet made; an Image Editing edit on a picture with ink over it reads it on the device, and a changed layout refuses the edit with why"
+  },
+  {
+   "id": "notefile.writer-byte-edit",
+   "level": 5,
+   "owner": "ink-pages",
+   "status": "unprobed",
+   "detail": "a written note is checked by opening it on the tablet"
+  },
+  {
+   "id": "notefile.greyscale-codes",
+   "level": 2,
+   "owner": "ink-pages",
+   "status": "unprobed",
+   "detail": "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again"
+  },
+  {
+   "id": "notefile.text-box-font-sizes",
+   "level": 5,
+   "owner": "ink-pages",
+   "status": "unprobed",
+   "detail": "the list is only on the Note app's screen; a firmware that changes it leaves the Mac offering the old sizes, which Device Link still accepts"
+  },
+  {
+   "id": "notefile.stroke-styles",
+   "level": 1,
+   "owner": "ink-pages",
+   "status": "unprobed",
+   "detail": "the strokes are checked on the tablet in #510's device round"
+  },
+  {
+   "id": "pen.digitizer-units",
+   "level": 5,
+   "owner": "sn-adapter",
+   "status": "unprobed",
+   "detail": "needs a pen stroke; the effect test is the Smart Pen device round"
+  },
+  {
+   "id": "pen.pen-types",
+   "level": 5,
+   "owner": "smart-pen",
+   "status": "unprobed",
+   "detail": "needs a pen stroke and a lasso; the effect test is the Smart Pen device round"
+  },
+  {
+   "id": "pen.replay-route",
+   "level": 1,
+   "owner": "sn-adapter",
+   "status": "unprobed",
+   "detail": "needs one real-pen recording; the effect test is Smart Pen's replay in the device round (#298)"
+  },
+  {
+   "id": "pen.pen-tones-and-sizes",
+   "level": 1,
+   "owner": "ink-pages",
+   "status": "unprobed",
+   "detail": "the tablet's own pen widths are read in #514's device round"
+  },
+  {
+   "id": "plugin-api.element-reads",
+   "level": 5,
+   "owner": "sn-adapter",
+   "status": "unprobed",
+   "detail": "a probe would have to hang the host to see the limit"
+  },
+  {
+   "id": "plugin-api.unregister-unknown-button",
+   "level": 5,
+   "owner": "sn-adapter",
+   "status": "unprobed",
+   "detail": "a probe would hang the plugin"
+  },
+  {
+   "id": "plugin-api.pen-up-uuid",
+   "level": 5,
+   "owner": "smart-pen",
+   "status": "unprobed",
+   "detail": "needs a pen stroke; the effect test is the Smart Pen device round"
+  },
+  {
+   "id": "plugin-api.crop-erase-elements",
+   "level": 5,
+   "owner": "lasso-actions",
+   "status": "unprobed",
+   "detail": "needs a picture on a note page; the effect test is the Image Editing device round"
+  },
+  {
+   "id": "plugin-api.inserted-picture-copy",
+   "level": 5,
+   "owner": "lasso-actions",
+   "status": "unprobed",
+   "detail": "needs a picture insert on a note page"
+  },
+  {
+   "id": "plugin-api.floating-insert",
+   "level": 5,
+   "owner": "device-link",
+   "status": "unprobed",
+   "detail": "needs a picture insert on a note page"
+  },
+  {
+   "id": "plugin-api.batch-no-redraw",
+   "level": 5,
+   "owner": "sn-adapter",
+   "status": "unprobed",
+   "detail": "needs a conversion on a note page; the effect test is the Smart Pen device round (#296)"
+  },
+  {
+   "id": "plugin-api.text-styles",
+   "level": 1,
+   "owner": "sn-adapter",
+   "status": "unprobed",
+   "detail": "inkctl note edit with one text box per style, then inkctl note element on each: a write to a test note, run in a device round"
+  },
+  {
+   "id": "pluginhost.no-back-press",
+   "level": 5,
+   "owner": "ui-kit",
+   "status": "unprobed",
+   "detail": "needs a key press on the tablet"
+  },
+  {
+   "id": "pluginhost.overlay-back-key",
+   "level": 5,
+   "owner": "lasso-actions",
+   "status": "unprobed",
+   "detail": "needs a key press on the tablet"
+  },
+  {
+   "id": "pluginhost.file-sandbox",
+   "level": 5,
+   "owner": "picture-search",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "pluginhost.plugin-list",
+   "level": 2,
+   "owner": "inkctl",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "pluginhost.setting-service",
+   "level": 3,
+   "owner": "ink-tools-helper",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "pluginhost.call-numbers",
+   "level": 5,
+   "owner": "ink-tools-helper",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "pluginhost.parcel-classes",
+   "level": 3,
+   "owner": "ink-tools-helper",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "pluginhost.permission-status",
+   "level": 5,
+   "owner": "ink-tools-helper",
+   "status": "unprobed",
+   "detail": "a probe would change a plugin's permission"
+  },
+  {
+   "id": "pluginhost.host-dialogs",
+   "level": 5,
+   "owner": "sn-adapter",
+   "status": "unprobed",
+   "detail": "a dialog waits for a press on the tablet; the effect test is the #296 device round"
+  },
+  {
+   "id": "settings.language-page",
+   "level": 3,
+   "owner": "handwriting-language",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "settings.plugin-install-screens",
+   "level": 4,
+   "owner": "inkctl",
+   "status": "unprobed",
+   "detail": "walking the screens is the test itself"
+  },
+  {
+   "id": "settings.plugin-detail-labels",
+   "level": 4,
+   "owner": "inkctl",
+   "status": "unprobed",
+   "detail": "walking the screens is the test itself"
+  },
+  {
+   "id": "storage.sign-in-drop-folder",
+   "level": 2,
+   "owner": "account-sync",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "storage.helper-channel",
+   "level": 2,
+   "owner": "ink-tools-probe",
+   "status": "unprobed",
+   "detail": "probed by inkctl helper"
+  },
+  {
+   "id": "storage.shared-folder",
+   "level": 2,
+   "owner": "sn-adapter",
+   "status": "unprobed",
+   "detail": "probed by sn-adapter probeSharedFolder"
+  },
+  {
+   "id": "system.android",
+   "level": 1,
+   "owner": "handwriting-language",
+   "status": "unprobed",
+   "detail": "no inkctl command prints ro.build.version.sdk yet; a firmware on a newer Android would still run apps built for 30"
+  },
+  {
+   "id": "system.device-identity",
+   "level": 2,
+   "owner": "inkctl",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "system.firmware-page",
+   "level": 2,
+   "owner": "inkctl",
+   "status": "unprobed",
+   "detail": "probed by inkctl firmware"
+  },
+  {
+   "id": "system.plugin-log-tag",
+   "level": 5,
+   "owner": "inkctl",
+   "status": "unprobed",
+   "detail": "probed by inkctl logs"
+  },
+  {
+   "id": "system.screen",
+   "level": 1,
+   "owner": "sn-adapter",
+   "status": "unprobed",
+   "detail": "probed by inkctl status"
+  },
+  {
+   "id": "todo.provider",
+   "level": 2,
+   "owner": "sn-adapter",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "todo.app",
+   "level": 3,
+   "owner": "sn-adapter",
+   "status": "unprobed",
+   "detail": "the package shows only while the To-Do app is in front; a renamed package leaves Account Sync at its background interval, never wrong"
+  },
+  {
+   "id": "todo.row-rules",
+   "level": 5,
+   "owner": "sn-adapter",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "todo.twin-repair",
+   "level": 5,
+   "owner": "account-sync",
+   "status": "unprobed",
+   "detail": "a twin appears only after a cloud sync; the accepted risk is a real task soft-deleted, so the repair logs each removal"
+  },
+  {
+   "id": "todo.sync-trigger",
+   "level": 5,
+   "owner": "inkctl",
+   "status": "ok",
+   "detail": ""
+  },
+  {
+   "id": "ui.measured-tokens",
+   "level": 5,
+   "owner": "ui-kit",
+   "status": "unprobed",
+   "detail": "a look is checked by a side-by-side screenshot in a device round (#299)"
+  }
+ ],
+ "counts": {
+  "ok": 16,
+  "broken": 0,
+  "unprobed": 39
+ },
+ "card": {
+  "id": "firmware-check",
+  "title": "Firmware check: nothing broken in 55 internals",
+  "lines": []
+ }
+}
