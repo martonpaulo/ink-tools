@@ -182,7 +182,17 @@
     <p id="unwritten-detail"></p>
     <div class="actions">
       <button type="submit" value="cancel" autofocus>Cancel</button>
-      <button type="submit" value="download">Download Anyway</button>
+      <button type="submit" value="anyway" id="unwritten-go"></button>
+    </div>
+  </form>
+</dialog>
+<dialog id="printing" aria-labelledby="printing-title" aria-describedby="printing-count">
+  <form method="dialog">
+    <h2 id="printing-title"></h2>
+    <progress id="printing-progress" aria-labelledby="printing-title" aria-describedby="printing-count"></progress>
+    <p id="printing-count"></p>
+    <div class="actions">
+      <button type="submit" value="cancel" id="printing-cancel" autofocus></button>
     </div>
   </form>
 </dialog>
@@ -214,6 +224,7 @@
     <button type="button" id="another" data-open>Open Note…</button>
     <button type="button" id="check">Check Note</button>
     <button type="button" id="download" aria-haspopup="menu" aria-controls="download-menu" aria-expanded="false">Download a Copy</button>
+    <button type="button" id="print" aria-keyshortcuts="Control+P Meta+P"></button>
     <button type="button" id="edit" aria-haspopup="menu" aria-controls="edit-menu" aria-expanded="false">Edit</button>
     <button type="button" id="insert" aria-haspopup="menu" aria-controls="insert-menu" aria-expanded="false">Insert</button>
     <form class="find" role="search" aria-label="Find in Note">
@@ -271,5 +282,6 @@
   </div>
 </div>
 <p id="opening" role="status"></p>
+<div id="paper"></div>
 </body>
 </html>

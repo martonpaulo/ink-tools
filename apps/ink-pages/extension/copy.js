@@ -291,6 +291,11 @@ export const FAILURES = {
     damaged: ({ name }) => `Ink Pages could not read “${name}” to export it, so nothing was downloaded or copied. ${UNCHANGED} Open the note again, then try again.`,
     stopped: ({ name }) => `Ink Pages stopped while it exported “${name}”, so nothing was downloaded or copied. ${UNCHANGED} Try again.`,
   },
+  // Print (#939): the pages drawn for the paper; a page that cannot be drawn is named by its row of `page`.
+  print: {
+    noPage: ({ name }) => `No page of “${name}” can be drawn, so nothing was printed. ${UNCHANGED} Look at it on the tablet.`,
+    stopped: ({ name }) => `Ink Pages stopped while it prepared “${name}” to print, so nothing was printed. Open the note again, then choose Print… again.`,
+  },
   // Download a Copy (#887): the reader's `copy`, which reads its copy back and checks it before the download.
   copy: {
     damaged: ({ name }) => `Ink Pages could not make a copy of “${name}” that passes its check, so nothing was downloaded. The note and its edits waiting did not change. Open the note again, then try again.`,
@@ -432,6 +437,18 @@ export const COPY = {
       insert: `A picture${on}`,
     }[kind] ?? `An edit${on}`
   },
+  downloadAnyway: 'Download Anyway',
+  // Print (#939): every page drawn before the print window, with its progress, and each page not drawn whole named first.
+  print: 'Print…',
+  printingTitle: (name) => `Preparing “${name}” to print`,
+  printingCount: (done, pages) => `Page ${number.format(done + 1)} of ${number.format(pages)}`,
+  printFailure: (kind, name) => said('print', kind, 'stopped', { name }),
+  unprintedTitle: (name, count) => `Print “${name}” with ${count === 1 ? 'one page' : `${number.format(count)} pages`} not drawn whole?`,
+  /** `left`: a page that cannot be drawn is among them; `bare`: one drawn without its template is; `edits`: one with an edit not drawn yet is. */
+  unprintedDetail: ({ left, bare, edits }) => `${[left && 'A page that cannot be drawn is not printed.', bare && 'A page without its template is printed without it.', edits && 'An edit that Ink Pages cannot draw yet is not on the paper.'].filter(Boolean).join(' ')} The note does not change.`,
+  /** A page not drawn whole for the paper: `kind`, why it could not be drawn, or null when only its template is missing. */
+  unprinted: ({ page, kind }) => `${COPY.page(page)}: ${kind === null ? 'printed without its template, which Ink Pages does not show yet.' : COPY.pageFailure(kind)}`,
+  printAnyway: 'Print Anyway',
   backupsFailed: 'The backups could not be saved. They are still kept in Ink Pages.',
   // The one notice before the first edit (#927); its buttons are in page.html.
   editingTitle: 'Turn On Editing?',

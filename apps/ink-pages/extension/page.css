@@ -191,6 +191,10 @@ dialog ul { margin: var(--space-2xs) 0 0; padding-inline-start: var(--space-m); 
 dialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2xs); margin-top: var(--space-m); }
 /* The notice before the first edit (#927): Save Backups… stands apart from the choice. */
 #editing-backups { margin-inline-end: auto; }
+/* Print's progress (#939): one width, so the dialog does not change size from page to page. */
+#printing { width: min(calc(100% - 2 * var(--space-s)), var(--dialog)); }
+#printing progress { display: block; width: 100%; margin-top: var(--space-s); accent-color: var(--accent); }
+#printing p { font-variant-numeric: tabular-nums; }
 button.destructive { border-color: var(--danger); background: var(--danger); color: var(--on-accent); font-weight: 600; }
 button.destructive:hover { border-color: var(--danger-hover); background: var(--danger-hover); }
 #opening {
@@ -559,8 +563,8 @@ header {
 #retry { flex: none; }
 
 /* 8 Narrow: the toolbar wraps where one row would crush Find and cut the note's name (its controls need
-   1364 px with the longest count), and an open list takes the whole width. */
-@media (width <= 86rem) {
+   1457 px with the longest count and Print…, #939), and an open list takes the whole width. */
+@media (width <= 92rem) {
   header { flex-wrap: wrap; }
   .title { flex-basis: calc(100% - 14rem); }
   .find { flex: 1 1 14rem; min-width: 14rem; }
@@ -591,4 +595,17 @@ header {
   #side li button[aria-current] { border-color: Highlight; }
   #side-edge:hover::after, #side-edge:focus-visible::after, #side-edge[data-dragging]::after { background: Highlight; }
   .sheet canvas, #side canvas, .found, .cover, .chosen, .sheet .grips, .sheet .marquee { forced-color-adjust: none; }
+}
+
+/* 10 Paper (#939): only the pictures Print… drew, one page on each sheet, fitted with its proportions; a landscape
+   page takes a landscape sheet. Nothing else of the page reaches the paper. */
+#paper { display: none; }
+@page upright { size: portrait; }
+@page landscape { size: landscape; }
+@media print {
+  body > :not(#paper) { display: none !important; }
+  #paper { display: block; }
+  #paper img { display: block; width: 100%; height: 100vh; object-fit: contain; break-after: page; page: upright; }
+  #paper img.landscape { page: landscape; }
+  #paper img:last-child { break-after: auto; }
 }

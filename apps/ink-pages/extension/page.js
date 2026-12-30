@@ -161,6 +161,8 @@ async function askChanged() {
 
 function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { route, where }) {
   closeMenu()
+  // Its worker ends with no answer, so a print of it ends here (#939).
+  printing.close()
   note?.worker.end()
   near.disconnect()
   nearInList.disconnect()
@@ -3461,16 +3463,18 @@ async function keptDownloaded(shown, edits, refused) {
 }
 
 /**
- * Asks in a dialog whether to download without what `lines` names, under `title`, with `detail` under them: the edits
- * a copy cannot hold (#887), or what an export leaves out (#901). Cancel is the default and Escape cancels.
+ * Asks in a dialog whether to go on without what `lines` names, under `title`, with `detail` under them: the edits a
+ * copy cannot hold (#887), or what an export (#901) or a print (#939) leaves out. Cancel is the default and Escape
+ * cancels; `anyway` is the word of the other button.
  */
-function askWithout(title, lines, detail) {
+function askWithout(title, lines, detail, anyway = COPY.downloadAnyway) {
   $('unwritten-title').textContent = title
   $('unwritten-list').replaceChildren(...lines.map((line) => element('li', { textContent: line })))
   $('unwritten-detail').textContent = detail
+  $('unwritten-go').textContent = anyway
   unwritten.returnValue = 'cancel'
   return new Promise((resolve) => {
-    unwritten.addEventListener('close', () => resolve(unwritten.returnValue === 'download'), { once: true })
+    unwritten.addEventListener('close', () => resolve(unwritten.returnValue === 'anyway'), { once: true })
     unwritten.showModal()
   })
 }
@@ -3564,6 +3568,99 @@ function exportNote(kind) {
   })
 }
 
+// MARK: Print
+
+const [printing, onPaper] = [$('printing'), $('paper')]
+
+/**
+ * Print… (#939): every page of the open note drawn for the paper first, by its worker, from the copy the view draws
+ * with the edits ahead, with the progress and Cancel in a dialog; what the paper leaves out is named before the print
+ * window. That window shows only `#paper`, one picture of each page on a sheet of its own (page.css); the pictures
+ * are PNG files, so a long note holds no canvas for each page. Cancel, Escape or another note prints nothing.
+ */
+async function printNote() {
+  const shown = note
+  const button = $('print')
+  if (!shown || button.getAttribute('aria-disabled') === 'true') return
+  button.setAttribute('aria-disabled', 'true')
+  clearPaper()
+  const sheets = []
+  try {
+    const partial = await drawForPaper(shown, sheets)
+    if (partial === null) return
+    if (sheets.length === 0) return say(COPY.printFailure('noPage', shown.name))
+    if (!await askUnprinted(shown, partial) || shown !== note) return
+    // The print window shows only pictures the browser has read.
+    await Promise.all(sheets.map((sheet) => sheet.decode()))
+    if (shown !== note) return
+    onPaper.replaceChildren(...sheets)
+    print()
+  } catch (error) {
+    logFailure(error)
+    clearPaper()
+    if (shown === note) say(COPY.printFailure(error.kind, shown.name))
+  } finally {
+    printing.close()
+    for (const sheet of sheets) if (!sheet.isConnected) URL.revokeObjectURL(sheet.src)
+    button.removeAttribute('aria-disabled')
+  }
+}
+
+/**
+ * Draws each page of `shown` for the paper into `sheets`, the progress in the dialog: the pages not drawn whole,
+ * `[{ page, kind }]`, `kind` null for one drawn without its template; null once the dialog closed, by Cancel, by
+ * Escape or by another note, whose `show` ends this note's worker with no answer.
+ */
+async function drawForPaper(shown, sheets) {
+  const progress = $('printing-progress')
+  $('printing-title').textContent = COPY.printingTitle(shown.name)
+  $('printing-cancel').textContent = COPY.cancel
+  progress.max = shown.pages.length
+  printing.showModal()
+  const closed = new Promise((resolve) => { printing.addEventListener('close', resolve, { once: true }) })
+  const partial = []
+  for (const { page, width, height } of shown.pages) {
+    progress.value = page
+    $('printing-count').textContent = COPY.printingCount(page, shown.pages.length)
+    try {
+      const drawn = await Promise.race([shown.worker.call('printPage', page, width, height), closed])
+      if (!printing.open) return null
+      const sheet = element('img', { src: URL.createObjectURL(drawn.png), alt: COPY.page(page) })
+      if (width > height) sheet.className = 'landscape'
+      sheets.push(sheet)
+      if (drawn.templateMissing) partial.push({ page, kind: null })
+    } catch (error) {
+      // A reader that stopped draws no page after it: the print fails, and no page is blamed.
+      if (!error.kind || error.kind === 'stopped') throw error
+      partial.push({ page, kind: error.kind })
+    }
+  }
+  if (!printing.open) return null
+  printing.close()
+  return partial
+}
+
+/**
+ * Asks before a print what it leaves out: the pages of `partial`, and the edits ahead the pages do not draw yet,
+ * which the paper cannot hold either (#901). Resolves whether to print.
+ */
+function askUnprinted(shown, partial) {
+  const edits = notDrawn(shown)
+  if (partial.length + edits.length === 0) return true
+  const pages = new Set([...partial, ...edits].map(({ page }) => page))
+  return askWithout(COPY.unprintedTitle(shown.name, pages.size), [...partial.map(COPY.unprinted), ...edits.map(COPY.unwritten)],
+    COPY.unprintedDetail({
+      left: partial.some(({ kind }) => kind !== null), bare: partial.some(({ kind }) => kind === null), edits: edits.length > 0,
+    }), COPY.printAnyway)
+}
+
+/** Takes the pictures of the last print off the paper, and lets their files go. */
+function clearPaper() {
+  for (const { src } of onPaper.querySelectorAll('img')) URL.revokeObjectURL(src)
+  onPaper.replaceChildren()
+}
+addEventListener('afterprint', clearPaper)
+
 // MARK: Settings
 
 /** Shows Settings in place of Start; Done or Escape goes back, and Start shows what changed. */
@@ -3599,6 +3696,8 @@ function chooseFile() {
 for (const button of document.querySelectorAll('[data-open]')) button.addEventListener('click', chooseFile)
 $('file').addEventListener('change', ({ target }) => { if (target.files[0]) void open(target.files[0]) })
 $('check').addEventListener('click', () => void checkNote())
+$('print').textContent = COPY.print
+$('print').addEventListener('click', () => void printNote())
 $('dismiss').addEventListener('click', () => {
   say()
   view.focus()
@@ -3637,6 +3736,10 @@ addEventListener('keydown', (event) => {
   } else if (event.key === 'f' && note) {
     event.preventDefault()
     query.select()
+  } else if (event.key === 'p' && note && document.body.dataset.view === 'reading') {
+    // The browser's own print would give an empty sheet, as only Print… fills the paper (#939).
+    event.preventDefault()
+    if (!document.querySelector('dialog[open]')) void printNote()
   } else if (event.key === 'a' && note && document.body.dataset.view === 'reading' && !isField(event.target)
     && !document.querySelector('dialog[open]')) {
     // Select All selects what is on the page of the selection, else the page in view (#898).

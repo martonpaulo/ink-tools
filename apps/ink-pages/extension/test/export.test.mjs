@@ -190,7 +190,7 @@ test('a page that cannot be drawn is named before the PDF, Cancel downloads noth
   assert.deepEqual(await downloadsOf(page), [])
   await choose('pdf')
   await page.until("document.getElementById('unwritten').open")
-  await page.evaluate("document.querySelector('#unwritten button[value=download]').click()")
+  await page.evaluate("document.getElementById('unwritten-go').click()")
   await page.until('globalThis.downloads.length === 1')
   const [{ bytes }] = await downloadsOf(page)
   assert.equal(boxesOf(bytes).length, pages.length - 1)
@@ -219,7 +219,7 @@ test('a waiting edit is in the PNG, and one the page does not draw yet is named 
   assert.equal(await page.evaluate("document.getElementById('unwritten-title').textContent"), COPY.exportWithoutTitle('Waiting.note', 1))
   assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#unwritten-list li')].map(({ textContent }) => textContent)"),
     [COPY.unwritten({ kind: 'move', page: 0 })])
-  await page.evaluate("document.querySelector('#unwritten button[value=download]').click()")
+  await page.evaluate("document.getElementById('unwritten-go').click()")
   await page.until('globalThis.downloads.length === 1')
   const [{ bytes: png }] = await downloadsOf(page)
   // The PNG is the page with the deletion written in by the shared writer, and the move left out.

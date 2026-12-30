@@ -10,11 +10,12 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
+import { greyPixels, pngSize } from '../../scripts/lib/png.mjs'
 import { COPY } from '../copy.js'
 import { Reader } from '../reader.js'
-import { clearData, drive } from './driver.mjs'
+import { clearData, drive, holdPrinting } from './driver.mjs'
 import { EMAIL, FakeCloud, PASSWORD, toStandIn } from './fake-cloud.mjs'
-import { sample, WITH_WORDS, withUnknownModel, withUnknownPart, withUnreadablePages } from './samples.mjs'
+import { damagedPage, sample, WITH_WORDS, withUnknownModel, withUnknownPart, withUnreadablePages } from './samples.mjs'
 import { affected, APPROVED, APPROVED_SIZE, changedSince, differing, FONTS, MAIN, MEASURE, SCREENS } from './screens.mjs'
 
 const SIZES = [
@@ -194,6 +195,23 @@ const STATES = {
     await page.evaluate('navigator.clipboard.write = async () => {}')
     await page.evaluate("document.getElementById('download').click(); document.querySelector('[data-download=copyText]').click()")
     await page.until("document.getElementById('bar-notice').textContent")
+  },
+  // Print (#939): its progress, held at the third page of a long note, and a page that cannot be drawn named first.
+  printing: async (page) => {
+    await open('pages54-tablet')(page)
+    await holdPrinting(page, 2)
+    await page.evaluate("document.getElementById('print').click()")
+    await page.until("document.getElementById('printing-progress').value === 2")
+  },
+  'print-unprinted': async (page) => {
+    const reader = new Reader(new WebAssembly.Module(fs.readFileSync(path.join(process.env.INK_PAGES_EXTENSION, 'page-reader.wasm'))))
+    const greys = async (png) => ({ ...pngSize(Buffer.from(png)), pixels: greyPixels(Buffer.from(png)) })
+    const file = path.join(unknownFolder, 'One damaged page.note')
+    fs.writeFileSync(file, (await damagedPage(reader, greys)).note)
+    await page.choose(file)
+    await page.until("document.getElementById('name').textContent === 'One damaged page.note'")
+    await page.evaluate("document.getElementById('print').click()")
+    await page.until("document.getElementById('unwritten').open")
   },
   notice: async (page) => {
     await open(WITH_WORDS)(page)

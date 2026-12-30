@@ -202,7 +202,7 @@ test('Download a Copy names the edit it cannot write, Cancel downloads nothing, 
   await page.until("!document.getElementById('download').hasAttribute('aria-disabled')")
   await downloadNote()
   await page.until("document.getElementById('unwritten').open")
-  await page.evaluate("document.querySelector('#unwritten button[value=download]').click()")
+  await page.evaluate("document.getElementById('unwritten-go').click()")
   await page.until('globalThis.downloads.length === 1')
   const [{ download, bytes }] = await downloadsOf(page)
   assert.equal(download, 'Waiting copy.note')

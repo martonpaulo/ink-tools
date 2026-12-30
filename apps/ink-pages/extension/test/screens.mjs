@@ -11,7 +11,7 @@ const EXTENSION = `${APP}/extension`
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'list-width', 'stars', 'no-stars', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
-  'download-menu', 'export-left-out', 'exported',
+  'download-menu', 'export-left-out', 'exported', 'printing', 'print-unprinted',
   'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded',

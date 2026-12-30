@@ -89,12 +89,7 @@ const calls = {
   // and the note as a PDF, one page each, with its recognized words as text; a page that cannot be drawn is left out
   // and named in `failed` as `{ page, kind }`, so the page asks before it downloads.
   exportFacts: () => reader.exportFacts(),
-  png: async (page, width, height) => {
-    const { pixels } = await reader.draw(page, greysOfPicture)
-    const canvas = new OffscreenCanvas(width, height)
-    canvas.getContext('2d', { alpha: false }).putImageData(new ImageData(rgbaOf(pixels), width, height), 0, 0)
-    return canvas.convertToBlob({ type: 'image/png' })
-  },
+  png: async (page, width, height) => (await pageFile(page, width, height)).png,
   pdf: async (pages) => {
     const { dotsPerInch, words } = reader.exportFacts()
     const [drawn, failed] = [[], []]
@@ -109,6 +104,8 @@ const calls = {
     }
     return { bytes: drawn.length > 0 ? pdfOf(drawn, dotsPerInch) : null, failed }
   },
+  // A whole page for the paper (#939), as a PNG file: a long note printed holds files, never one canvas for each page.
+  printPage: (page, width, height) => pageFile(page, width, height),
   // A copy of the open note with its edits waiting (#887); the open note stays as it is.
   copy: (edits) => reader.copy(edits),
   // Selecting and moving the elements of a page (#898), and what an edit of them is aimed at (#892, #893).
@@ -151,6 +148,14 @@ self.addEventListener('message', async ({ data: { id, call, args } }) => {
     self.postMessage({ id, failure: error.kind ?? 'stopped', check: error.check ?? null })
   }
 })
+
+/** A page as a PNG file of the pixels the view shows, with the edits ahead, and whether its template is missing. */
+async function pageFile(page, width, height) {
+  const { pixels, templateMissing } = await reader.draw(page, greysOfPicture)
+  const canvas = new OffscreenCanvas(width, height)
+  canvas.getContext('2d', { alpha: false }).putImageData(new ImageData(rgbaOf(pixels), width, height), 0, 0)
+  return { png: await canvas.convertToBlob({ type: 'image/png' }), templateMissing }
+}
 
 /** The browser reads a template's PNG, its numbers as they are, on white paper. */
 async function greysOfPicture(png) {

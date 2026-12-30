@@ -201,6 +201,20 @@ export const catchDownloads = (page) => page.evaluate(`(() => {
 })()`)
 export const downloadsOf = (page) => page.evaluate('Promise.all(globalThis.downloads)')
 
+/** Lets the note's worker draw `count` pages for the paper (#939) and holds each later one until `globalThis.letGo()`. */
+export const holdPrinting = (page, count) => page.evaluate(`(() => {
+  const [real, held] = [Worker.prototype.postMessage, []]
+  let drawn = 0
+  Worker.prototype.postMessage = function (message, ...rest) {
+    if (message?.call === 'printPage' && (drawn += 1) > ${count}) return held.push(() => real.call(this, message, ...rest))
+    return real.call(this, message, ...rest)
+  }
+  globalThis.letGo = () => {
+    Worker.prototype.postMessage = real
+    for (const send of held) send()
+  }
+})()`)
+
 /**
  * Clears what `page`'s extension keeps, as a fresh profile has it. Its background worker is stopped first: one
  * that is reading a kept note's copy when that copy is deleted waits for good, and every later send waits for it.
