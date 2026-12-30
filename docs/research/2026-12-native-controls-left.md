@@ -91,3 +91,7 @@ repository. Every screen is closed after.
 - The issue's «pager: the current page underlined» is stale. Nothing to adopt: the catalog reads it bold, with the
   line only under a number that opens a page jump.
 - `showErrorTipDialog`: nothing to adopt: the host draws it.
+- The round ran on 2026-12-30 on the Manta, steps 1 to 5: every value is now in the catalog, and the
+  rename dialog and the lasso toolbar read 2 px. Nothing to adopt in `tokens.json`: no Ink Tools component
+  draws these surfaces yet, and the native small button's width follows the screen. Step 6, the
+  `monospace` face, is still to read.

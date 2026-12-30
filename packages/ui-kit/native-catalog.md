@@ -22,6 +22,7 @@ measured, the variants where two native screens disagree, and the one Ink Tools 
 - [Icons in rows](#icons-in-rows)
 - [Icons](#icons)
 - [Small filled button](#small-filled-button)
+- [Settings panes](#settings-panes)
 - [Selection border](#selection-border)
 - [Code block](#code-block)
 - [Rename dialog](#rename-dialog)
@@ -160,7 +161,7 @@ Crops: Language & Region, `553, 133, 1367, 410`; Keyboard, `553, 133, 1367, 920`
 | Solid | black, 2 px (`separator`) | after a group's last row; under the title of a menu or a screen's caption row (Manage Pages) | `RowGroup`'s line after its last row |
 | Light | black, 1 px, dotted 3 px on, 4 px off (`lightLine`, `lightDash`, `lightGap`) | between two rows of one group: Apps › Plugins, the Page menu | `RowGroup`'s line between two rows |
 | Dotted | black, 2 px, dashes of 6 px | under each item of the Settings navigation list | `NavList` |
-| Short centered divider | 62 x 1 px (`separator_line`), centered in the 116 px band; its color not read | between side-by-side items, as in the note's sidebar | none yet: [Not measured yet](#not-measured-yet) |
+| Short centered divider | black, 62 x 1 px (`separator_line`), centered in the 116 px band (read 2026-12-30) | between side-by-side items, as in the note's sidebar | none yet: no Ink Tools screen sets items side by side |
 
 Where two screens disagree: Language & Region, Keyboard, Handwriting Recognition Language,
 Wi-Fi and Security & Privacy draw the solid line after every row; Apps › Plugins and the note's
@@ -222,6 +223,13 @@ Crops: Apps › Plugins, `600, 1120, 1300, 120`; the Page menu, `230, 600, 560, 
 
 - ⊖ remove: a ring of 60 px with a 5 px stroke and a bar (Keyboard).
 - Trash: 52 px; cloud download: 53 x 54 px (Handwriting Recognition Language); `iconSize` is 52 px.
+- Read 2026-12-30 (crops: Wi-Fi, `604, 297, 1265, 450`; Add Language, `553, 133, 1367, 300`):
+  - ✓ on a row's leading side (Wi-Fi's joined network): 46 x 33 px, a stroke of about 5 px, 7 px in
+    from the side margin; the row's text starts 96 px in.
+  - Wi-Fi signal: drawn 52 x 41 px at full strength, 41 x 33 px at a lower one, in a 61 px box at
+    the trailing margin; the lock, filled, 31 x 37 px in a 61 px box, 35 px before the signal box.
+  - Add Language's download arrow: 48 x 50 px, a 6 px stroke, in a 116 px target.
+  - The search field's magnifier: a 45 px ring with a 4 px stroke, at the side margin.
 
 ## Small filled button
 
@@ -230,6 +238,31 @@ Crop: Wi-Fi, `1660, 520, 220, 100`.
 - «Scan»: a black box 193 x 79 px (`smallButtonWidth`, `smallButtonHeight`), square corners, its
   label in white, at the trailing margin of the «Select Network…» row. Ink Tools keeps the full
   touch target around the drawn box.
+
+Where two screens disagree (read 2026-12-30): Drive's «Authorize» is 233 x 79 px and System's
+«Check», «Clear» and «Restart» 232 x 79 px, so the native width follows the screen, not the label;
+the height is 79 px on every screen. Ink Tools keeps `smallButtonWidth`.
+
+## Settings panes
+
+Read 2026-12-30 on the Manta, firmware Chauvet 3.32.46, from `inkctl snapshot` bounds and full-screen
+captures; no capture enters the repository (My Account, System and Wi-Fi show the owner's data).
+
+- My Account: three rows of 164 px pitch («Profile», «Data Sync» with ›, «Server Location» with
+  its value), then «Log out», a full-width text target 140 px high. Every element is a
+  [List row](#list-row) or a [Chevron](#chevron).
+- Drive: a description of 297 px, then four rows of 162 px: a 61 px state icon at the side margin,
+  the service's name, and at the trailing margin a 72 px account icon or a
+  [Small filled button](#small-filled-button) «Authorize».
+- Battery: value rows, a [Switch](#switch) row with a description under its title
+  («No Load Shutdown»), and a gray hint line («Save battery by enabling Auto Sleep»).
+- System: value rows, a [Switch](#switch) row («Auto Update»), small filled buttons at the trailing
+  margin («Check», «Clear», «Restart»), a solid 2 px line under «Software Update»
+  (`under_line_update`), the serial number's barcode, and chevron rows.
+- User Manual: a document view, not a list. Its title bar has ‹, a divider and a return icon on the
+  leading side, the centered title, and search and contents icons on the trailing side; the
+  [Pager](#component-table) sits at the foot («1 / 182», the current page bold). `uiautomator`
+  never finishes on this view: `inkctl snapshot --all` waits until its timeout.
 
 ## Selection border
 
@@ -254,16 +287,21 @@ the tablet draws for it is [to measure] in the next device round.
 Read 2026-11-26 from a note's menu › Rename, on the Manta, from `inkctl snapshot` bounds and a
 full-screen capture. Crop of the dialog: `320, 513, 1280, 658`.
 
-- The box: 1280 x 658 px, a 1 px ink border, small rounded corners. The Loading dialog has square
-  corners ([How the native widgets draw](#how-the-native-widgets-draw)).
-- The title band: from y 513 to about 690, closed by a 1 px ink line. The title «Rename»
+Read again 2026-12-30 by a pixel column and a pixel row, which settles the 1 px of 2026-11-26
+against the 2 px of the [pass of 2026-12-03](../../docs/research/2026-12-supernote-native-ui.md#dialogs-and-confirm-buttons):
+the pass was right.
+
+- The box: 1280 x 660 px (y 512 to 1171), a 2 px ink border, corners of about 8 px, a light gray
+  shadow outside its top edge. The Loading dialog has square corners
+  ([How the native widgets draw](#how-the-native-widgets-draw)).
+- The title band: from y 512 to 690, closed by a 2 px ink line at y 691. The title «Rename»
   (`tv_rename_title`, `873, 570, 172, 63`) is bold and centered.
-- The field (`et_rename`, `400, 784, 1118, 102`): a 1 px ink border, with a clear ⊗ at its
+- The field (`et_rename`, `400, 784, 1118, 102`): a 2 px ink border, with a clear ⊗ at its
   trailing end.
-- A 1 px line above the button row.
-- Cancel (`ll_rename_cancel`, target `995, 979, 231, 193`): drawn as an outlined box of 231 x 85
-  px (`995, 1032, 231, 85`). OK (`ll_rename_confirm`, target `1287, 979, 231, 193`): the same size,
-  filled ink with paper text. 61 px between the two.
+- A 2 px line above the button row, at y 977.
+- Cancel (`ll_rename_cancel`, target `995, 979, 231, 193`): drawn as an outlined box of 231 x 86
+  px with a 2 px border (`995, 1032, 231, 86`). OK (`ll_rename_confirm`, target `1287, 979, 231, 193`):
+  the same size, filled ink with paper text. 61 px between the two.
 
 Where two screens disagree: the confirm dialog's buttons are 198 x 84 px
 ([Component table](#component-table)), the rename dialog's 231 x 85 px. No Ink Tools component
@@ -349,7 +387,11 @@ Read 2026-11-26 from a lasso selection in a note. Crop: `193, 222, 936, 114`.
 - Each icon 63 x 63 px, centered (26 px in from the sides, 25 px from the top).
 - A 2 px gap between groups: after Cut (x 541, Title at 543) and after Link (x 893, Delete at
   895).
-- The toolbar box: a 1 px border, small rounded corners.
+- The toolbar box: a 2 px border, corners of about 4 px (read again 2026-12-30 on a box of
+  936 x 114 px at `150, 387`: the toolbar follows the selection).
+- More opens a list of rows on a 142 px pitch, 2 px lines between them: «Flip Horizontal», «Flip
+  Vertical», «Recognize as Text», «Recognize as Digest», «New Event», «New Task», «Insert
+  Sticker», «Make Heading…» (2026-12-30).
 
 ## Toast
 
@@ -417,7 +459,7 @@ native element met maps to one Ink Tools component, or to «new».
 | Sidebar button | a note (`button_container` 116 x 141, icon 63, `button_tag`); a document (119 x 116) | icon 63 px; the open tool in the selection border | none: plugins register their icon, the host draws it |
 | Selection border | the sidebar's open tool; Manage Pages' current page; the apps' open nav item (To-Do, Digest, Mail) | [Selection border](#selection-border) | tokens only; [#287](https://github.com/martonpaulo/ink-tools/issues/287) |
 | Pager | Add Language (first, previous, «1 / 5», next, last); Mail; Manage Pages; a document's page bar (`side_pageBar` 1920 x 116) | the current page underlined | `Pager` |
-| Search field | Add Language («Enter language name» with a magnifier); To-Do («Enter task» with a calendar icon and a gray «Add») | underline only, no box | `SearchField` |
+| Search field | Add Language («Enter language name» with a magnifier); To-Do («Enter task» with a calendar icon and a gray «Add») | underline only, no box: on Add Language a field 160 px high, a 2 px black underline across the content width, the magnifier ([Icons](#icons)) at the side margin, the placeholder gray 158 (`#9E9E9E`) 99 px in (2026-12-30) | `SearchField` |
 | Empty state | Digest («No Digests Yet», a large icon over a bold line) | icon about 90 px, bold `sp_px_30` | new |
 | Badge | a plugin's «Official» (Apps › Plugins); InkHub's like and download counts | small rounded outline | new |
 | Calendar grid | Calendar (month, `big_date` with ‹ ›, today ringed in a square) | day cells about 165 x 175 px | none needed yet |
@@ -447,11 +489,7 @@ Measured from the vendor UI library in `com.ratta.settings` (`supernoteuilib`, f
 Still to read ([#272](https://github.com/martonpaulo/ink-tools/issues/272)), in one round whose steps are in
 [`docs/research/2026-12-native-controls-left.md`](../../docs/research/2026-12-native-controls-left.md#the-round):
 
-- Settings › My Account, Drive, Battery, System and User Manual.
-- Wi-Fi's signal and lock icons, and the ✓ on a row's leading side.
-- The search field's sizes and the download arrow (Add Language).
-- The rename dialog's and the lasso toolbar's border and corners again: this page reads 1 px, the
-  [pass of 2026-12-03](../../docs/research/2026-12-supernote-native-ui.md#dialogs-and-confirm-buttons) 2 px.
-- The lasso toolbar's More list, and the color of the sidebar's short divider.
-- A native progress bar on the screen, and the face the tablet draws for `monospace`.
+- A native progress bar on the screen: none showed in the round of 2026-12-30, so the bar keeps
+  the vendor library's numbers.
+- The face the tablet draws for `monospace` (the round's step 6).
 - Each new component's exact pixel sizes, which the table above gives only as element bounds.
