@@ -3,6 +3,7 @@ export const PACKAGE_NAME = 'ink-core';
 export * from './apertium';
 export * from './dictionary';
 export * from './encyclopedia';
+export {esperantoCorrector, xSystemToEsperanto} from './esperanto';
 export * from './lasso';
 export * from './lookupCheck';
 export {MOON_LETTERS, recognizeMoonLetter, type MoonReading} from './moon';
