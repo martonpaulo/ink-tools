@@ -362,6 +362,18 @@ const STATES = {
     await STATES.settings(page)
     await page.evaluate("document.getElementById('settings-details').open = true")
   },
+  // Developer Tools shown (#767), and Note Structure of the kept note.
+  'settings-developer': async (page) => {
+    await STATES.settings(page)
+    await page.evaluate("document.getElementById('show-developer').click()")
+    await page.until("document.getElementById('developer-structure-show')")
+    await page.evaluate("document.getElementById('developer').scrollIntoView({ block: 'end' })")
+  },
+  'developer-structure': async (page) => {
+    await STATES['settings-developer'](page)
+    await page.evaluate("document.getElementById('developer-structure-show').click()")
+    await page.until("document.getElementById('developer-structure')?.open")
+  },
   pair: async (page) => {
     await openSettings(page)
     await page.evaluate("document.querySelector('#connections button').click()")

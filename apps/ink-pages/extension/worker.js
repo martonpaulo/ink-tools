@@ -8,14 +8,17 @@ const OPAQUE = 255
 const HEX = 16
 let reader
 
+/** The bytes of a note's file; a file that cannot be read fails `unreadable`. */
+const bytesOf = (file) => file.arrayBuffer().catch(() => {
+  throw Object.assign(new Error('the file could not be read'), { kind: 'unreadable' })
+})
+
 const calls = {
   start: (module) => {
     reader = new Reader(module)
   },
   open: async (file) => {
-    const bytes = await file.arrayBuffer().catch(() => {
-      throw Object.assign(new Error('the file could not be read'), { kind: 'unreadable' })
-    })
+    const bytes = await bytesOf(file)
     const opened = reader.open(new Uint8Array(bytes))
     // The library knows a copy by its bytes (#971); they are read here once.
     const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
@@ -40,9 +43,7 @@ const calls = {
   // The picture of a note's first page for the library (#333), `width` pixels wide, as a PNG. The worker
   // that makes them opens one note after another; the note open in a page has a worker of its own.
   cover: async (file, width) => {
-    const bytes = await file.arrayBuffer().catch(() => {
-      throw Object.assign(new Error('the file could not be read'), { kind: 'unreadable' })
-    })
+    const bytes = await bytesOf(file)
     const [first] = reader.open(new Uint8Array(bytes)).pages
     if (!first) throw Object.assign(new Error('the note has no page'), { kind: 'damaged' })
     const { pixels } = await reader.draw(0, greysOfPicture)
@@ -53,6 +54,20 @@ const calls = {
     context.imageSmoothingQuality = 'high'
     context.drawImage(page, 0, 0, cover.width, cover.height)
     return cover.convertToBlob({ type: 'image/png' })
+  },
+  // A kept note's structure for Developer Tools (#767): its size, the reader's check, and each page's size, its
+  // elements' numbers, kinds and boxes, and the record that cannot be read; never a word or a pixel of the note.
+  structure: async (file) => {
+    const bytes = await bytesOf(file)
+    const { pages } = reader.open(new Uint8Array(bytes))
+    return {
+      bytes: bytes.byteLength, check: reader.check(), copyOnly: reader.copyOnly(),
+      pages: pages.map(({ width, height }, page) => {
+        const unselectable = reader.unselectable(page)
+        const elements = unselectable ? [] : reader.elements(page).map(({ number, kind, frame }) => ({ number, kind, frame }))
+        return { width, height, elements, unselectable }
+      }),
+    }
   },
   find: (text) => reader.find(text),
   // The note's Headings for the side list, and the picture of one whose words were not recognized (#331).

@@ -225,6 +225,13 @@
     "golden": "packages/plugin-files/src/log.ts"
    },
    {
+    "rule": "The run log's bound, 2000 lines: plugin-files' log, copied into the lines Ink Pages' Developer Tools keep for Export Logs, as the extension imports no package (#767)",
+    "owner": "packages/plugin-files/src/log.ts",
+    "other": "apps/ink-pages/extension/developer.js",
+    "pattern": "MAX_LINES = 2000",
+    "golden": "packages/plugin-files/src/log.ts"
+   },
+   {
     "rule": "A plugin package's config file: PluginConfig.json, read from the .snplg",
     "owner": "cli/inkctl/src/inkctl",
     "other": "scripts/device_build.py",

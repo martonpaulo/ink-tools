@@ -268,7 +268,7 @@ What Ink Pages' browser extension keeps, asks for and ships, apart from its two 
   file the owner uploads only from a built extension that asks for nothing without a reason in
   `store/listing.json`, for no site at install, and for no code from outside the package, and writes none while an
   access waits for a decision. The owner uploads it; no workflow holds a store key.
-- **Logs.** The console only, with no note name, path or search: [Note names in logs](#note-names-in-logs).
+- **Logs.** The console, and the lines Developer Tools keep for Export Logs, with no note name, path or search: [Note names in logs](#note-names-in-logs).
 
 ## Ink Pages over Wi-Fi
 
@@ -358,6 +358,9 @@ person can send a log without reading it first ([#908](https://github.com/marton
   masked. A failure's sentence goes to the terminal and names what the person asked for there.
   `tests/inkctl.test.sh` runs open, search, edit, a send, a pull and their failures with a marked name and
   finds it in no line.
-- **What comes next.** The log export of [#767](https://github.com/martonpaulo/ink-tools/issues/767) and the bug
-  report of [#659](https://github.com/martonpaulo/ink-tools/issues/659) follow the same rule, each with its test
-  over marked content.
+- **Export Logs.** The extension's Developer Tools ([#767](https://github.com/martonpaulo/ink-tools/issues/767)) keep,
+  only while they are shown, the same failure lines and, while Detailed Logs are on, `logStep` lines of codes and
+  numbers only: a value with a digit, a space or a dot is left out, so an edit's key, a path or a name never passes.
+  The exported file adds the version, the browser and the system. `extension/test/developer.test.mjs` exports
+  failures and steps that carry a marked name, text and key and finds none of them. The bug report of
+  [#659](https://github.com/martonpaulo/ink-tools/issues/659) follows the same rule.

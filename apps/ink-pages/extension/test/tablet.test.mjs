@@ -282,7 +282,7 @@ async function workerId(browser) {
   throw new Error('Brave did not start the extension')
 }
 
-test('in Brave: version 6 of the database keeps the notes of version 1 and adds the tablet, the sends (#448), the settings (#927), the histories (#314) and the sessions (#363)', brave, async (t) => {
+test('in Brave: version 7 of the database keeps the notes of version 1 and adds the tablet, the sends (#448), the settings (#927), the histories (#314), the sessions (#363) and the kept log lines (#767)', brave, async (t) => {
   const copy = testBuild({ worker: false })
   const browser = await openBrave({ extension: copy, args: ['--headless=new'] })
   t.after(() => browser.finish())
@@ -308,7 +308,7 @@ test('in Brave: version 6 of the database keeps the notes of version 1 and adds 
     const store = await import('./store.js')
     const library = await import('./library.js')
     return { stores: [...(await store.database()).objectStoreNames], notes: (await library.listNotes()).map(({ id }) => id) }
-  })()`), { stores: ['backups', 'edits', 'events', 'history', 'notes', 'sessions', 'settings', 'tablets', 'words'], notes: ['old'] })
+  })()`), { stores: ['backups', 'edits', 'events', 'history', 'logs', 'notes', 'sessions', 'settings', 'tablets', 'words'], notes: ['old'] })
 })
 
 test('in Brave: pairs, pulls, reads the open page and sends a waiting edit through the queue', { skip: brave.skip || (!BUILT && 'no build: make extension') }, async (t) => {

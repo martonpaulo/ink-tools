@@ -11,7 +11,7 @@ const EXTENSION = `${APP}/extension`
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'list-width', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
-  'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'pair', 'pair-failed',
+  'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded',
   'not-downloaded', 'downloaded',
@@ -30,6 +30,8 @@ const START = ['start']
 /** The screens of Settings, of a tablet that does not answer (#921, #493), and of signing in to Supernote Cloud (#363). */
 const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'settings-paired', 'settings-off', 'forget', 'start-tablet-failed',
   'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in', 'cloud-again']
+/** Developer Tools in Settings, and Note Structure of a kept note (#767). */
+const DEVELOPER = ['settings-developer', 'developer-structure']
 /** A selection on a page, while it moves or is resized (#1011), resized by keys (#1018), its menu (#898), a selection rectangle (#1010), and Delete and Cut that remove nothing (#883). */
 const SELECT = ['selected', 'moving', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed']
 /** The status line of an open note and its recent sends (#448). */
@@ -62,7 +64,7 @@ const RULES = [
   { paths: [`${APP}/NoteFormat/Tests/NoteFormatTests/Fixtures/`], screens: OPENS, why: 'the sample notes the screens open' },
   {
     paths: [`${EXTENSION}/library.js`, `${EXTENSION}/store.js`, `${EXTENSION}/backups.js`],
-    screens: ['start', 'reading', 'library', 'search-all', 'library-filters', 'library-copies', 'remove', ...SYNC, ...EDITS], why: 'keeps each note opened, which the first screen lists, its sends and its history',
+    screens: ['start', 'reading', 'library', 'search-all', 'library-filters', 'library-copies', 'remove', ...SYNC, ...EDITS, ...DEVELOPER], why: 'keeps each note opened, which the first screen and Note Structure list, its sends, its history and the lines Developer Tools keep',
   },
   {
     paths: [`${EXTENSION}/covers.js`, `${EXTENSION}/filters.js`],
@@ -71,9 +73,13 @@ const RULES = [
   {
     paths: [
       `${EXTENSION}/zip.js`, `${EXTENSION}/shells/extension/`, `${EXTENSION}/shell.js`, `${EXTENSION}/aim.js`,
-      `${EXTENSION}/edit-limits.js`, `${EXTENSION}/log.js`,
+      `${EXTENSION}/edit-limits.js`,
     ],
     screens: START, why: 'loaded with the extension, and no screen shows what it does yet',
+  },
+  {
+    paths: [`${EXTENSION}/developer.js`, `${EXTENSION}/log.js`],
+    screens: ['start', ...DEVELOPER], why: 'Developer Tools and the lines they keep for Export Logs (#767)',
   },
   { paths: [`${EXTENSION}/save.js`], screens: ['start', 'send', 'send-taken'], why: 'sends a whole note (#504)' },
   { paths: [`${EXTENSION}/search.js`], screens: ['start', 'search-all'], why: 'the search over every kept note (#519)' },
@@ -84,7 +90,7 @@ const RULES = [
   },
   { paths: [`${EXTENSION}/editing.js`], screens: ['start', 'editing'], why: 'the choice to edit, which the notice before the first edit turns on' },
   { paths: [`${EXTENSION}/helper-request.js`], screens: ['start', 'inserted', 'ink-pasted'], why: 'the request of an edit that the tablet and the shared writer read, the base64 of an inserted picture, and a paste split into calls' },
-  { paths: [`${EXTENSION}/settings.js`, `${EXTENSION}/report.js`], screens: ['start', ...CONNECTED], why: 'the code of Settings, with its Report a Bug link (#659)' },
+  { paths: [`${EXTENSION}/settings.js`, `${EXTENSION}/report.js`], screens: ['start', ...CONNECTED, ...DEVELOPER], why: 'the code of Settings, with its Report a Bug link (#659) and Developer Tools (#767)' },
   { paths: [`${EXTENSION}/sync.js`], screens: ['start', ...SYNC], why: 'the state of the status line and its recent sends' },
   {
     paths: [

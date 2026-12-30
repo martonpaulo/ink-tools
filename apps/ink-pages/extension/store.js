@@ -1,13 +1,13 @@
 // The extension's own database (#971): the kept notes, their words, the waiting edits and the backups;
 // since version 2 the paired tablet too (#972), since version 3 each note's recent sends (#448), and since
 // version 4 the person's settings, such as the choice to edit (#927), and since version 5 each note's history of
-// edits for Undo and Redo (#314), which names the backups an Undo needs (#890), and since version 6 the session
-// of an account, Supernote Cloud's (#363).
+// edits for Undo and Redo (#314), which names the backups an Undo needs (#890), since version 6 the session
+// of an account, Supernote Cloud's (#363), and since version 7 the lines Developer Tools keep for Export Logs (#767).
 // The page and the background worker open it alike. A transaction is atomic, so a stopped worker or a
 // closed tab leaves the whole change or none of it. A new version needs an upgrade step here and its test.
 
 const NAME = 'ink-pages'
-const VERSION = 6
+const VERSION = 7
 /** The version that added each note's recent sends (#448). */
 const WITH_SENDS = 3
 /** The version that added the person's settings (#927). */
@@ -16,6 +16,8 @@ const WITH_SETTINGS = 4
 const WITH_HISTORY = 5
 /** The version that added the sessions of accounts (#363). */
 const WITH_SESSIONS = 6
+/** The version that added the lines Developer Tools keep (#767). */
+const WITH_LOGS = 7
 
 /** Each version's stores and their indexes, from the version the database had, `from`. */
 function upgrade(database, from) {
@@ -31,6 +33,8 @@ function upgrade(database, from) {
   if (from < WITH_HISTORY) database.createObjectStore('history', { keyPath: 'note' })
   // The session of each account, by its route (`cloud.js`): the email, the token and the device's id; never a password.
   if (from < WITH_SESSIONS) database.createObjectStore('sessions', { keyPath: 'route' })
+  // The lines Developer Tools keep while they are shown, oldest first (`developer.js`): no name, text or key of a note.
+  if (from < WITH_LOGS) database.createObjectStore('logs', { keyPath: 'seq', autoIncrement: true })
 }
 
 function version1(database) {

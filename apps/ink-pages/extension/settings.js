@@ -4,11 +4,15 @@
 // connection: one more line in `destinations.js` is one more row, with its words in `copy.js`.
 // Pairing the tablet starts here (#493), and signing in to Supernote Cloud (#363). A connection's sites are
 // asked for from the press that turns it on, and only then (#974).
+// Developer Tools (#767): one switch under Report a Bug, off at first, and while it is on their own section, last;
+// while it is off nothing of them is drawn and nothing is read but the switch (`developer.js`).
 import { STATES } from './connection.js'
 import { COPY } from './copy.js'
 import { destinations } from './destinations.js'
+import { developerTools, exportName, exportText, keptLines, showDeveloperTools, turnDetailedLogs } from './developer.js'
 import { logFailure } from './log.js'
-import { listNotes, space } from './library.js'
+import { listNotes, noteOf, space } from './library.js'
+import { NoteWorker } from './note-worker.js'
 import { reportBugUrl, systemFacts } from './report.js'
 import { shell } from './shell.js'
 
@@ -31,12 +35,18 @@ let shown = 0
 export async function showSettings() {
   const showing = shown += 1
   const routes = Object.keys(destinations)
-  const [states, notes, used] = await Promise.all([
+  const [states, notes, used, developer] = await Promise.all([
     Promise.all(routes.map((route) => destinations[route].state().catch(() => null))),
     listNotes(),
     space(),
+    developerTools().catch((error) => {
+      logFailure(error)
+      return null
+    }),
   ])
+  const lines = developer?.show ? await keptLines().catch(() => null) : []
   if (showing !== shown) return
+  drawDeveloperTools(developer, lines, notes)
   const waiting = (route) => notes.filter((note) => note.route === route).reduce((sum, { edits }) => sum + edits, 0)
   $('connections').replaceChildren(...routes.map((route, at) => row(route, states[at], waiting(route))))
   $('used').replaceChildren(...COPY.used(used).map((line) => element('li', { textContent: line })))
@@ -203,8 +213,187 @@ function askForget(route) {
   forgetting.showModal()
 }
 
+// MARK: Developer Tools
+
+/** How many elements of one page Note Structure lists; the rest are counted. */
+const MOST_ELEMENTS_LISTED = 480
+/** The compiled reader for Note Structure, made at its first press. */
+let compiled = null
+/** The address of the last file Export Logs made, freed at the next one. */
+let lastExport = null
+
+/** A row of the section: its control, and the sentence under it, which the control names as its description. */
+function devRow(control, id, note) {
+  control.setAttribute('aria-describedby', id)
+  return [element('div', {}, control), element('p', { id, textContent: note })]
+}
+
+/** A switch with its name, for the rows of Developer Tools. */
+function devSwitch(id, name, on, change) {
+  const toggle = element('input', { type: 'checkbox', id, checked: on })
+  toggle.setAttribute('role', 'switch')
+  toggle.addEventListener('change', () => void change(toggle.checked))
+  return [toggle, element('label', { htmlFor: id, textContent: ` ${name}` })]
+}
+
+/** Draws the switch and, while it is on, the section; `choice` is null when it could not be read. */
+function drawDeveloperTools(choice, lines, notes) {
+  const words = COPY.developer
+  const show = $('show-developer')
+  show.checked = choice?.show === true
+  show.disabled = choice === null
+  const section = $('developer')
+  section.hidden = !choice?.show
+  if (!choice?.show) {
+    section.replaceChildren()
+    return
+  }
+  const [detailed, detailedName] = devSwitch('developer-detailed', words.detailed, choice.detailed, turnDetailed)
+  const detailedLine = element('div', {}, detailed, detailedName)
+  detailed.setAttribute('aria-describedby', 'developer-detailed-note')
+  const exporting = element('button', { type: 'button', id: 'developer-export', textContent: words.export })
+  exporting.addEventListener('click', () => void exportLogs())
+  const turnOff = element('button', { type: 'button', id: 'developer-turn-off', textContent: words.turnOff })
+  turnOff.addEventListener('click', () => void showDeveloper(false))
+  section.replaceChildren(
+    element('h2', { id: 'developer-title', textContent: words.section }),
+    detailedLine,
+    element('p', { id: 'developer-detailed-note', textContent: `${words.detailedNote} ${choice.detailed ? words.detailedUntil(choice.until) : words.detailedOff}` }),
+    ...devRow(exporting, 'developer-export-note', lines === null ? words.exportFailed : words.exportNote(lines.length)),
+    ...structureRows(notes),
+    ...devRow(turnOff, 'developer-turn-off-note', words.turnOffNote),
+  )
+}
+
+/** Note Structure: the kept notes to choose from and the button that shows one; a sentence when none is kept. */
+function structureRows(notes) {
+  const words = COPY.developer
+  if (notes.length === 0) return [element('p', { textContent: `${words.structure}: ${words.structureNone}` })]
+  const pick = element('select', { id: 'developer-note' },
+    ...notes.map(({ id, name }) => element('option', { value: id, textContent: name })))
+  const go = element('button', { type: 'button', id: 'developer-structure-show', textContent: words.structureShow })
+  go.addEventListener('click', () => void showStructure(pick.value, pick.selectedOptions[0]?.textContent ?? ''))
+  go.setAttribute('aria-describedby', 'developer-structure-note')
+  return [
+    element('div', {}, element('label', { htmlFor: 'developer-note', textContent: `${words.structurePick} ` }), pick, ' ', go),
+    element('p', { id: 'developer-structure-note', textContent: words.structureNote }),
+  ]
+}
+
+async function showDeveloper(on) {
+  say()
+  try {
+    await showDeveloperTools(on)
+  } catch (error) {
+    logFailure(error)
+    say(COPY.turnFailed)
+  }
+  await showSettings()
+  // The section went away with the button pressed in it: the switch keeps the keyboard's place.
+  if (!on) $('show-developer').focus()
+}
+
+async function turnDetailed(on) {
+  say()
+  try {
+    await turnDetailedLogs(on)
+  } catch (error) {
+    logFailure(error)
+    say(COPY.turnFailed)
+  }
+  const choice = await developerTools().catch(() => null)
+  const words = COPY.developer
+  if (!choice?.show) return
+  $('developer-detailed').checked = choice.detailed
+  $('developer-detailed-note').textContent = `${words.detailedNote} ${choice.detailed ? words.detailedUntil(choice.until) : words.detailedOff}`
+}
+
+/** Export Logs: the kept lines as a text file, downloaded by the browser; its name is said under the button. */
+async function exportLogs() {
+  const words = COPY.developer
+  const note = $('developer-export-note')
+  try {
+    const now = Date.now()
+    const text = exportText({ version: shell.version, ...systemFacts(globalThis.navigator) }, await keptLines(), now)
+    if (lastExport) URL.revokeObjectURL(lastExport)
+    lastExport = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
+    const name = exportName(now)
+    element('a', { href: lastExport, download: name }).click()
+    note.textContent = words.exported(name)
+  } catch (error) {
+    logFailure(error)
+    note.textContent = words.exportFailed
+  }
+}
+
+/** Note Structure of the kept note `id`: read by a reader of its own, in its own worker, ended after. */
+async function showStructure(id, name) {
+  const words = COPY.developer
+  say()
+  let structure
+  try {
+    compiled ??= WebAssembly.compileStreaming(fetch('page-reader.wasm'))
+    const worker = new NoteWorker(await compiled)
+    try {
+      structure = await worker.call('structure', (await noteOf(id)).copy)
+    } finally {
+      worker.end()
+    }
+  } catch (error) {
+    if (!error.kind) {
+      compiled = null
+      logFailure(error)
+    }
+    say(words.structureFailed(error.kind ?? 'start', name))
+    return
+  }
+  const dialog = structureDialog()
+  $('developer-structure-title').textContent = words.structureTitle(name)
+  $('developer-structure-about').textContent = words.structureAbout({ ...structure, pages: structure.pages.length })
+  $('developer-structure-pages').replaceChildren(...structure.pages.map((page, at) => {
+    const shown = page.elements.slice(0, MOST_ELEMENTS_LISTED).map((item) => element('li', { textContent: words.structureElement(item) }))
+    const more = page.elements.length - shown.length
+    if (more > 0) shown.push(element('li', { textContent: words.structureMore(more) }))
+    return element('li', { textContent: words.structurePage(page, at) }, ...(shown.length ? [element('ul', {}, ...shown)] : []))
+  }))
+  dialog.showModal()
+  // Close takes the keyboard, at the foot; the dialog shows its title and its first page first.
+  dialog.scrollTop = 0
+}
+
+/** The dialog of Note Structure, made at its first showing; Close and Escape close it. */
+function structureDialog() {
+  const made = $('developer-structure')
+  if (made) return made
+  const close = element('button', { type: 'submit', value: 'close', textContent: COPY.developer.close, autofocus: true })
+  const dialog = element('dialog', { id: 'developer-structure' }, element('form', { method: 'dialog' },
+    element('h2', { id: 'developer-structure-title' }),
+    element('p', { id: 'developer-structure-about' }),
+    element('ul', { id: 'developer-structure-pages' }),
+    element('div', { className: 'actions' }, close)))
+  dialog.setAttribute('aria-labelledby', 'developer-structure-title')
+  dialog.setAttribute('aria-describedby', 'developer-structure-about')
+  document.body.append(dialog)
+  return dialog
+}
+
+/** The switch under Report a Bug and the section's place, last in Settings: made once, as page.html has neither. */
+function startDeveloperTools() {
+  const words = COPY.developer
+  const [show, name] = devSwitch('show-developer', words.show, false, showDeveloper)
+  // Gray until the stored choice is read, so a press never saves over it.
+  show.disabled = true
+  show.setAttribute('aria-describedby', 'show-developer-note')
+  $('report-title').closest('section').append(element('div', {}, show, name),
+    element('p', { id: 'show-developer-note', textContent: words.showNote }))
+  const section = element('section', { id: 'developer', hidden: true })
+  section.setAttribute('aria-labelledby', 'developer-title')
+  $('settings').append(section)
+}
+
 /** Fills the words that never change, once. */
 export function startSettings() {
+  startDeveloperTools()
   $('settings-title').textContent = COPY.settings
   $('settings-done').textContent = COPY.done
   $('connections-title').textContent = COPY.connectionsTitle

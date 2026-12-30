@@ -9,6 +9,7 @@
 // never because a request left (#891). Every change is announced on one BroadcastChannel, so an open page
 // shows it with no timer.
 import { SIGNED_OUT, WAITS } from './connection.js'
+import { logStep } from './log.js'
 import { answer, transaction } from './store.js'
 
 /** Why an edit waits and is never sent: its note may be written only as a copy (#923), the queue's reason. */
@@ -46,6 +47,8 @@ export async function record({ events }, { note, route, kind, reason = null, ste
   if (!Object.values(EVENTS).includes(kind)) throw new TypeError(`no such event: ${kind}`)
   const times = kind === EVENTS.sent ? stepTimes(steps) : null
   await answer(events.add({ note, route, kind, reason, at: now, ...(times && { steps: times }) }))
+  // Detailed Logs (#767) keep the same facts but the note's id, in a transaction of their own, not awaited here.
+  logStep('send', { kind, route, reason, ...times })
   // The keys of one note come in the order they were added.
   const keys = await answer(events.index('note').getAllKeys(note))
   for (const key of keys.slice(0, -MOST_EVENTS)) await answer(events.delete(key))

@@ -515,6 +515,42 @@ export const COPY = {
   reportTitle: 'Report a Bug',
   reportAbout: 'Opens the bug form on GitHub, with the Ink Pages version, browser and system filled in. Your notes are never included. You review the form and submit it yourself.',
   reportBug: 'Report a Bug…',
+  // Developer Tools (#767): the plugins' words (ui-kit's DEVELOPER_TEXT) where they say the same thing.
+  developer: {
+    section: 'Developer Tools',
+    show: 'Show Developer Tools',
+    showNote: 'Adds the Developer Tools section with the logs and their options.',
+    detailed: 'Detailed Logs',
+    detailedNote: 'Adds each send and the time of each of its steps to the logs.',
+    detailedOff: 'They turn off by themselves one day after you turn them on.',
+    detailedUntil: (at) => `On until ${when.format(at)}, then they turn off by themselves.`,
+    export: 'Export Logs',
+    exportNote: (count) => `Saves the logs, ${counted(count, 'line')} now, as a text file in your downloads. The file holds no note name, text or key.`,
+    exported: (name) => `Saved as ${name}`,
+    exportFailed: 'The logs were not saved. Reload this page and try again.',
+    structure: 'Note Structure',
+    structureNote: 'Shows how Ink Pages reads a kept note: its pages, the kind and box of each element, and what it cannot read. It shows no text of the note.',
+    structureNone: 'No note is kept yet. Open a note first.',
+    structurePick: 'Kept note',
+    structureShow: 'Show Structure…',
+    structureTitle: (name) => `Structure of “${name}”`,
+    structureAbout: ({ bytes, pages, check, copyOnly }) => [
+      `${size(bytes)}, ${counted(pages, 'page')}.`,
+      check.problem === null ? 'Ink Pages can write it again unchanged.'
+        : `Read-only: ${check.problem}${check.part === null ? '' : ` (${check.part})`}${check.page === null ? '' : ` on page ${number.format(check.page)}`}.`,
+      ...(copyOnly ? ['Its edits leave only as a copy.'] : []),
+    ].join(' '),
+    structurePage: ({ width, height, elements, unselectable }, page) => `Page ${number.format(page + 1)}: ${number.format(width)} × ${number.format(height)} pixels, `
+      + (unselectable ? `record ${unselectable.position === null ? 'unknown' : number.format(unselectable.position)} (${unselectable.kind ?? 'unknown kind'}) cannot be read: ${unselectable.cause}`
+        : counted(elements.length, 'element')),
+    // The reader's own values, as it gives them: a developer compares them with a note's records.
+    structureElement: ({ number: at, kind, frame }) => `${at}: ${kind}, left ${frame.left}, top ${frame.top}, right ${frame.right}, bottom ${frame.bottom}`,
+    structureMore: (count) => `and ${counted(count, 'element')} more`,
+    structureFailed: (kind, name) => COPY.failure(kind, name),
+    close: 'Close',
+    turnOff: 'Turn Off Developer Tools',
+    turnOffNote: 'Hides this section, turns Detailed Logs off and removes the kept lines.',
+  },
   connection: (route) => CONNECTIONS[route],
   on: 'On',
   off: 'Off',
