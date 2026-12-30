@@ -81,6 +81,13 @@ const layout = (value) => async (page) => {
   await page.press('ArrowRight')
   await page.until(drawn)
 }
+/** Note `name` with the side list on its Stars view, once `shown` holds. */
+const stars = (name, shown) => async (page) => {
+  await open(name)(page)
+  await page.evaluate("document.getElementById('side').hidden && document.getElementById('toggle').click()")
+  await page.evaluate("Object.assign(document.getElementById('side-view'), { value: 'stars' }).dispatchEvent(new Event('change'))")
+  await page.until(shown)
+}
 const fail = async (page) => {
   await page.drop(sample('blank').file, sample('content').file)
   await page.until("document.body.innerText.includes('Drop one')")
@@ -101,6 +108,9 @@ const STATES = {
     for (let step = 0; step < 4; step += 1) await page.press('ArrowRight')
     await page.until(listed)
   },
+  // The Stars view of the side list (#349): a note's one mark with its picture, and a note with none.
+  stars: stars('blank-a6x-3.15.27-shapes-rtr', "document.querySelector('#stars canvas')?.width > 0"),
+  'no-stars': stars('shapes-tablet', "!document.getElementById('side-note').hidden"),
   find: find(WITH_WORDS, 'e'),
   results: async (page) => {
     await find(WITH_WORDS, 'e')(page)

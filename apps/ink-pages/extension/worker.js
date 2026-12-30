@@ -73,6 +73,17 @@ const calls = {
   // The note's Headings for the side list, and the picture of one whose words were not recognized (#331).
   headings: () => reader.headings(),
   headingPicture: (index) => ({ rgba: rgbaOf(reader.headingPicture(index)) }),
+  // The note's five-star marks, and the picture of the band each marks, `width` pixels wide at most, made smaller
+  // here so the list keeps no page-wide picture of each (#349).
+  stars: () => reader.stars(),
+  starPicture: async (index, { left, top, right, bottom }, width) => {
+    const [wide, high] = [right - left, bottom - top]
+    const whole = await createImageBitmap(new ImageData(rgbaOf(reader.starPicture(index)), wide, high))
+    if (width >= wide) return { bitmap: whole }
+    const bitmap = await createImageBitmap(whole, { resizeWidth: width, resizeHeight: Math.max(1, Math.round(width * high / wide)), resizeQuality: 'high' })
+    whole.close()
+    return { bitmap }
+  },
   // A copy of the open note with its edits waiting (#887); the open note stays as it is.
   copy: (edits) => reader.copy(edits),
   // Selecting and moving the elements of a page (#898), and what an edit of them is aimed at (#892, #893).

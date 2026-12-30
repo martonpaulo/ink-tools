@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
-import { driveFakeCopy, leave } from './driver.mjs'
+import { driveFakeCopy, openCopied, leave } from './driver.mjs'
 import { sample } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -25,11 +25,7 @@ before(async () => {
 })
 after(() => leave(page, folder))
 
-async function open(name) {
-  await page.reload("document.body.dataset.view === 'start'")
-  await page.choose(path.join(folder, 'extension', `${name}.note`))
-  await page.until(`document.getElementById('name').textContent === '${name}.note'`)
-}
+const open = (name) => openCopied(page, folder, name)
 
 /** Picks a view in the bar, as a person does. */
 const pick = (layout) => page.evaluate(`(() => {

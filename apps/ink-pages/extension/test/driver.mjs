@@ -115,6 +115,13 @@ export async function driveFakeCopy(extension, prefix, notes = []) {
   return { folder, copy, page: await drive(copy) }
 }
 
+/** Opens note `name` of a copy that `driveFakeCopy` made in `folder`, from the first screen, and waits until it shows. */
+export async function openCopied(page, folder, name) {
+  await page.reload("document.body.dataset.view === 'start'")
+  await page.choose(path.join(folder, 'extension', `${name}.note`))
+  await page.until(`document.getElementById('name').textContent === '${name}.note'`)
+}
+
 /**
  * The script that `until` runs in the page: true once `condition` holds within `ms`, else false. The condition
  * may `await`; a Promise itself is refused, as it is always true and would wait for nothing.

@@ -324,7 +324,7 @@ header {
   background: var(--paper);
   box-shadow: var(--shadow);
 }
-#side #results button, #side #headings button { justify-items: start; text-align: start; }
+#side #results button, #side #headings button, #side #stars button { justify-items: start; text-align: start; }
 #results .line, #headings .line { overflow-wrap: anywhere; }
 #results .on, #headings .on { color: var(--secondary); font-weight: 400; }
 /* The list's view (#331): one native menu in the place of the title, which a screen reader still hears. */
@@ -334,6 +334,8 @@ header {
 /* Each level of a Heading one step further in, as the tablet's own list shows them. */
 #side #headings button { padding-inline-start: calc(var(--space-2xs) + (var(--level) - 1) * var(--space-s)); }
 #side #headings canvas { width: 100%; max-height: 3rem; object-fit: contain; object-position: left; box-shadow: none; }
+/* A mark's band of the page, the whole width of the list on a narrow window too, as the tablet's Stars list shows it (#349). */
+#side #stars canvas { width: 100%; box-shadow: none; }
 /* The list's edge (#826): a drag or the arrow keys change its width, as the sidebar of Preview or Finder. The line shows
    on a hover, a focus and a drag; the area a press takes is 24 pixels wide (WCAG 2.5.8), all of it beside the pages,
    so the list's scroll bar keeps its own presses. */

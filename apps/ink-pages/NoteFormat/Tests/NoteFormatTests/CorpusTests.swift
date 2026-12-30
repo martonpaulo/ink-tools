@@ -70,4 +70,15 @@ import Testing
         #expect(page.stars == [32])
         #expect(page.elements.contains { $0.record == 32 && $0.kind == .stroke })
     }
+
+    /// Each five-star mark with its page and the box of its ink, the list the Stars view shows (#349).
+    @Test func eachFiveStarMarkHasItsPageAndBox() throws {
+        let url = try #require(
+            Bundle.module.url(forResource: "Fixtures/corpus/blank-a6x-3.15.27-shapes-rtr", withExtension: "note"))
+        let file = try NoteFile(data: try Data(contentsOf: url))
+        let marks = try file.starMarks()
+        let ink = try #require(try file.elements(page: 0).first { $0.record == 32 })
+        #expect(marks == [StarMark(page: 0, record: 32, box: ink.bounds)])
+        #expect(try file.starredPages() == Set(marks.map(\.page)))
+    }
 }

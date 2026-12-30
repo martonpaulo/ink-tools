@@ -136,8 +136,29 @@ extension NoteFile {
     /// The pages, from 0, that hold a five-star mark (#359). A page whose elements cannot be read
     /// fails the whole call, never a page silently left out.
     public func starredPages() throws -> Set<Int> {
-        Set(try pages.indices.filter { try !readElements(page: $0).stars.isEmpty })
+        Set(try starMarks().map(\.page))
     }
+
+    /// Every five-star mark of the note (#349), by page, then from the top, then from the left, as
+    /// the tablet's Stars list goes through them. A page whose elements cannot be read fails the
+    /// whole call, never a mark silently left out.
+    public func starMarks() throws -> [StarMark] {
+        try pages.indices.flatMap { page in
+            let read = try readElements(page: page)
+            return read.stars.compactMap { record in
+                read.elements.first { $0.record == record }.map { StarMark(page: page, record: record, box: $0.bounds) }
+            }
+            .sorted { ($0.box.minY, $0.box.minX) < ($1.box.minY, $1.box.minX) }
+        }
+    }
+}
+
+/// One five-star mark (#349): its page from 0, its record number as `PageElement.record`, and the
+/// box of its ink in page pixels.
+public struct StarMark: Sendable, Equatable {
+    public let page: Int
+    public let record: Int
+    public let box: CGRect
 }
 
 /// The byte layout of one element record, from the record's start, where its length is.

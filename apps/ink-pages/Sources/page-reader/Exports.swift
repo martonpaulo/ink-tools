@@ -128,6 +128,16 @@ func headings() -> Int32 { answer { try json(opened().headings()) } }
 @_cdecl("page_reader_heading_picture")
 func headingPicture(index: Int32) -> Int32 { answer { try opened().headingPicture(Int(index)) } }
 
+/// The note's five-star marks, as JSON: each `{"page", "box", "line", "words"}`, by page, then from the top (#349).
+@_expose(wasm, "stars")
+@_cdecl("page_reader_stars")
+func stars() -> Int32 { answer { try json(opened().stars()) } }
+
+/// The gray pixels of the band of the page that mark `index` of `stars` marks, as large as its `line` (#349).
+@_expose(wasm, "starPicture")
+@_cdecl("page_reader_star_picture")
+func starPicture(index: Int32) -> Int32 { answer { try opened().starPicture(Int(index)) } }
+
 /// Why nothing on page `page`, from 0, can be selected, as JSON: `{"page", "cause", "position", "kind"}`, or
 /// null when its elements read (#459).
 @_expose(wasm, "unselectable")

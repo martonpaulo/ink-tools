@@ -10,7 +10,7 @@ import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY } from '../copy.js'
 import { Reader } from '../reader.js'
-import { driveFakeCopy, leave } from './driver.mjs'
+import { driveFakeCopy, openCopied, leave } from './driver.mjs'
 import { sample, samples } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -73,11 +73,7 @@ before(async () => {
 })
 after(() => leave(page, folder))
 
-async function open(name) {
-  await page.reload("document.body.dataset.view === 'start'")
-  await page.choose(path.join(folder, 'extension', `${name}.note`))
-  await page.until(`document.getElementById('name').textContent === '${name}.note'`)
-}
+const open = (name) => openCopied(page, folder, name)
 
 /** Shows the Headings view, as a pick in the list's menu does. */
 const showHeadings = () => page.evaluate(`(() => {

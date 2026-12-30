@@ -224,6 +224,20 @@ export class Reader {
   }
 
   /**
+   * The note's five-star marks (#349): `[{ page, box, line, words }]`, by page from 0, then from the top; `box` the
+   * mark's ink and `line` the band of the page its small picture shows, in page pixels, and `words` the recognized
+   * words in that band, null when there are none.
+   */
+  stars() {
+    return this.#json('stars')
+  }
+
+  /** The gray pixels of the band `line` of mark `index` of `stars`, the page's ink on white (#349). */
+  starPicture(index) {
+    return this.#bytesOf('starPicture', undefined, index)
+  }
+
+  /**
    * The PNG file of the picture numbered `number` (from 1) on page `page`, from 0, as this copy holds it (#995);
    * no bytes for an element that is no picture.
    */

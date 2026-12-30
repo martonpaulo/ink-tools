@@ -258,6 +258,58 @@ struct OpenNote {
         return try note.image(of: headings[index]).pixels
     }
 
+    /// One five-star mark as the side list shows it (#349): its page from 0, the box of its ink, the band of the page
+    /// its small picture shows, and the recognized words whose middle is in that band, nil when the tablet recognized
+    /// none there. All in page pixels.
+    struct StarItem: Encodable {
+        let page: Int
+        let box: EditRect
+        let line: EditRect
+        @OrNull var words: String?
+    }
+
+    /// How much of the page a mark's band holds above and below the mark, as a part of the mark's height: a star is
+    /// drawn beside the line it marks, about as tall.
+    private static let starRoom = 0.5
+
+    /// The band of page `page` that mark `box` marks: the page's whole width, the mark's height and `starRoom` of it
+    /// above and below, inside the page; whole pixels, as a picture of it needs.
+    private func starLine(page: Int, box: CGRect) -> CGRect {
+        let size = pages[page]
+        let room = box.height * Self.starRoom
+        let top = max(0, (box.minY - room).rounded(.down))
+        let bottom = min(Double(size.height), (box.maxY + room).rounded(.up))
+        return CGRect(x: 0, y: top, width: Double(size.width), height: max(1, bottom - top))
+    }
+
+    /// The note's five-star marks, by page, then from the top, as `NoteFile.starMarks` reads them; a word belongs to a
+    /// mark when its middle is in the mark's band, as a Heading's words are in its box.
+    func stars() throws -> [StarItem] {
+        try note.starMarks().map { mark in
+            let line = starLine(page: mark.page, box: mark.box)
+            let inside = (recognized[mark.page] ?? []).map { words in
+                words.filter { line.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
+            }
+            let words = inside.filter { !$0.isEmpty }.map(Self.text).joined(separator: " ")
+            return StarItem(
+                page: mark.page, box: EditRect(mark.box), line: EditRect(line), words: words.isEmpty ? nil : words)
+        }
+    }
+
+    /// The gray pixels of the band of mark `index` of `stars`, as large as the band: the page's ink on white, with no
+    /// template, so the marked line reads as it was written.
+    func starPicture(_ index: Int) throws -> [UInt8] {
+        let marks = try note.starMarks()
+        guard marks.indices.contains(index) else { throw PageFailure.damaged }
+        let mark = marks[index]
+        let line = starLine(page: mark.page, box: mark.box)
+        let drawn = try note.render(page: mark.page, template: false).pixels
+        let width = pages[mark.page].width
+        let (top, bottom) = (Int(line.minY), Int(line.maxY))
+        guard drawn.count >= bottom * width else { throw PageFailure.damaged }
+        return Array(drawn[(top * width)..<(bottom * width)])
+    }
+
     /// A selection as the page keeps it: the page it is on, nil with none, and its elements' numbers.
     struct Selected: Codable {
         @OrNull var page: Int?

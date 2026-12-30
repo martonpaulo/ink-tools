@@ -329,6 +329,12 @@ export const COPY = {
   noHeadings: 'This note has no Headings.',
   headingsFailed: 'The Headings of this note cannot be read. Its pages still show; look at the Headings on the tablet.',
   heading: (level, words, page) => `Heading ${number.format(level)}, ${words ?? 'handwriting not recognized'}, page ${number.format(page + 1)}`,
+  // The side list's third view (#349): the note's five-star marks, as the tablet's Stars list.
+  starsTitle: 'Stars',
+  starList: 'Star List',
+  noStars: 'This note has no Stars.',
+  starsFailed: 'The Stars of this note cannot be read. Its pages still show; look at the Stars on the tablet.',
+  starMark: (words, page) => `Star, ${words ?? 'handwriting not recognized'}, page ${number.format(page + 1)}`,
 
   noWords: 'No recognized words',
   wordsNotRead: 'Its words could not be read',

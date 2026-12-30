@@ -40,7 +40,7 @@ const FIT_WIDTH = 'fitWidth'
 const FITS = [FIT_WIDTH, 'fitPage']
 
 const $ = (id) => document.getElementById(id)
-const [view, side, list, results, headings] = [$('pages'), $('side'), $('list'), $('results'), $('headings')]
+const [view, side, list, results, headings, stars] = [$('pages'), $('side'), $('list'), $('results'), $('headings'), $('stars')]
 const [query, count, zoomMenu, layoutMenu] = [$('query'), $('count'), $('zoom'), $('layout')]
 const narrow = matchMedia('(width <= 40rem)')
 /** A window wide enough for Two Pages; a narrower one shows one page and keeps the choice (#937). */
@@ -169,6 +169,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
     name, worker, steps, words, check, route, where, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
     selection: NONE, selectionDrawn: null, elements: new Map(), painted: null, resizable: null, saving: false, lifted: null, parts: null, drag: null, copyOnly: Boolean(copyOnly),
     inserting: false, finding: false, headings: null, headingsAsked: false, headingsFailed: false, kept: null,
+    stars: null, starsAsked: false, starsFailed: false,
   }
   $('selection-said').textContent = ''
   note.pages = pages.map(makePage)
@@ -182,6 +183,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   view.replaceChildren(...note.pages.map(({ section }) => section))
   list.replaceChildren(...note.pages.map(({ item }) => item))
   headings.replaceChildren()
+  stars.replaceChildren()
   zoomMenu.replaceChildren(...[...zoomMenu.options].filter(({ value }) => FITS.includes(value)),
     ...steps.map((step) => element('option', { value: String(step), textContent: COPY.percent(step) })))
   showList(!narrow.matches)
@@ -191,6 +193,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   clearFind()
   scrollTo(0)
   if (sideView === HEADINGS) void readHeadings()
+  if (sideView === STARS) void readStars()
   for (const { section, item } of note.pages) {
     near.observe(section)
     nearInList.observe(item)
@@ -504,11 +507,12 @@ function moveByKeys(items, go) {
 moveByKeys(list, choose)
 moveByKeys(results, showResult)
 moveByKeys(headings, showHeading)
+moveByKeys(stars, goToStar)
 
 // MARK: Headings
 
-/** What the side list shows when Find shows no results: the pages, or the note's Headings (#331). */
-const [PAGES, HEADINGS] = ['pages', 'headings']
+/** What the side list shows when Find shows no results: the pages, the note's Headings (#331), or its Stars (#349). */
+const [PAGES, HEADINGS, STARS] = ['pages', 'headings', 'stars']
 let sideView = PAGES
 /**
  * How far under the view's top a Heading lands when it is chosen, as a part of the view's height: the section whose
@@ -521,6 +525,7 @@ $('side-view').addEventListener('change', ({ target }) => {
   if (!note) return
   showSide(note.finding)
   if (sideView === HEADINGS && !note.headingsAsked) void readHeadings()
+  if (sideView === STARS && !note.starsAsked) void readStars()
 })
 
 /**
@@ -588,6 +593,68 @@ function markSection() {
   const current = note.headings.findLastIndex((heading) => !note.pages[heading.page].section.hidden && headingTop(heading) <= line)
   select(headings, current)
   if (current < 0) headings.firstElementChild.firstElementChild.tabIndex = 0
+}
+
+// MARK: Stars
+
+/**
+ * Reads the note's five-star marks from the reader and lists them, each with its page and the picture of the band of
+ * the page it marks (#349). Read again when the reader holds another copy of the note.
+ */
+async function readStars() {
+  const shown = note
+  shown.starsAsked = true
+  const read = await shown.worker.call('stars').catch(() => null)
+  if (shown !== note) return
+  shown.stars = read ?? []
+  shown.starsFailed = read === null
+  // The mark chosen stays chosen in the new copy's list while there is one at its place.
+  const current = [...stars.children].findIndex((item) => item.firstElementChild.hasAttribute('aria-current'))
+  stars.replaceChildren(...shown.stars.map(makeStar))
+  if (current >= 0 && current < shown.stars.length) select(stars, current)
+  else if (shown.stars.length > 0) stars.firstElementChild.firstElementChild.tabIndex = 0
+  showSide(shown.finding)
+  // The pictures one after another, at the list's width now, so a note of many marks draws no page twice at once.
+  for (const [index, { line }] of shown.stars.entries()) {
+    if (shown !== note) return
+    const canvas = stars.children[index]?.querySelector('canvas')
+    if (!canvas) continue
+    const width = Math.round(canvas.clientWidth * THUMBNAIL_SCALE) || line.right - line.left
+    const drawn = await shown.worker.call('starPicture', index, line, width).catch(() => null)
+    if (shown !== note || !drawn) {
+      drawn?.bitmap.close()
+      if (!drawn) canvas.title = COPY.starsFailed
+      continue
+    }
+    Object.assign(canvas, { width: drawn.bitmap.width, height: drawn.bitmap.height })
+    canvas.getContext('2d', { alpha: false }).drawImage(drawn.bitmap, 0, 0)
+    drawn.bitmap.close()
+  }
+}
+
+function makeStar({ page, line, words }, index) {
+  const canvas = element('canvas', { width: 0, height: 0 })
+  canvas.setAttribute('aria-hidden', 'true')
+  canvas.style.setProperty('--width', line.right - line.left)
+  canvas.style.setProperty('--height', line.bottom - line.top)
+  const button = element('button', { type: 'button', tabIndex: -1 }, canvas, element('span', { className: 'on', textContent: COPY.page(page) }))
+  button.setAttribute('aria-label', COPY.starMark(words, page))
+  button.addEventListener('click', () => {
+    closeNarrowList()
+    goToStar(index)
+  })
+  return element('li', {}, button)
+}
+
+/** Shows mark `index` near the top of the view, the line it marks in sight, and makes it the current one. */
+function goToStar(index) {
+  const star = note.stars?.[index]
+  if (!star) return
+  showSpread(star.page)
+  scrollTo(headingTop({ page: star.page, box: star.line }) - view.clientHeight * HEADING_ROOM)
+  setCurrent(star.page)
+  select(stars, index)
+  void draw()
 }
 
 // MARK: Layout
@@ -897,19 +964,21 @@ function showSide(finding) {
   const shows = finding ? 'results' : sideView
   list.hidden = shows !== PAGES
   headings.hidden = shows !== HEADINGS
+  stars.hidden = shows !== STARS
   results.hidden = !finding
   $('side-view').value = sideView
   $('side-view').hidden = finding
   $('side-title').classList.toggle('unseen', !finding)
-  $('side-title').textContent = { results: COPY.resultsTitle, [PAGES]: COPY.pagesTitle, [HEADINGS]: COPY.headingsTitle }[shows]
-  $('toggle').title = { results: COPY.resultList, [PAGES]: COPY.pageList, [HEADINGS]: COPY.headingList }[shows]
+  $('side-title').textContent = { results: COPY.resultsTitle, [PAGES]: COPY.pagesTitle, [HEADINGS]: COPY.headingsTitle, [STARS]: COPY.starsTitle }[shows]
+  $('toggle').title = { results: COPY.resultList, [PAGES]: COPY.pageList, [HEADINGS]: COPY.headingList, [STARS]: COPY.starList }[shows]
   $('toggle').setAttribute('aria-label', $('toggle').title)
   const pagesWhere = (test) => note.words.flatMap((lines, page) => (test(lines) ? [page] : []))
   const [empty, failed] = [pagesWhere((lines) => lines?.length === 0), pagesWhere((lines) => lines === null)]
   const sentences = empty.length === note.words.length ? [COPY.nothingToFind]
     : [empty.length > 0 && COPY.without(empty), failed.length > 0 && COPY.wordsFailed(failed)]
   const headingsSaid = note.headingsFailed ? COPY.headingsFailed : note.headings?.length === 0 ? COPY.noHeadings : ''
-  $('side-note').textContent = finding ? sentences.filter(Boolean).join(' ') : shows === HEADINGS ? headingsSaid : ''
+  const starsSaid = note.starsFailed ? COPY.starsFailed : note.stars?.length === 0 ? COPY.noStars : ''
+  $('side-note').textContent = finding ? sentences.filter(Boolean).join(' ') : { [HEADINGS]: headingsSaid, [STARS]: starsSaid }[shows] ?? ''
   $('side-note').hidden = !$('side-note').textContent
 }
 
@@ -1108,6 +1177,7 @@ async function renewed(hash, words) {
   for (const [at, lines] of words.entries()) setWords(shown.pages[at], lines)
   if (query.value.trim()) void find()
   if (shown.headingsAsked) void readHeadings()
+  if (shown.starsAsked) void readStars()
   shown.elements.clear()
   if (selection.page === null) return
   let ids = []
