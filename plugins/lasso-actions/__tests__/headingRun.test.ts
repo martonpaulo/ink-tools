@@ -399,6 +399,15 @@ describe('the typed heading box (#755)', () => {
     expect(box.bottom - box.top).toBe(lineHeight(40));
   });
 
+  test('a box shorter than the lassoed writing ends at its bottom, with no space left below (#869)', () => {
+    const TALL = {left: 292, top: 589, right: 734, bottom: 769};
+    for (const level of HEADING_LEVELS) {
+      const box = headingBox('Garden', level, TALL, PAGE, 'own')!;
+      expect(box.bottom).toBe(TALL.bottom);
+      expect(box.bottom - box.top).toBe(lineHeight(HEADING_FONT_SIZES[level]));
+    }
+  });
+
   test('a long line wraps inside the writing area, and no text gives no box', () => {
     const long = headingBox('word '.repeat(60).trim(), 4, WORD, PAGE, 'own')!;
     expect(long.right).toBe(PAGE.width - HEADING_MARGIN);

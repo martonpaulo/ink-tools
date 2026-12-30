@@ -89,6 +89,7 @@ export const HEADING_FONT_SIZES: Record<HeadingLevel, number> = {1: 64, 2: 56, 3
 
 /**
  * The typed heading box of `text` at `level` (#755): at the leading margin, from the lasso's own top,
+ * or ending at the lasso's bottom when the box is shorter than the lasso (#869),
  * `full` as wide as the writing area, `own` as wide as the text, never past the writing area, and
  * as tall as its wrapped lines; moved back onto the page when it reaches past the foot. Null when
  * the page is narrower than its margins or the text is empty.
@@ -114,5 +115,9 @@ export function headingBox(
   const width = size === 'full' ? writing : Math.min(writing, textWidth + pad);
   const lines = Math.max(1, Math.ceil(textWidth / Math.max(1, width - pad)));
   const height = lines * lineHeight(fontSize);
-  return {left: margin, right: margin + width, ...rows(rect, page, height)};
+  // A box shorter than the lassoed writing ends where the writing ended, so the text after it stays
+  // close: placed from the top of a 180 px lasso, Heading 1's 96 px box left 84 px of it empty
+  // below (Manta, 2026-12-30, #869).
+  const top = Math.max(rect.top, rect.bottom - height);
+  return {left: margin, right: margin + width, ...rows({...rect, top}, page, height)};
 }
