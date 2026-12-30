@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { CLUE_BANKS } from '../src/clues-data';
 import { parsePuzzleCode, puzzleCode } from '../src/code';
 import {
@@ -97,6 +98,32 @@ describe('generateCrossword', () => {
   test('the same seed gives the same puzzle, another seed another one', () => {
     expect(generateCrossword('S', 11, 'easy', bank)).toEqual(generateCrossword('S', 11, 'easy', bank));
     expect(generateCrossword('S', 11, 'easy', bank).letters).not.toEqual(generateCrossword('T', 11, 'easy', bank).letters);
+  });
+
+  // What main made before #602 tried only the cells holding an answer's letters: a faster fill
+  // keeps every code's puzzle, and the reason a code makes none.
+  test.each([
+    ['en', 'cd4219b726b32e32d720295f9677a5435362f5960ac3b5ccf96ec2365fdaf307'],
+    ['pt', '322421ed9627d4fb044015195719353885e8b681470139a57603189c3e325b4e'],
+    ['es', '3888abc1c9265153100e1e9a94113e8538a96fd5fa0514c7b13189fb9ab4fe95'],
+    ['de', '857fc1a5ab4f60ceb498803c6a6bb19bc026aad2d014589c082c49959433a440'],
+    ['fr', 'afb82146a057242965b501dea43f9c7369cbdd886cc38f5a775bd1703f80a80e'],
+  ] as const)('the %s puzzles of every side, band and seed stay those main made', (language, digest) => {
+    const hash = createHash('sha256');
+    for (const size of [5, 7, 9, 11, 13]) {
+      for (const band of ['easy', 'medium', 'hard'] as const) {
+        for (const seed of ['A1', 'K7Q2', 'ZZ9']) {
+          let made: string;
+          try {
+            made = JSON.stringify(generateCrossword(seed, size, band, CLUE_BANKS[language]));
+          } catch (error) {
+            made = (error as Error).message;
+          }
+          hash.update(`${made}\n`);
+        }
+      }
+    }
+    expect(hash.digest('hex')).toBe(digest);
   });
 
   test.each(['easy', 'medium', 'hard'] as const)('%s prints its share of the letters as givens', band => {

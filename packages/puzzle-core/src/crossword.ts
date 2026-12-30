@@ -85,9 +85,33 @@ const DIRECTIONS: readonly CrosswordDirection[] = ['across', 'down'];
 interface Fill {
   size: number;
   letters: (string | null)[];
+  /** The cells that hold a letter, in the order their letters were placed. */
+  lettered: number[];
   /** Whether a cell already belongs to an across or a down answer. */
   used: Record<CrosswordDirection, boolean[]>;
   placed: { entry: CrosswordClueEntry; direction: CrosswordDirection; cells: number[] }[];
+}
+
+/**
+ * A bank answer with its letters split once: the tablet's engine walks a string's letters slowly,
+ * and the fill tries every answer many times (#602).
+ */
+interface Candidate {
+  entry: CrosswordClueEntry;
+  chars: readonly string[];
+  /** Each letter of the answer, with the places it holds in it, first place first. */
+  places: ReadonlyMap<string, readonly number[]>;
+}
+
+function candidateOf(entry: CrosswordClueEntry): Candidate {
+  const chars = [...entry.answer];
+  const places = new Map<string, number[]>();
+  chars.forEach((letter, i) => {
+    const list = places.get(letter);
+    if (list) list.push(i);
+    else places.set(letter, [i]);
+  });
+  return { entry, chars, places };
 }
 
 function emptyFill(size: number): Fill {
@@ -95,6 +119,7 @@ function emptyFill(size: number): Fill {
   return {
     size,
     letters: new Array<string | null>(cells).fill(null),
+    lettered: [],
     used: { across: new Array<boolean>(cells).fill(false), down: new Array<boolean>(cells).fill(false) },
     placed: [],
   };
@@ -130,30 +155,51 @@ function placement(fill: Fill, chars: readonly string[], row: number, col: numbe
   return { cells, crossings };
 }
 
-function place(fill: Fill, entry: CrosswordClueEntry, direction: CrosswordDirection, cells: readonly number[]): void {
-  const chars = [...entry.answer];
+function place(fill: Fill, candidate: Candidate, direction: CrosswordDirection, cells: readonly number[]): void {
   cells.forEach((cell, i) => {
-    fill.letters[cell] = chars[i];
+    if (fill.letters[cell] === null) fill.lettered.push(cell);
+    fill.letters[cell] = candidate.chars[i];
     fill.used[direction][cell] = true;
   });
-  fill.placed.push({ entry, direction, cells: [...cells] });
+  fill.placed.push({ entry: candidate.entry, direction, cells: [...cells] });
 }
 
-/** The best place for the answer: the most crossings, the first found on a tie; null for none. */
-function bestPlacement(fill: Fill, entry: CrosswordClueEntry): { direction: CrosswordDirection; cells: number[] } | null {
-  const chars = [...entry.answer];
-  let best: { direction: CrosswordDirection; cells: number[]; crossings: number } | null = null;
-  for (let cell = 0; cell < fill.letters.length; cell++) {
-    const letter = fill.letters[cell];
-    if (letter === null) continue;
+interface Found {
+  direction: CrosswordDirection;
+  cells: number[];
+  crossings: number;
+  /** Where a walk of every cell in grid order, each place in the answer, then across before down, first meets it. */
+  order: readonly [number, number, number];
+}
+
+const before = (a: Found, b: Found): boolean =>
+  a.order[0] !== b.order[0] ? a.order[0] < b.order[0] : a.order[1] !== b.order[1] ? a.order[1] < b.order[1] : a.order[2] < b.order[2];
+
+/**
+ * The best place for the answer: the most crossings, on a tie the first a walk of every cell in grid
+ * order meets; null for none. Only the letters placed since `from` (a count of `fill.lettered`) are
+ * tried: a place that crosses none of them was there, and as good, when the answer last found none,
+ * since a new letter only ever adds a crossing or a clash (#602).
+ */
+function bestPlacement(fill: Fill, candidate: Candidate, from: number): Found | null {
+  const { chars, places } = candidate;
+  let best: Found | null = null;
+  for (let k = from; k < fill.lettered.length; k++) {
+    const cell = fill.lettered[k];
+    const indexes = places.get(fill.letters[cell] as string);
+    if (!indexes) continue;
     const row = Math.floor(cell / fill.size);
     const col = cell % fill.size;
-    for (let i = 0; i < chars.length; i++) {
-      if (chars[i] !== letter) continue;
-      for (const direction of DIRECTIONS) {
+    for (const i of indexes) {
+      for (let d = 0; d < DIRECTIONS.length; d++) {
+        const direction = DIRECTIONS[d];
         const [dr, dc] = STEP[direction];
         const found = placement(fill, chars, row - dr * i, col - dc * i, direction);
-        if (found && found.crossings > 0 && (!best || found.crossings > best.crossings)) best = { direction, ...found };
+        if (!found || found.crossings === 0 || (best && found.crossings < best.crossings)) continue;
+        // The walk meets a place first at its first crossing, the letter nearest its start.
+        const at = found.cells.findIndex(c => fill.letters[c] !== null);
+        const next: Found = { direction, ...found, order: [found.cells[at], at, d] };
+        if (!best || next.crossings > best.crossings || before(next, best)) best = next;
       }
     }
   }
@@ -161,25 +207,30 @@ function bestPlacement(fill: Fill, entry: CrosswordClueEntry): { direction: Cros
 }
 
 /** One fill: the first answer long enough across the middle row, then every answer that crosses. */
-function fillGrid(size: number, entries: readonly CrosswordClueEntry[], random: Random): Fill {
+function fillGrid(size: number, candidates: readonly Candidate[], random: Random): Fill {
   const fill = emptyFill(size);
-  const order = random.shuffle([...entries]);
-  const longest = Math.max(...order.map(entry => [...entry.answer].length));
+  const order = random.shuffle([...candidates]);
+  const longest = Math.max(...order.map(candidate => candidate.chars.length));
   const firstLength = Math.min(longest, Math.ceil(size * FIRST_ANSWER_SHARE));
-  const first = order.findIndex(entry => [...entry.answer].length >= firstLength);
+  const first = order.findIndex(candidate => candidate.chars.length >= firstLength);
   const [opening] = order.splice(first, 1);
-  const length = [...opening.answer].length;
+  const length = opening.chars.length;
   const row = Math.floor(size / 2);
   const col = random.int(size - length + 1);
-  const start = placement(fill, [...opening.answer], row, col, 'across');
-  if (!start) throw new Error(`«${opening.answer}» does not fit across a ${size}-cell row`);
+  const start = placement(fill, opening.chars, row, col, 'across');
+  if (!start) throw new Error(`«${opening.entry.answer}» does not fit across a ${size}-cell row`);
   place(fill, opening, 'across', start.cells);
+  // How many letters each answer left in the list had seen when it last found no place.
+  const seen = new Map<Candidate, number>();
   let progress = true;
   while (progress) {
     progress = false;
     for (let i = 0; i < order.length; i++) {
-      const found = bestPlacement(fill, order[i]);
-      if (!found) continue;
+      const found = bestPlacement(fill, order[i], seen.get(order[i]) ?? 0);
+      if (!found) {
+        seen.set(order[i], fill.lettered.length);
+        continue;
+      }
       place(fill, order[i], found.direction, found.cells);
       order.splice(i, 1);
       i--;
@@ -294,12 +345,13 @@ export function generateCrossword(seed: string, size: number, difficulty: Diffic
   const entries = usableEntries(bank, size);
   if (entries.length === 0) throw new RangeError(`the ${bank.language} clue bank has no answer of ${CROSSWORD_LIMITS.minWord} to ${size} letters`);
   const id: PuzzleId = { game: 'crossword', size: crosswordSizeToken(size, bank.language), difficulty, seed };
+  const candidates = entries.map(candidateOf);
 
   let best: Crossword | null = null;
   let bestLetters = 0;
   for (let attempt = 0; attempt < CROSSWORD_ATTEMPTS; attempt++) {
     const random = createRandom(childSeed(seed, attempt));
-    const fill = fillGrid(size, entries, random);
+    const fill = fillGrid(size, candidates, random);
     const letterCells = fill.letters.flatMap((letter, cell) => (letter === null ? [] : [cell]));
     if (letterCells.length < FILLED_CELLS_FLOOR * size * size || letterCells.length <= bestLetters) continue;
     const givenCount = Math.round(letterCells.length * CROSSWORD_GIVEN_SHARE[difficulty]);
