@@ -88,6 +88,19 @@ class Cldr(unittest.TestCase):
             with self.subTest(word=word):
                 self.assertIsNone(p.fold(word, CODE, known))
 
+    def test_extra_letters_join_the_alphabet_after_their_base_letter_and_stay_in_words(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            known = p.facts(tree(pathlib.Path(tmp))["cldr"], CODE, "ŭ")
+        letters = known["languages"][CODE]["letters"]
+        self.assertEqual(letters[letters.index("U") + 1], "Ŭ")
+        self.assertEqual(len(letters), 28)  # 27 of the index and the extra one
+        self.assertEqual(p.fold("kaŭ", CODE, known), "KAŬ")
+
+    def test_packs_json_names_the_extra_letters_of_esperanto_only(self):
+        self.assertEqual(p.extra_letters("eo"), "Ŭ")
+        self.assertEqual(p.extra_letters("fr"), "")
+        self.assertEqual(p.extra_letters(CODE), "")
+
     def test_without_an_own_transform_latin_ascii_and_the_marks_decide(self):
         with tempfile.TemporaryDirectory() as tmp:
             known = p.facts(tree(pathlib.Path(tmp), own_transform=False)["cldr"], CODE)

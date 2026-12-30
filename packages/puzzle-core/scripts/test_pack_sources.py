@@ -22,12 +22,12 @@ class Response(io.BytesIO):
 
 
 class Registry(unittest.TestCase):
-    def test_the_eighteen_languages_of_828_each_on_an_allowed_host(self):
+    def test_the_languages_of_828_and_1040_each_on_an_allowed_host(self):
         # The Supernote languages with their own Wiktionary edition (docs/decisions.md, 2026-12-10).
         packs = s.load()
         codes = [item["code"] for item in packs["languages"]]
         self.assertEqual(codes, sorted(codes))
-        self.assertEqual(set(codes), set("cs de el en es fr id it ja ko ms nl pl pt ru tr vi zh".split()))
+        self.assertEqual(set(codes), set("cs de el en eo es fr id it ja ko ms nl pl pt ru tr vi zh".split()))
         for code in codes:
             with self.subTest(code=code):
                 found = s.urls(code, packs)
@@ -47,6 +47,11 @@ class Registry(unittest.TestCase):
         packs = s.load()
         self.assertEqual({item["code"] for item in packs["languages"] if item.get("grid", True) is False},
                          {"ja", "ko", "zh"})
+
+    def test_esperanto_adds_its_u_breve_to_cldr_index_and_the_others_add_nothing(self):
+        packs = s.load()
+        self.assertEqual(s.entry("eo", packs)["letters"], "Ŭ")
+        self.assertEqual([i["code"] for i in packs["languages"] if i.get("letters")], ["eo"])
 
     def test_a_language_outside_the_packs_file_stops(self):
         with self.assertRaises(SystemExit):

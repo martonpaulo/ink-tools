@@ -5,6 +5,7 @@
     {"code": "de", "name": "German", "wiktextract": "https://kaikki.org/dictionary/downloads/de/de-extract.jsonl.gz"},
     {"code": "el", "name": "Greek", "wiktextract": "https://kaikki.org/dictionary/downloads/el/el-extract.jsonl.gz"},
     {"code": "en", "name": "English", "wiktextract": "https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz"},
+    {"code": "eo", "name": "Esperanto", "wiktextract": "https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz", "letters": "Ŭ"},
     {"code": "es", "name": "Spanish", "wiktextract": "https://kaikki.org/dictionary/downloads/es/es-extract.jsonl.gz"},
     {"code": "fr", "name": "French", "wiktextract": "https://kaikki.org/dictionary/downloads/fr/fr-extract.jsonl.gz"},
     {"code": "id", "name": "Indonesian", "wiktextract": "https://kaikki.org/dictionary/downloads/id/id-extract.jsonl.gz"},

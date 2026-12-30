@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build one language's Puzzles pack from public data, with no code per language (#484).
 
-    build_pack.py --language CODE --cldr DIR --tatoeba FILE --wiktextract FILE --out DIR [--version V] [--no-grid]
+    build_pack.py --language CODE --cldr DIR --tatoeba FILE --wiktextract FILE --out DIR [--version V] [--no-grid] [--extra-letters LETTERS]
 
 Every input is a local file: the build host downloads them first (they are large, and the cloud
 session's proxy refuses two of the hosts). Each language is read the same way:
@@ -53,6 +53,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_word_lists import AVOID_MIN_LETTERS, MAX_WORDS, MIN_LETTERS, MIN_SENTENCES, TATOEBA_FIELDS, score  # noqa: E402
 
 FORMAT = 1
+PACKS = pathlib.Path(__file__).resolve().parent.parent / "packs.json"
 WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 APOSTROPHE = re.compile(r"['’]")
 LETTERS = re.compile(r"[^\W\d_]+")
@@ -81,23 +82,38 @@ import languages  # noqa: E402
 from language_registry import transform_rules, unicode_set, upper_table  # noqa: E402
 
 
-def alphabet(cldr: pathlib.Path, code: str) -> list[str]:
-    """The language's grid letters: CLDR's `index` set, upper case, in its order."""
+def alphabet(cldr: pathlib.Path, code: str, extra: str = "") -> list[str]:
+    """The language's grid letters: CLDR's `index` set, upper case, in its order. `extra` adds letters
+    the index lacks (Esperanto's «Ŭ», #1040), each after the letter it is written on, else last."""
     path = cldr / "main" / code / "characters.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     index = data["main"][code]["characters"]["index"]
-    return [unicodedata.normalize("NFC", item).upper() for item in unicode_set(index)]
+    letters = [unicodedata.normalize("NFC", item).upper() for item in unicode_set(index)]
+    for letter in unicodedata.normalize("NFC", extra).upper():
+        if letter in letters:
+            continue
+        base = unicodedata.normalize("NFD", letter)[0]
+        letters.insert(letters.index(base) + 1 if base in letters else len(letters), letter)
+    return letters
 
 
-def facts(cldr: pathlib.Path, code: str) -> dict:
+def facts(cldr: pathlib.Path, code: str, extra: str = "") -> dict:
     """The language in the registry's shape, read from the CLDR files the build was given."""
-    entry: dict = {"letters": alphabet(cldr, code)}
+    entry: dict = {"letters": alphabet(cldr, code, extra)}
     own = cldr / "transforms" / f"{code}-ASCII.txt"
     if own.is_file():
         entry["fold"] = upper_table(transform_rules(own.read_text(encoding="utf-8")))
     latin = cldr / "transforms" / "Latin-ASCII.txt"
     table = upper_table(transform_rules(latin.read_text(encoding="utf-8"))) if latin.is_file() else {}
     return {"languages": {code: entry}, "latinAscii": table, "exceptions": {}}
+
+
+def extra_letters(code: str, packs: pathlib.Path = PACKS) -> str:
+    """The letters `packs.json` adds to the language's CLDR index («Ŭ» for Esperanto, #1040), or none."""
+    for item in json.loads(packs.read_text(encoding="utf-8"))["languages"]:
+        if item["code"] == code:
+            return item.get("letters", "")
+    return ""
 
 
 def fold(word: str, code: str, known: dict, grid: bool = True) -> str | None:
@@ -231,8 +247,8 @@ def tokens(sentence: str, words: Dictionary) -> list[str]:
 
 
 def build(code: str, cldr: pathlib.Path, tatoeba: pathlib.Path, wiktextract: pathlib.Path,
-          grid: bool = True) -> dict:
-    known = facts(cldr, code)
+          grid: bool = True, extra: str = "") -> dict:
+    known = facts(cldr, code, extra)
     words = Dictionary.read(wiktextract, code)
     offensive = words.avoid
     counts: collections.Counter = collections.Counter()
@@ -333,8 +349,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=pathlib.Path, required=True)
     parser.add_argument("--version", default=datetime.date.today().isoformat())
     parser.add_argument("--no-grid", action="store_true", help="the language has no letter grid (#828)")
+    parser.add_argument("--extra-letters", help="letters CLDR's index lacks; default: the language's `letters` in packs.json (#1040)")
     args = parser.parse_args(argv)
-    pack = build(args.language, args.cldr, args.tatoeba, args.wiktextract, grid=not args.no_grid)
+    if args.extra_letters is None:
+        args.extra_letters = extra_letters(args.language)
+    pack = build(args.language, args.cldr, args.tatoeba, args.wiktextract, grid=not args.no_grid,
+                 extra=args.extra_letters)
     sources = [source("cldr", p) for p in cldr_files(args.cldr, args.language)]
     sources += [source("tatoeba", args.tatoeba), source("wiktextract", args.wiktextract)]
     manifest = write(args.out, pack, args.version, sources)
