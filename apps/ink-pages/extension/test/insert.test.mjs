@@ -410,7 +410,8 @@ test('#264: a picture picked lands in the middle of the page in view, in the Man
   await until(async () => (await pageSum(0)) !== untouched, 'the page shows the picture')
   await page.until("document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === 1")
   assert.equal(await page.evaluate("document.getElementById('selection-said').textContent"), COPY.pictureInserted(0))
-  assert.equal(await page.evaluate("document.getElementById('undo').getAttribute('aria-label')"), COPY.undo('Insert Picture'))
+  // The picture is drawn before the edit is kept, and Undo names the edit once it is.
+  await page.until(`document.getElementById('undo').getAttribute('aria-label') === ${JSON.stringify(COPY.undo('Insert Picture'))}`)
   // Undo takes it off the queue, and the page is drawn as it was.
   await page.evaluate("document.getElementById('undo').click()")
   await eventually('return (await queue.waitingEdits()).length === 0', 'Undo took the insert back')

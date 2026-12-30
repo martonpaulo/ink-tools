@@ -245,6 +245,8 @@ test('a message, Find, the list and the status line never move the page or the c
         await transaction(['edits'], 'readwrite', async ({ edits }) => { await answer(edits.clear()) })
       })()`)
       await open(LONG)
+      // Not the view an earlier test left: a spread that fits the window has no place to keep.
+      await pick('continuous')
       await page.until("document.querySelectorAll('#list button')[39]")
       // The list's own choice, then a place partway down a page, as a person reading.
       if (await page.evaluate("document.getElementById('side').hidden")) await page.evaluate("document.getElementById('toggle').click()")
@@ -290,6 +292,8 @@ const sideWidth = () => page.evaluate("document.getElementById('side').getBoundi
 
 test('a drag on the list\'s edge and its keys change its width, which stays after the page opens again', inBrave, async () => {
   await open(LONG)
+  // Not the view an earlier test left: a spread that fits the window once the list is wider scrolls back to its top.
+  await pick('continuous')
   await page.until("document.querySelectorAll('#list button')[39]")
   if (await page.evaluate("document.getElementById('side').hidden")) await page.evaluate("document.getElementById('toggle').click()")
   await page.evaluate("(() => { const view = document.getElementById('pages'); view.scrollTop += view.clientHeight / 3 })()")

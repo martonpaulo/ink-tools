@@ -661,7 +661,8 @@ test('the status line says Synced only once the connection applied the edit, and
 })
 
 test('Discard on a row of the sync list removes a waiting edit and says so on the row (#838)', options, async () => {
-  const name = 'shapes-tablet'
+  // A note of its own: a refused edit an earlier test left on a note keeps that note at Cannot Sync.
+  const name = 'landscape-tablet'
   await page.choose(sample(name).file)
   await page.until(`document.getElementById('name').textContent === '${name}.note'`)
   await eventually(page, `return (await library.listNotes()).some((one) => one.name === '${name}.note')`, 'the note kept')

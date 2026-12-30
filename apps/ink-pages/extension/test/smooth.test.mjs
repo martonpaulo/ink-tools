@@ -108,6 +108,11 @@ test('a selected element moves at the first step of its drag, without its page b
     const sheet = document.querySelector('.sheet')
     const [width, height] = ['--width', '--height'].map((name) => Number(sheet.parentElement.style.getPropertyValue(name)))
     const frame = ${JSON.stringify(picture.frame)}
+    // The picture in the middle of the view: where the bars are taller, by their font, it starts under the lower one.
+    const view = document.getElementById('pages')
+    const shown = view.getBoundingClientRect()
+    const start = sheet.getBoundingClientRect()
+    view.scrollTop += start.top + (frame.top + frame.bottom) / 2 * start.height / height - (shown.top + shown.height / 2)
     const box = sheet.getBoundingClientRect()
     return { x: box.left + (frame.left + frame.right) / 2 * box.width / width, y: box.top + (frame.top + frame.bottom) / 2 * box.height / height }
   })()`)
