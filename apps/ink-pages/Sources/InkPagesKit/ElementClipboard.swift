@@ -2,7 +2,7 @@
 // type of our own that holds what the tablet helper needs to insert each element again, read from
 // the Mac's copy of the note. Our own model: the helper inserts the pasted elements as new
 // elements, through the write path; a stroke stays a stroke, never a picture of its ink, and a
-// shape stays a shape (#884).
+// shape stays a shape (#884). Where a paste lands is `InsertPlace.clipping`'s rule alone (#1047).
 import PortableFoundation
 
 /// One element on the clipboard, in page pixels of the page it was copied from.
@@ -45,21 +45,6 @@ public enum ClipElement: Sendable, Equatable, Codable {
             return size.contains(penWidth) && shape.isPossible(within: Self.furthest)
         case .textBox(_, let frame, let fontSize): return isPossible(frame) && size.contains(fontSize)
         case .picture(_, let frame): return isPossible(frame)
-        }
-    }
-
-    func moved(_ dx: Int, _ dy: Int) -> ClipElement {
-        switch self {
-        case .stroke(let points, let penColor, let thickness):
-            .stroke(
-                points: points.map { CGPoint(x: $0.x + CGFloat(dx), y: $0.y + CGFloat(dy)) }, penColor: penColor,
-                thickness: thickness)
-        case .geometry(let shape, let penColor, let penWidth):
-            .geometry(shape.moved(dx, dy), penColor: penColor, penWidth: penWidth)
-        case .textBox(let text, let frame, let fontSize):
-            .textBox(text: text, frame: ElementMove.offset(frame, dx, dy), fontSize: fontSize)
-        case .picture(let png, let frame):
-            .picture(png: png, frame: ElementMove.offset(frame, dx, dy))
         }
     }
 }
@@ -128,66 +113,5 @@ public struct ElementClipping: Sendable, Equatable, Codable {
                 .init(codingPath: [], debugDescription: "a clipping with an element no page could hold"))
         }
         self = decoded
-    }
-
-    /// The elements placed on a page of `width` by `height` pixels: with their frame's centre at
-    /// `pointer`, or at the same place when there is none, then moved onto the page at each edge.
-    /// Nil when the frame is wider or taller than the page, so no element would fit.
-    public func placed(at pointer: CGPoint?, width: Int, height: Int) -> [ClipElement]? {
-        let box = frame
-        let boxWidth = box.right - box.left
-        let boxHeight = box.bottom - box.top
-        guard boxWidth <= width, boxHeight <= height else { return nil }
-        var left = box.left
-        var top = box.top
-        if let pointer {
-            left = Int(pointer.x.rounded()) - boxWidth / 2
-            top = Int(pointer.y.rounded()) - boxHeight / 2
-        }
-        left = min(max(left, 0), width - boxWidth)
-        top = min(max(top, 0), height - boxHeight)
-        let dx = left - box.left
-        let dy = top - box.top
-        return elements.map { $0.moved(dx, dy) }
-    }
-
-    /// The change that inserts `elements`, each picture written as a PNG file in `folder` for
-    /// inkctl to copy to the tablet.
-    public static func change(inserting elements: [ClipElement], picturesIn folder: URL) throws
-        -> TabletOperation.Change
-    {
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return .insertElements(
-            try helperElements(elements) { png in
-                let file = pictureFile(in: folder)
-                try png.write(to: file)
-                return file.path(percentEncoded: false)
-            })
-    }
-
-    /// What a paste of the elements would send, each picture named in `folder` and not written: to ask
-    /// whether it fits one request (#884).
-    public func measured(picturesIn folder: URL) -> [HelperElement] {
-        Self.helperElements(elements) { _ in Self.pictureFile(in: folder).path(percentEncoded: false) }
-    }
-
-    /// A new name for a pasted picture's file.
-    private static func pictureFile(in folder: URL) -> URL {
-        folder.appending(path: "paste-\(UUID().uuidString).png")
-    }
-
-    private static func helperElements(_ elements: [ClipElement], picture: (Data) throws -> String) rethrows
-        -> [HelperElement]
-    {
-        try elements.map { element in
-            switch element {
-            case .stroke(let points, let penColor, let thickness):
-                .stroke(points: points, penColor: penColor, thickness: thickness)
-            case .geometry(let shape, let penColor, let penWidth):
-                .geometry(shape, penColor: penColor, penWidth: penWidth)
-            case .textBox(let text, let frame, let fontSize): .text(text, rect: frame, fontSize: fontSize)
-            case .picture(let png, let frame): .picture(try picture(png), rect: frame)
-            }
-        }
     }
 }
