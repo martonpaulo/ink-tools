@@ -3,6 +3,7 @@ import {
   fail,
   HOST_COPY_FOLDER,
   HOST_COPY_SLACK_MS,
+  droppingHostCopies,
   holdsPicture,
   hostCopyTime,
   isHostCopy,
@@ -81,4 +82,25 @@ test('the copies of one span are listed oldest first, and a later read is not on
   expect(await listHostCopies(READ_AT, READ_AT + 500, fake.list)).toEqual(ok([at(READ_AT - 200), at(READ_AT + 300)]));
   fake.list.mockResolvedValueOnce(fail(1, 'denied'));
   expect((await listHostCopies(READ_AT, READ_AT + 500, fake.list)).ok).toBe(false);
+});
+
+test('a read that holds a picture removes the copies it made, and one that does not removes none (#1048)', async () => {
+  const fake = deps(true, [at(READ_AT + 100), at(READ_AT - 60000)]);
+  const clock = jest.fn().mockReturnValueOnce(READ_AT).mockReturnValue(READ_AT + 500);
+  const withPicture = droppingHostCopies(async () => ok([{type: 200}]), els => els, fake.deps, clock);
+  expect(await withPicture()).toEqual(ok([{type: 200}]));
+  expect(fake.remove.mock.calls).toEqual([[at(READ_AT + 100)]]);
+
+  const quiet = deps(true, [at(READ_AT + 100)]);
+  const noPicture = droppingHostCopies(async () => ok([{type: 0}]), els => els, quiet.deps, () => READ_AT);
+  await noPicture();
+  expect(quiet.remove).not.toHaveBeenCalled();
+  expect(quiet.list).not.toHaveBeenCalled();
+});
+
+test('without FILE:DELETE a read removes nothing and returns its answer (#1048)', async () => {
+  const fake = deps(false, [at(READ_AT)]);
+  const read = droppingHostCopies(async () => ok({type: 200}), el => [el], fake.deps, () => READ_AT);
+  expect(await read()).toEqual(ok({type: 200}));
+  expect(fake.remove).not.toHaveBeenCalled();
 });

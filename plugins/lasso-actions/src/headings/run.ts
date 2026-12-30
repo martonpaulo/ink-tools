@@ -11,7 +11,7 @@
 import {rectProblem, type Rect, type Size} from '@ink-tools/ink-core';
 import {
   deleteLassoElements,
-  getLassoElements,
+  getLassoElementsDropping as getLassoElements,
   getLassoRect,
   insertText,
   lassoElements,

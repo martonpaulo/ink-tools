@@ -10,7 +10,7 @@ import {
 } from '@ink-tools/ink-core';
 import {log, logged} from '@ink-tools/plugin-files';
 import {
-  getLassoElements,
+  getLassoElementsDropping as getLassoElements,
   getLassoRect,
   recognizeElements,
   getCurrentFilePath,

@@ -11,7 +11,7 @@ import {
   deletePageElements,
   getCurrentFilePath,
   getCurrentPageNum,
-  getElement,
+  getElementDropping as getElement,
   getNoteTotalPageNum,
   insertElements,
   insertKeyWord,

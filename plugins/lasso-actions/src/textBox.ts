@@ -22,7 +22,7 @@ import {
   fail,
   getCurrentFilePath,
   getCurrentPageNum,
-  getLassoElements,
+  getLassoElementsDropping as getLassoElements,
   getLassoRect,
   getPageSize,
   occupiedRects,

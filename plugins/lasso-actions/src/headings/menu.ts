@@ -12,7 +12,7 @@
 import {rectProblem, type Rect, type Size} from '@ink-tools/ink-core';
 import {
   closePluginView,
-  getLassoElements,
+  getLassoElementsDropping as getLassoElements,
   getLassoRect,
   lassoElements,
   showPluginView,

@@ -7,7 +7,7 @@ import {
   emrToPage,
   getCurrentFilePath,
   getCurrentPageNum,
-  getLassoElements,
+  getLassoElementsDropping as getLassoElements,
   getLassoRect,
   getLastElement,
   getPageSize,

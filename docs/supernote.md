@@ -786,6 +786,11 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   `hasPermission` answers `FILE:DELETE` held (sn-adapter `official/hostCopies.ts`); every older
   file there stays. In the editor the last read of a tap is the one that shows the edited picture
   again, 0.4 s after the edit's own end in that round, so the drop runs after it and at close.
+  Every other reader that can meet a picture (Send Selection and the editor of Device Link, Lookup,
+  Picture Search, Headings, Smart Shapes) reads through sn-adapter's `getLassoElementsDropping` or
+  `getElementDropping`, which remove the copies of that one read at once, by the same rule
+  ([#1048](https://github.com/martonpaulo/ink-tools/issues/1048); the device check is not run yet,
+  and Smart Pen does not declare FILE:DELETE, so there the removal does nothing).
 - Lasso Actions' «Merge Into Picture» on an 8 mm ruled page [measured, Lasso Actions 0.2.0 beta 34
   from `main` `938afdf3`, Manta, firmware `Chauvet.E103.2610191001.2559`, 2026-12-14,
   [#712](https://github.com/martonpaulo/ink-tools/issues/712)]:

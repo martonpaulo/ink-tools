@@ -18,6 +18,8 @@ import {FileUtils} from 'sn-plugin-lib';
 import {REGISTRY} from '../registry.generated';
 import {PICTURE_TYPE} from './elementValues';
 import {hasPermission, PERMISSION_FILE_DELETE} from './plugin';
+import {getLassoElements} from './lasso';
+import {getElement} from './noteEdit';
 import {attempt, ok, Result} from './result';
 import {FolderEntry, listFolder, SHARED_ROOT} from './storage';
 
@@ -123,3 +125,32 @@ export async function removeHostCopiesSince(
     ? {removed, of: copies.length}
     : {removed, of: copies.length, kept: 'a delete failed'};
 }
+
+/**
+ * `read` that removes the copies its own answer made (#1048): when the answer holds a picture, the
+ * copies named from the read's start to now go, only while FILE:DELETE is held and never waiting on
+ * a question. For a reader that does not keep the copy (Merge and Break Apart keep it, and use
+ * `removeHostCopiesSince` themselves). The answer is returned unchanged; a failed removal is only
+ * counted as kept, so the press that read goes on.
+ */
+export function droppingHostCopies<Args extends unknown[], T>(
+  read: (...args: Args) => Promise<Result<T>>,
+  elementsOf: (value: T) => readonly unknown[],
+  deps: HostCopyDeps = DEVICE,
+  now: () => number = Date.now,
+): (...args: Args) => Promise<Result<T>> {
+  return async (...args: Args) => {
+    const started = now();
+    const answer = await read(...args);
+    if (answer.ok && holdsPicture(elementsOf(answer.value))) {
+      await removeHostCopiesSince(started, deps, now());
+    }
+    return answer;
+  };
+}
+
+/** `getLassoElements` that removes the picture copies its read made. */
+export const getLassoElementsDropping = droppingHostCopies(getLassoElements, elements => elements);
+
+/** `getElement` that removes the picture copy its read made. */
+export const getElementDropping = droppingHostCopies(getElement, element => [element]);
