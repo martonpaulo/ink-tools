@@ -476,6 +476,41 @@ final class Ink {
   }
 
   /**
+   * A row's action (ui-kit `Button` kind `row`, #727): bordered, the touch target's height so it sits
+   * inside the native row, at least `rowButtonWidth` wide so the actions of every row share a column.
+   * `spoken` is what a screen reader says, such as «Move Up English (United States)».
+   */
+  static Button rowButton(Context context, String label, String spoken) {
+    Button view = button(context, label, false, true);
+    view.setMinHeight(target(context));
+    view.setMinimumHeight(target(context));
+    view.setMinWidth(px(context, Tokens.ROW_BUTTON_WIDTH_MM));
+    view.setMinimumWidth(px(context, Tokens.ROW_BUTTON_WIDTH_MM));
+    view.setContentDescription(spoken);
+    return view;
+  }
+
+  /**
+   * A setting with actions instead of a switch (ui-kit `ActionRow`, #727): the title, then its
+   * buttons at the trailing edge, in one column. The row itself does nothing; each button is its
+   * own target.
+   */
+  static LinearLayout buttonsRow(Context context, String title, List<Button> buttons) {
+    LinearLayout trailing = new LinearLayout(context);
+    trailing.setOrientation(LinearLayout.HORIZONTAL);
+    trailing.setGravity(Gravity.CENTER_VERTICAL);
+    for (int i = 0; i < buttons.size(); i++) {
+      LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+      if (i > 0) {
+        params.setMarginStart(space(context));
+      }
+      trailing.addView(buttons.get(i), params);
+    }
+    return plainRow(context, title, trailing);
+  }
+
+  /**
    * A button's box with the native press (ui-kit `Button`, #287): while a finger is down, an ink bar
    * lies along the bottom edge, paper on a black button; one change, no animation.
    */

@@ -23,15 +23,27 @@ final class LanguageCycle {
     return name != null && CODE.matcher(name).matches();
   }
 
-  /**
-   * The codes in cycle order: those of DEFAULT in its order, then the others alphabetically.
-   * Shortcut: the order is fixed; the settings screen chooses members only. Upgrade when the
-   * owner asks for a chosen order.
-   */
+  /** The codes in cycle order with no My languages file: {@link #order(Collection, List)} with no list. */
   static List<String> order(Collection<String> codes) {
+    return order(codes, Collections.<String>emptyList());
+  }
+
+  /**
+   * The codes in cycle order: those of My languages first, in the person's order (#727), then those
+   * of DEFAULT in its order, then the others alphabetically. `listed` holds My languages' tags
+   * (`pt-BR`); a listed language with no pack on the tablet is not in the cycle. Which codes are in
+   * it stays the cycle page's choice.
+   */
+  static List<String> order(Collection<String> codes, List<String> listed) {
     List<String> ordered = new ArrayList<>();
+    for (String tag : listed) {
+      String code = code(tag);
+      if (codes.contains(code) && !ordered.contains(code)) {
+        ordered.add(code);
+      }
+    }
     for (String code : DEFAULT) {
-      if (codes.contains(code)) {
+      if (codes.contains(code) && !ordered.contains(code)) {
         ordered.add(code);
       }
     }
@@ -41,6 +53,22 @@ final class LanguageCycle {
       }
     }
     return ordered;
+  }
+
+  /** A tag of My languages in the device's form: `pt-BR` is `pt_BR`. */
+  static String code(String tag) {
+    return tag.replace('-', '_');
+  }
+
+  /** A device code as a tag of My languages: `pt_BR` is `pt-BR`. */
+  static String tag(String code) {
+    return code.replace('_', '-');
+  }
+
+  /** A language of My languages by its English name, as the app names every language; another tag shows as it is. */
+  static String tagName(String tag) {
+    String code = code(tag);
+    return isCode(code) ? name(code) : tag;
   }
 
   /**

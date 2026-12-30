@@ -43,6 +43,33 @@ final class Copy {
   static final String OPEN_FILES_PERMISSION = "Open All-Files Access Settings";
   static final String FILES_SETTING = "All files access";
 
+  /**
+   * My Languages (#727): ui-kit's words in packages/ui-kit/src/MyLanguages.tsx and `REMOVE_LABEL`,
+   * which `MyLanguagesCopyTest` checks them against, so the list reads the same in every tool.
+   */
+  static final String MY_LANGUAGES = "My Languages";
+  static final String ADD_LANGUAGE = "Add Language";
+  static final String MOVE_UP = "Move Up";
+  static final String REMOVE = "Remove";
+  static final String MY_LANGUAGES_NOTE = "Ink Tools follows this list, in this order, wherever a tool asks for a language.";
+  static final String NO_LANGUAGES_NOTE = "No languages yet. Tools use the language of the tablet.";
+  static final String MY_LANGUAGES_NOT_READ = "My Languages could not be read.";
+  static final String MY_LANGUAGES_NOT_SAVED = "The change was not saved.";
+  static final String MY_LANGUAGES_NOT_READ_REASON = "The tablet could not read the list. The details are in the log.";
+  static final String MY_LANGUAGES_NOT_SAVED_REASON = "The tablet could not write the list. The details are in the log.";
+  static final String MY_LANGUAGES_NEEDS_FILES = "My Languages needs access to files.";
+  static final String MY_LANGUAGES_NEEDS_FILES_REASON = "The list is one file in the folder every Ink Tools tool shares.";
+  static final String ALLOW = "Allow";
+  /** This app's own words: what the list changes here, and which languages it can add. */
+  static final String MY_LANGUAGES_CYCLE = "The cycle switches in this order.";
+  static final String ADD_INSTALLED_ONLY = "Only the installed handwriting languages are offered here; the other tools offer more.";
+  static final String ALL_INSTALLED_ADDED = "Every installed handwriting language is in the list.";
+
+  /** A row action as a screen reader says it: the action, then the language, «Move Up English (United States)». */
+  static String spoken(String action, String language) {
+    return action + " " + language;
+  }
+
   /** The tablet opened no screen for `setting`: where to turn it on by hand, naming it (#494). */
   static String noScreen(String setting) {
     return "This tablet did not open the " + setting + " screen, so " + setting + " cannot be turned on from here. Restart the tablet and try again.";

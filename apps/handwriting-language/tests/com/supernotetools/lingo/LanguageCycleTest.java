@@ -25,6 +25,13 @@ public final class LanguageCycleTest {
         LanguageCycle.order(Arrays.asList("zh_TW", "es_ES", "ja_JP", "pt_BR"))
             .equals(Arrays.asList("pt_BR", "es_ES", "ja_JP", "zh_TW")),
         "the default codes first, in their order, then the others alphabetically");
+    check(
+        LanguageCycle.order(Arrays.asList("zh_TW", "es_ES", "ja_JP", "pt_BR"), Arrays.asList("ja-JP", "de-DE", "es-ES"))
+            .equals(Arrays.asList("ja_JP", "es_ES", "pt_BR", "zh_TW")),
+        "My languages first, in their order, skipping one with no pack; then the default order (#727)");
+    check(LanguageCycle.tag("pt_BR").equals("pt-BR") && LanguageCycle.code("pt-BR").equals("pt_BR"), "a code and its tag");
+    check(LanguageCycle.tagName("pt-BR").equals("Portuguese (Brazil)"), "a listed language by its English name");
+    check(LanguageCycle.tagName("yue").equals("yue"), "a tag with no region shows as it is");
 
 
     check(LanguageCycle.isCode("pt_BR"), "pt_BR is a code");

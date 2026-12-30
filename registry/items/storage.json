@@ -74,7 +74,8 @@
       "readers": [
         "sn-adapter",
         "picture-search",
-        "ink-tools-helper"
+        "ink-tools-helper",
+        "handwriting-language"
       ],
       "reason": "the SDK has no store shared between plugins; the hidden .data/plugin/ is the folder the plugin file guard lets each plugin with the file permissions write, and Supernote Cloud does not sync it",
       "evidence": {
@@ -92,6 +93,7 @@
       "issues": [
         270,
         499,
+        727,
         771
       ],
       "values": {

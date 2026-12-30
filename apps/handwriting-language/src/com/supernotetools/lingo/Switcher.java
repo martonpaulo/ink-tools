@@ -59,6 +59,20 @@ final class Switcher {
   private static LanguageFiles files() {
     LanguageFiles.Disk disk = LanguageFiles.port(languageItem,
         Collections.<String, LanguageFiles.Disk>singletonMap(LanguageFiles.ANDROID_FILES, new AndroidFiles()));
-    return new LanguageFiles(disk, AndroidFiles.root());
+    return new LanguageFiles(disk, AndroidFiles.root(), listed());
+  }
+
+  /**
+   * My languages' tags, which order the cycle (#727); none when no tool wrote the list. A list that
+   * cannot be read leaves the fixed order and logs why; the My Languages page shows the failure.
+   */
+  private static List<String> listed() {
+    try {
+      List<String> listed = MyLanguagesFile.shared().read();
+      return listed == null ? Collections.<String>emptyList() : listed;
+    } catch (IOException readError) {
+      AppLog.error("surface=screen my-languages read error=" + readError.getMessage());
+      return Collections.<String>emptyList();
+    }
   }
 }

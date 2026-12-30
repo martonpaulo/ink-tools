@@ -40,8 +40,8 @@ const TABLET_API = String(
 const MIN_API = TABLET_API;
 const TARGET_API = TABLET_API;
 /** The classes with no Android import, which the JVM tests compile. */
-const PURE = ['LanguageCycle', 'LanguageFiles', 'FileFailure', 'InternalFailure', 'Copy', 'Registry', 'RunLog'];
-const TESTS = ['CopyTest', 'LanguageCycleTest', 'LanguageFilesTest', 'FileFailureTest', 'RegistryTest', 'RunLogTest'];
+const PURE = ['LanguageCycle', 'LanguageFiles', 'FileFailure', 'InternalFailure', 'Copy', 'Registry', 'RunLog', 'MyLanguagesFile'];
+const TESTS = ['CopyTest', 'LanguageCycleTest', 'LanguageFilesTest', 'FileFailureTest', 'RegistryTest', 'RunLogTest', 'MyLanguagesFileTest'];
 /** The native look's tokens, written from ui-kit's tokens.json before javac, never by hand (#275). */
 const TOKENS_CLASS = 'Tokens';
 /**
@@ -127,6 +127,11 @@ function manifestText({versionCode, versionName: name}) {
     </activity>
     <!-- The cycle page (#793), the About page and its Logs page (#766): opened only from the app's own screen. -->
     <activity android:name=".CycleActivity" android:label="Languages in the Cycle" android:exported="false"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+    <!-- My Languages and its Add Language page (#727): opened only from the app's own screen. -->
+    <activity android:name=".MyLanguagesActivity" android:label="My Languages" android:exported="false"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+    <activity android:name=".AddLanguageActivity" android:label="Add Language" android:exported="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" />
     <activity android:name=".AboutActivity" android:label="About" android:exported="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" />
@@ -259,6 +264,7 @@ function test() {
     run(jdkTool('java'), ['-cp', classes, 'com.inktools.languages.LanguagesTest', CASES]);
     run(jdkTool('java'), ['-cp', classes, 'com.supernotetools.lingo.ProblemStatesTest', root]);
     run(jdkTool('java'), ['-cp', classes, 'com.supernotetools.lingo.DeveloperCopyTest', root]);
+    run(jdkTool('java'), ['-cp', classes, 'com.supernotetools.lingo.MyLanguagesCopyTest', root]);
     require('./look-check.cjs').test(path.join(work, 'look'));
     testBadging();
     testManifest();
@@ -299,7 +305,7 @@ function testManifest() {
     throw new Error('manifest: the files permission or the launcher screen is missing');
   }
   // The second pages open only from the app's own screen (#766, #793).
-  for (const page of ['CycleActivity', 'AboutActivity', 'LogsActivity']) {
+  for (const page of ['CycleActivity', 'MyLanguagesActivity', 'AddLanguageActivity', 'AboutActivity', 'LogsActivity']) {
     if (!text.includes(`android:name=".${page}" android:label="`) || !new RegExp(`\\.${page}"[^>]*android:exported="false"`).test(text)) {
       throw new Error(`manifest: ${page} is missing or exported`);
     }

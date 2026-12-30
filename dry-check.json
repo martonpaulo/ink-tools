@@ -218,6 +218,20 @@
     "golden": "packages/ui-kit/src/controlsCopy.ts"
    },
    {
+    "rule": "The My Languages section's words: ui-kit's, copied into the Handwriting Language app's My Languages page; MyLanguagesCopyTest checks each (#727)",
+    "owner": "packages/ui-kit/src/MyLanguages.tsx",
+    "other": "apps/handwriting-language/src/com/supernotetools/lingo/Copy.java",
+    "pattern": "(?:MY_LANGUAGES(?:_TEXT|_NOTE)?|ADD_LANGUAGE(?:_TEXT)?|MOVE_UP(?:_TEXT)?|NO_LANGUAGES_NOTE|(?:MY_LANGUAGES_)?NOT_(?:READ|SAVED)(?:_TEXT|_REASON)?|(?:MY_LANGUAGES_)?NEEDS_FILES(?:_TEXT|_REASON)?|ALLOW(?:_TEXT)?) = ['\\\"]",
+    "golden": "packages/ui-kit/src/MyLanguages.tsx"
+   },
+   {
+    "rule": "The Remove word of a row action: ui-kit's, copied into the Handwriting Language app's My Languages page; MyLanguagesCopyTest checks it (#727)",
+    "owner": "packages/ui-kit/src/controlsCopy.ts",
+    "other": "apps/handwriting-language/src/com/supernotetools/lingo/Copy.java",
+    "pattern": "REMOVE(?:_LABEL)? = ['\\\"]Remove['\\\"]",
+    "golden": "packages/ui-kit/src/controlsCopy.ts"
+   },
+   {
     "rule": "The run log's bound, 2000 lines: plugin-files' log, copied into the Handwriting Language app's run log (#766)",
     "owner": "packages/plugin-files/src/log.ts",
     "other": "apps/handwriting-language/src/com/supernotetools/lingo/RunLog.java",

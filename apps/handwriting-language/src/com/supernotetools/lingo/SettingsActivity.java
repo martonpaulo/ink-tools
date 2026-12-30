@@ -19,7 +19,8 @@ import java.util.List;
 /**
  * The app's one screen (#246), opened from the sidebar and the system's app preferences, drawn
  * with the Supernote's native controls (`Ink`, #275): the title bar with × to close, the active
- * language with «Switch to Next Language», the row to «Languages in the Cycle» (`CycleActivity`, #793),
+ * language with «Switch to Next Language», the rows to «My Languages» (`MyLanguagesActivity`, #727) and
+ * «Languages in the Cycle» (`CycleActivity`, #793),
  * a row to the native language screen, the files permission when it is missing, and the row to
  * About (`AboutActivity`, #766).
  * Built in code; black on white, no animation.
@@ -99,7 +100,17 @@ public final class SettingsActivity extends InkPage {
     String cycleNote = !files ? Copy.CYCLE_NO_FILES
         : turnedOff ? Copy.FAILURE_TURNED_OFF : installed == null ? Copy.CYCLE_NOT_READ
         : installed.isEmpty() ? Copy.CYCLE_NONE : null;
-    addGroup(Ink.group(this, null, Collections.singletonList(cycle), cycleNote));
+    // My Languages (#727) opens its own page, beside the cycle it orders. Without All-files access
+    // the list cannot be read, and the Needs state above fills the room its row would take on the
+    // Nomad, where a Settings page never scrolls (#715): the row shows once the access is on.
+    List<View> cycleRows = new ArrayList<>();
+    if (files) {
+      LinearLayout myLanguages = Ink.chevronRow(this, Copy.MY_LANGUAGES);
+      myLanguages.setOnClickListener(view -> startActivity(new Intent(this, MyLanguagesActivity.class)));
+      cycleRows.add(myLanguages);
+    }
+    cycleRows.add(cycle);
+    addGroup(Ink.group(this, null, cycleRows, cycleNote));
     // The native screen that installs more languages, one tap away (owner, #275).
     LinearLayout install = Ink.chevronRow(this, Copy.INSTALL_LANGUAGES);
     install.setOnClickListener(view -> openLanguageScreen());

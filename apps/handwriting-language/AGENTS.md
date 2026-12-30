@@ -38,6 +38,11 @@ overlay surface removed there.
   name, never its code such as `pt_BR`, which stays in the log and the preferences (owner,
   [#275](https://github.com/martonpaulo/ink-tools/issues/275)). The one-tap switch with nothing on screen is gone (owner,
   2026-11-25).
+- **My Languages** (`MyLanguagesActivity`, [#727](https://github.com/martonpaulo/ink-tools/issues/727)), a chevron row in the cycle's group: the one list every Ink Tools tool
+  follows, as ui-kit's `MyLanguages.tsx` draws it (owner, 2026-12-06): each language with «Move Up» and «Remove», then
+  «Add Language» (`AddLanguageActivity`, the installed handwriting languages not in the list). The words are ui-kit's,
+  checked by `MyLanguagesCopyTest`; the file is `MyLanguagesFile`, its text sn-adapter's `MyLanguages`, the Java twin
+  of ink-core's reader that runs the shared case table.
 - **The About page** (`AboutActivity`, a second page opened by the first page's last row «About»,
   since the first page has no room left and never scrolls, [#766](https://github.com/martonpaulo/ink-tools/issues/766)): the version and
   «Show Developer Tools», off by default and kept in `Prefs`; while it is on, the plugins'
@@ -59,8 +64,9 @@ In short: the active language is one empty file named with its code in
   is never empty (an empty folder reads as `en_US`). A file whose name is not a code is left alone.
 - Only an installed pack (a code folder in `/sdcard/.data/dictionary/resources/`) can be set.
 - After the write, `Switcher` broadcasts `hw_type_change`, as the Settings app does.
-- The cycle order is fixed (`LanguageCycle.DEFAULT`: `pt_BR`, `en_US`, `es_ES`, then the other
-  installed codes alphabetically); the settings screen chooses which codes are in it.
+- The cycle order: the languages of My Languages first, in the person's order, then the fixed
+  `LanguageCycle.DEFAULT` (`pt_BR`, `en_US`, `es_ES`), then the other installed codes alphabetically; the
+  cycle page chooses which codes are in it ([#727](https://github.com/martonpaulo/ink-tools/issues/727)).
 - Each switch logs one line with the tag `LingoApp`, through `AppLog`:
   `surface=screen from=pt_BR to=en_US ms=6`, or `surface=screen error=…`.
 
@@ -71,7 +77,8 @@ system screen its button opens, with no computer ([#494](https://github.com/mart
 `build.cjs --test` fails when the manifest asks for an overlay, boot or accessibility part ([#740](https://github.com/martonpaulo/ink-tools/issues/740)).
 
 The app writes only inside `/sdcard/.data/dictionary/default/`, and only a name that matches
-`^[a-z]{2}_[A-Z]{2}$` and has its pack installed; and, on a press of Export Logs, one new log file in
+`^[a-z]{2}_[A-Z]{2}$` and has its pack installed; the My languages file of the shared folder (registry
+`storage.shared-folder`), through a temporary file and one rename, only on a press in My Languages; and, on a press of Export Logs, one new log file in
 `/sdcard/EXPORT/`, which Supernote Cloud uploads to the person's own account. The log holds only
 the `LingoApp` lines logcat holds, never a secret ([#766](https://github.com/martonpaulo/ink-tools/issues/766)).
 

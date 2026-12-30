@@ -146,6 +146,10 @@ public final class LanguageFilesTest {
     } catch (FileFailure failure) {
       check(failure.kind == FileFailure.Kind.TURNED_OFF, "a module turned off says so before the missing access");
     }
+    // My languages orders the cycle (#727): pt_BR goes to es_ES, the next listed one, not to en_US.
+    LanguageFiles listed = new LanguageFiles(tablet("pt_BR"), ROOT, Arrays.asList("pt-BR", "es-ES", "fr-FR"));
+    check(listed.installed().equals(Arrays.asList("pt_BR", "es_ES", "en_US", "ja_JP", "zh_CN", "zh_TW")), "installed in My languages' order");
+    check(listed.cycle(LanguageCycle.DEFAULT).to.equals("es_ES"), "the cycle follows My languages' order");
     portContract();
     System.out.println("LanguageFilesTest ok");
   }

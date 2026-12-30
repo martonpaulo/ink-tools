@@ -5,7 +5,8 @@
  * answers no language, never a made-up one; the tool then uses its own default.
  *
  * Pure: the tool reads each source through its adapter and passes the values. `scripts/languages.py`
- * is the Python twin; both run the `resolve` rows of `registry/languages/cases.json`.
+ * is the Python twin and sn-adapter's `MyLanguages.java` the Java one (#727); all three run the
+ * `resolve` rows of `registry/languages/cases.json`.
  */
 import {LANGUAGE_REGISTRY} from './languages.generated';
 import {languageTag} from './languages';

@@ -3,6 +3,7 @@ package com.supernotetools.lingo;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -110,9 +111,16 @@ final class LanguageFiles {
   private final Disk disk;
   private final String defaults;
   private final String resources;
+  /** My languages' tags, which come first in the cycle (#727); empty with no list. */
+  private final List<String> listed;
 
   LanguageFiles(Disk disk, String root) {
+    this(disk, root, Collections.<String>emptyList());
+  }
+
+  LanguageFiles(Disk disk, String root, List<String> listed) {
     this.disk = disk;
+    this.listed = listed;
     this.defaults = root + "/" + Registry.HandwritingLanguageFile.CURRENT;
     this.resources = root + "/" + Registry.HandwritingLanguageFile.PACKS;
   }
@@ -126,7 +134,7 @@ final class LanguageFiles {
         codes.add(name);
       }
     }
-    return LanguageCycle.order(codes);
+    return LanguageCycle.order(codes, listed);
   }
 
   /** The active language; the registry's empty-folder language for an empty folder; null with several files. */

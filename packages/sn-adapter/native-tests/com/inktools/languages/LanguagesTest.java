@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,12 +33,21 @@ public final class LanguagesTest {
     return (List<Map<String, Object>>) cases.get(name);
   }
 
+  private static String refusal(String text) {
+    try {
+      MyLanguages.parse(text);
+      return null;
+    } catch (IllegalArgumentException refused) {
+      return refused.getMessage();
+    }
+  }
+
   @SuppressWarnings("unchecked")
   public static void main(String[] args) throws IOException {
     // Another build (Handwriting Language's) runs it from its own folder and names the table.
     String path = args.length > 0 ? args[0] : CASES;
     String text = new String(Files.readAllBytes(Paths.get(path)), StandardCharsets.UTF_8);
-    Map<String, Object> cases = (Map<String, Object>) new Json(text).value();
+    Map<String, Object> cases = (Map<String, Object>) Json.parse(text);
     for (Map<String, Object> row : rows(cases, "fold")) {
       String language = (String) row.get("language");
       check(Languages.foldToGrid((String) row.get("text"), language), row.get("grid"), "fold " + row.get("text"));
@@ -56,6 +66,41 @@ public final class LanguagesTest {
     for (Map<String, Object> row : rows(cases, "pairs")) {
       check(Languages.pairId((String) row.get("from"), (String) row.get("to")), row.get("id"), "pair " + row.get("id"));
     }
+    // The My languages file and resolveLanguages(), the twin of ink-core's (#727).
+    for (Map<String, Object> row : rows(cases, "myLanguages")) {
+      List<String> read;
+      try {
+        read = MyLanguages.parse((String) row.get("text"));
+      } catch (IllegalArgumentException refused) {
+        read = null;
+      }
+      check(read, row.get("languages"), "myLanguages " + row.get("text"));
+    }
+    for (Map<String, Object> row : rows(cases, "myLanguagesWritten")) {
+      check(MyLanguages.serialize((List<String>) row.get("languages")), row.get("text"), "written " + row.get("languages"));
+    }
+    for (Map<String, Object> row : rows(cases, "resolve")) {
+      Map<String, Object> got;
+      try {
+        MyLanguages.Resolved resolved = MyLanguages.resolve((String) row.get("feature"), (String) row.get("note"),
+            (List<String>) row.get("myLanguages"), (String) row.get("system"), (List<String>) row.get("off"));
+        got = new LinkedHashMap<>();
+        got.put("language", resolved.language);
+        got.put("source", resolved.source);
+        got.put("languages", new ArrayList<>(resolved.languages));
+        got.put("off", new ArrayList<>(resolved.off));
+      } catch (IllegalArgumentException refused) {
+        got = null;
+      }
+      check(got, row.get("result"), "resolve: " + row.get("why"));
+    }
+    // A refused file says what is wrong, in the TypeScript twin's words.
+    check(refusal("[\"pt\"]"), "not a JSON object", "an array is no object");
+    check(refusal("{\"languages\": \"pt\"}"), "no `languages` list", "a string is no list");
+    check(refusal("{\"languages\": [1]}"), "1: not a language tag", "a number is no tag");
+    check(refusal("{\"languages\": []} x"), "not JSON", "text after the value");
+    check(Json.parse("[1.5, -2e3, true, \"\\u00e3\"]"), Arrays.asList(1.5, -2000.0, Boolean.TRUE, "\u00e3"), "JSON values");
+    check(Json.quote("a\"b\\c\n"), "\"a\\\"b\\\\c\\n\"", "a quoted string");
     // A decomposed mark folds like the composed letter: «a» + U+0303 reads «a».
     check(Languages.withoutAccents("não"), "nao", "a decomposed mark");
     check(Languages.withoutAccents("æ"), "ae", "a lower-case letter keeps its case");
@@ -64,90 +109,5 @@ public final class LanguagesTest {
       throw new AssertionError("the case table has no rows");
     }
     System.out.println("LanguagesTest ok, " + checked + " checks");
-  }
-
-  /** The JSON the case table uses: objects, arrays, strings, null, true and false; no numbers. */
-  private static final class Json {
-    private final String text;
-    private int at;
-
-    Json(String text) {
-      this.text = text;
-    }
-
-    private char peek() {
-      while (Character.isWhitespace(text.charAt(at))) {
-        at++;
-      }
-      return text.charAt(at);
-    }
-
-    private void expect(char ch) {
-      if (peek() != ch) {
-        throw new IllegalArgumentException("cases.json: «" + ch + "» expected at " + at);
-      }
-      at++;
-    }
-
-    Object value() {
-      char ch = peek();
-      if (ch == '{') {
-        Map<String, Object> map = new LinkedHashMap<>();
-        at++;
-        while (peek() != '}') {
-          String key = string();
-          expect(':');
-          map.put(key, value());
-          if (peek() == ',') {
-            at++;
-          }
-        }
-        at++;
-        return map;
-      }
-      if (ch == '[') {
-        List<Object> list = new ArrayList<>();
-        at++;
-        while (peek() != ']') {
-          list.add(value());
-          if (peek() == ',') {
-            at++;
-          }
-        }
-        at++;
-        return list;
-      }
-      if (ch == '"') {
-        return string();
-      }
-      for (String word : new String[] {"null", "true", "false"}) {
-        if (text.startsWith(word, at)) {
-          at += word.length();
-          return "null".equals(word) ? null : Boolean.valueOf(word);
-        }
-      }
-      throw new IllegalArgumentException("cases.json: unexpected «" + ch + "» at " + at);
-    }
-
-    private String string() {
-      expect('"');
-      StringBuilder out = new StringBuilder();
-      while (text.charAt(at) != '"') {
-        char ch = text.charAt(at++);
-        if (ch != '\\') {
-          out.append(ch);
-          continue;
-        }
-        char escaped = text.charAt(at++);
-        if (escaped == 'u') {
-          out.append((char) Integer.parseInt(text.substring(at, at + 4), 16));
-          at += 4;
-        } else {
-          out.append(escaped == 'n' ? '\n' : escaped == 't' ? '\t' : escaped);
-        }
-      }
-      at++;
-      return out.toString();
-    }
   }
 }

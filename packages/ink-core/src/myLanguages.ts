@@ -7,7 +7,8 @@
  * A missing file is no error: `readMyLanguages` answers `null` and the tool uses its own default;
  * `ensureMyLanguages` is how the first tool that needs the file creates it. A file that is not this
  * shape is a failure naming what is wrong, never an empty list. `scripts/languages.py` is the
- * Python twin; both run the `myLanguages` rows of `registry/languages/cases.json`.
+ * Python twin and sn-adapter's `MyLanguages.java` the Java one (#727); all three run the
+ * `myLanguages` rows of `registry/languages/cases.json`.
  */
 import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {LANGUAGE_REGISTRY} from './languages.generated';

@@ -156,6 +156,11 @@ public final class Languages {
     return folded;
   }
 
+  /** True when the tag's language, its base code, is in the registry: {@code pt-BR}, {@code pt}. */
+  public static boolean isKnown(String language) {
+    return LANGUAGES.containsKey(base(language));
+  }
+
   /** The BCP 47 tag with CLDR's likely region: {@code pt} → {@code pt-BR}; a tag with a region stays. */
   public static String languageTag(String language) {
     if (language.contains("-")) {

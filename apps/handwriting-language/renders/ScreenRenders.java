@@ -82,6 +82,8 @@ public class ScreenRenders {
     boolean folderMissing;
     /** Shows one error on the first page, as a failed action leaves it (#563). */
     Consumer<Activity> error;
+    /** The My languages file's text; null when no tool wrote it (#727). */
+    String myLanguages;
     /** The state is known to be taller than one screen (see the issue named where it is set). */
     boolean mayScroll;
   }
@@ -206,6 +208,89 @@ public class ScreenRenders {
     render("handwriting-language-logs", state);
   }
 
+  /** The list's text, from the tablet codes given: «{"languages": ["pt-BR", …]}», as every tool writes it. */
+  private static String listed(String... codes) {
+    StringBuilder text = new StringBuilder("{\"languages\": [");
+    for (int i = 0; i < codes.length; i++) {
+      text.append(i > 0 ? ", " : "").append('"').append(LanguageCycle.tag(codes[i])).append('"');
+    }
+    return text.append("]}").toString();
+  }
+
+  /** My Languages (#727): three languages, one with no handwriting pack here (Japanese), in the person's order. */
+  @Test
+  public void myLanguages() throws IOException {
+    State state = new State();
+    state.myLanguages = listed(THREE[1], SIX[3], THREE[0]);
+    state.page = MyLanguagesActivity.class;
+    render("handwriting-language-my-languages", state);
+  }
+
+  /** My Languages with no file yet: no rows, and the note says the tools use the tablet's language. */
+  @Test
+  public void myLanguagesEmpty() throws IOException {
+    State state = new State();
+    state.page = MyLanguagesActivity.class;
+    render("handwriting-language-my-languages-empty", state);
+  }
+
+  /** Six listed languages must still fit one screen of the Nomad. */
+  @Test
+  public void myLanguagesSix() throws IOException {
+    State state = new State();
+    state.installed = SIX;
+    state.myLanguages = listed(SIX);
+    state.page = MyLanguagesActivity.class;
+    render("handwriting-language-my-languages-six", state);
+  }
+
+  /** A file that is not the list's shape: the Error state with Retry, and nothing written over it. */
+  @Test
+  public void myLanguagesNotRead() throws IOException {
+    State state = new State();
+    state.myLanguages = "not json";
+    state.page = MyLanguagesActivity.class;
+    render("handwriting-language-my-languages-not-read", state);
+  }
+
+  /** A write that failed: the list as it was, and the note says the change was not saved. */
+  @Test
+  public void myLanguagesNotSaved() throws IOException {
+    State state = new State();
+    state.myLanguages = listed(THREE);
+    state.page = MyLanguagesActivity.class;
+    state.error = page -> ((MyLanguagesActivity) page).failSave();
+    render("handwriting-language-my-languages-not-saved", state);
+  }
+
+  /** No All-files access: the Needs state, with Allow. */
+  @Test
+  public void myLanguagesFilesOff() throws IOException {
+    State state = new State();
+    state.files = false;
+    state.page = MyLanguagesActivity.class;
+    render("handwriting-language-my-languages-files-off", state);
+  }
+
+  /** Add Language: the installed handwriting languages not in the list. */
+  @Test
+  public void addLanguage() throws IOException {
+    State state = new State();
+    state.installed = SIX;
+    state.myLanguages = listed(THREE[0]);
+    state.page = AddLanguageActivity.class;
+    render("handwriting-language-add-language", state);
+  }
+
+  /** Add Language with every installed language listed. */
+  @Test
+  public void addLanguageAllAdded() throws IOException {
+    State state = new State();
+    state.myLanguages = listed(THREE);
+    state.page = AddLanguageActivity.class;
+    render("handwriting-language-add-language-all-added", state);
+  }
+
   /** One state at the three widths; each state is its own test, so its storage starts empty. */
   private void render(String screen, State state) throws IOException {
     File out = new File(System.getProperty("render.out"));
@@ -280,6 +365,13 @@ public class ScreenRenders {
     info.packageName = context.getPackageName();
     info.versionName = System.getProperty("render.version");
     shadowOf(context.getPackageManager()).installPackage(info);
+    // The shared folder inside Robolectric's storage, so a render never reads the host's disk (#727).
+    MyLanguagesFile.sharedFolder = new File(Environment.getExternalStorageDirectory(), "render-shared-folder");
+    if (state.myLanguages != null) {
+      folder(MyLanguagesFile.sharedFolder);
+      java.nio.file.Files.write(new File(MyLanguagesFile.shared().path()).toPath(),
+          state.myLanguages.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
     if (!state.files || state.folderMissing) {
       // The tablet cannot read the folder without the access, so the screen shows what it shows then.
       return;

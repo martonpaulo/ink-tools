@@ -21,12 +21,13 @@ exports.nativeSources = path.join(__dirname, 'native');
 exports.nativeTests = path.join(__dirname, 'native-tests');
 
 /**
- * The language registry's Java reader, its generated data and the platform facts' logic (#500): the
+ * The language registry's Java reader, its generated data, the platform facts' logic (#500), and the
+ * My languages file's twin with its JSON reader (#727): the
  * plain-Java part of `native/com/inktools/languages/`. IcuPlatform (android.icu) and
  * LanguagesModule (React Native) need the plugin builds' class path, so a JDK-only or Android-only
  * build, such as Handwriting Language's, compiles this list, never the whole folder.
  */
-exports.languageSources = ['LanguageData', 'Languages', 'LanguageFacts'].map(name =>
+exports.languageSources = ['LanguageData', 'Languages', 'LanguageFacts', 'Json', 'MyLanguages'].map(name =>
   path.join(exports.nativeSources, `com/inktools/languages/${name}.java`),
 );
 

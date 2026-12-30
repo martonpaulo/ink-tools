@@ -39,6 +39,7 @@ public final class Registry {
       new Item("handwriting.language-file", 2, "user", "handwriting-language", "inkctl firmware check", null, "handwriting-language AndroidFiles.java", null),
       new Item("handwriting.changed-broadcast", 3, "user", "handwriting-language", null, "sending it is the change itself", "handwriting-language Switcher.java", null),
       new Item("settings.language-page", 3, "user", "handwriting-language", "inkctl firmware check", null, "handwriting-language SettingsActivity.java", null),
+      new Item("storage.shared-folder", 2, "user", "sn-adapter", "sn-adapter probeSharedFolder", null, "sn-adapter src/official/storage.ts", null),
       new Item("system.android", 1, "user", "handwriting-language", null, "no inkctl command prints ro.build.version.sdk yet; a firmware on a newer Android would still run apps built for 30", "apps/handwriting-language/scripts/build.cjs and apps/ink-tools-helper/scripts/build.cjs", null)));
 
   /** The handwriting recognition language: one empty file named for the code in .data/dictionary/default/ (handwriting.language-file). */
@@ -66,6 +67,16 @@ public final class Registry {
     public static final String LANGUAGE_PAGE = "com.ratta.settings.input.HWLanguageSetting";
 
     private SettingsLanguagePage() {}
+  }
+
+  /** The Ink Tools shared folder in .data/plugin/, where every Ink Tools plugin reads and writes the values the tools share (storage.shared-folder). */
+  public static final class StorageSharedFolder {
+    public static final String FOLDER = "/storage/emulated/0/.data/plugin/inktools-shared";
+    public static final String LANGUAGES_FILE = "my-languages.json";
+    public static final String FOREGROUND_FILE = "foreground.json";
+    public static final List<String> PERMISSIONS = Collections.unmodifiableList(Arrays.asList("plugin.permission.FILE:READ", "plugin.permission.FILE:WRITE"));
+
+    private StorageSharedFolder() {}
   }
 
   /** The tablet's Android release and its API level (system.android). */
