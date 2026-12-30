@@ -159,6 +159,8 @@ const seedOf = (line: string): string => line.slice(0, line.indexOf('/'));
 describe('the seed banks (#552)', () => {
   test('each bank keys only sizes and bands the plugin offers, the slowest ones among them', () => {
     expect(Object.keys(KAKURO_BANK)).toContain('12:hard');
+    // The game's default page: 1.6 s of generate on the Manta when made live, over 3 s from the press (#602).
+    expect(Object.keys(KAKURO_BANK)).toContain('6:easy');
     expect(Object.keys(SLITHERLINK_BANK)).toContain('10x10:hard');
     // Over 3 s from the press on the Manta when made live after #733's levels (#660).
     expect(Object.keys(SLITHERLINK_BANK)).toEqual(expect.arrayContaining(['5x5:medium', '5x5:hard', '7x7:medium']));

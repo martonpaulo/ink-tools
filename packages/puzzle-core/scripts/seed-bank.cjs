@@ -17,9 +17,11 @@ const ENTRIES = 24;
 /** A seed bank's seeds: B and a counter in the code's alphabet, short enough to type back. */
 const SEED_PREFIX = 'B';
 const GAMES = {
+  // 6 x 6 easy, the game's default, joined for #602 on 2026-12-30: the seed M2F4MPSR took 111 ms
+  // under `node --jitless`, the slowest of 20 seeds 334 ms, and 1605 ms on the Manta.
   kakuro: {
     constant: 'KAKURO_BANK',
-    pairs: ['6:medium', '6:hard', '8:medium', '8:hard', '10:easy', '10:medium', '10:hard', '12:easy', '12:medium', '12:hard'],
+    pairs: ['6:easy', '6:medium', '6:hard', '8:medium', '8:hard', '10:easy', '10:medium', '10:hard', '12:easy', '12:medium', '12:hard'],
     make: (core, seed, size, band) => core.encodeKakuro(core.generateKakuro(seed, Number(size), band)),
   },
   // Measured for #732 on 2026-12-05 the same way in a cloud session: each pair whose slowest of 12
