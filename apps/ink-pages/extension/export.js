@@ -27,16 +27,25 @@ export function noteText(words, unread, missing) {
 }
 
 /**
- * A PDF of `pages`, each `{ width, height, greys, words }`: its gray pixels, one byte each, row by row, as one
- * picture filling a page of the same size at `dotsPerInch`, and its words `{ text, box }` as text in their boxes, in
- * the render mode that paints nothing, so they can be found and selected (#901).
+ * One page of a PDF, `{ width, height, greys, words }`: its gray pixels, one byte each, row by row, and its words
+ * `{ text, box }`, made ready for `pdfOf` with the pixels compressed. The result keeps no raw pixel, so the caller
+ * keeps only this between pages, never a whole page of gray bytes (#901).
  */
-export async function pdfOf(pages, dotsPerInch) {
+export async function pdfPage({ width, height, greys, words }) {
+  return { width, height, picture: await deflated(greys), words }
+}
+
+/**
+ * A PDF of `pages`, each made by `pdfPage`: its pixels as one picture filling a page of the same size at `dotsPerInch`,
+ * and its words as text in their boxes, in the render mode that paints nothing, so they can be found and selected
+ * (#901). A page of raw pixels is refused, as it would be kept whole until the last page.
+ */
+export function pdfOf(pages, dotsPerInch) {
   const scale = POINTS_PER_INCH / dotsPerInch
   const objects = ['<< /Type /Catalog /Pages 2 0 R >>', null, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>']
   const kids = []
-  for (const { width, height, greys, words } of pages) {
-    const picture = await deflated(greys)
+  for (const { width, height, picture, words } of pages) {
+    if (!(picture instanceof Uint8Array)) throw new TypeError('pdfOf takes the pages of pdfPage')
     const pageAt = objects.length + 1
     const [pictureAt, contentAt] = [pageAt + 1, pageAt + 2]
     kids.push(`${pageAt} 0 R`)

@@ -7,11 +7,12 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import zlib from 'node:zlib'
 import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { greyPixels, pngSize } from '../../scripts/lib/png.mjs'
 import { COPY } from '../copy.js'
-import { noteText, pdfOf } from '../export.js'
+import { noteText, pdfOf, pdfPage } from '../export.js'
 import { Reader } from '../reader.js'
 import { catchDownloads, downloadsOf, drive } from './driver.mjs'
 import { damagedPage, sample, WITH_WORDS } from './samples.mjs'
@@ -56,16 +57,29 @@ test('a PDF keeps each page\'s size and orientation, and holds the recognized wo
     const { pages } = reader.open(sample(name).bytes)
     const { words, dotsPerInch } = reader.exportFacts()
     const drawn = []
-    for (const [page, { width, height }] of pages.entries()) drawn.push({ width, height, greys: (await reader.draw(page, greys)).pixels, words: words[page] })
-    const pdf = await pdfOf(drawn, dotsPerInch)
+    for (const [page, { width, height }] of pages.entries()) drawn.push(await pdfPage({ width, height, greys: (await reader.draw(page, greys)).pixels, words: words[page] }))
+    const pdf = pdfOf(drawn, dotsPerInch)
     assert.ok(latin1(pdf.subarray(0, 8)).startsWith('%PDF-1.'), name)
     assert.ok(latin1(pdf).trimEnd().endsWith('%%EOF'))
     assert.deepEqual(boxesOf(pdf), pages.map(({ width, height }) => [width * 72 / 300, height * 72 / 300].map((side) => Math.round(side * 100) / 100)), name)
     for (const { text } of words.flat()) assert.ok(latin1(pdf).includes(`(${text}) Tj`), text)
   }
   // A letter outside WinAnsi is a question mark, and a bracket is escaped: the file stays whole.
-  const pdf = latin1(await pdfOf([{ width: 2, height: 2, greys: new Uint8Array(4), words: [{ text: 'a(b)ż', box: { left: 0, top: 0, right: 2, bottom: 1 } }] }], 300))
+  const pdf = latin1(pdfOf([await pdfPage({ width: 2, height: 2, greys: new Uint8Array(4), words: [{ text: 'a(b)ż', box: { left: 0, top: 0, right: 2, bottom: 1 } }] })], 300))
   assert.ok(pdf.includes('(a\\(b\\)?) Tj'))
+})
+
+test('each page of a PDF is compressed on its own, and the PDF keeps no raw page to its end (#901)', async () => {
+  const [width, height] = [3, 2]
+  const greys = Uint8Array.from({ length: width * height }, (_, at) => at * 40)
+  const words = [{ text: 'one', box: { left: 0, top: 0, right: 2, bottom: 1 } }]
+  const ready = await pdfPage({ width, height, greys, words })
+  assert.deepEqual(Object.keys(ready).sort(), ['height', 'picture', 'width', 'words'], 'no raw pixels kept')
+  assert.ok(!Object.values(ready).includes(greys))
+  assert.deepEqual(new Uint8Array(zlib.inflateSync(ready.picture)), greys)
+  assert.throws(() => pdfOf([{ width, height, greys, words }], 300), TypeError, 'a page of raw pixels is refused')
+  // The compressed picture is the one stream of the page's picture.
+  assert.ok(Buffer.from(pdfOf([ready], 300)).includes(Buffer.from(ready.picture)))
 })
 
 // MARK: The page, in Brave

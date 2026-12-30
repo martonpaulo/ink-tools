@@ -1,7 +1,7 @@
 // One note's reader, away from the page's thread (#970). A message is one call; the answer has its number.
 import { Reader, greysOf } from './reader.js'
 import { logFailure } from './log.js'
-import { pdfOf } from './export.js'
+import { pdfOf, pdfPage } from './export.js'
 
 const RGBA = 4
 const ALPHA = 3
@@ -100,13 +100,14 @@ const calls = {
     const [drawn, failed] = [[], []]
     for (const { page, width, height } of pages) {
       try {
-        drawn.push({ width, height, greys: (await reader.draw(page, greysOfPicture)).pixels, words: words[page] ?? [] })
+        // Each page is compressed as soon as it is drawn, so its raw gray bytes are never kept to the last page.
+        drawn.push(await pdfPage({ width, height, greys: (await reader.draw(page, greysOfPicture)).pixels, words: words[page] ?? [] }))
       } catch (error) {
         if (!error.kind) throw error
         failed.push({ page, kind: error.kind })
       }
     }
-    return { bytes: drawn.length > 0 ? await pdfOf(drawn, dotsPerInch) : null, failed }
+    return { bytes: drawn.length > 0 ? pdfOf(drawn, dotsPerInch) : null, failed }
   },
   // A copy of the open note with its edits waiting (#887); the open note stays as it is.
   copy: (edits) => reader.copy(edits),
