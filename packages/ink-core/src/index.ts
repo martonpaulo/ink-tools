@@ -5,6 +5,7 @@ export * from './dictionary';
 export * from './encyclopedia';
 export * from './lasso';
 export * from './lookupCheck';
+export {MOON_LETTERS, recognizeMoonLetter, type MoonReading} from './moon';
 export * from './outcome';
 export * from './pageArea';
 export * from './pageText';

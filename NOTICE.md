@@ -21,6 +21,7 @@ under. Each subproject keeps its own `NOTICE.md` for the third-party code it car
 | React, React Native and sn-plugin-lib, inside every plugin | MIT | as above | [below](#mit-parts) |
 | Files copied from Workbench | MIT | as above | [below](#mit-parts) |
 | supernote-tool, and the supernote-typescript sample notes (tests only) | Apache-2.0 | compatible with version 3 of the GPL, not with version 2 | [Ink Pages](apps/ink-pages/NOTICE.md#supernote-tool) |
+| $Q point-cloud recognizer | New BSD | Code written from the paper's method, no code copied; BSD-3-Clause is compatible with the GPL while its notice stays | [ink-core](packages/ink-core/NOTICE.md#q-point-cloud-recognizer) |
 | Unicode CLDR | Unicode-3.0 | permissive, while its notice stays | [sn-adapter](packages/sn-adapter/NOTICE.md#unicode-cldr) |
 | SCOWL | its own permissive terms | permissive, while its notice stays | [puzzle-core](packages/puzzle-core/NOTICE.md#scowl-20201207) |
 | Caveat, Literata, Figtree, Gabarito and EMS Readability | OFL-1.1 | a font may be bundled with any program and stays under its own license | `design/social-card/fonts/OFL-Caveat.txt`, `design/social-card/fonts/OFL-Literata.txt`, `design/fonts/OFL-Figtree.txt`, `design/fonts/OFL-Gabarito.txt`, [picture-search](packages/picture-search/NOTICE.md#stroke-font) |
