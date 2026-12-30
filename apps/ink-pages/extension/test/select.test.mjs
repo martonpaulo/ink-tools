@@ -1632,11 +1632,20 @@ test('the reader\'s clipping holds the strokes of a selection where the page sho
   const [one] = reader.outlines(0, [first])
   assert.ok(clipping.elements[0].points.length >= 2 && clipping.elements[0].points.length <= one.points.length)
   assert.equal(typeof clipping.text, 'string')
-  // A text box is held, never left out unnamed; a number not on the page is a failure.
+  // A text box keeps its text and its size; a shape is held, never left out unnamed; a number not on the page is a
+  // failure.
   reader.open(sample(AREAS).bytes)
   const [text, picture] = reader.elements(0)
   const areas = reader.clipping(0, [text.number, picture.number])
-  assert.deepEqual([areas.held, areas.elements.map(({ kind }) => kind)], [['textBox'], ['picture']])
+  assert.deepEqual([areas.held, areas.elements.map(({ kind }) => kind)], [[], ['text', 'picture']])
+  const [typed] = areas.elements
+  assert.deepEqual(Object.keys(typed).sort(), ['fontSize', 'kind', 'rect', 'text'])
+  assert.ok(typed.text.length > 0 && Number.isInteger(typed.fontSize), 'the text box\'s own text and size')
+  assert.deepEqual(typed.rect, text.frame)
+  reader.open(sample(SHAPES).bytes)
+  const shapes = reader.clipping(0, reader.selectAll(0).ids)
+  assert.deepEqual([shapes.held, shapes.elements], [['shape'], []])
+  reader.open(sample(AREAS).bytes)
   assert.throws(() => reader.clipping(0, [9999]), { kind: 'damaged' })
   // A paste lands in the middle of the page seen, its layout kept, and one wider than the safe area lands nowhere.
   const seen = [{ page: 0, seen: { left: 0, top: 0, right: 1920, bottom: 2560 }, area: 1 }]
@@ -1720,13 +1729,12 @@ test('a Cut pasted with the next page in view lands there, and in a note of anot
   offsetOf(clipping.elements, edit.change.insert)
 })
 
-test('a paste of a text box or a shape alone names it, and one larger than the safe area is refused; nothing changes (#327)', inBrave, async () => {
+test('a paste of a shape alone names it, and one larger than the safe area is refused; nothing changes (#327)', inBrave, async () => {
   await openEditable(STROKES, { held: true })
   const untouched = await page.evaluate(PAGE_SUM)
   const wide = { kind: 'stroke', points: [[0, 10], [1900, 10]], penColor: 0, thickness: 400 }
   for (const [clipping, sentence] of [
-    [{ elements: [], held: ['textBox'], text: '' }, COPY.pasteHeld(['textBox'], false)],
-    [{ elements: [], held: ['shape', 'textBox'], text: '' }, COPY.pasteHeld(['shape', 'textBox'], false)],
+    [{ elements: [], held: ['shape'], text: '' }, COPY.pasteHeld(['shape'], false)],
     [{ elements: [wide], held: [], text: '' }, COPY.pasteTooLarge],
     [{ elements: 'none' }, COPY.pasteCut],
   ]) {
@@ -1740,30 +1748,42 @@ test('a paste of a text box or a shape alone names it, and one larger than the s
   assert.equal(await page.evaluate(PAGE_SUM), untouched)
 })
 
-test('a Copy clears the bar\'s last sentence, and one of a text box alone says it is only a picture (#327)', inBrave, async () => {
-  reader.open(sample(AREAS).bytes)
+test('a Copy clears the bar\'s last sentence; a text box pasted stays text, and shapes alone are only a picture (#327)', inBrave, async () => {
+  const start = sample(AREAS).bytes
+  reader.open(start)
   const [text] = reader.elements(0)
-  assert.equal(reader.clipping(0, [text.number]).text, '', 'the sample\'s text box holds no recognized words')
-  await openEditable(AREAS)
+  await openEditable(AREAS, { held: true })
   await watchClipboard()
+  await pasteHtml(markedHtml({ elements: 'none' }))
+  await barSaid(COPY.pasteCut)
+  // A Copy of the text box replaces the refusal in the bar with nothing: its paste writes it.
   await page.mouse(await pointOf(0, text.frame))
   await page.until("document.querySelectorAll('.chosen .box').length === 1")
   await page.evaluate("document.getElementById('pages').focus()")
   await page.press('c', 'control')
-  await barSaid(COPY.copiedAsPicture(['textBox']))
-  await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.copied(1, 0))}`)
-  // Copy again, with a refusal of a paste in the bar: the sentence of the new Copy replaces it.
-  await pasteHtml(markedHtml({ elements: 'none' }))
-  await barSaid(COPY.pasteCut)
-  // The picture alone this time: nothing selected first, so the wait below is for its own selection.
-  await page.press('Escape')
-  await page.until("!document.querySelector('.chosen .box')")
-  await page.mouse(await pointOf(0, reader.elements(0)[1].frame))
-  await page.until("document.querySelectorAll('.chosen .box').length === 1")
-  await page.evaluate("document.getElementById('pages').focus()")
-  await page.press('c', 'control')
   await barSaid('')
+  await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.copied(1, 0))}`)
+  const html = await clipboardHtml()
+  const clipping = await clippingOf(html)
+  assert.deepEqual(clipping, reader.clipping(0, [text.number]), 'the clipboard holds the text box with its text')
+  await pasteHtml(html)
+  const one = await delivered(1)
+  const sent = await sentWithout(one.key)
+  assert.deepEqual(sent.aimed, { page: 0, elements: [] })
+  const [pasted] = sent.change.insert
+  assert.deepEqual({ ...pasted, rect: clipping.elements[0].rect }, clipping.elements[0], 'the same text at the same size')
+  reader.open(one.bytes)
+  const boxes = reader.elements(0).filter(({ kind }) => kind === 'textBox')
+  assert.deepEqual(boxes.map(({ frame }) => frame), [text.frame, pasted.rect], 'the stand-in wrote it with the shared writer')
   assert.equal(await waiting(), 0)
+
+  // Shapes alone: the bar says they are a picture for other apps only.
+  await openEditable(SHAPES)
+  await page.evaluate("document.getElementById('pages').focus()")
+  await page.press('a', 'control')
+  await page.until("document.querySelectorAll('.chosen .box').length > 0")
+  await page.press('c', 'control')
+  await barSaid(COPY.copiedAsPicture(['shape']))
 })
 
 test('Edit › Delete is a command too, and runs on the selection of its page', inBrave, async () => {

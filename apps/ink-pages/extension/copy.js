@@ -67,7 +67,7 @@ function problem({ problem: kind, part, page }) {
 }
 const capital = (text) => text[0].toUpperCase() + text.slice(1)
 /** The kinds a paste leaves out (#327), by the reader's `held` names. */
-const HELD_KINDS = { textBox: 'text boxes', shape: 'shapes' }
+const HELD_KINDS = { shape: 'shapes' }
 const heldNames = (held) => list.format(held.map((kind) => HELD_KINDS[kind] ?? 'some elements'))
 /** The most notes a sentence names; the rest are counted (#519). */
 const MOST_NAMED = 5
@@ -463,7 +463,7 @@ export const COPY = {
   // Copy (#327): what a screen reader hears once the clipboard took the selection, and its failure.
   copied: (count, page) => `${capital(counted(count, 'element'))} of page ${number.format(page + 1)} copied.`,
   copyFailed: 'Ink Pages could not copy the selection to the clipboard. Try Copy again.',
-  copiedAsPicture: (held) => `Ink Pages copied ${heldNames(held)} only as a picture for other apps, as it cannot paste them yet. Add them on the tablet.`,
+  copiedAsPicture: (held) => `Ink Pages copied ${heldNames(held)} only as a picture for other apps, because it cannot paste them yet.`,
   resizeRefused: 'Ink Pages cannot resize a picture yet, so nothing changed. To resize the ink and text, select them without the picture.',
   // Under Make Larger and Make Smaller in the Edit menu, while they are dimmed for a picture (#1018).
   resizeWhy: 'A picture cannot be resized here yet. Select the ink and text without it.',

@@ -1,17 +1,19 @@
 // What a waiting edit's request asks of its target, when that is all it asks (#878). The queue keeps the
 // tablet helper's request, `{ path, ops }`, beside the edit's effect (#893), which says where the elements go
 // and not what else changes. A whole note written from the effect alone would lose the rest, so this reads the
-// request itself and answers only for one that is a deletion or a move and nothing more, or an insert of pictures
-// and strokes alone (#264, #327). Pure.
+// request itself and answers only for one that is a deletion or a move and nothing more, or an insert of pictures,
+// strokes and text boxes alone (#264, #327). Pure.
 import PortableFoundation
 
 /// A new element as the page makes it and the helper's `insertElements` reads it from the browser: a picture at
 /// `rect`, in page pixels, its PNG in `png` as base64, already in the Manta's greys (#264); or a stroke through
 /// `points`, `[x, y]` in page pixels, with its pen tone and its width in the helper's units, the units
-/// `PageElement.Content.stroke` reads (#327). One with a field this does not know is not read.
+/// `PageElement.Content.stroke` reads (#327); or a text box at `rect`, its text at `fontSize` page pixels, as the
+/// helper's `text` element takes it (#327, #976). One with a field this does not know is not read.
 public enum InsertedElement: Sendable, Equatable, Codable {
     case picture(rect: EditRect, png: String)
     case stroke(points: [[Int]], penColor: Int, thickness: Int)
+    case text(rect: EditRect, text: String, fontSize: Int)
 
     /// The kind names the helper reads.
     public static let pictureKind = "picture"
@@ -26,14 +28,15 @@ public enum InsertedElement: Sendable, Equatable, Codable {
         switch self {
         case .picture: Self.pictureKind
         case .stroke: Self.strokeKind
+        case .text: "text"
         }
     }
 
-    /// The box it takes in page pixels: a picture's rect, a stroke's points, which the writer and the helper keep
-    /// inside the page.
+    /// The box it takes in page pixels: a picture's or a text box's rect, a stroke's points, which the writer and the
+    /// helper keep inside the page.
     public var box: EditRect {
         switch self {
-        case .picture(let rect, _): return rect
+        case .picture(let rect, _), .text(let rect, _, _): return rect
         case .stroke(let points, _, _):
             let xs = points.map { $0.first ?? 0 }
             let ys = points.map { $0.last ?? 0 }
@@ -49,11 +52,13 @@ public enum InsertedElement: Sendable, Equatable, Codable {
             .stroke(
                 points: points.map { [($0.first ?? 0) + dx, ($0.last ?? 0) + dy] }, penColor: penColor,
                 thickness: thickness)
+        case .text(let rect, let text, let fontSize):
+            .text(rect: ElementMove.offset(rect, dx, dy), text: text, fontSize: fontSize)
         }
     }
 
     private enum Key: String, CodingKey {
-        case kind, rect, png, points, penColor, thickness
+        case kind, rect, png, points, penColor, thickness, text, fontSize
     }
 
     public init(from decoder: any Decoder) throws {
@@ -74,6 +79,11 @@ public enum InsertedElement: Sendable, Equatable, Codable {
             self = .stroke(
                 points: points, penColor: try fields.decode(Int.self, forKey: .penColor),
                 thickness: try fields.decode(Int.self, forKey: .thickness))
+        case "text" where names == ["kind", "rect", "text", "fontSize"]:
+            self = .text(
+                rect: try fields.decode(EditRect.self, forKey: .rect),
+                text: try fields.decode(String.self, forKey: .text),
+                fontSize: try fields.decode(Int.self, forKey: .fontSize))
         default:
             throw DecodingError.dataCorruptedError(
                 forKey: .kind, in: fields, debugDescription: "not an element the page inserts")
@@ -91,6 +101,10 @@ public enum InsertedElement: Sendable, Equatable, Codable {
             try fields.encode(points, forKey: .points)
             try fields.encode(penColor, forKey: .penColor)
             try fields.encode(thickness, forKey: .thickness)
+        case .text(let rect, let text, let fontSize):
+            try fields.encode(rect, forKey: .rect)
+            try fields.encode(text, forKey: .text)
+            try fields.encode(fontSize, forKey: .fontSize)
         }
     }
 }
@@ -119,7 +133,7 @@ public struct WaitingChange: Sendable, Equatable, Decodable {
         }
     }
 
-    /// The pictures and strokes this inserts on `target`'s page, in order, when that is all it does: `insertElements`
+    /// The pictures, strokes and text boxes this inserts on `target`'s page, in order, when that is all it does: `insertElements`
     /// of them alone, one or more, as a paste larger than one operation's elements is split (#327), on a target that
     /// names no element; nil for any other request (#264).
     public func inserted(on target: EditTarget) -> [InsertedElement]? {
@@ -137,7 +151,7 @@ public struct WaitingChange: Sendable, Equatable, Decodable {
         case delete(count: Int)
         /// `modifyElements` with a new box alone.
         case place(EditRect)
-        /// `insertElements` of pictures, each with its PNG, and strokes alone, each with nothing more.
+        /// `insertElements` of pictures, each with its PNG, strokes and text boxes alone, each with nothing more.
         case insert([InsertedElement])
         case other
 

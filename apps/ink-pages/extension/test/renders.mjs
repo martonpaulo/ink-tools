@@ -480,12 +480,13 @@ const STATES = {
     })()`)
     await page.until("document.querySelectorAll('.chosen .box').length === 1 && document.getElementById('bar-notice').textContent.includes('smaller')")
   },
-  // Ink pasted from Ink Pages' own Cut or Copy (#327): its layout kept, selected in the middle of the page in view, and
-  // a text box of it named in the bar, as the paste leaves it out.
+  // Ink and a text box pasted from Ink Pages' own Cut or Copy (#327): its layout kept, the text box with its text,
+  // selected in the middle of the page in view, and a shape of it named in the bar, as the paste leaves it out.
   'ink-pasted': async (page) => {
     await openTabletNote(INK_STROKES)(page)
     const ring = (cx, cy, r) => Array.from({ length: 25 }, (_, step) => [Math.round(cx + r * Math.cos(step * Math.PI / 12)), Math.round(cy + r * Math.sin(step * Math.PI / 12))])
-    const clipping = { elements: [ring(300, 300, 120), ring(560, 300, 120), [[180, 520], [680, 520]]].map((points) => ({ kind: 'stroke', points, penColor: 0, thickness: 400 })), held: ['textBox'], text: '' }
+    const clipping = { elements: [ring(300, 300, 120), ring(560, 300, 120), [[180, 520], [680, 520]]].map((points) => ({ kind: 'stroke', points, penColor: 0, thickness: 400 }))
+      .concat([{ kind: 'text', rect: { left: 180, top: 560, right: 680, bottom: 640 }, text: 'Next steps', fontSize: 40 }]), held: ['shape'], text: '' }
     const html = `<img data-ink-pages="${JSON.stringify(clipping).replaceAll('&', '&amp;').replaceAll('"', '&quot;')}" alt="">`
     await page.evaluate(`(async () => {
       await (await import('./editing.js')).turnOnEditing()
@@ -494,7 +495,7 @@ const STATES = {
       document.getElementById('pages').focus()
       document.getElementById('pages').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
     })()`)
-    await page.until("document.querySelectorAll('.chosen .box').length === 3 && document.getElementById('bar-notice').textContent.includes('text box')")
+    await page.until("document.querySelectorAll('.chosen .box').length === 4 && document.getElementById('bar-notice').textContent.includes('shapes')")
   },
   // A refused edit taken back: its sentence and Try Again over the foot of the pages (#314).
   'edit-refused': async (page) => {

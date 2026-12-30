@@ -181,8 +181,8 @@ export class Reader {
 
   /**
    * What Cut and Copy put on the clipboard for a paste in Ink Pages (#327): the `numbers` of elements of `page`, as
-   * `{ elements, held, text }`: the strokes and pictures as `insertElements` takes them, in page pixels where they are
-   * drawn now; `held` the kinds a paste cannot write yet (`shape`, `textBox`); `text` the recognized words inside.
+   * `{ elements, held, text }`: the strokes, pictures and text boxes as `insertElements` takes them, in page pixels
+   * where they are drawn now; `held` the kinds a paste cannot write yet (`shape`); `text` the recognized words inside.
    */
   clipping(page, numbers) {
     return this.#json('clipping', encoded(numbers), page)

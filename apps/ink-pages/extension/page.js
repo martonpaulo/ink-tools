@@ -1997,7 +1997,7 @@ async function copySelection() {
   const copied = await copyToClipboard(shown, selection)
   if (shown !== note) return
   if (!copied) return say(COPY.copyFailed)
-  // A copy of text boxes or shapes alone is a picture for other apps: the bar says Ink Pages cannot paste it.
+  // A copy of shapes alone is a picture for other apps: the bar says Ink Pages cannot paste it.
   say(copied.elements.length === 0 && !copied.text ? COPY.copiedAsPicture(copied.held) : '')
   announce(COPY.copied(selection.ids.length, selection.page))
 }

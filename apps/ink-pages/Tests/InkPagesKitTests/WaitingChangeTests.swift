@@ -49,9 +49,9 @@ import Testing
         #expect(try Self.change(json: unknown, on: [Self.box]) == nil)
     }
 
-    /// An insert of pictures and strokes, as the browser sends a picture (#264) and a paste (#327), in one request or
-    /// in several of at most 64 elements each, is the only insert written whole.
-    @Test func anInsertOfPicturesAndStrokesGivesThem() throws {
+    /// An insert of pictures, strokes and text boxes, as the browser sends a picture (#264) and a paste (#327), in one
+    /// request or in several of at most 64 elements each, is the only insert written whole.
+    @Test func anInsertOfPicturesStrokesAndTextBoxesGivesThem() throws {
         let rect = "{\"left\":10,\"top\":20,\"right\":110,\"bottom\":95}"
         let picture = "{\"kind\":\"picture\",\"rect\":\(rect),\"png\":\"iVBORw0KGgo=\"}"
         let stroke = "{\"kind\":\"stroke\",\"points\":[[1,2],[3,4]],\"penColor\":0,\"thickness\":300}"
@@ -74,10 +74,20 @@ import Testing
         #expect(try inserted(["[\(stroke)]", "[\(stroke),\(stroke)]"]) == [ink, ink, ink])
         #expect(ink.box == EditRect(left: 1, top: 2, right: 3, bottom: 4))
         #expect(ink.moved(10, -1) == .stroke(points: [[11, 1], [13, 3]], penColor: 0, thickness: 300))
-        // A text box, a picture named by a file, a point that is not two numbers, or a field this does not know is
-        // not written whole, nor is an insert beside any other operation.
+        let text = "{\"kind\":\"text\",\"text\":\"a\",\"rect\":\(rect),\"fontSize\":40}"
+        let typed = InsertedElement.text(rect: box, text: "a", fontSize: 40)
+        #expect(try inserted("[\(stroke),\(text)]") == [ink, typed])
+        #expect(typed.box == box)
+        #expect(
+            typed.moved(1, 2)
+                == .text(rect: EditRect(left: 11, top: 22, right: 111, bottom: 97), text: "a", fontSize: 40))
+        let encoded = try JSONEncoder().encode(typed)
+        #expect(try JSONDecoder().decode(InsertedElement.self, from: encoded) == typed)
+        // A text box with a style or a size that is not whole, a picture named by a file, a point that is not two
+        // numbers, or a field this does not know is not written whole, nor is an insert beside any other operation.
         let others = [
-            "[{\"kind\":\"text\",\"text\":\"a\",\"rect\":\(rect),\"fontSize\":40}]",
+            "[{\"kind\":\"text\",\"text\":\"a\",\"rect\":\(rect),\"fontSize\":40,\"style\":{\"bold\":true}}]",
+            "[{\"kind\":\"text\",\"text\":\"a\",\"rect\":\(rect),\"fontSize\":40.5}]",
             "[{\"kind\":\"picture\",\"rect\":\(rect),\"file\":\"/picture.png\"}]",
             "[{\"kind\":\"picture\",\"rect\":\(rect),\"png\":\"iVBORw0KGgo=\",\"layer\":1}]",
             "[\(stroke),{\"kind\":\"stroke\",\"points\":[[1,2,3]],\"penColor\":0,\"thickness\":300}]",

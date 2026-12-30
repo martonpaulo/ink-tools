@@ -173,12 +173,12 @@ struct OpenNote {
         let inserted = inserts(page: page, after: own.map(\.number)).map { item in
             Element(
                 number: item.id, frame: EditRect(item.bounds),
-                kind: item.isPicture ? InsertedElement.pictureKind : InsertedElement.strokeKind, inserted: true)
+                kind: "\(item.isPicture ? .picture : item.isArea ? .textBox : PageElement.Kind.stroke)", inserted: true)
         }
         return own + inserted
     }
 
-    /// The pictures and strokes the edits ahead insert on page `page`, as the selection rules read them, numbered
+    /// The pictures, strokes and text boxes the edits ahead insert on page `page`, as the selection rules read them, numbered
     /// after `numbers`, the page's own elements.
     private func inserts(page: Int, after numbers: [Int]) -> [Selectable] {
         let first = (numbers.max() ?? 0) + 1
@@ -707,18 +707,18 @@ struct OpenNote {
             }
             if let insert = edit.insert, !insert.isEmpty, numbers.isEmpty, !readOnly {
                 do {
-                    // Strokes first, then pictures, as the page orders a clipping (#327), so the working copy holds
-                    // them in the order the helper inserts them.
+                    // Strokes first, then pictures and text boxes, as the page orders a clipping (#327), so the working
+                    // copy holds them in the order the helper inserts them.
                     let strokes = insert.compactMap(Self.stroke)
-                    let pictures = try insert.filter { $0.kind == InsertedElement.pictureKind }.map(Self.added)
-                    guard strokes.count + pictures.count == insert.count,
-                        insert.prefix(strokes.count).allSatisfy({ $0.kind == InsertedElement.strokeKind })
-                    else { throw PageFailure.damaged }
+                    let areas = try insert.dropFirst(strokes.count).map(Self.added)
+                    guard insert.prefix(strokes.count).allSatisfy({ $0.kind == InsertedElement.strokeKind }) else {
+                        throw PageFailure.damaged
+                    }
                     if !strokes.isEmpty {
                         file = try NoteFile(bytes: try NoteWriter.addStrokes(file, page: page, strokes: strokes))
                     }
-                    if !pictures.isEmpty {
-                        file = try NoteFile(bytes: try NoteWriter.addElements(file, page: page, elements: pictures))
+                    if !areas.isEmpty {
+                        file = try NoteFile(bytes: try NoteWriter.addElements(file, page: page, elements: areas))
                     }
                     written.insert(page)
                 } catch {
@@ -764,17 +764,25 @@ struct OpenNote {
         return made.unwritten.isEmpty ? bytes : nil
     }
 
-    /// The writer's new element for an inserted picture; one whose PNG is not base64 is refused, never left out.
+    /// The writer's new element for an inserted picture or text box; a picture whose PNG is not base64 is refused,
+    /// never left out.
     private static func added(_ element: InsertedElement) throws -> NewElement {
-        guard case .picture(let rect, let base64) = element, let png = Data(base64Encoded: base64) else {
+        switch element {
+        case .picture(let rect, let base64):
+            guard let png = Data(base64Encoded: base64) else { throw PageFailure.damaged }
+            return .picture(rect: pageRect(rect), png: png)
+        case .text(let rect, let text, let fontSize):
+            return .textBox(rect: pageRect(rect), text: text, fontSize: Double(fontSize))
+        case .stroke:
             throw PageFailure.damaged
         }
-        return .picture(
-            rect: PageRect(x: rect.left, y: rect.top, width: rect.right - rect.left, height: rect.bottom - rect.top),
-            png: png)
     }
 
-    /// The writer's stroke for an inserted one, nil for a picture (#327). The writer checks its tone, width and points.
+    private static func pageRect(_ rect: EditRect) -> PageRect {
+        PageRect(x: rect.left, y: rect.top, width: rect.right - rect.left, height: rect.bottom - rect.top)
+    }
+
+    /// The writer's stroke for an inserted one, nil for a picture or a text box (#327). The writer checks its tone, width and points.
     /// shortcut: the reader reads no pen type and no pressure, so a pasted stroke is the needle pen at its own width;
     /// read both once a fixture measures them.
     private static func stroke(_ element: InsertedElement) -> PenStroke? {
@@ -786,8 +794,8 @@ struct OpenNote {
 
     // MARK: Cut, Copy and Paste of elements (#327)
 
-    /// What Cut and Copy put on the clipboard for Ink Pages' own paste: the strokes, then the pictures, of a
-    /// selection, where the page shows them; the kinds it holds that a paste cannot write yet (`textBox`, `shape`);
+    /// What Cut and Copy put on the clipboard for Ink Pages' own paste: the strokes, then the pictures and text boxes,
+    /// of a selection, where the page shows them; the kinds it holds that a paste cannot write yet (`shape`);
     /// and the recognized words inside its frame, for other apps.
     struct Clipping: Encodable {
         let elements: [InsertedElement]
@@ -815,7 +823,7 @@ struct OpenNote {
         }
         guard picked.count == wanted.count, !picked.isEmpty else { throw PageFailure.damaged }
         var strokes: [InsertedElement] = []
-        var pictures: [InsertedElement] = []
+        var areas: [InsertedElement] = []
         var held = Set<String>()
         for (element, dx, dy) in picked {
             switch element.content {
@@ -824,10 +832,13 @@ struct OpenNote {
                     points: Self.path(element.points), penColor: penColor, thickness: thickness)
                 strokes.append(stroke.moved(dx, dy))
             case .stroke: held.insert("shape")
-            case .textBox: held.insert("textBox")
+            case .textBox(let text, let fontSize):
+                let box = InsertedElement.text(
+                    rect: EditRect(element.bounds), text: text, fontSize: Int(fontSize.rounded()))
+                areas.append(box.moved(dx, dy))
             case .picture(let png):
                 let picture = InsertedElement.picture(rect: EditRect(element.bounds), png: png.base64EncodedString())
-                pictures.append(picture.moved(dx, dy))
+                areas.append(picture.moved(dx, dy))
             }
         }
         let frame = picked.dropFirst().reduce(picked[0].element.bounds) { $0.union($1.element.bounds) }
@@ -835,7 +846,7 @@ struct OpenNote {
             line.filter { frame.contains(CGPoint(x: $0.box.midX, y: $0.box.midY)) }
         }
         return Clipping(
-            elements: strokes + pictures, held: held.sorted(),
+            elements: strokes + areas, held: held.sorted(),
             text: words.filter { !$0.isEmpty }.map(Self.text).joined(separator: "\n"))
     }
 
