@@ -1688,12 +1688,14 @@ async function moveSelection(shown, drag) {
 const GRIPS_OUTSIDE = 8
 /** Half the square a handle draws, in CSS pixels: a press inside the frame further in than this moves the selection. */
 const HANDLE_HALF = 4
+/** The least width or height of a frame, in CSS pixels, whose inside past two handles each way still moves it (#1035). */
+const THIN_FRAME = 4 * HANDLE_HALF
 
 const inside = ({ left, top, right, bottom }, { clientX, clientY }) => clientX >= left && clientX < right && clientY >= top && clientY < bottom
 
 /** Where a press between the handles at `from` and `to`, on one axis, moves the selection, in CSS pixels. */
 function movesBetween(from, to) {
-  if (to - from >= 4 * HANDLE_HALF) return [from + HANDLE_HALF, to - HANDLE_HALF]
+  if (to - from >= THIN_FRAME) return [from + HANDLE_HALF, to - HANDLE_HALF]
   const middle = (from + to) / 2
   return [middle - HANDLE_HALF, middle + HANDLE_HALF]
 }
