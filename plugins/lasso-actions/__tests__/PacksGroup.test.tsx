@@ -106,3 +106,9 @@ test('a pack language outside the translation languages shows its own name, not 
   expect(packLanguageName('pt-BR')).toBe('Português');
   expect(packLanguageName('xx')).toBe('XX');
 });
+
+test('every language of the published pack catalog shows its own name, not its code (#728)', () => {
+  // The catalog of packs-2026.12.10 the Manta listed: FR, DE and IT showed as codes.
+  const names = ['en', 'fr', 'de', 'it', 'pt', 'es'].map(packLanguageName);
+  expect(names).toEqual(['English', 'Français', 'Deutsch', 'Italiano', 'Português', 'Español']);
+});

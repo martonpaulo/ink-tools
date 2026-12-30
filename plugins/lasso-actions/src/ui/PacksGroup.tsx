@@ -16,6 +16,7 @@ import {
   type RemotePack,
 } from '@ink-tools/pack-store';
 import {isLanguage, LANGUAGE_NAMES} from '@ink-tools/ink-core';
+import {MY_LANGUAGE_NAMES} from '@ink-tools/ink-core/languages';
 import {
   ActionRow,
   RowGroup,
@@ -39,20 +40,21 @@ export type PackDeps = {
 };
 
 /**
- * Pack languages that are no translation language, by their own name. ink-core's LANGUAGE_NAMES
- * holds only the translation languages, and adding one there would add translation directions.
- * shortcut: one map here, while English is the only pack language outside them; upgrade to native names
- * in the language registry once a second one comes.
+ * Pack languages that My Languages does not offer, by their own name (#728: the published catalog
+ * holds `it`). ink-core's MY_LANGUAGE_NAMES names the others; adding one there would add a My
+ * Languages offer, and adding one to LANGUAGE_NAMES would add translation directions.
+ * shortcut: one map here for the pack languages outside both; upgrade to native names in the
+ * language registry once a third table would need them.
  */
-const PACK_ONLY_NAMES: Readonly<Record<string, string>> = {en: 'English'};
+const PACK_ONLY_NAMES: Readonly<Record<string, string>> = {it: 'Italiano'};
 
-/** A pack's language by its own name, as Lookup's directions name it (#529); else its code. */
+/** A pack's language by its own name, as Lookup's directions and My Languages name it (#529); else its code. */
 export function packLanguageName(language: string): string {
   const base = language.split('-')[0];
   if (isLanguage(base)) {
     return LANGUAGE_NAMES[base];
   }
-  return PACK_ONLY_NAMES[base] ?? base.toUpperCase();
+  return MY_LANGUAGE_NAMES[base] ?? PACK_ONLY_NAMES[base] ?? base.toUpperCase();
 }
 
 /** A row's state line: the size, with the installed version when there is one. */
