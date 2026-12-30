@@ -170,7 +170,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
     name, worker, steps, words, check, route, where, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
     selection: NONE, selectionDrawn: null, elements: new Map(), painted: null, resizable: null, saving: false, lifted: null, parts: null, drag: null, copyOnly: Boolean(copyOnly),
     inserting: false, finding: false, headings: null, headingsAsked: false, headingsFailed: false, kept: null,
-    stars: null, starsAsked: false, starsFailed: false,
+    stars: null, starsAsked: false, starsFailed: false, starsReads: 0, starsDrawing: 0,
   }
   $('selection-said').textContent = ''
   note.pages = pages.map(makePage)
@@ -474,6 +474,8 @@ function closeNarrowList() {
 function showList(shown) {
   side.hidden = !shown
   $('toggle').setAttribute('aria-expanded', String(shown))
+  // The pictures of the marks wait for the list to show, at its width (#349).
+  if (shown && note) void drawStars()
 }
 
 // A window made narrow keeps showing the page, not the list that would cover it.
@@ -600,13 +602,14 @@ function markSection() {
 
 /**
  * Reads the note's five-star marks from the reader and lists them, each with its page and the picture of the band of
- * the page it marks (#349). Read again when the reader holds another copy of the note.
+ * the page it marks (#349). Read again when the reader holds another copy of the note; an older read then ends.
  */
 async function readStars() {
   const shown = note
   shown.starsAsked = true
+  const asked = ++shown.starsReads
   const read = await shown.worker.call('stars').catch(() => null)
-  if (shown !== note) return
+  if (shown !== note || asked !== shown.starsReads) return
   shown.stars = read ?? []
   shown.starsFailed = read === null
   // The mark chosen stays chosen in the new copy's list while there is one at its place.
@@ -615,16 +618,29 @@ async function readStars() {
   if (current >= 0 && current < shown.stars.length) select(stars, current)
   else if (shown.stars.length > 0) stars.firstElementChild.firstElementChild.tabIndex = 0
   showSide(shown.finding)
-  // The pictures one after another, at the list's width now, so a note of many marks draws no page twice at once.
-  for (const [index, { line }] of shown.stars.entries()) {
-    if (shown !== note) return
-    const canvas = stars.children[index]?.querySelector('canvas')
-    if (!canvas) continue
-    const width = Math.round(canvas.clientWidth * THUMBNAIL_SCALE) || line.right - line.left
-    const drawn = await shown.worker.call('starPicture', index, line, width).catch(() => null)
-    if (shown !== note || !drawn) {
+}
+
+/**
+ * Draws the pictures of the listed marks not drawn yet, one after another, at the list's width now, so a note of many
+ * marks draws no page twice at once. A list not shown has no width: nothing is drawn until it shows, never a picture
+ * as wide as the page. A newer call, or a newer list, ends an older one, so no old answer reaches the new list (#349).
+ */
+async function drawStars() {
+  const shown = note
+  const drawing = ++shown.starsDrawing
+  const ended = () => shown !== note || drawing !== shown.starsDrawing
+  for (const [index, item] of [...stars.children].entries()) {
+    const canvas = item.querySelector('canvas')
+    if (canvas.width > 0 || canvas.title) continue
+    const width = Math.round(canvas.clientWidth * THUMBNAIL_SCALE)
+    if (width === 0) return
+    const drawn = await shown.worker.call('starPicture', index, shown.stars[index].line, width).catch(() => null)
+    if (ended()) {
       drawn?.bitmap.close()
-      if (!drawn) canvas.title = COPY.starsFailed
+      return
+    }
+    if (!drawn) {
+      canvas.title = COPY.starsFailed
       continue
     }
     Object.assign(canvas, { width: drawn.bitmap.width, height: drawn.bitmap.height })
@@ -981,6 +997,7 @@ function showSide(finding) {
   const starsSaid = note.starsFailed ? COPY.starsFailed : note.stars?.length === 0 ? COPY.noStars : ''
   $('side-note').textContent = finding ? sentences.filter(Boolean).join(' ') : { [HEADINGS]: headingsSaid, [STARS]: starsSaid }[shows] ?? ''
   $('side-note').hidden = !$('side-note').textContent
+  if (shows === STARS) void drawStars()
 }
 
 /** The boxes over the found words of a page near the view. */

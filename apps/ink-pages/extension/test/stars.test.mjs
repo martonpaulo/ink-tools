@@ -3,6 +3,7 @@
 // with none, and one whose marks cannot be read. Nothing connects anywhere.
 //   INK_PAGES_EXTENSION=<folder> node --test extension/test/stars.test.mjs
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import test, { after, before } from 'node:test'
@@ -133,4 +134,76 @@ test('a note with no star says so, and one whose marks cannot be read says so an
   await page.until("!document.getElementById('results').hidden && document.getElementById('side-view').hidden")
   await page.evaluate(`(() => { const box = document.getElementById('query'); box.value = ''; box.dispatchEvent(new Event('input')) })()`)
   await page.until("document.getElementById('results').hidden && !document.getElementById('stars').hidden")
+})
+
+/**
+ * Opens note `name` as `openCopied` does, with the page's calls to its note's worker counted in `globalThis.calls`,
+ * and the answers of each call named in `globalThis.hold` kept in `globalThis.held` until the test lets them through.
+ */
+async function openWatched(name) {
+  await page.reload("document.body.dataset.view === 'start'")
+  await page.evaluate(`(() => {
+    Object.assign(globalThis, { calls: [], hold: [], held: [] })
+    const names = new Map()
+    const post = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (message, ...rest) {
+      names.set(message.id, message.call)
+      globalThis.calls.push({ call: message.call, args: message.args })
+      return post.call(this, message, ...rest)
+    }
+    const listen = EventTarget.prototype.addEventListener
+    Worker.prototype.addEventListener = function (type, listener, ...rest) {
+      const held = type !== 'message' ? listener : (event) => {
+        if (globalThis.hold.includes(names.get(event.data.id))) globalThis.held.push(() => listener(event))
+        else listener(event)
+      }
+      return listen.call(this, type, held, ...rest)
+    }
+  })()`)
+  await page.choose(path.join(folder, 'extension', `${name}.note`))
+  await page.until(`document.getElementById('name').textContent === '${name}.note'`)
+}
+
+const asked = (call) => page.evaluate(`globalThis.calls.filter(({ call }) => call === '${call}').map(({ args }) => args)`)
+
+test('a hidden list draws no picture of its marks; they are drawn at its width once it shows (#349)', inBrave, async () => {
+  await openWatched(STARRED)
+  await page.evaluate("document.getElementById('toggle').click()")
+  await page.until("document.getElementById('side').hidden")
+  await showStars()
+  await page.until("document.querySelectorAll('#stars li').length === 1")
+  await page.evaluate('new Promise((done) => setTimeout(done, 300))')
+  assert.deepEqual(await asked('starPicture'), [], 'no picture is asked for while the list is hidden')
+  assert.equal(await page.evaluate("document.querySelector('#stars canvas').width"), 0)
+  await page.evaluate("document.getElementById('toggle').click()")
+  await page.until("document.querySelector('#stars canvas').width > 0")
+  const [[, , width], ...more] = await asked('starPicture')
+  assert.deepEqual(more, [])
+  assert.equal(width, await page.evaluate("Math.round(document.querySelector('#stars canvas').clientWidth * 2)"), 'at the width the list shows')
+})
+
+test('a newer read of the marks ends an older one, whose late answer never reaches the list (#349)', inBrave, async () => {
+  await openWatched(STARRED)
+  // The first read's answer waits, while the note gets a copy with no mark and its list is read again.
+  await page.evaluate("globalThis.hold = ['stars']")
+  await showStars()
+  await page.until('globalThis.held.length === 1')
+  await page.evaluate('globalThis.hold = []')
+  await page.until('Boolean(localStorage.lastNote)')
+  const { bytes } = sample(NONE)
+  const hash = createHash('sha256').update(bytes).digest('hex')
+  await page.evaluate(`(async () => {
+    const library = await import('./library.js')
+    const { id } = JSON.parse(localStorage.lastNote)
+    const kept = await library.noteOf(id)
+    await library.renewCopy(id, { from: kept.hash, copy: new Blob([new Uint8Array(${JSON.stringify([...bytes])})]), hash: ${JSON.stringify(hash)}, words: [[]] })
+    await (await import('./undo.js')).follow()
+  })()`)
+  await page.until(`document.getElementById('pages').dataset.copy === '${hash}'`)
+  await page.until(`document.getElementById('side-note').textContent === ${JSON.stringify(COPY.noStars)}`)
+  // The old answer, one mark, comes now: the list of the new copy stays empty, and no picture is asked for.
+  await page.evaluate('globalThis.held.splice(0).forEach((release) => release()); new Promise((done) => setTimeout(done, 300))')
+  assert.equal(await page.evaluate("document.querySelectorAll('#stars li').length"), 0)
+  assert.equal(await page.evaluate("document.getElementById('side-note').textContent"), COPY.noStars)
+  assert.deepEqual(await asked('starPicture'), [])
 })
