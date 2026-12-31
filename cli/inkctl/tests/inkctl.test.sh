@@ -2507,6 +2507,10 @@ check "a plugin with no pen replay is a usage error" "$(exit_and_pushes ink repl
 action_line 'smart-pen ACTION_ID 1/1 {"ok":true,"action":"fail-next-convert","line":"SmartPen: the next word conversion fails on purpose"}' > "$files/action-answer"
 result=$(run plugin action smart-pen fail-next-convert)
 check "plugin action smart-pen fail-next-convert asks Smart Pen in its hidden folder" "$?|$result|$(action_field "d['action'], d['args']")" "0|SmartPen: the next word conversion fails on purpose|('fail-next-convert', {})"
+# The current pen for a device round (#874): whether a press on the pen toolbar changed it.
+action_line 'smart-pen ACTION_ID 1/1 {"ok":true,"action":"read-pen","line":"SmartPen: pen type 10, color 0, width 300","pen":{"type":10,"color":0,"width":300}}' > "$files/action-answer"
+result=$(run plugin action smart-pen read-pen)
+check "plugin action smart-pen read-pen prints the current pen (#874)" "$?|$result|$(action_field "d['action'], d['args']")" "0|SmartPen: pen type 10, color 0, width 300|('read-pen', {})"
 rm -f "$files/action-answer" "$files/helper-answer" "$files/notes-found" "$work/local/word.tape.json" "$work/local/old.tape.json"
 cp "$work/tree-before-helper" "$files/tree.xml"
 reset_device

@@ -113,6 +113,12 @@ after a sidebar press; does a re-registered sidebar button show its new icon; th
 ratio defaults. From Smart Shapes:
 whether one undo brings a replaced stroke back.
 
+More favorite pens ([#874](https://github.com/martonpaulo/ink-tools/issues/874), D206 B): `sn-plugin-lib`
+only reads the pen, so the round measures a toolbar press. Count the pen favorites `inkctl snapshot`
+lists (`pen_1`, `pen_2`, …) and record that limit in `docs/supernote.md`; then, for each, `inkctl click`
+it and read `inkctl plugin action smart-pen read-pen` (`getPenInfo`'s type, color and width) to see
+whether the current pen changed in one press.
+
 Pen replay ([#298](https://github.com/martonpaulo/ink-tools/issues/298)): `src/actions.ts` runs
 `record-pen` and `replay-pen` on sn-adapter's action channel, ticked by `SmartPenTicks` with no view
 open, from `action.json` in `.data/plugin/inktools-smart-pen/`. Once per release the owner writes a

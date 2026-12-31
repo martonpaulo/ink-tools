@@ -4,6 +4,8 @@ Each version of the PyPI package `inkctl`, newest first; the tag `inkctl-v<versi
 
 ## Unreleased
 
+- `inkctl plugin action smart-pen read-pen` prints Smart Pen's current pen (type, color and width), so a device round reads whether a press on the pen toolbar changed it ([#874](https://github.com/martonpaulo/ink-tools/issues/874)).
+
 - `inkctl wifi off` also turns Android's Wireless debugging off (`adb_wifi_enabled` 0) and says off only after it reads 0 back and the tablet no longer announces itself by mDNS ([#1030](https://github.com/martonpaulo/ink-tools/issues/1030)).
 
 - `inkctl localsend` tells you to install the newest LocalGo (`@latest`), not `v0.6.9` ([#1028](https://github.com/martonpaulo/ink-tools/issues/1028)).

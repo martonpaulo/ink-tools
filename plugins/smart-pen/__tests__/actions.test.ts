@@ -16,6 +16,7 @@ function host(overrides: Partial<PenActionsHost> = {}): PenActionsHost {
     stop: () => ({ok: true, value: {tape: TAPE, dropped: 0}}),
     replay: jest.fn(async () => ({ok: true as const, value: {listeners: 2, motions: 0, penUps: 1, strokes: 1, listenerErrors: 0}})),
     armConvertFailure: jest.fn(),
+    penInfo: jest.fn(async () => ({ok: true as const, value: {type: 10, color: 0, width: 300}})),
     ...overrides,
   };
 }
@@ -81,4 +82,14 @@ test('fail-next-convert arms the failure and says so (#257)', async () => {
   const answer = await penActions(fake)['fail-next-convert']({});
   expect(fake.armConvertFailure).toHaveBeenCalledTimes(1);
   expect(answer.line).toBe('SmartPen: the next word conversion fails on purpose');
+});
+
+test('read-pen answers the current pen, so a round sees a toolbar press change it (#874)', async () => {
+  const answer = await penActions(host())['read-pen']({});
+  expect(answer).toEqual({line: 'SmartPen: pen type 10, color 0, width 300', pen: {type: 10, color: 0, width: 300}});
+});
+
+test('a failed pen read is a failed action, never a default pen (#874)', async () => {
+  const actions = penActions(host({penInfo: async () => ({ok: false, code: -1, message: 'no pen'})}));
+  await expect(actions['read-pen']({})).rejects.toThrow('no pen');
 });

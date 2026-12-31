@@ -626,7 +626,8 @@ ACTION_PLUGINS = {
         "pluginKey": "Relay",
     },
     # Smart Pen's folder in the hidden .data/plugin/ (its src/actions.ts ACTION_HOME, #298);
-    # fail-next-convert makes Real-Time Text's next word conversion fail, for a device round (#257).
+    # fail-next-convert makes Real-Time Text's next word conversion fail, for a device round (#257);
+    # read-pen prints the current pen (getPenInfo), which a toolbar press may change (#874).
     # Lasso Actions' folder in the hidden .data/plugin/ (its src/actions.ts ACTION_HOME, #252):
     # `settings --set` sets what has no Settings row, such as headings.moveFirstWaitMs, in the
     # settings file of the plugin host's private folder, which adb cannot write.
@@ -640,7 +641,7 @@ ACTION_PLUGINS = {
         "shown": "Smart Pen",
         "pluginKey": "RealTimeConversion",
         "folder": f"{SHARED_ROOT}/{REGISTRY['pluginhost.file-sandbox']['hiddenFolder']}/inktools-smart-pen",
-        "actions": ("record-pen", "replay-pen", "fail-next-convert"),
+        "actions": ("record-pen", "replay-pen", "fail-next-convert", "read-pen"),
     },
 }
 # Pen replay (#298): the plugins that record and replay the pen, and the tape version they read,

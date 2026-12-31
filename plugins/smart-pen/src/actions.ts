@@ -2,7 +2,9 @@
  * Smart Pen's actions inkctl runs by command, with no screen (#298): `record-pen` turns the pen
  * recorder on (`args.on` true) or off (false, answering the tape), `replay-pen` plays a tape to
  * the modules that are on, as if the pen had written it (sn-adapter `penTape.ts`), and
- * `fail-next-convert` makes Real-Time Text's next word conversion fail, for a device round (#257, `faults.ts`). The request file
+ * `fail-next-convert` makes Real-Time Text's next word conversion fail, for a device round (#257, `faults.ts`), and
+ * `read-pen` answers the current pen (`getPenInfo`: type, color, width), so a device round reads
+ * whether a press on the pen toolbar's favorites changed the pen (#874, D206 B). The request file
  * sits in Smart Pen's folder of the hidden `.data/plugin/`, which inkctl writes and Supernote Cloud
  * does not sync; sn-adapter's channel owns the request and answer format.
  */
@@ -10,8 +12,10 @@ import {
   ACTION_FILE,
   ActionRefused,
   deviceReplay,
+  getPenInfo,
   nativeTimers,
   parsePenTape,
+  type PenInfo,
   type PenTape,
   replayPenTape,
   type ReplayCounts,
@@ -44,6 +48,7 @@ export type PenActionsHost = {
   stop(): Result<{tape: PenTape; dropped: number}>;
   replay(tape: PenTape): Promise<Result<ReplayCounts>>;
   armConvertFailure(): void;
+  penInfo(): Promise<Result<PenInfo>>;
 };
 
 const DEVICE: PenActionsHost = {
@@ -52,6 +57,7 @@ const DEVICE: PenActionsHost = {
   // The same native timers as the action channel: a replay runs with no Smart Pen view (#469).
   replay: tape => replayPenTape(tape, deviceReplay(nativeTimers(TICKS_MODULE))),
   armConvertFailure,
+  penInfo: getPenInfo,
 };
 
 export function penActions(host: PenActionsHost = DEVICE): Record<string, Action> {
@@ -94,6 +100,15 @@ export function penActions(host: PenActionsHost = DEVICE): Record<string, Action
     'fail-next-convert': async () => {
       host.armConvertFailure();
       return {line: 'SmartPen: the next word conversion fails on purpose'};
+    },
+    'read-pen': async () => {
+      // A failed read is a failed action, never a default pen.
+      const read = await host.penInfo();
+      if (!read.ok) {
+        throw new Error(read.message);
+      }
+      const {type, color, width} = read.value;
+      return {line: `SmartPen: pen type ${type}, color ${color}, width ${width}`, pen: {type, color, width}};
     },
   };
 }
