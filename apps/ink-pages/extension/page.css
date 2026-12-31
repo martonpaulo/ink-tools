@@ -222,6 +222,12 @@ dialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap
 #reading-help:hover { background: var(--hover); }
 @media (width <= 30rem) { .help-row { grid-template-columns: minmax(0, 1fr); } }
 
+/* A note's versions (#515): each with its two buttons, which go under its words where one line would cut them. */
+#versions { width: min(calc(100% - 2 * var(--space-s)), var(--library)); max-width: none; }
+#versions ul { max-height: 50vh; padding: 0; overflow: auto; list-style: none; border-top: var(--hairline) solid var(--line); }
+#versions li { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2xs); padding-block: var(--space-2xs); border-bottom: var(--hairline) solid var(--line); }
+#versions .words { flex: 1 1 14rem; font-variant-numeric: tabular-nums; }
+
 /* Export Notes (#914): the notes scroll inside the dialog, so its buttons stay in view; a check keeps its words beside it. */
 #export { width: min(calc(100% - 2 * var(--space-s)), var(--dialog)); }
 #export .check { display: flex; align-items: center; gap: var(--space-2xs); min-width: 0; margin-top: var(--space-s); }

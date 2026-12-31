@@ -250,6 +250,48 @@ export function revert(id, backupId, now = Date.now()) {
   })
 }
 
+/**
+ * Makes `copy`, a version of the note `id`, its kept copy (#515), only while it still holds the one of hash `from`,
+ * which the caller backed up, else it resolves false; its history of edits goes, as Undo would take them back from another copy.
+ */
+export function revertTo(id, { from, copy, hash, words }) {
+  return transaction(['notes', 'words', 'history'], 'readwrite', async (stores) => {
+    const note = await answer(stores.notes.get(id))
+    if (!note) throw failure('gone')
+    if (note.hash !== from) return false
+    await answer(stores.notes.put({ ...note, copy, hash, size: copy.size }))
+    await answer(stores.words.put({ id, pages: words }))
+    await forgetHistory(stores, id)
+    return true
+  })
+}
+
+/** Says on the backup `id` that it was kept as the version of the time `made` was brought back (#515). */
+export function broughtBack(id, made) {
+  return transaction(['backups'], 'readwrite', async ({ backups }) => {
+    const backup = await answer(backups.get(id))
+    if (backup) await answer(backups.put({ ...backup, before: made }))
+  })
+}
+
+/** Keeps the page, from 0, and the zoom a note is read at, for its next opening (#515): a field of its record. */
+export function keepPlace(id, place) {
+  return transaction(['notes'], 'readwrite', async ({ notes }) => {
+    const note = await answer(notes.get(id))
+    if (note) await answer(notes.put({ ...note, place }))
+  })
+}
+
+/** Where the note of these bytes was read last, else the note of this address at its connection, or null (#515). */
+export function placeOf({ hash, route, where }) {
+  return transaction(['notes'], 'readonly', async ({ notes }) => {
+    const same = await answer(notes.index('hash').get(hash))
+    if (same?.place || typeof where !== 'string') return same?.place ?? null
+    const there = (await answer(notes.getAll())).filter((note) => note.route === route && note.where === where && note.place)
+    return there.sort((one, other) => other.opened - one.opened)[0]?.place ?? null
+  })
+}
+
 /** What the library holds, its notes' and backups' bytes, and what Brave counts for the whole extension, in bytes. */
 export async function space() {
   const counts = await transaction(['notes', 'backups', 'edits'], 'readonly', async ({ notes, backups, edits }) => {

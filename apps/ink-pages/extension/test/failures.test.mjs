@@ -121,6 +121,12 @@ test('every reason Export Notes leaves a note or its file out has its row (#914)
   assert.deepEqual(missing(kinds, (kind) => kind === 'canceled' || Object.hasOwn(FAILURES.notes, kind)), [])
 })
 
+test('every reason a version is not brought back has its row (#515)', () => {
+  const kinds = unique([...thrown('versions.js'), ...thrown('save.js'), 'gone', 'changed', 'damaged'])
+  assert.ok(kinds.includes('waiting') && kinds.includes('unknown'), kinds.join(', '))
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.versions, kind)), [])
+})
+
 test('every failure of the library and its storage has its row', () => {
   assert.deepEqual(missing(thrown('library.js'), (kind) => Object.hasOwn(FAILURES.library, kind)), [])
 })

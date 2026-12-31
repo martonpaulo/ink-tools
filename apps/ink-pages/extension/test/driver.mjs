@@ -15,6 +15,18 @@ const LOOK_AGAIN = 20
 const OPENED_AGAIN = /context was destroyed|Cannot find context|navigated or closed/
 
 /**
+ * Takes away where each kept note was read last (#515), once the open one's page and zoom are kept: they are written
+ * 350 ms after they rest.
+ */
+const FORGET_PLACES = `(async () => {
+  if (document.body.dataset.view === 'reading') await new Promise((done) => setTimeout(done, 400))
+  const { answer, transaction } = await import('./store.js')
+  await transaction(['notes'], 'readwrite', async ({ notes }) => {
+    for (const { place, ...note } of await answer(notes.getAll())) if (place) await answer(notes.put(note))
+  })
+})()`
+
+/**
  * Opens the page as the toolbar button does. `width` and `height` are the view's, in CSS pixels; `profile`
  * is one an earlier Brave left with `quit()`, else a new one. `address` opens the page by that address, for the
  * plain shell, which has no extension; `args` are more of Brave's arguments, and
@@ -62,7 +74,9 @@ export async function drive(extension, { width = 1200, height = 800, scale = 1, 
     else await page.reload()
     return {
       ...page, brave, url, requests, resize, appearance,
-      choose: async (file, input = 'file') => {
+      /** Picks `file` as the file dialog does. It opens at its first page, whatever an earlier test read, unless `reopen`. */
+      choose: async (file, input = 'file', { reopen = false } = {}) => {
+        if (!reopen && input === 'file') await page.evaluate(FORGET_PLACES)
         const { result } = await page.send('Runtime.evaluate', { expression: `document.getElementById('${input}')` })
         await page.send('DOM.setFileInputFiles', { files: [file], objectId: result.objectId })
       },
@@ -191,6 +205,16 @@ async function session(brave, targetId) {
     await until(`performance.timeOrigin !== ${old} && document.documentElement?.dataset.ready === 'true' && (${condition})`)
   }
   return { id: sessionId, send, evaluate, until, reload }
+}
+
+/** Opens the page of `page` once more, in a second tab of the same Brave, with what the first one keeps. */
+export async function secondTab(page) {
+  const { targetId } = await page.brave.send('Target.createTarget', { url: page.url })
+  const second = await session(page.brave, targetId)
+  await second.send('Page.enable')
+  await second.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  await second.until("document.documentElement?.dataset.ready === 'true'")
+  return { ...second, close: () => page.brave.send('Target.closeTarget', { targetId }) }
 }
 
 /** Keeps every link `page` clicks, with its file's bytes, instead of downloading it; `downloadsOf` gives them. */

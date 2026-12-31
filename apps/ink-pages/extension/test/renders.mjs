@@ -307,6 +307,24 @@ const STATES = {
     await page.evaluate("document.getElementById('export-go').click()")
     await page.until("document.querySelectorAll('#export-result li').length === 2")
   },
+  // The versions of a note (#515): two backups, one kept when a version was brought back.
+  versions: async (page) => {
+    await STATES.library(page)
+    await page.evaluate(`(async () => {
+      const [library, { answer, transaction }] = await Promise.all([import('./library.js'), import('./store.js')])
+      const [{ id }] = await library.listNotes()
+      const note = await library.noteOf(id)
+      const [day, made] = [Date.UTC(2026, 11, 23, 12, 11), 3600000]
+      await transaction(['backups'], 'readwrite', async ({ backups }) => {
+        for (const [at, before] of [[day, null], [day + made, day]]) {
+          await answer(backups.add({ id: crypto.randomUUID(), note: id, name: note.name, hash: String(at), size: note.size, made: at, copy: note.copy, ...(before && { before }) }))
+        }
+      })
+    })()`)
+    await page.reload("document.querySelector('#kept .versions') !== null")
+    await page.evaluate("document.querySelector('#kept .versions').click()")
+    await page.until("document.getElementById('versions').open")
+  },
   // Help (#910): over the first screen, at its keys, and Learn More beside a tablet that did not answer.
   help: async (page) => {
     await page.evaluate("document.getElementById('open-help').click()")

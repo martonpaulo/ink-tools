@@ -561,7 +561,8 @@ test('#1010: a picture inserted while the note just opened is still being kept w
 test('#1010: an edit that waits for the copy of a note is dropped without a word when another note opens meanwhile', inBrave, async () => {
   await openEditable(STROKES, { beforeOpen: HOLD_WORDS })
   await pick('small')
-  await page.choose(sample(NOMAD).file)
+  // The library is held, so nothing else is asked of it.
+  await page.choose(sample(NOMAD).file, 'file', { reopen: true })
   await page.until(`document.getElementById('name').textContent === '${NOMAD}.note'`)
   await inPage('globalThis.holding = false')
   await eventually(`return (await library.listNotes()).length === 2`, 'the second note is kept too')
