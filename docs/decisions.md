@@ -11,6 +11,7 @@ issue, wiki page or long-lived comment serves as a decision register.
 ## Contents
 
 - [Decision index](#decision-index)
+- [Retired features](#retired-features)
 - [Ink Notebook Editor scope of 2026-11-26](#ink-notebook-editor-scope-of-2026-11-26)
 
 ## Decision index
@@ -258,6 +259,20 @@ issue, wiki page or long-lived comment serves as a decision register.
 | 2026-11-26 | A connected Account Sync service names its account in its Settings row, «Connected as name@example.com», read at a sync pass with the existing sign-in and kept only in Account Sync's settings file; no part of a secret is ever shown (owner, [#433](https://github.com/martonpaulo/ink-tools/issues/433)) | the last four characters of the secret (D16 A, [#90](https://github.com/martonpaulo/ink-tools/issues/90)) | [`plugins/account-sync/AGENTS.md`](../plugins/account-sync/AGENTS.md) |
 | 2026-12-01 | The tablet's To-Do title carries Todoist's priority (`!!!`, `!!`, `!`, editable), the parent task's name with ` ❯ `, and ` 🔁`, ` 💬N`, ` 📎N` marks, which are never sent back ([#680](https://github.com/martonpaulo/ink-tools/issues/680)) | The title copied as it is | [`plugin-scope.md`](plugin-scope.md#bridge) |
 | 2026-12-01 | Every Todoist project and task syncs both ways with the tablet's To-Do: lists made, renamed and tasks moved on either side, subprojects as `Parent ❯ Child`, a tablet list's delete archiving its project; fields merge one by one, the later change winning only for a field changed on both sides; only unassigned or own tasks sync ([#680](https://github.com/martonpaulo/ink-tools/issues/680)) | Four Todoist sources (Inbox, Upcoming, Habits, Mirror) and the later change of the whole task winning ([#44](https://github.com/martonpaulo/ink-tools/issues/44), [#87](https://github.com/martonpaulo/ink-tools/issues/87)) | [`plugin-scope.md`](plugin-scope.md#bridge), [`architecture.md`](architecture.md) |
+
+## Retired features
+
+A feature that leaves with no replacement gets a signed tag `retired/<name>` on the last commit that holds it, and a
+row here; so does Real-Time Text when it leaves ([#934](https://github.com/martonpaulo/ink-tools/issues/934)). A feature that moved into another tool gets
+none. The release and version checks read only `<tool>-v<version>` tags, so they ignore these.
+
+| Feature | Tag | Left on | Why | Builds today |
+| :--- | :--- | :--- | :--- | :--- |
+| Ink Pages' Mac app | [`retired/ink-pages-mac`](https://github.com/martonpaulo/ink-tools/tree/retired/ink-pages-mac) | 2026-12-23 | Ink Pages is a browser extension only ([#966](https://github.com/martonpaulo/ink-tools/issues/966)) | not tested |
+| Lasso Actions' Collection | [`retired/lasso-collection`](https://github.com/martonpaulo/ink-tools/tree/retired/lasso-collection) | 2026-12-07 | It never shipped, and no tool keeps a feature left out of the build ([#741](https://github.com/martonpaulo/ink-tools/issues/741)) | not tested |
+| Handwriting Language's floating button | [`retired/handwriting-floating-button`](https://github.com/martonpaulo/ink-tools/tree/retired/handwriting-floating-button) | 2026-12-06 | The sidebar entry and its screen are the one surface ([#740](https://github.com/martonpaulo/ink-tools/issues/740)) | not tested |
+| Ink2Pic plugin | [`retired/ink2pic`](https://github.com/martonpaulo/ink-tools/tree/retired/ink2pic) | 2026-11-25 | No longer supported; what other tools used moved to `packages/` ([#288](https://github.com/martonpaulo/ink-tools/issues/288)) | not tested |
+| Lingo plugin | [`retired/lingo`](https://github.com/martonpaulo/ink-tools/tree/retired/lingo) | 2026-11-17 | Translation lives in Word Lookup, now part of Lasso Actions ([#161](https://github.com/martonpaulo/ink-tools/issues/161)) | not tested |
 
 ## Ink Notebook Editor scope of 2026-11-26
 

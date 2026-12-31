@@ -422,6 +422,18 @@ class Pieces(unittest.TestCase):
         self.assertIn("Pen: status Beta trails its releases (pen-v...); set Stable", problems[0])
         self.assertIn("Edit: status Coming soon trails", problems[1])
 
+    def test_a_retired_tag_is_no_release(self):
+        # #963: retired/<name> marks the last commit of a removed feature.
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        git = ["git", "-C", str(root), "-c", "user.name=Fixture", "-c", "user.email=fixture@example.com",
+               "-c", "commit.gpgSign=false", "-c", "tag.gpgSign=false"]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "first"], check=True)
+        for tag in ("retired/pen", "retired/pen-v0.1.0", "pen-v0.1.0-beta.1"):
+            subprocess.run([*git, "tag", tag], check=True)
+        self.assertEqual(readme_figures.release_tags(root, "pen"), ["pen-v0.1.0-beta.1"])
+
     def test_a_renamed_tool_keeps_its_earlier_releases_until_its_first_new_one(self):
         # Ink Pages was released as note-editor-v... before its rename (#931).
         tool = {"name": "Pages", "kind": "browser extension", "status": "Beta", "features": [], "releasedAs": "note-editor",
