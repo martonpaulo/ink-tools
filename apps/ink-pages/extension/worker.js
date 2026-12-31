@@ -110,6 +110,8 @@ const calls = {
   copy: (edits) => reader.copy(edits),
   // Selecting and moving the elements of a page (#898), and what an edit of them is aimed at (#892, #893).
   elements: (page) => reader.elements(page),
+  // What Tab goes to on a page (#916).
+  stops: (page) => reader.stops(page),
   // Why nothing on a page can be selected (#459).
   unselectable: (page) => reader.unselectable(page),
   unselectablePages: () => reader.unselectablePages(),

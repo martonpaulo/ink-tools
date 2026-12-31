@@ -34,6 +34,10 @@ export const KEYS = Object.freeze({
   larger: 'Shift+Alt+ArrowUp Shift+Alt+ArrowRight',
   smaller: 'Shift+Alt+ArrowDown Shift+Alt+ArrowLeft',
   selectAll: 'Control+A Meta+A',
+  chooseElement: 'Enter',
+  nextElement: 'Tab',
+  previousElement: 'Shift+Tab',
+  addElement: 'Shift+Enter',
   deselect: 'Escape',
 })
 

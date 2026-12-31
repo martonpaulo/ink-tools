@@ -176,6 +176,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
     name, worker, steps, words, check, route, where, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
     selection: NONE, selectionDrawn: null, elements: new Map(), painted: null, resizable: null, arrangeable: null, saving: false, lifted: null, parts: null, drag: null, copyOnly: Boolean(copyOnly),
     inserting: false, finding: false, headings: null, headingsAsked: false, headingsFailed: false, kept: null,
+    going: Promise.resolve(), stop: null,
     stars: null, starsAsked: false, starsFailed: false, starsReads: 0, starsDrawing: 0,
   }
   $('selection-said').textContent = ''
@@ -2110,6 +2111,76 @@ addEventListener('keydown', (event) => {
   event.preventDefault()
   void nudge(way, event.shiftKey)
 })
+
+// MARK: Select by keys
+
+/**
+ * Tab goes from element to element in reading order (#916), over the reader's `stops`: Enter on the pages selects the
+ * first one in view, or the one that was selected last there, so a command leaves the person at the same place; Tab and
+ * Shift+Tab go on from it, over the pages, and Shift+Enter adds the next one of the page. With nothing selected Tab
+ * leaves the pages as anywhere else, so the keyboard is never held.
+ */
+view.addEventListener('keydown', (event) => {
+  if (!note || event.target !== view || event.defaultPrevented || event.isComposing || document.querySelector(OVERLAY)) return
+  const way = pressedOf(event, ['chooseElement', 'nextElement', 'previousElement', 'addElement'])
+  if (!way || (way === 'chooseElement') === (note.selection.page !== null)) return
+  if (note.marquee || note.drag || note.resize) return
+  event.preventDefault()
+  const shown = note
+  // One press after another, so two quick ones are two steps.
+  shown.going = shown.going.then(() => goToElement(shown, way)).catch(logFailure)
+})
+
+/** The first page from `page` on, a step `by` at a time, that has a stop: `{ page, stops }`, or null. */
+async function stopsFrom(shown, page, by) {
+  for (let at = page; shown.pages[at]; at += by) {
+    let stops = []
+    try {
+      stops = await shown.worker.call('stops', at)
+    } catch (error) {
+      // A page that cannot be read says why, and the next one goes on.
+      await sayNotSelected(shown, at, error)
+    }
+    if (stops.length > 0) return { page: at, stops }
+  }
+  return null
+}
+
+async function goToElement(shown, way) {
+  const { selection } = shown
+  if (shown !== note) return
+  const by = way === 'previousElement' ? -1 : 1
+  let found = await stopsFrom(shown, selection.page ?? shown.page, by)
+  if (!found && selection.page === null) found = await stopsFrom(shown, 0, 1)
+  if (!found) return announce(COPY.noElements)
+  let at = 0
+  if (selection.page === null) {
+    if (shown.stop?.page === found.page) at = Math.min(shown.stop.at, found.stops.length - 1)
+  } else if (found.page === selection.page) {
+    const chosen = new Set(selection.ids)
+    const holds = ({ ids }) => ids.some((id) => chosen.has(id))
+    at = (by > 0 ? found.stops.findLastIndex(holds) : found.stops.findIndex(holds)) + by
+    if (!found.stops[at]) {
+      // A selection is on one page, so nothing of the next page is added to it.
+      found = way === 'addElement' ? null : await stopsFrom(shown, selection.page + by, by)
+      if (!found) return announce(by > 0 ? COPY.lastElement : COPY.firstElement)
+      at = by > 0 ? 0 : found.stops.length - 1
+    }
+  }
+  const [page, stop] = [shown.pages[found.page], found.stops[at]]
+  if (shown !== note || !sameSelection(selection, shown.selection)) return
+  const ids = way === 'addElement' ? [...new Set([...selection.ids, ...stop.ids])].sort((one, other) => one - other) : stop.ids
+  shown.stop = { page: page.page, at }
+  // In Single Page and Two Pages the element's page is turned to first.
+  if (view.dataset.layout !== CONTINUOUS && page.section.hidden) choose(page.page)
+  await setSelection({ page: page.page, ids })
+  if (shown !== note) return
+  showInView(page, stop.box)
+  const third = (middle, whole) => Math.min(Math.floor(3 * middle / whole), 2)
+  const place = COPY.elementPlace(third((stop.box.left + stop.box.right) / 2, page.width), third((stop.box.top + stop.box.bottom) / 2, page.height))
+  const said = COPY.element({ ...stop, count: stop.ids.length }, place, page.page, at, found.stops.length)
+  announce(way === 'addElement' ? COPY.elementAdded(said, ids.length) : said)
+}
 
 // MARK: Resize by keys
 

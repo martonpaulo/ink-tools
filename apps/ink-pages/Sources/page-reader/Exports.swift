@@ -92,6 +92,11 @@ func words() -> Int32 { answer { try json(opened().lines) } }
 @_cdecl("page_reader_export_facts")
 func exportFacts() -> Int32 { answer { try json(opened().exportFacts) } }
 
+/// The stops of the keyboard on a page in reading order, as JSON: `[{"ids", "kind", "box", "words"}]` (#916).
+@_expose(wasm, "stops")
+@_cdecl("page_reader_stops")
+func stops(page: Int32) -> Int32 { answer { try json(opened().stops(page: Int(page))) } }
+
 /// Whether the note survives being written again, as JSON: the part and the page that keep it read-only (#891).
 @_expose(wasm, "check")
 @_cdecl("page_reader_check")

@@ -7,20 +7,24 @@ public enum ReadingOrder {
     static let sameLine = 0.5
 
     /// `words` of one page grouped into lines, each line's words left to right.
-    public static func lines(_ words: [IndexedWord]) -> [[IndexedWord]] {
-        var lines: [(band: ClosedRange<CGFloat>, words: [IndexedWord])] = []
-        for word in words.sorted(by: { $0.box.midY < $1.box.midY }) {
-            let band = word.box.minY...word.box.maxY
-            if let index = lines.firstIndex(where: { overlap(band, $0.band) >= sameLine * word.box.height }) {
-                lines[index].words.append(word)
+    public static func lines(_ words: [IndexedWord]) -> [[IndexedWord]] { lines(words, box: \.box) }
+
+    /// `items` of one page grouped into lines by the same rule, `box` giving where each is (#916).
+    static func lines<Item>(_ items: [Item], box: (Item) -> CGRect) -> [[Item]] {
+        var lines: [(band: ClosedRange<CGFloat>, items: [Item])] = []
+        for item in items.sorted(by: { box($0).midY < box($1).midY }) {
+            let bounds = box(item)
+            let band = bounds.minY...bounds.maxY
+            if let index = lines.firstIndex(where: { overlap(band, $0.band) >= sameLine * bounds.height }) {
+                lines[index].items.append(item)
                 let line = lines[index].band
                 lines[index].band = min(line.lowerBound, band.lowerBound)...max(line.upperBound, band.upperBound)
             } else {
-                lines.append((band, [word]))
+                lines.append((band, [item]))
             }
         }
         return lines.sorted { $0.band.lowerBound < $1.band.lowerBound }
-            .map { $0.words.sorted { $0.box.minX < $1.box.minX } }
+            .map { $0.items.sorted { box($0).minX < box($1).minX } }
     }
 
     /// Every word of `words`, page by page, each page in reading order.

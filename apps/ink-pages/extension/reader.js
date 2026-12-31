@@ -362,6 +362,15 @@ export class Reader {
   }
 
   /**
+   * The stops of the keyboard on page `page`, from 0, in reading order (#916): `[{ ids, kind, box, words }]`, the
+   * elements' numbers as `elements` gives them, `kind` `handwriting` (one stop for each written line), `picture` or
+   * `textBox`, the box where the page draws them, and the recognized words, null when there are none.
+   */
+  stops(page) {
+    return this.#json('stops', undefined, page)
+  }
+
+  /**
    * What an export needs beside the pixels (#901, #941): `{ dotsPerInch, words, unread }`, the pages' dots per inch,
    * each page's recognized words as `{ text, box }` in reading order, and the pages, from 0, whose words were not
    * read, which a page with no handwriting never is.
