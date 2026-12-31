@@ -1,8 +1,8 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {Text} from 'react-native';
+import {View} from 'react-native';
 import {showToast} from '@ink-tools/ui-kit/toast';
 import {confirm} from '@ink-tools/sn-adapter/official';
-import {Button, ChoiceList, ConfirmedRow, knownFailureLine, shared, RowGroup, SplitSettings, StorageGroup, SwitchRow, useDeveloperTools, WORKING_TEXT} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, ConfirmedRow, knownFailureLine, ListRow, RowGroup, SplitSettings, StorageGroup, SwitchRow, useDeveloperTools, WORKING_TEXT} from '@ink-tools/ui-kit';
 import type {ConfirmAsk, DeveloperToolsPort, NeedResult, SettingsSection, StorageFree, StorageMeasure} from '@ink-tools/ui-kit';
 import {DEVELOPER_TOOLS} from './developerTools';
 import {copy} from './copy';
@@ -284,21 +284,21 @@ export function SettingsForm({
           {settings === null ? (
             // In its place before the file is read, so nothing below it moves (D101 A, D152 A).
             <RowGroup caption={copy.savedHeading}>
-              <Text style={shared.text}>{WORKING_TEXT}</Text>
+              <ListRow title={WORKING_TEXT} />
             </RowGroup>
           ) : (
             <SavedDevices saved={savedDevices(settings)} pool={pool} onRemove={onRemove} ask={ask} />
           )}
           {devices === null ? (
             <RowGroup caption={copy.searchHeading}>
-              <Text style={shared.text}>{copy.searching}</Text>
+              <ListRow title={copy.searching} />
             </RowGroup>
           ) : devices.length === 0 ? (
             // No receiver: read out when it replaces «Searching»; after a send it is there from the start (#636, #639).
             <RowGroup caption={copy.searchHeading}>
-              <Text style={shared.text} accessibilityLiveRegion="polite">
-                {nothingSent ? copy.noDeviceNothingSent : copy.noDevice}
-              </Text>
+              <View accessibilityLiveRegion="polite">
+                <ListRow title={nothingSent ? copy.noDeviceNothingSent : copy.noDevice} />
+              </View>
             </RowGroup>
           ) : (
             <ChoiceList
@@ -418,7 +418,7 @@ function SavedDevices({
   if (saved.length === 0) {
     return (
       <RowGroup caption={copy.savedHeading}>
-        <Text style={shared.text}>{copy.noSaved}</Text>
+        <ListRow title={copy.noSaved} />
       </RowGroup>
     );
   }

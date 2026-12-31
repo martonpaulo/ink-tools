@@ -7,8 +7,8 @@
  * through the sync-core rules, which own the address check and the limit.
  */
 import React, {useState} from 'react';
-import {StyleSheet, Text, TextInput, View} from 'react-native';
-import {ActionRow, Button, ListRow, metrics, RowGroup, shared} from '@ink-tools/ui-kit';
+import {StyleSheet, TextInput, View} from 'react-native';
+import {ActionRow, Button, ListRow, metrics, Notice, RowGroup, shared} from '@ink-tools/ui-kit';
 import {
   addIcsFeed,
   BridgeSettings,
@@ -72,12 +72,8 @@ function AddFeed({settings, onChange, enabled}: IcsFeedsProps): React.JSX.Elemen
           onPress={add}
         />
       </View>
-      {why !== undefined && <Text style={shared.text}>{why}</Text>}
-      {problem !== null && (
-        <Text accessibilityRole="alert" style={shared.text}>
-          {problem}
-        </Text>
-      )}
+      {why !== undefined && <Notice text={why} />}
+      {problem !== null && <Notice text={problem} error />}
     </View>
   );
 }

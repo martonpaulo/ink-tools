@@ -7,7 +7,7 @@ import {Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {QR_CODE_ID} from '@ink-tools/ui-kit/QrCode';
-import {CLOSE_TEXT, forgetOpenSections, MODULE_ROW_ID, RETRY_TEXT} from '@ink-tools/ui-kit';
+import {CLOSE_TEXT, forgetOpenSections, MODULE_ROW_ID, Notice, RETRY_TEXT} from '@ink-tools/ui-kit';
 import {findInSections, mockMantaWindow, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
 import {BridgeSettings, defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/settings';
 import {fail, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
@@ -303,10 +303,10 @@ describe('SettingsShell (#93)', () => {
       act(() => tree.root.find(n => n.props.accessibilityLabel === 'Apple ID' && typeof n.props.onChangeText === 'function').props.onChangeText('a:b@example.com'));
       act(() => tree.root.find(n => n.props.accessibilityLabel === 'App-Specific Password' && typeof n.props.onChangeText === 'function').props.onChangeText('pw'));
       await press(tree, 'Connect iCloud');
-      expect(texts(tree)).toContain(copy['connect.icloud.colon']);
+      expect(tree.root.findByType(Notice).props).toEqual({text: copy['connect.icloud.colon'], error: true});
       act(() => tree.root.find(n => n.props.accessibilityLabel === 'Apple ID' && typeof n.props.onChangeText === 'function').props.onChangeText('tester@example.com'));
       await press(tree, 'Connect iCloud');
-      expect(texts(tree)).toContain('The iCloud sign-in was not saved: disk full');
+      expect(tree.root.findByType(Notice).props.text).toBe('The iCloud sign-in was not saved: disk full');
       expect(tree.root.find(n => n.props.accessibilityLabel === 'Apple ID' && typeof n.props.onChangeText === 'function').props.value).toBe('tester@example.com');
     });
 
