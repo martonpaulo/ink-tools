@@ -907,10 +907,41 @@ view.addEventListener('wheel', (event) => {
   else if (event.deltaY < 0 && atTop) turn(-1, { atEnd: true })
 }, { passive: true })
 
+/** How far a sideways swipe goes past the edge of the spread before it turns, in CSS pixels: more than a hand's shake. */
+const SWIPE = 40
+/** The pause after which a sideways scroll starts anew, in milliseconds. */
+const SWIPE_ENDS = 200
+let swiped = { by: 0, at: -Infinity }
+
+// A sideways swipe past the edge turns in Single Page and Two Pages (#518). At an edge it is taken in every view, so
+// Brave's own swipe never goes Back from the note; `overscroll-behavior` in page.css says the same to a touch.
+view.addEventListener('wheel', (event) => {
+  if (!note || event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
+  const atEdge = event.deltaX > 0 ? view.scrollLeft + view.clientWidth >= view.scrollWidth - SAME_PLACE : view.scrollLeft <= SAME_PLACE
+  const now = performance.now()
+  const goesOn = now - swiped.at < SWIPE_ENDS && Math.sign(swiped.by) === Math.sign(event.deltaX)
+  swiped = { by: (goesOn ? swiped.by : 0) + event.deltaX, at: now }
+  if (!atEdge) {
+    swiped.by = 0 // it scrolls the spread across first
+    return
+  }
+  event.preventDefault()
+  if (view.dataset.layout === CONTINUOUS || Math.abs(swiped.by) < SWIPE || now - turnedAt < WHEEL_REST) return
+  swiped.by = 0
+  turn(Math.sign(event.deltaX))
+}, { passive: false })
+
 // MARK: Zoom
 
 function setZoom(value) {
   const step = FITS.includes(value) ? null : Number(value)
+  zoomMenu.querySelector('[data-pinched]')?.remove()
+  if (step !== null && !note.steps.includes(step)) {
+    // A size between two steps, from a pinch (#518), in its place in the list while it is shown.
+    const between = element('option', { value: String(step), textContent: COPY.percent(step) })
+    between.dataset.pinched = ''
+    zoomMenu.insertBefore(between, [...zoomMenu.options].find((option) => Number(option.value) > step) ?? null)
+  }
   zoomMenu.value = String(value)
   view.dataset.zoom = step === null ? value : 'steps'
   view.style.setProperty('--unit', `${(step ?? 1) / devicePixelRatio}px`)
@@ -927,11 +958,73 @@ function setZoom(value) {
   restoreAnchor()
 }
 
+/** The magnification the current page shows at, 1 being a page pixel for each display pixel. */
+function magnification() {
+  const { sheet, width } = note.pages[note.page]
+  return FITS.includes(zoomMenu.value) ? sheet.clientWidth * devicePixelRatio / width : Number(zoomMenu.value)
+}
+
+/** The pinch not drawn yet: how many times larger, and the point between the fingers; null when there is none. */
+let pinched = null
+/** The change of size one unit of a pinch's wheel gives, as Brave makes that wheel from the fingers. */
+const PINCH_UNIT = 1 / 100
+/** The most one wheel event changes the size by, so a notch of a mouse with Control is no jump. */
+const PINCH_MOST = 25
+
+/** Makes the pages `factor` times larger around `x`, `y` of the window, once a frame however many events come. */
+function pinch(factor, x, y) {
+  if (pinched) {
+    pinched = { factor: pinched.factor * factor, x, y }
+    return
+  }
+  pinched = { factor, x, y }
+  requestAnimationFrame(() => {
+    const asked = pinched
+    pinched = null
+    if (note) zoomAround(magnification() * asked.factor, asked.x, asked.y)
+  })
+}
+
+/** Zooms to `value`, within the first and the last step, with the point `x`, `y` of the window on the same place of its page. */
+function zoomAround(value, x, y) {
+  const { steps, pages } = note
+  const shown = pages.filter(({ section }) => !section.hidden)
+  const away = ({ sheet }) => {
+    const { left, top, right, bottom } = sheet.getBoundingClientRect()
+    return Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0))
+  }
+  const { sheet } = shown.reduce((nearest, page) => (away(page) < away(nearest) ? page : nearest))
+  const before = sheet.getBoundingClientRect()
+  setZoom(Math.min(Math.max(value, steps[0]), steps.at(-1)))
+  const after = sheet.getBoundingClientRect()
+  scrollTo(view.scrollTop + after.top + (y - before.top) / before.height * after.height - y,
+    view.scrollLeft + after.left + (x - before.left) / before.width * after.width - x)
+}
+
+// A pinch on a trackpad is a wheel with Control in Brave, and so is the wheel of a mouse with Control held (#518).
+view.addEventListener('wheel', (event) => {
+  if (!note || !event.ctrlKey) return
+  event.preventDefault()
+  const by = Math.min(Math.max(event.deltaY, -PINCH_MOST), PINCH_MOST)
+  pinch(Math.exp(-by * PINCH_UNIT), event.clientX, event.clientY)
+}, { passive: false })
+
+// Two fingers on a touch screen: `touch-action` in page.css leaves the pinch to the page.
+let fingers = null
+const spread = ({ touches: [one, two] }) => ({
+  apart: Math.hypot(one.clientX - two.clientX, one.clientY - two.clientY), x: (one.clientX + two.clientX) / 2, y: (one.clientY + two.clientY) / 2,
+})
+for (const kind of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+  view.addEventListener(kind, (event) => {
+    const last = fingers
+    fingers = note && event.touches.length === 2 ? spread(event) : null
+    if (kind === 'touchmove' && last?.apart && fingers?.apart) pinch(fingers.apart / last.apart, fingers.x, fingers.y)
+  }, { passive: true })
+}
+
 async function stepZoom(larger) {
-  const { worker, pages, page } = note
-  const { sheet, width } = pages[page]
-  const shown = FITS.includes(zoomMenu.value)
-    ? sheet.clientWidth * devicePixelRatio / width : Number(zoomMenu.value)
+  const { worker } = note
+  const shown = magnification()
   const step = await worker.call('zoom', shown, larger)
   if (note?.worker === worker && note.steps.includes(step)) setZoom(step)
 }
