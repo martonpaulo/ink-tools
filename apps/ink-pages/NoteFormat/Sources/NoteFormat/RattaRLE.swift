@@ -43,6 +43,14 @@ public enum RattaRLE {
         stride(from: 0, to: flat.count - 1, by: 2).map { (UInt8(flat[$0]), UInt8(flat[$0 + 1])) }
     }
 
+    /// What `decode` reads for each of the 256 codes: a table's grey, or the code itself.
+    static let ownCodes = everyCode(in: [:])
+    static let greys = everyCode(in: codes)
+    static let greyscaleGreys = everyCode(in: greyscaleCodes)
+    static let pictureGreys = everyCode(in: pictureCodes)
+
+    static func everyCode(in table: [UInt8: UInt8]) -> [UInt8] { (0...UInt8.max).map { table[$0] ?? $0 } }
+
     static let longRunMarker: UInt8 = 0xff
     static let longRun = 0x4000
     static let longRunOfBlankPage = 0x400
@@ -65,22 +73,44 @@ public enum RattaRLE {
             throw NoteFormatError.badBitmapSize(width: width, height: height)
         }
         // With pictures (and text boxes), the codes stay as they are and each pixel takes its table below.
-        let table = pictures.isEmpty ? (greyscale ? greyscaleCodes : codes) : [:]
-        var pixels: [UInt8] = []
-        pixels.reserveCapacity(expected)
-
-        func emit(_ code: UInt8, _ length: Int) throws {
-            guard pixels.count + length <= expected else {
-                throw NoteFormatError.badBitmapLength(expected: expected, got: pixels.count + length)
+        let ink = greyscale ? greyscaleGreys : greys
+        let table = pictures.isEmpty ? ink : ownCodes
+        // Written in place, with no growing array and no dictionary: a page has 4.9 million pixels (#917).
+        // A synthetic page of 385,701 runs, 2026-12-31: 12.9 to 3.5 ms native, 14.7 to 5.5 ms as WebAssembly.
+        var pixels = try [UInt8](unsafeUninitializedCapacity: expected) { page, count in
+            try data.withUnsafeBufferPointer { bytes in
+                try fill(page, count: &count, from: bytes, table: table, blankPage: blankPage)
             }
-            pixels.append(contentsOf: repeatElement(table[code] ?? code, count: length))
+        }
+        guard !pictures.isEmpty else { return pixels }
+        let inPicture = mask(pictures, width: width, height: height)
+        let picture = greyscale ? pictureGreys : ink
+        for offset in 0..<expected {
+            let code = Int(pixels[offset])
+            pixels[offset] = inPicture[offset] ? picture[code] : ink[code]
+        }
+        return pixels
+    }
+
+    /// Fills `page` with the runs of `bytes`, each code as its grey in `table`; `count` is the number of
+    /// pixels written so far. Throws unless the runs give the page's pixels, no more and no fewer.
+    private static func fill(
+        _ page: UnsafeMutableBufferPointer<UInt8>, count: inout Int, from bytes: UnsafeBufferPointer<UInt8>,
+        table: [UInt8], blankPage: Bool
+    ) throws {
+        func emit(_ code: UInt8, _ length: Int) throws {
+            guard length <= page.count - count else {
+                throw NoteFormatError.badBitmapLength(expected: page.count, got: count + length)
+            }
+            page[count..<(count + length)].initialize(repeating: table[Int(code)])
+            count += length
         }
 
         var held: (code: UInt8, length: UInt8)?
-        var index = data.startIndex
-        while index + 1 < data.endIndex {
-            let code = data[index]
-            let length = data[index + 1]
+        var index = 0
+        while index + 1 < bytes.count {
+            let code = bytes[index]
+            let length = bytes[index + 1]
             index += 2
             if let previous = held {
                 held = nil
@@ -101,7 +131,7 @@ public enum RattaRLE {
         }
         if let tail = held {
             // supernotelib `_adjust_tail_length`: the largest run that still fits the page.
-            let gap = expected - pixels.count
+            let gap = page.count - count
             for shift in stride(from: tailShifts - 1, through: 0, by: -1) {
                 let run = ((Int(tail.length) & lowBits) + 1) << shift
                 if run <= gap {
@@ -110,17 +140,9 @@ public enum RattaRLE {
                 }
             }
         }
-        guard pixels.count == expected else {
-            throw NoteFormatError.badBitmapLength(expected: expected, got: pixels.count)
+        guard count == page.count else {
+            throw NoteFormatError.badBitmapLength(expected: page.count, got: count)
         }
-        guard !pictures.isEmpty else { return pixels }
-        let ink = greyscale ? greyscaleCodes : codes
-        let inPicture = mask(pictures, width: width, height: height)
-        for offset in 0..<expected {
-            let code = pixels[offset]
-            pixels[offset] = (inPicture[offset] && greyscale ? pictureCodes[code] : ink[code]) ?? code
-        }
-        return pixels
     }
 
     /// Whether each of `width * height` pixels lies inside one of `pictures`, clipped to the page.
