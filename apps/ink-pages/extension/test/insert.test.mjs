@@ -12,7 +12,7 @@ import path from 'node:path'
 import test, { after, before } from 'node:test'
 import zlib from 'node:zlib'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
-import { COPY } from '../copy.js'
+import { COPY, insertKind } from '../copy.js'
 import { EDIT_LIMITS } from '../edit-limits.js'
 import { helperRequest } from '../helper-request.js'
 import { connectionOver } from '../paired.js'
@@ -617,7 +617,7 @@ test('#351: a shape from Insert lands in the middle of the page in view as one e
   assert.ok(inserted.points.every(([x, y]) => x >= 128 && x <= MANTA.width - 128 && y >= 0 && y <= MANTA.height - 116))
   await until(async () => (await pageSum(0)) !== untouched, 'the page shows the star')
   await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.shapeInserted(COPY.inserts.star, 0))}`)
-  await page.until("document.getElementById('undo').getAttribute('aria-label') !== 'Nothing to Undo'")
+  await page.until(`document.getElementById('undo').getAttribute('aria-label') === ${JSON.stringify(COPY.undo('Insert Ink'))}`)
   await page.evaluate("document.getElementById('undo').click()")
   await eventually('return (await queue.waitingEdits()).length === 0', 'one Undo took the shape back')
   await until(async () => (await pageSum(0)) === untouched, 'the page is drawn as it was')
@@ -647,4 +647,10 @@ test('#351: Table asks for rows and columns, makes equal cells in one edit, refu
   await page.evaluate("document.getElementById('table-cancel').click()")
   await page.until("!document.getElementById('table').open")
   assert.equal((await waitingEdits()).length, 1)
+})
+
+test('#351: an insert of pen strokes, a shape or a table, is named Insert Ink and only a picture Insert Picture', () => {
+  assert.equal(COPY.undo(COPY.editName(null, insertKind([{ kind: 'stroke' }]))), 'Undo Insert Ink')
+  assert.equal(COPY.undo(COPY.editName(null, insertKind([{ kind: 'picture' }]))), 'Undo Insert Picture')
+  assert.equal(COPY.editName(null, true), 'Insert Picture', 'a history kept before the kind was named')
 })

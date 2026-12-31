@@ -309,6 +309,9 @@ function connectionSaid(kind, route) {
 /** The row of `kind` in `group`, else the group's own `fallback`, said with `facts`. */
 const said = (group, kind, fallback, facts) => (Object.hasOwn(FAILURES[group], kind) ? FAILURES[group][kind] : FAILURES[group][fallback])(facts)
 
+/** What an insert adds, for the name of its edit: `picture` when every element is one, else `ink` (a shape, a table, pasted ink, #351). */
+export const insertKind = (elements) => (elements.every(({ kind }) => kind === 'picture') ? 'picture' : 'ink')
+
 export const COPY = {
   title: (name) => `${name} - Ink Pages`,
   // «Read-Only» only on a note Ink Pages cannot edit (#898): one whose connection is gone, or one it never writes (#891).
@@ -659,8 +662,8 @@ export const COPY = {
   // Each edit drawn at once, a refused one taken back, and Undo and Redo (#314).
   retry: 'Try Again',
   notShownYet: 'An edit here shows once it is sent',
-  /** An edit's name, by what it does to its elements: an insert of a picture (#264), a deletion, a shift, any other map, or none. */
-  editName: (effect, inserted = false) => (inserted ? 'Insert Picture' : effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
+  /** An edit's name, by what it does to its elements: an insert of a picture (#264) or of ink, as a shape or a table (#351; `insertKind`), a deletion, a shift, any other map, or none. */
+  editName: (effect, inserted = false) => (inserted === 'ink' ? 'Insert Ink' : inserted ? 'Insert Picture' : effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
     : effect[0] === 1 && effect[1] === 0 && effect[2] === 0 && effect[3] === 1 ? 'Move' : 'Resize'),
   undo: (name) => (name ? `Undo ${name}` : 'Nothing to Undo'),
   redo: (name) => (name ? `Redo ${name}` : 'Nothing to Redo'),

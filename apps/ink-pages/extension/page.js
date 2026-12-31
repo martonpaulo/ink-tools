@@ -5,7 +5,7 @@
 // drag moves it, and one menu holds the commands of the bar's Edit and of a right click (#898); the reader
 // holds every rule of a selection and a move. One Insert button lists what can be inserted; a picture comes in by
 // a pick, a drop or a paste, and lands where the core's one place rule says (#919, #264, #881).
-import { COPY } from './copy.js'
+import { COPY, insertKind } from './copy.js'
 import { coverOf, forgetCover } from './covers.js'
 import { REFUSED, SIGNED_OUT, STATES } from './connection.js'
 import { destinations } from './destinations.js'
@@ -2813,7 +2813,7 @@ function showUnsent(shown, route, queued) {
 }
 
 /** One row: the edit's name and Discard; once discarded, the result, and Undo when the edit is already there. */
-function unsentRow(shown, route, { edit, key = edit?.key, name = COPY.editName(edit.effect, Array.isArray(edit.change?.insert)), said: result = null, undo = false, again = false }) {
+function unsentRow(shown, route, { edit, key = edit?.key, name = COPY.editName(edit.effect, Array.isArray(edit.change?.insert) && insertKind(edit.change.insert)), said: result = null, undo = false, again = false }) {
   const discard = element('button', { type: 'button', textContent: COPY.discard, ariaLabel: COPY.discardLabel(name) })
   discard.addEventListener('click', () => void discardRow(shown, route, key, name, discard))
   const row = element('li', { tabIndex: -1 }, element('span', { textContent: name }))
