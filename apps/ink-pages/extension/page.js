@@ -22,6 +22,7 @@ import { replaceNote, SaveError } from './save.js'
 import { showSettings, startSettings } from './settings.js'
 import { shell } from './shell.js'
 import { answer, transaction } from './store.js'
+import { $, element, isMac } from './dom.js'
 import { startExport } from './exporting.js'
 import { sayIn, startHelp } from './helping.js'
 import { KEYS, keysShown, pressed, pressedOf } from './keys.js'
@@ -44,7 +45,6 @@ const LINK_LIFE = 60_000
 const FIT_WIDTH = 'fitWidth'
 const FITS = [FIT_WIDTH, 'fitPage']
 
-const $ = (id) => document.getElementById(id)
 const [view, side, list, results, headings, stars] = [$('pages'), $('side'), $('list'), $('results'), $('headings'), $('stars')]
 const [query, count, zoomMenu, layoutMenu] = [$('query'), $('count'), $('zoom'), $('layout')]
 const narrow = matchMedia('(width <= 40rem)')
@@ -61,12 +61,6 @@ module.catch((error) => {
   logFailure(error)
   say(COPY.failure('start'))
 })
-
-function element(tag, properties = {}, ...children) {
-  const made = Object.assign(document.createElement(tag), properties)
-  made.append(...children)
-  return made
-}
 
 /** Says a sentence where the person looks: under the first screen's words, or in the bar under the note's pages. */
 function say(sentence = '') {
@@ -549,8 +543,9 @@ view.addEventListener('scroll', () => {
   if (page && page.page !== note.page) setCurrent(page.page)
 }, { passive: true })
 
-/** The keys that move in a list and in a menu, by their names in keys.js. */
+/** The keys that move in a list and in a menu, by their names in keys.js; in the page list Shift selects on the way (#920). */
 const ITEM_KEYS = ['nextItem', 'previousItem', 'firstItem', 'lastItem']
+const RANGE_KEYS = ['toNextPage', 'toPreviousPage', 'toFirstPage', 'toLastPage']
 
 /** The arrows, Home and End move in a list and show what they reach; Tab leaves it. */
 function moveByKeys(items, go) {
@@ -558,7 +553,7 @@ function moveByKeys(items, go) {
     if (event.ctrlKey || event.metaKey || event.altKey) return
     const last = items.children.length - 1
     const at = [...items.children].findIndex((item) => item.contains(document.activeElement))
-    const to = { nextItem: Math.min(at + 1, last), previousItem: Math.max(at - 1, 0), firstItem: 0, lastItem: last }[pressedOf(event, ITEM_KEYS)]
+    const to = [Math.min(at + 1, last), Math.max(at - 1, 0), 0, last][(event.shiftKey ? RANGE_KEYS : ITEM_KEYS).indexOf(pressedOf(event, [...ITEM_KEYS, ...RANGE_KEYS]))]
     if (to === undefined) return
     event.preventDefault()
     items.children[to].firstElementChild.focus()
@@ -568,7 +563,7 @@ function moveByKeys(items, go) {
 moveByKeys(list, (page, event) => (event.shiftKey ? void pickPages('range', page) : pressInList(page, event)))
 // In the page list, Select All selects every page and Escape leaves the page in view alone (#920).
 list.addEventListener('keydown', (event) => {
-  const selectsAll = event.key === 'a' && (isMac ? event.metaKey : event.ctrlKey) && !event.altKey && !event.shiftKey
+  const selectsAll = pressed(event, 'selectAll')
   const leaves = event.key === 'Escape' && note?.picked?.pages.length > 1
   if (!note || (!selectsAll && !leaves)) return
   event.preventDefault()
@@ -1224,7 +1219,6 @@ const HOLE_MARGIN = 2
 const NONE = Object.freeze({ page: null, ids: [] })
 /** The reason of a move that no target can name (`FAILURES.edit` of copy.js). */
 const NO_TARGET = 'noTarget'
-const isMac = /Mac/.test(navigator.platform)
 
 /** The page under a pointer, by its place: the paper lies under the ring of the focused view, so it is never the target. */
 const pageAt = ({ clientX, clientY }) => note?.pages.find(({ near, sheet }) => {
@@ -2185,6 +2179,9 @@ view.addEventListener('keydown', (event) => {
   shown.going = shown.going.then(() => goToElement(shown, way)).catch(logFailure)
 })
 
+/** The parts a page is cut in, across and down, to say where an element is. */
+const THIRDS = 3
+
 /** The first page from `page` on, a step `by` at a time, that has a stop: `{ page, stops }`, or null. */
 async function stopsFrom(shown, page, by) {
   for (let at = page; shown.pages[at]; at += by) {
@@ -2230,7 +2227,7 @@ async function goToElement(shown, way) {
   await setSelection({ page: page.page, ids })
   if (shown !== note) return
   showInView(page, stop.box)
-  const third = (middle, whole) => Math.min(Math.floor(3 * middle / whole), 2)
+  const third = (middle, whole) => Math.min(Math.floor(THIRDS * middle / whole), THIRDS - 1)
   const place = COPY.elementPlace(third((stop.box.left + stop.box.right) / 2, page.width), third((stop.box.top + stop.box.bottom) / 2, page.height))
   const said = COPY.element({ ...stop, count: stop.ids.length }, place, page.page, at, found.stops.length)
   announce(way === 'addElement' ? COPY.elementAdded(said, ids.length) : said)

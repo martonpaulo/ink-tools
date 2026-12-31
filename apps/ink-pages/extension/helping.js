@@ -1,22 +1,16 @@
 // The Help dialog (#910): the parts of help.js with their keys, over whatever the page shows, so the open note stays as
 // it is; and Learn More beside a failure that has a longer answer there. Everything is in the extension: no request.
 import { COPY, helpPart } from './copy.js'
+import { $, element, isMac } from './dom.js'
 import { HELP, KEY_GROUPS, keyName } from './help.js'
 import { keysShown, pressed } from './keys.js'
 
-const $ = (id) => document.getElementById(id)
-const element = (tag, properties = {}, ...children) => {
-  const made = Object.assign(document.createElement(tag), properties)
-  made.append(...children)
-  return made
-}
-const IS_MAC = /mac/i.test(navigator.userAgentData?.platform || navigator.platform)
 
 const row = (term, ...meaning) => element('div', { className: 'help-row' }, element('dt', { textContent: term }), element('dd', {}, ...meaning))
 
 /** The keys of one group: what each does, and each way to press it. */
 const keysOf = ({ title, names }) => [element('h4', { textContent: title }), element('dl', {}, ...names.map((name) =>
-  row(keyName(name), ...keysShown(name, IS_MAC).flatMap((way, at) => [...(at > 0 ? [` ${COPY.helpOr} `] : []), element('span', { className: 'key', textContent: way })]))))]
+  row(keyName(name), ...keysShown(name, isMac).flatMap((way, at) => [...(at > 0 ? [` ${COPY.helpOr} `] : []), element('span', { className: 'key', textContent: way })]))))]
 
 function blockOf(block) {
   if (block.p) return [element('p', { textContent: block.p })]

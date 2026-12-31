@@ -12,6 +12,7 @@ export const KEY_GROUPS = [
   { title: 'Single Page and Two Pages', names: ['nextPage', 'previousPage', 'firstPage', 'lastPage'] },
   { title: 'Find in Note', names: ['nextResult', 'previousResult'] },
   { title: 'A list or a menu', names: ['nextItem', 'previousItem', 'firstItem', 'lastItem'] },
+  { title: 'The page list', names: ['toNextPage', 'toPreviousPage', 'toFirstPage', 'toLastPage'] },
   { title: 'The edge of the page list', names: ['narrower', 'wider'] },
 ]
 
@@ -20,6 +21,7 @@ const KEY_NAMES = {
   help: 'Open Help', settings: 'Open Settings', open: 'Open Note…', print: COPY.print, find: 'Find in Note',
   nextResult: 'Next result', previousResult: 'Previous result', nextPage: 'Next page', previousPage: 'Previous page',
   firstPage: 'First page', lastPage: 'Last page', nextItem: 'Next', previousItem: 'Previous', firstItem: 'First', lastItem: 'Last',
+  toNextPage: 'Select to the next page', toPreviousPage: 'Select to the previous page', toFirstPage: 'Select to the first page', toLastPage: 'Select to the last page',
   narrower: 'Narrower', wider: 'Wider', menu: 'Open the Edit menu', chooseElement: 'Select on the page', nextElement: 'Next element', previousElement: 'Previous element',
   addElement: 'Add the next element', undo: 'Undo', redo: 'Redo',
 }

@@ -5,6 +5,7 @@
 // The queue (`queue.js`) and the history (`history.js`) keep what they decide. `page.js` calls `followEdits`
 // once, `follow` once it kept the open note, and its one door `edit` hands each new edit to `made`.
 import { COPY, insertedBy } from './copy.js'
+import { $ } from './dom.js'
 import { destinations } from './destinations.js'
 import { logFailure } from './log.js'
 import { sayIn } from './helping.js'
@@ -17,7 +18,6 @@ import { replaceNote, sha256 } from './save.js'
 import { shell } from './shell.js'
 import { CHANNEL } from './sync.js'
 
-const $ = (id) => document.getElementById(id)
 /** What the writer leaves out of a page's drawing: an edit it does not make yet, or one with no effect. */
 const NOT_DRAWN = new Set(['move', 'delete', 'change', 'insert'])
 /** Refusals that the same edit, sent again, would meet again: their sentence says what to do instead. */
