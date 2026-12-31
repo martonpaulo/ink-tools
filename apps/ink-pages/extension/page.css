@@ -477,6 +477,9 @@ header {
   inset: auto;
   min-width: 12rem;
   max-width: calc(100vw - 2 * var(--space-s));
+  /* A menu taller than the window scrolls inside it, the space of MENU_MARGIN in page.js kept above and below (#336). */
+  max-height: calc(100dvh - 2 * var(--space-s));
+  overflow-y: auto;
   margin: 0;
   padding: var(--space-3xs);
   border: var(--hairline) solid var(--line);
