@@ -23,6 +23,8 @@ import { showSettings, startSettings } from './settings.js'
 import { shell } from './shell.js'
 import { answer, transaction } from './store.js'
 import { startExport } from './exporting.js'
+import { sayIn, startHelp } from './helping.js'
+import { KEYS, keysShown, pressed, pressedOf } from './keys.js'
 import { CHANNEL, downloadState, syncOf, syncState } from './sync.js'
 import { noteText } from './export.js'
 import { discarded, follow as followQueue, followEdits, made, notDrawn, undoTakes } from './undo.js'
@@ -68,9 +70,9 @@ function element(tag, properties = {}, ...children) {
 
 /** Says a sentence where the person looks: under the first screen's words, or in the bar under the note's pages. */
 function say(sentence = '') {
-  $('start-notice').textContent = note ? '' : sentence
+  sayIn($('start-notice'), note ? '' : sentence)
   $('bar').hidden = !note || !sentence
-  $('bar-notice').textContent = note ? sentence : ''
+  sayIn($('bar-notice'), note ? sentence : '')
 }
 
 // MARK: Open
@@ -501,13 +503,16 @@ view.addEventListener('scroll', () => {
   if (page && page.page !== note.page) setCurrent(page.page)
 }, { passive: true })
 
+/** The keys that move in a list and in a menu, by their names in keys.js. */
+const ITEM_KEYS = ['nextItem', 'previousItem', 'firstItem', 'lastItem']
+
 /** The arrows, Home and End move in a list and show what they reach; Tab leaves it. */
 function moveByKeys(items, go) {
   items.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return
     const last = items.children.length - 1
     const at = [...items.children].findIndex((item) => item.contains(document.activeElement))
-    const to = { ArrowDown: Math.min(at + 1, last), ArrowUp: Math.max(at - 1, 0), Home: 0, End: last }[event.key]
+    const to = { nextItem: Math.min(at + 1, last), previousItem: Math.max(at - 1, 0), firstItem: 0, lastItem: last }[pressedOf(event, ITEM_KEYS)]
     if (to === undefined) return
     event.preventDefault()
     items.children[to].firstElementChild.focus()
@@ -867,7 +872,7 @@ edge.addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return
   const { least, most, rem } = sideLimits()
   const now = side.getBoundingClientRect().width
-  const to = { ArrowLeft: now - SIDE_STEP * rem, ArrowRight: now + SIDE_STEP * rem, Home: least, End: most }[event.key]
+  const to = { narrower: now - SIDE_STEP * rem, wider: now + SIDE_STEP * rem, firstItem: least, lastItem: most }[pressedOf(event, ['narrower', 'wider', 'firstItem', 'lastItem'])]
   if (to === undefined) return
   event.preventDefault()
   keepSideWidth(setSideWidth(to))
@@ -886,13 +891,13 @@ addEventListener('keydown', (event) => {
   const atTop = view.scrollTop <= SAME_PLACE
   const across = view.scrollWidth > view.clientWidth + SAME_PLACE
   const free = note.selection.page === null && !across
-  const down = event.key === 'PageDown' || (event.key === ' ' && !event.shiftKey)
-  const up = event.key === 'PageUp' || (event.key === ' ' && event.shiftKey)
-  const turned = (down && atBottom) || (event.key === 'ArrowRight' && free) ? turn(1)
-    : up && atTop ? turn(-1, { atEnd: true })
-    : event.key === 'ArrowLeft' && free ? turn(-1)
-    : event.key === 'Home' ? turn(-1, { to: 0 })
-    : event.key === 'End' ? turn(1, { to: note.pages.length - 1 })
+  const way = pressedOf(event, ['nextPage', 'previousPage', 'firstPage', 'lastPage'])
+  // An arrow turns only while it has nothing else to do; Page Down, Page Up and Space scroll the spread first.
+  const arrow = event.key.startsWith('Arrow')
+  const turned = way === 'nextPage' && (arrow ? free : atBottom) ? turn(1)
+    : way === 'previousPage' && (arrow ? free : atTop) ? turn(-1, arrow ? {} : { atEnd: true })
+    : way === 'firstPage' ? turn(-1, { to: 0 })
+    : way === 'lastPage' ? turn(1, { to: note.pages.length - 1 })
     : false
   if (turned) event.preventDefault()
 })
@@ -2049,14 +2054,14 @@ const ARROW_RUN_QUIET = 650
 const OVERLAY = 'dialog[open], :popover-open'
 /** What keeps its own keys, the arrows, Delete and the rest, over the page's: a field, a list and a menu. */
 const KEEPS_KEYS = 'input, select, textarea, [contenteditable], ol, ul, [role=menu]'
-const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+const MOVES = { moveLeft: [-1, 0], moveRight: [1, 0], moveUp: [0, -1], moveDown: [0, 1] }
 
 /**
  * Moves the selection one step by an arrow key or its menu entry (#996), as a drag that needs no pointer: the
  * core's step (the reader's `step`) adds up while presses follow each other, the lifted ink shows it, and one
  * edit is made once they stop, through the same `moveSelection` as a drag. Escape before that sends nothing.
  */
-async function nudge(arrow, shift) {
+async function nudge(way, shift) {
   const shown = note
   if (!shown || shown.selection.page === null || shown.marquee || shown.resize || (shown.drag && !shown.drag.nudged)) return
   if (!shown.editable) return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyAt(shown.route))
@@ -2073,8 +2078,8 @@ async function nudge(arrow, shift) {
   const size = await shown.worker.call('step', { perPixel: perPixel(page), shift })
   if (shown.drag !== drag || drag.done) return
   const run = drag.nudged
-  run.dx += ARROWS[arrow][0] * size
-  run.dy += ARROWS[arrow][1] * size
+  run.dx += MOVES[way][0] * size
+  run.dy += MOVES[way][1] * size
   drag.wanted = { dx: run.dx, dy: run.dy }
   void follow(drag).catch(logFailure)
   clearTimeout(run.timer)
@@ -2097,22 +2102,16 @@ async function endNudge(drag, cancelled) {
 
 /** The arrow keys move a selection; a field, a list, a menu and a dialog keep theirs, and so does a page with nothing selected. */
 addEventListener('keydown', (event) => {
-  const arrow = ARROWS[event.key]
-  if (!arrow || !note || event.defaultPrevented || document.body.dataset.view !== 'reading') return
+  const way = pressedOf(event, Object.keys(MOVES))
+  if (!way || !note || event.defaultPrevented || document.body.dataset.view !== 'reading') return
   if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || note.selection.page === null) return
   if (!event.target.closest || event.target.closest(KEEPS_KEYS)
     || document.querySelector(OVERLAY) || note.marquee || note.resize || (note.drag && !note.drag.nudged)) return
   event.preventDefault()
-  void nudge(event.key, event.shiftKey)
+  void nudge(way, event.shiftKey)
 })
 
 // MARK: Resize by keys
-
-/**
- * The keys of a resize by steps (#1018), held with Shift and Alt: Up and Right make it larger, Down and Left smaller,
- * as a slider's arrow keys do (WAI-ARIA slider pattern).
- */
-const STEPS = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }
 
 /** Whether the core resizes the open note's selection, as its last drawing found it (#1011); null before that. */
 function canResize() {
@@ -2175,13 +2174,14 @@ async function endStep(resize, cancelled) {
 
 /** Shift and Alt with an arrow key resize a selection; a field, a list, a menu and a dialog keep theirs. */
 addEventListener('keydown', (event) => {
-  const sign = STEPS[event.key]
-  if (!sign || !note || event.defaultPrevented || document.body.dataset.view !== 'reading') return
+  // Up and Right make it larger, Down and Left smaller, as a slider's arrow keys do (WAI-ARIA slider pattern).
+  const size = pressedOf(event, ['larger', 'smaller'])
+  if (!size || !note || event.defaultPrevented || document.body.dataset.view !== 'reading') return
   if (!event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey || event.isComposing || note.selection.page === null) return
   if (!event.target.closest || event.target.closest(KEEPS_KEYS)
     || document.querySelector(OVERLAY) || note.marquee || note.drag || (note.resize && !note.resize.stepped)) return
   event.preventDefault()
-  void stepSize(sign > 0)
+  void stepSize(size === 'larger')
 })
 
 /**
@@ -2356,14 +2356,12 @@ function announce(text) {
  */
 addEventListener('keydown', (event) => {
   if (!note || event.defaultPrevented || document.body.dataset.view !== 'reading' || event.altKey || event.isComposing) return
-  const plain = !event.ctrlKey && !event.metaKey && !event.shiftKey
-  const command = (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase()
-  const cutting = command === 'x'
-  if (!cutting && command !== 'c' && !(plain && (event.key === 'Delete' || event.key === 'Backspace'))) return
+  const command = pressedOf(event, ['cut', 'copy', 'delete'])
+  if (!command) return
   if (!event.target.closest || event.target.closest(KEEPS_KEYS)
     || document.querySelector(OVERLAY) || note.selection.page === null) return
   event.preventDefault()
-  void (command === 'c' ? copySelection() : removeSelection(cutting))
+  void (command === 'copy' ? copySelection() : removeSelection(command === 'cut'))
 })
 
 // MARK: Commands
@@ -2382,31 +2380,29 @@ for (const id of ['edit', 'insert', 'undo', 'redo']) $(id).hidden = !shell.offer
  * of the selection, else the page pointed at or in view. Insert has its own button and list (#919); Undo and Redo are in the bar (`undo.js`).
  */
 const COMMANDS = [
-  { name: 'cut', keys: 'Control+X Meta+X', can: () => note.selection.ids.length > 0, run: () => removeSelection(true) },
-  { name: 'copy', keys: 'Control+C Meta+C', can: () => note.selection.ids.length > 0, run: () => copySelection() },
+  { name: 'cut', can: () => note.selection.ids.length > 0, run: () => removeSelection(true) },
+  { name: 'copy', can: () => note.selection.ids.length > 0, run: () => copySelection() },
   // No keys: Control+D and Command+D are Brave's own, which save a bookmark.
   { name: 'duplicate', can: () => note.selection.ids.length > 0, run: () => duplicateSelection() },
-  { name: 'delete', keys: 'Delete Backspace', can: () => note.selection.ids.length > 0, run: () => removeSelection(false) },
-  ...Object.keys(ARROWS).map((arrow) => ({
-    name: `move${arrow.slice(5)}`, keys: `${arrow} Shift+${arrow}`, can: () => note.selection.ids.length > 0, run: () => nudge(arrow, false),
+  { name: 'delete', can: () => note.selection.ids.length > 0, run: () => removeSelection(false) },
+  ...Object.keys(MOVES).map((name) => ({
+    name, can: () => note.selection.ids.length > 0, run: () => nudge(name, false),
   })),
   ...[['larger', true], ['smaller', false]].map(([name, larger]) => ({
     name,
-    keys: Object.keys(STEPS).filter((key) => STEPS[key] > 0 === larger).map((key) => `Shift+Alt+${key}`).join(' '),
     can: () => canResize() === true,
     why: () => (canResize() === false ? COPY.resizeWhy : null),
     run: () => stepSize(larger),
   })),
   ...[[ALIGNMENTS, 'align', 'alignWhy'], [DISTRIBUTIONS, 'distribute', 'distributeWhy']].flatMap(([names, prefix, reason]) => names.map((name) => ({
     name: `${prefix}${name[0].toUpperCase()}${name.slice(1)}`,
-    keys: '',
     can: () => Boolean(arranged()?.[name]),
     // Said once under the last of its group, while too few elements are selected.
     why: () => (arranged() && !arranged()[name] ? COPY[reason] : null),
     run: () => arrangeSelection(name),
   }))),
-  { name: 'selectAll', keys: 'Control+A Meta+A', can: () => true, run: (page) => selectAll(page) },
-  { name: 'deselect', keys: 'Escape', can: () => note.selection.ids.length > 0, run: () => setSelection(NONE) },
+  { name: 'selectAll', can: () => true, run: (page) => selectAll(page) },
+  { name: 'deselect', can: () => note.selection.ids.length > 0, run: () => setSelection(NONE) },
 ]
 /**
  * What the Insert button lists (#919), in its order: one entry each, its name in `COPY.inserts` and what it does.
@@ -2431,13 +2427,13 @@ const MENU_MARGIN = 16
 const MENU_GAP = 4
 
 for (const command of COMMANDS) {
-  const keys = element('span', { className: 'keys', textContent: COPY.commandKeys[command.name]?.(isMac) ?? '' })
+  const keys = element('span', { className: 'keys', textContent: KEYS[command.name] ? keysShown(command.name, isMac)[0] : '' })
   keys.setAttribute('aria-hidden', 'true')
   // Why it cannot run, under its name, for a command that says so (#1018).
   const why = command.why && element('span', { className: 'why', id: `command-why-${command.name}`, hidden: true })
   const item = element('button', { type: 'button', tabIndex: -1 }, element('span', { textContent: COPY.commands[command.name] }), keys, ...(why ? [why] : []))
   item.setAttribute('role', 'menuitem')
-  if (command.keys) item.setAttribute('aria-keyshortcuts', command.keys)
+  if (KEYS[command.name]) item.setAttribute('aria-keyshortcuts', KEYS[command.name])
   item.dataset.command = command.name
   item.addEventListener('click', () => {
     if (item.getAttribute('aria-disabled') === 'true') return
@@ -2591,7 +2587,7 @@ for (const [which, button] of MENUS) {
     const items = itemsOf(which)
     const at = items.indexOf(document.activeElement)
     const last = items.length - 1
-    const to = { ArrowDown: at === last ? 0 : at + 1, ArrowUp: at <= 0 ? last : at - 1, Home: 0, End: last }[event.key]
+    const to = { nextItem: at === last ? 0 : at + 1, previousItem: at <= 0 ? last : at - 1, firstItem: 0, lastItem: last }[pressedOf(event, ITEM_KEYS)]
     if (to !== undefined) {
       event.preventDefault()
       items[to].focus()
@@ -2643,7 +2639,7 @@ function openMenuByKeys() {
 }
 
 view.addEventListener('keydown', (event) => {
-  if (!note || !(event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey))) return
+  if (!note || !pressed(event, 'menu')) return
   event.preventDefault()
   openMenuByKeys()
 })
@@ -3168,10 +3164,12 @@ function placeList(route, { state, kind, notes, more }, filtered) {
   }[state] ?? null
   // A place's list gives names only so far: no star and no date (#493, #363).
   const shown = apply(notes, filter, { starred: false, date: false })
-  const count = element('p', { className: 'count', textContent: words ?? [COPY.listed(shown, filtered, route), more ? COPY.moreThere : ''].filter(Boolean).join(' ') })
+  const said = words ?? [COPY.listed(shown, filtered, route), more ? COPY.moreThere : ''].filter(Boolean).join(' ')
+  const count = element('p', { className: 'count' })
   count.setAttribute('role', 'status')
   const items = element('ul', {}, ...(words ? [] : shown.kept.map((one) => placeRow(route, one))))
   const section = element('section', { className: 'place' }, title, count, items)
+  sayIn(count, said)
   section.dataset.route = route
   section.dataset.state = state
   if (state === 'out') {
@@ -3890,6 +3888,7 @@ function closeSettings() {
 }
 
 startSettings()
+startHelp([$('open-help'), $('reading-help')])
 $('open-settings').textContent = COPY.settings
 $('open-settings').addEventListener('click', openSettings)
 $('settings-done').addEventListener('click', closeSettings)
@@ -3925,7 +3924,7 @@ query.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     query.value = ''
     clearFind()
-  } else if (event.key === 'Enter' && event.shiftKey) {
+  } else if (pressed(event, 'previousResult')) {
     event.preventDefault()
     stepResult(-1)
   }
@@ -3937,21 +3936,20 @@ query.form.addEventListener('submit', (event) => {
 $('previous').addEventListener('click', () => stepResult(-1))
 
 addEventListener('keydown', (event) => {
-  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
-  if (event.key === ',' && document.body.dataset.view === 'start') {
+  if (pressed(event, 'settings') && document.body.dataset.view === 'start') {
     event.preventDefault()
     openSettings()
-  } else if (event.key === 'o') {
+  } else if (pressed(event, 'open')) {
     event.preventDefault()
     chooseFile()
-  } else if (event.key === 'f' && note) {
+  } else if (pressed(event, 'find') && note) {
     event.preventDefault()
     query.select()
-  } else if (event.key === 'p' && note && document.body.dataset.view === 'reading') {
+  } else if (pressed(event, 'print') && note && document.body.dataset.view === 'reading') {
     // The browser's own print would give an empty sheet, as only Print… fills the paper (#939).
     event.preventDefault()
     if (!document.querySelector('dialog[open]')) void printNote()
-  } else if (event.key === 'a' && note && document.body.dataset.view === 'reading' && !isField(event.target)
+  } else if (pressed(event, 'selectAll') && note && document.body.dataset.view === 'reading' && !isField(event.target)
     && !document.querySelector('dialog[open]')) {
     // Select All selects what is on the page of the selection, else the page in view (#898).
     event.preventDefault()

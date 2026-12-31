@@ -1,0 +1,131 @@
+<!-- Written by apps/ink-pages/scripts/site-help.mjs from the extension's help.js and keys.js (#910): edit those. -->
+<div class="page-body">
+  <h2 id="start">Start</h2>
+  <p>Ink Pages is a browser extension that opens Supernote notes. It shows each page as the tablet does, finds words, and edits what is on a page.</p>
+  <ol>
+    <li>Choose Open Note…, or drop a .note file on the page.</li>
+    <li>Click what you want to change. Drag it to move it, or open Edit for every command.</li>
+    <li>The first edit asks you to turn on editing. Ink Pages keeps a backup of the note before each edit it sends.</li>
+    <li>To get your edits as a file, choose Download a Copy.</li>
+  </ol>
+  <p>A note you opened stays in the library on the first screen, so you can open it again with no file.</p>
+
+  <h2 id="tablet">The tablet over Wi-Fi</h2>
+  <p>Ink Pages reads and edits notes on the tablet through the Import &amp; Export plugin. The computer and the tablet must be on the same Wi-Fi.</p>
+  <ol>
+    <li>On the tablet, open Import &amp; Export › Receive, and keep it open.</li>
+    <li>In Ink Pages, open Settings and choose Pair… beside Tablet over Wi-Fi.</li>
+    <li>Type the Wi-Fi address that the tablet shows, then the six digits.</li>
+  </ol>
+  <p>You pair once. After that, Ink Pages reaches the tablet while Receive is open on it.</p>
+  <ul>
+    <li><strong>The tablet does not answer.</strong> Wake the tablet, open Import &amp; Export › Receive again, and check that both devices are on the same Wi-Fi. A guest network or a VPN can keep them apart.</li>
+    <li><strong>The address is another one.</strong> The router can give the tablet a new address. In Settings, forget the tablet, then pair it again with the address it shows now.</li>
+    <li><strong>The code is refused.</strong> A code works for 2 minutes. After three wrong codes, stop Receive on the tablet, start it again and pair again.</li>
+    <li><strong>The tablet no longer knows this computer.</strong> The tablet keeps a few pairings, and a new one can replace the oldest. Forget the tablet in Settings and pair it again. The edits waiting stay here and are sent after that.</li>
+  </ul>
+
+  <h2 id="cloud">Supernote Cloud</h2>
+  <p>Ink Pages can read the notes of your Supernote Cloud account. It cannot save there yet, so these notes open for reading only.</p>
+  <ol>
+    <li>Open Settings and choose Sign In… beside Supernote Cloud.</li>
+    <li>Let the browser reach Supernote Cloud when it asks.</li>
+    <li>Type your email and your password, then the code if one comes by email.</li>
+  </ol>
+  <ul>
+    <li><strong>The session ended.</strong> Supernote Cloud ends a session after some time. Sign in again in Settings.</li>
+    <li><strong>The request was refused.</strong> The browser must let Ink Pages reach Supernote Cloud. In Settings, turn Supernote Cloud off and on again, and allow it.</li>
+  </ul>
+
+  <h2 id="states">What each state means</h2>
+  <p>The line under an open note says where your edits are.</p>
+  <ul>
+    <li><strong>Synced.</strong> The tablet said that it wrote every edit.</li>
+    <li><strong>Sending.</strong> An edit is on its way.</li>
+    <li><strong>Edits Waiting.</strong> The edits are kept on this computer. Ink Pages sends them when it reaches the tablet.</li>
+    <li><strong>Cannot Sync.</strong> An edit was refused or its answer was lost. Select the word to read why and what to do.</li>
+    <li><strong>Not Downloaded.</strong> The note is only on this computer. Choose Download a Copy to get a file with your edits.</li>
+    <li><strong>Read-Only.</strong> Ink Pages never changes this note: it has a part that Ink Pages does not know, or its connection only reads.</li>
+  </ul>
+
+  <h2 id="both">A note changed on both sides</h2>
+  <p>When a note changed on the tablet after Ink Pages read it, Ink Pages sends nothing over it. It keeps both copies in the library: yours with your edits, and the newer one from the tablet.</p>
+  <ol>
+    <li>Open the newer copy.</li>
+    <li>Make your edit again there.</li>
+    <li>Remove the other copy when you no longer need it.</li>
+  </ol>
+
+  <h2 id="models">Notes Ink Pages does not edit</h2>
+  <p>Ink Pages is tested on notes of the Manta. A note of the Nomad is read and changed only in a copy that you download. A note of a model it does not know can be read when its pages have a known form, and is never changed.</p>
+  <p>Typed text, and some drawings, can be missing here. Ink Pages then says so in place of the page, and never shows half of it.</p>
+
+  <h2 id="keys">Keys</h2>
+  <p>A field, a list or a menu keeps its own keys while you are in it.</p>
+  <h3>Everywhere</h3>
+  <ul>
+    <li><strong>Open Note…</strong>: <kbd>Ctrl+O</kbd>; on a Mac, <kbd>⌘O</kbd></li>
+    <li><strong>Open Help</strong>: <kbd>F1</kbd> or <kbd>?</kbd></li>
+  </ul>
+  <h3>First screen</h3>
+  <ul>
+    <li><strong>Open Settings</strong>: <kbd>Ctrl+,</kbd>; on a Mac, <kbd>⌘,</kbd></li>
+  </ul>
+  <h3>A note</h3>
+  <ul>
+    <li><strong>Find in Note</strong>: <kbd>Ctrl+F</kbd>; on a Mac, <kbd>⌘F</kbd></li>
+    <li><strong>Print…</strong>: <kbd>Ctrl+P</kbd>; on a Mac, <kbd>⌘P</kbd></li>
+    <li><strong>Undo</strong>: <kbd>Ctrl+Z</kbd>; on a Mac, <kbd>⌘Z</kbd></li>
+    <li><strong>Redo</strong>: <kbd>Ctrl+Shift+Z</kbd> or <kbd>Ctrl+Y</kbd>; on a Mac, <kbd>⇧⌘Z</kbd></li>
+    <li><strong>Open the Edit menu</strong>: <kbd>Menu</kbd> or <kbd>Shift+F10</kbd>; on a Mac, <kbd>⇧F10</kbd></li>
+  </ul>
+  <h3>What you selected</h3>
+  <ul>
+    <li><strong>Cut</strong>: <kbd>Ctrl+X</kbd>; on a Mac, <kbd>⌘X</kbd></li>
+    <li><strong>Copy</strong>: <kbd>Ctrl+C</kbd>; on a Mac, <kbd>⌘C</kbd></li>
+    <li><strong>Delete</strong>: <kbd>Del</kbd>; on a Mac, <kbd>⌫</kbd></li>
+    <li><strong>Move Left</strong>: <kbd>←</kbd> or <kbd>Shift+←</kbd>; on a Mac, <kbd>←</kbd> or <kbd>⇧←</kbd></li>
+    <li><strong>Move Right</strong>: <kbd>→</kbd> or <kbd>Shift+→</kbd>; on a Mac, <kbd>→</kbd> or <kbd>⇧→</kbd></li>
+    <li><strong>Move Up</strong>: <kbd>↑</kbd> or <kbd>Shift+↑</kbd>; on a Mac, <kbd>↑</kbd> or <kbd>⇧↑</kbd></li>
+    <li><strong>Move Down</strong>: <kbd>↓</kbd> or <kbd>Shift+↓</kbd>; on a Mac, <kbd>↓</kbd> or <kbd>⇧↓</kbd></li>
+    <li><strong>Make Larger</strong>: <kbd>Shift+Alt+↑</kbd> or <kbd>Shift+Alt+→</kbd>; on a Mac, <kbd>⌥⇧↑</kbd> or <kbd>⌥⇧→</kbd></li>
+    <li><strong>Make Smaller</strong>: <kbd>Shift+Alt+↓</kbd> or <kbd>Shift+Alt+←</kbd>; on a Mac, <kbd>⌥⇧↓</kbd> or <kbd>⌥⇧←</kbd></li>
+    <li><strong>Select All</strong>: <kbd>Ctrl+A</kbd>; on a Mac, <kbd>⌘A</kbd></li>
+    <li><strong>Deselect</strong>: <kbd>Esc</kbd></li>
+  </ul>
+  <h3>Single Page and Two Pages</h3>
+  <ul>
+    <li><strong>Next page</strong>: <kbd>Page Down</kbd> or <kbd>Space</kbd> or <kbd>→</kbd></li>
+    <li><strong>Previous page</strong>: <kbd>Page Up</kbd> or <kbd>Shift+Space</kbd> or <kbd>←</kbd>; on a Mac, <kbd>Page Up</kbd> or <kbd>⇧Space</kbd> or <kbd>←</kbd></li>
+    <li><strong>First page</strong>: <kbd>Home</kbd></li>
+    <li><strong>Last page</strong>: <kbd>End</kbd></li>
+  </ul>
+  <h3>Find in Note</h3>
+  <ul>
+    <li><strong>Next result</strong>: <kbd>Enter</kbd>; on a Mac, <kbd>↩</kbd></li>
+    <li><strong>Previous result</strong>: <kbd>Shift+Enter</kbd>; on a Mac, <kbd>⇧↩</kbd></li>
+  </ul>
+  <h3>A list or a menu</h3>
+  <ul>
+    <li><strong>Next</strong>: <kbd>↓</kbd></li>
+    <li><strong>Previous</strong>: <kbd>↑</kbd></li>
+    <li><strong>First</strong>: <kbd>Home</kbd></li>
+    <li><strong>Last</strong>: <kbd>End</kbd></li>
+  </ul>
+  <h3>The edge of the page list</h3>
+  <ul>
+    <li><strong>Narrower</strong>: <kbd>←</kbd></li>
+    <li><strong>Wider</strong>: <kbd>→</kbd></li>
+  </ul>
+
+  <h2 id="data">Where your notes are</h2>
+  <p>The notes you opened, their backups and the edits waiting are in the browser on this computer. Ink Pages has no server and collects nothing.</p>
+  <p>It calls only the tablet you paired and the Supernote Cloud account you signed in to.</p>
+  <p>Removing Ink Pages from the browser deletes the notes, the backups and the edits kept here. Choose Save Backups… or Export Notes… on the first screen first.</p>
+
+  <h2 id="space">Free space</h2>
+  <p>Settings shows how much space the notes and the backups use. To free space, remove a note you no longer need with the × in its row. Its file on this computer or on the tablet stays.</p>
+  <p>A note with edits waiting is not removed, as the edits would be lost.</p>
+
+  <p>For the plugins of the tablet, see <a href="/help/">the help of Ink Tools</a>.</p>
+</div>

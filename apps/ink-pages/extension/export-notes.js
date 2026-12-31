@@ -48,7 +48,7 @@ export async function changedNotes(form) {
 
 /** A stop asked for by `signal`, as a rejection every wait of the export can race. */
 const stopOf = (signal) => new Promise((_, reject) => {
-  const stop = () => reject(Object.assign(new Error('the export was cancelled'), { kind: 'cancelled' }))
+  const stop = () => reject(Object.assign(new Error('the export was canceled'), { kind: 'canceled' }))
   if (signal.aborted) stop()
   else signal.addEventListener('abort', stop, { once: true })
 })
@@ -56,7 +56,7 @@ const stopOf = (signal) => new Promise((_, reject) => {
 /**
  * Exports the notes `ids` as `form` of FORMS into one ZIP. `module` is the compiled reader, `unreadLine(page)` the line
  * in a text for a page with no words, `progress(done, name)` hears each note begin, and `signal` stops it: it then
- * rejects `cancelled` and keeps nothing.
+ * rejects `canceled` and keeps nothing.
  *
  * Resolves `{ file, count, notes, failed, changed, left }`: the ZIP of `count` notes, or null when it would hold none; `notes`, what to give
  * `keepRecord` once the file is downloaded; `failed`, `{ name, kind }` of each note that is not in it; `changed`,
@@ -89,7 +89,7 @@ export async function exportNotes(ids, form, { module, unreadLine, progress = ()
         if (named.renamed) changed.push({ name: note.name, file: named.file })
         if (pages.length + unwritten === 0) notes.push({ id, content: contentOf(note, edits) })
       } catch (error) {
-        if (!error.kind || error.kind === 'cancelled') throw error
+        if (!error.kind || error.kind === 'canceled') throw error
         failed.push({ name: names.get(id) ?? '', kind: error.kind })
         // A reader that stopped starts again for the next note.
         if (error.kind === 'stopped') {

@@ -315,16 +315,35 @@ export const FAILURES = {
   },
 }
 
+/**
+ * The part of Help (`HELP` of help.js) with the longer answer of a failure (#910), by its connection's route or its
+ * group, then its kind. A kind that is not here is answered whole by its own sentence. `help.test.mjs` checks each.
+ */
+export const LONGER = {
+  tablet: Object.fromEntries(['unreachable', 'wrong-code', 'expired', 'locked', 'not-the-tablet', 'refused', 'unpaired', 'signedOut', 'in-doubt', 'no-answer'].map((kind) => [kind, 'tablet'])),
+  cloud: Object.fromEntries(['site-refused', 'blocked', 'signedOut'].map((kind) => [kind, 'cloud'])),
+  library: { full: 'space', waiting: 'space' },
+  edit: { changed: 'both', copyOnly: 'models' },
+}
+/** The part of each sentence said that has one: the page shows sentences, and asks this for Learn More. */
+const parts = new Map()
+const longer = (group, kind, sentence) => {
+  const part = LONGER[group]?.[kind]
+  if (part) parts.set(sentence, part)
+  return sentence
+}
+export const helpPart = (sentence) => parts.get(sentence) ?? null
+
 /** A connection's own sentence for `kind`, else the one every connection gives, in its own name. */
 function connectionSaid(kind, route) {
   const own = CONNECTIONS[route]?.failures
-  if (own && Object.hasOwn(own, kind)) return own[kind]
+  if (own && Object.hasOwn(own, kind)) return longer(route, kind, own[kind])
   const row = Object.hasOwn(FAILURES.connection, kind) ? FAILURES.connection[kind] : FAILURES.connection.failed
-  return row({ place: placeTitle(route) })
+  return longer(route, kind, row({ place: placeTitle(route) }))
 }
 
 /** The row of `kind` in `group`, else the group's own `fallback`, said with `facts`. */
-const said = (group, kind, fallback, facts) => (Object.hasOwn(FAILURES[group], kind) ? FAILURES[group][kind] : FAILURES[group][fallback])(facts)
+const said = (group, kind, fallback, facts) => longer(group, kind, (Object.hasOwn(FAILURES[group], kind) ? FAILURES[group][kind] : FAILURES[group][fallback])(facts))
 
 /** What an insert adds, for the name of its edit: `picture` when every element is one, else `ink` (a shape, a table, pasted ink, #351). */
 export const insertKind = (elements) => (elements.every(({ kind }) => kind === 'picture') ? 'picture' : 'ink')
@@ -524,22 +543,13 @@ export const COPY = {
   searching: 'Searching…',
   searchFailed: 'The search stopped. Type again to search.',
   // Selecting and moving what is on a page (#898). The commands are in the order of the menu, by their names
-  // in `COMMANDS` of page.js; each one's keys as the menu shows them, on a Mac or elsewhere.
+  // in `COMMANDS` of page.js; each one's keys are its row of keys.js.
   commands: {
     cut: 'Cut', copy: 'Copy', duplicate: 'Duplicate', delete: 'Delete', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', larger: 'Make Larger', smaller: 'Make Smaller',
     // Align and Distribute (#336), as Keynote's Arrange menu names them.
     alignLeft: 'Align Left', alignCenter: 'Align Center', alignRight: 'Align Right', alignTop: 'Align Top', alignMiddle: 'Align Middle', alignBottom: 'Align Bottom',
     distributeHorizontally: 'Distribute Horizontally', distributeVertically: 'Distribute Vertically',
     selectAll: 'Select All', deselect: 'Deselect',
-  },
-  commandKeys: {
-    cut: (mac) => (mac ? '⌘X' : 'Ctrl+X'), copy: (mac) => (mac ? '⌘C' : 'Ctrl+C'), delete: (mac) => (mac ? '⌫' : 'Del'),
-    moveLeft: () => '←', moveRight: () => '→', moveUp: () => '↑', moveDown: () => '↓',
-    larger: (mac) => (mac ? '⌥⇧↑' : 'Shift+Alt+↑'), smaller: (mac) => (mac ? '⌥⇧↓' : 'Shift+Alt+↓'),
-    // No keys, as in Keynote: Alt with a letter is the browser's own on some systems.
-    alignLeft: () => '', alignCenter: () => '', alignRight: () => '', alignTop: () => '', alignMiddle: () => '', alignBottom: () => '',
-    distributeHorizontally: () => '', distributeVertically: () => '',
-    selectAll: (mac) => (mac ? '⌘A' : 'Ctrl+A'), deselect: () => 'Esc',
   },
   // Delete, Backspace and Cut (#883): what a screen reader hears once the elements are gone, and the two
   // sentences of a removal that does not happen. Each says that nothing was removed.
@@ -672,6 +682,11 @@ export const COPY = {
   allowed: ({ usage, quota }) => (usage === null ? 'Brave does not say how much space Ink Pages uses.'
     : `Brave counts ${size(usage)} for Ink Pages${quota === null ? '' : `, of ${size(quota)} that it allows`}.`),
   cancel: 'Cancel',
+  // Help (#910): its words are in help.js.
+  help: 'Help',
+  helpParts: 'Parts of Help',
+  helpOr: 'or',
+  learnMore: 'Learn More',
   forget: 'Forget',
   connectionFailure: (kind, route) => connectionSaid(kind, route),
   /**
@@ -682,7 +697,7 @@ export const COPY = {
     // A session that ended, or no open note, is said as its connection says it, as its edits wait for that step.
     const ownKind = typeof why === 'string' ? why : [SIGNED_OUT, WAITS.noNote].includes(reason) ? reason : null
     const own = CONNECTIONS[route]?.failures
-    if (ownKind && own && Object.hasOwn(own, ownKind)) return own[ownKind]
+    if (ownKind && own && Object.hasOwn(own, ownKind)) return longer(route, ownKind, own[ownKind])
     return said('edit', reason, 'invalid', { name, place: placeTitle(route), page })
   },
   // The open note's sync state and its recent sends (#448): a word on the status line, a sentence for a
