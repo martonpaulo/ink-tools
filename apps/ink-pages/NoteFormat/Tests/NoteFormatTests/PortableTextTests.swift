@@ -84,6 +84,13 @@ import Testing
         #expect(lines("Ink pages", 200) == ["Ink", "pages"])
         #expect(lines("Ink\npages", 1000) == ["Ink", "pages"])
         #expect(lines("Ink\n\npages", 1000) == ["Ink", "", "pages"])
+        // The count Convert to Text makes a box as tall as (#342).
+        #expect(PageDrawing.lineCount(of: "Ink pages", width: 200, fontSize: 40) == 2)
+        #expect(PageDrawing.lineCount(of: "Ink pages", width: 0, fontSize: 40) == nil)
+        // A box as wide as the widest word, with its insets, keeps that word on one line.
+        let unbroken = try #require(PageDrawing.unbrokenWidth(of: "Ink notebooks", fontSize: 40))
+        #expect(lines("Ink notebooks", unbroken).last == "notebooks")
+        #expect(lines("notebooks", unbroken - 2).count == 2)
     }
 
     /// A second line is drawn one line height under the first, inside the box when it is tall enough.

@@ -12,6 +12,27 @@ extension PageDrawing {
         guard let font = TrueTypeFont.roboto else { return Array(text) }
         return PortableText.missing(in: text, font: font)
     }
+
+    /// How many lines `text` takes in a text box `width` page pixels wide at `fontSize`, broken as the tablet breaks
+    /// them (`PortableText.lines`, #976), so a new box is made as tall as its text (#342); nil when the core's copy
+    /// of the font cannot be read.
+    public static func lineCount(of text: String, width: Int, fontSize: Double) -> Int? {
+        guard let font = TrueTypeFont.roboto, width > 0, fontSize > 0 else { return nil }
+        return PortableText.lines(text, width: width, fontSize: fontSize, font: font).count
+    }
+
+    /// The least width of a text box whose lines break no word of `text` at `fontSize`: its widest word and the
+    /// tablet's inset on each side (`PortableText.inset`), in page pixels, rounded up (#342); nil when the core's
+    /// copy of the font cannot be read.
+    public static func unbrokenWidth(of text: String, fontSize: Double) -> Int? {
+        guard let font = TrueTypeFont.roboto, fontSize > 0 else { return nil }
+        let scale = fontSize / Double(font.unitsPerEm)
+        let widest =
+            text.split(whereSeparator: { $0 == " " || $0 == "\n" }).map { word in
+                word.unicodeScalars.reduce(0) { $0 + Double(font.advance(font.glyph($1))) * scale }
+            }.max() ?? 0
+        return Int((widest + 2 * PortableText.inset * fontSize).rounded(.up))
+    }
 }
 
 #if canImport(CoreGraphics)

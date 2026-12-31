@@ -242,6 +242,13 @@ func clipping(page: Int32) -> Int32 {
     answer { try json(opened().clipping(page: Int(page), numbers: decoded(takeInput()))) }
 }
 
+/// Convert to Text (#342): the input is JSON, `{"page", "ids", "text", "keepInk"}`, the selected elements' numbers on
+/// page `page`, from 0, the corrected text or null for the recognized words, and whether the ink stays; the answer
+/// `{"text", "recognized", "element"}`, the text box as `insertElements` takes it.
+@_expose(wasm, "convert")
+@_cdecl("page_reader_convert")
+func convert() -> Int32 { answer { try json(opened().convert(decoded(takeInput()))) } }
+
 /// Where a clipping lands (#327): the input is JSON, `{"seen", "at", "elements"}`, as `place` takes them, with the
 /// clipping's elements; the answer `{"page", "elements"}`, moved there, or `null` when no page is seen or the clipping
 /// is larger than the page's safe area.

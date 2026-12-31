@@ -677,28 +677,18 @@ struct OpenNote {
                 unwritten.append(Unwritten(edit: index, page: nil, kind: .missing))
                 continue
             }
-            if let insert = edit.insert, !insert.isEmpty, numbers.isEmpty, !readOnly {
+            let insert = edit.insert ?? []
+            if !insert.isEmpty, numbers.isEmpty, !readOnly {
                 do {
-                    // Strokes first, then pictures and text boxes, as the page orders a clipping (#327), so the working
-                    // copy holds them in the order the helper inserts them.
-                    let strokes = insert.compactMap(Self.stroke)
-                    let areas = try insert.dropFirst(strokes.count).map(Self.added)
-                    guard insert.prefix(strokes.count).allSatisfy({ $0.kind == InsertedElement.strokeKind }) else {
-                        throw PageFailure.damaged
-                    }
-                    if !strokes.isEmpty {
-                        file = try NoteFile(bytes: try NoteWriter.addStrokes(file, page: page, strokes: strokes))
-                    }
-                    if !areas.isEmpty {
-                        file = try NoteFile(bytes: try NoteWriter.addElements(file, page: page, elements: areas))
-                    }
+                    file = try Self.inserting(insert, into: file, page: page)
                     written.insert(page)
                 } catch {
                     unwritten.append(Unwritten(edit: index, page: page, kind: .insert))
                 }
                 continue
             }
-            guard !readOnly, let effect = edit.effect, !numbers.isEmpty else {
+            // An insert beside its target's elements is only a Convert to Text that replaces them (#342): removed.
+            guard !readOnly, let effect = edit.effect, !numbers.isEmpty, insert.isEmpty || effect == .removed else {
                 unwritten.append(Unwritten(edit: index, page: page, kind: readOnly ? .readOnly : .change))
                 continue
             }
@@ -712,8 +702,15 @@ struct OpenNote {
                 guard let change = Self.change(effect, around: target.elements, page: (size.width, size.height)) else {
                     throw PageFailure.damaged
                 }
-                file = try NoteFile(
+                let changed = try NoteFile(
                     bytes: try NoteWriter.change(file, page: page, records: numbers.map { $0 - 1 }, change))
+                // Both parts or neither: a text box the writer refuses leaves the ink it would replace.
+                do {
+                    file = insert.isEmpty ? changed : try Self.inserting(insert, into: changed, page: page)
+                } catch {
+                    unwritten.append(Unwritten(edit: index, page: page, kind: .insert))
+                    continue
+                }
                 written.insert(page)
             } catch {
                 // The writer's reason is for a developer: the page names the edit by its kind, in its own words.
@@ -721,6 +718,24 @@ struct OpenNote {
             }
         }
         return (file, unwritten, written)
+    }
+
+    /// `file` with `insert` added on page `page`: strokes first, then pictures and text boxes, as the page orders a
+    /// clipping (#327), so the working copy holds them in the order the helper inserts them.
+    private static func inserting(_ insert: [InsertedElement], into file: NoteFile, page: Int) throws -> NoteFile {
+        let strokes = insert.compactMap(Self.stroke)
+        let areas = try insert.dropFirst(strokes.count).map(Self.added)
+        guard insert.prefix(strokes.count).allSatisfy({ $0.kind == InsertedElement.strokeKind }) else {
+            throw PageFailure.damaged
+        }
+        var file = file
+        if !strokes.isEmpty {
+            file = try NoteFile(bytes: try NoteWriter.addStrokes(file, page: page, strokes: strokes))
+        }
+        if !areas.isEmpty {
+            file = try NoteFile(bytes: try NoteWriter.addElements(file, page: page, elements: areas))
+        }
+        return file
     }
 
     /// This note with one waiting edit written in, as `copy` writes it, for a note that is closed on the tablet
@@ -731,6 +746,8 @@ struct OpenNote {
         let edit: CopiedEdit
         if let inserted = change.inserted(on: target) {
             edit = CopiedEdit(target: target, effect: nil, insert: inserted)
+        } else if let replacing = change.replacing(on: target) {
+            edit = CopiedEdit(target: target, effect: .removed, insert: replacing)
         } else if let effect = change.effect(on: target) {
             edit = CopiedEdit(target: target, effect: effect)
         } else {
@@ -815,6 +832,13 @@ extension OpenNote {
         let elements: [InsertedElement]
         let held: [String]
         let text: String
+        /// The height of each recognized word inside, in page pixels, for Convert to Text's font size (#342); never
+        /// on the clipboard.
+        let wordHeights: [Int]
+
+        private enum CodingKeys: String, CodingKey {
+            case elements, held, text
+        }
     }
 
     /// The clipping of the elements of page `page` numbered `numbers` (#327): each where `draw` shows it, an own
@@ -861,7 +885,8 @@ extension OpenNote {
         }
         return Clipping(
             elements: strokes + areas, held: held.sorted(),
-            text: words.filter { !$0.isEmpty }.map(Self.text).joined(separator: "\n"))
+            text: words.filter { !$0.isEmpty }.map(Self.text).joined(separator: "\n"),
+            wordHeights: words.joined().map { Int($0.box.height.rounded()) })
     }
 
     /// A stroke's points in whole page pixels, less each on the same pixel as the one before, as the helper reads

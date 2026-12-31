@@ -146,6 +146,26 @@ public struct WaitingChange: Sendable, Equatable, Decodable {
         return inserted
     }
 
+    /// The text boxes and other elements a Convert to Text that replaces its target puts on the page (#342), when
+    /// that is all it does: `deleteElements` of every element of the target, then `insertElements` alone, one or
+    /// more; nil for any other request.
+    public func replacing(on target: EditTarget) -> [InsertedElement]? {
+        // A deletion larger than one operation's elements is split, as an insert is (#327).
+        let deletes = ops.prefix { if case .delete = $0 { true } else { false } }
+        let count = deletes.reduce(0) { sum, operation in
+            if case .delete(let count) = operation { sum + count } else { sum }
+        }
+        guard !deletes.isEmpty, deletes.count < ops.count, count == target.elements.count, count > 0 else {
+            return nil
+        }
+        var inserted: [InsertedElement] = []
+        for operation in ops.dropFirst(deletes.count) {
+            guard case .insert(let elements) = operation, !elements.isEmpty else { return nil }
+            inserted += elements
+        }
+        return inserted
+    }
+
     private enum Operation: Sendable, Equatable, Decodable {
         /// `deleteElements` of so many elements.
         case delete(count: Int)

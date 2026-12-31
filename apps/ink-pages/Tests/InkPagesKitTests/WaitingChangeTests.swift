@@ -99,4 +99,31 @@ import Testing
         // An insert names no element of its page.
         #expect(try inserted("[\(picture)]", on: [Self.box]) == nil)
     }
+
+    /// Convert to Text that replaces its ink (#342): a deletion of every element of the target, in one operation or
+    /// several, then an insert, is the only replacement written whole.
+    @Test func aDeletionThenAnInsertReplacesTheTarget() throws {
+        let rect = "{\"left\":10,\"top\":20,\"right\":110,\"bottom\":95}"
+        let text = "{\"kind\":\"text\",\"text\":\"a\",\"rect\":\(rect),\"fontSize\":40}"
+        let typed = InsertedElement.text(
+            rect: EditRect(left: 10, top: 20, right: 110, bottom: 95), text: "a", fontSize: 40)
+        let delete = { (nums: String) in "{\"op\":\"deleteElements\",\"page\":0,\"nums\":[\(nums)]}" }
+        let insert = "{\"op\":\"insertElements\",\"page\":0,\"elements\":[\(text)]}"
+        func replacing(_ ops: [String], on target: [EditRect]) throws -> [InsertedElement]? {
+            let json = "{\"path\":\"/Note/Sample.note\",\"ops\":[\(ops.joined(separator: ","))]}"
+            let waiting = try JSONDecoder().decode(WaitingChange.self, from: Data(json.utf8))
+            let on = EditTarget(page: "A", elements: target)
+            // Neither a deletion alone nor an insert alone, so neither reads it.
+            if ops.count > 1 { #expect(waiting.effect(on: on) == nil) }
+            #expect(waiting.inserted(on: on) == nil)
+            return waiting.replacing(on: on)
+        }
+        #expect(try replacing([delete("3,4"), insert], on: [Self.box, Self.ink]) == [typed])
+        #expect(try replacing([delete("3"), delete("4"), insert], on: [Self.box, Self.ink]) == [typed])
+        // A deletion of fewer elements than the target names, one alone, an insert alone, or an insert first.
+        #expect(try replacing([delete("3"), insert], on: [Self.box, Self.ink]) == nil)
+        #expect(try replacing([delete("3,4")], on: [Self.box, Self.ink]) == nil)
+        #expect(try replacing([insert, delete("3")], on: [Self.box]) == nil)
+        #expect(try replacing([delete("3"), insert, delete("4")], on: [Self.box, Self.ink]) == nil)
+    }
 }
