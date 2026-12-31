@@ -141,11 +141,23 @@ export class Reader {
   }
 
   /**
-   * A drag of a selection (#898): `{ page, boxes, dx, dy, straight }`, the boxes where the elements are now and the
-   * offset in page pixels, and `straight: true` for a drag with Shift (#1012): only the larger distance stays. Answers `{ dx, dy, boxes }`: the offset kept on the page, and each new box.
+   * A drag of a selection (#898): `{ page, boxes, dx, dy, straight, snap }`, the boxes where the elements are now and the
+   * offset in page pixels, `straight: true` for a drag with Shift (#1012): only the larger distance stays, and `snap`,
+   * `{ ids, perPixel }`, for a drag that snaps to the other elements and the page (#336). Answers
+   * `{ dx, dy, boxes, guides }`: the offset kept on the page, each new box, and each guide it snapped to,
+   * `{ vertical, at, from, to }` in page pixels.
    */
   move(asked) {
     return this.#json('move', encoded(asked))
+  }
+
+  /**
+   * Align and Distribute (#336): `{ boxes }`, the selected elements' boxes where they are now. Answers each of
+   * `left`, `center`, `right`, `top`, `middle`, `bottom`, `horizontally` and `vertically` by the core's
+   * `ElementArrange`: each element's `[dx, dy]` in the order of the boxes, or null when too few are selected.
+   */
+  arrange(asked) {
+    return this.#json('arrange', encoded(asked))
   }
 
   /**

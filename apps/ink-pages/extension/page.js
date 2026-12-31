@@ -171,7 +171,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   const editable = (route === COMPUTER || (Object.hasOwn(destinations, route) && !destinations[route].readOnly)) && !check.problem
   note = {
     name, worker, steps, words, check, route, where, hash, editable, pages: [], places: [], at: -1, page: 0, drawing: false,
-    selection: NONE, selectionDrawn: null, elements: new Map(), painted: null, resizable: null, saving: false, lifted: null, parts: null, drag: null, copyOnly: Boolean(copyOnly),
+    selection: NONE, selectionDrawn: null, elements: new Map(), painted: null, resizable: null, arrangeable: null, saving: false, lifted: null, parts: null, drag: null, copyOnly: Boolean(copyOnly),
     inserting: false, finding: false, headings: null, headingsAsked: false, headingsFailed: false, kept: null,
     stars: null, starsAsked: false, starsFailed: false, starsReads: 0, starsDrawing: 0,
   }
@@ -1164,6 +1164,10 @@ async function drawSelection(shown) {
   // Whether the core resizes it, for the menu's Make Larger and Make Smaller (#1018).
   shown.resizable = { selection, can: where.resizable }
   paint(shown.pages[selection.page], where, shown.lifted)
+  // What Align and Distribute would do, for their entries (#336), asked once the selection shows.
+  const answer = where.boxes.every(Boolean) ? await shown.worker.call('arrange', { boxes: where.boxes }).catch(() => null) : null
+  if (shown !== note || !sameSelection(selection, shown.selection)) return
+  shown.arrangeable = { selection, answer }
   // Asked last, so the reader answers the selection's own questions first.
   if (shown.editable) partsOf(shown, shown.pages[selection.page]).catch(() => {})
 }
@@ -1354,7 +1358,7 @@ view.addEventListener('pointerdown', (event) => {
   const handle = handleUnder(at)
   const page = handle ? note.pages[note.selection.page] : pageAt(event)
   if (!page || page.failure) return
-  const pressed = { id: event.pointerId, page, start: at, last: at, shift: event.shiftKey, straight: event.shiftKey, up: false, shown: note, click: null }
+  const pressed = { id: event.pointerId, page, start: at, last: at, shift: event.shiftKey, straight: event.shiftKey, free: event.altKey, up: false, shown: note, click: null }
   press = pressed
   if (handle) return void startResize(pressed, handle)
   presses = presses.then(() => pressOn(pressed)).catch(logFailure)
@@ -1365,6 +1369,7 @@ addEventListener('pointermove', (event) => {
   if (press?.id !== event.pointerId) return
   press.last = { clientX: event.clientX, clientY: event.clientY }
   press.straight = event.shiftKey
+  press.free = event.altKey
   const { drag, marquee, resize } = press.shown
   if (drag?.press === press) dragTo(drag)
   if (marquee?.press === press) marqueeTo(marquee)
@@ -1372,8 +1377,16 @@ addEventListener('pointermove', (event) => {
 })
 
 // Shift pressed or let go during a drag puts the selection on one line or frees it at once, not at the next move (#1012).
+// Alt holds snapping off while it is down (#336), also at once.
 for (const type of ['keydown', 'keyup']) {
   addEventListener(type, (event) => {
+    if (event.key === 'Alt' && press && press.free !== event.altKey) {
+      press.free = event.altKey
+      if (press.shown.drag?.press === press) dragTo(press.shown.drag)
+      // Alt alone would move the focus to the browser's menu on some systems, in the middle of a drag.
+      if (press.shown.drag?.moving) event.preventDefault()
+      return
+    }
     if (event.key !== 'Shift' || !press || press.straight === event.shiftKey) return
     press.straight = event.shiftKey
     const { drag, resize } = press.shown
@@ -1514,7 +1527,9 @@ function dragTo(drag) {
     void lift(drag)
   }
   const per = perPixel(page)
-  drag.wanted = { dx: Math.round(dx * per), dy: Math.round(dy * per), straight: drag.press.straight === true }
+  // A drag snaps to the other elements and the page (#336), but while Alt is held.
+  const snap = drag.press.free ? {} : { snap: { ids: drag.selection.ids, perPixel: per } }
+  drag.wanted = { dx: Math.round(dx * per), dy: Math.round(dy * per), straight: drag.press.straight === true, ...snap }
   void follow(drag).catch(logFailure)
 }
 
@@ -1539,6 +1554,18 @@ function showMoved({ moved, page, done }) {
   if (!lifted || !moved || done) return
   // The handles follow the selection they sit on.
   for (const layer of [lifted, page.grips]) layer.style.transform = `translate(${share(moved.dx, page.width)}, ${share(moved.dy, page.height)})`
+  showGuides(page, moved.guides ?? [])
+}
+
+/**
+ * The guides a dragged selection snapped to (#336), from the reader's `move`: a line over the paper at each side or
+ * middle it meets, drawn over the selection and the elements on that line. None once the drag ends.
+ */
+function showGuides(page, guides) {
+  const layer = page.chosen.querySelector('.guides') ?? page.chosen.appendChild(element('div', { className: 'guides' }))
+  layer.replaceChildren(...guides.map(({ vertical, at, from, to }) => placeBox(
+    element('div', { className: vertical ? 'guide down' : 'guide across' }),
+    vertical ? { left: at, top: from, right: at, bottom: to } : { left: from, top: at, right: to, bottom: at }, page)))
 }
 
 /**
@@ -1639,6 +1666,7 @@ async function endDrag(drag, cancelled) {
   delete document.body.dataset.moving
   if (drag.moving && !cancelled) await follow(drag).catch(logFailure)
   drag.done = true
+  showGuides(drag.page, [])
   if (shown.drag === drag) shown.drag = null
   if (shown !== note) return
   if (drag.moving && !cancelled) return moveSelection(shown, drag)
@@ -1664,6 +1692,14 @@ async function moveSelection(shown, drag) {
   const { dx, dy } = drag.moved
   const moved = await shown.worker.call('move', { page: selection.page, boxes: where.boxes, dx, dy })
   if (moved.dx === 0 && moved.dy === 0) return showSelection()
+  return placeSelection(shown, facts, selection, where, [1, 0, 0, 1, moved.dx, moved.dy], moved.boxes)
+}
+
+/**
+ * Makes the one edit that puts the selected elements, whose places `where` gives, at `boxes`, by `effect`: a move's map,
+ * or each element's own shift (#336). The note's connection writes `{ move }` in its own form (`connection.js`).
+ */
+async function placeSelection(shown, facts, selection, where, effect, boxes) {
   if (!where.target) {
     say(await holdsInserted(shown, selection) ? COPY.insertedWaits(shown.route === COMPUTER) : COPY.editFailure({ reason: NO_TARGET }, facts))
     return showSelection()
@@ -1674,12 +1710,48 @@ async function moveSelection(shown, drag) {
     say(COPY.libraryFailure('notKept', shown.name))
     return showSelection()
   }
-  shown.painted = { selection, target: where.target, boxes: moved.boxes }
-  await makeEdit(shown, facts, {
-    note: shown.id, base: shown.hash, target: where.target, effect: [1, 0, 0, 1, moved.dx, moved.dy],
-    change: { move: moved.boxes },
-  })
+  shown.painted = { selection, target: where.target, boxes }
+  await makeEdit(shown, facts, { note: shown.id, base: shown.hash, target: where.target, effect, change: { move: boxes } })
   if (shown === note) await showSelection()
+}
+
+// MARK: Align and Distribute
+
+/** The names of Align and Distribute in `COMMANDS` (#336), each the core's name of what it does (`ElementArrange`). */
+const ALIGNMENTS = ['left', 'center', 'right', 'top', 'middle', 'bottom']
+const DISTRIBUTIONS = ['horizontally', 'vertically']
+
+/** The reader's `arrange` for the open note's selection as it is drawn now, by name; null until it answered. */
+function arranged() {
+  const { selection, arrangeable } = note
+  return selection.ids.length > 0 && arrangeable && sameSelection(arrangeable.selection, selection) ? arrangeable.answer : null
+}
+
+/**
+ * Aligns or distributes the selection (#336), by the core's `ElementArrange` through the reader's `arrange`: one edit,
+ * each element's shift as its effect, its new box in `{ move }`, as a drag makes. A selection already in place says so
+ * and sends nothing.
+ */
+async function arrangeSelection(name) {
+  const shown = note
+  if (!shown || shown.selection.page === null || shown.marquee || shown.drag || shown.resize) return
+  if (!shown.editable) return say(shown.check.problem ? COPY.readOnly(shown.check) : COPY.readOnlyAt(shown.route))
+  const facts = { name: shown.name, route: shown.route }
+  if (shown.id && (await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(logFailure)
+  const { selection } = shown
+  if (selection.page === null) return
+  const where = await whereSelected(shown, selection).catch(() => null)
+  const gone = where?.boxes.some((box) => box === null)
+  if (gone) say(COPY.editFailure({ reason: MISSING.element }, facts))
+  if (!where || gone) return showSelection()
+  const shifts = (await shown.worker.call('arrange', { boxes: where.boxes }))[name]
+  if (!shifts) return showSelection()
+  if (shifts.every(([dx, dy]) => dx === 0 && dy === 0)) return say(COPY.arrangedAlready)
+  const boxes = where.boxes.map(({ left, top, right, bottom }, at) => {
+    const [dx, dy] = shifts[at]
+    return { left: left + dx, top: top + dy, right: right + dx, bottom: bottom + dy }
+  })
+  return placeSelection(shown, facts, selection, where, shifts, boxes)
 }
 
 // MARK: Resize
@@ -2215,6 +2287,14 @@ const COMMANDS = [
     why: () => (canResize() === false ? COPY.resizeWhy : null),
     run: () => stepSize(larger),
   })),
+  ...[[ALIGNMENTS, 'align', 'alignWhy'], [DISTRIBUTIONS, 'distribute', 'distributeWhy']].flatMap(([names, prefix, reason]) => names.map((name) => ({
+    name: `${prefix}${name[0].toUpperCase()}${name.slice(1)}`,
+    keys: '',
+    can: () => Boolean(arranged()?.[name]),
+    // Said once under the last of its group, while too few elements are selected.
+    why: () => (arranged() && !arranged()[name] ? COPY[reason] : null),
+    run: () => arrangeSelection(name),
+  }))),
   { name: 'selectAll', keys: 'Control+A Meta+A', can: () => true, run: (page) => selectAll(page) },
   { name: 'deselect', keys: 'Escape', can: () => note.selection.ids.length > 0, run: () => setSelection(NONE) },
 ]
@@ -2247,7 +2327,7 @@ for (const command of COMMANDS) {
   const why = command.why && element('span', { className: 'why', id: `command-why-${command.name}`, hidden: true })
   const item = element('button', { type: 'button', tabIndex: -1 }, element('span', { textContent: COPY.commands[command.name] }), keys, ...(why ? [why] : []))
   item.setAttribute('role', 'menuitem')
-  item.setAttribute('aria-keyshortcuts', command.keys)
+  if (command.keys) item.setAttribute('aria-keyshortcuts', command.keys)
   item.dataset.command = command.name
   item.addEventListener('click', () => {
     if (item.getAttribute('aria-disabled') === 'true') return

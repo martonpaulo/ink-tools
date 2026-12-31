@@ -103,6 +103,52 @@ test('a marquee selects what it touches on its page, in any direction, and with 
   assert.throws(() => reader.rectangle({ page: 0, left: 'not a number' }), (error) => error.kind === 'damaged')
 })
 
+test('Align and Distribute give each element its exact place, from the core, and too few elements give none (#336)', needsBuild, () => {
+  reader.open(sample(SHAPES).bytes)
+  const boxes = [
+    { left: 100, top: 200, right: 300, bottom: 260 }, { left: 400, top: 500, right: 451, bottom: 905 }, { left: 600, top: 300, right: 700, bottom: 400 },
+  ]
+  const answer = reader.arrange({ boxes })
+  assert.deepEqual(Object.keys(answer).sort(), ['bottom', 'center', 'horizontally', 'left', 'middle', 'right', 'top', 'vertically'])
+  const placed = (name) => boxes.map((box, at) => ({ left: box.left + answer[name][at][0], top: box.top + answer[name][at][1] }))
+  assert.deepEqual(placed('left').map(({ left }) => left), [100, 100, 100])
+  assert.deepEqual(placed('center').map(({ left }) => left), [300, 374, 350])
+  assert.deepEqual(placed('middle').map(({ top }) => top), [522, 350, 502])
+  assert.deepEqual(placed('horizontally').map(({ left }) => left), [100, 424, 600])
+  assert.deepEqual(placed('vertically').map(({ top }) => top), [200, 500, 330])
+  const two = reader.arrange({ boxes: boxes.slice(0, 2) })
+  assert.ok(Array.isArray(two.left))
+  assert.equal(two.horizontally, null, 'two elements cannot be distributed')
+  assert.equal(reader.arrange({ boxes: boxes.slice(0, 1) }).left, null, 'one element has nothing to align with')
+})
+
+test('a drag snaps to another element and to the page, never moves another element, and Alt holds it off (#336)', needsBuild, () => {
+  reader.open(sample(SHAPES).bytes)
+  const [line, rectangle] = reader.elements(0)
+  const { frame } = line
+  const other = rectangle.frame
+  // Moved to 3 pixels short of the rectangle's left side, the line's left side snaps onto it.
+  const dx = other.left - frame.left - 3
+  const asked = { page: 0, boxes: [frame], dx, dy: 0 }
+  const snapped = reader.move({ ...asked, snap: { ids: [line.number], perPixel: 1 } })
+  assert.equal(snapped.dx, other.left - frame.left)
+  assert.equal(snapped.boxes.length, 1, 'only the dragged element has a new box')
+  assert.ok(snapped.guides.some(({ vertical, at }) => vertical && at === other.left), JSON.stringify(snapped.guides))
+  const free = reader.move(asked)
+  assert.equal(free.dx, dx, 'with no snap asked, as with Alt held, the drag keeps its distance')
+  assert.deepEqual(free.guides, [])
+  assert.deepEqual(reader.elements(0)[1].frame, other, 'the other element stays where it is')
+})
+
+test('an aligned text box is drawn ahead where its own shift puts it (#336)', needsBuild, () => {
+  reader.open(sample(AREAS).bytes)
+  const [text] = reader.elements(0)
+  const { unwritten } = reader.ahead([{ target: reader.target(0, [text.number]), effect: [[0, 300]] }])
+  assert.deepEqual(unwritten, [])
+  const middle = { x: (text.frame.left + text.frame.right) / 2, y: (text.frame.top + text.frame.bottom) / 2 + 300 }
+  assert.equal(reader.click({ page: 0, ...middle, tolerance: 8, adding: false, selection: { page: null, ids: [] } }).hit, text.number)
+})
+
 test('a click finds an element where the edits ahead draw it, and never one they delete (#314)', needsBuild, () => {
   reader.open(sample(AREAS).bytes)
   const [text, picture] = reader.elements(0)
@@ -168,7 +214,7 @@ test('a move stops at each edge of its page and gives each new box', needsBuild,
   const [, picture] = reader.elements(0)
   const { frame } = picture
   assert.deepEqual(reader.move({ page: 0, boxes: [frame], dx: 10, dy: -5 }),
-    { dx: 10, dy: -5, boxes: [{ left: frame.left + 10, top: frame.top - 5, right: frame.right + 10, bottom: frame.bottom - 5 }] })
+    { dx: 10, dy: -5, boxes: [{ left: frame.left + 10, top: frame.top - 5, right: frame.right + 10, bottom: frame.bottom - 5 }], guides: [] })
   const far = reader.move({ page: 0, boxes: [frame], dx: -100_000, dy: 100_000 })
   assert.deepEqual([far.dx, far.dy], [-frame.left, pages[0].height - frame.bottom])
   assert.throws(() => reader.move({ page: 0, boxes: 'not boxes', dx: 0, dy: 0 }), (error) => error.kind === 'damaged')
@@ -599,6 +645,75 @@ test('a drag shows the element moving and makes one edit when it ends, which the
   // Still one: the drag made one edit, not one for each step of the pointer.
   await new Promise((resolve) => setTimeout(resolve, 300))
   assert.equal((await applied()).length, 1)
+})
+
+// MARK: Align, Distribute and snapping (#336), in Brave
+
+/** The text box and the picture of the first page of AREAS, both selected. */
+async function openWithBothSelected() {
+  reader.open(sample(AREAS).bytes)
+  const [text, picture] = reader.elements(0)
+  await openEditable(AREAS)
+  const [one, two] = await pointsOf(0, [text.frame, picture.frame])
+  await page.mouse(one)
+  await page.mouse(two, { shift: true })
+  await page.until("document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === 2")
+  return { text, picture }
+}
+
+const command = (name, what) => page.evaluate(`document.querySelector('#edit-menu [data-command=${name}]').${what}`)
+
+test('Align Left in the Edit menu makes one edit that puts each selected element at its own place (#336)', inBrave, async () => {
+  const { text, picture } = await openWithBothSelected()
+  // The menu learns what the core would do once the selection is drawn.
+  await page.until("(document.getElementById('edit').click(), document.querySelector('#edit-menu [data-command=alignLeft]').getAttribute('aria-disabled') === 'false')")
+  assert.equal(await command('distributeHorizontally', "getAttribute('aria-disabled')"), 'true', 'two elements cannot be distributed')
+  assert.equal(await command('distributeVertically', "querySelector('.why').textContent"), COPY.distributeWhy)
+  assert.equal(await command('distributeVertically', 'querySelector(".why").hidden'), false, 'the reason shows once, under the last')
+  assert.equal(await command('distributeHorizontally', 'querySelector(".why").hidden'), true)
+  await page.evaluate("document.querySelector('#edit-menu [data-command=alignLeft]').click()")
+  await eventually('return (await fake.order()).length === 1', 'one edit was applied')
+  const [key] = await applied()
+  const sent = await inPage(`return fake.sentOf('${key}')`)
+  const left = Math.min(text.frame.left, picture.frame.left)
+  const shifts = [text, picture].map(({ frame }) => [left - frame.left, 0])
+  assert.deepEqual(sent.effect, shifts)
+  assert.deepEqual(sent.change.move, [text, picture].map(({ frame }, at) => moveOf(frame, [1, 0, 0, 1, ...shifts[at]])))
+  assert.deepEqual(sent.change.move.map((box) => box.left), [left, left])
+  await page.until("document.getElementById('undo').getAttribute('aria-label') === 'Undo Arrange'")
+})
+
+test('with one element selected Align is dimmed and says why; already in place, it sends nothing (#336)', inBrave, async () => {
+  await openWithPictureSelected()
+  await page.until("(document.getElementById('edit').click(), document.querySelector('#edit-menu [data-command=alignBottom] .why').textContent !== '')")
+  assert.equal(await command('alignLeft', "getAttribute('aria-disabled')"), 'true')
+  assert.equal(await command('alignBottom', "querySelector('.why').textContent"), COPY.alignWhy)
+  assert.equal(await command('alignLeft', "getAttribute('aria-describedby')"), 'command-why-alignBottom')
+  await page.evaluate("document.querySelector('#edit-menu [data-command=alignLeft]').click()")
+  await page.press('Escape')
+  await nothingSent()
+})
+
+test('a drag near another element snaps onto its side and shows the guide; with Alt held it does not snap (#336)', inBrave, async () => {
+  for (const alt of [false, true]) {
+    reader.open(sample(AREAS).bytes)
+    const [text, picture] = reader.elements(0)
+    await openEditable(AREAS)
+    const per = await perPixel(0)
+    const point = await pointOf(0, picture.frame)
+    // To 3 page pixels short of the text box's left side, across only.
+    const by = { x: (text.frame.left - picture.frame.left - 3) / per, y: 0 }
+    const release = await page.mouse(point, { through: through(point, by), hold: true, alt })
+    await page.until("document.body.dataset.moving === ''")
+    if (!alt) await page.until("document.querySelector('.chosen .guides .guide.down')")
+    else assert.equal(await page.evaluate("document.querySelectorAll('.chosen .guide').length"), 0)
+    await release()
+    await eventually('return (await fake.order()).length === 1', 'one edit was applied')
+    const [key] = await applied()
+    const { effect } = await inPage(`return fake.sentOf('${key}')`)
+    assert.equal(effect[4], alt ? Math.round(by.x * per) : text.frame.left - picture.frame.left, alt ? 'Alt held' : 'snapped')
+    assert.equal(await page.evaluate("document.querySelectorAll('.chosen .guide').length"), 0, 'no guide once the drag ended')
+  }
 })
 
 /** Waits until the stand-in applied `count` edits and the page shows the copy they left; resolves the last one's key, the copy's hash and its bytes. */
@@ -1129,9 +1244,10 @@ test('a stroke lifted at the smallest width leaves the template where it was, wi
   await page.resize(SMALLEST)
   try {
     await openEditable(SHAPES)
-    // A press on the ellipse's left side, on its ink; the drag takes it to the right, clear of where it was.
+    // A press on the ellipse's left side, on its ink; the drag takes it to the right, clear of where it was. Alt holds
+    // snapping off, so no guide is drawn over the place the picture measures (#336).
     const from = await pointOf(0, { ...frame, right: frame.left + 2 })
-    const release = await page.mouse(from, { through: through(from, { x: 70, y: 0 }), hold: true })
+    const release = await page.mouse(from, { through: through(from, { x: 70, y: 0 }), hold: true, alt: true })
     try {
       await page.until("document.querySelector('.chosen canvas.hole') && document.querySelector('.chosen canvas.ink')")
       // The ellipse's ink has left its old place once its box is drawn wholly to the right of it.
@@ -1460,10 +1576,13 @@ test('the context menu holds the commands of the bar, and works by keyboard', in
   assert.equal(await page.evaluate("document.getElementById('edit-menu').getAttribute('role')"), 'menu')
   assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#edit-menu > *')].map((item) => [item.getAttribute('role'), item.getAttribute('aria-keyshortcuts')])"),
     [['menuitem', 'Control+X Meta+X'], ['menuitem', 'Control+C Meta+C'], ['menuitem', 'Delete Backspace'], ...['Left', 'Right', 'Up', 'Down'].map((name) => ['menuitem', `Arrow${name} Shift+Arrow${name}`]),
-      ['menuitem', 'Shift+Alt+ArrowUp Shift+Alt+ArrowRight'], ['menuitem', 'Shift+Alt+ArrowDown Shift+Alt+ArrowLeft'], ['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
+      ['menuitem', 'Shift+Alt+ArrowUp Shift+Alt+ArrowRight'], ['menuitem', 'Shift+Alt+ArrowDown Shift+Alt+ArrowLeft'],
+      // Align and Distribute have no keys (#336).
+      ...Array.from({ length: 8 }, () => ['menuitem', null]), ['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
   // The arrows go round, Home and End go to the ends.
   const commands = Object.keys(COPY.commands)
-  assert.deepEqual(commands, ['cut', 'copy', 'delete', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'selectAll', 'deselect'])
+  assert.deepEqual(commands, ['cut', 'copy', 'delete', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'alignLeft', 'alignCenter',
+    'alignRight', 'alignTop', 'alignMiddle', 'alignBottom', 'distributeHorizontally', 'distributeVertically', 'selectAll', 'deselect'])
   assert.equal(await focused(), 'cut', 'with something selected the first command is Cut')
   await page.press('ArrowUp')
   assert.equal(await focused(), 'deselect')

@@ -492,12 +492,19 @@ export const COPY = {
   // Selecting and moving what is on a page (#898). The commands are in the order of the menu, by their names
   // in `COMMANDS` of page.js; each one's keys as the menu shows them, on a Mac or elsewhere.
   commands: {
-    cut: 'Cut', copy: 'Copy', delete: 'Delete', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', larger: 'Make Larger', smaller: 'Make Smaller', selectAll: 'Select All', deselect: 'Deselect',
+    cut: 'Cut', copy: 'Copy', delete: 'Delete', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', larger: 'Make Larger', smaller: 'Make Smaller',
+    // Align and Distribute (#336), as Keynote's Arrange menu names them.
+    alignLeft: 'Align Left', alignCenter: 'Align Center', alignRight: 'Align Right', alignTop: 'Align Top', alignMiddle: 'Align Middle', alignBottom: 'Align Bottom',
+    distributeHorizontally: 'Distribute Horizontally', distributeVertically: 'Distribute Vertically',
+    selectAll: 'Select All', deselect: 'Deselect',
   },
   commandKeys: {
     cut: (mac) => (mac ? '⌘X' : 'Ctrl+X'), copy: (mac) => (mac ? '⌘C' : 'Ctrl+C'), delete: (mac) => (mac ? '⌫' : 'Del'),
     moveLeft: () => '←', moveRight: () => '→', moveUp: () => '↑', moveDown: () => '↓',
     larger: (mac) => (mac ? '⌥⇧↑' : 'Shift+Alt+↑'), smaller: (mac) => (mac ? '⌥⇧↓' : 'Shift+Alt+↓'),
+    // No keys, as in Keynote: Alt with a letter is the browser's own on some systems.
+    alignLeft: () => '', alignCenter: () => '', alignRight: () => '', alignTop: () => '', alignMiddle: () => '', alignBottom: () => '',
+    distributeHorizontally: () => '', distributeVertically: () => '',
     selectAll: (mac) => (mac ? '⌘A' : 'Ctrl+A'), deselect: () => 'Esc',
   },
   // Delete, Backspace and Cut (#883): what a screen reader hears once the elements are gone, and the two
@@ -511,6 +518,10 @@ export const COPY = {
   resizeRefused: 'Ink Pages cannot resize a picture yet, so nothing changed. To resize the ink and text, select them without the picture.',
   // Under Make Larger and Make Smaller in the Edit menu, while they are dimmed for a picture (#1018).
   resizeWhy: 'A picture cannot be resized here yet. Select the ink and text without it.',
+  // Under the last Align and the last Distribute entry, while too few elements are selected for them (#336).
+  alignWhy: 'Select two or more elements to align them.',
+  distributeWhy: 'Select three or more elements to space them evenly.',
+  arrangedAlready: 'The selection is already in place, so nothing moved.',
   deleteRefused: 'Ink Pages cannot delete a picture, a text box, a shape or ink under one yet, so nothing was removed. Delete it on the tablet.',
   editMenu: 'Edit',
   // Insert (#919, #264): what it lists, and the sentences of a picture picked, dropped or pasted (#881).
@@ -680,9 +691,9 @@ export const COPY = {
   // Each edit drawn at once, a refused one taken back, and Undo and Redo (#314).
   retry: 'Try Again',
   notShownYet: 'An edit here shows once it is sent',
-  /** An edit's name, by what it does to its elements: an insert of a picture (#264) or of ink, as a shape or a table (#351; `insertKind`), a deletion, a shift, any other map, or none. */
+  /** An edit's name, by what it does to its elements: an insert of a picture (#264) or of ink, as a shape or a table (#351; `insertKind`), a deletion, each element's own shift (#336), a shift, any other map, or none. */
   editName: (effect, inserted = false) => (inserted === 'ink' ? 'Insert Ink' : inserted ? 'Insert Picture' : effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
-    : effect[0] === 1 && effect[1] === 0 && effect[2] === 0 && effect[3] === 1 ? 'Move' : 'Resize'),
+    : Array.isArray(effect[0]) ? 'Arrange' : effect[0] === 1 && effect[1] === 0 && effect[2] === 0 && effect[3] === 1 ? 'Move' : 'Resize'),
   undo: (name) => (name ? `Undo ${name}` : 'Nothing to Undo'),
   redo: (name) => (name ? `Redo ${name}` : 'Nothing to Redo'),
   undone: (name, page) => `${name} undone.${page === null ? '' : ` ${COPY.page(page)}.`}`,

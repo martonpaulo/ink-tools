@@ -315,6 +315,19 @@ const STATES = {
     await page.mouse(at, { through: [{ x: at.x + 40, y: at.y + 30 }, { x: at.x + 80, y: at.y + 60 }], hold: true })
     await page.until("document.querySelector('.chosen canvas.ink') && document.querySelector('.chosen .lift').style.transform.startsWith('translate(')")
   },
+  // A drag that snaps (#336): the selection of the text box and the picture taken down, then across to 2 CSS pixels
+  // short of the page's middle, where its middle snaps on and a guide shows, the pointer held.
+  snapping: async (page) => {
+    await STATES.selected(page)
+    const at = await pictureMiddle(page)
+    const across = await page.evaluate(`(() => {
+      const sheet = document.querySelector('.sheet').getBoundingClientRect()
+      const frame = document.querySelector('.chosen .frame').getBoundingClientRect()
+      return sheet.left + sheet.width / 2 - (frame.left + frame.width / 2) - 2
+    })()`)
+    await page.mouse(at, { through: [{ x: at.x, y: at.y + 40 }, { x: at.x + across / 2, y: at.y + 40 }, { x: at.x + across, y: at.y + 40 }], hold: true })
+    await page.until("document.querySelector('.chosen canvas.ink') && document.querySelector('.chosen .guides .guide.down')")
+  },
   // A drag of a handle of the selection frame (#1011): Select All on a page of strokes, its bottom-right corner
   // pulled out with the pointer held, the lifted ink drawn at the new size.
   resizing: async (page) => {

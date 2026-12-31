@@ -435,6 +435,12 @@ header {
 .chosen .ink { mix-blend-mode: multiply; }
 .chosen .box { position: absolute; outline: var(--hairline) solid var(--chosen); }
 .chosen .frame { position: absolute; outline: var(--hairline) dashed var(--chosen); outline-offset: var(--space-3xs); }
+/* The guides a dragged selection snapped to (#336), as Keynote's: a hairline across the paper, drawn over the selection
+ * and the elements on its line. A line has no width or no height of its own, so its border draws it. */
+.chosen .guides { position: absolute; inset: 0; }
+.chosen .guide { position: absolute; box-sizing: content-box; }
+.chosen .guide.down { border-left: var(--hairline) solid var(--chosen); }
+.chosen .guide.across { border-top: var(--hairline) solid var(--chosen); }
 [data-moving], [data-moving] * { cursor: grabbing; user-select: none; }
 /*
  * The handles that resize a selection (#1011), as Preview's and Figma's: small squares of the paper's white with the

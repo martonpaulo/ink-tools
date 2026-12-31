@@ -155,9 +155,14 @@ const isTarget = (target) => target === undefined || ((target?.page === null || 
   && Array.isArray(target.elements) && target.elements.every(isBox) && Object.keys(target).length === 2)
 /** A map that only shifts: a move. */
 const isShift = (effect) => Array.isArray(effect) && effect.length === MAP_VALUES && [1, 0, 0, 1].every((value, at) => effect[at] === value)
-/** An effect as `ElementEffect` reads it, on an edit with a target: a map's values, or `'removed'`. */
+/** A map's six values: a move, a resize. */
+const isMap = (effect) => Array.isArray(effect) && effect.length === MAP_VALUES && effect.every(Number.isFinite)
+/** One `[dx, dy]` of whole page pixels per element of the target: Align and Distribute (#336). */
+const isShifts = (effect, target) => Array.isArray(effect) && effect.length > 0 && effect.length === target?.elements?.length
+  && effect.every((shift) => Array.isArray(shift) && shift.length === 2 && shift.every(Number.isInteger))
+/** An effect as `ElementEffect` reads it, on an edit with a target: a map's values, each element's shift, or `'removed'`. */
 const isEffect = (effect, target) => effect === undefined || effect === null || (target !== undefined
-  && (effect === 'removed' || (Array.isArray(effect) && effect.length === MAP_VALUES && effect.every(Number.isFinite))))
+  && (effect === 'removed' || isMap(effect) || isShifts(effect, target)))
 /**
  * The most a change may hold, as JSON: an edit carries targets and, for an inserted picture, its PNG (#264), never a
  * page. It is also the size limit of an edit that the page makes an inserted picture fit.
@@ -357,7 +362,7 @@ async function sendNote(destination, note, aim, words, write, placed, copyOnly, 
  * as it was when it can be (`save.js`), else marked `stale`; null when the note cannot be read now.
  */
 async function keptInk(destination, edit, route, inkMoved) {
-  if (typeof inkMoved !== 'function' || !edit.target || !Array.isArray(edit.effect) || edit.effect.length !== MAP_VALUES) return true
+  if (typeof inkMoved !== 'function' || !edit.target || !(isMap(edit.effect) || isShifts(edit.effect, edit.target))) return true
   const note = await transaction(['notes'], 'readonly', ({ notes }) => answer(notes.get(edit.note)))
   // The kept copy is still the one the edit was aimed on: `finish` has not replaced it.
   if (typeof note?.where !== 'string') return true
@@ -556,9 +561,16 @@ const leaveIfDiscarded = (edit) => transaction(['edits'], 'readwrite', async ({ 
  * when it is made, so each element's new box is worked out here, from where its target was just aimed.
  */
 function changeOf({ change, effect, target }) {
-  if (change?.undoes === undefined || !target || !isShift(effect)) return change
-  const [, , , , dx, dy] = effect
-  return { ...change, move: target.elements.map(({ left, top, right, bottom }) => ({ left: left + dx, top: top + dy, right: right + dx, bottom: bottom + dy })) }
+  if (change?.undoes === undefined || !target) return change
+  const by = isShift(effect) ? () => { const [, , , , dx, dy] = effect; return [dx, dy] } : isShifts(effect, target) ? (at) => effect[at] : null
+  if (!by) return change
+  return {
+    ...change,
+    move: target.elements.map(({ left, top, right, bottom }, at) => {
+      const [dx, dy] = by(at)
+      return { left: left + dx, top: top + dy, right: right + dx, bottom: bottom + dy }
+    }),
+  }
 }
 
 /**

@@ -51,9 +51,10 @@
 // and `change` is in the connection's own form. An edit made on a page also has `aimed`, { page, elements }:
 // where its target is on the copy `base` names, the page's place from 0 and each element's number from 1,
 // found by the queue just before the send (#892), and `effect`, what it does to them: the six values of a map,
-// or `'removed'` (#893, #314). The page makes one change of its own so far, the same on every connection: a
-// move (#898), { move: [box] }, each element's new box in page pixels, in the order of `aimed.elements`, which
-// the connection writes in its own form. The Undo or Redo of a move already sent (#314) is one more move, with
+// one `[dx, dy]` per element (Align and Distribute, #336), or `'removed'` (#893, #314). The page makes one change of
+// its own so far, the same on every connection: a move (#898), { move: [box] }, each element's new box in page
+// pixels, in the order of `aimed.elements`, which the connection writes in its own form; Align and Distribute make
+// it too. The Undo or Redo of a move already sent (#314) is one more move, with
 // `undoes`, the key of the edit it takes back, beside `move`. Delete, Backspace and Cut (#883) make the other:
 // { remove: [box] }, each removed element's box on the copy `base` names, in the order of `aimed.elements`, with
 // the effect `'removed'`; the connection removes those elements, and the Undo of one is a backup put back.
