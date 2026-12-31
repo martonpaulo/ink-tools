@@ -1921,7 +1921,9 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   real pen once and replays it itself: sn-adapter's `onPenUp` and `onMotion` keep the plugin's
   listeners in one tap, and a replay inserts each recorded stroke with `createElement` and
   `insertPageElements`, then hands the new element to those listeners, with the recorded gaps and
-  stroke times (registry `pen.replay-route`, level 1). `inkctl ink record start|stop` and
+  stroke times (registry `pen.replay-route`, level 1). A recording can hold a pen-up after a motion of the
+  next stroke, with an earlier time, as the stroke is read first (three of four tapes, Manta, 2026-12-13);
+  the replay puts the events in order of time. `inkctl ink record start|stop` and
   `inkctl ink replay FILE --plugin smart-pen` drive it through the plugin's action channel. It tests
   the plugin's logic, not the host's pen delivery, so one real-pen smoke per release stays. A replay
   saves the note after each pen-up's insert and before the listeners run, as an inserted stroke

@@ -199,7 +199,7 @@ test.each([
   ['not JSON', '{'],
   ['another version', JSON.stringify({...TAPE, version: PEN_TAPE_VERSION + 1})],
   ['no events', JSON.stringify({version: PEN_TAPE_VERSION, events: []})],
-  ['events out of order', JSON.stringify({...TAPE, events: [TAPE.events[1], TAPE.events[0]]})],
+  ['an event before the start', JSON.stringify({...TAPE, events: [{...TAPE.events[0], at: -1}]})],
   ['a stroke with no points', JSON.stringify({...TAPE, events: [{at: 0, penUp: [{...STROKE, points: [], times: null}]}]})],
   ['an event with neither', JSON.stringify({...TAPE, events: [{at: 0}]})],
 ])('a tape with %s is refused', (_, text) => {
@@ -208,6 +208,13 @@ test.each([
 
 test('a recorded tape parses back to itself', async () => {
   expect(parsePenTape(JSON.stringify(TAPE))).toEqual({ok: true, value: TAPE});
+});
+
+test('a pen-up recorded after a later motion is put in its place, and equal times keep their order (#298)', () => {
+  const at = (ms: number, x: number) => ({at: ms, motion: {action: 0, x, y: 0, toolType: 2}});
+  const penUp = {at: 1_055, penUp: [{...STROKE, times: null}]};
+  const parsed = parsePenTape(JSON.stringify({...TAPE, events: [at(1_027, 1), at(1_097, 2), at(1_097, 3), penUp, at(1_120, 4)]}));
+  expect(parsed).toEqual({ok: true, value: {...TAPE, events: [at(1_027, 1), penUp, at(1_097, 2), at(1_097, 3), at(1_120, 4)]}});
 });
 
 describe('recording', () => {
