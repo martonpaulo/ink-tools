@@ -4,7 +4,8 @@
  * press translates the lassoed word in its own direction only, through ink-core's shared flow (a
  * ZH input read through the pinyin index, #129), and the text box below the word has the one line.
  * A word with no translation, or dictionaries that cannot be reached, inserts a sentence that says
- * so; never a guess.
+ * so; never a guess. The language pack answers first, offline (#1050); when nothing answered and the
+ * word's language has no pack, the press shows ui-kit's Needs state with the download step instead.
  *
  * Each step is logged as `Lookup: translate: …`, read with `inkctl logs --plugin Lookup`.
  */
@@ -13,8 +14,10 @@ import {
   directionName,
   DirectionOutcome,
   LassoQuery,
+  LanguageCode,
   LookupResult,
   Outcome,
+  PackOpener,
   PinyinIndex,
   translateAll,
   translateFirst,
@@ -30,29 +33,55 @@ import {
 } from '@ink-tools/sn-adapter/official';
 import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from './copy';
+import {noPackProblem} from './definition';
 import {SOURCE_NAMES, translators} from './dictionaries';
 import {packOpener} from './packHost';
 import {checkedRead, insertBox, readLasso} from './textBox';
 import {working} from './working';
 
+/** The chain's answer, and the word's language when it has no pack installed (#1050). */
+export type PackedLookup = LookupResult & {noPack: readonly LanguageCode[]};
+
 export type TranslateDeps = {
   read: () => Promise<Outcome<LassoQuery, CallFailure>>;
-  translate: (query: TranslationQuery) => Promise<LookupResult>;
+  translate: (query: TranslationQuery) => Promise<PackedLookup>;
   pinyin: () => PinyinIndex;
   insert: (box: TextBoxInput) => Promise<Result<boolean>>;
   log: (line: string) => void;
   /** Holds a failure on ui-kit's Error state (#428). */
   fail: (problem: Problem) => void;
+  /** Holds what is missing on ui-kit's Needs state (#1050). */
+  needs: (problem: Problem) => void;
 };
 
-const DEVICE: TranslateDeps = {
+/**
+ * The translation chain of one press over the installed packs `open` reads, then the online sources.
+ * A ZH input asks for several words, so each pack is checked and read once and kept for the press only.
+ */
+export function packedTranslate(open: PackOpener, fetcher: typeof fetch = globalThis.fetch): TranslateDeps['translate'] {
+  const packs = new Map<LanguageCode, ReturnType<PackOpener>>();
+  const once: PackOpener = language => {
+    const pack = packs.get(language) ?? open(language);
+    packs.set(language, pack);
+    return pack;
+  };
+  return async query => {
+    const noPack: LanguageCode[] = [];
+    const result = await translateFirst(translators(once, language => noPack.push(language), fetcher), query);
+    return {...result, noPack};
+  };
+}
+
+/** The tablet's own calls, made new for each press. */
+const device = (): TranslateDeps => ({
   read: readLasso,
-  translate: query => translateFirst(translators(packOpener()), query),
+  translate: packedTranslate(packOpener()),
   pinyin: cedictPinyinIndex,
   insert: insertText,
   fail: problem => working.hold(problem),
+  needs: problem => working.hold(problem, 'needs'),
   log: line => console.log(`Lookup: ${line}`),
-};
+});
 
 /** `ES→PT palavra → word (Wiktionary)`, one line per direction that found a translation. */
 export function translationLines(
@@ -71,16 +100,21 @@ export function translationLines(
   );
 }
 
-/** The box's text for `query` in `direction`, and whether a translation was found. */
+/** The box's text for `query` in `direction`, whether a translation was found, and each language asked with no pack. */
 async function textFor(
   query: string,
   direction: Direction,
   deps: TranslateDeps,
-): Promise<{found: boolean; text: string}> {
+): Promise<{found: boolean; text: string; noPack: readonly LanguageCode[]}> {
+  const noPack = new Set<LanguageCode>();
   const outcomes = await translateAll(
     query,
     [direction],
-    deps.translate,
+    async asked => {
+      const result = await deps.translate(asked);
+      result.noPack.forEach(language => noPack.add(language));
+      return result;
+    },
     deps.pinyin,
   );
   for (const outcome of outcomes) {
@@ -90,7 +124,7 @@ async function textFor(
   }
   const lines = translationLines(outcomes);
   if (lines.length > 0) {
-    return {found: true, text: lines.join('\n')};
+    return {found: true, text: lines.join('\n'), noPack: []};
   }
   // A lookup that failed may have held the word, so «none» is said only when none failed.
   const failed = outcomes.some(
@@ -101,6 +135,7 @@ async function textFor(
     text: failed
       ? copy['translation.failed'](query)
       : copy['translation.none'](query),
+    noPack: [...noPack],
   };
 }
 
@@ -109,7 +144,7 @@ export type Translated = {ok: boolean; text: string};
 /** One press of a «Translate Español → Português» button; the value says what was inserted, or why nothing was. */
 export async function translateLasso(
   direction: Direction,
-  deps: TranslateDeps = DEVICE,
+  deps: TranslateDeps = device(),
 ): Promise<Translated> {
   const read = await checkedRead(await deps.read(), deps, 'translate');
   if (!read.ok) {
@@ -120,7 +155,17 @@ export async function translateLasso(
     deps.log(`translate: no lasso rect for "${query}"`);
     return {ok: false, text: copy['error.place']};
   }
-  const {found, text} = await textFor(query, direction, deps);
+  const {found, text, noPack} = await textFor(query, direction, deps);
+  if (!found && noPack.length > 0) {
+    deps.log(`translate: none for "${query}", no pack of ${noPack.join(', ')}`);
+    const problem = noPackProblem(
+      copy['translation.noPack.what'](query),
+      noPack,
+      copy['button.translate'](direction),
+    );
+    deps.needs(problem);
+    return {ok: false, text: problem.what};
+  }
   const placed = await insertBox(
     text,
     place,

@@ -125,6 +125,12 @@ class Pack(unittest.TestCase):
         self.assertEqual(translations["KESA"], {"xx": "gehen"})  # the 41-letter one is no word
         self.assertNotIn("MIRA", translations)  # Wiktionary gives it none
 
+    def test_a_narrower_code_counts_as_its_pack_language(self):
+        words = p.Dictionary()
+        words.targets = frozenset({"zh"})
+        words.add("tavo", {"senses": [], "translations": [{"code": "cmn", "word": "甲"}, {"lang_code": "zh", "word": "乙"}]})
+        self.assertEqual(words.translations["tavo"], {"zh": "甲"})
+
     def test_the_translation_targets_are_the_pack_languages(self):
         with tempfile.TemporaryDirectory() as tmp:
             packs = pathlib.Path(tmp) / "packs.json"
@@ -236,6 +242,20 @@ class Pack(unittest.TestCase):
             entries = [{**e, "lang_code": CODE} for e in ENTRIES] + [other]
             every.write_bytes(gzip.compress("".join(json.dumps(e) + "\n" for e in entries).encode("utf-8")))
             self.assertEqual(p.build(CODE, paths["cldr"], paths["tatoeba"], every), plain)
+
+    def test_a_long_gloss_is_cut_at_a_word_boundary(self):
+        """No clue or definition ends in the middle of a word (#1050)."""
+        long = "a very old building of the northern coast, where people used to keep their boats in winter"
+        self.assertGreater(len(long), p.CLUE_CHARACTERS)
+        cut = p.shorten(long)
+        self.assertLessEqual(len(cut), p.CLUE_CHARACTERS)
+        self.assertTrue(cut.endswith("…"))
+        self.assertTrue(long.startswith(cut[:-1] + " "))
+        exact = "ab " * 27 + "abc"  # 84 characters: a clue as long as the limit stays whole
+        self.assertEqual((len(exact), p.shorten(exact)), (p.CLUE_CHARACTERS, exact))
+        fits = "x" * 40 + " " + "y" * 42 + " z"  # the word that ends at the cut is kept whole
+        self.assertEqual(p.shorten(fits), "x" * 40 + " " + "y" * 42 + "…")
+        self.assertEqual(p.shorten("甲" * 100), "甲" * (p.CLUE_CHARACTERS - 1) + "…")
 
     def test_the_same_inputs_build_the_same_pack(self):
         self.assertEqual(self.build(), self.build())

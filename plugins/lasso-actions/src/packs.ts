@@ -69,6 +69,8 @@ const FAILURE_TEXT: Record<PackErrorCode, string> = {
   TOO_LARGE: packCopy['error.tooLarge'],
   BAD_CATALOG: packCopy['error.catalog'],
   NOT_INSTALLED: packCopy['error.notInstalled'],
+  // A download never reads the content, so this names the pack as damaged, as a wrong hash does.
+  BAD_CONTENT: packCopy['error.hash'],
   HOST: packCopy['error.host'],
 };
 

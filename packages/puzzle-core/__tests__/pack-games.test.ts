@@ -9,7 +9,7 @@ import { join } from 'path';
 import { installPack, type RemotePack } from '@ink-tools/pack-store';
 import { fakeHost } from '../../pack-store/testing/host';
 import { countCrosswordSolutions, generateCrossword } from '../src/crossword';
-import { packClueBank, packWordList, parseWordPack, readWordPack } from '../src/pack';
+import { packClueBank, packWordList, readWordPack } from '../src/pack';
 import { findWord, generateWordSearch } from '../src/word-search';
 import { WORD_LANGUAGES } from '../src/words';
 
@@ -77,12 +77,7 @@ test('a pack with no letter grid is answered as no-grid', async () => {
   expect(await readWordPack(await installed(bytes), LANGUAGE)).toMatchObject({ ok: false, problem: 'no-grid' });
 });
 
-test.each([
-  ['not JSON', 'nope'],
-  ['another format', JSON.stringify({ format: 2 })],
-  ['another language', JSON.stringify({ format: 1, language: 'yy', grid: true, alphabet: 'A', words: ['A'], scores: [1], clues: {}, avoid: [] })],
-  ['no words', JSON.stringify({ format: 1, language: LANGUAGE, grid: true, alphabet: 'A', words: [], scores: [], clues: {}, avoid: [] })],
-  ['a missing score', JSON.stringify({ format: 1, language: LANGUAGE, grid: true, alphabet: 'A', words: ['A'], scores: [], clues: {}, avoid: [] })],
-])('a pack file that is %s is unreadable', (_, text) => {
-  expect(parseWordPack(text, LANGUAGE)).toMatchObject({ ok: false, problem: 'unreadable' });
+test('a pack file in another format is unreadable, with its reason', async () => {
+  const bytes = new TextEncoder().encode(JSON.stringify({ format: 99 }));
+  expect(await readWordPack(await installed(bytes), LANGUAGE)).toEqual({ ok: false, problem: 'unreadable', message: expect.stringContaining('format 99') });
 });

@@ -2,7 +2,6 @@
 import {
   Direction,
   LassoPlace,
-  LookupResult,
   PinyinIndex,
   TranslationQuery,
 } from '@ink-tools/ink-core';
@@ -15,7 +14,7 @@ import {
 import {copy} from '../src/copy';
 import {CHOOSE_BUTTON_ID, TRANSLATIONS} from '../src/modes';
 import {defaultSettings} from '../src/settings';
-import {TranslateDeps, translateLasso} from '../src/translation';
+import {PackedLookup, TranslateDeps, translateLasso} from '../src/translation';
 
 const place: LassoPlace = {
   rect: {left: 372, top: 300, right: 572, bottom: 380},
@@ -28,17 +27,18 @@ const INDEX = new PinyinIndex({
   entries: ['pingguo 苹果ping2guo3 平锅ping2guo1'],
 });
 
-const answer = (texts: string[], errors: string[] = []): LookupResult => ({
+const answer = (texts: string[], errors: string[] = []): PackedLookup => ({
   translations: texts.map(text => ({text})),
   providerId: texts.length ? 'wiktionary' : null,
   errors,
+  noPack: [],
 });
 
 const ES_PT: Direction = {from: 'es', to: 'pt'};
 const PT_ES: Direction = {from: 'pt', to: 'es'};
 const ZH_PT: Direction = {from: 'zh', to: 'pt'};
 
-function run(query: string, lookup: (q: TranslationQuery) => LookupResult) {
+function run(query: string, lookup: (q: TranslationQuery) => PackedLookup) {
   const asked: TranslationQuery[] = [];
   const insert = jest.fn(async () => ok(true));
   const deps: TranslateDeps = {
@@ -51,6 +51,7 @@ function run(query: string, lookup: (q: TranslationQuery) => LookupResult) {
     insert,
     log: () => {},
     fail: jest.fn(),
+    needs: jest.fn(),
   };
   return {deps, asked, insert};
 }

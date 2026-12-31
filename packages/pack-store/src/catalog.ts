@@ -12,6 +12,7 @@ export type PackErrorCode =
   | 'SIZE_MISMATCH'
   | 'HASH_MISMATCH'
   | 'NOT_INSTALLED'
+  | 'BAD_CONTENT'
   | 'HOST';
 
 export type PackFailure = {ok: false; code: PackErrorCode; message: string};

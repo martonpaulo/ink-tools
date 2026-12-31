@@ -27,6 +27,7 @@ session's proxy refuses two of the hosts). Each language is read the same way:
   the pack's `avoid` list, which a word search's filler never spells. The first gloss of a word's first other
   sense is its clue, unless the gloss writes the word itself (`casa (approfondimento)`), as a clue must
   never hold its own answer (#802). No other filter: the sources' own tags decide (owner, 2026-11-27).
+  A clue too long for a cell ends after a whole word, with «…» (#1050).
 - **Translations** (#830): the same entries' `translations`, of the entry and of its senses, into each
   other language of `packs.json`: the first word Wiktionary gives per language, for Lookup to
   translate offline. A pack keeps them as `translations`, per folded word its `{code: word}`; a pack
@@ -58,6 +59,9 @@ from build_word_lists import AVOID_MIN_LETTERS, MAX_WORDS, MIN_LETTERS, MIN_SENT
 
 FORMAT = 1
 PACKS = pathlib.Path(__file__).resolve().parent.parent / "packs.json"
+# The narrower codes of `packs.json`, by which Wiktionary and Tatoeba may file a language, with the pack's own code.
+ALIASES = {item["tatoeba"]: item["code"] for item in json.loads(PACKS.read_text(encoding="utf-8"))["languages"]
+           if "tatoeba" in item}
 WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 APOSTROPHE = re.compile(r"['’]")
 LETTERS = re.compile(r"[^\W\d_]+")
@@ -66,6 +70,7 @@ AVOID_TAGS = frozenset({"vulgar", "offensive"})
 # The longest clue a pack keeps, in characters; the crossword's own fit check decides what a grid shows.
 # shortcut: a guess at two short lines; set it from the clue cell's measured fit (#400) on the Mac run.
 CLUE_CHARACTERS = 84
+CUT = "…"
 # The longest translation a pack keeps, in characters: a word or a short phrase, never a sentence.
 TRANSLATION_CHARACTERS = 40
 # The scripts written without spaces between words, by the first word of a letter's Unicode name.
@@ -216,7 +221,7 @@ class Dictionary:
             for sense in senses:
                 glosses = [g for g in sense.get("glosses") or [] if isinstance(g, str) and g.strip()]
                 if glosses and not names(glosses[0], word):
-                    self.clues[word] = glosses[0].strip()[:CLUE_CHARACTERS]
+                    self.clues[word] = shorten(glosses[0].strip())
                     break
         self.translate(word, [entry, *senses])
 
@@ -231,11 +236,23 @@ class Dictionary:
                 if not isinstance(item, dict):
                     continue
                 language, text = item.get("lang_code") or item.get("code"), item.get("word")
+                # Some editions file a language under its narrower code: Mandarin as `cmn` for `zh` (#1050).
+                language = ALIASES.get(language, language)
                 if (language in self.targets and language not in kept and isinstance(text, str)
                         and text.strip() and len(text.strip()) <= TRANSLATION_CHARACTERS):
                     kept[language] = text.strip()
         if not kept:
             del self.translations[word]
+
+
+def shorten(gloss: str) -> str:
+    """The gloss, or its first whole words and «…» when it is longer than a clue may be (#1050). A
+    gloss with no space to cut at, of a script written without them, is cut between letters."""
+    if len(gloss) <= CLUE_CHARACTERS:
+        return gloss
+    room = CLUE_CHARACTERS - len(CUT)
+    end = max((at for at, letter in enumerate(gloss[:room + 1]) if letter.isspace()), default=room)
+    return gloss[:end].rstrip(" ,;:.([-–—") + CUT
 
 
 def bare(text: str) -> str:
