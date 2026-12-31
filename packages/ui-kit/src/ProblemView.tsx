@@ -106,9 +106,9 @@ function ProblemView({
       accessibilityRole={alert ? 'alert' : undefined}
       accessibilityLiveRegion={alert ? 'assertive' : undefined}>
       <TitleBar title={shown} onBack={onBack} onClose={onClose} />
-      {/* Who speaks, where the band shows the mark alone (#879); the screen reader heard it with the mark. */}
+      {/* Who speaks, where the band does not write it (#879). */}
       {speaker !== undefined && bandName === undefined && !shown.includes(speaker) && (
-        <Text style={shared.hint} importantForAccessibility="no" testID="problem-speaker">
+        <Text style={shared.hint} testID="problem-speaker">
           {speaker}
         </Text>
       )}

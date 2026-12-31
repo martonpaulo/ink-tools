@@ -44,10 +44,13 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
   render line marks a screen that is no full view, such as the «Loading…» box, with its reason
   ([#311](https://github.com/martonpaulo/ink-tools/issues/311)); a setting is one `ListRow`: its
   name, an optional value or hint under it, and its control at the trailing edge.
-- The band names who speaks ([#879](https://github.com/martonpaulo/ink-tools/issues/879)): after the ×,
-  the Ink Tools mark and the plugin's name in the caption size, the mark alone on a narrow window,
-  beside a title that says the name, or one too long to share the band with it; in the Settings band they stand over the left list. The band never
-  writes «Ink Tools». A plugin calls `setPluginName` once at start, and then its band, every toast
+- The band names who speaks ([#879](https://github.com/martonpaulo/ink-tools/issues/879)): the
+  plugin's name in the caption size after the × and ‹, starting where the native bar starts its
+  pane's title (`paneTitleStart`). It is left out on a narrow window such as the Nomad's, beside a
+  title that says the name, or one that would not fit on one line beside it; a `ProblemView` then
+  writes the name under the band. In the Settings band the name is the pane's title, in the native
+  title size over the left list. The band has no symbol of Ink Tools and never writes «Ink Tools»
+  (owner, 2026-12-31). A plugin calls `setPluginName` once at start, and then its band, every toast
   that does not name it and every `ProblemView` do.
 - Where the native screens disagree, Ink Tools draws each kind of setting one way
   ([#274](https://github.com/martonpaulo/ink-tools/issues/274)): an on/off setting is a `SwitchRow`
@@ -199,7 +202,7 @@ The component sheet, `renders/sheetScreens.tsx`, draws every component of the se
 
 | Component | What it draws |
 | :--- | :--- |
-| `TitleBar` | the black band: the drawn × to close (`onClose`), ‹ to go back (`onBack`), each a target the band's full height, the title centered; with `paneTitle`, the native two levels, «× mark Puzzles ‹ My Languages»; with `action`, the screen's one action as text at its trailing edge, such as «Sync Now» ([#411](https://github.com/martonpaulo/ink-tools/issues/411)) |
+| `TitleBar` | the black band: the drawn × to close (`onClose`), ‹ to go back (`onBack`), each a target the band's full height, the title centered; with `paneTitle`, the native two levels, «× Puzzles ‹ My Languages»; with `action`, the screen's one action as text at its trailing edge, such as «Sync Now» ([#411](https://github.com/martonpaulo/ink-tools/issues/411)) |
 | `NavList` | the left navigation list: an icon and a label per item, the icon required, the dotted line under each, the open item marked by an ink bar at its trailing edge |
 | `NavIcon` | a Settings menu item's icon in the native outline style, drawn with views: one per function a section holds (`NavIconName`), never a service's ([#773](https://github.com/martonpaulo/ink-tools/issues/773)) |
 | `ToolPopup` | a small choice in a native popup anchored to its row (`useAnchor`), below it or above it, never over it: a title band, the caller's rows, `PopupGrid` and `PopupAction`; a tap outside or Back closes it. `SplitSettings` holds its `PopupLayer` ([#777](https://github.com/martonpaulo/ink-tools/issues/777)) |

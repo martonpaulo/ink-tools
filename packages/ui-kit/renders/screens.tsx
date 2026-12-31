@@ -1077,7 +1077,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-translate-listed', render: () => lassoActions([lassoActionsCopy['module.lookup'], lassoActionsCopy['settings.translate']], myLanguagesDeps(false, [languageTag(LANGUAGES[0]), languageTag(LANGUAGES[1])]))},
   {name: 'lasso-actions-translate-none', render: () => lassoActions([lassoActionsCopy['module.lookup'], lassoActionsCopy['settings.translate']], myLanguagesDeps(false, [languageTag(LANGUAGES[0])]))},
   {name: 'lasso-actions-images', render: () => lassoActions([lassoActionsCopy['module.lookup'], lassoActionsCopy['settings.sources']])},
-  // The longest failure title: the band keeps the mark alone, so no word is cut (#879).
+  // The longest failure title: the band leaves the plugin's name out, so no word is cut (#879).
   {name: 'lasso-actions-heading-error', render: () => mount(<ErrorView problem={{what: lassoActionsCopy['heading.notMoved']}} onClose={noop} />)},
   {name: 'lasso-actions-headings', render: () => lassoActions(lassoActionsCopy['module.headings'])},
   // The Image Editing module's sections, one per editor tab, then the history pill's (#672, #717).

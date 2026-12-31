@@ -193,8 +193,6 @@ export function SectionCaption({children}: {children: string}): React.JSX.Elemen
 }
 
 const styles = StyleSheet.create({
-  inkMark: {backgroundColor: metrics.paper, overflow: 'hidden'},
-  inkMarkPart: {position: 'absolute', backgroundColor: metrics.ink, transform: [{rotate: '45deg'}]},
   solvedBox: {alignItems: 'center', justifyContent: 'center'},
   check: {minWidth: metrics.iconSize, textAlign: 'center'},
   angleBox: {overflow: 'visible'},
@@ -222,29 +220,3 @@ const styles = StyleSheet.create({
   infoBar: {width: metrics.markStroke, height: metrics.loadingIcon / 2 - metrics.markStroke, backgroundColor: metrics.ink},
   caption: {minHeight: metrics.captionHeight, justifyContent: 'flex-end', marginTop: -metrics.sectionGap},
 });
-
-/**
- * The Ink Tools mark (#879): a paper square with one cut corner and one thick ink slit, drawn with
- * views at `size`. Black and white only, no thin line, no grey. It takes no tap and the screen reader
- * skips it: the band says «Ink Tools» for it. Its proportions are tokens.json's, which the
- * Handwriting Language app draws its twin from (`Ink.InkToolsMark`, #1008).
- * shortcut: the study's placeholder nib, until a mark is drawn as its own work.
- */
-export function InkToolsMark({size = metrics.inkMark}: {size?: number}): React.JSX.Element {
-  const cut = Math.round(size * metrics.inkMarkCut);
-  const slit = Math.max(2, Math.round(size * metrics.inkMarkSlit));
-  const length = size * metrics.inkMarkSlitLength;
-  return (
-    <View
-      importantForAccessibility="no-hide-descendants"
-      testID="ink-tools-mark"
-      style={[styles.inkMark, {width: size, height: size}]}>
-      <View
-        style={[styles.inkMarkPart, {top: -cut, right: -cut, width: cut * 2, height: cut * 2}]}
-      />
-      <View
-        style={[styles.inkMarkPart, {left: size / 2 - slit / 2, top: size / 2 - length / 2, width: slit, height: length}]}
-      />
-    </View>
-  );
-}
