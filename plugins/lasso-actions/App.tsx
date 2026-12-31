@@ -244,7 +244,7 @@ function SettingsScreen({
     return () => {
       open = false;
     };
-  }, []);
+  }, [load]);
   const all = settings ?? defaultLassoSettings();
   const shown = all.lookup;
   // About and the Developer Tools behind its switch, last (#766).
