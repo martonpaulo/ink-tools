@@ -212,6 +212,17 @@
    ]
   },
   {
+   "out": "plugins/lasso-actions/assets/esperanto",
+   "kind": "plugin",
+   "tabler": [
+    "text-recognition",
+    {
+     "name": "letter-e",
+     "badge": true
+    }
+   ]
+  },
+  {
    "out": "plugins/lasso-actions/assets/definition",
    "kind": "plugin",
    "tabler": [

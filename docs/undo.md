@@ -26,7 +26,7 @@ feature that is Coming soon is mapped before it ships, so its rule is met when i
 | Smart Pen › Undo Conversion | - | brings the last converted word back as handwriting | to check | is itself the way back | device step 2 |
 | Smart Pen › Gestures | - | nothing of the page: picks a pen, the eraser or the lasso, or turns the page | exempt: changes no data | not needed | Coming soon |
 | Smart Pen › Table | - | inserts the lines of a table | to check when it ships | none planned | Coming soon |
-| Lasso Actions › Lookup | - | inserts a sticker, a photo, a definition, a summary or a translation | to check | none | device step 3 |
+| Lasso Actions › Lookup | - | inserts a sticker, a photo, a definition, a summary, a translation or the corrected Esperanto | to check | none | device step 3 |
 | Lasso Actions › Headings | - | removes the lassoed handwriting and writes a heading | yes for the handwriting, by the code's own note | none | `plugins/lasso-actions/src/headings/run.ts`; device step 4 |
 | Lasso Actions › Enhance | - | changes a picture | to check | Undo, Redo and Revert to Original | `plugins/lasso-actions/src/image-editing/history.ts` ([#672](https://github.com/martonpaulo/ink-tools/issues/672)); Coming soon |
 | Lasso Actions › Crop | - | changes a picture | to check | Undo, Redo and Revert to Original | the same history; Coming soon |

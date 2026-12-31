@@ -110,6 +110,18 @@ export async function fetchPackCatalog(fetcher: typeof fetch = fetch): Promise<P
   }
 }
 
+/** The words of the installed pack of `language`, or `null` with none installed; any other failure throws with its code (#1043). */
+export async function packWords(language: string, store: PackHost = devicePackHost()): Promise<readonly string[] | null> {
+  const pack = await readPack(store, language);
+  if (pack.ok) {
+    return pack.value.words;
+  }
+  if (pack.code === 'NOT_INSTALLED') {
+    return null;
+  }
+  throw new Error(`${pack.code}: ${pack.message}`);
+}
+
 /**
  * Lookup's reader of an installed pack (#830, #1050): the store checks its size and hash and reads
  * its tables. No pack of the language is `null`, so the press can show the download step; any other

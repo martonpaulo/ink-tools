@@ -73,6 +73,7 @@ Settings live in the private folder's `settings.json`, version 2. The Image Edit
 | Lookup › Choose Image | on | Lasso Actions › Lookup › Choose Image | `lookup.choose` |
 | Lookup › Insert Definition | off | Lasso Actions › Lookup › Insert Definition | `lookup.definition` |
 | Lookup › Insert Summary | on | Lasso Actions › Lookup › Insert Summary | `lookup.summary` |
+| Lookup › Recognize as Esperanto | off, as every action added since 2026-12-14 starts off ([`plugin-scope.md`](plugin-scope.md), [#1043](https://github.com/martonpaulo/ink-tools/issues/1043)) | Lasso Actions › Lookup › Recognize as Esperanto | `lookup.esperanto` |
 | Lookup › Translate Español → Português | on | Lasso Actions › Lookup › Translation › Translate Español → Português | `lookup.directions.es-ES>pt-BR` |
 | Lookup › Translate Português → Español | off | Lasso Actions › Lookup › Translation › Translate Português → Español | `lookup.directions.pt-BR>es-ES` |
 | Lookup › Translate 中文 → Português | on | Lasso Actions › Lookup › Translation › Translate 中文 → Português | `lookup.directions.zh-CN>pt-BR` |

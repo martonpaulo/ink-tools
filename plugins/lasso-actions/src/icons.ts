@@ -11,6 +11,7 @@ export const ICONS: Readonly<Record<string, number>> = {
   'choose.png': require('../assets/choose.png'),
   'definition.png': require('../assets/definition.png'),
   'summary.png': require('../assets/summary.png'),
+  'esperanto.png': require('../assets/esperanto.png'),
   'translate-es-pt.png': require('../assets/translate-es-pt.png'),
   'translate-pt-es.png': require('../assets/translate-pt-es.png'),
   'translate-zh-pt.png': require('../assets/translate-zh-pt.png'),

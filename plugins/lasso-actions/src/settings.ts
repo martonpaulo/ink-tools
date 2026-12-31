@@ -25,6 +25,8 @@ export type LookupSettings = {
   definition: boolean;
   /** «Insert Summary», a 3-sentence bio or topic summary (#114). */
   summary: boolean;
+  /** «Recognize as Esperanto» (#1043). */
+  esperanto: boolean;
   illustration: boolean;
   /** «Choose Image», the button that opens the result list (#156, owner D19 A). */
   choose: boolean;
@@ -85,6 +87,7 @@ export const SWITCH_KEYS: readonly SwitchKey[] = [
   'choose',
   'definition',
   'summary',
+  'esperanto',
 ];
 
 /** The owner's directions, on in a new install (owner, 2026-11-16, #174), by their key before #500. */
@@ -102,6 +105,8 @@ export const defaultSettings: LookupSettings = {
   definition: false,
   // On: the owner wants the text insert more than a one-word definition (docs/plugin-scope.md).
   summary: true,
+  // Off, as every action added since 2026-12-14 (docs/plugin-scope.md).
+  esperanto: false,
   illustration: true,
   choose: true,
   directions: Object.fromEntries(

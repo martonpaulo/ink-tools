@@ -124,6 +124,15 @@ export const copy = {
   'summary.insert': 'The summary could not be inserted on the page.',
   /** The box's last line: Wikipedia's text is CC BY-SA, so it names its source. */
   'summary.source': '(Wikipedia)',
+  /** The Esperanto correction (#1043), named as the tablet's own «Recognize as Text». */
+  'button.esperanto': 'Recognize as Esperanto',
+  'esperanto.name': 'Esperanto',
+  'esperanto.noPack.what': 'The text was not recognized as Esperanto.',
+  'esperanto.noPack.reason':
+    'Lookup corrects the letters with the words of the Esperanto language pack. It is not installed.',
+  'esperanto.noPack.again': 'Lasso the text and tap Recognize as Esperanto again.',
+  'esperanto.packFailed':
+    `The Esperanto language pack cannot be read. Delete it in Lasso Actions Settings\u00A0> ${SHARED_PACKS_LABEL}, then download it again.`,
   /** One button per direction (#174), by its languages' names (D102 A, #529): «Translate Español → Português». */
   'button.translate': (direction: Direction) =>
     `Translate ${directionLabel(direction)}`,

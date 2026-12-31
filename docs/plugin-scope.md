@@ -241,7 +241,7 @@ translation plugin, which is removed ([#161](https://github.com/martonpaulo/ink-
   `pt_BR`, `en_US`, `es_ES`; «Lingo settings» chooses which are in it.
 - **Esperanto is in scope as a correction, not a tablet language**: it is not among the tablet's
   languages, so Ink Tools builds an Esperanto language pack and a correction of x-system and lost
-  accents, after the measurement round (owner, 2026-12-29,
+  accents («Recognize as Esperanto» in Lasso Actions' Lookup), after the measurement round (owner, 2026-12-29,
   [#873](https://github.com/martonpaulo/ink-tools/issues/873); it replaces
   [#151](https://github.com/martonpaulo/ink-tools/issues/151)'s «out of scope»). The work is
   [#1039](https://github.com/martonpaulo/ink-tools/issues/1039),

@@ -14,6 +14,7 @@ import {
 } from '@ink-tools/sn-adapter/official';
 import {clearChoice, openChoose} from './src/choose';
 import {DEFINE_BUTTON_ID, defineLasso} from './src/definition';
+import {ESPERANTO_BUTTON_ID, esperantoLasso} from './src/esperanto';
 import {SUMMARY_BUTTON_ID, summaryLasso} from './src/summary';
 import {CHOOSE_BUTTON_ID, MODES, TRANSLATIONS} from './src/modes';
 import {pictureLasso} from './src/pictures';
@@ -151,6 +152,12 @@ const listening = startButtonQueue(id => {
   if (id === SUMMARY_BUTTON_ID) {
     working.run(summaryLasso).catch(error => {
       console.error(`Lookup: summary: ${error.message}`);
+    });
+    return true;
+  }
+  if (id === ESPERANTO_BUTTON_ID) {
+    working.run(esperantoLasso).catch(error => {
+      console.error(`Lookup: esperanto: ${error.message}`);
     });
     return true;
   }

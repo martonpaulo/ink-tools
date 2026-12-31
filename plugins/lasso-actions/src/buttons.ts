@@ -25,6 +25,7 @@ import type {Problem} from '@ink-tools/ui-kit';
 import {languageTag} from '@ink-tools/ink-core/languages';
 import {copy} from './copy';
 import {DEFINE_BUTTON_ID} from './definition';
+import {ESPERANTO_BUTTON_ID} from './esperanto';
 import {iconUri} from './icons';
 import {SUMMARY_BUTTON_ID} from './summary';
 import {
@@ -161,6 +162,14 @@ export const BUTTONS: readonly LassoButton[] = [
     icon: 'summary.png',
     lasso: 'handwriting',
     needs: [{...INTERNET, reason: copy['permission.summary']}, FILE_READ],
+  },
+  {
+    switch: {key: 'esperanto'},
+    id: ESPERANTO_BUTTON_ID,
+    name: copy['button.esperanto'],
+    icon: 'esperanto.png',
+    lasso: 'handwriting',
+    needs: [FILE_READ],
   },
   ...TRANSLATIONS.map((translation): LassoButton => ({
     switch: {direction: translation.key},

@@ -36,7 +36,7 @@ import {copy} from './copy';
 import {noPackProblem} from './definition';
 import {SOURCE_NAMES, translators} from './dictionaries';
 import {packOpener} from './packHost';
-import {checkedRead, insertBox, readLasso} from './textBox';
+import {checkedRead, insertBox, lookupLog, readLasso} from './textBox';
 import {working} from './working';
 
 /** The chain's answer, and the word's language when it has no pack installed (#1050). */
@@ -80,7 +80,7 @@ const device = (): TranslateDeps => ({
   insert: insertText,
   fail: problem => working.hold(problem),
   needs: problem => working.hold(problem, 'needs'),
-  log: line => console.log(`Lookup: ${line}`),
+  log: lookupLog,
 });
 
 /** `ES→PT palavra → word (Wiktionary)`, one line per direction that found a translation. */
