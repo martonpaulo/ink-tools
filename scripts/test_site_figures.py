@@ -272,7 +272,7 @@ class Page(unittest.TestCase):
         self.assertEqual(site_figures.generate(self.tmp)[site_figures.fragment("tools")], once)
 
     def test_the_cards_hold_no_media_and_the_gallery_follows_the_tool_list(self):
-        # #757 (D185 A): the pictures and videos leave the cards for one section after the Tools section.
+        # #757 (D185 A): the pictures leave the cards for one section after the Tools section.
         page = home(self.tmp)
         tools, rest = page.split('id="gallery"', 1)
         self.assertNotIn("media:", tools)

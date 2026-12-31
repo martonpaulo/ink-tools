@@ -1,22 +1,13 @@
 #!/usr/bin/env python3
-"""Take the site's tool pictures and videos again, on the Mac with the tablet (#414).
+"""Take the site's tool pictures again, on the Mac with the tablet (#414).
 
 Run it after a design change or a release, on the Mac with the tablet attached:
 
     python3 scripts/site_capture.py [--only ID]... [--tablet-ip HOST] [--dry-run]
 
-Each shot of design/site-media/shots.json runs its `steps` through inkctl, then:
-
-- a tablet picture is `inkctl screen`, cropped to the shot's `crop` region of the full-resolution
-  screen, then scaled to the art box (#689), so the crop stays sharp, and saved as site/media/ID.jpg;
-- a tablet video is a run of `inkctl screen` captures taken one after another for the shot's
-  seconds while its `record` steps run, each frame shown until the next one was taken (ffmpeg's
-  concat input with each frame's measured duration; a shot with `recordSeconds` records longer and
-  plays faster, to fit its seconds), scaled and cropped the same way, muted and
-  saved as site/media/ID.mp4 with a poster frame site/media/ID-poster.jpg. Not `adb shell
-  screenrecord`: on the Manta its MP4 output fails (the muxer crashes, exit 240 or 134) and its
-  raw H.264 output has no timing (tablet shift 35). A capture takes about 1.4 s, so a video shows
-  the screen's states, not smooth motion, which suits e-ink.
+Each shot of design/site-media/shots.json runs its `steps` through inkctl, then takes `inkctl screen`,
+cropped to the shot's `crop` region of the full-resolution screen and scaled to the art box (#689), so
+the crop stays sharp, and saves it as site/media/ID.jpg. The site has no video (owner, 2026-12-09).
 
 A `hand` step is the owner's: the script prints it and waits for Enter, so the owner does only
 the pen and the taps no command reaches; a step that waits for the tablet uses `inkctl wait`, such
@@ -26,8 +17,7 @@ show in the shot (#414); `{shot_start}` is the time since the shot started, as a
 `40s`, for `wait log --since`. Privacy: every shot runs on test notes under Note/Tests/ with synthetic content; a step
 that passes `--allow-notes` or opens a note outside Note/Tests/ is refused before anything runs, and `inkctl screen` itself refuses a note outside
 that folder. At the end it runs `site_media.py write` and `check`, so the page shows what was
-taken. Needs ImageMagick (`magick`) for pictures and `ffmpeg` for videos. `--dry-run` prints
-every command and runs none.
+taken. Needs ImageMagick (`magick`). `--dry-run` prints every command and runs none.
 """
 
 from __future__ import annotations
@@ -38,7 +28,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from pathlib import Path
 
@@ -57,21 +46,10 @@ SHOT_NOTE_NAME = TEST_NOTES + "Site {id} {stamp}.note"
 START_SLACK_SECONDS = 2  # the Mac's and the tablet's clocks tick apart; a line a little older is still this shot's
 REUSED_PAGES = ("fixture",)  # a Fixtures.note page keeps every earlier shot's inserts
 JPEG_QUALITY = "82"
-EXIT_PROTECTED = 12  # inkctl's exit code for a screen whose note is not proven a test note
-VIDEO_CRF = "30"  # x264 quality: higher is smaller; e-ink frames are flat and stay sharp at 30
-POSTER_QUALITY = "4"  # ffmpeg's JPEG scale, 2 best to 31 worst
-VIDEO_FPS = "10"  # the output's constant rate; each capture is held for its measured time
-FRAME_NAME = "f{:06d}.png"  # a frame's name: its milliseconds since the recording started
-CONCAT_LIST = "frames.txt"
-MS_PER_SECOND = 1000
 
 
 class CaptureError(Exception):
     """A shot that cannot be taken, as one sentence that says what to do."""
-
-
-class ScreenRefused(CaptureError):
-    """inkctl refused to read the screen because it could not prove the open note is a test note."""
 
 
 def load_shots(root: Path) -> list[dict]:
@@ -79,7 +57,7 @@ def load_shots(root: Path) -> list[dict]:
     data = json.loads((root / site_media.SHOTS).read_text(encoding="utf-8"))
     shots = [{**shot, **data["art"]} for shot in data["shots"]]  # every shot takes the art box (#689)
     for shot in shots:
-        for step in shot.get("steps", []) + shot.get("record", []):
+        for step in shot.get("steps", []):
             refuse_private(shot["id"], step)
     return shots
 
@@ -137,8 +115,7 @@ class Runner:
             return
         done = subprocess.run(command, cwd=self.root)
         if done.returncode != 0:
-            refused = done.returncode == EXIT_PROTECTED
-            raise (ScreenRefused if refused else CaptureError)(f"{' '.join(command)} failed with exit code {done.returncode}")
+            raise CaptureError(f"{' '.join(command)} failed with exit code {done.returncode}")
 
     def tool(self, *args: str) -> None:
         self.run([*self.inkctl, *self.fill(list(args))])
@@ -156,130 +133,31 @@ class Runner:
                 self.tool(*step["inkctl"])
 
 
-def fit(shot: dict) -> tuple[list[str], str]:
-    """The shot's crop at the art box's exact size (#689), as ImageMagick arguments and an ffmpeg
-    filter: scale the source so its crop region is the art box's width, then cut the art box out at
+def fit(shot: dict) -> list[str]:
+    """The shot's crop at the art box's exact size (#689), as ImageMagick arguments: scale the source so its crop region is the art box's width, then cut the art box out at
     the region's corner. The crop is in fractions of the source's width, so the source's own size is
     never needed and a full-resolution screen gives a sharp crop."""
     width, height, crop = shot["width"], shot["height"], shot["crop"]
     scaled = round(width / crop["width"])
     left, top = round(crop["left"] * scaled), round(crop["top"] * scaled)
-    return (["-resize", f"{scaled}x", "-crop", f"{width}x{height}+{left}+{top}"],
-            f"scale={scaled}:-2,crop={width}:{height}:{left}:{top}")
+    return ["-resize", f"{scaled}x", "-crop", f"{width}x{height}+{left}+{top}"]
 
 
 def picture(runner: Runner, raw: Path, out: Path, shot: dict) -> None:
-    command = ["magick", str(raw), *fit(shot)[0], "+repage", "-strip", "-colorspace", "Gray"]
+    command = ["magick", str(raw), *fit(shot), "+repage", "-strip", "-colorspace", "Gray"]
     runner.run([*command, "-quality", JPEG_QUALITY, "-interlace", "Plane", str(out)])
 
 
-def concat_list(frames: list[tuple[str, int]], seconds: float, recorded: float | None = None) -> str:
-    """ffmpeg's concat input for frames taken at their milliseconds since the start: each frame
-    lasts until the next one, the last until the shot's end. The last file is named twice, as the
-    concat input reads a duration only for a file that has a next one. A recording longer than the
-    shot, `recorded` seconds, is played faster, so its waits are shortened to fit."""
-    recorded = recorded or seconds
-    if not frames:
-        raise CaptureError("no screen was captured during the recording")
-    lines = []
-    for index, (name, at) in enumerate(frames):
-        end = frames[index + 1][1] if index + 1 < len(frames) else max(recorded * MS_PER_SECOND, at + 1)
-        lines += [f"file '{name}'", f"duration {(end - at) / MS_PER_SECOND * seconds / recorded:.3f}"]
-    lines.append(f"file '{frames[-1][0]}'")
-    return "\n".join(lines) + "\n"
-
-
-class Frames:
-    """Takes `inkctl screen` captures one after another in the background until `seconds` pass,
-    each named by its milliseconds since the start; a failed capture stops it and is raised by
-    `join`."""
-
-    def __init__(self, runner: Runner, folder: Path, seconds: float, clock=time.monotonic):
-        self.runner, self.folder, self.seconds, self.clock = runner, folder, seconds, clock
-        self.taken: list[tuple[str, int]] = []
-        self.error: CaptureError | None = None
-        self.thread: threading.Thread | None = None
-
-    def start(self) -> None:
-        if self.runner.dry_run:
-            print(f"start frames for {self.seconds} s:", *self.runner.inkctl, "screen", str(self.folder / FRAME_NAME.replace("{:06d}", "<ms>")))
-            return
-        self.folder.mkdir(parents=True, exist_ok=True)
-        self.thread = threading.Thread(target=self.run, daemon=True)
-        self.thread.start()
-
-    def run(self) -> None:
-        started = self.clock()
-        try:
-            while (now := self.clock() - started) < self.seconds:
-                at = int(now * MS_PER_SECOND)
-                name = FRAME_NAME.format(at)
-                try:
-                    self.runner.tool("screen", str(self.folder / name))
-                except ScreenRefused:
-                    continue  # a menu or a strip hides the note's title for a moment: that frame is left out
-                self.taken.append((name, at))
-        except CaptureError as error:
-            self.error = error
-
-    def join(self) -> list[tuple[str, int]]:
-        if self.thread is not None:
-            self.thread.join()
-        if self.error is not None:
-            raise CaptureError(f"a screen capture failed during the recording: {self.error}")
-        return self.taken
-
-
-def video(runner: Runner, scratch: Path, out: Path, poster: Path, shot: dict, clock=time.monotonic) -> None:
-    seconds = shot["seconds"]
-    recorded = shot.get("recordSeconds", seconds)
-    folder = scratch / "frames"
-    frames = Frames(runner, folder, recorded, clock)
-    frames.start()
-    runner.steps(shot.get("record", []))
-    taken = frames.join()
-    listing = folder / CONCAT_LIST
-    if not runner.dry_run:
-        listing.write_text(concat_list(taken, seconds, recorded), encoding="utf-8")
-    runner.run([
-        "ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-t", str(seconds), "-an",
-        "-vf", f"{fit(shot)[1]},fps={VIDEO_FPS}", "-c:v", "libx264", "-crf", VIDEO_CRF,
-        "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out),
-    ])
-    runner.run([
-        "ffmpeg", "-loglevel", "error", "-y", "-ss", str(shot["posterAt"]), "-i", str(out),
-        "-frames:v", "1", "-q:v", POSTER_QUALITY, str(poster),
-    ])
-
-
 def take(runner: Runner, shot: dict, scratch: Path) -> None:
-    """Make the shot's files in scratch, then move them into site/media/ together, so a failed
-    shot never leaves a video without its poster."""
-    names = site_media.files_of(shot["id"], shot["kind"])
-    made = scratch / "out"
-    made.mkdir()
+    """Make the shot's picture in scratch, then move it into site/media/, so a failed shot leaves the
+    earlier one in place."""
     runner.begin(shot["id"])
     runner.steps(shot.get("steps", []))
-    if shot["kind"] == "picture":
-        raw = scratch / "screen.png"
-        runner.tool("screen", str(raw))
-        picture(runner, raw, made / names[0], shot)
-    else:
-        video(runner, scratch, made / names[0], made / names[1], shot)
-    if runner.dry_run:
-        return
-    media = runner.root / site_media.MEDIA
-    for name in names:
-        shutil.move(made / name, media / name)
-
-
-def needs(shots: list[dict]) -> list[str]:
-    tools = []
-    if any(shot["kind"] == "picture" for shot in shots):
-        tools.append("magick")
-    if any(shot["kind"] == "video" for shot in shots):
-        tools.append("ffmpeg")
-    return tools
+    raw, made = scratch / "screen.png", scratch / f"{shot['id']}.jpg"
+    runner.tool("screen", str(raw))
+    picture(runner, raw, made, shot)
+    if not runner.dry_run:
+        shutil.move(made, runner.root / site_media.MEDIA / made.name)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -300,9 +178,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"site_capture: no shot named {', '.join(sorted(unknown))}", file=sys.stderr)
         return 2
     chosen = [shot for shot in shots if not args.only or shot["id"] in args.only]
-    missing = [tool for tool in needs(chosen) if shutil.which(tool) is None]
-    if missing and not args.dry_run:
-        print(f"site_capture: install {', '.join(missing)} first (brew install imagemagick ffmpeg)", file=sys.stderr)
+    if shutil.which("magick") is None and not args.dry_run:
+        print("site_capture: install ImageMagick first (brew install imagemagick)", file=sys.stderr)
         return 1
     runner = Runner(args.root, [sys.executable, args.inkctl], args.dry_run, args.tablet_ip)
     if any(shot["source"] == "tablet" for shot in chosen):
