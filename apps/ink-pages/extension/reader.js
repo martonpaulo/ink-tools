@@ -209,6 +209,16 @@ export class Reader {
     return this.#json('paste', encoded({ at: null, ...asked }))
   }
 
+  /**
+   * Convert to Text (#342): `{ page, ids, text, keepInk }`, the selected elements' numbers, the corrected text or null
+   * for the words the tablet recognized inside them, and whether the ink stays. Answers `{ text, recognized, element }`:
+   * the text, whether the tablet recognized any word there, and the text box as `insertElements` takes it, at the font
+   * size of the handwriting, in its place, or under it when the ink stays (the core's `TextConversion`).
+   */
+  convert(asked) {
+    return this.#json('convert', encoded({ text: null, keepInk: false, ...asked }))
+  }
+
   /** The ids of Insert's shapes and table (#351), in the order of the menu, the table last. */
   shapes() {
     return this.#json('shapes')

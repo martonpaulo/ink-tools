@@ -72,6 +72,7 @@ back while the note is the one the edit left, else both copies stay ([#314](http
 | Ink Pages › Copy | `copy` | nothing of the note: the selection goes to the clipboard | exempt: changes no data | not needed | `extension/test/select.test.mjs` |
 | Ink Pages › Paste of ink | - | inserts what Ink Pages cut or copied, as one edit ([#327](https://github.com/martonpaulo/ink-tools/issues/327)) | to check | Undo takes it back | `extension/test/select.test.mjs`; device step 7 |
 | Ink Pages › Delete | `delete` | removes the selection | to check | Undo | `extension/test/drawn.test.mjs`; device step 7 |
+| Ink Pages › Convert to Text | `convertText` | puts a text box in the place of the selection, or under it with the ink kept, as one edit ([#342](https://github.com/martonpaulo/ink-tools/issues/342)) | to check | Undo brings the ink back, or takes the text box back | `extension/test/select.test.mjs`; device step 7 |
 | Ink Pages › Move Left | `moveLeft` | moves the selection one step | to check | Undo, a move back | `extension/test/drawn.test.mjs`; device step 7 |
 | Ink Pages › Move Right | `moveRight` | moves the selection one step | to check | Undo, a move back | the same |
 | Ink Pages › Move Up | `moveUp` | moves the selection one step | to check | Undo, a move back | the same |

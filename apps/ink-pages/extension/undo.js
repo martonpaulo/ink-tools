@@ -4,7 +4,7 @@
 // the order of Undo and Redo is `EditHistory` (`history`), and what each does is `UndoChoice` (`undoChoice`).
 // The queue (`queue.js`) and the history (`history.js`) keep what they decide. `page.js` calls `followEdits`
 // once, `follow` once it kept the open note, and its one door `edit` hands each new edit to `made`.
-import { COPY, insertKind } from './copy.js'
+import { COPY, insertedBy } from './copy.js'
 import { destinations } from './destinations.js'
 import { logFailure } from './log.js'
 import { entryOf, historyOf, keepHistory } from './history.js'
@@ -137,8 +137,10 @@ async function record(shown, key, { target, effect, change, base }) {
   const kept = await historyOf(shown.id)
   const { state } = await shown.worker.call('history', { state: kept.state, action: 'record', key })
   const now = { key, target: target ?? null, effect: effect ?? null, change, base, backup: null }
-  // An insert (#264) is named by what it adds: it moves no element, so it has no effect.
-  const entry = { now, prev: null, effect: effect ?? null, ...(Array.isArray(change?.insert) && { inserted: insertKind(change.insert) }) }
+  // An insert (#264) is named by what it adds: it moves no element, so it has no effect; one that also removes its
+  // target is a Convert to Text (#342).
+  const inserted = insertedBy(change)
+  const entry = { now, prev: null, effect: effect ?? null, ...(inserted && { inserted }) }
   await keepHistory({ ...kept, state, entries: { ...kept.entries, [key]: entry } })
 }
 

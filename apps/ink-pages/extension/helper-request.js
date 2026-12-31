@@ -21,15 +21,24 @@ export function base64(bytes) {
  * or the Undo of one (#314) places each element where the queue aimed it at its new box, by `modifyElements` at the note's path on the
  * tablet; a removal (#883) is one `deleteElements` of the elements the queue aimed; an insert (#264, #327) is
  * `insertElements` of its new elements on the page the queue aimed, as many as one operation takes each, each picture
- * with its PNG; a resize (#1011) is
+ * with its PNG, after one `deleteElements` of the elements it replaces for a Convert to Text (#342); a resize (#1011) is
  * `resizeRequest`'s; any other change
  * already is one. Null for one that cannot be: no aim, no path, or a box for each element it does not have.
  */
 export function helperRequest(change, aimed, note) {
   if (Array.isArray(change?.insert)) {
     const { page, elements } = aimed ?? {}
-    if (!Number.isInteger(page) || elements?.length !== 0 || typeof note?.where !== 'string') return null
-    return { path: note.where, ops: inCalls(change.insert).map((part) => ({ op: 'insertElements', page, elements: part })) }
+    // Convert to Text that replaces the ink (#342) also names the elements it removes, first.
+    const removed = Array.isArray(change.remove) ? change.remove.length : 0
+    if (!Number.isInteger(page) || elements?.length !== removed || typeof note?.where !== 'string') return null
+    const nums = [...elements].sort((one, other) => one - other)
+    return {
+      path: note.where,
+      ops: [
+        ...inCalls(nums).map((part) => ({ op: 'deleteElements', page, nums: part })),
+        ...inCalls(change.insert).map((part) => ({ op: 'insertElements', page, elements: part })),
+      ],
+    }
   }
   const boxes = change?.move ?? change?.remove ?? change?.resize
   if (!Array.isArray(boxes)) return change

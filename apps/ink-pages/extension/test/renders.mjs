@@ -93,6 +93,14 @@ const fail = async (page) => {
   await page.drop(sample('blank').file, sample('content').file)
   await page.until("document.body.innerText.includes('Drop one')")
 }
+/** Opens Edit › Convert to Text… on the selection (#342), once its dialog shows with the focus in its field. */
+async function openConvert(page) {
+  await page.evaluate("document.getElementById('edit').click()")
+  await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  await page.evaluate("document.querySelector('#edit-menu [data-command=convertText]').click()")
+  await page.until("document.getElementById('convert').open && document.activeElement.id === 'convert-text'")
+}
+
 const STATES = {
   start: async () => {},
   'start-notice': fail,
@@ -414,6 +422,28 @@ const STATES = {
     await STATES.selected(page)
     await page.press('Delete')
     await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.deleteRefused)}`)
+  },
+  // Convert to Text (#342): the dialog over a selection of ink with the words the tablet recognized, over shapes with
+  // none, and the refusal to replace a picture and a text box, said in the dialog.
+  convert: async (page) => {
+    await openTabletNote(WITH_WORDS)(page)
+    await page.evaluate("document.getElementById('pages').focus()")
+    await page.press('a', 'control')
+    await page.until("document.querySelectorAll('.chosen .box').length > 1")
+    await openConvert(page)
+  },
+  'convert-none': async (page) => {
+    await openTabletNote('shapes-tablet')(page)
+    await page.evaluate("document.getElementById('pages').focus()")
+    await page.press('a', 'control')
+    await page.until("document.querySelectorAll('.chosen .box').length > 1")
+    await openConvert(page)
+  },
+  'convert-refused': async (page) => {
+    await STATES.selected(page)
+    await openConvert(page)
+    await page.evaluate("document.getElementById('convert-text').value = 'Typed words'; document.getElementById('convert-go').click()")
+    await page.until(`document.getElementById('convert-notice').textContent === ${JSON.stringify(COPY.convertKeepOnly)}`)
   },
   'cut-failed': async (page) => {
     await openTabletNote(INK_STROKES)(page)

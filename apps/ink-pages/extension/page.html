@@ -151,6 +151,24 @@
     </div>
   </form>
 </dialog>
+<dialog id="convert" aria-labelledby="convert-title" aria-describedby="convert-detail">
+  <form method="dialog" novalidate>
+    <h2 id="convert-title"></h2>
+    <p id="convert-detail"></p>
+    <label for="convert-text" id="convert-text-label"></label>
+    <textarea id="convert-text" rows="4" aria-describedby="convert-notice"></textarea>
+    <fieldset>
+      <legend id="convert-ink-legend"></legend>
+      <label><input type="radio" name="convert-ink" id="convert-replace" value="replace" checked> <span id="convert-replace-label"></span></label>
+      <label><input type="radio" name="convert-ink" id="convert-keep" value="keep"> <span id="convert-keep-label"></span></label>
+    </fieldset>
+    <p id="convert-notice" class="notice" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="convert-cancel"></button>
+      <button type="submit" value="go" id="convert-go" class="primary"></button>
+    </div>
+  </form>
+</dialog>
 <dialog id="send" aria-labelledby="send-title" aria-describedby="send-detail">
   <form method="dialog">
     <h2 id="send-title"></h2>

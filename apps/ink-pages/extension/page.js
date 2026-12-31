@@ -5,7 +5,7 @@
 // drag moves it, and one menu holds the commands of the bar's Edit and of a right click (#898); the reader
 // holds every rule of a selection and a move. One Insert button lists what can be inserted; a picture comes in by
 // a pick, a drop or a paste, and lands where the core's one place rule says (#919, #264, #881).
-import { COPY, insertKind } from './copy.js'
+import { COPY, insertedBy } from './copy.js'
 import { coverOf, forgetCover } from './covers.js'
 import { REFUSED, SIGNED_OUT, STATES } from './connection.js'
 import { destinations } from './destinations.js'
@@ -2242,6 +2242,118 @@ function announce(text) {
   })
 }
 
+// MARK: Convert to Text
+
+const convertAsk = $('convert')
+
+/**
+ * Convert to Text (#342): a dialog shows the words the tablet recognized inside the selection, the reader's `convert`
+ * (the core's `TextConversion`), in a field the person corrects, and asks whether the handwriting is replaced or
+ * kept; nothing changes before Convert, and Escape and Cancel change nothing. A selection with no recognized word says
+ * so and leaves the field empty to type in.
+ * shortcut: the optional reader of handwriting the tablet did not read is offered here once it exists (#975).
+ */
+async function askConvert() {
+  const shown = note
+  const { selection } = shown
+  if (selection.page === null || convertAsk.open) return
+  const blocked = insertBlocked(shown)
+  if (blocked) return say(blocked)
+  const found = await shown.worker.call('convert', { page: selection.page, ids: selection.ids }).catch((error) => {
+    logFailure(error)
+    return null
+  })
+  if (shown !== note) return
+  if (!found) return say(COPY.convertUnread)
+  convertAsk.selection = selection
+  const words = {
+    title: COPY.convertTitle, detail: found.recognized ? COPY.convertFound : COPY.convertNone, 'text-label': COPY.convertTextLabel,
+    'ink-legend': COPY.convertInk, 'replace-label': COPY.convertReplace, 'keep-label': COPY.convertKeep,
+    cancel: COPY.convertCancel, go: COPY.convertGo, notice: '',
+  }
+  for (const [part, said] of Object.entries(words)) $(`convert-${part}`).textContent = said
+  $('convert-text').removeAttribute('aria-invalid')
+  $('convert-text').value = found.text
+  $('convert-replace').checked = true
+  convertAsk.returnValue = 'cancel'
+  convertAsk.showModal()
+  $('convert-text').focus()
+}
+
+$('convert-cancel').addEventListener('click', () => convertAsk.close('cancel'))
+$('convert').addEventListener('submit', (event) => {
+  event.preventDefault()
+  const text = $('convert-text').value.trimEnd()
+  const refuse = (sentence) => {
+    $('convert-notice').textContent = sentence
+    $('convert-text').setAttribute('aria-invalid', 'true')
+    $('convert-text').focus()
+  }
+  if (text.trim() === '') return refuse(COPY.convertEmpty)
+  if (text.length > EDIT_LIMITS.text.most) return refuse(COPY.convertTooLong(EDIT_LIMITS.text.most))
+  if (convertAsk.busy) return
+  convertAsk.busy = true
+  void convertSelection(convertAsk.selection, text, $('convert-keep').checked).then((refusal) => {
+    if (refusal) {
+      $('convert-notice').textContent = refusal
+      return
+    }
+    convertAsk.close('go')
+  }).finally(() => {
+    convertAsk.busy = false
+  })
+})
+
+/**
+ * Makes the text box of Convert to Text as one edit through `edit`, and resolves to a sentence for the dialog when it
+ * made none. Replaced, the edit is the removal of the selection with the text box inserted after it: its target,
+ * `'removed'` as its effect and `{ remove, insert }` as its change, so one Undo brings the handwriting back (its backup
+ * once sent, as for any removal); the writer's own refusal is asked first with the reader's `copy`, as Delete asks it.
+ * Kept, it is an insert alone, as a paste is. The text box is then selected.
+ */
+async function convertSelection(selection, text, keepInk) {
+  const shown = note
+  if (!shown || shown.inserting) return null
+  const blocked = insertBlocked(shown)
+  if (blocked) return blocked
+  const facts = { name: shown.name, route: shown.route }
+  shown.inserting = true
+  try {
+    if (shown.id && (await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(logFailure)
+    const where = await whereSelected(shown, selection)
+    if (where.boxes.some((box) => box === null)) return COPY.editFailure({ reason: MISSING.element }, facts)
+    if (!keepInk && !where.target) return await holdsInserted(shown, selection) ? COPY.insertedWaits(shown.route === COMPUTER) : COPY.editFailure({ reason: NO_TARGET }, facts)
+    const keptAs = await keptId(shown)
+    if (shown !== note) return null
+    if (!keptAs) return COPY.libraryFailure('notKept', shown.name)
+    const { element } = await shown.worker.call('convert', { page: selection.page, ids: selection.ids, text, keepInk })
+    const made = keepInk
+      ? { target: await shown.worker.call('target', selection.page, []), effect: null, change: { insert: [element] } }
+      : { target: where.target, effect: 'removed', change: { remove: where.frames, insert: [element] } }
+    if (!made.target) return COPY.editFailure({ reason: NO_TARGET }, facts)
+    if (!keepInk) {
+      const { refused } = await shown.worker.call('copy', [{ target: made.target, effect: 'removed', insert: [element] }])
+      if (refused.length > 0) return COPY.convertKeepOnly
+    }
+    if (shown !== note) return null
+    say('')
+    const kept = await makeEdit(shown, facts, { note: shown.id, base: shown.hash, ...made })
+    if (!kept || shown !== note) return null
+    // What was just drawn is the last of what the edits ahead insert on its page.
+    shown.elements.delete(selection.page)
+    const added = (await elementsOf(shown, selection.page)).filter(({ inserted }) => inserted).slice(-1)
+    await setSelection(added.length > 0 ? { page: selection.page, ids: added.map(({ number }) => number) } : NONE)
+    if (added.length > 0) showInView(shown.pages[selection.page], around(added.map(({ frame }) => frame)))
+    $('selection-said').textContent = COPY.converted(selection.page, !keepInk)
+    return null
+  } catch (error) {
+    logFailure(error)
+    return COPY.editFailure({ reason: 'notSaved' }, facts)
+  } finally {
+    shown.inserting = false
+  }
+}
+
 /**
  * The keys of the commands (#883, #327): Delete or Backspace remove, Control or Command with X cuts and with C copies.
  * A field, a list, a menu and a dialog keep their own keys, so typing and picking never remove the selection.
@@ -2277,6 +2389,7 @@ const COMMANDS = [
   { name: 'cut', keys: 'Control+X Meta+X', can: () => note.selection.ids.length > 0, run: () => removeSelection(true) },
   { name: 'copy', keys: 'Control+C Meta+C', can: () => note.selection.ids.length > 0, run: () => copySelection() },
   { name: 'delete', keys: 'Delete Backspace', can: () => note.selection.ids.length > 0, run: () => removeSelection(false) },
+  { name: 'convertText', keys: '', can: () => note.selection.ids.length > 0, run: () => askConvert() },
   ...Object.keys(ARROWS).map((arrow) => ({
     name: `move${arrow.slice(5)}`, keys: `${arrow} Shift+${arrow}`, can: () => note.selection.ids.length > 0, run: () => nudge(arrow, false),
   })),
@@ -2916,7 +3029,7 @@ function showUnsent(shown, route, queued) {
 }
 
 /** One row: the edit's name and Discard; once discarded, the result, and Undo when the edit is already there. */
-function unsentRow(shown, route, { edit, key = edit?.key, name = COPY.editName(edit.effect, Array.isArray(edit.change?.insert) && insertKind(edit.change.insert)), said: result = null, undo = false, again = false }) {
+function unsentRow(shown, route, { edit, key = edit?.key, name = COPY.editName(edit.effect, insertedBy(edit.change)), said: result = null, undo = false, again = false }) {
   const discard = element('button', { type: 'button', textContent: COPY.discard, ariaLabel: COPY.discardLabel(name) })
   discard.addEventListener('click', () => void discardRow(shown, route, key, name, discard))
   const row = element('li', { tabIndex: -1 }, element('span', { textContent: name }))

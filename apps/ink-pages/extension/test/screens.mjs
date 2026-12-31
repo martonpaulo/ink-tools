@@ -12,7 +12,7 @@ const EXTENSION = `${APP}/extension`
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'list-width', 'stars', 'no-stars', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
   'download-menu', 'export-left-out', 'exported', 'printing', 'print-unprinted',
-  'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
+  'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'convert', 'convert-none', 'convert-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded',
   'not-downloaded', 'downloaded',
@@ -33,8 +33,8 @@ const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'setti
   'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in', 'cloud-again']
 /** Developer Tools in Settings, and Note Structure of a kept note (#767). */
 const DEVELOPER = ['settings-developer', 'developer-structure']
-/** A selection on a page, while it moves, snaps (#336) or is resized (#1011), resized by keys (#1018), its menu (#898), a selection rectangle (#1010), and Delete and Cut that remove nothing (#883). */
-const SELECT = ['selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed']
+/** A selection on a page, while it moves, snaps (#336) or is resized (#1011), resized by keys (#1018), its menu (#898), a selection rectangle (#1010), Delete and Cut that remove nothing (#883), and Convert to Text (#342). */
+const SELECT = ['selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'convert', 'convert-none', 'convert-refused', 'cut-failed']
 /** The status line of an open note and its recent sends (#448). */
 const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded', 'not-downloaded', 'downloaded']
 /** An edit drawn at once with Undo, and a refused one with Try Again (#314). */

@@ -314,8 +314,18 @@ function connectionSaid(kind, route) {
 /** The row of `kind` in `group`, else the group's own `fallback`, said with `facts`. */
 const said = (group, kind, fallback, facts) => (Object.hasOwn(FAILURES[group], kind) ? FAILURES[group][kind] : FAILURES[group][fallback])(facts)
 
-/** What an insert adds, for the name of its edit: `picture` when every element is one, else `ink` (a shape, a table, pasted ink, #351). */
-export const insertKind = (elements) => (elements.every(({ kind }) => kind === 'picture') ? 'picture' : 'ink')
+/**
+ * What an insert adds, for the name of its edit: `picture` or `text` when every element is one, else `ink` (a shape, a
+ * table, pasted ink, #351).
+ */
+export const insertKind = (elements) => (['picture', 'text'].find((kind) => elements.every((one) => one.kind === kind)) ?? 'ink')
+/** The name of an insert that also removes its target: a Convert to Text that replaces the ink (#342). */
+const CONVERTED = 'converted'
+/** What an edit's `change` inserts, for the name of its edit: `insertKind`, `CONVERTED`, or false for no insert. */
+export const insertedBy = (change) => Array.isArray(change?.insert) && (Array.isArray(change.remove) ? CONVERTED : insertKind(change.insert))
+
+/** The name of an insert's edit, by `insertKind` or `CONVERTED`. */
+const INSERT_NAMES = { picture: 'Insert Picture', text: 'Insert Text', ink: 'Insert Ink', [CONVERTED]: 'Convert to Text' }
 
 export const COPY = {
   title: (name) => `${name} - Ink Pages`,
@@ -492,14 +502,14 @@ export const COPY = {
   // Selecting and moving what is on a page (#898). The commands are in the order of the menu, by their names
   // in `COMMANDS` of page.js; each one's keys as the menu shows them, on a Mac or elsewhere.
   commands: {
-    cut: 'Cut', copy: 'Copy', delete: 'Delete', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', larger: 'Make Larger', smaller: 'Make Smaller',
+    cut: 'Cut', copy: 'Copy', delete: 'Delete', convertText: 'Convert to Text…', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', larger: 'Make Larger', smaller: 'Make Smaller',
     // Align and Distribute (#336), as Keynote's Arrange menu names them.
     alignLeft: 'Align Left', alignCenter: 'Align Center', alignRight: 'Align Right', alignTop: 'Align Top', alignMiddle: 'Align Middle', alignBottom: 'Align Bottom',
     distributeHorizontally: 'Distribute Horizontally', distributeVertically: 'Distribute Vertically',
     selectAll: 'Select All', deselect: 'Deselect',
   },
   commandKeys: {
-    cut: (mac) => (mac ? '⌘X' : 'Ctrl+X'), copy: (mac) => (mac ? '⌘C' : 'Ctrl+C'), delete: (mac) => (mac ? '⌫' : 'Del'),
+    cut: (mac) => (mac ? '⌘X' : 'Ctrl+X'), copy: (mac) => (mac ? '⌘C' : 'Ctrl+C'), delete: (mac) => (mac ? '⌫' : 'Del'), convertText: () => '',
     moveLeft: () => '←', moveRight: () => '→', moveUp: () => '↑', moveDown: () => '↓',
     larger: (mac) => (mac ? '⌥⇧↑' : 'Shift+Alt+↑'), smaller: (mac) => (mac ? '⌥⇧↓' : 'Shift+Alt+↓'),
     // No keys, as in Keynote: Alt with a letter is the browser's own on some systems.
@@ -524,6 +534,21 @@ export const COPY = {
   arrangedAlready: 'The selection is already in place, so nothing moved.',
   deleteRefused: 'Ink Pages cannot delete a picture, a text box, a shape or ink under one yet, so nothing was removed. Delete it on the tablet.',
   editMenu: 'Edit',
+  // Convert to Text (#342): its dialog, its refusals, and what a screen reader hears once the text box is made.
+  convertTitle: 'Convert to Text',
+  convertFound: 'The words the tablet recognized in the selection. Correct them, then choose Convert.',
+  convertNone: 'The tablet recognized no words in this selection. Type the text for the text box, or choose Cancel.',
+  convertTextLabel: 'Text',
+  convertInk: 'Handwriting',
+  convertReplace: 'Replace it with the text box',
+  convertKeep: 'Keep it, and put the text box under it',
+  convertGo: 'Convert',
+  convertCancel: 'Cancel',
+  convertEmpty: 'Type the text for the text box first.',
+  convertTooLong: (most) => `A text box holds at most ${number.format(most)} characters. Make the text shorter.`,
+  convertKeepOnly: 'Ink Pages cannot remove a picture, a text box or a shape yet, so it cannot replace this selection. Choose to keep the handwriting, or select only the ink.',
+  convertUnread: 'Ink Pages could not read the selection, so nothing changed. Select it again, then choose Convert to Text again.',
+  converted: (page, replaced) => `Text box made on page ${number.format(page + 1)}${replaced ? ' in place of the handwriting' : ' under the handwriting'}. Undo ${replaced ? 'brings the handwriting back' : 'takes it back'}.`,
   // Insert (#919, #264): what it lists, and the sentences of a picture picked, dropped or pasted (#881).
   inserts: {
     picture: 'Picture…', line: 'Line', arrow: 'Arrow', rectangle: 'Rectangle', roundedRectangle: 'Rounded Rectangle',
@@ -691,8 +716,8 @@ export const COPY = {
   // Each edit drawn at once, a refused one taken back, and Undo and Redo (#314).
   retry: 'Try Again',
   notShownYet: 'An edit here shows once it is sent',
-  /** An edit's name, by what it does to its elements: an insert of a picture (#264) or of ink, as a shape or a table (#351; `insertKind`), a deletion, each element's own shift (#336), a shift, any other map, or none. */
-  editName: (effect, inserted = false) => (inserted === 'ink' ? 'Insert Ink' : inserted ? 'Insert Picture' : effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
+  /** An edit's name, by what it does to its elements: an insert of a picture (#264), of a text box or of ink, as a shape or a table (#351; `insertKind`), a Convert to Text (#342), a deletion, each element's own shift (#336), a shift, any other map, or none. */
+  editName: (effect, inserted = false) => (inserted ? INSERT_NAMES[inserted] ?? INSERT_NAMES.picture : effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
     : Array.isArray(effect[0]) ? 'Arrange' : effect[0] === 1 && effect[1] === 0 && effect[2] === 0 && effect[3] === 1 ? 'Move' : 'Resize'),
   undo: (name) => (name ? `Undo ${name}` : 'Nothing to Undo'),
   redo: (name) => (name ? `Redo ${name}` : 'Nothing to Redo'),

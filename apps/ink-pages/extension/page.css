@@ -257,6 +257,12 @@ button.destructive:hover { border-color: var(--danger-hover); background: var(--
 dialog label { display: block; margin-top: var(--space-s); font-weight: 600; }
 dialog input[type="text"], dialog input[type="password"], dialog input[type="number"] { width: 100%; margin-top: var(--space-2xs); font-variant-numeric: tabular-nums; }
 dialog .notice { color: var(--text); font-weight: 600; }
+/* Convert to Text (#342): the field to correct the words, and the choice for the handwriting under it. */
+#convert-text { display: block; width: 100%; min-height: 6rem; margin-top: var(--space-2xs); resize: vertical; font: inherit; }
+#convert fieldset { margin: var(--space-s) 0 0; padding: 0; border: 0; }
+#convert legend { padding: 0; font-weight: 600; }
+#convert fieldset label { display: flex; align-items: center; gap: var(--space-2xs); margin-top: var(--space-2xs); font-weight: 400; }
+#convert input[type="radio"] { width: 1.25rem; height: 1.25rem; margin: 0; flex: none; accent-color: var(--accent); }
 #insert-menu [role="separator"] { margin: var(--space-3xs) 0; border-top: 1px solid var(--line); }
 
 /* 5 Toolbar */

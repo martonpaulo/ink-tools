@@ -14,7 +14,7 @@ import { connectionOver } from '../paired.js'
 import { Reader } from '../reader.js'
 import { greyPixels, pngSize } from '../../scripts/lib/png.mjs'
 import { clearData, driveFakeCopy, leave, stateOf } from './driver.mjs'
-import { sample, samples, withRecord } from './samples.mjs'
+import { sample, samples, WITH_WORDS, withRecord } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
 const braveIsHere = ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, BRAVE)))
@@ -435,7 +435,7 @@ let folder, copy, page
 
 before(async () => {
   if (inBrave.skip) return
-  ;({ folder, copy, page } = await driveFakeCopy(extension, 'ink-pages-select-', [AREAS, STROKES, SHAPES].map(sample)))
+  ;({ folder, copy, page } = await driveFakeCopy(extension, 'ink-pages-select-', [AREAS, STROKES, SHAPES, WITH_WORDS].map(sample)))
 })
 after(() => leave(page, folder))
 
@@ -1575,13 +1575,15 @@ test('the context menu holds the commands of the bar, and works by keyboard', in
   assert.equal(await boxes(0), 1)
   assert.equal(await page.evaluate("document.getElementById('edit-menu').getAttribute('role')"), 'menu')
   assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#edit-menu > *')].map((item) => [item.getAttribute('role'), item.getAttribute('aria-keyshortcuts')])"),
-    [['menuitem', 'Control+X Meta+X'], ['menuitem', 'Control+C Meta+C'], ['menuitem', 'Delete Backspace'], ...['Left', 'Right', 'Up', 'Down'].map((name) => ['menuitem', `Arrow${name} Shift+Arrow${name}`]),
+    [['menuitem', 'Control+X Meta+X'], ['menuitem', 'Control+C Meta+C'], ['menuitem', 'Delete Backspace'],
+      // Convert to Text has no keys (#342).
+      ['menuitem', null], ...['Left', 'Right', 'Up', 'Down'].map((name) => ['menuitem', `Arrow${name} Shift+Arrow${name}`]),
       ['menuitem', 'Shift+Alt+ArrowUp Shift+Alt+ArrowRight'], ['menuitem', 'Shift+Alt+ArrowDown Shift+Alt+ArrowLeft'],
       // Align and Distribute have no keys (#336).
       ...Array.from({ length: 8 }, () => ['menuitem', null]), ['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
   // The arrows go round, Home and End go to the ends.
   const commands = Object.keys(COPY.commands)
-  assert.deepEqual(commands, ['cut', 'copy', 'delete', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'alignLeft', 'alignCenter',
+  assert.deepEqual(commands, ['cut', 'copy', 'delete', 'convertText', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'alignLeft', 'alignCenter',
     'alignRight', 'alignTop', 'alignMiddle', 'alignBottom', 'distributeHorizontally', 'distributeVertically', 'selectAll', 'deselect'])
   assert.equal(await focused(), 'cut', 'with something selected the first command is Cut')
   await page.press('ArrowUp')
@@ -2078,4 +2080,156 @@ test('a click on a page whose elements cannot be read says why, and Check Note n
   assert.equal(await page.evaluate("document.querySelectorAll('.chosen .box').length"), 0, 'nothing is selected')
   await page.evaluate("document.getElementById('check').click()")
   await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.checked({ problem: null }, [{ page: 0, cause: 'unreadableRecord', position: 2, kind: 'GEO_polygon' }]))}`)
+})
+
+// MARK: Convert to Text (#342)
+
+test('the reader converts a selection into one text box at its place, under it when the ink stays, from its words (#342)', needsBuild, () => {
+  const start = sample(STROKES).bytes
+  const [first, second] = strokes(start)
+  reader.open(start)
+  const frames = reader.elements(0).filter(({ number }) => number === first || number === second).map(({ frame }) => frame)
+  const frame = { left: Math.min(...frames.map(({ left }) => left)), top: Math.min(...frames.map(({ top }) => top)) }
+  const found = reader.convert({ page: 0, ids: [first, second] })
+  assert.equal(found.text, reader.clipping(0, [first, second]).text, 'the words the tablet recognized inside')
+  assert.equal(found.recognized, found.text !== '')
+  const { element } = found
+  assert.deepEqual(Object.keys(element).sort(), ['fontSize', 'kind', 'rect', 'text'])
+  assert.equal(element.kind, 'text')
+  assert.ok([36, 40, 44, 48, 52, 68, 72, 86].includes(element.fontSize), `${element.fontSize} is a size of the Note app`)
+  assert.deepEqual([element.rect.left, element.rect.top], [frame.left, frame.top], 'at the selection\'s top-left')
+  // The corrected text is the box's, and more lines make it taller; kept ink puts it under the selection.
+  const corrected = reader.convert({ page: 0, ids: [first, second], text: 'Corrected words' })
+  assert.equal(corrected.element.text, 'Corrected words')
+  const longer = reader.convert({ page: 0, ids: [first, second], text: 'Corrected words\nand a second line\nand a third' })
+  assert.ok(longer.element.rect.bottom - longer.element.rect.top > corrected.element.rect.bottom - corrected.element.rect.top)
+  const bottom = Math.max(...frames.map((one) => one.bottom))
+  const kept = reader.convert({ page: 0, ids: [first, second], text: 'Corrected words', keepInk: true })
+  assert.equal(kept.element.rect.top, bottom + 16)
+  // The words the tablet recognized, at the Note app's size nearest their height, and a box that breaks none of them.
+  reader.open(sample(WITH_WORDS).bytes)
+  const words = reader.convert({ page: 0, ids: reader.selectAll(0).ids })
+  assert.ok(words.recognized && words.text.includes('\n'), 'one line per recognized line')
+  const one = reader.convert({ page: 0, ids: reader.selectAll(0).ids.slice(0, 1), text: 'Baseline' })
+  assert.ok(one.element.rect.bottom - one.element.rect.top < 2 * one.element.fontSize, 'one word stays on one line')
+  // A selection with no recognized word gives an empty text and says so; a number not on the page is a failure.
+  reader.open(sample(SHAPES).bytes)
+  const none = reader.convert({ page: 0, ids: reader.selectAll(0).ids })
+  assert.deepEqual([none.text, none.recognized, none.element.fontSize], ['', false, 72])
+  assert.throws(() => reader.convert({ page: 0, ids: [9999] }), { kind: 'damaged' })
+})
+
+test('the shared writer writes a Convert to Text that replaces the ink in one copy: the strokes gone, the text box in (#342)', needsBuild, () => {
+  const start = sample(STROKES).bytes
+  const [first, second] = strokes(start)
+  reader.open(start)
+  const { element } = reader.convert({ page: 0, ids: [first, second], text: 'Typed' })
+  const target = reader.target(0, [first, second])
+  const { bytes, refused } = reader.copy([{ target, effect: 'removed', insert: [element] }])
+  assert.deepEqual(refused, [])
+  assert.equal(strokes(bytes).length, strokes(start).length - 2)
+  assert.equal(textBox(bytes)?.frame.left, element.rect.left, 'the text box where the reader put it')
+  // A text box on another kind of edit is not written.
+  reader.open(start)
+  const moved = reader.copy([{ target, effect: [1, 0, 0, 1, 10, 0], insert: [element] }])
+  assert.equal(moved.refused.length, 1)
+})
+
+test('the tablet writes a Convert to Text that replaces the ink as one deleteElements, then one insertElements (#342)', async () => {
+  const asked = []
+  const connection = connectionOver(async (request) => {
+    asked.push(request)
+    return { json: { status: 200, ok: true } }
+  }, { get: async () => ({ off: false }) })
+  const boxes = [{ left: 1, top: 2, right: 3, bottom: 4 }, { left: 5, top: 6, right: 7, bottom: 8 }]
+  const typed = { kind: 'text', rect: { left: 1, top: 2, right: 300, bottom: 62 }, text: 'Typed', fontSize: 40 }
+  const note = { id: 'n', name: 'Plans', route: 'tablet', where: '/storage/emulated/0/Note/Tests/Plans.note' }
+  const base = '0'.repeat(64)
+  const change = { remove: boxes, insert: [typed] }
+  const sent = await connection.send({ key: 'k', base, note, aimed: { page: 2, elements: [9, 4] }, effect: 'removed', change })
+  assert.deepEqual(sent, { applied: true })
+  assert.deepEqual(asked[0].args.ops, [{ op: 'deleteElements', page: 2, nums: [4, 9] }, { op: 'insertElements', page: 2, elements: [typed] }])
+  // An aim that names other elements than it removes is refused, and nothing leaves.
+  assert.deepEqual(await connection.send({ key: 'k', base, note, aimed: { page: 2, elements: [9] }, change }), { refused: 'invalid' })
+  assert.equal(asked.length, 1)
+})
+
+/** Opens Edit › Convert to Text… on the selection, and resolves once its dialog shows. */
+async function openConvert() {
+  await page.evaluate("document.getElementById('edit').click()")
+  await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+  await page.evaluate("document.querySelector('#edit-menu [data-command=convertText]').click()")
+  await page.until("document.getElementById('convert').open && document.activeElement.id === 'convert-text'")
+}
+
+test('Convert to Text shows the recognized words to correct, changes nothing before Convert, and replaces the ink with one edit Undo takes back (#342)', inBrave, async () => {
+  const start = sample(WITH_WORDS).bytes
+  reader.open(start)
+  const all = reader.selectAll(0).ids
+  const found = reader.convert({ page: 0, ids: all })
+  assert.ok(found.recognized && found.text.length > 0, 'the sample\'s handwriting has recognized words')
+  await openEditable(WITH_WORDS, { held: true })
+  await page.evaluate("document.getElementById('pages').focus()")
+  await page.press('a', 'control')
+  await page.until(`document.querySelectorAll('.sheet')[0].querySelectorAll('.chosen .box').length === ${all.length}`)
+  await openConvert()
+  assert.equal(await page.evaluate("document.getElementById('convert-text').value"), found.text)
+  assert.equal(await page.evaluate("document.getElementById('convert-detail').textContent"), COPY.convertFound)
+  assert.equal(await page.evaluate("document.getElementById('convert-replace').checked"), true, 'Replace is the default')
+  // An empty text is refused in the dialog; Cancel changes nothing.
+  await page.evaluate("document.getElementById('convert-text').value = '  '; document.getElementById('convert-go').click()")
+  await page.until(`document.getElementById('convert-notice').textContent === ${JSON.stringify(COPY.convertEmpty)}`)
+  assert.equal(await page.evaluate("document.getElementById('convert').open"), true)
+  await page.evaluate("document.getElementById('convert-cancel').click()")
+  assert.equal(await waiting(), 0)
+  assert.deepEqual(await applied(), [], 'Cancel sends nothing')
+
+  await openConvert()
+  await page.evaluate("document.getElementById('convert-text').value = 'Corrected words'; document.getElementById('convert-go').click()")
+  await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.converted(0, true))}`)
+  assert.equal(await page.evaluate("document.getElementById('convert').open"), false)
+  const one = await delivered(1)
+  const sent = await sentWithout(one.key)
+  assert.deepEqual(sent.aimed, { page: 0, elements: all })
+  assert.equal(sent.effect, 'removed')
+  assert.equal(sent.change.remove.length, all.length)
+  assert.deepEqual(sent.change.insert.map(({ kind, text }) => [kind, text]), [['text', 'Corrected words']])
+  assert.equal(strokes(one.bytes).length, 0, 'the ink is gone')
+  assert.ok(textBox(one.bytes), 'the text box is in')
+  assert.equal(await boxes(0), 1, 'the text box is selected')
+  await page.until(`document.getElementById('undo').getAttribute('aria-label') === ${JSON.stringify(COPY.undo('Convert to Text'))}`)
+
+  // One Undo brings the handwriting back: the note's own bytes.
+  await page.evaluate("document.getElementById('pages').focus()")
+  await page.press('z', 'control')
+  await eventually('return (await fake.saves()) === 1', 'the backup was put back once')
+  assert.equal(sha256(new Uint8Array(await inPage('return fake.held()'))), sha256(start))
+})
+
+test('Convert to Text that keeps the ink puts the text box under it, and a selection with no recognized word says so (#342)', inBrave, async () => {
+  const start = sample(STROKES).bytes
+  const [first] = strokes(start)
+  await openEditable(STROKES, { held: true })
+  await selectStrokes(start, [first])
+  await openConvert()
+  await page.evaluate("document.getElementById('convert-keep').click(); document.getElementById('convert-text').value = 'Kept'; document.getElementById('convert-go').click()")
+  await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.converted(0, false))}`)
+  const one = await delivered(1)
+  const sent = await sentWithout(one.key)
+  assert.deepEqual(sent.aimed, { page: 0, elements: [] }, 'an insert alone names its page')
+  assert.equal(strokes(one.bytes).length, strokes(start).length, 'the ink stays')
+  reader.open(start)
+  const [stroke] = reader.elements(0).filter(({ number }) => number === first)
+  assert.equal(textBox(one.bytes).frame.top, stroke.frame.bottom + 16, 'under the ink')
+
+  await openEditable(SHAPES)
+  await page.evaluate("document.getElementById('pages').focus()")
+  await page.press('a', 'control')
+  await page.until("document.querySelector('.chosen .box')")
+  await openConvert()
+  assert.equal(await page.evaluate("document.getElementById('convert-detail').textContent"), COPY.convertNone)
+  assert.equal(await page.evaluate("document.getElementById('convert-text').value"), '')
+  await page.press('Escape')
+  await page.until("!document.getElementById('convert').open")
+  assert.equal(await waiting(), 0)
 })
