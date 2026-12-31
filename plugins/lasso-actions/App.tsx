@@ -102,6 +102,8 @@ type StorageProps = {
   imageDebug?: Pick<typeof IMAGE_DEVICE, 'native' | 'log'>;
   /** Each module's needs (#866), checked as the view opens; tests and renders pass a fake. */
   checkNeeds?: () => Promise<ModuleNeeds>;
+  /** Reads the settings file; the loading render passes one that never answers (#528). */
+  load?: () => Promise<LassoSettings>;
 };
 
 /**
@@ -182,6 +184,7 @@ function SettingsScreen({
   developer = DEVELOPER_TOOLS,
   imageDebug = IMAGE_DEVICE,
   checkNeeds = checkLassoNeeds,
+  load = getSettings,
 }: {close: () => void} & StorageProps) {
   // Each module's needs as the view opened (#866): a failing one is the status line of a module that is on.
   const [needs, setNeeds] = useState<ModuleNeeds>({});
@@ -231,7 +234,7 @@ function SettingsScreen({
   const [old, setOld] = useState<OldFolder[]>([]);
   useEffect(() => {
     let open = true;
-    getSettings().then(saved => {
+    load().then(saved => {
       if (open) {
         setSettings(saved);
         askStates(moduleStates(saved));
