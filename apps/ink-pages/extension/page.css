@@ -140,7 +140,7 @@ button svg {
 #library ul { display: grid; margin: 0; padding: 0; list-style: none; border-top: var(--hairline) solid var(--line); }
 #library li { display: flex; align-items: center; gap: var(--space-3xs); border-bottom: var(--hairline) solid var(--line); }
 #library p { font-size: var(--text-sm); text-wrap: pretty; }
-#library #save-backups { justify-self: start; }
+#library #save-backups, #library #export-notes { justify-self: start; }
 .kept-note {
   display: grid;
   flex: 1;
@@ -197,6 +197,16 @@ dialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap
 #printing { width: min(calc(100% - 2 * var(--space-s)), var(--dialog)); }
 #printing progress { display: block; width: 100%; margin-top: var(--space-s); accent-color: var(--accent); }
 #printing p { font-variant-numeric: tabular-nums; }
+/* Export Notes (#914): the notes scroll inside the dialog, so its buttons stay in view; a check keeps its words beside it. */
+#export { width: min(calc(100% - 2 * var(--space-s)), var(--dialog)); }
+#export .check { display: flex; align-items: center; gap: var(--space-2xs); min-width: 0; margin-top: var(--space-s); }
+#export .check label { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; font-weight: 400; }
+#export .check input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+#export select { width: 100%; margin-top: var(--space-2xs); }
+#export-list { max-height: 30vh; padding: 0 var(--space-2xs) var(--space-2xs); overflow: auto; border: var(--hairline) solid var(--line); border-radius: var(--radius-m); list-style: none; }
+#export progress { width: 100%; margin-top: var(--space-s); accent-color: var(--accent); }
+#export-count { font-variant-numeric: tabular-nums; }
+#export-result { max-height: 40vh; overflow: auto; }
 button.destructive { border-color: var(--danger); background: var(--danger); color: var(--on-accent); font-weight: 600; }
 button.destructive:hover { border-color: var(--danger-hover); background: var(--danger-hover); }
 #opening {

@@ -73,6 +73,7 @@
     <p id="space" role="status"></p>
     <p>Removing Ink Pages from Brave removes these copies and their backups. Save Backups… keeps the backups as files.</p>
     <button type="button" id="save-backups">Save Backups…</button>
+    <button type="button" id="export-notes"></button>
   </section>
   <button type="button" id="open-settings" aria-keyshortcuts="Control+Comma Meta+Comma"></button>
 </main>
@@ -202,6 +203,25 @@
     <div class="actions">
       <button type="submit" value="cancel" autofocus>Cancel</button>
       <button type="submit" value="anyway" id="unwritten-go"></button>
+    </div>
+  </form>
+</dialog>
+<dialog id="export" aria-labelledby="export-title">
+  <form method="dialog">
+    <h2 id="export-title"></h2>
+    <div id="export-choice">
+      <label for="export-form" id="export-form-label"></label>
+      <select id="export-form"></select>
+      <div class="check"><input type="checkbox" id="export-changed" aria-describedby="export-count"><label for="export-changed" id="export-changed-label"></label></div>
+      <div class="check"><input type="checkbox" id="export-all"><label for="export-all" id="export-all-label"></label></div>
+      <ul id="export-list" aria-labelledby="export-title"></ul>
+    </div>
+    <progress id="export-progress" aria-labelledby="export-title" aria-describedby="export-count" hidden></progress>
+    <p id="export-count" role="status"></p>
+    <div id="export-result" role="status"></div>
+    <div class="actions">
+      <button type="submit" value="cancel" id="export-cancel"></button>
+      <button type="button" id="export-go" class="primary"></button>
     </div>
   </form>
 </dialog>

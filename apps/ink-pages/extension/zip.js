@@ -1,5 +1,6 @@
-// One ZIP file of stored entries (#971): Save Backups gives every backup as files in one download, since
-// Brave gives an extension page no folder picker. No compression: a note's pages are compressed already.
+// One ZIP file of stored entries (#971): Save Backups gives every backup, and Export Notes every note chosen (#914), as
+// files in one download, since Brave gives an extension page no folder picker. No compression: a note's pages are
+// compressed already.
 // The format: https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT (4.3.7, 4.3.12, 4.3.16).
 // shortcut: no ZIP64, so the whole file stays under 4 GB and 65,535 entries; past them, `zip` refuses.
 // Upgrade when a backup set can pass them, which the limits of #890 rule out unless held backups pile up.
@@ -53,12 +54,14 @@ function header(fields) {
   return view
 }
 
+const tooLarge = (message) => Object.assign(new Error(message), { kind: 'zipFull' })
+
 /**
  * A ZIP of `entries` (`{ name, file, date }`, `file` a Blob) as a Blob. Each file is read once for its
  * CRC-32 and then goes into the ZIP as it is, so only one is in memory at a time.
  */
 export async function zip(entries) {
-  if (entries.length > MOST_ENTRIES) throw new Error('more backups than one ZIP file holds')
+  if (entries.length > MOST_ENTRIES) throw tooLarge('more files than one ZIP file holds')
   const parts = []
   const central = []
   let offset = 0
@@ -77,7 +80,7 @@ export async function zip(entries) {
       [0, SHORT], [(FILE_MODE << MODE_SHIFT) >>> 0, LONG], [offset, LONG]]), path)
     parts.push(local, path, file)
     offset += local.byteLength + path.length + size
-    if (offset > LIMIT) throw new Error('the backups pass 4 GB, more than one ZIP file holds')
+    if (offset > LIMIT) throw tooLarge('the files pass 4 GB, more than one ZIP file holds')
   }
   const centralSize = central.reduce((sum, part) => sum + part.byteLength, 0)
   // Disk numbers, entries on this disk and in all, the central directory's size and start, comment.

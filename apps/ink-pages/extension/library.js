@@ -137,6 +137,19 @@ export function markDownloaded(id, keys) {
   })
 }
 
+/**
+ * Keeps on each note's record what an export as `form` held of it (#914), `notes` as `{ id, content }`: a field of its
+ * record, so no store changes. A note removed meanwhile has nothing to keep.
+ */
+export function markExported(exported, form) {
+  return transaction(['notes'], 'readwrite', async ({ notes }) => {
+    for (const { id, content } of exported) {
+      const note = await answer(notes.get(id))
+      if (note) await answer(notes.put({ ...note, exported: { ...note.exported, [form]: content } }))
+    }
+  })
+}
+
 /** Stars a kept note, or takes its star away (#333): a field of its record, so no store changes. */
 export function starNote(id, starred) {
   return transaction(['notes'], 'readwrite', async ({ notes }) => {

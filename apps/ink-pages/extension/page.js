@@ -22,6 +22,7 @@ import { replaceNote, SaveError } from './save.js'
 import { showSettings, startSettings } from './settings.js'
 import { shell } from './shell.js'
 import { answer, transaction } from './store.js'
+import { startExport } from './exporting.js'
 import { CHANNEL, downloadState, syncOf, syncState } from './sync.js'
 import { noteText } from './export.js'
 import { discarded, follow as followQueue, followEdits, made, notDrawn, undoTakes } from './undo.js'
@@ -3717,6 +3718,8 @@ async function saveBackups(button) {
     await showLibrary()
   }
 }
+
+startExport({ module, wanted: () => new Set(apply(keptNotes, filter).kept.map(({ id }) => id)), changed: () => void showLibrary() })
 
 for (const id of ['save-backups', 'editing-backups']) $(id).addEventListener('click', () => void saveBackups($(id)))
 // Another tab may have kept or removed a note meanwhile, and a connection may be back: its waiting edits leave (#360).

@@ -13,7 +13,7 @@ import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { greyPixels, pngSize } from '../../scripts/lib/png.mjs'
 import { COPY } from '../copy.js'
 import { Reader } from '../reader.js'
-import { clearData, drive, holdPrinting } from './driver.mjs'
+import { catchDownloads, clearData, drive, holdPrinting } from './driver.mjs'
 import { EMAIL, FakeCloud, PASSWORD, toStandIn } from './fake-cloud.mjs'
 import { damagedPage, sample, WITH_WORDS, withUnknownModel, withUnknownPart, withUnreadablePages } from './samples.mjs'
 import { affected, APPROVED, APPROVED_SIZE, changedSince, differing, FONTS, MAIN, MEASURE, SCREENS } from './screens.mjs'
@@ -287,6 +287,25 @@ const STATES = {
     await page.evaluate("document.getElementById('starred').click()")
     await page.evaluate("Object.assign(document.getElementById('date'), { value: 'range' }).dispatchEvent(new Event('change'))")
     await page.until("[...document.querySelectorAll('#kept img.cover')].every((one) => one.complete && one.naturalWidth > 0)")
+  },
+  // Export Notes (#914): the notes chosen, then a file without one of them and with one name changed.
+  'export-notes': async (page) => {
+    await STATES.library(page)
+    await exportDialog(page)
+  },
+  'export-notes-done': async (page) => {
+    await STATES.library(page)
+    await page.evaluate(`(async () => {
+      const library = await import('./library.js')
+      await library.keepNote({ name: 'Garden: spring.note', copy: new Blob([new Uint8Array(8)]), hash: 'a damaged note', words: [[]] })
+      await library.keepNote({ name: 'Plan 1/2.note', copy: (await library.noteOf((await library.listNotes()).at(-1).id)).copy, hash: 'another copy', words: [[]] })
+    })()`)
+    await page.reload("document.querySelectorAll('#kept li').length === 4")
+    await catchDownloads(page)
+    await exportDialog(page)
+    await page.evaluate("Object.assign(document.getElementById('export-form'), { value: 'text' }).dispatchEvent(new Event('change', { bubbles: true }))")
+    await page.evaluate("document.getElementById('export-go').click()")
+    await page.until("document.querySelectorAll('#export-result li').length === 2")
   },
   // A note changed on both sides kept as two copies, and a note whose session ended (#360): kept notes of the
   // tablet, which is not paired here, so nothing is sent.
@@ -779,6 +798,12 @@ function allowedCopy(build) {
 
 /** The screens drawn on the stand-in connection (#504). */
 const STAND_IN = ['send', 'send-taken']
+
+/** Opens Export Notes over the library. */
+async function exportDialog(page) {
+  await page.evaluate("document.getElementById('export-notes').click()")
+  await page.until("document.getElementById('export').open && document.querySelectorAll('#export-list li').length > 0")
+}
 
 /** The library of the stand-in: one kept note, and a list of two notes in two folders, one named as the kept one. */
 async function sendReady(page) {
