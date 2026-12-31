@@ -303,6 +303,17 @@ export const FAILURES = {
     zipFull: () => 'The notes are larger than one ZIP file can hold, 4 GB, so nothing was downloaded. Select fewer notes.',
     failed: () => 'Ink Pages could not make the file, so nothing was downloaded. Your notes did not change. Try again.',
   },
+  // Bringing a version back (#515), and the kinds of save.js.
+  versions: {
+    waiting: ({ name }) => `“${name}” has edits waiting, so no version was brought back. Wait until they are sent, or undo them, then try again.`,
+    cannot: ({ name, place }) => `Ink Pages cannot replace a whole note on ${place} yet, so “${name}” stays as it is. Open the version to look at it.`,
+    changed: ({ name, place }) => `“${name}” changed on ${place} meanwhile, so no version was brought back. Open the note again, then try again.`,
+    gone: ({ name }) => `That version of “${name}” is no longer kept. Close this list and open it again.`,
+    damaged: ({ name }) => `That version of “${name}” is damaged, so nothing changed. Choose another version.`,
+    backup: ({ name }) => `Ink Pages could not keep “${name}” as it is now, so nothing changed. Free some space, then try again.`,
+    notSent: ({ name }) => `The version was not brought back, and “${name}” is as it was. Try again.`,
+    unknown: ({ name, place }) => `${capital(place)} did not say whether it has the version. Check “${name}” on ${place}, then try again.`,
+  },
   // Print (#939): the pages drawn for the paper; a page that cannot be drawn is named by its row of `page`.
   print: {
     noPage: ({ name }) => `No page of “${name}” can be drawn, so nothing was printed. ${UNCHANGED} Look at it on the tablet.`,
@@ -416,6 +427,26 @@ export const COPY = {
   ].join(''),
   noBackups: 'Save Backups: there is no backup yet',
   savingBackups: 'Saving Backups…',
+  // A note's versions (#515): its backups, by when each was kept.
+  versions: 'Versions…',
+  versionsOf: (name) => `Versions of “${name}”…`,
+  versionsTitle: (name) => `Versions of “${name}”`,
+  versionsDetail: 'Ink Pages keeps the note as it was before each edit it sends. Bringing a version back keeps the present note as a version first.',
+  noVersions: 'There is no version of this note yet.',
+  version: ({ made, size: bytes, before }) => [when.format(made), size(bytes), ...(before ? [`Kept when you brought back ${when.format(before)}`] : [])].join(' · '),
+  openVersion: 'Open',
+  openVersionOf: (made) => `Open the version of ${when.format(made)}`,
+  bringBack: 'Bring Back',
+  bringBackOf: (made) => `Bring back the version of ${when.format(made)}`,
+  /** The name of a version opened as a note of its own: «Garden, 2026-12-23 09-11.note», in this computer's time. */
+  versionName: (name, made) => {
+    const date = new Date(made)
+    const [day, time] = [[date.getFullYear(), date.getMonth() + 1, date.getDate()], [date.getHours(), date.getMinutes()]]
+      .map((parts) => parts.map((part) => String(part).padStart(2, '0')).join('-'))
+    return `${name.replace(/\.note$/i, '')}, ${day} ${time}.note`
+  },
+  versionBack: (made) => `The version of ${when.format(made)} is the note again. The note as it was is now the first version in this list.`,
+  versionFailure: (kind, { name, route }) => said('versions', kind, 'notSent', { name, place: placeTitle(route) }),
   // Export Notes (#914): the notes chosen, in one ZIP file, and what the file does not hold as the note is.
   exportNotes: 'Export Notes…',
   exportNotesTitle: 'Export Notes',

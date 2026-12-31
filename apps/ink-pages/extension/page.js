@@ -13,7 +13,7 @@ import { EDIT_LIMITS } from './edit-limits.js'
 import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
 import { base64 } from './helper-request.js'
-import { backupsZip, COMPUTER, keepNote, listNotes, loadIndex, markDownloaded, noteOf, removeNote, space, starNote } from './library.js'
+import { backupsZip, COMPUTER, keepNote, keepPlace, listNotes, loadIndex, markDownloaded, noteOf, placeOf, removeNote, space, starNote } from './library.js'
 import { logFailure } from './log.js'
 import { NoteWorker } from './note-worker.js'
 import { DISCARDED, discardEdit, editsAhead, EDITING_OFF, editsToCopy, MISSING, MOST_CHANGE, saveEdit, STATE } from './queue.js'
@@ -28,6 +28,7 @@ import { sayIn, startHelp } from './helping.js'
 import { KEYS, keysShown, pressed, pressedOf } from './keys.js'
 import { CHANNEL, downloadState, syncOf, syncState } from './sync.js'
 import { noteText } from './export.js'
+import { showVersions } from './versions.js'
 import { discarded, follow as followQueue, followEdits, made, notDrawn, undoTakes } from './undo.js'
 
 /** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
@@ -81,8 +82,10 @@ async function open(file, from = { route: COMPUTER }) {
     const compiled = await module.catch(() => { throw Object.assign(new Error('no reader'), { kind: 'start' }) })
     worker = new NoteWorker(compiled)
     const opened = await worker.call('open', file)
+    // Where the note was read last (#515); with no answer it opens at its first page, as a new one.
+    const place = await placeOf({ hash: opened.hash, ...from }).catch(logFailure)
     if (opening !== openings) return worker.end()
-    show(file.name, worker, opened, from)
+    show(file.name, worker, opened, { ...from, place })
     note.kept = keep(file, opened, from)
   } catch (error) {
     worker?.end()
@@ -108,6 +111,7 @@ async function keep(file, { hash, words }, { route, where }) {
       void showSync()
       void followQueue()
       void askChanged()
+      notePlace()
     }
   } catch (error) {
     logFailure(error)
@@ -156,7 +160,7 @@ async function askChanged() {
   }
 }
 
-function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { route, where }) {
+function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { route, where, place }) {
   closeMenu()
   // Its worker ends with no answer, so a print of it ends here (#939).
   printing.close()
@@ -190,7 +194,8 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
     ...steps.map((step) => element('option', { value: String(step), textContent: COPY.percent(step) })))
   showList(!narrow.matches)
   showSpread(0)
-  setZoom(FIT_WIDTH)
+  const zoom = Number(place?.zoom)
+  setZoom(FITS.includes(place?.zoom) || (zoom >= steps[0] && zoom <= steps.at(-1)) ? place.zoom : FIT_WIDTH)
   query.value = ''
   clearFind()
   scrollTo(0)
@@ -200,6 +205,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
     near.observe(section)
     nearInList.observe(item)
   }
+  if (place?.page > 0) choose(Math.min(place.page, pages.length - 1))
   view.focus()
 }
 
@@ -436,6 +442,21 @@ function setCurrent(page) {
   $('place').title = parts.map(({ words }) => words).join(' · ')
   fitPlace()
   select(list, page)
+  notePlace()
+}
+
+/** How long the page and the zoom stay before they are kept, in ms: a scroll through a note writes once. */
+const PLACE_QUIET = 300
+let placing = null
+
+/** Keeps where the open note is read, its page and its zoom, for its next opening (#515), once both have rested. */
+function notePlace() {
+  clearTimeout(placing)
+  const shown = note
+  placing = setTimeout(() => {
+    if (shown !== note || !shown?.id) return
+    keepPlace(shown.id, { page: shown.page, zoom: zoomMenu.value }).catch(logFailure)
+  }, PLACE_QUIET)
 }
 
 /** The note's place leaves the line when the whole line does not fit beside the bar, before the page number is cut (#919). */
@@ -957,6 +978,7 @@ function setZoom(value) {
     button.setAttribute('aria-label', button.title)
   }
   restoreAnchor()
+  notePlace()
 }
 
 /** The magnification the current page shows at, 1 being a page pixel for each display pixel. */
@@ -2127,7 +2149,7 @@ view.addEventListener('keydown', (event) => {
 /** The parts a page is cut in, across and down, to say where an element is. */
 const THIRDS = 3
 
-/** The first page from `page` on, a step `by` at a time, that has a stop: `{ page, stops }`, or null. */
+/** The first page that has a stop, `page` first and then a step `by` at a time: `{ page, stops }`, or null. */
 async function stopsFrom(shown, page, by) {
   for (let at = page; shown.pages[at]; at += by) {
     let stops = []
@@ -3286,7 +3308,17 @@ function keptRow(kept) {
   remove.title = COPY.removeNote(kept.name)
   remove.setAttribute('aria-label', remove.title)
   remove.addEventListener('click', () => askRemove(kept))
-  return element('li', {}, open, star, ...sendButtons(kept), remove)
+  const versions = kept.backups > 0 ? [element('button', { type: 'button', className: 'versions', textContent: COPY.versions, title: COPY.versionsOf(kept.name) })] : []
+  for (const button of versions) {
+    button.setAttribute('aria-label', button.title)
+    button.addEventListener('click', () => {
+      showVersions(kept, { module, open: (file) => void open(file), changed: () => void showLibrary() }).catch((error) => {
+        logFailure(error)
+        say(COPY.libraryFailure(error.kind, kept.name))
+      })
+    })
+  }
+  return element('li', {}, open, star, ...sendButtons(kept), ...versions, remove)
 }
 
 // MARK: Send a whole note
