@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# `swift` for the targets of the Makefile: this computer's own when it is the release CI builds with, else the one of
+# CI's image, run by Podman (#1046). An older compiler fails tests that CI passes, and builds no WebAssembly.
+# Only the compiler runs in the image: Node, Brave and SwiftLint stay this computer's. The repository has the same path
+# in both, so a path that Swift prints is good here too.
+#
+# On a Mac, in the image itself, and with no Podman, it is this computer's own Swift.
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+root=$(cd "$here/../../../.." && pwd)
+workflow="$root/.github/workflows/validate-ink-pages-wasm.yml"
+
+# The next `swift` on PATH, never this file.
+own=
+while IFS= read -r found; do
+  [[ $(cd "$(dirname "$found")" && pwd) == "$here" ]] || { own=$found; break; }
+done < <(type -aP swift)
+
+run_own() {
+  [[ -n $own ]] || { echo "error: no Swift on this computer, and no Podman to run CI's" >&2; exit 127; }
+  exec "$own" "$@"
+}
+
+if [[ $(uname -s) != Linux ]] || ! command -v podman >/dev/null; then run_own "$@"; fi
+# The one pin of the image, by digest, is the workflow's.
+image=$(sed -n 's/^ *container: *\(swift:[^ ]*\).*/\1/p' "$workflow")
+[[ $image == swift:*@sha256:* ]] || { echo "error: $workflow names no Swift image by digest" >&2; exit 1; }
+release=${image#swift:}
+release=${release%%-*}
+[[ -z $own || $("$own" --version 2>/dev/null || true) != *"Swift version $release "* ]] || run_own "$@"
+
+# `label=disable` lets the image read the folder on Fedora with no new label. `--init` passes on a Ctrl-C.
+exec podman run --rm --init --security-opt label=disable -v "$root:$root" -w "$PWD" -e INK_PAGES_WASM \
+  "docker.io/library/$image" swift "$@"

@@ -23,8 +23,11 @@ usage() { echo "usage: scripts/wasm-check.sh <build folder>"; }
 command -v node >/dev/null || die "wasm-check needs Node 22 or later"
 wasm_tools "$1"
 
-scripts/fail-on-warnings.sh -- swift build -c release --product note-facts --scratch-path "$scratch/native"
-native="$(swift build -c release --scratch-path "$scratch/native" --show-bin-path)/note-facts"
+# With Swift's own libraries inside, as the compiler may be the one of CI's image, whose libraries this computer lacks
+# (#1046).
+build=(-c release --static-swift-stdlib --scratch-path "$scratch/native")
+scripts/fail-on-warnings.sh -- swift build --product note-facts "${build[@]}"
+native="$(swift build "${build[@]}" --show-bin-path)/note-facts"
 wasm_build note-facts "$scratch/note-facts.wasm"
 node scripts/wasm-compare.mjs "$native" "$scratch/note-facts.wasm" "$scratch/facts" "$NOTES" "$NOTES/corpus"
 

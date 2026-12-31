@@ -3,6 +3,9 @@
 
 .DEFAULT_GOAL := help
 
+# Every target builds with the Swift release of CI: this computer's own, or the one of CI's image (#1046).
+export PATH := $(CURDIR)/scripts/bin:$(PATH)
+
 .PHONY: help core-test wasm-check extension screens package lint format validate check clean
 
 # NoteFormat/, the reader package, is linted with the rules; its nested .swiftlint.yml adds its own.

@@ -27,22 +27,14 @@ that part was not measured.
 The page may also call port 53318, where a paired tablet answers ([#972](https://github.com/martonpaulo/ink-tools/issues/972)). The manifest cannot name a home network, so
 `tablet.js` refuses every other address before a request leaves. No screen pairs a tablet yet.
 
-1. Build it on Linux x86_64 with Swift 6.4.4 and curl. The folder is `build/extension`:
+1. Build it on Linux x86_64 with curl, and with Swift 6.4.4 or Podman. The folder is `build/extension`:
 
    ```sh
    make extension
    ```
 
-   With Podman instead of Swift, from the root of the repository. The image has no Node, so the second
-   mount lends it this computer's Node 22 or later, which `make wasm-check` needs; `make extension` needs none.
-   `label=disable` lets the image read the folder on Fedora without relabelling it, as `:z` would:
-
-   ```sh
-   podman run --rm --security-opt label=disable -v "$PWD:/src" \
-     -v "$(readlink -f "$(command -v node)"):/usr/local/bin/node:ro" -w /src/apps/ink-pages \
-     swift:6.4.4-noble@sha256:e07ac763adda3fdc4ab1ae864b81310cfb4774d08528a8f34b1a26b6072e107f \
-     bash -c "apt-get update && apt-get install -y make curl && make extension wasm-check"
-   ```
+   Every target takes the Swift of CI: this computer's own when it is 6.4.4, else the one of CI's image, which
+   [`scripts/bin/swift`](scripts/bin/swift) runs with Podman ([#1046](https://github.com/martonpaulo/ink-tools/issues/1046)).
 
 2. On a Mac, copy that folder over: the same one works on both.
 3. Open `brave://extensions`, turn on Developer mode, choose Load unpacked, and pick the folder.
@@ -140,7 +132,7 @@ RENDER_EVIDENCE="$(mktemp -d)" INK_PAGES_EXTENSION="$PWD/build/extension" node e
 make check
 ```
 
-It lints, checks the invariants and tests both modules. It needs Swift 6.4.4 and SwiftLint; `make help` lists every target.
+It lints, checks the invariants and tests both modules. It needs Swift 6.4.4 or Podman, and SwiftLint; `make help` lists every target.
 
 ## The reader
 
