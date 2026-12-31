@@ -1,3 +1,5 @@
+import {SHARED_PACKS_LABEL} from '@ink-tools/ui-kit/controlsCopy';
+
 /** The strings every game view shares (#386); each game keeps its own beside it. English only (#93). */
 export const playCopy = {
   /**
@@ -8,6 +10,11 @@ export const playCopy = {
   difficulty: 'New Puzzle Difficulty',
   /** A word game's language choice (#398). */
   language: 'Language',
+  /**
+   * A language with no word list installed: the reason and the one step that fixes it, as its
+   * pack is downloaded in Lasso Actions' Language Packs (#506, #728).
+   */
+  'language.noPack': `No language pack is installed. Download it in Lasso Actions > Settings > ${SHARED_PACKS_LABEL}.`,
   /** A game of several grid sizes: the choice's title and each size's label. */
   size: 'New Puzzle Size',
   sizeLabel: (size: number) => playCopy.gridLabel(size, size),

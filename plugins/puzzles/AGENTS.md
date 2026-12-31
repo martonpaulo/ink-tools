@@ -106,8 +106,10 @@ only, so the note never changes. Sudoku has it, from puzzle-core's `hintSudoku` 
    (`preferLanguages`, read as the game opens, [#726](https://github.com/martonpaulo/ink-tools/issues/726)). A language with no list, or with letters
    the page font lacks, is a grayed-out choice with its reason (ui-kit's `Choice.unavailable`),
    which the view never picks ([#484](https://github.com/martonpaulo/ink-tools/issues/484),
-   [#398](https://github.com/martonpaulo/ink-tools/issues/398)). The lists come from
-   `@ink-tools/puzzle-core/word-lists`, which the main entry leaves out for its size.
+   [#398](https://github.com/martonpaulo/ink-tools/issues/398)); a language with no list also
+   names the download step, `language.noPack` ([#506](https://github.com/martonpaulo/ink-tools/issues/506)). The lists come from
+   `@ink-tools/puzzle-core/word-lists`, which the main entry leaves out for its size; an installed
+   pack is read by puzzle-core's `src/pack.ts` over `@ink-tools/pack-store`, not yet bound here.
 4. Its screens join `packages/ui-kit/renders/screens.tsx`.
 
 ## Permissions

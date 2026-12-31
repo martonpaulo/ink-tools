@@ -38,11 +38,13 @@ describe('the fill-in game (#398)', () => {
     await expectAdded(tree, fake, FILL_IN, code, {language: 'pt', band: 'medium'});
   });
 
-  test('a language with no word list is greyed out with its reason, and never chosen', () => {
+  test('a language with no word list is greyed out with its reason and the download step, and never chosen', () => {
     const option = languageOption({en: WORD_LISTS.en});
     const choices = option.choices as readonly {value: string; unavailable?: string}[];
     expect(choices.find(choice => choice.value === 'en')?.unavailable).toBeUndefined();
-    expect(choices.find(choice => choice.value === 'pt')?.unavailable).toBe('No word list is installed');
+    expect(choices.find(choice => choice.value === 'pt')?.unavailable).toBe(
+      'No language pack is installed. Download it in Lasso Actions > Settings > Language Packs.',
+    );
     expect(settle([option], {language: 'pt'})).toEqual({language: 'en'});
   });
 

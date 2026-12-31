@@ -3,7 +3,7 @@
  * its reason when it cannot be played, from the word lists the plugin bundles. The languages and
  * their reasons are puzzle-core's (`wordLanguageOffers`), never a list written here.
  */
-import {wordLanguageOffers, type WordLanguage, type WordList} from '@ink-tools/puzzle-core';
+import {wordLanguageOffers, type WordLanguage, type WordLanguageOffer, type WordList} from '@ink-tools/puzzle-core';
 import {WORD_LISTS} from '@ink-tools/puzzle-core/word-lists';
 import {resolveLanguages} from '@ink-tools/ink-core/languages';
 import {playCopy} from './copy';
@@ -15,6 +15,11 @@ export const LISTS: Partial<Record<WordLanguage, WordList>> = WORD_LISTS;
 /** The id of a word game's language option. */
 export const LANGUAGE_OPTION = 'language';
 
+/** Why a language cannot be played, with the step that fixes it when a download does (#506). */
+function unavailableText(offer: WordLanguageOffer): string | undefined {
+  return offer.reason === 'no-list' ? playCopy['language.noPack'] : offer.unavailable;
+}
+
 /** The language option of a word game whose lists are `lists`. */
 export function languageOption(lists: Partial<Record<WordLanguage, Pick<WordList, 'alphabet'>>> = LISTS): PuzzleOption {
   const offers = wordLanguageOffers(lists);
@@ -22,7 +27,7 @@ export function languageOption(lists: Partial<Record<WordLanguage, Pick<WordList
   return {
     id: LANGUAGE_OPTION,
     title: playCopy.language,
-    choices: offers.map(offer => ({value: offer.language, label: offer.name, ...(offer.unavailable === undefined ? {} : {unavailable: offer.unavailable})})),
+    choices: offers.map(offer => ({value: offer.language, label: offer.name, ...(offer.unavailable === undefined ? {} : {unavailable: unavailableText(offer)})})),
     initial: first.language,
   };
 }
