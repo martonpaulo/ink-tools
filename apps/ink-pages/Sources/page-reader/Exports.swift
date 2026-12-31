@@ -1,6 +1,7 @@
 // What extension/reader.js calls (#970). Bytes go in through `reserve`; each answer stays in the result
 // buffer until the next call. A call gives how many bytes it answered, or -1 with a failure's name there.
 // WebAssembly has one thread here, so the state needs no lock.
+import InkPagesKit
 import NoteFormat
 
 private nonisolated(unsafe) var input = UnsafeMutableRawBufferPointer(start: nil, count: 0)
@@ -242,6 +243,22 @@ func paste() -> Int32 {
     answer {
         let pasted: OpenNote.Pasted? = try opened().paste(decoded(takeInput()))
         return try json(pasted)
+    }
+}
+
+/// The ids of Insert's shapes and table (#351), in the order the menu lists them, as JSON; needs no open note.
+@_expose(wasm, "shapes")
+@_cdecl("page_reader_shapes")
+func shapes() -> Int32 { answer { try json(InsertShapes.ids) } }
+
+/// Where a shape or a table lands (#351): the input is JSON, `{"seen", "at", "id", "rows", "columns"}`; the answer
+/// `{"page", "elements"}` as `paste` gives it, or `null` when no page is seen or it does not fit the page.
+@_expose(wasm, "shape")
+@_cdecl("page_reader_shape")
+func shape() -> Int32 {
+    answer {
+        let placed: OpenNote.Pasted? = try opened().shape(decoded(takeInput()))
+        return try json(placed)
     }
 }
 

@@ -251,8 +251,9 @@ button.destructive:hover { border-color: var(--danger-hover); background: var(--
 #settings details[open] summary { margin-bottom: var(--space-2xs); }
 .place > button { justify-self: start; }
 dialog label { display: block; margin-top: var(--space-s); font-weight: 600; }
-dialog input[type="text"], dialog input[type="password"] { width: 100%; margin-top: var(--space-2xs); font-variant-numeric: tabular-nums; }
+dialog input[type="text"], dialog input[type="password"], dialog input[type="number"] { width: 100%; margin-top: var(--space-2xs); font-variant-numeric: tabular-nums; }
 dialog .notice { color: var(--text); font-weight: 600; }
+#insert-menu [role="separator"] { margin: var(--space-3xs) 0; border-top: 1px solid var(--line); }
 
 /* 5 Toolbar */
 #reading { display: flex; flex-direction: column; height: 100%; }

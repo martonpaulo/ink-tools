@@ -9,6 +9,7 @@ import { COPY } from './copy.js'
 import { coverOf, forgetCover } from './covers.js'
 import { REFUSED, SIGNED_OUT, STATES } from './connection.js'
 import { destinations } from './destinations.js'
+import { EDIT_LIMITS } from './edit-limits.js'
 import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
 import { base64 } from './helper-request.js'
@@ -2269,6 +2270,37 @@ for (const entry of DOWNLOADS) {
   downloadMenu.append(item)
 }
 
+/** The id of the table in the reader's list: the one entry that asks for rows and columns first (#351). */
+const TABLE = 'table'
+let shapesListed = false
+
+/**
+ * Adds the shapes and the table to the Insert menu, one item for each id the reader lists, under a separator; the
+ * page names no shape (#351). It runs once, with the first note that opens the menu: the list is the core's.
+ */
+async function fillShapes(shown) {
+  if (shapesListed) return
+  const ids = await shown.worker.call('shapes')
+  if (shapesListed) return
+  shapesListed = true
+  const rule = element('div', {})
+  rule.setAttribute('role', 'separator')
+  insertMenu.append(rule)
+  for (const id of ids) {
+    const why = element('span', { className: 'why', id: `insert-why-${id}`, hidden: true })
+    const item = element('button', { type: 'button', tabIndex: -1 }, element('span', { textContent: COPY.inserts[id] }), why)
+    item.setAttribute('role', 'menuitem')
+    item.dataset.insert = id
+    item.addEventListener('click', () => {
+      if (item.getAttribute('aria-disabled') === 'true') return
+      insertMenu.hidePopover()
+      if (id === TABLE) askTable()
+      else void pasteClipping({ elements: [], held: [] }, { id })
+    })
+    insertMenu.append(item)
+  }
+}
+
 /** The items of a menu, in their order. */
 const itemsOf = (which) => [...which.querySelectorAll('[role=menuitem]')]
 
@@ -2315,14 +2347,19 @@ function openMenu(anchor, page, opener = null) {
  * Opens the Insert menu under its button. On a note that cannot take an edit each entry is dimmed and says why,
  * in the menu, which covers the pages and never moves them (#919).
  */
-function openInsertMenu() {
+async function openInsertMenu() {
+  if (!note) return
+  await fillShapes(note)
   if (!note) return
   const why = insertBlocked(note)
-  for (const item of itemsOf(insertMenu)) {
+  // The reason shows once, under the last entry, and describes each one (the list has many entries, #351).
+  const items = itemsOf(insertMenu)
+  const last = items.at(-1).querySelector('.why')
+  for (const item of items) {
     const reason = item.querySelector('.why')
-    Object.assign(reason, { textContent: why ?? '', hidden: !why })
+    Object.assign(reason, { textContent: reason === last ? (why ?? '') : '', hidden: !why || reason !== last })
     item.setAttribute('aria-disabled', String(Boolean(why)))
-    if (why) item.setAttribute('aria-describedby', reason.id)
+    if (why) item.setAttribute('aria-describedby', last.id)
     else item.removeAttribute('aria-describedby')
   }
   const { left, bottom } = $('insert').getBoundingClientRect()
@@ -2610,20 +2647,21 @@ function clippingIn(html) {
  * the view (#881). It is one edit through `edit`, drawn at once, then selected and in view; Undo takes it back. A text
  * box or a shape in it is named and left out; a clipping larger than the page's safe area is refused.
  */
-async function pasteClipping({ elements, held }) {
+async function pasteClipping({ elements, held }, shape = null) {
   const shown = note
   if (!shown || shown.inserting) return
   const blocked = insertBlocked(shown)
   if (blocked) return say(blocked)
-  if (elements.length === 0) return say(COPY.pasteHeld(held, false))
+  if (!shape && elements.length === 0) return say(COPY.pasteHeld(held, false))
   const facts = { name: shown.name, route: shown.route }
   shown.inserting = true
   try {
     const keptAs = await keptId(shown)
     if (shown !== note) return
     if (!keptAs) return say(COPY.libraryFailure('notKept', shown.name))
-    const pasted = await shown.worker.call('paste', { seen: seenPages(), elements })
-    if (!pasted) return say(seenPages().length === 0 ? COPY.noPageSeen : COPY.pasteTooLarge)
+    // A shape or a table of Insert (#351) is made and placed by the reader, and then is a paste in every other way.
+    const pasted = await shown.worker.call(shape ? 'shape' : 'paste', { seen: seenPages(), ...(shape ?? { elements }) })
+    if (!pasted) return say(seenPages().length === 0 ? COPY.noPageSeen : shape ? COPY.shapeTooLarge : COPY.pasteTooLarge)
     // A send since the note opened may have left another copy (#314): the edit is made on the one kept now.
     if ((await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(logFailure)
     if (shown !== note) return
@@ -2635,11 +2673,12 @@ async function pasteClipping({ elements, held }) {
     if (!kept || shown !== note) return
     // What was just drawn is the last of what the edits ahead insert on its page.
     shown.elements.delete(pasted.page)
-    const added = (await elementsOf(shown, pasted.page)).filter(({ inserted }) => inserted).slice(-elements.length)
+    const count = pasted.elements.length
+    const added = (await elementsOf(shown, pasted.page)).filter(({ inserted }) => inserted).slice(-count)
     if (added.length > 0) await setSelection({ page: pasted.page, ids: added.map(({ number }) => number) })
     if (added.length > 0) showInView(shown.pages[pasted.page], around(added.map(({ frame }) => frame)))
     if (held.length > 0) say(COPY.pasteHeld(held, true))
-    $('selection-said').textContent = COPY.pasted(elements.length, pasted.page)
+    $('selection-said').textContent = shape ? COPY.shapeInserted(COPY.inserts[shape.id], pasted.page) : COPY.pasted(count, pasted.page)
   } catch (error) {
     logFailure(error)
     say(COPY.editFailure({ reason: 'notSaved' }, facts))
@@ -2647,6 +2686,39 @@ async function pasteClipping({ elements, held }) {
     shown.inserting = false
   }
 }
+
+const tableAsk = $('table')
+
+/**
+ * Insert › Table… asks for its rows and columns in a dialog (#351). A table has a line for each edge of a cell, and one
+ * edit holds at most `EDIT_LIMITS.elements.most` elements, so the dialog refuses more before anything is made; Escape
+ * and Cancel change nothing.
+ */
+function askTable() {
+  const most = EDIT_LIMITS.elements.most
+  $('table-title').textContent = COPY.tableTitle
+  $('table-detail').textContent = COPY.tableDetail(most)
+  $('table-rows-label').textContent = COPY.tableRows
+  $('table-columns-label').textContent = COPY.tableColumns
+  $('table-cancel').textContent = COPY.tableCancel
+  $('table-go').textContent = COPY.tableInsert
+  $('table-notice').textContent = ''
+  tableAsk.returnValue = 'cancel'
+  tableAsk.showModal()
+  $('table-rows').focus()
+}
+
+$('table-cancel').addEventListener('click', () => tableAsk.close('cancel'))
+$('table').addEventListener('submit', (event) => {
+  event.preventDefault()
+  const [rows, columns] = [$('table-rows'), $('table-columns')].map((field) => Number(field.value))
+  const whole = (value) => Number.isInteger(value) && value >= 1
+  const most = EDIT_LIMITS.elements.most
+  if (!whole(rows) || !whole(columns)) return void ($('table-notice').textContent = COPY.tableNeedsNumbers)
+  if (rows + columns + 2 > most) return void ($('table-notice').textContent = COPY.tableTooMany(most))
+  tableAsk.close('go')
+  void pasteClipping({ elements: [], held: [] }, { id: TABLE, rows, columns })
+})
 
 /**
  * Paste on the page in view (#881), by Control or Command with V: what Ink Pages cut or copied lands as it was laid

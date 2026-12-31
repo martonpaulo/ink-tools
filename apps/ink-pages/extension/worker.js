@@ -132,6 +132,9 @@ const calls = {
   // What Cut and Copy keep for a paste, and where a paste lands (#327).
   clipping: (page, numbers) => reader.clipping(page, numbers),
   paste: (asked) => reader.paste(asked),
+  // The shapes and the table of Insert (#351).
+  shapes: () => reader.shapes(),
+  shape: (asked) => reader.shape(asked),
   // The edits ahead that each page is drawn with, and Undo's rules (#314).
   ahead: (edits) => reader.ahead(edits),
   history: (step) => reader.history(step),

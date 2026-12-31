@@ -16,7 +16,7 @@ export const SCREENS = [
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded',
   'not-downloaded', 'downloaded',
-  'edit-waiting', 'insert-menu', 'insert-read-only', 'inserted', 'ink-pasted', 'edit-refused',
+  'edit-waiting', 'insert-menu', 'insert-read-only', 'inserted', 'ink-pasted', 'insert-table', 'insert-table-refused', 'shape-inserted', 'edit-refused',
 ]
 /** The main screens: only these have approved pictures, light and dark, at the default size (owner, 2026-12-15). */
 export const MAIN = ['start', 'reading', 'results', 'library']
@@ -39,8 +39,8 @@ const SELECT = ['selected', 'moving', 'resizing', 'resize-small', 'resize-edge',
 const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded', 'not-downloaded', 'downloaded']
 /** An edit drawn at once with Undo, and a refused one with Try Again (#314). */
 const EDITS = ['edit-waiting', 'edit-refused']
-/** The Insert list, on a note that takes an edit and on one that does not (#919), a picture inserted (#264), and ink pasted (#327). */
-const INSERT = ['insert-menu', 'insert-read-only', 'inserted', 'ink-pasted']
+/** The Insert list, on a note that takes an edit and on one that does not (#919), a picture inserted (#264), ink pasted (#327), and a shape and a table (#351). */
+const INSERT = ['insert-menu', 'insert-read-only', 'inserted', 'ink-pasted', 'insert-table', 'insert-table-refused', 'shape-inserted']
 /**
  * Each input of the screens, by path from the repository root, with the screens it can change and why. The
  * longest path that starts a file wins. A part that the page or its worker loads draws the first screen at

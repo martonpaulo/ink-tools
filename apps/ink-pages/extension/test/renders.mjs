@@ -509,7 +509,7 @@ const STATES = {
   'insert-read-only': async (page) => {
     await open(UNKNOWN)(page)
     await page.evaluate("document.getElementById('insert').click()")
-    await page.until("document.getElementById('insert-menu').matches(':popover-open') && !document.querySelector('#insert-menu .why').hidden")
+    await page.until("document.getElementById('insert-menu').matches(':popover-open') && document.querySelector('#insert-menu .why:not([hidden])')")
   },
   // A colour picture pasted (#264, #881): drawn at once in the Manta's greys, selected, and made smaller to fit the page.
   inserted: async (page) => {
@@ -549,6 +549,33 @@ const STATES = {
       document.getElementById('pages').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
     })()`)
     await page.until("document.querySelectorAll('.chosen .box').length === 4 && document.getElementById('bar-notice').textContent.includes('shapes')")
+  },
+  // Insert › Table…, asking for rows and columns, and refusing more lines than one edit holds (#351).
+  'insert-table': async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await page.evaluate(`(async () => {
+      await (await import('./editing.js')).turnOnEditing()
+      document.getElementById('insert').click()
+    })()`)
+    await page.until("document.getElementById('insert-menu').matches(':popover-open') && document.querySelector('#insert-menu [data-insert=table]')")
+    await page.evaluate("document.querySelector('#insert-menu [data-insert=table]').click()")
+    await page.until("document.getElementById('table').open")
+  },
+  'insert-table-refused': async (page) => {
+    await STATES['insert-table'](page)
+    await page.evaluate("document.getElementById('table-rows').value = '70'; document.getElementById('table-go').click()")
+    await page.until("document.getElementById('table-notice').textContent !== ''")
+  },
+  // A star inserted from the list: drawn at once in the middle of the page, selected (#351).
+  'shape-inserted': async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await page.evaluate(`(async () => {
+      await (await import('./editing.js')).turnOnEditing()
+      document.getElementById('insert').click()
+    })()`)
+    await page.until("document.getElementById('insert-menu').matches(':popover-open') && document.querySelector('#insert-menu [data-insert=star]')")
+    await page.evaluate("document.querySelector('#insert-menu [data-insert=star]').click()")
+    await page.until("document.querySelectorAll('.chosen .box').length === 1")
   },
   // A refused edit taken back: its sentence and Try Again over the foot of the pages (#314).
   'edit-refused': async (page) => {

@@ -13,6 +13,7 @@ import test, { after, before } from 'node:test'
 import zlib from 'node:zlib'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY } from '../copy.js'
+import { EDIT_LIMITS } from '../edit-limits.js'
 import { helperRequest } from '../helper-request.js'
 import { connectionOver } from '../paired.js'
 import { MOST_CHANGE } from '../queue.js'
@@ -90,6 +91,38 @@ test('the reader places a picture by the core\'s rule: where it was dropped, els
   assert.deepEqual(reader.place({ seen, at: { page: 0, x: 960, y: 1000 }, width: 400, height: 300 }),
     { page: 0, box: { left: 760, top: 850, right: 1160, bottom: 1150 } })
   assert.equal(reader.place({ seen: [], width: 400, height: 300 }), null, 'no page seen')
+})
+
+test('#351: the reader lists every shape and the table, each with its words, and places each one in the safe area', needsBuild, () => {
+  reader.open(sample(STROKES).bytes)
+  const ids = reader.shapes()
+  assert.equal(ids.at(-1), 'table')
+  assert.ok(ids.length > 7, 'more shapes than the line, arrow, rectangle and ellipse')
+  for (const id of ids) assert.ok(COPY.inserts[id], `${id} has its words`)
+  const seen = [{ page: 0, seen: { left: 0, top: 0, right: 1920, bottom: 2560 }, area: 1 }]
+  for (const id of ids.filter((one) => one !== 'table')) {
+    const placed = reader.shape({ seen, id })
+    assert.equal(placed.page, 0, id)
+    assert.equal(placed.elements.length, 1, id)
+    assert.equal(placed.elements[0].kind, 'stroke', id)
+    for (const [x, y] of placed.elements[0].points) assert.ok(x >= 128 && x <= 1920 - 128 && y >= 0 && y <= 2560 - 116, `${id} stays in the safe area`)
+  }
+  assert.equal(reader.shape({ seen: [], id: 'star' }), null, 'no page seen')
+})
+
+test('#351: a table is one line for each edge of an equal cell, up to the limit of one edit, else nothing', needsBuild, () => {
+  reader.open(sample(STROKES).bytes)
+  const seen = [{ page: 0, seen: { left: 0, top: 0, right: 1920, bottom: 2560 }, area: 1 }]
+  const { elements } = reader.shape({ seen, id: 'table', rows: 3, columns: 4 })
+  assert.equal(elements.length, 4 + 5)
+  const across = elements.slice(0, 4).map(({ points }) => points[0][1])
+  const down = elements.slice(4).map(({ points }) => points[0][0])
+  for (const lines of [across, down]) assert.equal(new Set(lines.slice(1).map((at, index) => at - lines[index])).size, 1, 'equal cells')
+  const most = EDIT_LIMITS.elements.most
+  assert.equal(reader.shape({ seen, id: 'table', rows: 1, columns: most - 3 }).elements.length, most)
+  for (const asked of [{ rows: 0, columns: 2 }, { rows: 2, columns: 0 }, { rows: 1, columns: most - 2 }]) {
+    assert.equal(reader.shape({ seen, id: 'table', ...asked }), null, JSON.stringify(asked))
+  }
 })
 
 test('the safe area a picture keeps to is the one ink-core owns (#577)', needsBuild, () => {
@@ -296,11 +329,11 @@ test('#919: Insert lists every insert command, by mouse and by keyboard, at the 
     return { left, right, top, bottom, width: innerWidth, height: innerHeight }
   })()`)
   assert.ok(button.left >= 0 && button.right <= button.width && button.bottom <= button.height && button.right > button.left, `Insert in reach: ${JSON.stringify(button)}`)
-  // By mouse: the list holds Picture… alone, as typed text waits for #976; nothing says it is not available.
+  // By mouse: the list holds Picture…, then the reader's shapes and the table (#351); typed text waits for #976; nothing says it is not available.
   await page.evaluate("document.getElementById('insert').click()")
   await page.until("document.getElementById('insert-menu').matches(':popover-open')")
   const names = await page.evaluate("[...document.querySelectorAll('#insert-menu [role=menuitem]')].map((item) => item.firstElementChild.textContent)")
-  assert.deepEqual(names, [COPY.inserts.picture])
+  assert.deepEqual(names, ['picture', ...reader.shapes()].map((id) => COPY.inserts[id]))
   assert.equal(await page.evaluate("document.getElementById('insert').getAttribute('aria-expanded')"), 'true')
   assert.equal(await page.evaluate("document.querySelector('#insert-menu [role=menuitem]').getAttribute('aria-disabled')"), 'false')
   assert.doesNotMatch(await page.evaluate('document.body.innerText'), /not available/i)
@@ -312,9 +345,10 @@ test('#919: Insert lists every insert command, by mouse and by keyboard, at the 
   await page.evaluate("globalThis.chosen = 0; document.getElementById('picture').click = () => { globalThis.chosen += 1 }")
   await page.press('Enter')
   await page.until("document.activeElement.dataset.insert === 'picture'")
-  for (const key of ['ArrowDown', 'End', 'Home']) {
+  const [first, ...rest] = ['picture', ...reader.shapes()]
+  for (const [key, id] of [['ArrowDown', rest[0]], ['End', rest.at(-1)], ['Home', first]]) {
     await page.press(key)
-    assert.equal(await page.evaluate('document.activeElement.dataset.insert'), 'picture', key)
+    assert.equal(await page.evaluate('document.activeElement.dataset.insert'), id, key)
   }
   await page.press('Enter')
   await page.until('globalThis.chosen === 1 && document.activeElement.id === \'insert\'')
@@ -399,7 +433,7 @@ test('#264: a note of another model than the Manta keeps Insert and says why a p
   await openEditable(NOMAD)
   await page.evaluate("document.getElementById('insert').click()")
   await page.until("document.getElementById('insert-menu').matches(':popover-open')")
-  assert.equal(await page.evaluate("document.querySelector('#insert-menu .why').textContent"), COPY.insertCopyOnly(`${NOMAD}.note`))
+  assert.equal(await page.evaluate("document.querySelector('#insert-menu .why:not([hidden])').textContent"), COPY.insertCopyOnly(`${NOMAD}.note`))
   await page.press('Escape')
   await paste({ files: ['small'] })
   await barSaid(COPY.insertCopyOnly(`${NOMAD}.note`))
@@ -564,4 +598,53 @@ test('#881: text, a selection Ink Pages cut, and an empty clipboard say what can
     document.getElementById('query').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
   })()`)
   assert.equal(await page.evaluate("document.getElementById('bar').hidden"), true)
+})
+
+/** Insert › `id` by the mouse, as the menu lists it. */
+async function insertFromMenu(id) {
+  await page.evaluate("document.getElementById('insert').click()")
+  await page.until("document.getElementById('insert-menu').matches(':popover-open') && document.querySelector('#insert-menu [data-insert=table]')")
+  await page.evaluate(`document.querySelector('#insert-menu [data-insert=${id}]').click()`)
+}
+
+test('#351: a shape from Insert lands in the middle of the page in view as one edit of one stroke, drawn at once, and one Undo takes it back', inBrave, async () => {
+  await openEditable(STROKES)
+  const untouched = await pageSum(0)
+  await insertFromMenu('star')
+  const { edit, inserted } = await oneInsert()
+  assert.equal(inserted.kind, 'stroke')
+  assert.deepEqual(edit.target.elements, [])
+  assert.ok(inserted.points.every(([x, y]) => x >= 128 && x <= MANTA.width - 128 && y >= 0 && y <= MANTA.height - 116))
+  await until(async () => (await pageSum(0)) !== untouched, 'the page shows the star')
+  await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.shapeInserted(COPY.inserts.star, 0))}`)
+  await page.until("document.getElementById('undo').getAttribute('aria-label') !== 'Nothing to Undo'")
+  await page.evaluate("document.getElementById('undo').click()")
+  await eventually('return (await queue.waitingEdits()).length === 0', 'one Undo took the shape back')
+  await until(async () => (await pageSum(0)) === untouched, 'the page is drawn as it was')
+})
+
+test('#351: Table asks for rows and columns, makes equal cells in one edit, refuses more lines than one edit holds, and Cancel changes nothing', inBrave, async () => {
+  await openEditable(STROKES)
+  await insertFromMenu('table')
+  await page.until("document.getElementById('table').open")
+  assert.equal(await page.evaluate("document.activeElement.id"), 'table-rows')
+  // More lines than one edit holds: refused in the dialog, which stays open, and nothing is kept.
+  const most = EDIT_LIMITS.elements.most
+  await page.evaluate(`document.getElementById('table-rows').value = '${most}'; document.getElementById('table-go').click()`)
+  await page.until(`document.getElementById('table-notice').textContent === ${JSON.stringify(COPY.tableTooMany(most))}`)
+  assert.equal(await page.evaluate("document.getElementById('table').open"), true)
+  await page.evaluate("document.getElementById('table-rows').value = '2'; document.getElementById('table-columns').value = '3'; document.getElementById('table-go').click()")
+  const { inserted } = await (async () => {
+    await eventually('return (await queue.waitingEdits()).length === 1', 'the table is kept')
+    const [edit] = await waitingEdits()
+    return { edit, inserted: edit.change.insert }
+  })()
+  assert.equal(inserted.length, 3 + 4, 'a line for each edge of 2 by 3 cells')
+  assert.equal(await page.evaluate("document.getElementById('table').open"), false)
+  // Cancel keeps nothing.
+  await insertFromMenu('table')
+  await page.until("document.getElementById('table').open")
+  await page.evaluate("document.getElementById('table-cancel').click()")
+  await page.until("!document.getElementById('table').open")
+  assert.equal((await waitingEdits()).length, 1)
 })

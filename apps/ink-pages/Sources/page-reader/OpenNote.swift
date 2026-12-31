@@ -917,6 +917,31 @@ extension OpenNote {
             Pasted(page: point.page, elements: $0)
         }
     }
+
+    /// A shape or a table of Insert (#351): `id` is an entry of `InsertShapes.ids`, `rows` and `columns` those of a
+    /// table; it lands as a clipping does.
+    struct Shaping: Decodable {
+        let seen: [SeenPage]
+        let at: InsertPlace.Point?
+        let id: String
+        let rows: Int?
+        let columns: Int?
+    }
+
+    /// Where the shape lands, by the core's place rule; nil when no page is seen, the id is not in the list, or the
+    /// table has too many lines or too small cells for this page.
+    func shape(_ asked: Shaping) throws -> Pasted? {
+        guard let point = asked.at ?? InsertPlace.inView(asked.seen) else { return nil }
+        let sizes = pages
+        guard sizes.indices.contains(point.page) else { throw PageFailure.damaged }
+        let size = (width: sizes[point.page].width, height: sizes[point.page].height)
+        let made =
+            asked.id == InsertShapes.tableID
+            ? InsertShapes.table(rows: asked.rows ?? 0, columns: asked.columns ?? 0, page: size)
+            : InsertShapes.elements(id: asked.id, page: size)
+        guard let made else { return nil }
+        return InsertPlace.clipping(made, at: point, page: size).map { Pasted(page: point.page, elements: $0) }
+    }
 }
 
 /// The app's zoom steps, over a page of one pixel: a magnification needs no size.

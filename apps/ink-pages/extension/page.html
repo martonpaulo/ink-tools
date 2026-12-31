@@ -136,6 +136,21 @@
     </div>
   </form>
 </dialog>
+<dialog id="table" aria-labelledby="table-title" aria-describedby="table-detail table-notice">
+  <form method="dialog" novalidate>
+    <h2 id="table-title"></h2>
+    <p id="table-detail"></p>
+    <label for="table-rows" id="table-rows-label"></label>
+    <input id="table-rows" type="number" inputmode="numeric" min="1" step="1" value="3" aria-describedby="table-notice">
+    <label for="table-columns" id="table-columns-label"></label>
+    <input id="table-columns" type="number" inputmode="numeric" min="1" step="1" value="3" aria-describedby="table-notice">
+    <p id="table-notice" class="notice" role="alert"></p>
+    <div class="actions">
+      <button type="button" id="table-cancel"></button>
+      <button type="submit" value="go" id="table-go" class="primary"></button>
+    </div>
+  </form>
+</dialog>
 <dialog id="send" aria-labelledby="send-title" aria-describedby="send-detail">
   <form method="dialog">
     <h2 id="send-title"></h2>

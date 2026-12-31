@@ -494,7 +494,22 @@ export const COPY = {
   deleteRefused: 'Ink Pages cannot delete a picture, a text box, a shape or ink under one yet, so nothing was removed. Delete it on the tablet.',
   editMenu: 'Edit',
   // Insert (#919, #264): what it lists, and the sentences of a picture picked, dropped or pasted (#881).
-  inserts: { picture: 'Picture…' },
+  inserts: {
+    picture: 'Picture…', line: 'Line', arrow: 'Arrow', rectangle: 'Rectangle', roundedRectangle: 'Rounded Rectangle',
+    ellipse: 'Ellipse', triangle: 'Triangle', diamond: 'Diamond', pentagon: 'Pentagon', hexagon: 'Hexagon', star: 'Star',
+    bracketLeft: 'Left Bracket', bracketRight: 'Right Bracket', table: 'Table…',
+  },
+  // A shape or a table inserted (#351): made of pen strokes, one edit, so one Undo.
+  shapeInserted: (name, page) => `${name} inserted on page ${number.format(page + 1)}. Undo takes it back.`,
+  shapeTooLarge: 'This does not fit the area of the page that can hold ink, so nothing was inserted. Try fewer rows or columns.',
+  tableTitle: 'Insert Table',
+  tableDetail: (most) => `Equal cells, drawn as lines. A table has at most ${number.format(most)} lines in all: its rows plus its columns plus 2.`,
+  tableRows: 'Rows',
+  tableColumns: 'Columns',
+  tableInsert: 'Insert',
+  tableCancel: 'Cancel',
+  tableTooMany: (most) => `A table can have at most ${number.format(most)} lines in all, its rows plus its columns plus 2. Choose fewer rows or columns.`,
+  tableNeedsNumbers: 'Rows and columns are whole numbers from 1.',
   insertCopyOnly: (name) => `“${name}” was made on a model Ink Pages is not tested on yet, so a picture cannot be added to it here. Add it on the tablet.`,
   pictureUnread: (name) => `Ink Pages cannot read “${name}” as a picture, so nothing was inserted. Choose a PNG or a JPEG file.`,
   pictureTooLarge: (name) => `“${name}” is too large to send to the tablet even when made smaller, so nothing was inserted. Choose a smaller picture.`,

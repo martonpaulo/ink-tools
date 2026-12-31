@@ -197,6 +197,20 @@ export class Reader {
     return this.#json('paste', encoded({ at: null, ...asked }))
   }
 
+  /** The ids of Insert's shapes and table (#351), in the order of the menu, the table last. */
+  shapes() {
+    return this.#json('shapes')
+  }
+
+  /**
+   * Where a shape or a table lands (#351): `{ seen, at, id, rows, columns }`, `id` one of `shapes()`, `rows` and
+   * `columns` for the table. Answers `{ page, elements }` as `paste` does, or null when no page is seen or it does
+   * not fit the page.
+   */
+  shape(asked) {
+    return this.#json('shape', encoded({ at: null, rows: null, columns: null, ...asked }))
+  }
+
   /**
    * A picture coming in, `width` by `height` RGBA pixels, in the Manta's greys as the tablet will show it (#264):
    * the bytes of a grey PNG of the same size, by the core's `MantaGreys`. Needs no open note.
