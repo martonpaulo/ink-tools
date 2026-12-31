@@ -21,7 +21,7 @@ feature that is Coming soon is mapped before it ships, so its rule is met when i
 
 | Action | Key | What it changes | Tablet's Undo | Own undo | Evidence |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Smart Pen › Smart Shapes | - | replaces the drawn stroke by a shape | to check: the stroke is deleted through the lasso to keep the undo history, else by its number, which clears it | none | `plugins/smart-pen/src/modules/shapes/snap.ts`, [#253](https://github.com/martonpaulo/ink-tools/issues/253); device step 1 |
+| Smart Pen › Smart Shapes | - | replaces the drawn stroke by a shape | no: one Undo removed the clean circle and did not bring the drawn stroke back, so the page was empty (observed, owner's pen, Manta, 2026-12-22) | none | [#253](https://github.com/martonpaulo/ink-tools/issues/253), `plugins/smart-pen/src/modules/shapes/snap.ts` |
 | Smart Pen › Real-Time Text | - | replaces each word's strokes by typed text | to check | «Undo Conversion» | device step 2 |
 | Smart Pen › Undo Conversion | - | brings the last converted word back as handwriting | to check | is itself the way back | device step 2 |
 | Smart Pen › Gestures | - | nothing of the page: picks a pen, the eraser or the lasso, or turns the page | exempt: changes no data | not needed | Coming soon |
@@ -101,6 +101,6 @@ back while the note is the one the edit left, else both copies stay ([#314](http
 
 Each action that breaks the rule has its own issue:
 
-- Smart Pen › Smart Shapes: no own undo, and the fallback delete by number clears the tablet's undo history ([#1013](https://github.com/martonpaulo/ink-tools/issues/1013)).
+- Smart Pen › Smart Shapes: no own undo, the tablet's Undo does not bring the stroke back, and the fallback delete by number clears the tablet's undo history ([#1013](https://github.com/martonpaulo/ink-tools/issues/1013)).
 - Send & Insert › Receive, Insert Picture, Insert PDF Page and Add Page to Note: no own undo; the tablet's Undo is not checked ([#1014](https://github.com/martonpaulo/ink-tools/issues/1014)).
 - Lasso Actions › Lookup: no own undo; the tablet's Undo is not checked ([#1015](https://github.com/martonpaulo/ink-tools/issues/1015)).
