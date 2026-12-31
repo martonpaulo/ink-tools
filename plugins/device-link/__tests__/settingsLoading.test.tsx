@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
-import {RowGroup, SwitchRow} from '@ink-tools/ui-kit';
+import {ListRow, RowGroup, SwitchRow, WORKING_TEXT} from '@ink-tools/ui-kit';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {DEVELOPER_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 import {SettingsForm} from '../App';
@@ -63,6 +63,13 @@ test('the switch shows its default, disabled, while the settings are not read (#
   const searchAgain = pressables(tree.root, copy.searchAgain);
   expect(searchAgain.length).toBeGreaterThan(0);
   expect(searchAgain.every(button => button.props.disabled === true)).toBe(true);
+});
+
+test('the waiting and the empty lines are rows, so their words never touch the line under them (#528)', () => {
+  const titles = (settings: Form['settings'], devices: Form['devices']) =>
+    mountForm(settings, devices).root.findAllByType(ListRow).map(row => row.props.title);
+  expect(titles(null, null)).toEqual(expect.arrayContaining([WORKING_TEXT, copy.searching]));
+  expect(titles(null, [])).toContain(copy.noDevice);
 });
 
 test('«Search Again» waits for the settings after a send found no receiver (#528)', () => {

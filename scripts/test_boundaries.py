@@ -311,6 +311,12 @@ class Boundaries(unittest.TestCase):
             "plugins/a/__tests__/Styles.test.tsx": "<TitleBar onClose={close} />\n<Text>Could not</Text>\n",
         }), [])
 
+    def test_an_inline_problem_is_the_shared_notice(self):
+        # Refused (#528): an alert Text of the view's own. Allowed: ui-kit's Notice, and a status Text.
+        self.assertEqual(self.tree({"plugins/a/src/Form.tsx": "<View>\n  <Text\n    accessibilityRole=\"alert\" style={s}>\n    {problem}\n  </Text>\n</View>\n"}),
+                         [("plugins/a/src/Form.tsx", "notice")])
+        self.assertEqual(self.tree({"plugins/a/src/Form.tsx": "<Notice text={problem} error />\n<Text accessibilityLiveRegion=\"polite\">{status}</Text>\n"}), [])
+
     def test_a_failure_never_ends_in_a_toast_alone(self):
         # Allowed: a notice, a toast whose block holds the failure, the port and helper declarations.
         self.assertEqual(self.tree({

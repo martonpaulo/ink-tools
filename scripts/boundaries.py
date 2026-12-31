@@ -78,6 +78,8 @@ The rules are `docs/architecture.md` › Layer rules:
   own value (#529): the string constants of `packages/ui-kit/src/controlsCopy.ts` and `problem.ts`,
   and the `word` values of its `tokens.json` (Cancel, Close, Done, Remove, Retry and the rest). The
   copy module imports the word from `@ink-tools/ui-kit/controlsCopy` or `/problem` instead.
+- `notice`: a problem that leaves a plugin view usable is ui-kit's `Notice` with `error`, never a `<Text
+  accessibilityRole="alert">` of the view's own (#528).
 - `failure-text`: a full view (a plugin view's `.tsx` that passes `onClose=`) never ends in a failure
   drawn as a plain `<Text>` beside its Close (#528): ui-kit's `ErrorView` shows what failed, the
   reason and Retry. A failure `Text` is one whose children name a failure: a string or copy key
@@ -269,6 +271,7 @@ COPY_VALUE = re.compile(r"^\s*(?:'[^']+'|\w+)\s*:\s*'([^'\\]*)',?\s*$")
 TEXT_ELEMENT = re.compile(r"<Text\b[^>]*>(.*?)</Text>", re.S)
 # Children that name a failure: its words in a string or copy key, or a failure-named expression.
 FAILURE_CHILDREN = re.compile(r"fail|error|could ?not|couldNot|cannot|\{[^}]*\b(?:message|failure)\b[^}]*\}", re.IGNORECASE)
+ALERT_TEXT = re.compile(r'<Text\b[^>]*accessibilityRole="alert"')
 LINE_COMMENT = re.compile(r"^\s*(?://|\*|/\*)")
 PYTHON_COMMENT = re.compile(r"^\s*#")
 HOST_TOOL = re.compile(r"^cli/[^/]+/src/")
@@ -592,6 +595,13 @@ def failure_texts(rel, lines):
     return [(rel, code[:match.start()].count("\n") + 1, "failure-text",
              "a failure drawn as a plain Text in a full view; show it in ui-kit's ErrorView with its reason and Retry")
             for match in TEXT_ELEMENT.finditer(code) if FAILURE_CHILDREN.search(match.group(1))]
+
+
+def own_notices(rel, lines):
+    """[(path, line number, rule, text)] for each inline problem a view draws as its own alert Text (#528)."""
+    code = "\n".join("" if LINE_COMMENT.match(line) else line for line in lines)
+    return [(rel, code[:match.start()].count("\n") + 1, "notice", "an inline problem drawn as its own alert Text; use ui-kit's Notice with error")
+            for match in ALERT_TEXT.finditer(code)]
 
 
 def lone_toasts(rel, lines):
@@ -977,6 +987,7 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
             if suffix == ".tsx":
                 found += no_close(rel, lines)
                 found += failure_texts(rel, lines)
+                found += own_notices(rel, lines)
                 is_settings, split = settings_view(rel, lines)
                 if is_settings and not split and not exempt:
                     own_settings.add(rel)
