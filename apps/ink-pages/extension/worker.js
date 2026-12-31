@@ -138,6 +138,8 @@ const calls = {
   paste: (asked) => reader.paste(asked),
   // The text box of Convert to Text (#342).
   convert: (asked) => reader.convert(asked),
+  // Where a duplicate of the selection lands (#335).
+  duplicate: (asked) => reader.duplicate(asked),
   // The shapes and the table of Insert (#351).
   shapes: () => reader.shapes(),
   shape: (asked) => reader.shape(asked),

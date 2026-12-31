@@ -923,6 +923,30 @@ extension OpenNote {
         }
     }
 
+    /// A selection's clipping of page `page` to put there once more (#335), and the duplicate made before, if any.
+    struct Duplicating: Decodable {
+        let page: Int
+        let elements: [InsertedElement]
+        let last: InsertPlace.Duplicate?
+    }
+
+    /// The elements of a duplicate, moved to their place, and what the next one in a row starts from.
+    struct Duplicated: Encodable {
+        let page: Int
+        let elements: [InsertedElement]
+        let last: InsertPlace.Duplicate
+    }
+
+    /// Where a duplicate lands, by the core's rule (`InsertPlace.duplicate`); nil when the page has no room beside it.
+    func duplicate(_ asked: Duplicating) throws -> Duplicated? {
+        let sizes = pages
+        guard sizes.indices.contains(asked.page) else { throw PageFailure.damaged }
+        let size = (width: sizes[asked.page].width, height: sizes[asked.page].height)
+        return InsertPlace.duplicate(asked.elements, page: size, last: asked.last).map {
+            Duplicated(page: asked.page, elements: $0.elements, last: $0.made)
+        }
+    }
+
     /// A shape or a table of Insert (#351): `id` is an entry of `InsertShapes.ids`, `rows` and `columns` those of a
     /// table; it lands as a clipping does.
     struct Shaping: Decodable {
