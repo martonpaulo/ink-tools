@@ -12,6 +12,7 @@ and [#965](https://github.com/martonpaulo/ink-tools/issues/965) plans which of i
 
 - [The extension page](#the-extension-page)
 - [The macOS app's design (history)](#the-macos-apps-design-history)
+- [Shapes and a table in the extension](#shapes-and-a-table-in-the-extension)
 
 ## The extension page
 
