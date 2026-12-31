@@ -7,6 +7,8 @@
 import { COPY, insertedBy } from './copy.js'
 import { destinations } from './destinations.js'
 import { logFailure } from './log.js'
+import { sayIn } from './helping.js'
+import { pressedOf } from './keys.js'
 import { entryOf, historyOf, keepHistory } from './history.js'
 import { backupOf, backUpNote, keepBeside, noteOf, renewCopy } from './library.js'
 import { aheadOf, discard, drop, editsAhead, INK_MOVED, INK_MOVED_KEPT, MISSING, PARTLY, REFUSED_BEFORE, retry, saveEdit, STATE, UNKNOWN_BASE, waitingEdits } from './queue.js'
@@ -333,15 +335,13 @@ async function showControls() {
 
 /** The platform's keys: Control or Command with Z, with Shift for Redo, and Control with Y; never in a field. */
 function keys(event) {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey) return
-  const key = event.key.toLowerCase()
-  const redo = (key === 'z' && event.shiftKey) || (key === 'y' && event.ctrlKey && !event.shiftKey)
-  if (key !== 'z' && !redo) return
+  const name = pressedOf(event, ['undo', 'redo'])
+  if (!name) return
   if (document.body.dataset.view !== 'reading' || document.querySelector('dialog[open]')) return
   // A field undoes its own typing.
   if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return
   event.preventDefault()
-  void step(redo)
+  void step(name === 'redo')
 }
 
 // MARK: Refusals
@@ -386,7 +386,7 @@ function notify(sentence, key = '', retried = false) {
   $('refused').dataset.step = ''
   $('retry').hidden = !retried
   $('refused').hidden = false
-  $('refused-notice').textContent = sentence
+  sayIn($('refused-notice'), sentence)
 }
 
 /** Says why Undo or Redo changed nothing, while the note `shown` it was asked for is still open. */
@@ -400,7 +400,7 @@ function hideRefused() {
   $('refused').hidden = true
   $('refused').dataset.key = ''
   $('refused').dataset.step = ''
-  $('refused-notice').textContent = ''
+  sayIn($('refused-notice'), '')
 }
 
 /** Try Again: the refused edit waits to be sent again, and Undo takes it back once more. */

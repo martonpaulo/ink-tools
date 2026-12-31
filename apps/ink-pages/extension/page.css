@@ -197,6 +197,31 @@ dialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap
 #printing { width: min(calc(100% - 2 * var(--space-s)), var(--dialog)); }
 #printing progress { display: block; width: 100%; margin-top: var(--space-s); accent-color: var(--accent); }
 #printing p { font-variant-numeric: tabular-nums; }
+/* Help (#910): wider than a question, as it is read; its title and Done stay while its parts scroll. Learn More beside a
+   failure is a link in the look of the words around it. */
+#start .more { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2xs); }
+.learn, .link { flex: none; height: auto; min-height: 1.5rem; padding: 0; border-color: transparent; background: transparent; color: var(--accent); text-align: start; text-decoration: underline; }
+.learn { justify-self: center; }
+.place .learn, dialog .learn { justify-self: start; }
+#help { width: min(calc(100% - 2 * var(--space-s)), var(--library)); max-width: none; height: min(calc(100% - 2 * var(--space-s)), 48rem); max-height: none; padding: 0; }
+#help[open] { display: flex; flex-direction: column; }
+.help-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); padding: var(--space-s) var(--space-m); border-bottom: var(--hairline) solid var(--line); }
+#help-body { flex: 1; min-height: 0; padding: var(--space-s) var(--space-m) var(--space-l); overflow: auto; }
+#help-list { display: flex; flex-wrap: wrap; gap: var(--space-3xs) var(--space-s); margin: 0; padding: 0; list-style: none; }
+#help h3 { margin-top: var(--space-l); font-size: var(--text-md); scroll-margin-top: var(--space-s); }
+#help h4 { margin-top: var(--space-s); font-size: var(--text-sm); }
+#help p, #help ol, #help dl { max-width: 65ch; margin: var(--space-2xs) 0 0; color: var(--text); text-wrap: pretty; }
+#help ol { padding-inline-start: var(--space-m); list-style: decimal; }
+#help li + li { margin-top: var(--space-3xs); }
+#help-list li + li { margin-top: 0; }
+.help-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-3xs) var(--space-s); padding-block: var(--space-2xs); border-bottom: var(--hairline) solid var(--line); }
+.help-row dt { font-weight: 600; }
+.help-row dd { margin: 0; }
+#help .key { padding: 0 var(--space-3xs); border: var(--hairline) solid var(--control-line); border-radius: var(--radius-m); font: inherit; font-size: var(--text-sm); white-space: nowrap; }
+#reading-help { margin-inline-start: auto; border-color: transparent; background: transparent; font-size: var(--text-sm); }
+#reading-help:hover { background: var(--hover); }
+@media (width <= 30rem) { .help-row { grid-template-columns: minmax(0, 1fr); } }
+
 /* Export Notes (#914): the notes scroll inside the dialog, so its buttons stay in view; a check keeps its words beside it. */
 #export { width: min(calc(100% - 2 * var(--space-s)), var(--dialog)); }
 #export .check { display: flex; align-items: center; gap: var(--space-2xs); min-width: 0; margin-top: var(--space-s); }

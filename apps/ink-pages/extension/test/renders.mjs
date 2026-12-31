@@ -307,6 +307,23 @@ const STATES = {
     await page.evaluate("document.getElementById('export-go').click()")
     await page.until("document.querySelectorAll('#export-result li').length === 2")
   },
+  // Help (#910): over the first screen, at its keys, and Learn More beside a tablet that did not answer.
+  help: async (page) => {
+    await page.evaluate("document.getElementById('open-help').click()")
+    await page.until("document.getElementById('help').open")
+  },
+  'help-keys': async (page) => {
+    await STATES.help(page)
+    await page.evaluate("document.getElementById('help-keys-title').closest('section').scrollIntoView()")
+  },
+  'learn-more': async (page) => {
+    await open(WITH_WORDS)(page)
+    await page.evaluate(`(async () => {
+      const [{ COPY }, { sayIn }] = await Promise.all([import('./copy.js'), import('./helping.js')])
+      document.getElementById('bar').hidden = false
+      sayIn(document.getElementById('bar-notice'), COPY.connectionFailure('unreachable', 'tablet'))
+    })()`)
+  },
   // A note changed on both sides kept as two copies, and a note whose session ended (#360): kept notes of the
   // tablet, which is not paired here, so nothing is sent.
   'library-copies': async (page) => {

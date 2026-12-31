@@ -75,7 +75,10 @@
     <button type="button" id="save-backups">Save Backups…</button>
     <button type="button" id="export-notes"></button>
   </section>
-  <button type="button" id="open-settings" aria-keyshortcuts="Control+Comma Meta+Comma"></button>
+  <div class="more">
+    <button type="button" id="open-settings" aria-keyshortcuts="Control+Comma Meta+Comma"></button>
+    <button type="button" id="open-help"></button>
+  </div>
 </main>
 
 <main id="settings" aria-labelledby="settings-title">
@@ -103,6 +106,15 @@
     <ul id="details-rows"></ul>
   </details>
 </main>
+<dialog id="help" aria-labelledby="help-title">
+  <div class="help-head">
+    <h2 id="help-title"></h2>
+    <button type="button" id="help-done"></button>
+  </div>
+  <div id="help-body">
+    <nav id="help-parts"><ul id="help-list"></ul></nav>
+  </div>
+</dialog>
 <dialog id="setup" aria-labelledby="setup-title" aria-describedby="setup-hint">
   <form method="dialog" novalidate>
     <h2 id="setup-title"></h2>
@@ -307,6 +319,7 @@
   <footer id="sync">
     <button type="button" id="sync-state" popovertarget="sync-events" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#icon-synced"/></svg><span id="sync-word"></span></button>
     <p id="sync-said" class="unseen" role="status"></p>
+    <button type="button" id="reading-help"></button>
   </footer>
   <div id="edit-menu" popover role="menu" aria-labelledby="edit"></div>
   <div id="insert-menu" popover role="menu" aria-labelledby="insert"></div>

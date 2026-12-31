@@ -191,6 +191,24 @@
       ]
     },
     {
+      "path": "help/ink-pages/index.html",
+      "title": "Ink Pages help | Ink Tools",
+      "description": "How to open and edit a Supernote note with Ink Pages in your browser, connect the tablet, read each state, and every key.",
+      "inlineScript": false,
+      "crumb": "Ink Pages help",
+      "sections": [
+        {
+          "type": "page-hero",
+          "title": "Ink Pages help",
+          "summary": "How to open and edit your notes in the browser, connect the tablet, and what each state means. The same help is inside Ink Pages, and works there with no network."
+        },
+        {
+          "type": "fragment",
+          "name": "help-ink-pages"
+        }
+      ]
+    },
+    {
       "path": "404.html",
       "title": "Page not found | Ink Tools",
       "description": "This page does not exist on the Ink Tools site. The home page lists every tool.",

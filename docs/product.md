@@ -169,7 +169,8 @@ footer and look, `fragments/` the content, and `site/styles/site.css` what is In
 ([#988](https://github.com/martonpaulo/ink-tools/issues/988)). Never edit a built page. To change one:
 
 1. Edit its fragment. The lists of tools, packs, downloads and credits come from
-   `python3 scripts/site_figures.py --root .`, and the gallery from `python3 scripts/site_media.py write`.
+   `python3 scripts/site_figures.py --root .`, the gallery from `python3 scripts/site_media.py write`, and
+   the help of Ink Pages from `node apps/ink-pages/scripts/site-help.mjs` ([#910](https://github.com/martonpaulo/ink-tools/issues/910)).
 2. Run `node ~/proj/workbench/workbench/skills/bench-setup/scripts/site.mjs build`.
 3. Run `node plugins/account-sync/scripts/site-assets.cjs`, which gives the tablet's sign-in result page the same look.
 

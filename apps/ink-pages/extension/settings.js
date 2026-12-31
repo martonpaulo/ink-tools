@@ -11,6 +11,7 @@ import { COPY } from './copy.js'
 import { destinations } from './destinations.js'
 import { developerTools, exportName, exportText, keptLines, showDeveloperTools, turnDetailedLogs } from './developer.js'
 import { logFailure } from './log.js'
+import { sayIn } from './helping.js'
 import { listNotes, noteOf, space } from './library.js'
 import { NoteWorker } from './note-worker.js'
 import { reportBugUrl, systemFacts } from './report.js'
@@ -26,7 +27,7 @@ function element(tag, properties = {}, ...children) {
 
 /** Says a sentence at the top of Settings, or clears it. */
 function say(sentence = '') {
-  $('settings-notice').textContent = sentence
+  sayIn($('settings-notice'), sentence)
 }
 
 let shown = 0
@@ -135,7 +136,7 @@ function walkSteps(route) {
     $('setup-hint').textContent = step.hint
     $('setup-go').textContent = step.action
     $('setup-field').value = ''
-    $('setup-notice').textContent = ''
+    sayIn($('setup-notice'), '')
     $('setup-field').inputMode = steps[at].ask === 'code' ? 'numeric' : steps[at].ask === 'account' ? 'email' : 'decimal'
     $('setup-secret-label').textContent = step.secret ?? ''
     $('setup-secret-label').hidden = $('setup-secret').hidden = !step.secret
@@ -167,7 +168,7 @@ function walkSteps(route) {
         at = 0
         showStep()
       }
-      $('setup-notice').textContent = COPY.connectionFailure(error.kind, route)
+      sayIn($('setup-notice'), COPY.connectionFailure(error.kind, route))
       $('setup-field').select()
     } finally {
       go.removeAttribute('aria-disabled')

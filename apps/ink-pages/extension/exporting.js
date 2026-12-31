@@ -103,7 +103,7 @@ export function startExport({ module, wanted, changed }) {
       part(COPY.exportPartly(left.length), left.map(COPY.exportPart))
       part(COPY.exportRenamed(renamed.length), renamed.map(COPY.exportRename))
     } catch (error) {
-      if (error.kind === 'cancelled') return
+      if (error.kind === 'canceled') return
       logFailure(error)
       said.push(element('p', { textContent: COPY.notesFailure(error.kind === 'zipFull' ? 'zipFull' : 'failed') }))
     } finally {

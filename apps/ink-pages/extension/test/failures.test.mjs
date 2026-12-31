@@ -117,8 +117,8 @@ test('every failure of Join with Another Note has its row, and each refusal of t
 test('every reason Export Notes leaves a note or its file out has its row (#914)', () => {
   const kinds = unique([...swiftCases, ...thrown('reader.js'), ...thrown('worker.js'), ...thrown('note-worker.js'), ...thrown('export-notes.js'), ...thrown('zip.js'), 'gone'])
   assert.ok(kinds.includes('noPage') && kinds.includes('zipFull'), kinds.join(', '))
-  // The person asked for a cancelled export, so it says nothing.
-  assert.deepEqual(missing(kinds, (kind) => kind === 'cancelled' || Object.hasOwn(FAILURES.notes, kind)), [])
+  // The person asked for a canceled export, so it says nothing.
+  assert.deepEqual(missing(kinds, (kind) => kind === 'canceled' || Object.hasOwn(FAILURES.notes, kind)), [])
 })
 
 test('every failure of the library and its storage has its row', () => {
