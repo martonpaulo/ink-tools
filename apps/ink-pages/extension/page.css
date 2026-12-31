@@ -603,6 +603,8 @@ header {
 @page upright { size: portrait; }
 @page landscape { size: landscape; }
 @media print {
+  /* No desk color round a page when the person prints background graphics. */
+  html, body { background: none; }
   body > :not(#paper) { display: none !important; }
   #paper { display: block; }
   #paper img { display: block; width: 100%; height: 100vh; object-fit: contain; break-after: page; page: upright; }
