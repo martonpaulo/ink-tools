@@ -12,7 +12,7 @@ const EXTENSION = `${APP}/extension`
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'list-width', 'stars', 'no-stars', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
   'download-menu', 'export-left-out', 'exported', 'printing', 'print-unprinted',
-  'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'library-copies', 'export-notes', 'export-notes-done', 'versions', 'help', 'help-keys', 'learn-more', 'remove', 'editing', 'selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
+  'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'library-copies', 'export-notes', 'export-notes-done', 'versions', 'free-space', 'low-space', 'help', 'help-keys', 'learn-more', 'remove', 'editing', 'selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded',
   'not-downloaded', 'downloaded',
@@ -65,7 +65,7 @@ const RULES = [
   { paths: [`${APP}/NoteFormat/Tests/`], screens: [], why: 'a test of the reader' },
   { paths: [`${APP}/NoteFormat/Tests/NoteFormatTests/Fixtures/`], screens: OPENS, why: 'the sample notes the screens open' },
   {
-    paths: [`${EXTENSION}/library.js`, `${EXTENSION}/store.js`, `${EXTENSION}/backups.js`],
+    paths: [`${EXTENSION}/library.js`, `${EXTENSION}/store.js`],
     screens: ['start', 'reading', 'library', 'search-all', 'library-filters', 'library-copies', 'remove', ...SYNC, ...EDITS, ...DEVELOPER], why: 'keeps each note opened, which the first screen and Note Structure list, its sends, its history and the lines Developer Tools keep',
   },
   {
@@ -86,6 +86,7 @@ const RULES = [
   { paths: [`${EXTENSION}/export.js`], screens: ['start', 'reading', 'download-menu', 'export-left-out', 'exported'], why: 'the text and the PDF an export gives, loaded by the note\'s worker (#901, #941)' },
   { paths: [`${EXTENSION}/exporting.js`, `${EXTENSION}/export-notes.js`, `${EXTENSION}/zip.js`], screens: ['start', 'library', 'export-notes', 'export-notes-done'], why: 'Export Notes: its dialog, its files and their ZIP (#914)' },
   { paths: [`${EXTENSION}/help.js`, `${EXTENSION}/helping.js`], screens: ['start', 'help', 'help-keys', 'learn-more'], why: 'Help and Learn More (#910)' },
+  { paths: [`${EXTENSION}/backups.js`], screens: ['start', 'library', 'free-space', 'low-space'], why: 'which backups may leave and when the space is low (#523)' },
   { paths: [`${EXTENSION}/versions.js`], screens: ['start', 'versions'], why: 'the versions of a note (#515)' },
   { paths: [`${EXTENSION}/keys.js`], screens: ['start', 'help-keys', 'menu', 'edit-menu'], why: 'the keys that Help and the menus show (#910)' },
   { paths: [`${EXTENSION}/save.js`], screens: ['start', 'send', 'send-taken'], why: 'sends a whole note (#504)' },

@@ -13,7 +13,8 @@ import { $, element } from './dom.js'
 import { developerTools, exportName, exportText, keptLines, showDeveloperTools, turnDetailedLogs } from './developer.js'
 import { logFailure } from './log.js'
 import { sayIn } from './helping.js'
-import { listNotes, noteOf, space } from './library.js'
+import { forgetCovers } from './covers.js'
+import { freeBackups, listNotes, lowSpace, noteOf, space, spareSpace } from './library.js'
 import { NoteWorker } from './note-worker.js'
 import { reportBugUrl, systemFacts } from './report.js'
 import { shell } from './shell.js'
@@ -29,7 +30,7 @@ let shown = 0
 export async function showSettings() {
   const showing = shown += 1
   const routes = Object.keys(destinations)
-  const [states, notes, used, developer] = await Promise.all([
+  const [states, notes, used, developer, low] = await Promise.all([
     Promise.all(routes.map((route) => destinations[route].state().catch(() => null))),
     listNotes(),
     space(),
@@ -37,6 +38,7 @@ export async function showSettings() {
       logFailure(error)
       return null
     }),
+    lowSpace().catch(() => null),
   ])
   const lines = developer?.show ? await keptLines().catch(() => null) : []
   if (showing !== shown) return
@@ -44,6 +46,7 @@ export async function showSettings() {
   const waiting = (route) => notes.filter((note) => note.route === route).reduce((sum, { edits }) => sum + edits, 0)
   $('connections').replaceChildren(...routes.map((route, at) => row(route, states[at], waiting(route))))
   $('used').replaceChildren(...COPY.used(used).map((line) => element('li', { textContent: line })))
+  $('low-space').textContent = low === null ? '' : COPY.lowSpace(low)
   // The counts alone, as Brave's count has its own line.
   const details = [COPY.space({ ...used, usage: null }), COPY.allowed(used),
     ...routes.flatMap((route, at) => (states[at]?.account ? [COPY.connection(route).details(states[at].account)] : []))]
@@ -386,13 +389,37 @@ function startDeveloperTools() {
 }
 
 /** Fills the words that never change, once. */
+/** Free Space… (#523): says what would leave and what stays, then removes it; Cancel and Escape remove nothing. */
+async function askFreeSpace() {
+  const asking = $('freeing')
+  try {
+    $('freeing-title').textContent = COPY.freeSpaceTitle(await spareSpace())
+    asking.returnValue = 'cancel'
+    asking.showModal()
+    await new Promise((resolve) => { asking.addEventListener('close', resolve, { once: true }) })
+    if (asking.returnValue !== 'free') return
+    const freed = await freeBackups()
+    await forgetCovers()
+    await showSettings()
+    say(COPY.freedSpace(freed))
+  } catch (error) {
+    logFailure(error)
+    say(COPY.freeSpaceFailed)
+  }
+}
+
 export function startSettings() {
   startDeveloperTools()
   $('settings-title').textContent = COPY.settings
   $('settings-done').textContent = COPY.done
   $('connections-title').textContent = COPY.connectionsTitle
   $('space-title').textContent = COPY.spaceTitle
-  $('free-space').textContent = COPY.freeSpace
+  const space = {
+    'free-space': COPY.freeSpace, 'free-space-go': COPY.freeSpaceGo, 'freeing-detail': COPY.freeSpaceDetail,
+    'freeing-cancel': COPY.cancel, 'freeing-go': COPY.freeSpaceDo,
+  }
+  for (const [id, words] of Object.entries(space)) $(id).textContent = words
+  $('free-space-go').addEventListener('click', () => void askFreeSpace())
   $('report-title').textContent = COPY.reportTitle
   $('report-about').textContent = COPY.reportAbout
   $('report-bug').textContent = COPY.reportBug

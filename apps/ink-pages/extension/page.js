@@ -13,7 +13,7 @@ import { EDIT_LIMITS } from './edit-limits.js'
 import { turnOnEditing } from './editing.js'
 import { active, apply, NO_FILTER } from './filters.js'
 import { base64 } from './helper-request.js'
-import { backupsZip, COMPUTER, keepNote, keepPlace, listNotes, loadIndex, markDownloaded, noteOf, placeOf, removeNote, space, starNote } from './library.js'
+import { backupsZip, COMPUTER, keepNote, keepPlace, listNotes, loadIndex, lowSpace, markDownloaded, noteOf, placeOf, removeNote, space, starNote } from './library.js'
 import { logFailure } from './log.js'
 import { NoteWorker } from './note-worker.js'
 import { DISCARDED, discardEdit, editsAhead, EDITING_OFF, editsToCopy, MISSING, MOST_CHANGE, saveEdit, STATE } from './queue.js'
@@ -112,6 +112,9 @@ async function keep(file, { hash, words }, { route, where }) {
       void followQueue()
       void askChanged()
       notePlace()
+      // Little space left is said while this note and its edits still fit (#523), and never over another sentence.
+      const low = await lowSpace().catch(() => null)
+      if (low !== null && shown === note && $('bar').hidden) say(COPY.lowSpace(low))
     }
   } catch (error) {
     logFailure(error)
@@ -3195,6 +3198,8 @@ async function showLibrary() {
   showPlaces()
   if (searchAll.value.trim()) void searchEverywhere()
   $('space').textContent = COPY.space(used)
+  const low = await lowSpace().catch(() => null)
+  $('library-low-space').textContent = low === null ? '' : COPY.lowSpace(low)
   markBackups($('save-backups'), used.backups)
   // Each other place answers in its own time: a slow one never holds the notes of this computer.
   for (const connection of Object.values(destinations)) void lookIn(connection, showing)

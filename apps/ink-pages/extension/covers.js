@@ -61,6 +61,14 @@ async function make(id, hash, module) {
   return picture
 }
 
+/** Removes every picture (#523): each is made again when its row is seen. */
+export async function forgetCovers() {
+  asked.clear()
+  await (await navigator.storage.getDirectory()).removeEntry(FOLDER, { recursive: true }).catch((error) => {
+    if (error.name !== 'NotFoundError') throw error
+  })
+}
+
 /** Removes the picture of a version no kept note has any more. */
 export async function forgetCover(hash) {
   asked.delete(hash)

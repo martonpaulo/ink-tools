@@ -274,6 +274,22 @@ const STATES = {
     await page.evaluate("document.getElementById('export-go').click()")
     await page.until("document.querySelectorAll('#export-result li').length === 2")
   },
+  // Free Space (#523), asked in Settings, and the sentence on the first screen while little space is left.
+  'free-space': async (page) => {
+    await STATES.library(page)
+    await page.evaluate("document.getElementById('open-settings').click()")
+    await page.until("document.getElementById('used').children.length > 0")
+    await page.evaluate("document.getElementById('free-space-go').click()")
+    await page.until("document.getElementById('freeing').open")
+  },
+  'low-space': async (page) => {
+    await STATES.library(page)
+    await page.evaluate(`(async () => {
+      const { COPY } = await import('./copy.js')
+      document.getElementById('library-low-space').textContent = COPY.lowSpace(700 * 1024 * 1024)
+    })()`)
+    await page.evaluate("document.getElementById('library-low-space').scrollIntoView({ block: 'center' })")
+  },
   // The versions of a note (#515): two backups, one kept when a version was brought back.
   versions: async (page) => {
     await STATES.library(page)

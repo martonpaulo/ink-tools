@@ -1,6 +1,6 @@
 // The library (#971): the notes kept in the extension's own storage, their words for the search, and
 // their whole-note backups (#890). The page and the background worker use it alike, over store.js.
-import { LIMITS, toRemove } from './backups.js'
+import { freeable, LIMITS, LOW_SPACE, toRemove } from './backups.js'
 import { SIGNED_OUT } from './connection.js'
 import { forgetHistory, heldIn } from './history.js'
 import { answer, transaction } from './store.js'
@@ -303,6 +303,32 @@ export async function space() {
   })
   const { usage = null, quota = null } = await navigator.storage.estimate()
   return { ...counts, usage, quota }
+}
+
+/** Inside a transaction over `backups`, `edits` and `history`: the backups no waiting edit and no Undo needs, but each note's newest (#523). */
+async function spare({ backups, edits, history }) {
+  const waiting = (await answer(edits.getAll())).filter(({ state }) => IN_QUEUE.has(state)).map(({ backup }) => backup)
+  return freeable(await answer(backups.getAll()), new Set([...waiting, ...await heldIn({ history })]))
+}
+
+/** What Free Space would remove (#523), `{ count, bytes }` of backups; the pictures of first pages go too, and come again. */
+export const spareSpace = () => transaction(['backups', 'edits', 'history'], 'readonly', async (stores) => {
+  const leaving = await spare(stores)
+  return { count: leaving.length, bytes: leaving.reduce((sum, { size }) => sum + size, 0) }
+})
+
+/** Removes what `spareSpace` counted, chosen again in this one transaction: an edit made meanwhile keeps its backup. */
+export const freeBackups = () => transaction(['backups', 'edits', 'history'], 'readwrite', async (stores) => {
+  const leaving = await spare(stores)
+  for (const { id } of leaving) await answer(stores.backups.delete(id))
+  return { count: leaving.length, bytes: leaving.reduce((sum, { size }) => sum + size, 0) }
+})
+
+/** The bytes left for Ink Pages when they are few (#523), so the person hears it before a save fails; null otherwise, or unknown. */
+export async function lowSpace() {
+  const { usage = null, quota = null } = await navigator.storage.estimate()
+  const left = usage === null || quota === null ? null : Math.max(quota - usage, 0)
+  return left !== null && left < LOW_SPACE ? left : null
 }
 
 /** The most characters of a note's name in a folder name, well under every system's 255 bytes. */

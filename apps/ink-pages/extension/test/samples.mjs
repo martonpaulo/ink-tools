@@ -109,6 +109,24 @@ export function withUnreadablePages(bytes) {
   return bytes
 }
 
+/** Sample `name` made `count` pages long (#523): its page list names its own pages again, so no page is written anew. */
+export function longer(name, count) {
+  const bytes = sample(name).bytes
+  const view = new DataView(bytes.buffer)
+  const footerAt = view.getUint32(bytes.length - 4, true)
+  const footer = new TextDecoder().decode(bytes.slice(footerAt + 4, footerAt + 4 + view.getUint32(footerAt, true)))
+  const pages = [...footer.matchAll(/<PAGE(\d+):(\d+)>/g)].map(([, , at]) => at)
+  const more = Array.from({ length: Math.max(count - pages.length, 0) }, (_, at) => `<PAGE${pages.length + at + 1}:${pages[at % pages.length]}>`)
+  const text = new TextEncoder().encode(footer + more.join(''))
+  const note = new Uint8Array(footerAt + 4 + text.length + 8)
+  note.set(bytes.slice(0, footerAt))
+  new DataView(note.buffer).setUint32(footerAt, text.length, true)
+  note.set(text, footerAt + 4)
+  note.set(new TextEncoder().encode('tail'), note.length - 8)
+  new DataView(note.buffer).setUint32(note.length - 4, footerAt, true)
+  return note
+}
+
 /** The part a note made by `withUnknownPart` names on its first page: a recording, which the reader does not know. */
 export const UNKNOWN_PART = 'AUDIOTRACK'
 
