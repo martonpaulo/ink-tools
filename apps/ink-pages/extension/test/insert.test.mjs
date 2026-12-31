@@ -355,6 +355,21 @@ test('#919: Insert lists every insert command, by mouse and by keyboard, at the 
   assert.equal(await page.evaluate("document.getElementById('picture').accept"), 'image/*')
 })
 
+test('#351: in a short window the Insert list stays inside it and scrolls, and a refused table marks its fields', inBrave, async () => {
+  await openEditable(STROKES, { size: { width: 480, height: 300 } })
+  await page.evaluate("document.getElementById('insert').click()")
+  await page.until("document.getElementById('insert-menu').matches(':popover-open') && document.querySelector('#insert-menu [data-insert=table]')")
+  const box = await page.evaluate("(() => { const menu = document.getElementById('insert-menu'); const { top, bottom } = menu.getBoundingClientRect(); return { top, bottom, scrolls: menu.scrollHeight > menu.clientHeight } })()")
+  assert.ok(box.top >= 0 && box.bottom <= 300 && box.scrolls, `the list fits the window and scrolls: ${JSON.stringify(box)}`)
+  await page.evaluate("document.querySelector('#insert-menu [data-insert=table]').click()")
+  await page.until("document.getElementById('table').open")
+  await page.evaluate("document.getElementById('table-rows').value = '60'; document.getElementById('table-go').click()")
+  await page.until("document.getElementById('table-notice').textContent !== ''")
+  assert.equal(await page.evaluate("document.getElementById('table-rows').getAttribute('aria-invalid')"), 'true')
+  assert.equal(await page.evaluate('document.activeElement.id'), 'table-rows')
+  assert.equal(await page.evaluate("document.getElementById('table').getAttribute('aria-describedby')"), 'table-detail')
+})
+
 test('#919: in a narrow window the note\'s place leaves first, and the page number stays', inBrave, async () => {
   await openEditable(STROKES, { size: NARROWEST })
   const parts = () => page.evaluate(`(() => {

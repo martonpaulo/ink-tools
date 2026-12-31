@@ -484,7 +484,7 @@ header {
 #edit-menu button:has(.why:not([hidden])) { flex-wrap: wrap; row-gap: var(--space-3xs); height: auto; padding-block: calc((var(--control) - 1lh) / 2); white-space: normal; }
 #edit-menu .why { flex-basis: 100%; color: var(--secondary); font-size: var(--text-sm); }
 #edit-menu .why[hidden] { display: none; }
-#insert-menu { max-width: min(calc(100vw - 2 * var(--space-s)), 24rem); }
+#insert-menu { max-width: min(calc(100vw - 2 * var(--space-s)), 24rem); max-height: calc(100dvh - 2 * var(--space-s)); overflow-y: auto; }
 #insert-menu button { flex-direction: column; align-items: flex-start; gap: var(--space-3xs); height: auto; white-space: normal; }
 #insert-menu .why { color: var(--secondary); font-size: var(--text-sm); }
 #insert-menu .why[hidden] { display: none; }

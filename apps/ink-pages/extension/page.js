@@ -2349,7 +2349,7 @@ function openMenu(anchor, page, opener = null) {
  */
 async function openInsertMenu() {
   if (!note) return
-  await fillShapes(note)
+  await fillShapes(note).catch(() => say(COPY.insertShapesFailed))
   if (!note) return
   const why = insertBlocked(note)
   // The reason shows once, under the last entry, and describes each one (the list has many entries, #351).
@@ -2703,6 +2703,7 @@ function askTable() {
   $('table-cancel').textContent = COPY.tableCancel
   $('table-go').textContent = COPY.tableInsert
   $('table-notice').textContent = ''
+  for (const field of [$('table-rows'), $('table-columns')]) { field.removeAttribute('aria-invalid'); field.max = String(most - 3) }
   tableAsk.returnValue = 'cancel'
   tableAsk.showModal()
   $('table-rows').focus()
@@ -2714,8 +2715,14 @@ $('table').addEventListener('submit', (event) => {
   const [rows, columns] = [$('table-rows'), $('table-columns')].map((field) => Number(field.value))
   const whole = (value) => Number.isInteger(value) && value >= 1
   const most = EDIT_LIMITS.elements.most
-  if (!whole(rows) || !whole(columns)) return void ($('table-notice').textContent = COPY.tableNeedsNumbers)
-  if (rows + columns + 2 > most) return void ($('table-notice').textContent = COPY.tableTooMany(most))
+  const refuse = (sentence, fields) => {
+    $('table-notice').textContent = sentence
+    for (const field of [$('table-rows'), $('table-columns')]) field.setAttribute('aria-invalid', String(fields.includes(field)))
+    fields[0].focus()
+  }
+  const both = [$('table-rows'), $('table-columns')]
+  if (!whole(rows) || !whole(columns)) return refuse(COPY.tableNeedsNumbers, both.filter((field) => !whole(Number(field.value))))
+  if (rows + columns + 2 > most) return refuse(COPY.tableTooMany(most), both)
   tableAsk.close('go')
   void pasteClipping({ elements: [], held: [] }, { id: TABLE, rows, columns })
 })

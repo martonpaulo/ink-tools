@@ -512,6 +512,7 @@ export const COPY = {
   tableInsert: 'Insert',
   tableCancel: 'Cancel',
   tableTooMany: (most) => `A table can have at most ${number.format(most)} lines in all, its rows plus its columns plus 2. Choose fewer rows or columns.`,
+  insertShapesFailed: 'The shapes could not be listed. Picture is still available.',
   tableNeedsNumbers: 'Rows and columns are whole numbers from 1.',
   insertCopyOnly: (name) => `“${name}” was made on a model Ink Pages is not tested on yet, so a picture cannot be added to it here. Add it on the tablet.`,
   pictureUnread: (name) => `Ink Pages cannot read “${name}” as a picture, so nothing was inserted. Choose a PNG or a JPEG file.`,
