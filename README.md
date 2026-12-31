@@ -209,7 +209,7 @@ Each project's license, and what Ink Tools took from it, is in the `NOTICE.md` o
 ## License
 
 [GPL-3.0-or-later](LICENSE) © 2026 Marton Paulo: version 3 of the GNU General Public License or, at your option,
-any later version. The words, pictures and videos of the website are under
+any later version. The words and pictures of the website are under
 [CC BY-NC-SA 4.0](site/LICENSE). A version already published keeps the license it was published under.
 
 [`NOTICE.md`](NOTICE.md) lists the third-party parts and why each license fits; each subproject keeps
