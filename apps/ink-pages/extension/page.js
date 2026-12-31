@@ -22,6 +22,7 @@ import { replaceNote, SaveError } from './save.js'
 import { showSettings, startSettings } from './settings.js'
 import { shell } from './shell.js'
 import { answer, transaction } from './store.js'
+import { $, element, isMac } from './dom.js'
 import { startExport } from './exporting.js'
 import { sayIn, startHelp } from './helping.js'
 import { KEYS, keysShown, pressed, pressedOf } from './keys.js'
@@ -44,7 +45,6 @@ const LINK_LIFE = 60_000
 const FIT_WIDTH = 'fitWidth'
 const FITS = [FIT_WIDTH, 'fitPage']
 
-const $ = (id) => document.getElementById(id)
 const [view, side, list, results, headings, stars] = [$('pages'), $('side'), $('list'), $('results'), $('headings'), $('stars')]
 const [query, count, zoomMenu, layoutMenu] = [$('query'), $('count'), $('zoom'), $('layout')]
 const narrow = matchMedia('(width <= 40rem)')
@@ -61,12 +61,6 @@ module.catch((error) => {
   logFailure(error)
   say(COPY.failure('start'))
 })
-
-function element(tag, properties = {}, ...children) {
-  const made = Object.assign(document.createElement(tag), properties)
-  made.append(...children)
-  return made
-}
 
 /** Says a sentence where the person looks: under the first screen's words, or in the bar under the note's pages. */
 function say(sentence = '') {
@@ -1170,7 +1164,6 @@ const HOLE_MARGIN = 2
 const NONE = Object.freeze({ page: null, ids: [] })
 /** The reason of a move that no target can name (`FAILURES.edit` of copy.js). */
 const NO_TARGET = 'noTarget'
-const isMac = /Mac/.test(navigator.platform)
 
 /** The page under a pointer, by its place: the paper lies under the ring of the focused view, so it is never the target. */
 const pageAt = ({ clientX, clientY }) => note?.pages.find(({ near, sheet }) => {
@@ -2131,6 +2124,9 @@ view.addEventListener('keydown', (event) => {
   shown.going = shown.going.then(() => goToElement(shown, way)).catch(logFailure)
 })
 
+/** The parts a page is cut in, across and down, to say where an element is. */
+const THIRDS = 3
+
 /** The first page from `page` on, a step `by` at a time, that has a stop: `{ page, stops }`, or null. */
 async function stopsFrom(shown, page, by) {
   for (let at = page; shown.pages[at]; at += by) {
@@ -2176,7 +2172,7 @@ async function goToElement(shown, way) {
   await setSelection({ page: page.page, ids })
   if (shown !== note) return
   showInView(page, stop.box)
-  const third = (middle, whole) => Math.min(Math.floor(3 * middle / whole), 2)
+  const third = (middle, whole) => Math.min(Math.floor(THIRDS * middle / whole), THIRDS - 1)
   const place = COPY.elementPlace(third((stop.box.left + stop.box.right) / 2, page.width), third((stop.box.top + stop.box.bottom) / 2, page.height))
   const said = COPY.element({ ...stop, count: stop.ids.length }, place, page.page, at, found.stops.length)
   announce(way === 'addElement' ? COPY.elementAdded(said, ids.length) : said)

@@ -1,19 +1,13 @@
 // The dialog of Export Notes (#914): which notes, in which form, the progress with Cancel, and what the file does not
 // hold as the note is. The export itself is export-notes.js.
 import { COPY } from './copy.js'
+import { $, element } from './dom.js'
 import { changedNotes, exportNotes, FORMS, keepRecord } from './export-notes.js'
 import { listNotes } from './library.js'
 import { logFailure } from './log.js'
 
 /** How long the ZIP's address stays valid, in ms: the download reads it at once. */
 const LINK_LIFE = 60_000
-
-const $ = (id) => document.getElementById(id)
-const element = (tag, properties = {}, ...children) => {
-  const made = Object.assign(document.createElement(tag), properties)
-  made.append(...children)
-  return made
-}
 
 /**
  * Makes Export Notes… open its dialog. `module` is the compiled reader; `wanted()` gives the ids of the notes the
@@ -26,12 +20,11 @@ export function startExport({ module, wanted, changed }) {
   /** The last time the list was made: an older answer of the record is dropped. */
   let round = 0
 
-  $('export-notes').textContent = COPY.exportNotes
-  $('export-title').textContent = COPY.exportNotesTitle
-  $('export-form-label').textContent = COPY.exportForm
-  $('export-changed-label').textContent = COPY.exportChanged
-  $('export-all-label').textContent = COPY.exportAll
-  $('export-go').textContent = COPY.exportGo
+  const words = {
+    'export-notes': COPY.exportNotes, 'export-title': COPY.exportNotesTitle, 'export-form-label': COPY.exportForm,
+    'export-changed-label': COPY.exportChanged, 'export-all-label': COPY.exportAll, 'export-go': COPY.exportGo,
+  }
+  for (const [id, text] of Object.entries(words)) $(id).textContent = text
   form.append(...Object.keys(FORMS).map((value) => element('option', { value, textContent: COPY.exportForms[value] })))
 
   const boxes = () => [...list.querySelectorAll('input')]

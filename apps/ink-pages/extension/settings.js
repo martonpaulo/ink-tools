@@ -9,6 +9,7 @@
 import { STATES } from './connection.js'
 import { COPY } from './copy.js'
 import { destinations } from './destinations.js'
+import { $, element } from './dom.js'
 import { developerTools, exportName, exportText, keptLines, showDeveloperTools, turnDetailedLogs } from './developer.js'
 import { logFailure } from './log.js'
 import { sayIn } from './helping.js'
@@ -16,14 +17,6 @@ import { listNotes, noteOf, space } from './library.js'
 import { NoteWorker } from './note-worker.js'
 import { reportBugUrl, systemFacts } from './report.js'
 import { shell } from './shell.js'
-
-const $ = (id) => document.getElementById(id)
-
-function element(tag, properties = {}, ...children) {
-  const made = Object.assign(document.createElement(tag), properties)
-  made.append(...children)
-  return made
-}
 
 /** Says a sentence at the top of Settings, or clears it. */
 function say(sentence = '') {

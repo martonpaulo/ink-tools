@@ -47,6 +47,7 @@ const INSERT = ['insert-menu', 'insert-read-only', 'inserted', 'ink-pasted', 'in
  * least, which proves the extension still opens.
  */
 const RULES = [
+  { paths: [`${EXTENSION}/dom.js`], screens: SCREENS, why: 'the helpers that every part is drawn with' },
   { paths: [`${EXTENSION}/page.html`], screens: SCREENS, why: 'the markup of every screen' },
   { paths: [`${EXTENSION}/page.css`], screens: SCREENS, why: 'the styles of every screen' },
   { paths: [`${EXTENSION}/page.js`], screens: SCREENS, why: 'the code of every screen' },
