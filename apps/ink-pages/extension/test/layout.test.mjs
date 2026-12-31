@@ -80,6 +80,21 @@ test('Single Page shows one page, and the arrows, Page Down at its end, Home and
   assert.ok(await page.evaluate("document.getElementById('pages').scrollTop <= document.querySelectorAll('#pages .page')[1].offsetTop + 2"))
 })
 
+test('in a text field Home, End and the arrows move in the text, and turn no page (#899)', inBrave, async () => {
+  await open(LONG)
+  await pick('single')
+  await press('ArrowRight')
+  assert.deepEqual(await state(), { shown: [2], number: 2 })
+  await page.evaluate("document.getElementById('query').focus()")
+  await page.type('word')
+  const caret = () => page.evaluate("[document.activeElement.id, document.activeElement.selectionStart].join(' ')")
+  for (const [key, at] of [['Home', 0], ['ArrowRight', 1], ['End', 4], ['ArrowLeft', 3]]) {
+    await page.press(key)
+    assert.equal(await caret(), `query ${at}`, key)
+    assert.deepEqual(await state(), { shown: [2], number: 2 }, `${key} turned the page`)
+  }
+})
+
 /** One turn of the wheel over the pages, as a mouse sends it. */
 const wheel = (deltaY) => page.evaluate(`document.getElementById('pages').dispatchEvent(new WheelEvent('wheel', { deltaY: ${deltaY}, bubbles: true }))`)
 
