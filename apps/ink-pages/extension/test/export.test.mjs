@@ -89,7 +89,8 @@ let folder, page
 before(async () => {
   if (inBrave.skip) return
   folder = fs.mkdtempSync(path.join(os.tmpdir(), 'ink-pages-export-'))
-  page = await drive(extension)
+  // Its pictures are compared pixel by pixel, and the graphics card smooths a picture in its own way.
+  page = await drive(extension, { software: true })
 })
 after(async () => {
   await page?.brave.finish()

@@ -174,7 +174,7 @@ test('a worker stopped in the middle of a send, then Brave closed and opened aga
       running = null
 
       // Brave opens again with no page: the worker sends what waits.
-      running = await openBrave({ extension: copy, args: ['--headless=new'], profile })
+      running = await openBrave({ extension: copy, headless: true, profile })
       const left = await countInWorker(await serviceWorker(running), note)
       assert.equal(left.edits, 0, `${hang}: edits still waiting: ${JSON.stringify(left.states)}`)
       for (const key of keys) assert.equal(left.applied[key], 1, `${hang}: ${key} applied ${left.applied[key] ?? 0} times`)

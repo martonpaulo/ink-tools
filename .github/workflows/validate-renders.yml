@@ -10,9 +10,9 @@ name: Validate Renders
 on:
   push:
     branches: [main]
-    paths: ['packages/ui-kit/**', 'plugins/*/App.tsx', 'plugins/*/src/**', 'plugins/*/PluginConfig.json', 'plugins/*/package.json', 'plugins/*/native-modules.json', '.github/workflows/validate-renders.yml']
+    paths: ['packages/ui-kit/**', 'plugins/*/App.tsx', 'plugins/*/src/**', 'plugins/*/PluginConfig.json', 'plugins/*/package.json', 'plugins/*/native-modules.json', 'scripts/test-browser.cjs', '.github/workflows/validate-renders.yml']
   pull_request:
-    paths: ['packages/ui-kit/**', 'plugins/*/App.tsx', 'plugins/*/src/**', 'plugins/*/PluginConfig.json', 'plugins/*/package.json', 'plugins/*/native-modules.json', '.github/workflows/validate-renders.yml']
+    paths: ['packages/ui-kit/**', 'plugins/*/App.tsx', 'plugins/*/src/**', 'plugins/*/PluginConfig.json', 'plugins/*/package.json', 'plugins/*/native-modules.json', 'scripts/test-browser.cjs', '.github/workflows/validate-renders.yml']
   workflow_dispatch:
     inputs:
       proof:

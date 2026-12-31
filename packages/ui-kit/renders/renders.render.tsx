@@ -69,6 +69,10 @@ type Browser = {
 const {chromium} = require('playwright') as {
   chromium: {launch: (options?: {executablePath?: string}) => Promise<Browser>; executablePath: () => string};
 };
+/** The one start of a test browser (#1049), plain JavaScript that Node's own scripts use too. */
+const {testBrowserOptions} = require('../../../scripts/test-browser.cjs') as {
+  testBrowserOptions: (from: typeof chromium, options: {program?: string; software?: boolean}) => {executablePath?: string};
+};
 
 /** The Manta's renders in the folder itself, another window's in its own subfolder (#279). */
 const OUT = path.join(
@@ -130,7 +134,7 @@ beforeAll(async () => {
   if (choice.note) {
     console.log(choice.note);
   }
-  browser = await chromium.launch(choice.executablePath ? {executablePath: choice.executablePath} : {});
+  browser = await chromium.launch(testBrowserOptions(chromium, {program: choice.executablePath, software: true}));
   page = await browser.newPage({
     viewport: {
       width: Math.round(WINDOW.width * scale),

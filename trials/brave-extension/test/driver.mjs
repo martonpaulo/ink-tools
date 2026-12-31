@@ -2,7 +2,7 @@
 import { openBrave, testPage } from "../open.mjs";
 
 export async function drive(options) {
-  const brave = await openBrave({ ...options, args: ["--headless=new", "--window-size=900,1400", ...options.args ?? []] });
+  const brave = await openBrave({ ...options, headless: true, args: ["--window-size=900,1400", ...options.args ?? []] });
   try {
     const page = await testPage(brave);
     const targetId = await page.open;

@@ -786,7 +786,7 @@ if (check) {
 try {
   for (const window of forStore ? [STORE] : SIZES) for (const [copy, ofCopy] of [[allowed, false], [standIn, true]]) {
     if (!wanted.some((state) => STAND_IN.includes(state) === ofCopy)) continue
-    const page = await drive(copy, { ...window, args: toStandIn(served.port) })
+    const page = await drive(copy, { ...window, software: true, args: toStandIn(served.port) })
     try {
       await page.send('Emulation.setTimezoneOverride', { timezoneId: 'UTC' })
       await page.send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK })

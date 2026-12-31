@@ -17,10 +17,11 @@ const OPENED_AGAIN = /context was destroyed|Cannot find context|navigated or clo
 /**
  * Opens the page as the toolbar button does. `width` and `height` are the view's, in CSS pixels; `profile`
  * is one an earlier Brave left with `quit()`, else a new one. `address` opens the page by that address, for the
- * plain shell, which has no extension; `args` are more of Brave's arguments.
+ * plain shell, which has no extension; `args` are more of Brave's arguments, and
+ * `software` asks for software drawing, for pictures compared with CI's.
  */
-export async function drive(extension, { width = 1200, height = 800, scale = 1, dark = false, profile = null, address = null, args = [] } = {}) {
-  const brave = await openBrave({ extension, args: ['--headless=new', ...args], profile })
+export async function drive(extension, { width = 1200, height = 800, scale = 1, dark = false, profile = null, address = null, args = [], software = false } = {}) {
+  const brave = await openBrave({ extension, headless: true, software, args, profile })
   try {
     if (address) {
       // The plain shell (#997): the page by an address, with no extension and no toolbar button.

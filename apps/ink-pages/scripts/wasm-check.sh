@@ -34,7 +34,12 @@ node scripts/wasm-compare.mjs "$native" "$scratch/note-facts.wasm" "$scratch/fac
 scripts/extension.sh "$scratch" "$scratch/extension"
 # The plain shell, the second adapter of the page (#997): a note opens with no extension.
 scripts/extension.sh "$scratch" "$scratch/plain" plain
+# At most TEST_FILES files at once: each may hold a Brave, and a computer gives only a few places (#1049). More files
+# would wait for one inside their own time limits.
+TEST_FILES=4
+at_once=$(( $(nproc) > TEST_FILES ? TEST_FILES : $(nproc) ))
 INK_PAGES_PLAIN="$scratch/plain" INK_PAGES_EXTENSION="$scratch/extension" INK_PAGES_FACTS="$scratch/facts" node --test \
+  --test-concurrency="$at_once" \
   --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination="$scratch/tests.tap" \
   extension/test/*.test.mjs
 [[ ${CI:-} != true ]] || scripts/tool-skips.sh "$scratch/tests.tap"

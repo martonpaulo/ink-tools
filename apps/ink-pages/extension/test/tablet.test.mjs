@@ -284,7 +284,7 @@ async function workerId(browser) {
 
 test('in Brave: version 7 of the database keeps the notes of version 1 and adds the tablet, the sends (#448), the settings (#927), the histories (#314), the sessions (#363) and the kept log lines (#767)', brave, async (t) => {
   const copy = testBuild({ worker: false })
-  const browser = await openBrave({ extension: copy, args: ['--headless=new'] })
+  const browser = await openBrave({ extension: copy, headless: true })
   t.after(() => browser.finish())
   const id = unpackedId(copy)
   const { targetId } = await browser.send('Target.createTarget', { url: `chrome-extension://${id}/probe.html` })
@@ -312,7 +312,7 @@ test('in Brave: version 7 of the database keeps the notes of version 1 and adds 
 })
 
 test('in Brave: pairs, pulls, reads the open page and sends a waiting edit through the queue', { skip: brave.skip || (!BUILT && 'no build: make extension') }, async (t) => {
-  const browser = await openBrave({ extension: testBuild(), args: ['--headless=new'] })
+  const browser = await openBrave({ extension: testBuild(), headless: true })
   t.after(() => browser.finish())
   const id = await workerId(browser)
   const { targetId } = await browser.send('Target.createTarget', { url: `chrome-extension://${id}/probe.html` })
@@ -379,7 +379,7 @@ test('in Brave: pairs, pulls, reads the open page and sends a waiting edit throu
 })
 
 test('in Brave: the shipped manifest lets no request reach another port', brave, async (t) => {
-  const browser = await openBrave({ extension: testBuild({ widened: false }), args: ['--headless=new'] })
+  const browser = await openBrave({ extension: testBuild({ widened: false }), headless: true })
   t.after(() => browser.finish())
   const id = await workerId(browser)
   const { targetId } = await browser.send('Target.createTarget', { url: `chrome-extension://${id}/probe.html` })
@@ -400,7 +400,7 @@ test('in Brave: a web page cannot make the tablet show a code', brave, async (t)
   const site = http.createServer((request, response) => response.end(page))
   await new Promise((done) => site.listen(0, '127.0.0.1', done))
   t.after(() => site.close())
-  const browser = await openBrave({ extension: testBuild(), args: ['--headless=new'] })
+  const browser = await openBrave({ extension: testBuild(), headless: true })
   t.after(() => browser.finish())
   const { targetId } = await browser.send('Target.createTarget', { url: `http://127.0.0.1:${site.address().port}/` })
   const run = await attach(browser, targetId)

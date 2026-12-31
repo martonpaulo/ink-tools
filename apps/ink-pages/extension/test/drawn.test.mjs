@@ -50,7 +50,8 @@ async function standIn() {
   const copy = path.join(folder, 'extension')
   fs.cpSync(extension, copy, { recursive: true })
   fs.copyFileSync(path.join(import.meta.dirname, 'fake-destination.js'), path.join(copy, 'destinations.js'))
-  return drive(copy)
+  // Its drawings are compared pixel by pixel, and the graphics card smooths a picture in its own way.
+  return drive(copy, { software: true })
 }
 
 before(async () => {

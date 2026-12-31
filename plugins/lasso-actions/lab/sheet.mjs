@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {testBrowserOptions} from '../../../scripts/test-browser.cjs';
 import {
   CACHE_DIR,
   checkProxy,
@@ -98,7 +99,7 @@ fs.mkdirSync(htmlDir, {recursive: true});
 
 // The preinstalled Playwright lives outside the project: resolved through NODE_PATH.
 const {chromium} = createRequire(import.meta.url)('playwright');
-const browser = await chromium.launch();
+const browser = await chromium.launch(testBrowserOptions(chromium));
 try {
   const page = await browser.newPage({
     viewport: {width: SHEET_WIDTH, height: VIEWPORT_HEIGHT},

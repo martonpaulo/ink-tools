@@ -7,6 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { testBrowser } from "../../scripts/test-browser.cjs";
 
 export const BRAVE = process.env.BRAVE ?? (process.platform === "darwin"
   ? "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" : "brave-browser");
@@ -25,9 +26,10 @@ const PREFERENCES = {
 
 /**
  * Starts Brave on a new profile, or again on `profile`, one an earlier `quit()` left. `finish()` quits it
- * and deletes the profile.
+ * and deletes the profile. `headless` opens no window; `software` asks for software drawing, for a test that compares
+ * pixels.
  */
-export async function openBrave({ args = [], preferences = {}, extension = EXTENSION, profile: again = null } = {}) {
+export async function openBrave({ args = [], headless = false, software = false, preferences = {}, extension = EXTENSION, profile: again = null } = {}) {
   const profile = again ?? fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "ink-tools-brave-test-"));
   if (!again) {
     fs.mkdirSync(path.join(profile, "Default"));
@@ -38,11 +40,12 @@ export async function openBrave({ args = [], preferences = {}, extension = EXTEN
   if (again) fs.rmSync(path.join(profile, "Default", "Sessions"), REMOVE);
   // Brave refuses to start as root with its sandbox: only so in a throwaway image, such as CI's (#885).
   const root = process.getuid?.() === 0 ? ["--no-sandbox"] : [];
-  const child = spawn(BRAVE, [
+  const program = testBrowser(BRAVE, { software, args: [
     `--user-data-dir=${profile}`, "--remote-debugging-pipe", `--load-extension=${extension}`, "--no-first-run",
     "--no-default-browser-check", "--use-mock-keychain", "--password-store=basic", "--disable-sync",
-    "--disable-breakpad", "--disable-component-update", ...root, ...args, "about:blank",
-  ], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
+    "--disable-breakpad", "--disable-component-update", ...root, ...(headless ? ["--headless=new"] : []), ...args, "about:blank",
+  ] });
+  const child = spawn(program.executablePath, program.args, { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
   const ended = new Promise((resolve) => { child.once("exit", resolve); child.once("error", resolve); });
   const [input, output] = [child.stdio[3], child.stdio[4]];
   const waiting = new Map(), listeners = new Set();
@@ -76,6 +79,9 @@ export async function openBrave({ args = [], preferences = {}, extension = EXTEN
     fs.rmSync(profile, REMOVE);
     if (fs.existsSync(profile)) throw new Error(`the test profile is still at ${profile}`);
   };
+  // Its first answer comes once it has started, after any wait for a free place, so no later limit counts that wait. A
+  // Brave that never starts is found by the caller's first own request, as before.
+  await send("Browser.getVersion").catch(() => {});
   return { profile, send, listen: (listener) => listeners.add(listener), ended, quit, finish };
 }
 
