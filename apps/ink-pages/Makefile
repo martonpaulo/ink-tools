@@ -4,6 +4,8 @@
 .DEFAULT_GOAL := help
 
 # Every target builds with the Swift release of CI: this computer's own, or the one of CI's image (#1046).
+# SwiftLint alone keeps the first PATH: it loads a library that lies beside this computer's own compiler.
+OWN_PATH := $(PATH)
 export PATH := $(CURDIR)/scripts/bin:$(PATH)
 
 .PHONY: help core-test wasm-check extension screens package lint format validate check clean
@@ -38,7 +40,7 @@ package: extension ## The checked ZIP that the owner uploads to the store, in bu
 	@node extension/store/package.mjs build/extension build/package
 
 lint: ## SwiftLint, then swift-format lint; read-only, fails on any finding
-	@swiftlint lint --strict --quiet $(SWIFT_SOURCES)
+	@PATH="$(OWN_PATH)" swiftlint lint --strict --quiet $(SWIFT_SOURCES)
 	@swift format lint --strict --recursive $(SWIFT_SOURCES)
 
 format: ## Rewrite the sources with swift-format (the only target that edits sources)
