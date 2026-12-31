@@ -26,7 +26,14 @@ export interface WordLanguageOffer {
   name: string;
   /** Why the language cannot be played: no word list, or letters the page font lacks. */
   unavailable?: string;
+  /**
+   * What `unavailable` stands for: `no-list`, no word list or pack is installed, which a download
+   * fixes; `font`, letters the page font lacks, which nothing on the tablet fixes (#506).
+   */
+  reason?: WordLanguageProblem;
 }
+
+export type WordLanguageProblem = 'no-list' | 'font';
 
 /**
  * Every word language, each with the reason it cannot be played, if any: no list in `lists`, or
@@ -38,9 +45,9 @@ export function wordLanguageOffers(lists: Partial<Record<WordLanguage, Pick<Word
   return WORD_LANGUAGES.map(language => {
     const name = WORD_LANGUAGE_NAMES[language];
     const list = lists[language];
-    if (!list) return { language, name, unavailable: 'No word list is installed' };
+    if (!list) return { language, name, unavailable: 'No word list is installed', reason: 'no-list' };
     const lacks = fontLacks(list.alphabet);
-    return lacks.length > 0 ? { language, name, unavailable: `The page font lacks ${lacks.join(' ')}` } : { language, name };
+    return lacks.length > 0 ? { language, name, unavailable: `The page font lacks ${lacks.join(' ')}`, reason: 'font' } : { language, name };
   });
 }
 
@@ -59,7 +66,8 @@ export interface WordTheme {
 }
 
 export interface WordList {
-  language: WordLanguage;
+  /** A bundled list's language, or an installed pack's BCP 47 tag (#506). */
+  language: string;
   /** Every letter a word of this language may hold in a grid. */
   alphabet: string;
   /** The ids in `words/sources.json` this list was built from. */
@@ -71,8 +79,14 @@ export interface WordList {
 }
 
 /** The pattern every word of a language matches: A to Z, and Ñ for Spanish. */
-export function gridPattern(language: WordLanguage): RegExp {
+export function gridPattern(language: string): RegExp {
   return language === 'es' ? /^[A-ZÑ]+$/ : /^[A-Z]+$/;
+}
+
+/** The pattern of a word written only in `alphabet`'s letters: a language pack's grid letters (#506). */
+export function alphabetPattern(alphabet: string): RegExp {
+  const letters = [...new Set(alphabet)].map(letter => letter.replace(/[\\\]^-]/g, '\\$&')).join('');
+  return new RegExp(`^[${letters}]+$`, 'u');
 }
 
 export interface SourceEntry {

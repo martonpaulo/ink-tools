@@ -17,7 +17,7 @@ import { checkCells, readCells, type CheckResult, type InkStroke, type Recognize
 import { type Grid } from './page/grid';
 import { childSeed, createRandom, type Random } from './random';
 import { isGridLetter, withoutAccents } from '@ink-tools/ink-core/languages';
-import { WORD_LANGUAGES, gridPattern, type WordLanguage } from './words';
+import { WORD_LANGUAGES, alphabetPattern, gridPattern, type WordLanguage } from './words';
 
 export interface CrosswordClueEntry {
   /** In the language's grid letters (the word lists of #381). */
@@ -26,7 +26,10 @@ export interface CrosswordClueEntry {
 }
 
 export interface CrosswordClueBank {
-  language: WordLanguage;
+  /** A bundled bank's language, or an installed pack's BCP 47 tag (#506). */
+  language: string;
+  /** The grid letters of a pack's bank; a bundled bank reads its language's `gridPattern`. */
+  alphabet?: string;
   entries: CrosswordClueEntry[];
 }
 
@@ -44,7 +47,7 @@ export interface CrosswordSlot {
 
 export interface Crossword {
   id: PuzzleId;
-  language: WordLanguage;
+  language: string;
   size: number;
   /** One letter per cell, row by row, or null for a block. */
   letters: (string | null)[];
@@ -67,7 +70,7 @@ const FIRST_ANSWER_SHARE = 0.6;
 const SIZE_AND_LANGUAGE = /^(\d{1,2})([A-Z]{2})$/;
 
 /** The size token of a puzzle code: the side and the language, `13EN`. */
-export function crosswordSizeToken(size: number, language: WordLanguage): string {
+export function crosswordSizeToken(size: number, language: string): string {
   return `${size}${language.toUpperCase()}`;
 }
 
@@ -322,7 +325,7 @@ export function countCrosswordSolutions(
 
 /** The bank answers that fit a side, in the language's grid letters; throws on a stray letter. */
 function usableEntries(bank: CrosswordClueBank, size: number): CrosswordClueEntry[] {
-  const pattern = gridPattern(bank.language);
+  const pattern = bank.alphabet === undefined ? gridPattern(bank.language) : alphabetPattern(bank.alphabet);
   for (const entry of bank.entries) {
     if (!pattern.test(entry.answer)) throw new RangeError(`«${entry.answer}» is not in the ${bank.language} grid letters`);
   }
@@ -394,7 +397,7 @@ export function crosswordNumbered(puzzle: Crossword): Set<number> {
 }
 
 /** The read in the grid's letters: a letter of the language's grid stays (Spanish Ñ), others fold (#500). */
-function gridLetter(text: string, language: WordLanguage): string {
+function gridLetter(text: string, language: string): string {
   return withoutAccents(text, isGridLetter(language));
 }
 

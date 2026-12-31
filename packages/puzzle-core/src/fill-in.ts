@@ -12,7 +12,7 @@
 
 import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
 import { childSeed, createRandom, type Random } from './random';
-import { gridPattern, languageOfToken, type WordLanguage, type WordList } from './words';
+import { alphabetPattern, languageOfToken, type WordLanguage, type WordList } from './words';
 
 export type FillInDirection = 'across' | 'down';
 
@@ -176,7 +176,7 @@ class Board {
 
 /** The words of the list a band may use: its length range, its alphabet, each once, most frequent first. */
 function poolOf(list: WordList, band: FillInBand): string[] {
-  const pattern = gridPattern(list.language);
+  const pattern = alphabetPattern(list.alphabet);
   const pool: string[] = [];
   const seen = new Set<string>();
   for (const word of list.words) {

@@ -9,8 +9,8 @@ describe('wordLanguageOffers', () => {
 
   it('greys out a language with no list, and one whose letters the page font lacks', () => {
     const offers = wordLanguageOffers({ en: WORD_LISTS.en, fr: { alphabet: 'ABCЖ' } });
-    expect(offers.find(offer => offer.language === 'pt')?.unavailable).toBe('No word list is installed');
-    expect(offers.find(offer => offer.language === 'fr')?.unavailable).toBe('The page font lacks Ж');
+    expect(offers.find(offer => offer.language === 'pt')).toMatchObject({ unavailable: 'No word list is installed', reason: 'no-list' });
+    expect(offers.find(offer => offer.language === 'fr')).toMatchObject({ unavailable: 'The page font lacks Ж', reason: 'font' });
     expect(offers.find(offer => offer.language === 'en')?.unavailable).toBeUndefined();
   });
 });
