@@ -37,7 +37,8 @@ scripts/extension.sh "$scratch" "$scratch/plain" plain
 # At most TEST_FILES files at once: each may hold a Brave, and a computer gives only a few places (#1049). More files
 # would wait for one inside their own time limits.
 TEST_FILES=4
-at_once=$(( $(nproc) > TEST_FILES ? TEST_FILES : $(nproc) ))
+spare=$(( $(nproc) > 1 ? $(nproc) - 1 : 1 )) # Node's own number: one thread stays free, or a Brave stops answering
+at_once=$(( spare > TEST_FILES ? TEST_FILES : spare ))
 INK_PAGES_PLAIN="$scratch/plain" INK_PAGES_EXTENSION="$scratch/extension" INK_PAGES_FACTS="$scratch/facts" node --test \
   --test-concurrency="$at_once" \
   --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination="$scratch/tests.tap" \
