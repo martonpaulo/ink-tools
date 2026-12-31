@@ -2272,6 +2272,8 @@ for (const entry of DOWNLOADS) {
 
 /** The id of the table in the reader's list: the one entry that asks for rows and columns first (#351). */
 const TABLE = 'table'
+/** The lines a table has besides one for each row and each column: its two outer edges. */
+const TABLE_EDGES = 2
 let shapesListed = false
 
 /**
@@ -2703,7 +2705,7 @@ function askTable() {
   $('table-cancel').textContent = COPY.tableCancel
   $('table-go').textContent = COPY.tableInsert
   $('table-notice').textContent = ''
-  for (const field of [$('table-rows'), $('table-columns')]) { field.removeAttribute('aria-invalid'); field.max = String(most - 3) }
+  for (const field of [$('table-rows'), $('table-columns')]) { field.removeAttribute('aria-invalid'); field.max = String(most - 1 - TABLE_EDGES) }
   tableAsk.returnValue = 'cancel'
   tableAsk.showModal()
   $('table-rows').focus()
@@ -2722,7 +2724,7 @@ $('table').addEventListener('submit', (event) => {
   }
   const both = [$('table-rows'), $('table-columns')]
   if (!whole(rows) || !whole(columns)) return refuse(COPY.tableNeedsNumbers, both.filter((field) => !whole(Number(field.value))))
-  if (rows + columns + 2 > most) return refuse(COPY.tableTooMany(most), both)
+  if (rows + columns + TABLE_EDGES > most) return refuse(COPY.tableTooMany(most), both)
   tableAsk.close('go')
   void pasteClipping({ elements: [], held: [] }, { id: TABLE, rows, columns })
 })
