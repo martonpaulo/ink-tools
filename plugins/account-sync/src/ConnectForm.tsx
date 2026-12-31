@@ -6,7 +6,7 @@
  */
 import React, {useState} from 'react';
 import {ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
-import {Button, metrics, RowGroup, shared, TitleBar, useBackKey} from '@ink-tools/ui-kit';
+import {Button, metrics, Notice, RowGroup, shared, TitleBar, useBackKey} from '@ink-tools/ui-kit';
 import {copy, format} from './copy';
 import type {ProviderSignIn} from './SettingsShell';
 import type {SignInForm} from './signInForms';
@@ -69,11 +69,7 @@ export function ConnectForm({
         ))}
         <Text style={shared.subtitle}>{copy[form.about]}</Text>
         <Text style={shared.subtitle}>{copy['connect.next']}</Text>
-        {problem !== null && (
-          <Text accessibilityRole="alert" style={shared.text}>
-            {problem}
-          </Text>
-        )}
+        {problem !== null && <Notice text={problem} error />}
         <View style={shared.row}>
           <Button
             kind="primary"

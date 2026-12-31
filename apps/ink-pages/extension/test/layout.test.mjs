@@ -119,6 +119,86 @@ test('in Single Page the wheel turns past the end and the top, once a flick, and
   assert.ok(await page.evaluate(`[...document.querySelectorAll('#pages .sheet canvas')].every((one) => one.width > 0 || getComputedStyle(one).opacity === '0')`))
 })
 
+/** A wheel over `x`, `y` of the window, `wheel` its values; resolves to whether the page took it from the browser. */
+const wheelAt = (x, y, wheel) => page.evaluate(`!document.getElementById('pages').dispatchEvent(new WheelEvent('wheel',
+  { clientX: ${x}, clientY: ${y}, bubbles: true, cancelable: true, ...${JSON.stringify(wheel)} }))`)
+const frame = () => page.evaluate('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+/** The share of the page under `x`, `y` of the window, with the page's number. */
+const under = (x, y) => page.evaluate(`(() => {
+  const sheet = document.elementsFromPoint(${x}, ${y}).map((one) => one.closest('.page')?.querySelector('.sheet')).find(Boolean)
+  const { left, top, width, height } = sheet.getBoundingClientRect()
+  return { page: [...document.querySelectorAll('.sheet')].indexOf(sheet), across: (${x} - left) / width, down: (${y} - top) / height }
+})()`)
+const zoomShown = () => page.evaluate("Number(document.getElementById('zoom').value)")
+const moreMotion = () => page.send('Emulation.setEmulatedMedia', { features: [] })
+
+test('a pinch zooms around the fingers, between the first and the last step, with no movement of its own (#518)', inBrave, async () => {
+  await open(LONG)
+  await pick('continuous')
+  // With reduced motion asked for, and the same without: the new size is there in the next frame.
+  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+  await page.evaluate("Object.assign(document.getElementById('zoom'), { value: '1' }).dispatchEvent(new Event('change'))")
+  await page.evaluate("(() => { const view = document.getElementById('pages'); view.scrollTo(300, 900) })()")
+  await frame()
+  const [x, y] = [700, 420]
+  const start = await under(x, y)
+  for (const deltaY of [-5, -8, -12, -4]) {
+    assert.equal(await wheelAt(x, y, { ctrlKey: true, deltaY }), true, 'the browser does not zoom the whole page')
+    await frame()
+    const now = await under(x, y)
+    assert.equal(now.page, start.page)
+    const { width, height } = await page.evaluate("document.querySelector('.sheet').getBoundingClientRect().toJSON()")
+    assert.ok(Math.abs(now.across - start.across) * width < 1.5 && Math.abs(now.down - start.down) * height < 1.5, `the point stays: ${JSON.stringify([start, now])}`)
+  }
+  assert.ok(Math.abs(await zoomShown() - Math.exp(0.29)) < 0.001, 'the size follows the fingers')
+  assert.equal(await page.evaluate("document.getElementById('zoom').selectedOptions[0].textContent"), '134%')
+  // One size between two steps is listed at a time, and a step takes it away.
+  assert.equal(await page.evaluate("document.querySelectorAll('#zoom [data-pinched]').length"), 1)
+  await page.evaluate("document.getElementById('larger').click()")
+  await page.until("document.getElementById('zoom').value === '1.5'")
+  assert.equal(await page.evaluate("document.querySelectorAll('#zoom [data-pinched]').length"), 0)
+  await moreMotion()
+  for (const [deltaY, end] of [[-25, 4], [25, 0.25]]) {
+    for (let at = 0; at < 14; at += 1) { await wheelAt(x, y, { ctrlKey: true, deltaY }); await frame() }
+    assert.equal(await zoomShown(), end)
+  }
+})
+
+test('two fingers on a touch screen zoom as a pinch does (#518)', inBrave, async () => {
+  await open(LONG)
+  await pick('continuous')
+  await page.evaluate("Object.assign(document.getElementById('zoom'), { value: '1' }).dispatchEvent(new Event('change'))")
+  await page.evaluate(`(() => {
+    const view = document.getElementById('pages')
+    const touches = (apart) => [-1, 1].map((side, identifier) => new Touch({ identifier, target: view, clientX: 700 + side * apart / 2, clientY: 400 }))
+    for (const [kind, apart] of [['touchstart', 200], ['touchmove', 300]]) view.dispatchEvent(new TouchEvent(kind, { touches: touches(apart), bubbles: true }))
+    view.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true }))
+  })()`)
+  await frame()
+  assert.equal(await zoomShown(), 1.5)
+})
+
+test('a sideways swipe turns the page in Single Page, once a swipe, and never goes Back from the note (#518)', inBrave, async () => {
+  await open(LONG)
+  await pick('single')
+  const rest = () => page.evaluate('new Promise((resolve) => setTimeout(resolve, 700))')
+  await rest()
+  assert.equal(await wheelAt(700, 400, { deltaX: 15 }), true)
+  assert.deepEqual(await state(), { shown: [1], number: 1 }, 'a hand\'s shake turns nothing')
+  await rest()
+  for (let at = 0; at < 6; at += 1) assert.equal(await wheelAt(700, 400, { deltaX: 30, deltaY: 4 }), true, 'the browser gets no swipe')
+  assert.deepEqual(await state(), { shown: [2], number: 2 }, 'one swipe, one page')
+  await rest()
+  for (let at = 0; at < 3; at += 1) await wheelAt(700, 400, { deltaX: -30 })
+  assert.deepEqual(await state(), { shown: [1], number: 1 })
+  // Continuous turns nothing, and a swipe there does not leave the note either.
+  await pick('continuous')
+  await rest()
+  for (let at = 0; at < 3; at += 1) assert.equal(await wheelAt(700, 400, { deltaX: -30 }), true)
+  assert.deepEqual(await state(), { shown: 'all', number: 1 })
+  assert.deepEqual(await page.evaluate("[document.documentElement, document.getElementById('pages')].map((one) => getComputedStyle(one).overscrollBehaviorX)"), ['none', 'none'])
+})
+
 test('Two Pages shows two pages side by side and turns by two; changing the view keeps the page', inBrave, async () => {
   await open(LONG)
   await pick('two')

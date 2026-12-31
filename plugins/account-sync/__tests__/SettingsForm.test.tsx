@@ -1,5 +1,5 @@
 /** Bridge's opt-in switches over the sync-core Settings rules (#40). */
-import type {Fix} from '@ink-tools/ui-kit';
+import {Notice, type Fix} from '@ink-tools/ui-kit';
 import {HELPER_FIXES, type ModuleNeeds} from '../src/needs';
 import React from 'react';
 import {Text} from 'react-native';
@@ -309,8 +309,8 @@ describe('the ICS feeds field (#30)', () => {
     act(() => field(tree).props.onChangeText('ftp://feeds.example.com/a.ics'));
     act(() => button(tree, copy['ics.add']).props.onPress());
     expect(onChange).not.toHaveBeenCalled();
-    const alert = tree.root.findByProps({accessibilityRole: 'alert'});
-    expect(alert.props.children).toBe(copy['ics.invalid']);
+    // ui-kit's inline notice, never a plain Text of the page's own (#528).
+    expect(tree.root.findByType(Notice).props).toEqual({text: copy['ics.invalid'], error: true});
   });
 
   it('names a feed by its place and host only, and removes it', () => {
@@ -335,7 +335,7 @@ describe('the ICS feeds field (#30)', () => {
         format('ics.removeLabel', {name: 'ICS 1 (feeds.example.com)'}),
       ).props.disabled,
     ).toBe(true);
-    expect(texts(tree)).toContain(copy['ics.off']);
+    expect(tree.root.findByType(Notice).props.text).toBe(copy['ics.off']);
   });
 
   it('stops at the limit and says why', () => {
@@ -345,7 +345,7 @@ describe('the ICS feeds field (#30)', () => {
     );
     const {tree} = renderFeeds({...ICS_ON, icsFeeds});
     expect(button(tree, copy['ics.add']).props.disabled).toBe(true);
-    expect(texts(tree)).toContain(
+    expect(tree.root.findByType(Notice).props.text).toBe(
       format('ics.full', {max: String(MAX_ICS_FEEDS)}),
     );
   });

@@ -254,6 +254,17 @@ func paste() -> Int32 {
     }
 }
 
+/// Where a duplicate lands (#335): the input is JSON, `{"page", "elements", "last"}`, a clipping of that page and the
+/// `last` of the duplicate before or `null`; the answer `{"page", "elements", "last"}`, or `null` when there is no room.
+@_expose(wasm, "duplicate")
+@_cdecl("page_reader_duplicate")
+func duplicate() -> Int32 {
+    answer {
+        let copy: OpenNote.Duplicated? = try opened().duplicate(decoded(takeInput()))
+        return try json(copy)
+    }
+}
+
 /// The ids of Insert's shapes and table (#351), in the order the menu lists them, as JSON; needs no open note.
 @_expose(wasm, "shapes")
 @_cdecl("page_reader_shapes")

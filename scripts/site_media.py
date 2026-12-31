@@ -1,31 +1,25 @@
 #!/usr/bin/env python3
-"""Write and check the tool pictures and videos of the site's home page (#414).
+"""Write and check the tool pictures of the site's home page (#414).
 
 design/site-media/shots.json owns every shot: its tool (slot, the slug of a docs/tools.json name), text alternative, caption,
 crop and the steps scripts/site_capture.py takes it with. Every shot has the one size `art`, the
 art box (#689), and a `crop`: the region of the screen that shows the feature, as `left`, `top`
 and `width`, each a fraction of the source's width; its height follows from the art box's ratio.
-A caption says only what the card's bullets do not, so a picture may have none; a video keeps one,
-its text description. The shots live in one block of
+The page has still pictures only, no video (owner, 2026-12-09). A caption says only what the card's bullets do not, so a
+picture may have none. The shots live in one block of
 site-source/fragments/tools.html, which the site library builds into the home page (#988), between
 `<!-- media:gallery ... -->` and `<!-- /media:gallery -->`, in the section after the tool list,
 never inside a tool card, which keeps only what the tool does and how to get it (#757, D185 A).
-The block holds, in the order of `slots`, the shots whose files are all in site/media/, so a shot
+The block holds, in the order of `slots`, the shots whose picture is in site/media/, so a shot
 not taken yet shows nothing and the page never links a missing file. Each figure's caption starts
-with its tool's name:
-
-- a picture is site/media/ID.jpg, an <img> with its width, height and alt text, loaded lazily
-  (the section sits below the fold), inside a link to the same file, which opens it at full size
-  with no client script (#837), with its caption after the tool's name;
-- a video is site/media/ID.mp4 with its poster site/media/ID-poster.jpg, a muted <video> with
-  controls, playsinline and preload="none", so it loads only when played; its caption is the
-  text description beside it, named by aria-describedby.
+with its tool's name. A picture is site/media/ID.jpg, an <img> with its width, height and alt text, loaded lazily
+(the section sits below the fold), inside a link to the same file, which opens it at full size
+with no client script (#837), with its caption after the tool's name.
 
 `write` rewrites the block. `check` (the site gate) fails when the block differs from what
 `write` makes, the block is missing or doubled, a tool card holds a file of site/media/, a slot
-names no tool of docs/tools.json, a shot lacks an alt text or caption, a
-video has only some of its files, a file in site/media/ names no shot, or a file breaks the
-budget or the shot's size: a JPEG's width and height, an MP4's track size and duration.
+names no tool of docs/tools.json, a shot lacks an alt text, a file in site/media/ names no
+shot, or a picture breaks the budget or the art box.
 """
 
 from __future__ import annotations
@@ -46,9 +40,7 @@ GALLERY = "gallery"
 MEDIA = Path("site/media")
 MEDIA_URL = "/media/"
 WRITER = f"written by scripts/site_media.py from {SHOTS}"
-KINDS = ("picture", "video")
 SOURCES = ("tablet",)
-POSTER_SUFFIX = "-poster.jpg"
 CARD = Path("design/social-card/social-card.jpg")
 SITE_CARD = Path("site/social-card.jpg")
 CARD_SIZE = (1200, 630)
@@ -64,12 +56,6 @@ JPEG_SEGMENT = struct.Struct(">BBH")  # prefix, marker, then the length that cou
 JPEG_MARKER_BYTES = 2  # the prefix and marker, which the length does not count
 JPEG_PRECISION_BYTES = 1  # a frame header's sample precision, before its height and width
 JPEG_FRAME_SIZE = struct.Struct(">HH")
-# MP4 boxes that hold other boxes on the way to a track's header.
-MP4_CONTAINERS = {b"moov", b"trak"}
-FIXED_16_16 = 1 << 16  # a 16.16 fixed-point value is this many times its whole part
-# A movie header's timescale and duration: after 32-bit times in version 0, 64-bit in version 1.
-MVHD_LAYOUTS = {0: (">II", 12), 1: (">IQ", 20)}
-TKHD_SIZE = struct.Struct(">II")  # a track header ends with its width and height, 16.16 fixed
 
 
 class MediaError(Exception):
@@ -81,23 +67,15 @@ class Shot:
     id: str
     slot: str
     tool: str
-    kind: str
     width: int
     height: int
     alt: str
     caption: str
-    seconds: int | None
     crop: dict
 
-    def files(self) -> list[str]:
-        return files_of(self.id, self.kind)
-
-
-def files_of(shot_id: str, kind: str) -> list[str]:
-    """A shot's files in site/media/: a picture's JPEG, or a video's MP4 and then its poster."""
-    if kind == "picture":
-        return [f"{shot_id}.jpg"]
-    return [f"{shot_id}.mp4", f"{shot_id}{POSTER_SUFFIX}"]
+    @property
+    def file(self) -> str:
+        return f"{self.id}.jpg"
 
 
 def slug(text: str) -> str:
@@ -130,26 +108,18 @@ def load(root: Path) -> tuple[dict, list[str], list[Shot]]:
         named_for = [slot for slot in tools if shot_id.startswith(slot + "-")]
         if named_for and raw["slot"] not in named_for:
             raise MediaError(f"shot {shot_id} is named for {tools[named_for[0]]} but sits under {tools[raw['slot']]} (#816)")
-        if raw["kind"] not in KINDS or raw.get("source") not in SOURCES:
-            raise MediaError(f"shot {shot_id} needs a kind in {KINDS} and a source in {SOURCES}")
+        if raw.get("source") not in SOURCES:
+            raise MediaError(f"shot {shot_id} needs a source in {SOURCES}")
         alt, caption = raw.get("alt", "").strip(), raw.get("caption", "").strip()
-        if not alt or (raw["kind"] == "video" and not caption):
-            raise MediaError(f"shot {shot_id} needs an alt text, and a video a caption")
+        if not alt:
+            raise MediaError(f"shot {shot_id} needs an alt text")
         if "width" in raw or "height" in raw:
             raise MediaError(f"shot {shot_id} names its own size: every shot takes the art box of {SHOTS}")
         crop = check_crop(shot_id, raw.get("crop"))
         # A screen reader reads an alt text whole, so it stays one sentence.
         if len(alt) > budget["altCharacters"]:
             raise MediaError(f"shot {shot_id}'s alt text is longer than {budget['altCharacters']} characters")
-        seconds = raw.get("seconds")
-        if raw["kind"] == "video":
-            if not seconds or seconds > budget["videoSeconds"]:
-                raise MediaError(f"video {shot_id} needs seconds, at most {budget['videoSeconds']}")
-            if raw.get("recordSeconds", seconds) < seconds:
-                raise MediaError(f"video {shot_id} records for less than its seconds")
-            if not 0 <= raw.get("posterAt", -1) < seconds:
-                raise MediaError(f"video {shot_id} needs a posterAt second inside its length")
-        shots.append(Shot(shot_id, raw["slot"], tools[raw["slot"]], raw["kind"], art["width"], art["height"], alt, caption, seconds, crop))
+        shots.append(Shot(shot_id, raw["slot"], tools[raw["slot"]], art["width"], art["height"], alt, caption, crop))
     return budget, slots, shots
 
 
@@ -182,97 +152,30 @@ def jpeg_size(data: bytes) -> tuple[int, int]:
     raise MediaError("has no JPEG frame header")
 
 
-def mp4_boxes(data: bytes, start: int, end: int):
-    at = start
-    while at + 8 <= end:
-        size, kind = struct.unpack(">I4s", data[at:at + 8])
-        header = 8
-        if size == 1:
-            size = struct.unpack(">Q", data[at + 8:at + 16])[0]
-            header = 16
-        elif size == 0:
-            size = end - at
-        if size < header:
-            raise MediaError("has a broken MP4 box")
-        yield kind, at + header, at + size
-        at += size
-
-
-def mp4_facts(data: bytes) -> tuple[float, tuple[int, int]]:
-    """The movie's duration in seconds and its first video track's width and height."""
-    duration: float | None = None
-    size: tuple[int, int] | None = None
-
-    def walk(start: int, end: int) -> None:
-        nonlocal duration, size
-        for kind, body, stop in mp4_boxes(data, start, end):
-            if kind in MP4_CONTAINERS:
-                walk(body, stop)
-            elif kind == b"mvhd" and duration is None:
-                if data[body] not in MVHD_LAYOUTS:
-                    raise MediaError("has a movie header of an unknown version")
-                layout, offset = MVHD_LAYOUTS[data[body]]
-                scale, length = struct.unpack_from(layout, data, body + offset)
-                duration = length / scale if scale else None
-            elif kind == b"tkhd" and size is None:
-                width, height = TKHD_SIZE.unpack_from(data, stop - TKHD_SIZE.size)
-                if width and height:
-                    size = (width // FIXED_16_16, height // FIXED_16_16)
-
-    walk(0, len(data))
-    if duration is None or size is None:
-        raise MediaError("is not an MP4 with a movie header and a video track")
-    return duration, size
-
-
-def present(root: Path, shot: Shot) -> bool:
-    found = [(root / MEDIA / name).is_file() for name in shot.files()]
-    if any(found) and not all(found):
-        missing = [name for name, there in zip(shot.files(), found) if not there]
-        raise MediaError(f"shot {shot.id} has only some of its files; missing {', '.join(missing)}")
-    return all(found)
-
-
-def check_files(root: Path, budget: dict, shot: Shot) -> list[str]:
+def check_file(root: Path, budget: dict, shot: Shot) -> list[str]:
+    path = MEDIA / shot.file
+    data = (root / path).read_bytes()
     problems: list[str] = []
-    for name in shot.files():
-        data = (root / MEDIA / name).read_bytes()
-        is_video = name.endswith(".mp4")
-        limit = budget["videoBytes"] if is_video else budget["pictureBytes"]
-        if len(data) > limit:
-            problems.append(f"{MEDIA}/{name} is {len(data)} bytes, over the budget of {limit}")
-        try:
-            if is_video:
-                seconds, size = mp4_facts(data)
-                if seconds > budget["videoSeconds"]:
-                    problems.append(f"{MEDIA}/{name} lasts {seconds:.1f} s, over {budget['videoSeconds']} s")
-            else:
-                size = jpeg_size(data)
-        except MediaError as error:
-            problems.append(f"{MEDIA}/{name} {error}")
-            continue
-        if size != (shot.width, shot.height):
-            problems.append(f"{MEDIA}/{name} is {size[0]}x{size[1]}, not the {shot.width}x{shot.height} art box")
+    if len(data) > budget["pictureBytes"]:
+        problems.append(f"{path} is {len(data)} bytes, over the budget of {budget['pictureBytes']}")
+    try:
+        size = jpeg_size(data)
+    except MediaError as error:
+        return [*problems, f"{path} {error}"]
+    if size != (shot.width, shot.height):
+        problems.append(f"{path} is {size[0]}x{size[1]}, not the {shot.width}x{shot.height} art box")
     return problems
 
 
 def figure(shot: Shot) -> str:
     alt, caption = html.escape(shot.alt), html.escape(shot.caption, quote=False)
     tool = f"<strong>{html.escape(shot.tool, quote=False)}</strong>"
-    if shot.kind == "picture":
-        return (
-            '<figure class="shot">\n'
-            # A link to the file itself, so it opens at full size with no client script (#837).
-            f'  <a class="shot-open" href="{MEDIA_URL}{shot.id}.jpg"><img src="{MEDIA_URL}{shot.id}.jpg" width="{shot.width}" height="{shot.height}" alt="{alt}" loading="lazy" decoding="async"></a>\n'
-            f"  <figcaption>{tool}" + (f" {caption}" if caption else "") + "</figcaption>\n"
-            "</figure>"
-        )
+    url = MEDIA_URL + shot.file
     return (
         '<figure class="shot">\n'
-        f'  <video controls muted playsinline preload="none" poster="{MEDIA_URL}{shot.id}{POSTER_SUFFIX}" width="{shot.width}" height="{shot.height}" aria-label="{alt}" aria-describedby="{shot.id}-text">\n'
-        f'    <source src="{MEDIA_URL}{shot.id}.mp4" type="video/mp4">\n'
-        "  </video>\n"
-        f'  <figcaption>{tool} <span id="{shot.id}-text">{caption}</span></figcaption>\n'
+        # A link to the file itself, so it opens at full size with no client script (#837).
+        f'  <a class="shot-open" href="{url}"><img src="{url}" width="{shot.width}" height="{shot.height}" alt="{alt}" loading="lazy" decoding="async"></a>\n'
+        f"  <figcaption>{tool}" + (f" {caption}" if caption else "") + "</figcaption>\n"
         "</figure>"
     )
 
@@ -310,18 +213,18 @@ def render(page: str, slots: list[str], shots: list[Shot], shown: set[str]) -> s
 def run(root: Path, write: bool) -> list[str]:
     budget, slots, shots = load(root)
     problems: list[str] = []
-    shown = {shot.id for shot in shots if present(root, shot)}
-    known = {name for shot in shots for name in shot.files()}
+    shown = {shot.id for shot in shots if (root / MEDIA / shot.file).is_file()}
+    known = {shot.file for shot in shots}
     folder = root / MEDIA
     if folder.is_dir():
         problems += [f"{MEDIA}/{path.name} names no shot of {SHOTS}" for path in sorted(folder.iterdir()) if path.name not in known]
     for shot in shots:
         if shot.id in shown:
-            problems += check_files(root, budget, shot)
+            problems += check_file(root, budget, shot)
     page_path = root / PAGE
     page = page_path.read_text(encoding="utf-8")
     wanted = render(page, slots, shots, shown)
-    problems += [f"{PAGE}: the {name} card holds a picture or video; the shots belong in the media:{GALLERY} block"
+    problems += [f"{PAGE}: the {name} card holds a picture; the shots belong in the media:{GALLERY} block"
                  for name in cards_with_media(wanted)]
     if write:
         if wanted != page:

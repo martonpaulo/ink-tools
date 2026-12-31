@@ -1068,6 +1068,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'smart-pen-gestures-unmet', render: () => settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true, table: false}, gestures: {...DEFAULT_PEN_SETTINGS.gestures, threeFingerTap: 'lastPage'}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />, gestureSection('threeFingerTap'))},
   {name: 'smart-pen-error', render: () => mount(<ErrorView problem={{what: smartPenTextCopy['toast.undoFailed'], reason: smartPenTextCopy['error.again']}} onClose={noop} />)},
   {name: 'lasso-actions-settings', render: () => lassoActions()},
+  // The settings file is not read yet: the rows show their defaults, grey, as in the other plugins (D101 A, #528).
+  {name: 'lasso-actions-loading', render: () => settingsAt(<LassoActionsSettings load={() => new Promise(() => {})} checkNeeds={() => checkLassoModules({granted: async () => true})} close={noop} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} packs={LASSO_PACK_DEPS} myLanguages={myLanguagesDeps()} developer={DEVELOPER_OFF} />)},
   // Modify Files refused: Image Editing, which is on, says so as its status line (#866).
   {name: 'lasso-actions-settings-needs', render: () => lassoActions(undefined, myLanguagesDeps(), DEVELOPER_OFF, permission => !permission.endsWith('FILE:WRITE'))},
   // One render per section of the two panes (#705).
@@ -1151,6 +1153,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-signed-in-long', render: () => accountSync(OWNER, {}, {todoist: {state: 'signedIn', account: accountName(`Sample Tester With A Very Long Given Name (${'sample.tester.with.a.long.address'.repeat(2)}@example.com)`)}, google: {state: 'signedIn'}, icloud: {state: 'signedIn', account: 'tester@example.org'}})},
   {name: 'account-sync-connect', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}}, SYNC, accountSyncCopy['module.calendar'])},
   {name: 'account-sync-ics-feeds', render: () => accountSync(ICS_FEEDS, {}, {}, SYNC, [accountSyncCopy['module.calendar'], accountSyncCopy['ics.caption']])},
+  // The Calendar module off: ui-kit's notice says why nothing can be added (#528).
+  {name: 'account-sync-ics-feeds-off', render: () => accountSync(accountSyncModule(ICS_FEEDS, 'calendar', false), {}, {}, SYNC, [accountSyncCopy['module.calendar'], accountSyncCopy['ics.caption']])},
   // Many feeds and the keyboard open: «Add Feed» stays above it (#567).
   {name: 'account-sync-ics-feeds-keyboard', keyboardFor: accountSyncCopy['ics.add'], render: () => accountSync(ICS_FEEDS_MANY, {}, {}, SYNC, [accountSyncCopy['module.calendar'], accountSyncCopy['ics.caption']])},
   {name: 'account-sync-loading', render: () => settingsAt(<AccountSyncSettings state={{kind: 'loading'}} sections={() => accountSyncSections({settings: accountSyncDefaults(), onChange: noop, loading: true})} onClose={noop} />)},

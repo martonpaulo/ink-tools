@@ -1,11 +1,11 @@
 {
-  "about": "The one owner of the site's tool images and videos (#414): each shot's slot (the slug of its tool's docs/tools.json name, which its caption shows), crop, text alternative, caption and the steps that take it again. scripts/site_capture.py takes the shots on the Mac with the tablet over inkctl, on test notes under Note/Tests/ with synthetic content only; scripts/site_media.py writes the home page's media:gallery block, after the tool list and outside the cards (#757), from the files present in site/media/ and checks them in the site gate. Every shot takes the one art box, 4:3 (#689); its crop is the region of the screen that shows the feature: left, top and width, fractions of the screen's width. A video's recordSeconds, when it has one, is how long it records: it then plays faster to fit its seconds.",
+  "about": "The one owner of the site's tool pictures (#414): each shot's slot (the slug of its tool's docs/tools.json name, which its caption shows), crop, text alternative, caption and the steps that take it again. scripts/site_capture.py takes the shots on the Mac with the tablet over inkctl, on test notes under Note/Tests/ with synthetic content only; scripts/site_media.py writes the home page's media:gallery block, after the tool list and outside the cards (#757), from the files present in site/media/ and checks them in the site gate. Every shot takes the one art box, 4:3 (#689); its crop is the region of the screen that shows the feature: left, top and width, fractions of the screen's width. The page has still pictures only, no video (owner, 2026-12-09).",
   "art": {"width": 720, "height": 540},
-  "budget": {"pictureBytes": 250000, "videoBytes": 2000000, "videoSeconds": 8, "altCharacters": 150},
+  "budget": {"pictureBytes": 250000, "altCharacters": 150},
   "slots": ["smart-pen", "lasso-actions", "send-insert", "account-sync", "handwriting-language"],
   "shots": [
     {
-      "id": "smart-pen-shapes", "slot": "smart-pen", "kind": "picture", "source": "tablet", "crop": {"left": 0.08, "top": 0.06, "width": 0.6667},
+      "id": "smart-pen-shapes", "slot": "smart-pen", "source": "tablet", "crop": {"left": 0.08, "top": 0.06, "width": 0.6667},
       "alt": "A Supernote test page with a hand-drawn triangle, circle and arrow turned into clean shapes.",
       "steps": [
         {"inkctl": ["note", "new", "{shot_note}"]},
@@ -13,7 +13,7 @@
       ]
     },
     {
-      "id": "smart-pen-text", "slot": "smart-pen", "kind": "picture", "source": "tablet", "crop": {"left": 0.278, "top": 0.338, "width": 0.3333},
+      "id": "smart-pen-text", "slot": "smart-pen", "source": "tablet", "crop": {"left": 0.278, "top": 0.338, "width": 0.3333},
       "alt": "A Supernote test page where the handwritten word «casa» became typed text in its place.",
       "steps": [
         {"inkctl": ["note", "new", "{shot_note}"]},
@@ -21,7 +21,7 @@
       ]
     },
     {
-      "id": "lasso-actions-insert", "slot": "lasso-actions", "kind": "picture", "source": "tablet", "crop": {"left": 0.125, "top": 0.1823, "width": 0.4167},
+      "id": "lasso-actions-insert", "slot": "lasso-actions", "source": "tablet", "crop": {"left": 0.125, "top": 0.1823, "width": 0.4167},
       "alt": "The handwritten word «apple» on a Supernote page, with the apple sticker that Insert Sticker placed below it.",
       "steps": [
         {"inkctl": ["note", "new", "{shot_note}"]},
@@ -32,20 +32,7 @@
       ]
     },
     {
-      "id": "lasso-actions-video", "slot": "lasso-actions", "kind": "video", "source": "tablet", "seconds": 8, "recordSeconds": 40, "posterAt": 7, "crop": {"left": 0.0729, "top": 0.1667, "width": 0.8139},
-      "alt": "Video: the word «apple» is lassoed, Insert Sticker is pressed and an apple sticker appears below it.",
-      "caption": "Lasso the word, press Insert Sticker in the lasso menu, and a sticker lands below the word. Waits are shortened.",
-      "steps": [
-        {"inkctl": ["note", "new", "{shot_note}"]},
-        {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
-        {"inkctl": ["lasso", "rect", "470", "370", "420", "220"]}
-      ],
-      "record": [
-        {"inkctl": ["lasso", "press", "Insert Sticker"]}
-      ]
-    },
-    {
-      "id": "device-link-send", "slot": "send-insert", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0, "width": 0.3889},
+      "id": "device-link-send", "slot": "send-insert", "source": "tablet", "crop": {"left": 0, "top": 0, "width": 0.3889},
       "alt": "The Send Page window on a Supernote, with a Mac listed under «Send to».",
       "caption": "The iPhone or the Mac must be on the same Wi-Fi network as the tablet.",
       "steps": [
@@ -57,22 +44,19 @@
       ]
     },
     {
-      "id": "device-link-video", "slot": "send-insert", "kind": "video", "source": "tablet", "seconds": 8, "posterAt": 4, "crop": {"left": 0, "top": 0, "width": 0.8889},
-      "alt": "Video: a Supernote test page is sent to a Mac, then an image sent from the Mac lands in the open note.",
-      "caption": "The page goes to the Mac, then a picture sent from the Mac lands in the same note. Waits are shortened.",
+      "id": "device-link-receive", "slot": "send-insert", "source": "tablet", "crop": {"left": 0, "top": 0, "width": 0.8889},
+      "alt": "The Receive window on a Supernote, ready for a text, an image, a PDF or a note, with a Stop button.",
+      "caption": "What you send from the iPhone or the Mac lands in the open note.",
       "steps": [
         {"inkctl": ["localsend", "receive"]},
         {"inkctl": ["note", "new", "{shot_note}"]},
         {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
         {"inkctl": ["sidebar", "press", "Receive…"]},
         {"inkctl": ["wait", "element", "text:Stop", "--timeout", "60"]}
-      ],
-      "record": [
-        {"inkctl": ["localsend", "send", "plugins/lasso-actions/native-tests/fixtures/apple-on-leaves.png", "--ip", "{tablet_ip}"]}
       ]
     },
     {
-      "id": "account-sync-settings", "slot": "account-sync", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0, "width": 1},
+      "id": "account-sync-settings", "slot": "account-sync", "source": "tablet", "crop": {"left": 0, "top": 0, "width": 1},
       "alt": "Account Sync's settings on a Supernote, with every account off and a Connect button on each row.",
       "caption": "Account Sync: every account stays off until you connect it.",
       "steps": [
@@ -80,7 +64,7 @@
       ]
     },
     {
-      "id": "handwriting-language-switch", "slot": "handwriting-language", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0.0556, "width": 1},
+      "id": "handwriting-language-switch", "slot": "handwriting-language", "source": "tablet", "crop": {"left": 0, "top": 0.0556, "width": 1},
       "alt": "The Handwriting Language app on a Supernote, listing the installed recognition languages with one selected.",
       "steps": [
         {"inkctl": ["shell", "am", "start", "-n", "com.supernotetools.lingo/.SettingsActivity"]},

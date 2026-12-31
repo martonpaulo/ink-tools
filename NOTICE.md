@@ -3,7 +3,7 @@
 Ink Tools is copyright 2026 Marton Paulo and licensed under GPL-3.0-or-later: version 3 of the GNU
 General Public License or, at your option, any later version ([LICENSE](LICENSE)).
 
-The words of the website's pages, their pictures and their videos are under CC BY-NC-SA 4.0
+The words of the website's pages and their pictures are under CC BY-NC-SA 4.0
 ([`site/LICENSE`](site/LICENSE)). A version already published keeps the license it was published
 under. Each subproject keeps its own `NOTICE.md` for the third-party code it carries.
 

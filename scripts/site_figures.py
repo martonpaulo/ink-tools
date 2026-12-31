@@ -17,7 +17,7 @@ The README's sibling: the same sources, in a landing page's form, so no tool fac
 Writes the source that Workbench's site library builds the page from (#988, workbench#3144): the whole
 fragments `tools` and `packs` of site-source/fragments/, and one block of `install` and `credits`
 between its marker comments. Then rebuild site/ with the library's `site.mjs build`. The tools fragment
-ends with a section of the tools' pictures and videos, outside the cards (#757, D185 A); it keeps the
+ends with a section of the tools' pictures, outside the cards (#757, D185 A); it keeps the
 body of its `<!-- media:gallery -->` block, which scripts/site_media.py owns.
 
 --refresh is for the deploy, which has no library: after `fetch` it writes `tools` and `packs` straight
@@ -70,7 +70,7 @@ FRAGMENTS = "site-source/fragments"
 REFRESHED = ("tools", "packs")  # whole fragments, `refresh: true` in site.json; the deploy writes them again
 RELEASES = readme_figures.RELEASES
 SHOTS = "design/site-media/shots.json"
-GALLERY_AFTER = "tools"  # the section the pictures and videos follow (#757)
+GALLERY_AFTER = "tools"  # the section the pictures follow (#757)
 from tool_facts import REPOSITORY as REPO  # noqa: E402  the one owner of the name (#659)
 REPO_URL = readme_figures.REPO_URL
 SITE_URL = "https://inktools.martonpaulo.com/"
@@ -348,7 +348,7 @@ def section_head(name, title_html):
 
 
 def gallery(media):
-    """The section of the tools' pictures and videos, whose figures site_media.py writes (#757)."""
+    """The section of the tools' pictures, whose figures site_media.py writes (#757)."""
     note, body = media
     return ["", *section_head("gallery", esc("See the tools at work")),
             '  <div class="gallery">', f"    <!-- media:gallery: {note} -->", *("    " + line for line in body),

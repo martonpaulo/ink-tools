@@ -80,4 +80,34 @@ import Testing
         #expect(InsertPlace.clipping([wide], at: InsertPlace.Point(page: 0, x: 960, y: 1280), page: page) == nil)
         #expect(InsertPlace.clipping([], at: InsertPlace.Point(page: 0, x: 960, y: 1280), page: page) == nil)
     }
+
+    /// A run of duplicates (#335) is evenly spaced inside the safe area, takes another diagonal at an edge, and never
+    /// turns back onto the one before.
+    @Test func duplicatesInARowKeepOneStepInsideThePage() throws {
+        let page = Self.manta
+        func run(_ start: [[Int]], _ count: Int) -> [EditRect?] {
+            var elements = [InsertedElement.stroke(points: start, penColor: 0, thickness: 400)]
+            var last: InsertPlace.Duplicate?
+            return (0..<count).map { _ in
+                guard let copy = InsertPlace.duplicate(elements, page: page, last: last) else { return nil }
+                (elements, last) = (copy.elements, copy.made)
+                return copy.elements.first?.box
+            }
+        }
+        #expect(
+            run([[200, 200], [300, 240]], 3)
+                == [260, 320, 380].map { EditRect(left: $0, top: $0, right: $0 + 100, bottom: $0 + 40) })
+        // At the right edge of the safe area (1792) the run goes down and to the left, and keeps to it.
+        #expect(
+            run([[1660, 200], [1760, 240]], 3)
+                == [60, 120, 180].map {
+                    EditRect(left: 1660 - $0, top: 200 + $0, right: 1760 - $0, bottom: 240 + $0)
+                })
+        // In the corner every way on is outside, and the way back is the original's place.
+        #expect(
+            run([[1600, 2300], [1700, 2340]], 2) == [EditRect(left: 1660, top: 2360, right: 1760, bottom: 2400), nil])
+        #expect(InsertPlace.duplicate([], page: page) == nil)
+        let whole = InsertedElement.stroke(points: [[128, 0], [1792, 2444]], penColor: 0, thickness: 400)
+        #expect(InsertPlace.duplicate([whole], page: page) == nil)
+    }
 }

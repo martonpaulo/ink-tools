@@ -58,6 +58,8 @@
 /* 2 Base */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }
+/* A swipe past an edge never goes Back or Forward in the browser, away from the note (#518). */
+html, #pages { overscroll-behavior-x: none; }
 body {
   margin: 0;
   overflow: hidden;
@@ -368,6 +370,8 @@ header {
 
 /* 7 Pages */
 #pages {
+  /* The page zooms a pinch itself, around the fingers (#518). */
+  touch-action: pan-x pan-y;
   position: relative;
   isolation: isolate;
   flex: 1;

@@ -907,10 +907,41 @@ view.addEventListener('wheel', (event) => {
   else if (event.deltaY < 0 && atTop) turn(-1, { atEnd: true })
 }, { passive: true })
 
+/** How far a sideways swipe goes past the edge of the spread before it turns, in CSS pixels: more than a hand's shake. */
+const SWIPE = 40
+/** The pause after which a sideways scroll starts anew, in milliseconds. */
+const SWIPE_ENDS = 250
+let swiped = { by: 0, at: -Infinity }
+
+// A sideways swipe past the edge turns in Single Page and Two Pages (#518). At an edge it is taken in every view, so
+// Brave's own swipe never goes Back from the note; `overscroll-behavior` in page.css says the same to a touch.
+view.addEventListener('wheel', (event) => {
+  if (!note || event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return
+  const atEdge = event.deltaX > 0 ? view.scrollLeft + view.clientWidth >= view.scrollWidth - SAME_PLACE : view.scrollLeft <= SAME_PLACE
+  const now = performance.now()
+  const goesOn = now - swiped.at < SWIPE_ENDS && Math.sign(swiped.by) === Math.sign(event.deltaX)
+  swiped = { by: (goesOn ? swiped.by : 0) + event.deltaX, at: now }
+  if (!atEdge) {
+    swiped.by = 0 // it scrolls the spread across first
+    return
+  }
+  event.preventDefault()
+  if (view.dataset.layout === CONTINUOUS || Math.abs(swiped.by) < SWIPE || now - turnedAt < WHEEL_REST) return
+  swiped.by = 0
+  turn(Math.sign(event.deltaX))
+}, { passive: false })
+
 // MARK: Zoom
 
 function setZoom(value) {
   const step = FITS.includes(value) ? null : Number(value)
+  zoomMenu.querySelector('[data-pinched]')?.remove()
+  if (step !== null && !note.steps.includes(step)) {
+    // A size between two steps, from a pinch (#518), in its place in the list while it is shown.
+    const between = element('option', { value: String(step), textContent: COPY.percent(step) })
+    between.dataset.pinched = ''
+    zoomMenu.insertBefore(between, [...zoomMenu.options].find((option) => Number(option.value) > step) ?? null)
+  }
   zoomMenu.value = String(value)
   view.dataset.zoom = step === null ? value : 'steps'
   view.style.setProperty('--unit', `${(step ?? 1) / devicePixelRatio}px`)
@@ -927,11 +958,73 @@ function setZoom(value) {
   restoreAnchor()
 }
 
+/** The magnification the current page shows at, 1 being a page pixel for each display pixel. */
+function magnification() {
+  const { sheet, width } = note.pages[note.page]
+  return FITS.includes(zoomMenu.value) ? sheet.clientWidth * devicePixelRatio / width : Number(zoomMenu.value)
+}
+
+/** The pinch not drawn yet: how many times larger, and the point between the fingers; null when there is none. */
+let pinched = null
+/** The change of size one unit of a pinch's wheel gives, as Brave makes that wheel from the fingers. */
+const PINCH_UNIT = 1 / 100
+/** The most one wheel event changes the size by, so a notch of a mouse with Control is no jump. */
+const PINCH_MOST = 25
+
+/** Makes the pages `factor` times larger around `x`, `y` of the window, once a frame however many events come. */
+function pinch(factor, x, y) {
+  if (pinched) {
+    pinched = { factor: pinched.factor * factor, x, y }
+    return
+  }
+  pinched = { factor, x, y }
+  requestAnimationFrame(() => {
+    const asked = pinched
+    pinched = null
+    if (note) zoomAround(magnification() * asked.factor, asked.x, asked.y)
+  })
+}
+
+/** Zooms to `value`, within the first and the last step, with the point `x`, `y` of the window on the same place of its page. */
+function zoomAround(value, x, y) {
+  const { steps, pages } = note
+  const shown = pages.filter(({ section }) => !section.hidden)
+  const away = ({ sheet }) => {
+    const { left, top, right, bottom } = sheet.getBoundingClientRect()
+    return Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0))
+  }
+  const { sheet } = shown.reduce((nearest, page) => (away(page) < away(nearest) ? page : nearest))
+  const before = sheet.getBoundingClientRect()
+  setZoom(Math.min(Math.max(value, steps[0]), steps.at(-1)))
+  const after = sheet.getBoundingClientRect()
+  scrollTo(view.scrollTop + after.top + (y - before.top) / before.height * after.height - y,
+    view.scrollLeft + after.left + (x - before.left) / before.width * after.width - x)
+}
+
+// A pinch on a trackpad is a wheel with Control in Brave, and so is the wheel of a mouse with Control held (#518).
+view.addEventListener('wheel', (event) => {
+  if (!note || !event.ctrlKey) return
+  event.preventDefault()
+  const by = Math.min(Math.max(event.deltaY, -PINCH_MOST), PINCH_MOST)
+  pinch(Math.exp(-by * PINCH_UNIT), event.clientX, event.clientY)
+}, { passive: false })
+
+// Two fingers on a touch screen: `touch-action` in page.css leaves the pinch to the page.
+let fingers = null
+const spread = ({ touches: [one, two] }) => ({
+  apart: Math.hypot(one.clientX - two.clientX, one.clientY - two.clientY), x: (one.clientX + two.clientX) / 2, y: (one.clientY + two.clientY) / 2,
+})
+for (const kind of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+  view.addEventListener(kind, (event) => {
+    const last = fingers
+    fingers = note && event.touches.length === 2 ? spread(event) : null
+    if (kind === 'touchmove' && last?.apart && fingers?.apart) pinch(fingers.apart / last.apart, fingers.x, fingers.y)
+  }, { passive: true })
+}
+
 async function stepZoom(larger) {
-  const { worker, pages, page } = note
-  const { sheet, width } = pages[page]
-  const shown = FITS.includes(zoomMenu.value)
-    ? sheet.clientWidth * devicePixelRatio / width : Number(zoomMenu.value)
+  const { worker } = note
+  const shown = magnification()
   const step = await worker.call('zoom', shown, larger)
   if (note?.worker === worker && note.steps.includes(step)) setZoom(step)
 }
@@ -2234,6 +2327,20 @@ async function copySelection() {
   announce(COPY.copied(selection.ids.length, selection.page))
 }
 
+/** Duplicate (#335): the selection once more on its page, one step beside it, selected; a run of them is evenly spaced. */
+async function duplicateSelection() {
+  const shown = note
+  const { page, ids } = shown.selection
+  if (page === null) return
+  try {
+    const clipping = await shown.worker.call('clipping', shown.pages[page].page, ids)
+    if (shown === note) await pasteClipping(clipping, null, page)
+  } catch (error) {
+    logFailure(error)
+    say(COPY.duplicateFailed)
+  }
+}
+
 /** Says `text` to a screen reader, also when it is the sentence said last, which a live region would not repeat. */
 function announce(text) {
   $('selection-said').textContent = ''
@@ -2269,13 +2376,15 @@ const MENUS = [[menu, $('edit')], [insertMenu, $('insert')], [downloadMenu, $('d
 for (const id of ['edit', 'insert', 'undo', 'redo']) $(id).hidden = !shell.offers.keep
 /**
  * The commands of what is selected (#898), in the order of the menu: one list feeds the bar's Edit and the
- * context menu, so the two never differ. Each one is one entry: its name in `COPY.commands`, its keys,
+ * context menu, so the two never differ. Each one is one entry: its name in `COPY.commands`, its keys, if any,
  * whether it can run now, why not when it says so under its name (#1018), and what it does on `page`, the page
  * of the selection, else the page pointed at or in view. Insert has its own button and list (#919); Undo and Redo are in the bar (`undo.js`).
  */
 const COMMANDS = [
   { name: 'cut', keys: 'Control+X Meta+X', can: () => note.selection.ids.length > 0, run: () => removeSelection(true) },
   { name: 'copy', keys: 'Control+C Meta+C', can: () => note.selection.ids.length > 0, run: () => copySelection() },
+  // No keys: Control+D and Command+D are Brave's own, which save a bookmark.
+  { name: 'duplicate', can: () => note.selection.ids.length > 0, run: () => duplicateSelection() },
   { name: 'delete', keys: 'Delete Backspace', can: () => note.selection.ids.length > 0, run: () => removeSelection(false) },
   ...Object.keys(ARROWS).map((arrow) => ({
     name: `move${arrow.slice(5)}`, keys: `${arrow} Shift+${arrow}`, can: () => note.selection.ids.length > 0, run: () => nudge(arrow, false),
@@ -2321,7 +2430,7 @@ const MENU_MARGIN = 16
 const MENU_GAP = 4
 
 for (const command of COMMANDS) {
-  const keys = element('span', { className: 'keys', textContent: COPY.commandKeys[command.name](isMac) })
+  const keys = element('span', { className: 'keys', textContent: COPY.commandKeys[command.name]?.(isMac) ?? '' })
   keys.setAttribute('aria-hidden', 'true')
   // Why it cannot run, under its name, for a command that says so (#1018).
   const why = command.why && element('span', { className: 'why', id: `command-why-${command.name}`, hidden: true })
@@ -2742,13 +2851,16 @@ function clippingIn(html) {
  * out, by the core's place rule (`InsertPlace.clipping`), at the middle of what is seen of the page that fills more of
  * the view (#881). It is one edit through `edit`, drawn at once, then selected and in view; Undo takes it back. A text
  * box or a shape in it is named and left out; a clipping larger than the page's safe area is refused.
+ * Duplicate (#335) is a paste in every way but its place, beside the selection, and its words: `copyOn` is its page.
  */
-async function pasteClipping({ elements, held }, shape = null) {
+async function pasteClipping({ elements, held }, shape = null, copyOn = null) {
   const shown = note
   if (!shown || shown.inserting) return
   const blocked = insertBlocked(shown)
   if (blocked) return say(blocked)
-  if (!shape && elements.length === 0) return say(COPY.pasteHeld(held, false))
+  const twice = copyOn !== null
+  const sayHeld = twice ? COPY.duplicateHeld : COPY.pasteHeld
+  if (!shape && elements.length === 0) return say(sayHeld(held, false))
   const facts = { name: shown.name, route: shown.route }
   shown.inserting = true
   try {
@@ -2756,7 +2868,9 @@ async function pasteClipping({ elements, held }, shape = null) {
     if (shown !== note) return
     if (!keptAs) return say(COPY.libraryFailure('notKept', shown.name))
     // A shape or a table of Insert (#351) is made and placed by the reader, and then is a paste in every other way.
-    const pasted = await shown.worker.call(shape ? 'shape' : 'paste', { seen: seenPages(), ...(shape ?? { elements }) })
+    const pasted = twice ? await shown.worker.call('duplicate', { page: copyOn, elements, last: shown.duplicated ?? null })
+      : await shown.worker.call(shape ? 'shape' : 'paste', { seen: seenPages(), ...(shape ?? { elements }) })
+    if (!pasted && twice) return say(COPY.duplicateNoRoom)
     if (!pasted) return say(seenPages().length === 0 ? COPY.noPageSeen : shape ? COPY.shapeTooLarge : COPY.pasteTooLarge)
     // A send since the note opened may have left another copy (#314): the edit is made on the one kept now.
     if ((await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(logFailure)
@@ -2767,14 +2881,16 @@ async function pasteClipping({ elements, held }, shape = null) {
     const change = { insert: pasted.elements }
     const kept = await makeEdit(shown, facts, { note: shown.id, base: shown.hash, target, effect: null, change })
     if (!kept || shown !== note) return
+    if (twice) shown.duplicated = pasted.last // the next one in a row keeps its step
     // What was just drawn is the last of what the edits ahead insert on its page.
     shown.elements.delete(pasted.page)
     const count = pasted.elements.length
     const added = (await elementsOf(shown, pasted.page)).filter(({ inserted }) => inserted).slice(-count)
     if (added.length > 0) await setSelection({ page: pasted.page, ids: added.map(({ number }) => number) })
     if (added.length > 0) showInView(shown.pages[pasted.page], around(added.map(({ frame }) => frame)))
-    if (held.length > 0) say(COPY.pasteHeld(held, true))
-    $('selection-said').textContent = shape ? COPY.shapeInserted(COPY.inserts[shape.id], pasted.page) : COPY.pasted(count, pasted.page)
+    if (held.length > 0) say(sayHeld(held, true))
+    $('selection-said').textContent = shape ? COPY.shapeInserted(COPY.inserts[shape.id], pasted.page)
+      : (twice ? COPY.duplicated : COPY.pasted)(count, pasted.page)
   } catch (error) {
     logFailure(error)
     say(COPY.editFailure({ reason: 'notSaved' }, facts))

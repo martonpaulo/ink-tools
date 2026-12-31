@@ -440,7 +440,7 @@ a.version:focus-visible::after {
   margin-top: var(--space-2xs);
 }
 
-/* The tools' pictures and videos (#414), in their own section after the tool list, never inside a
+/* The tools' pictures (#414), in their own section after the tool list, never inside a
    card (#757): scripts/site_media.py writes each figure with its tool's name as the caption's start.
    Every shot shares the 4:3 art box, so a grid keeps the rows even. */
 .gallery {
@@ -459,8 +459,7 @@ a.version:focus-visible::after {
   display: block;
 }
 
-.shot img,
-.shot video {
+.shot img {
   display: block;
   width: 100%;
   height: auto;
