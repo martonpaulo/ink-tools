@@ -186,10 +186,10 @@ function strokeProblem(raw: unknown): string | null {
   return null;
 }
 
-function eventProblem(raw: unknown, previous: number): string | null {
+function eventProblem(raw: unknown): string | null {
   const event = raw as {at?: unknown; motion?: unknown; penUp?: unknown} | null;
-  if (event === null || typeof event !== 'object' || !finite(event.at) || event.at < previous) {
-    return 'each event needs an at in ms, never earlier than the one before';
+  if (event === null || typeof event !== 'object' || !finite(event.at) || event.at < 0) {
+    return 'each event needs an at in ms, 0 or more';
   }
   if (event.motion !== undefined) {
     const motion = event.motion as Partial<TapeMotion> | null;
@@ -203,7 +203,11 @@ function eventProblem(raw: unknown, previous: number): string | null {
   return 'each event holds a motion or a non-empty penUp';
 }
 
-/** The tape in `text`, or why it cannot replay: nothing is inserted from a tape that fails here. */
+/**
+ * The tape in `text`, its events in order of time, or why it cannot replay: nothing is inserted from a
+ * tape that fails here. The recorder keeps a pen-up once its strokes are read, so a motion of the next
+ * stroke can stand before it with a later time (#298); equal times keep the tape's order.
+ */
 export function parsePenTape(text: string): Result<PenTape> {
   let raw: unknown;
   try {
@@ -221,15 +225,14 @@ export function parsePenTape(text: string): Result<PenTape> {
   if (!Array.isArray(tape.events) || tape.events.length === 0 || tape.events.length > PEN_TAPE_MAX_EVENTS) {
     return fail(THROWN_CODE, `the tape needs 1 to ${PEN_TAPE_MAX_EVENTS} events`);
   }
-  let previous = 0;
   for (const event of tape.events) {
-    const problem = eventProblem(event, previous);
+    const problem = eventProblem(event);
     if (problem) {
       return fail(THROWN_CODE, problem);
     }
-    previous = (event as TapeEvent).at;
   }
-  return ok(tape as PenTape);
+  const events = [...(tape.events as TapeEvent[])].sort((a, b) => a.at - b.at);
+  return ok({...(tape as PenTape), events});
 }
 
 export interface ReplayHost {
