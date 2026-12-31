@@ -28,7 +28,7 @@ const TEXT_BOX_MIDDLE = 0.088
 const INK_STROKES = 'keywords-tablet'
 const STORE = { size: 'store', width: 1280, height: 800 }
 // The page's clock starts at one fixed minute and runs, so a kept note's date and the order of two draw the same
-// on every run (#885). The bytes Brave counts are fixed too: its own number changes from run to run.
+// on every run (#885). The bytes Brave counts and allows are fixed too: its own numbers change from run to run.
 // The note read last is forgotten, so a page opened again shows the first screen and not that note (#867).
 const CLOCK = `(() => {
   const [Real, began, start] = [Date, Date.now(), Date.UTC(2026, 11, 1, 9, 30)]
@@ -37,7 +37,7 @@ const CLOCK = `(() => {
     static now() { return start + Real.now() - began }
   }
   const real = StorageManager.prototype.estimate
-  StorageManager.prototype.estimate = async function () { return { ...(await real.call(this)), usage: 624742 } }
+  StorageManager.prototype.estimate = async function () { return { ...(await real.call(this)), usage: 624742, quota: 10 * 2 ** 30 } }
   localStorage.removeItem('lastNote')
 })()`
 const STORE_STATES = ['reading', 'results', 'library']
@@ -298,7 +298,7 @@ const STATES = {
     await page.evaluate(`(async () => {
       const library = await import('./library.js')
       await library.keepNote({ name: 'Garden: spring.note', copy: new Blob([new Uint8Array(8)]), hash: 'a damaged note', words: [[]] })
-      await library.keepNote({ name: 'Plan 1/2.note', copy: (await library.noteOf((await library.listNotes()).at(-1).id)).copy, hash: 'another copy', words: [[]] })
+      await library.keepNote({ name: 'Plan 1/2.note', copy: (await library.noteOf((await library.listNotes()).find(({ name }) => name.startsWith('heading-')).id)).copy, hash: 'another copy', words: [[]] })
     })()`)
     await page.reload("document.querySelectorAll('#kept li').length === 4")
     await catchDownloads(page)
@@ -306,6 +306,22 @@ const STATES = {
     await page.evaluate("Object.assign(document.getElementById('export-form'), { value: 'text' }).dispatchEvent(new Event('change', { bubbles: true }))")
     await page.evaluate("document.getElementById('export-go').click()")
     await page.until("document.querySelectorAll('#export-result li').length === 2")
+  },
+  // Free Space (#523), asked in Settings, and the sentence on the first screen while little space is left.
+  'free-space': async (page) => {
+    await STATES.library(page)
+    await page.evaluate("document.getElementById('open-settings').click()")
+    await page.until("document.getElementById('used').children.length > 0")
+    await page.evaluate("document.getElementById('free-space-go').click()")
+    await page.until("document.getElementById('freeing').open")
+  },
+  'low-space': async (page) => {
+    await STATES.library(page)
+    await page.evaluate(`(async () => {
+      const { COPY } = await import('./copy.js')
+      document.getElementById('library-low-space').textContent = COPY.lowSpace(700 * 1024 * 1024)
+    })()`)
+    await page.evaluate("document.getElementById('library-low-space').scrollIntoView({ block: 'center' })")
   },
   // The versions of a note (#515): two backups, one kept when a version was brought back.
   versions: async (page) => {

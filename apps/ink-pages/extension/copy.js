@@ -771,7 +771,15 @@ export const COPY = {
   turnFailed: 'The setting could not be saved. Reload this page and try again.',
   waitingFor: (edits, on) => (edits === 0 ? '' : `${counted(edits, 'edit')} waiting${on ? '' : ' until it is on'}`),
   used: ({ notesBytes, backupsBytes }) => [`Notes: ${size(notesBytes)}`, `Backups: ${size(backupsBytes)}`],
-  freeSpace: 'To free space, remove a note from the list on the first screen. Its backups leave with it.',
+  freeSpace: 'Free Space removes older backups and the small pictures of the library, which Ink Pages makes again. To free more, remove a note from the list on the first screen; its backups leave with it.',
+  // Free Space (#523), and the sentence said while a save still fits.
+  freeSpaceGo: 'Free Space…',
+  freeSpaceTitle: ({ count, bytes }) => (count === 0 ? 'Remove the pictures of the library?' : `Remove ${counted(count, 'older backup')}, ${size(bytes)}?`),
+  freeSpaceDetail: 'Every note, each note’s newest backup, the backups that Undo needs and the edits waiting stay. The small pictures of the library leave too, and come back when you look at them.',
+  freeSpaceDo: 'Free Space',
+  freedSpace: ({ count, bytes }) => (count === 0 ? 'The pictures of the library were removed. There was no older backup to remove.' : `${capital(counted(count, 'older backup'))} and the pictures of the library were removed: ${size(bytes)} of backups.`),
+  freeSpaceFailed: 'Ink Pages could not free space, so nothing more was removed. Try again.',
+  lowSpace: (left) => `Only ${size(left)} are left for Ink Pages on this computer. Before a save fails, choose Free Space… in Settings, or free some space on the disk.`,
   allowed: ({ usage, quota }) => (usage === null ? 'Brave does not say how much space Ink Pages uses.'
     : `Brave counts ${size(usage)} for Ink Pages${quota === null ? '' : `, of ${size(quota)} that it allows`}.`),
   cancel: 'Cancel',

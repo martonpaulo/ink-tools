@@ -71,6 +71,7 @@
     </section>
     <div id="places"></div>
     <p id="space" role="status"></p>
+    <p id="library-low-space" class="notice" role="status"></p>
     <p>Removing Ink Pages from Brave removes these copies and their backups. Save Backups… keeps the backups as files.</p>
     <button type="button" id="save-backups">Save Backups…</button>
     <button type="button" id="export-notes"></button>
@@ -94,7 +95,9 @@
   <section aria-labelledby="space-title">
     <h2 id="space-title"></h2>
     <ul id="used"></ul>
+    <p id="low-space" class="notice"></p>
     <p id="free-space"></p>
+    <button type="button" id="free-space-go"></button>
   </section>
   <section aria-labelledby="report-title">
     <h2 id="report-title"></h2>
@@ -137,6 +140,16 @@
     <div class="actions">
       <button type="submit" value="cancel" id="forget-cancel" autofocus></button>
       <button type="submit" value="forget" id="forget-go" class="destructive"></button>
+    </div>
+  </form>
+</dialog>
+<dialog id="freeing" aria-labelledby="freeing-title" aria-describedby="freeing-detail">
+  <form method="dialog">
+    <h2 id="freeing-title"></h2>
+    <p id="freeing-detail"></p>
+    <div class="actions">
+      <button type="submit" value="cancel" id="freeing-cancel" autofocus></button>
+      <button type="submit" value="free" id="freeing-go" class="destructive"></button>
     </div>
   </form>
 </dialog>
