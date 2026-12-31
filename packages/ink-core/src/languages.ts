@@ -93,6 +93,9 @@ export function wikipediaCode(language: string, registry: LanguageRegistry = LAN
 export const apertiumCode = (language: string, registry: LanguageRegistry = LANGUAGE_REGISTRY): string =>
   entry(language, registry).alpha3;
 
+/** Esperanto, which is no language of the tablet: its pack corrects what was read in another one (#1043). */
+export const ESPERANTO = 'eo';
+
 /** The short label a button shows: `PT`. */
 export const languageLabel = (language: string): string => language.split('-')[0].toUpperCase();
 

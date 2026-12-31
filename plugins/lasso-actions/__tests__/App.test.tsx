@@ -171,6 +171,7 @@ test('the image switches off: no image button, and Settings still opens; a saved
       photo: true,
       choose: false,
       summary: false,
+      esperanto: false,
       directions: {'es-pt': false, 'zh-pt': false, 'pt-zh': false},
     }),
   );

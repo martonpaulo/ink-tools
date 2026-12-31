@@ -84,6 +84,7 @@ describe('the settings file', () => {
     const saved = {
       definition: true,
       summary: false,
+      esperanto: false,
       illustration: false,
       choose: false,
       directions: {

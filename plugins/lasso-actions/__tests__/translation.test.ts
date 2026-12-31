@@ -138,6 +138,7 @@ test('the default directions register their buttons, PT→ES stays off, and Inte
       illustration: false,
       choose: false,
       summary: false,
+      esperanto: false,
     },
     deps,
   );

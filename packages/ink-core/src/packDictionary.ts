@@ -9,14 +9,7 @@
  * pack's hash before each use and owns the pack's format; this file reads only the tables it is
  * given, so it names no format and runs in tests with no device.
  */
-import type {
-  Definition,
-  DefinitionQuery,
-  DictionaryProvider,
-  LanguageCode,
-  Translation,
-  TranslationQuery,
-} from './dictionary';
+import type {Definition, DefinitionQuery, DictionaryProvider, LanguageCode, Translation, TranslationQuery} from './dictionary';
 import {foldToGrid} from './languages';
 
 /** The provider's id, for the log and the credit line: its glosses are Wiktionary's (CC BY-SA). */
