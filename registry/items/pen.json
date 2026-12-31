@@ -97,7 +97,8 @@
       "impact": "user",
       "owner": "ink-pages",
       "readers": [
-        "ink-pages"
+        "ink-pages",
+        "lasso-actions"
       ],
       "reason": "level 1 is the highest: until a device round reads the tablet's own pen menu, the tones are Device Link's PEN_TONES and the widths steps inside its THICKNESS limits (plugins/device-link/src/editor/operations.ts), in hundredths of a page pixel as a stroke record stores them",
       "evidence": {
@@ -110,10 +111,11 @@
       "probe": {
         "unprobed": "the tablet's own pen widths are read in #514's device round"
       },
-      "active": "ink-pages InkPagesKit StyleSummary.swift",
+      "active": "ink-pages InkPagesKit StyleSummary.swift; lasso-actions src/restyle/restyle.ts",
       "issues": [
         510,
-        514
+        514,
+        877
       ],
       "values": {
         "tones": [

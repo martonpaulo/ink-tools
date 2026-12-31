@@ -60,6 +60,7 @@ Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup
 - Moving in: **Image Editing** becomes a module, its editor and Settings included, and the Image
   Editing plugin is uninstalled after the migration ([#717](https://github.com/martonpaulo/ink-tools/issues/717); the editor's redesign,
   [#672](https://github.com/martonpaulo/ink-tools/issues/672), moves with it). Detail: [retouch](#retouch).
+- Built, off in a new install: «Restyle…» gives a lassoed drawing one of the four pen tones and a line width in a panel on the half of the screen away from the lasso, and merges several elements into one picture as «Merge Into Picture» does ([#877](https://github.com/martonpaulo/ink-tools/issues/877)); which of the third-party Palette plugin's options it keeps, drops or adds waits for the issue's Plan.
 - Built, off in a new install: «Break Apart» breaks a lassoed merged picture into its original elements and a picture or text box into strokes, in place, with «Undo Break Apart» ([#848](https://github.com/martonpaulo/ink-tools/issues/848), [#711](https://github.com/martonpaulo/ink-tools/issues/711)).
 - Planned: «To Hanzi» and «To Pinyin»
   ([#678](https://github.com/martonpaulo/ink-tools/issues/678)); «Make Card» for a spaced-repetition

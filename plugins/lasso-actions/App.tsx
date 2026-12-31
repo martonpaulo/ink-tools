@@ -39,6 +39,8 @@ import {Choice, currentChoice, onChoice} from './src/choose';
 import {ChooseScreen} from './src/ui/ChooseScreen';
 import {currentHeadingChoice, HeadingChoice, onHeadingChoice} from './src/headings/menu';
 import {HeadingScreen} from './src/ui/HeadingScreen';
+import {currentRestyle, onRestyle, type RestylePanel} from './src/restyle/run';
+import {RestyleScreen} from './src/ui/RestyleScreen';
 import {working} from './src/working';
 import {getSettings, readText, saveSettings, writeText} from './src/profile';
 import {OldFolder, oldFolders} from './src/library';
@@ -73,7 +75,8 @@ const sourceLabel = (name: string): string =>
  * registers or removes its button and is saved to the private folder's settings.json (#142, #22). On open, the
  * view asks for each permission a switched-on button still needs: a press with one missing opens it.
  * While «Choose picture» has a word waiting, the view is its Choose screen instead (#156), and while
- * «Make Heading…» has a lasso waiting, its Headings screen (#820); while a
+ * «Make Heading…» has a lasso waiting, its Headings screen (#820), and while «Restyle…» has one, its
+ * Restyle panel over the note (#877); while a
  * no-view button works, it is the «Loading…» strip (#103). Settings shows ui-kit's two panes, General
  * with the module switches, a section per module that is on, then Storage and About (#705); it closes by its
  * title bar's ×, as the Choose screen does by its «Close», since Back never reaches the view on the
@@ -148,6 +151,8 @@ export default function App({
   useEffect(() => onChoice(setChoice), []);
   const [heading, setHeading] = useState<HeadingChoice | null>(currentHeadingChoice());
   useEffect(() => onHeadingChoice(setHeading), []);
+  const [restyle, setRestyle] = useState<RestylePanel | null>(currentRestyle());
+  useEffect(() => onRestyle(setRestyle), []);
   const editing = useImageEditingOpen();
   if (useWorking(working)) {
     return (
@@ -168,6 +173,9 @@ export default function App({
   }
   if (heading) {
     return <HeadingScreen choice={heading} />;
+  }
+  if (restyle) {
+    return <RestyleScreen panel={restyle} />;
   }
   return <SettingsScreen close={close} {...storage} />;
 }

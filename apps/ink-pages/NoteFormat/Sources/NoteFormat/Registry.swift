@@ -27,7 +27,7 @@ public enum Registry {
         Item(id: "notefile.greyscale-codes", level: 2, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again", active: "ink-pages RattaRLE.swift", off: nil),
         Item(id: "notefile.text-box-font-sizes", level: 5, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the list is only on the Note app's screen; a firmware that changes it leaves the Mac offering the old sizes, which Device Link still accepts", active: "ink-pages InkPagesKit TextDraft.swift", off: nil),
         Item(id: "notefile.stroke-styles", level: 1, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the strokes are checked on the tablet in #510's device round", active: "ink-pages InkPagesKit StrokeStyle.swift", off: nil),
-        Item(id: "pen.pen-tones-and-sizes", level: 1, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the tablet's own pen widths are read in #514's device round", active: "ink-pages InkPagesKit StyleSummary.swift", off: nil),
+        Item(id: "pen.pen-tones-and-sizes", level: 1, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the tablet's own pen widths are read in #514's device round", active: "ink-pages InkPagesKit StyleSummary.swift; lasso-actions src/restyle/restyle.ts", off: nil),
     ]
 
     /// Image Editing's styles, style options and edits, in their order, which Ink Pages reads too (image-editing.styles).

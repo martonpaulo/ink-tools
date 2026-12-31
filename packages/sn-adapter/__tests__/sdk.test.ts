@@ -419,6 +419,14 @@ describe('the editor helper calls (#312)', () => {
     expect(page.restrokeElement({type: 500, textBox: {}}, 0, {thickness: 800})).toMatchObject({ok: false, message: 'the element is not a stroke or a shape'});
   });
 
+  it("reads a stroke's and a shape's pen colour and thickness, and none of any other element (#877)", () => {
+    expect(page.elementPen({type: 0, stroke: {penColor: 157}, thickness: 400})).toEqual({penColor: 157, thickness: 400});
+    expect(page.elementPen({type: 700, geometry: {penColor: 0, penWidth: 800}})).toEqual({penColor: 0, thickness: 800});
+    expect(page.elementPen({type: 500, textBox: {}})).toBeNull();
+    expect(page.elementPen({type: 200, picture: {}})).toBeNull();
+    expect(page.elementPen({type: 0, stroke: {}, thickness: 400})).toBeNull();
+  });
+
   it('gives a restyled element its page number, as an open note reads -1, which the modify refuses (#510)', () => {
     expect(page.restrokeElement({type: 0, stroke: {penColor: 0}, thickness: 400, pageNum: -1}, 2, {thickness: 2000})).toMatchObject({ok: true, value: {pageNum: 2, thickness: 2000}});
   });

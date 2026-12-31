@@ -75,7 +75,7 @@ test('the module switched off removes both buttons and leaves the other modules\
   await syncModules({...settings, modules: {...settings.modules, imageEditing: false}}, deps);
   expect(deps.unregister.mock.calls.map(([id]) => id)).toEqual([EDITOR_BUTTON_ID, EDITOR_TOOLBAR_ID]);
   expect(deps.register).not.toHaveBeenCalled();
-  const on = moduleStates({...settings, modules: {lookup: false, headings: false, merge: false, breakApart: false, imageEditing: true}})
+  const on = moduleStates({...settings, modules: {lookup: false, headings: false, merge: false, breakApart: false, restyle: false, imageEditing: true}})
     .filter(state => state.on)
     .map(state => state.button.id);
   expect(on).toEqual([EDITOR_BUTTON_ID, EDITOR_TOOLBAR_ID]);

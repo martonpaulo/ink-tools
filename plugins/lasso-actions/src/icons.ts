@@ -24,6 +24,7 @@ export const ICONS: Readonly<Record<string, number>> = {
   'undo-merge.png': require('../assets/undo-merge.png'),
   'break-apart.png': require('../assets/break-apart.png'),
   'undo-break-apart.png': require('../assets/undo-break-apart.png'),
+  'restyle.png': require('../assets/restyle.png'),
   'editor.png': require('../assets/editor.png'),
 };
 

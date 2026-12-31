@@ -242,10 +242,15 @@ export function scrollBreaks(measured: Measured): string[] {
   return found;
 }
 
-/** The title bars that do not touch the screen's top, left and right edges (#309). */
-export function barBreaks({screen, bars}: Pick<Measured, 'screen' | 'bars'>): string[] {
+/**
+ * The title bars that do not touch the screen's top, left and right edges (#309). A `docked` panel,
+ * which stands on the screen's bottom edge with the note above it (Lasso Actions' Restyle panel,
+ * #877), opens with its bar where the panel starts: its bar is held to the left and right edges.
+ */
+export function barBreaks({screen, bars}: Pick<Measured, 'screen' | 'bars'>, docked = false): string[] {
+  const edges = docked ? (['left', 'right'] as const) : (['top', 'left', 'right'] as const);
   return bars.flatMap(({name, box}) => {
-    const off = (['top', 'left', 'right'] as const).filter(edge => Math.abs(box[edge] - screen[edge]) > TOLERANCE);
+    const off = edges.filter(edge => Math.abs(box[edge] - screen[edge]) > TOLERANCE);
     return off.length ? [`${name} does not touch the screen's ${off.join(', ')} edge`] : [];
   });
 }
@@ -282,6 +287,7 @@ export function rawBreaks({texts}: Pick<Measured, 'texts'>, raw: readonly string
 export function breaksOf(
   measured: Measured,
   {touchTarget, minFont, screenPadding}: Limits,
+  docked = false,
 ): string[] {
   const found: string[] = [];
   const {screen} = measured;
@@ -310,7 +316,7 @@ export function breaksOf(
       .filter(reach)
       .map(({name}) => name),
   );
-  found.push(...barBreaks(measured));
+  found.push(...barBreaks(measured, docked));
   for (const name of intruders) {
     found.push(`«${name}» reaches into the screen padding`);
   }

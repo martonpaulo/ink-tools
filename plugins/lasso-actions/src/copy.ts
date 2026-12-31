@@ -46,6 +46,44 @@ export const copy = {
   'merge.empty': 'nothing is selected',
   'merge.unnumbered': 'the tablet did not give the number of each element',
   'merge.tooLarge': 'the selection is larger than the page',
+  /** A merge that another action asked for found more or fewer elements than it wrote (#877). */
+  'merge.otherElements': (want: number, got: number) =>
+    `the lasso took ${got} ${got === 1 ? 'element' : 'elements'}, not the ${want} it should merge`,
+  /** «Restyle…» (#877): its lasso row, which opens the Restyle panel (#666), and the panel's words. */
+  'button.restyle': 'Restyle…',
+  'module.restyle': 'Restyle',
+  'module.restyleNote':
+    'Lasso a drawing, press Restyle… and choose its gray and line width with the note in view. Several elements become one picture.',
+  'permission.restyle': 'Lasso Actions changes the gray and the line width of what you lasso in your note.',
+  'permission.restyleDelete':
+    'Lasso Actions removes the copies of your pictures the tablet leaves behind after a restyle.',
+  'restyle.gray': 'Gray',
+  'restyle.width': 'Line Width',
+  'restyle.tone.black': 'Black',
+  'restyle.tone.darkGray': 'Dark Gray',
+  'restyle.tone.lightGray': 'Light Gray',
+  'restyle.tone.white': 'White',
+  /** A width in page pixels, short enough for a cell; the screen reader hears `restyle.widthSpoken`. */
+  'restyle.widthLabel': (hundredths: number) => `${hundredths / 100}`,
+  'restyle.widthSpoken': (hundredths: number) => `Line width ${hundredths / 100} pixels`,
+  'restyle.mixedGray': 'The strokes have different grays. Choose one for all of them.',
+  'restyle.mixedWidth': 'The strokes have different widths. Choose one for all of them.',
+  'restyle.merges': (count: number) => `The ${count} elements become one picture in the same place.`,
+  'restyle.keeps': 'The element keeps its place.',
+  'restyle.apply': 'Restyle',
+  'restyle.unchanged': 'Choose a gray or a line width to change.',
+  'restyle.done': 'Restyled.',
+  'restyle.doneMerged': 'Restyled and merged into one picture.',
+  'restyle.doneShifted': 'Restyled and merged into one picture, moved to stay on the page.',
+  'restyle.failed': 'The selection was not restyled.',
+  'restyle.notMerged': 'The selection was restyled, but it was not merged into one picture.',
+  'restyle.noLasso': 'Lasso a drawing first, then press Restyle…',
+  'restyle.lassoLost': 'The lasso was lost. Lasso the drawing again and press Restyle…',
+  'restyle.noPen': 'the selection holds no strokes or shapes, the only elements with a gray and a line width',
+  'restyle.lostQuestion': (kinds: readonly ('title' | 'link' | 'digest')[]) =>
+    `The selection holds ${kinds
+      .map(kind => ({title: 'a heading', link: 'a link', digest: 'a digest'})[kind])
+      .join(' and ')}. In the merged picture it stops working as one. Restyle anyway?`,
   /** «Undo Merge» (#712): the last merge's picture becomes its original elements again. */
   'button.undoMerge': 'Undo Merge',
   'permission.mergeDelete':

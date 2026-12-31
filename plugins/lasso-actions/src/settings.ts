@@ -252,13 +252,14 @@ export const LASSO_SETTINGS_VERSION = 2;
 /**
  * The modules of before 2026-12-14 start on: Lookup was the whole plugin before, and a new module's
  * buttons were wanted (#252). A module since starts off unless its issue records the owner turning
- * it on (docs/plugin-scope.md › lasso rows, owner D204): Break Apart (#848).
+ * it on (docs/plugin-scope.md › lasso rows, owner D204): Break Apart (#848), Restyle (#877).
  */
 export const DEFAULT_MODULES: Record<ModuleId, boolean> = {
   lookup: true,
   headings: true,
   merge: true,
   breakApart: false,
+  restyle: false,
   imageEditing: true,
 };
 

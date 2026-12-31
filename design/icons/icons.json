@@ -470,6 +470,17 @@
    ]
   },
   {
+   "out": "plugins/lasso-actions/assets/restyle",
+   "kind": "plugin",
+   "tabler": [
+    "marquee",
+    {
+     "name": "brush",
+     "badge": true
+    }
+   ]
+  },
+  {
    "out": "plugins/lasso-actions/assets/headings",
    "kind": "plugin",
    "tabler": [
@@ -613,10 +624,11 @@
     "search",
     "letter-h",
     "marquee",
-    "puzzle"
+    "puzzle",
+    "brush"
    ],
    "except": {
-    "icon": "the plugin's own icon, the lasso, stands for every module; `search` marks Lookup's buttons, `letter-h` Headings' (#252), `marquee` Merge's (#712), `puzzle` Break Apart's (#848)",
+    "icon": "the plugin's own icon, the lasso, stands for every module; `search` marks Lookup's buttons, `letter-h` Headings' (#252), `marquee` Merge's (#712), `puzzle` Break Apart's (#848), `brush` Restyle's (#877)",
     "translate-es-pt": "two language codes and their arrow fill the box",
     "translate-pt-es": "as translate-es-pt",
     "translate-pt-zh": "as translate-es-pt",

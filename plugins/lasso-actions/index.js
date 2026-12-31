@@ -27,6 +27,8 @@ import {DEVICE_HOST as MERGE_HOST, runMerge, UNDO_HOST} from './src/merge/run';
 import {runUndoMerge} from './src/merge/undo';
 import {BREAK_APART_ID, UNDO_BREAK_APART_ID} from './src/breakApart/buttons';
 import {BREAK_APART_HOST, runBreakApart, runUndoBreakApart} from './src/breakApart/run';
+import {RESTYLE_ID} from './src/restyle/buttons';
+import {clearRestyle, pressRestyle} from './src/restyle/run';
 import {getSettings, readText, saveSettings, writeText} from './src/profile';
 import {myLanguagesStore} from '@ink-tools/ink-core/languages';
 import {listedOrAll, removeRetiredButtons} from './src/buttons';
@@ -47,11 +49,12 @@ DEVELOPER_TOOLS.read();
 setPluginName(displayName);
 AppRegistry.registerComponent(appName, () => App);
 
-// The Settings entry always opens Settings, never a Choose, Headings or Image Editing screen left
+// The Settings entry always opens Settings, never a Choose, Headings, Restyle or Image Editing screen left
 // from an earlier press (#717).
 registerSettingsEntry(() => {
   clearChoice();
   clearHeadingChoice();
+  clearRestyle();
   leaveImageEditing().catch(error => {
     console.error(`Lookup: image editing: ${error.message}`);
   });
@@ -135,6 +138,11 @@ const listening = startButtonQueue(id => {
       .catch(error => {
         console.error(`Lookup: undo break apart: ${error.message}`);
       });
+    return true;
+  }
+  if (id === RESTYLE_ID) {
+    // Restyle (#877): reads the lasso, then opens the view on the Restyle panel.
+    pressRestyle();
     return true;
   }
   if (id === HEADINGS_ID) {

@@ -36,7 +36,7 @@ import {deleteFile, pluginFolder} from '../profile';
 import {lookupLog, showToast, whyNot} from '../textBox';
 import {working} from '../working';
 import {commonLayer, deleteNums, kindsLost, pictureRect} from './merge';
-import {batchWhy, keepMerge, openPage, redrawAndLasso, type UndoMergeHost} from './undo';
+import {batchWhy, confirmWhy, keepMerge, openPage, redrawAndLasso, type UndoMergeHost} from './undo';
 
 export type MergeHost = {
   elements: () => Promise<Result<object[]>>;
@@ -90,12 +90,20 @@ export async function runMerge(host: MergeHost): Promise<MergeDone> {
   return done;
 }
 
-async function merge(host: MergeHost): Promise<MergeDone> {
+/**
+ * How another action merges its own result (#877): `count`, the number of elements the lasso must
+ * hold, so a rect lasso that took a neighbour too merges nothing; `asked`, the lost kinds already
+ * confirmed by that action before it wrote, so the question is not asked twice.
+ */
+export type MergeOptions = {count?: number; asked?: boolean};
+
+/** Merges the lasso into one picture, with no toast and no Error state: the caller shows the outcome. */
+export async function merge(host: MergeHost, options: MergeOptions = {}): Promise<MergeDone> {
   // One merge is kept for «Undo Merge»: a press that merges replaces the last one (keepMerge, #865).
   const from = host.now();
   const elements = await host.elements();
   const read = elements.ok && holdsPicture(elements.value) ? {from, to: host.now()} : null;
-  const done = await mergeRead(host, elements, read, from);
+  const done = await mergeRead(host, elements, read, from, options);
   if (done.kind !== 'merged' && read) {
     await host.dropCopies(read.from);
   }
@@ -107,6 +115,7 @@ async function mergeRead(
   elements: Result<object[]>,
   read: {from: number; to: number} | null,
   pressed: number,
+  options: MergeOptions,
 ): Promise<MergeDone> {
   if (!elements.ok) {
     return failed(`getLassoElements ${whyNot(elements)}`);
@@ -114,19 +123,22 @@ async function mergeRead(
   if (elements.value.length === 0) {
     return failed(copy['merge.empty']);
   }
+  if (options.count !== undefined && elements.value.length !== options.count) {
+    return failed(copy['merge.otherElements'](options.count, elements.value.length));
+  }
   const nums = deleteNums(elements.value);
   if (!nums) {
     return failed(copy['merge.unnumbered']);
   }
   const lost = kindsLost(elements.value);
-  if (lost.length > 0) {
+  if (lost.length > 0 && !options.asked) {
     const answer = await host.ask(
       copy['merge.lostQuestion'](lost),
       copy['merge.action'],
       copy['button.cancel'],
     );
     if (!answer.ok) {
-      return failed(`confirm ${whyNot(answer)}`);
+      return failed(confirmWhy(answer));
     }
     if (!answer.value) {
       return {kind: 'cancelled'};

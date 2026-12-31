@@ -368,6 +368,27 @@ export function restrokeElement(element: object, page: number, change: PenChange
   return fail(THROWN_CODE, 'the element is not a stroke or a shape');
 }
 
+/** A stroke's or a shape's pen, in our words: its pen colour and its thickness (#877). */
+export type ElementPen = {penColor: number; thickness: number};
+
+/**
+ * The pen colour and thickness of a stroke or a shape as a lasso read gives it, from the fields
+ * `restrokeElement` sets; null for a text box, a picture or another kind, or a field that is not a
+ * number: Lasso Actions' «Restyle…» (#877).
+ */
+export function elementPen(element: object): ElementPen | null {
+  const read = element as Placed & StrokeLike;
+  const pen =
+    read.type === STROKE_TYPE && read.stroke
+      ? {penColor: read.stroke.penColor, thickness: read.thickness}
+      : read.type === GEOMETRY_TYPE && read.geometry
+        ? {penColor: read.geometry.penColor, thickness: read.geometry.penWidth}
+        : null;
+  return pen && Number.isFinite(pen.penColor) && Number.isFinite(pen.thickness)
+    ? {penColor: pen.penColor as number, thickness: pen.thickness as number}
+    : null;
+}
+
 /** The pen fields a stroke or a shape carries, as sn-plugin-lib 0.2.3's Element holds them. */
 type StrokeLike = {
   stroke?: {penColor?: number} | null;

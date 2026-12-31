@@ -218,7 +218,7 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
     report[screen.name] = [
       ...(screen.keyboardFor === undefined ? [] : keyboardBreaks(measured, screen.keyboardFor, KEYBOARD_HEIGHT)),
       ...animationBreaks(json),
-      ...breaksOf(measured, metrics),
+      ...breaksOf(measured, metrics, screen.docked !== undefined),
       ...nativeBreaks(measured, NATIVE),
       ...(screen.notFullView ? [] : missingBarBreaks(measured)),
       ...rawBreaks(measured, screen.raw),

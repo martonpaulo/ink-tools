@@ -56,7 +56,7 @@ public final class Registry {
       new Item("pen.digitizer-units", 5, "user", "sn-adapter", null, "needs a pen stroke; the effect test is the Smart Pen device round", "sn-adapter official/elements.ts", null),
       new Item("pen.pen-types", 5, "user", "smart-pen", null, "needs a pen stroke and a lasso; the effect test is the Smart Pen device round", "smart-pen src/modules/shapes/guard.ts", null),
       new Item("pen.replay-route", 1, "tests", "sn-adapter", null, "needs one real-pen recording; the effect test is Smart Pen's replay in the device round (#298)", "sn-adapter official/penTape.ts", null),
-      new Item("pen.pen-tones-and-sizes", 1, "user", "ink-pages", null, "the tablet's own pen widths are read in #514's device round", "ink-pages InkPagesKit StyleSummary.swift", null),
+      new Item("pen.pen-tones-and-sizes", 1, "user", "ink-pages", null, "the tablet's own pen widths are read in #514's device round", "ink-pages InkPagesKit StyleSummary.swift; lasso-actions src/restyle/restyle.ts", null),
       new Item("plugin-api.element-reads", 5, "user", "sn-adapter", null, "a probe would have to hang the host to see the limit", "sn-adapter official/elements.ts", null),
       new Item("plugin-api.unregister-unknown-button", 5, "user", "sn-adapter", null, "a probe would hang the plugin", "sn-adapter official/buttons.ts", null),
       new Item("plugin-api.pen-up-uuid", 5, "user", "smart-pen", null, "needs a pen stroke; the effect test is the Smart Pen device round", "smart-pen src/modules/text/device.ts", null),

@@ -25,6 +25,9 @@ import {lassoWhy, whyNot} from '../textBox';
 export const batchWhy = (replaced: Result<boolean>): string =>
   `batchUpdatePageElements ${replaced.ok ? 'answered false' : whyNot(replaced)}`;
 
+/** Why the host's question failed to answer; Merge, Break Apart and Restyle ask it before they write. */
+export const confirmWhy = (answer: Result<boolean>): string => `confirm ${whyNot(answer)}`;
+
 /** The open note's path and page, or the read that failed, named by its call. */
 export async function openPage(
   host: {filePath: () => Promise<Result<string>>; page: () => Promise<Result<number>>},

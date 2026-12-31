@@ -3,7 +3,8 @@ import {fail, ok, PICTURE_TYPE, STROKE_TYPE, TEXT_TYPE} from '@ink-tools/sn-adap
 import type {Rect} from '@ink-tools/ink-core';
 import {MERGE_ID, UNDO_MERGE_ID} from '../src/merge/buttons';
 import {commonLayer, deleteNums, kindsLost, pictureRect} from '../src/merge/merge';
-import {MergeHost, runMerge} from '../src/merge/run';
+import {merge, MergeHost, runMerge} from '../src/merge/run';
+import {copy} from '../src/copy';
 import {lastMerge, mergedNumber, runUndoMerge, setLastMerge, UndoMergeHost, withCopies} from '../src/merge/undo';
 
 beforeEach(() => setLastMerge(null));
@@ -321,4 +322,16 @@ test('withCopies gives each picture the next copy, and refuses when they differ 
 
 test("Undo Merge's id skips Make Heading…'s 2009", () => {
   expect(UNDO_MERGE_ID).toBe(2010);
+});
+
+test('a merge another action asks for refuses a lasso of more or fewer elements, and skips a question it answered (#877)', async () => {
+  const grown = fakeHost();
+  expect(await merge(grown.host, {count: 2})).toEqual({kind: 'failed', why: copy['merge.otherElements'](2, 3)});
+  // Nothing is written; the host copies its read left are removed.
+  expect(grown.calls).toEqual(['drop since 42']);
+  expect(grown.toasts).toEqual([]);
+  expect(grown.failures).toEqual([]);
+  const asked = fakeHost({elements: async () => ok([stroke(1), {type: 100, numInPage: 2}])});
+  expect(await merge(asked.host, {count: 2, asked: true})).toMatchObject({kind: 'merged'});
+  expect(asked.calls.some(call => call.startsWith('ask'))).toBe(false);
 });

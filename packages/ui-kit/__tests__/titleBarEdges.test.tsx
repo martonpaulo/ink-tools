@@ -24,6 +24,13 @@ describe('barBreaks (#309)', () => {
     expect(barBreaks({screen: SCREEN, bars: [bar(FULL)]})).toEqual([]);
   });
 
+  it("holds a docked panel's bar to the left and right edges only (#877)", () => {
+    const low = {...FULL, top: 900, bottom: 900 + metrics.titleBarHeight};
+    expect(barBreaks({screen: SCREEN, bars: [bar(low)]}, true)).toEqual([]);
+    expect(barBreaks({screen: SCREEN, bars: [bar(low)]})).toEqual(["the title bar does not touch the screen's top edge"]);
+    expect(barBreaks({screen: SCREEN, bars: [bar({...low, left: pad})]}, true)).toEqual(["the title bar does not touch the screen's left edge"]);
+  });
+
   it('fails a bar inset by the screen padding', () => {
     expect(barBreaks({screen: SCREEN, bars: [bar(INSET)]})).toEqual([
       "the title bar does not touch the screen's top, left, right edge",

@@ -45,6 +45,7 @@
         {"name": "To Hanzi and To Pinyin", "text": "turn lassoed Chinese handwriting into Hanzi or Pinyin text.", "status": "Coming soon", "issue": 678},
         {"name": "Break Apart", "text": "break a lassoed picture, merged picture or text box into parts you can erase and move, in its place.", "status": "Coming soon", "issue": 848},
         {"name": "Merge into Picture", "text": "turn a lassoed mix of strokes, shapes, text and pictures into one picture in its place."},
+        {"name": "Restyle", "text": "change the gray and line width of a lassoed drawing with the note in view, and get one element back.", "status": "Coming soon", "issue": 877},
         {"name": "Daily Review", "text": "review looked-up words and handwritten questions on a daily page.", "status": "Coming soon", "issue": 616},
         {"name": "Ask AI", "text": "ask Claude on your Mac about a lassoed passage.", "status": "Coming soon", "issue": 620}
       ],

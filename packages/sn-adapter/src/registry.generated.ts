@@ -28,6 +28,7 @@ export const REGISTRY_ITEMS: readonly RegistryItem[] = [
   {id: 'pen.digitizer-units', level: 5, impact: 'user', owner: 'sn-adapter', probe: null, unprobed: 'needs a pen stroke; the effect test is the Smart Pen device round', active: 'sn-adapter official/elements.ts', off: null},
   {id: 'pen.pen-types', level: 5, impact: 'user', owner: 'smart-pen', probe: null, unprobed: 'needs a pen stroke and a lasso; the effect test is the Smart Pen device round', active: 'smart-pen src/modules/shapes/guard.ts', off: null},
   {id: 'pen.replay-route', level: 1, impact: 'tests', owner: 'sn-adapter', probe: null, unprobed: 'needs one real-pen recording; the effect test is Smart Pen\'s replay in the device round (#298)', active: 'sn-adapter official/penTape.ts', off: null},
+  {id: 'pen.pen-tones-and-sizes', level: 1, impact: 'user', owner: 'ink-pages', probe: null, unprobed: 'the tablet\'s own pen widths are read in #514\'s device round', active: 'ink-pages InkPagesKit StyleSummary.swift; lasso-actions src/restyle/restyle.ts', off: null},
   {id: 'plugin-api.element-reads', level: 5, impact: 'user', owner: 'sn-adapter', probe: null, unprobed: 'a probe would have to hang the host to see the limit', active: 'sn-adapter official/elements.ts', off: null},
   {id: 'plugin-api.unregister-unknown-button', level: 5, impact: 'user', owner: 'sn-adapter', probe: null, unprobed: 'a probe would hang the plugin', active: 'sn-adapter official/buttons.ts', off: null},
   {id: 'plugin-api.pen-up-uuid', level: 5, impact: 'user', owner: 'smart-pen', probe: null, unprobed: 'needs a pen stroke; the effect test is the Smart Pen device round', active: 'smart-pen src/modules/text/device.ts', off: null},
@@ -104,6 +105,11 @@ export const REGISTRY = {
   },
   penReplayRoute: {
     tapeVersion: 1,
+  },
+  penPenTonesAndSizes: {
+    tones: [0, 157, 201, 254],
+    widths: [100, 200, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000, 4000, 5000],
+    defaultWidth: 400,
   },
   pluginApiElementReads: {
     maxConcurrent: 4,

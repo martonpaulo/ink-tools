@@ -71,6 +71,8 @@ import {fakeHost as fakePackHost} from '../../pack-store/testing/host';
 import {ChooseScreen as LassoChoose} from '../../../plugins/lasso-actions/src/ui/ChooseScreen';
 import type {ChooseList as LassoChooseList} from '../../../plugins/lasso-actions/src/choose';
 import {HeadingScreen as LassoHeadings} from '../../../plugins/lasso-actions/src/ui/HeadingScreen';
+import {RestyleScreen as LassoRestyle} from '../../../plugins/lasso-actions/src/ui/RestyleScreen';
+import {RESTYLE_TONES} from '../../../plugins/lasso-actions/src/restyle/restyle';
 import type {SearchResult} from '@ink-tools/picture-search';
 import PluginDiagnostics from '../../../plugins/ink-tools-probe/App';
 import {copy as diagnosticsCopy} from '../../../plugins/ink-tools-probe/src/copy';
@@ -155,6 +157,8 @@ export type ScreenRender = {
   skip?: {windows: WindowName[]; reason: string};
   /** Why the screen is no full view, so it needs no title bar; a full view always has one (#311). */
   notFullView?: string;
+  /** Why the screen is a panel docked on the screen's bottom edge, its title bar where it starts (#877). */
+  docked?: string;
   /** The raw lines (code, JSON, a log) the screen is fed: each must show in ui-kit's CodeBlock (#405). */
   raw?: readonly string[];
   /** The control pressed while the handwriting keyboard is open, drawn over the screen: it must stay above it (#567). */
@@ -395,6 +399,16 @@ const lassoChoose = (list: LassoChooseList, word: string) =>
 /** «Make Heading…»'s screen (#820): strokes show the form tabs, a text box its one line. */
 const lassoHeadings = (strokes: boolean) =>
   mount(<LassoHeadings choice={{rect: {left: 600, top: 400, right: 800, bottom: 460}, strokes, form: 'typed'}} make={async () => null} close={() => {}} />);
+
+/** The Restyle panel over the note (#877): its side, and what the lassoed strokes share. */
+const lassoRestyle = (side: 'top' | 'bottom', same: boolean) =>
+  mount(
+    <LassoRestyle
+      panel={{selection: {count: same ? 3 : 1, pens: same ? 2 : 1, tone: same ? RESTYLE_TONES[0] : null, width: same ? 400 : null}, side}}
+      apply={async () => null}
+      close={() => {}}
+    />,
+  );
 
 /** The owner's tablet state of 2026-11-26 (#411): To-Do, Calendar and their accounts on, Digest off, after a sync. */
 const OWNER_AT = new Date(2026, 10, 26, 3, 49).getTime();
@@ -1100,6 +1114,9 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-choose-empty', render: () => lassoChoose(CHOOSE_EMPTY, 'green apple')},
   {name: 'lasso-actions-heading-menu', render: () => lassoHeadings(true)},
   {name: 'lasso-actions-heading-menu-text', render: () => lassoHeadings(false)},
+  // The panel takes the half away from the lasso; strokes that differ open with no cell chosen (#877).
+  {name: 'lasso-actions-restyle', render: () => lassoRestyle('bottom', true), docked: 'the panel leaves the lassoed drawing above it in view'},
+  {name: 'lasso-actions-restyle-top-mixed', render: () => lassoRestyle('top', false)},
   {name: 'ink-tools-probe', render: () => mount(<PluginDiagnostics close={noop} run={async () => ({lines: [], status: 'done'})} />)},
   {name: 'ink-tools-probe-done', render: () => diagnostics({lines: PROBE_LINES, status: 'done'}), raw: PROBE_LINES},
   {name: 'ink-tools-probe-needs', render: () => diagnostics({lines: [], status: 'needs', need: diagnosticsCopy['needs.native']}), raw: [diagnosticsCopy['needs.native'].command]},

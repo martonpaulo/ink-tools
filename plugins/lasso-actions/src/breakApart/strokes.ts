@@ -57,6 +57,7 @@ import {lookupLog, whyNot} from '../textBox';
 import {commonLayer, deleteNums, kindsLost, type LostKind} from '../merge/merge';
 import {
   batchWhy,
+  confirmWhy,
   lastMerge,
   mergedNumber,
   openPage,
@@ -285,7 +286,7 @@ async function convertRead(
   if (lost.length > 0) {
     const answer = await host.ask(copy['breakApart.lostQuestion'](lost), copy['button.breakApart'], copy['button.cancel']);
     if (!answer.ok) {
-      return failed(`confirm ${whyNot(answer)}`);
+      return failed(confirmWhy(answer));
     }
     if (!answer.value) {
       return {kind: 'cancelled'};
