@@ -291,6 +291,18 @@ export const FAILURES = {
     damaged: ({ name }) => `Ink Pages could not read “${name}” to export it, so nothing was downloaded or copied. ${UNCHANGED} Open the note again, then try again.`,
     stopped: ({ name }) => `Ink Pages stopped while it exported “${name}”, so nothing was downloaded or copied. ${UNCHANGED} Try again.`,
   },
+  // Export Notes (#914): why one note is not in the file, and why there is no file.
+  notes: {
+    damaged: ({ name }) => `“${name}” is damaged. Open it on the tablet to check it.`,
+    unsupported: ({ name }) => `“${name}” has a part that Ink Pages cannot read. Look at it on the tablet.`,
+    noDrawing: ({ name }) => `“${name}” has typed text, which Ink Pages cannot draw yet. Export it as a note file.`,
+    unreadable: ({ name }) => `“${name}” could not be read from Ink Pages' own copy. Open the note again.`,
+    gone: ({ name }) => `“${name}” is no longer kept in Ink Pages. Open the file again.`,
+    noPage: ({ name }) => `No page of “${name}” can be drawn. Export it as a note file.`,
+    stopped: ({ name }) => `Ink Pages stopped while it read “${name}”. Export it again.`,
+    zipFull: () => 'The notes are larger than one ZIP file can hold, 4 GB, so nothing was downloaded. Select fewer notes.',
+    failed: () => 'Ink Pages could not make the file, so nothing was downloaded. Your notes did not change. Try again.',
+  },
   // Print (#939): the pages drawn for the paper; a page that cannot be drawn is named by its row of `page`.
   print: {
     noPage: ({ name }) => `No page of “${name}” can be drawn, so nothing was printed. ${UNCHANGED} Look at it on the tablet.`,
@@ -385,6 +397,28 @@ export const COPY = {
   ].join(''),
   noBackups: 'Save Backups: there is no backup yet',
   savingBackups: 'Saving Backups…',
+  // Export Notes (#914): the notes chosen, in one ZIP file, and what the file does not hold as the note is.
+  exportNotes: 'Export Notes…',
+  exportNotesTitle: 'Export Notes',
+  exportForm: 'Format',
+  exportForms: { note: 'Note Files', pdf: 'PDF', text: 'Text' },
+  exportChanged: 'Only notes changed since the last export in this format',
+  exportAll: 'Select All',
+  exportGo: 'Export',
+  exportSelected: (count, notes) => `${capital(counted(count, 'note'))} of ${number.format(notes)} selected`,
+  exportNoneChanged: 'No note changed since the last export in this format.',
+  exportProgress: (done, notes, name) => `Note ${number.format(done + 1)} of ${number.format(notes)}: ${name}`,
+  exportsName: (date) => `Ink Pages notes ${date.toISOString().slice(0, 10)}.zip`,
+  exportedNotes: (count, file) => `${capital(counted(count, 'note'))} ${count === 1 ? 'is' : 'are'} in ${file}.`,
+  exportedNone: 'No note could be exported, so nothing was downloaded.',
+  exportFailed: (count) => `${capital(counted(count, 'note'))} ${count === 1 ? 'is' : 'are'} not in the file:`,
+  exportRenamed: (count) => `${count === 1 ? 'One name was' : `${number.format(count)} names were`} changed, as a folder cannot hold ${count === 1 ? 'it' : 'them'}:`,
+  exportRename: ({ name, file }) => `“${name}” is ${file}`,
+  exportPartly: (count) => `${count === 1 ? 'One note is' : `${number.format(count)} notes are`} not whole in the file:`,
+  exportPart: ({ name, pages, edits }) => `“${name}” is without ${list.format([
+    ...(pages.length > 0 ? [ofPages(pages.map(({ page }) => page))] : []), ...(edits > 0 ? [counted(edits, 'edit waiting', 'edits waiting')] : [])])}`,
+  exportNotRecorded: 'Ink Pages could not keep which notes it exported, so the next export offers them again.',
+  notesFailure: (kind, name) => said('notes', kind, 'stopped', { name }),
   backupsName: (date) => `Ink Pages backups ${date.toISOString().slice(0, 10)}.zip`,
   removeNote: (name) => `Remove “${name}”…`,
   // Send a whole note to a connection (#504): it never replaces a note there without asking.
