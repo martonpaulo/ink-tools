@@ -120,6 +120,16 @@ test('an unpublished version of the earlier folder is found in the history, with
   assert.match(first, /^plugins\/new: versionName "0\.1\.0 beta 2" .* was already used at [0-9a-f]+ under plugins\/old;/);
 });
 
+test('a retired/ tag is no published version of the plugin it keeps (#963)', () => {
+  const {root, git} = renamedHistory();
+  git('tag', '-d', 'old-v0.1.0-beta.2');
+  git('tag', 'retired/old', 'HEAD~1');
+  git('tag', 'retired/old-v0.1.0-beta.2', 'HEAD~1');
+  const problems = allReuseProblems(root);
+  assert.equal(problems.length, 2);
+  problems.forEach(problem => assert.match(problem, /was already used at [0-9a-f]+ under plugins\/old;/));
+});
+
 test('a shallow clone fails, since its history cannot show every earlier version (#410)', () => {
   const {root} = renamedHistory();
   const shallow = fs.mkdtempSync(path.join(os.tmpdir(), 'shallow-'));
