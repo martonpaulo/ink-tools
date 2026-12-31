@@ -44,7 +44,14 @@
     {"text": "{\"languages\": [1]}", "languages": null},
     {"text": "{\"languages\": \"pt\"}", "languages": null},
     {"text": "[\"pt\"]", "languages": null},
-    {"text": "not json", "languages": null}
+    {"text": "not json", "languages": null},
+    {"text": "", "languages": null},
+    {"text": "null", "languages": null},
+    {"text": "{}", "languages": null},
+    {"text": "{\"languages\": [\"pt\", null]}", "languages": null},
+    {"text": "{\"languages\": [\"pt\",]}", "languages": null},
+    {"text": "{\"languages\": [\"pt\"]} x", "languages": null},
+    {"text": " {\"version\": 1.5, \"languages\": [\"\\u0070t\", \"en-GB\"]}\n", "languages": ["pt-BR", "en-GB"]}
   ],
   "myLanguagesWritten": [
     {"languages": ["pt", "en-US"], "text": "{\n  \"languages\": [\n    \"pt-BR\",\n    \"en-US\"\n  ]\n}\n"},

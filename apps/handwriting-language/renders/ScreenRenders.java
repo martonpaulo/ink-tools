@@ -7,6 +7,8 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Environment;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -330,6 +332,7 @@ public class ScreenRenders {
     root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
         View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
     root.layout(0, 0, width, height);
+    noteOffTheBar(png.getName(), ((InkPage) activity).page);
     Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
     // The page's own paper colour behind a page shorter than the window.
     bitmap.eraseColor(Ink.PAPER);
@@ -342,6 +345,14 @@ public class ScreenRenders {
     controller.pause().stop().destroy();
     if (!state.mayScroll) {
       fitsOneScreen(png.getName(), root.getMeasuredHeight(), minHeight(width));
+    }
+  }
+
+  /** Fails a page that starts with a note, its group having no rows, when the note touches the title bar (#727). */
+  private static void noteOffTheBar(String name, ViewGroup page) {
+    View first = page.getChildCount() > 0 && page.getChildAt(0) instanceof ViewGroup ? ((ViewGroup) page.getChildAt(0)).getChildAt(0) : null;
+    if (first instanceof TextView && first.getPaddingTop() == 0) {
+      throw new AssertionError(name + ": the note touches the title bar (#727)");
     }
   }
 

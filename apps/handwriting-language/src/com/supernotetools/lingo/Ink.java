@@ -384,8 +384,9 @@ final class Ink {
     }
     if (note != null) {
       TextView explain = text(context, note, Role.SUBTITLE);
-      // A group with no rows keeps the note one spacing step under its caption, as under a row (#258).
-      explain.setPadding(0, rows.isEmpty() && caption != null ? space(context) : 0, 0, space(context));
+      // A group with no rows keeps the note one spacing step under its caption (#258) or, with none,
+      // under the title bar, which it would touch (#727).
+      explain.setPadding(0, rows.isEmpty() ? space(context) : 0, 0, space(context));
       group.addView(explain);
     }
     View line = new View(context);
