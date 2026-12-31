@@ -1,5 +1,5 @@
 /** «Insert definition» in Lookup (#115): the text, its box, the failures and the opt-in button. */
-import {DefinitionResult, LassoPlace, PAGE_BAR_PX} from '@ink-tools/ink-core';
+import {LassoPlace, PAGE_BAR_PX} from '@ink-tools/ink-core';
 import {ok} from '@ink-tools/sn-adapter/official';
 import {
   BOX_WIDTH,
@@ -10,6 +10,7 @@ import {
   definitionText,
   FONT_SIZE,
   LANGUAGES,
+  PackedDefinition,
 } from '../src/definition';
 import {
   BUTTON_TYPE_LASSO,
@@ -30,13 +31,14 @@ const place: LassoPlace = {
   pageSize: {width: 1920, height: 2560},
 };
 
-const found: DefinitionResult = {
+const found: PackedDefinition = {
   definitions: [
     {text: 'o fruto comestível da macieira', partOfSpeech: 'Substantivo'},
   ],
   providerId: 'wiktionary',
   language: 'pt',
   errors: [],
+  noPack: [],
 };
 
 function deps(over: Partial<DefineDeps> = {}): DefineDeps & {lines: string[]} {
@@ -47,6 +49,7 @@ function deps(over: Partial<DefineDeps> = {}): DefineDeps & {lines: string[]} {
     insert: jest.fn(async () => ok(true)),
     log: line => lines.push(line),
     fail: jest.fn(),
+    needs: jest.fn(),
     now: () => 0,
     lines,
     ...over,
@@ -117,6 +120,7 @@ test('no definition: a sentence says so on the note, never a guess', async () =>
       providerId: null,
       language: null,
       errors: [],
+      noPack: [],
     }),
   });
   expect(await defineLasso(d)).toEqual({
@@ -135,6 +139,7 @@ test('a dictionary that cannot be reached says so, not «no definition»', async
       providerId: null,
       language: null,
       errors: ['wiktionary pt: network'],
+      noPack: [],
     }),
   });
   expect((await defineLasso(d)).text).toBe(copy['definition.failed']('maçã'));

@@ -12,10 +12,11 @@ import {
   PackNeedsHost,
   PackResult,
   RemotePack,
+  openPack,
   packFail,
   parseRemoteCatalog,
 } from '@ink-tools/pack-store';
-import {fetchTextWith} from '@ink-tools/ink-core';
+import {fetchTextWith, type PackOpener} from '@ink-tools/ink-core';
 import {USER_AGENT} from './userAgent';
 import {makeFolder, probeSharedFolder, SHARED_FOLDER, type Result} from '@ink-tools/sn-adapter/official';
 import {callModule, deleteFile, LOOKUP_PROFILE, readText, writeText} from './profile';
@@ -107,4 +108,29 @@ export async function fetchPackCatalog(fetcher: typeof fetch = fetch): Promise<P
   } catch (error) {
     return packFail('BAD_CATALOG', `the catalog could not be read: ${String(error)}`);
   }
+}
+
+/**
+ * Lookup's reader of an installed pack (#830): the store checks its size and hash, then the text is
+ * read. No pack of the language is `null`, so the press can show the download step; any other
+ * failure throws with its code, so the definition chain logs it and asks the next source.
+ */
+export function packOpener(store: PackHost = devicePackHost()): PackOpener {
+  return async language => {
+    const opened = await openPack(store, language);
+    if (!opened.ok) {
+      if (opened.code === 'NOT_INSTALLED') {
+        return null;
+      }
+      throw new Error(`${opened.code}: ${opened.message}`);
+    }
+    const text = await store.readText(opened.value.path);
+    if (!text.ok) {
+      throw new Error(`HOST: read ${opened.value.path}: ${text.message}`);
+    }
+    if (text.value === null) {
+      throw new Error(`HOST: ${opened.value.path} is gone`);
+    }
+    return text.value;
+  };
 }

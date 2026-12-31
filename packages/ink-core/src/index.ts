@@ -8,6 +8,7 @@ export * from './lasso';
 export * from './lookupCheck';
 export {MOON_LETTERS, recognizeMoonLetter, type MoonReading} from './moon';
 export * from './outcome';
+export * from './packDictionary';
 export * from './pageArea';
 export * from './pageText';
 // The typed-text width alone, for a box another plugin writes (Lasso Actions' typed heading, #820),

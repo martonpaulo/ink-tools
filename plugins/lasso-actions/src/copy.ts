@@ -173,6 +173,16 @@ export const copy = {
   'definition.none': (word: string) => `${word}: no definition found`,
   'definition.failed': (word: string) =>
     `${word}: the dictionary could not be reached`,
+  /**
+   * The Needs state of a definition press that found nothing while a language had no pack (#830):
+   * the reason, then the download step in Settings' Language Packs, one per language.
+   */
+  'definition.noPack.what': (word: string) => `No definition of ${word} was found.`,
+  'definition.noPack.reason': (languages: string) =>
+    `Lookup defines words offline from the language pack of each language. No pack of ${languages} is installed.`,
+  'definition.noPack.open': `Open Lasso Actions Settings\u00A0> ${SHARED_PACKS_LABEL}.`,
+  'definition.noPack.download': (language: string) => `Tap ${DOWNLOAD_LABEL} beside ${language}.`,
+  'definition.noPack.again': (button: string) => `Lasso the word and tap ${button} again.`,
   /** Written on the note below the word when a picture press inserts nothing (#111). */
   'picture.failed': (word: string, why: string) => `${word}: ${why}`,
   'error.place': 'There is no room below the lassoed word.',
