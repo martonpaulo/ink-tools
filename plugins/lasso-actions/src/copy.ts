@@ -197,7 +197,7 @@ export const copy = {
    */
   'definition.noPack.what': (word: string) => `No definition of ${word} was found.`,
   'definition.noPack.reason': (languages: string) =>
-    `Lookup defines words offline from the language pack of each language. No pack of ${languages} is installed.`,
+    `Lookup defines and translates words offline from the language pack of each language. No pack of ${languages} is installed.`,
   'definition.noPack.open': `Open Lasso Actions Settings\u00A0> ${SHARED_PACKS_LABEL}.`,
   'definition.noPack.download': (language: string) => `Tap ${DOWNLOAD_LABEL} beside ${language}.`,
   'definition.noPack.again': (button: string) => `Lasso the word and tap ${button} again.`,
@@ -229,6 +229,7 @@ export const copy = {
   'translation.none': (word: string) => `${word}: no translation found`,
   'translation.failed': (word: string) =>
     `${word}: the dictionaries could not be reached`,
+  'translation.noPack.what': (word: string) => `No translation of ${word} was found.`,
   'translation.insert': 'The translation could not be inserted on the page.',
   /** «Choose Image»'s screen (#156). */
   'choose.title': (word: string) => `Images for «${word}»`,

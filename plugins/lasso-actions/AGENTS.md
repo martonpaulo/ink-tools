@@ -65,9 +65,9 @@ a failure inserts the picture. Its device round is open.
 «Insert Definition» ([#115](https://github.com/martonpaulo/supernote-tools/issues/115)), moved here from the retired picture plugin: `src/definition.ts` reads the lasso,
 defines it in pt then es through `src/dictionaries.ts` and inserts a 640 px text box below the word,
 with no view. The installed language pack answers first, offline, its glosses credited to Wiktionary
-(ink-core's `packDefiner` over pack-store's `openPack`, bound in `src/packHost.ts`'s `packOpener`, [#830](https://github.com/martonpaulo/ink-tools/issues/830)); when nothing answered and a
+(ink-core's `packProvider` over pack-store's `readPack`, bound in `src/packHost.ts`'s `packOpener`, [#830](https://github.com/martonpaulo/ink-tools/issues/830)); when nothing answered and a
 language had no pack, the press holds ui-kit's Needs state with the reason and the download step in
-Settings › Language Packs, and writes nothing. The packs hold no translation table, so translation stays online. «Insert Summary» ([#114](https://github.com/martonpaulo/ink-tools/issues/114)): `src/summary.ts` reads the lasso, asks ink-core's
+Settings › Language Packs, and writes nothing. The translate buttons ask the pack of the word's language first and show the same Needs state ([#1050](https://github.com/martonpaulo/ink-tools/issues/1050)). «Insert Summary» ([#114](https://github.com/martonpaulo/ink-tools/issues/114)): `src/summary.ts` reads the lasso, asks ink-core's
 Wikipedia extract (`summarizeFirst`, pt then es, 3 sentences) through `src/dictionaries.ts` and
 inserts the article title, the summary and «(Wikipedia)» in the same box; on by default, its id
 `FIRST_BUTTON_ID + 100`, clear of the translation ids; its device round is open. «Choose Image» ([#156](https://github.com/martonpaulo/supernote-tools/issues/156), owner D19 A): `src/choose.ts` reads the lasso, keeps the

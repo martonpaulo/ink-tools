@@ -93,17 +93,24 @@ export function definitionText(word: string, result: DefinitionResult): string {
   return [head, ...senses, ...(source ? [`(${source})`] : [])].join('\n');
 }
 
-/** The Needs state when no source defined `word` and `languages` have no pack: the reason and the download step. */
-export function noPackProblem(word: string, languages: readonly LanguageCode[]): Problem {
+/**
+ * The Needs state when no source answered for `word` and `languages` have no pack: what was not
+ * found, the reason and the download step. `button` is the one to press again.
+ */
+export function noPackProblem(
+  what: string,
+  languages: readonly LanguageCode[],
+  button: string,
+): Problem {
   const names = languages.map(language => LANGUAGE_NAMES[language]);
   return {
-    what: copy['definition.noPack.what'](word),
+    what,
     reason: copy['definition.noPack.reason'](names.join(', ')),
     fix: {
       steps: [
         copy['definition.noPack.open'],
         ...names.map(name => copy['definition.noPack.download'](name)),
-        copy['definition.noPack.again'](copy['button.define']),
+        copy['definition.noPack.again'](button),
       ],
     },
   };
@@ -133,7 +140,11 @@ export async function defineLasso(deps: DefineDeps = DEVICE): Promise<Defined> {
   const found = result.definitions.length > 0;
   if (!found && result.noPack.length > 0) {
     deps.log(`define: none for "${query}", no pack of ${result.noPack.join(', ')}`);
-    const problem = noPackProblem(query, result.noPack);
+    const problem = noPackProblem(
+      copy['definition.noPack.what'](query),
+      result.noPack,
+      copy['button.define'],
+    );
     deps.needs(problem);
     return {ok: false, text: problem.what};
   }

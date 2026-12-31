@@ -27,6 +27,13 @@ session's proxy refuses two of the hosts). Each language is read the same way:
   the pack's `avoid` list, which a word search's filler never spells. The first gloss of a word's first other
   sense is its clue, unless the gloss writes the word itself (`casa (approfondimento)`), as a clue must
   never hold its own answer (#802). No other filter: the sources' own tags decide (owner, 2026-11-27).
+  A clue too long for a cell ends after a whole word, with «…» (#1050).
+- **Translations** (#1050): the same entries' translations into each other language of `packs.json`,
+  at most three a language, each with its romanization when Wiktionary gives one.
+
+Format 2 of the pack adds `translations`: `{"es": {"CASA": [["casa"], ["hogar"]]}}`, the target's
+code, the word's key and each translation, its reading second. `packages/pack-store/src/content.ts`
+is the one reader; it still reads format 1, which has no such table.
 
 The pack is `<out>/<code>-<version>.json` with `<out>/<code>-<version>.manifest.json` beside it:
 the pack's SHA-256 and size, the scripts its letters are written in, each source with its file's SHA-256 and licence, so the tablet checks
@@ -52,7 +59,7 @@ from collections.abc import Iterator
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_word_lists import AVOID_MIN_LETTERS, MAX_WORDS, MIN_LETTERS, MIN_SENTENCES, TATOEBA_FIELDS, score  # noqa: E402
 
-FORMAT = 1
+FORMAT = 2
 PACKS = pathlib.Path(__file__).resolve().parent.parent / "packs.json"
 WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 APOSTROPHE = re.compile(r"['’]")
@@ -62,6 +69,9 @@ AVOID_TAGS = frozenset({"vulgar", "offensive"})
 # The longest clue a pack keeps, in characters; the crossword's own fit check decides what a grid shows.
 # shortcut: a guess at two short lines; set it from the clue cell's measured fit (#400) on the Mac run.
 CLUE_CHARACTERS = 84
+CUT = "…"
+# The most translations of one word a pack keeps in each language.
+TRANSLATIONS = 3
 # The scripts written without spaces between words, by the first word of a letter's Unicode name.
 UNSPACED = frozenset({"CJK", "HIRAGANA", "KATAKANA", "THAI", "LAO", "KHMER", "MYANMAR"})
 # The longest word, in letters, the split of an unspaced run looks up.
@@ -170,11 +180,13 @@ class Dictionary:
         self.common: set[str] = set()  # has an entry that is not a proper noun
         self.senses: dict[str, list[int]] = {}  # per word, [senses tagged offensive, senses]
         self.clues: dict[str, str] = {}
+        self.translations: dict[str, list[dict]] = {}  # per word, the entries of the languages asked for
 
     @classmethod
-    def read(cls, path: pathlib.Path, code: str) -> "Dictionary":
+    def read(cls, path: pathlib.Path, code: str, targets: frozenset[str] = frozenset()) -> "Dictionary":
         """The entries of the language. A file of every language (kaikki's raw data) is filtered by
-        each entry's `lang_code`; an entry without one belongs to a file of one language."""
+        each entry's `lang_code`; an entry without one belongs to a file of one language. `targets`
+        are the codes Wiktionary may file a wanted translation under."""
         words = cls()
         for line in lines(path):
             if not line.strip():
@@ -184,6 +196,7 @@ class Dictionary:
             if not isinstance(word, str) or not word or entry.get("lang_code", code) != code:
                 continue
             words.add(word.lower(), entry)
+            words.translate(word.lower(), entry, targets)
         return words
 
     @property
@@ -191,6 +204,15 @@ class Dictionary:
         """The offensive words: those with at least half of their senses tagged. One slang sense of an
         everyday word (such as «cat» or «can») does not make it offensive."""
         return {word for word, (tagged, total) in self.senses.items() if tagged and tagged * 2 >= total}
+
+    def translate(self, word: str, entry: dict, targets: frozenset[str]) -> None:
+        """Keeps the entry's translations into the wanted languages; a proper noun's are left out."""
+        if entry.get("pos") == PROPER_POS:
+            return
+        found = [t for t in entry.get("translations") or []
+                 if isinstance(t, dict) and translation_code(t) in targets and isinstance(t.get("word"), str) and t["word"].strip()]
+        if found:
+            self.translations.setdefault(word, []).extend(found)
 
     def add(self, word: str, entry: dict) -> None:
         self.known.add(word)
@@ -207,8 +229,24 @@ class Dictionary:
             for sense in senses:
                 glosses = [g for g in sense.get("glosses") or [] if isinstance(g, str) and g.strip()]
                 if glosses and not names(glosses[0], word):
-                    self.clues[word] = glosses[0].strip()[:CLUE_CHARACTERS]
+                    self.clues[word] = shorten(glosses[0].strip())
                     break
+
+
+def translation_code(entry: dict) -> str | None:
+    """The language a translation is filed under: `lang_code`, or `code` in an older extraction."""
+    return entry.get("lang_code") or entry.get("code")
+
+
+def shorten(gloss: str) -> str:
+    """The gloss, or its first whole words and «…» when it is longer than a clue may be (#1050). A
+    gloss with no space to cut at, of a script written without them, is cut between letters."""
+    if len(gloss) <= CLUE_CHARACTERS:
+        return gloss
+    room = CLUE_CHARACTERS - len(CUT)
+    end = max((at for at, letter in enumerate(gloss[:room + 1]) if letter.isspace()), default=room)
+    whole = gloss[:end]
+    return whole.rstrip(" ,;:.([-–—") + CUT
 
 
 def bare(text: str) -> str:
@@ -243,13 +281,40 @@ def tokens(sentence: str, words: Dictionary) -> list[str]:
     return out
 
 
+def target_codes(code: str, packs: pathlib.Path = PACKS) -> dict[str, list[str]]:
+    """Each other language of `packs.json`, with the codes Wiktionary may file its words under: the
+    exact one first (`cmn`, the entry's `tatoeba` code), then the language's own (`zh`, which also
+    holds the other Chinese languages)."""
+    items = json.loads(packs.read_text(encoding="utf-8"))["languages"]
+    return {item["code"]: list(dict.fromkeys([item.get("tatoeba", item["code"]), item["code"]]))
+            for item in items if item["code"] != code}
+
+
+def translated(entries: list[dict], codes: list[str]) -> list[list[str]]:
+    """A word's translations into one language, best first, each once: `[text]`, or `[text, reading]`
+    when Wiktionary romanizes it. The first code that has any answers alone."""
+    for code in codes:
+        out: dict[str, list[str]] = {}
+        for entry in entries:
+            if translation_code(entry) != code:
+                continue
+            text = unicodedata.normalize("NFC", entry["word"].strip())
+            # Some editions join two readings as «píngguǒ), (línqín»: the first is the word's.
+            reading = str(entry.get("roman") or "").split(")")[0].strip()
+            out.setdefault(text, [text, reading] if reading and reading != text else [text])
+        if out:
+            return list(out.values())[:TRANSLATIONS]
+    return []
+
+
 # ---------- the pack ----------
 
 
 def build(code: str, cldr: pathlib.Path, tatoeba: pathlib.Path, wiktextract: pathlib.Path,
-          grid: bool = True, extra: str = "") -> dict:
+          grid: bool = True, extra: str = "", targets: dict[str, list[str]] | None = None) -> dict:
     known = facts(cldr, code, extra)
-    words = Dictionary.read(wiktextract, code)
+    targets = target_codes(code) if targets is None else targets
+    words = Dictionary.read(wiktextract, code, frozenset(c for codes in targets.values() for c in codes))
     offensive = words.avoid
     counts: collections.Counter = collections.Counter()
     for sentence in sentences(tatoeba):
@@ -257,6 +322,7 @@ def build(code: str, cldr: pathlib.Path, tatoeba: pathlib.Path, wiktextract: pat
     avoid = {f for w in offensive if (f := fold(w, code, known, grid)) and len(f) >= AVOID_MIN_LETTERS}
     merged: collections.Counter = collections.Counter()
     clues: dict[str, str] = {}
+    spellings: dict[str, list[str]] = {}  # the written words each folded word stands for
     for word, n in counts.items():
         if word not in words.common or word in offensive:
             continue
@@ -264,6 +330,7 @@ def build(code: str, cldr: pathlib.Path, tatoeba: pathlib.Path, wiktextract: pat
         if folded is None or folded in avoid:
             continue
         merged[folded] += n
+        spellings.setdefault(folded, []).append(word)
         clue = words.clues.get(word)
         # Folded words merge (café, cafe), so the clue is checked against the folded answer too (#802).
         if clue and not names(clue, folded) and folded not in {fold(part, code, known, grid) for part in LETTERS.findall(clue)}:
@@ -272,6 +339,11 @@ def build(code: str, cldr: pathlib.Path, tatoeba: pathlib.Path, wiktextract: pat
     ranked = ranked[:MAX_WORDS]
     if not ranked:
         raise SystemExit(f"{code}: no word is in both Tatoeba and Wiktionary; no pack")
+    # The most frequent spelling of a folded word gives its translations first (café before cafe).
+    entries = {folded: [entry for word in sorted(spellings[folded], key=lambda word: (-counts[word], word))
+                        for entry in words.translations.get(word, [])] for folded in ranked}
+    tables = {target: {folded: found for folded in ranked if (found := translated(entries[folded], codes))}
+              for target, codes in sorted(targets.items())}
     return {
         "format": FORMAT,
         "language": code,
@@ -281,6 +353,7 @@ def build(code: str, cldr: pathlib.Path, tatoeba: pathlib.Path, wiktextract: pat
         "scores": [score(rank, len(ranked)) for rank in range(1, len(ranked) + 1)],
         "clues": {w: clues[w] for w in ranked if w in clues},
         "avoid": sorted(avoid),
+        "translations": {target: table for target, table in tables.items() if table},
     }
 
 

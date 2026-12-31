@@ -219,6 +219,46 @@ class Pack(unittest.TestCase):
             every.write_bytes(gzip.compress("".join(json.dumps(e) + "\n" for e in entries).encode("utf-8")))
             self.assertEqual(p.build(CODE, paths["cldr"], paths["tatoeba"], every), plain)
 
+    def test_a_long_gloss_is_cut_at_a_word_boundary(self):
+        """No clue or definition ends in the middle of a word (#1050)."""
+        long = "a very old building of the northern coast, where people used to keep their boats in winter"
+        self.assertGreater(len(long), p.CLUE_CHARACTERS)
+        cut = p.shorten(long)
+        self.assertLessEqual(len(cut), p.CLUE_CHARACTERS)
+        self.assertTrue(cut.endswith("…"))
+        self.assertTrue(long.startswith(cut[:-1] + " "))
+        exact = "ab " * 27 + "abc"  # 84 characters: a clue as long as the limit stays whole
+        self.assertEqual((len(exact), p.shorten(exact)), (p.CLUE_CHARACTERS, exact))
+        fits = "x" * 40 + " " + "y" * 42 + " z"  # the word that ends at the cut is kept whole
+        self.assertEqual(p.shorten(fits), "x" * 40 + " " + "y" * 42 + "…")
+        self.assertEqual(p.shorten("甲" * 100), "甲" * (p.CLUE_CHARACTERS - 1) + "…")
+
+    def test_the_translation_table_holds_each_target_by_the_folded_word(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = tree(pathlib.Path(tmp))
+            entries = [dict(e) for e in ENTRIES]
+            by_word = {e["word"]: e for e in entries}
+            by_word["tavo"]["translations"] = [
+                {"lang_code": "yy", "word": "domo"}, {"code": "yy", "word": "domo"}, {"code": "yy", "word": "hejmo"},
+                {"lang_code": "yy", "word": "loĝejo"}, {"lang_code": "yy", "word": "fourth"}, {"lang_code": "qq", "word": "not asked for"}]
+            by_word["niña"]["translations"] = [{"lang_code": "xx", "word": "other"}, {"lang_code": "xxx", "word": "甲", "roman": "jia), (yi"}]
+            by_word["bruk"]["translations"] = [{"lang_code": "yy", "word": "rude"}]
+            by_word["kesa"]["translations"] = [{"lang_code": "yy", "word": " "}, {"lang_code": "yy"}]
+            paths["wiktextract"].write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries), encoding="utf-8")
+            pack = p.build(CODE, paths["cldr"], paths["tatoeba"], paths["wiktextract"],
+                           targets={"yy": ["yy"], "xx": ["xxx", "xx"], "ww": ["ww"]})
+        self.assertEqual(pack["format"], 2)
+        self.assertEqual(pack["translations"], {
+            "xx": {"NIÑA": [["甲", "jia"]]},  # the exact code answers alone
+            "yy": {"TAVO": [["domo"], ["hejmo"], ["loĝejo"]]},
+        })
+
+    def test_the_targets_are_the_other_packs_the_exact_code_first(self):
+        targets = p.target_codes("pt")
+        self.assertNotIn("pt", targets)
+        self.assertEqual(targets["zh"], ["cmn", "zh"])
+        self.assertEqual(targets["es"], ["es"])
+
     def test_the_same_inputs_build_the_same_pack(self):
         self.assertEqual(self.build(), self.build())
 
