@@ -527,6 +527,19 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   moving or resizing a selection on the tablet stays a pen step; the toolbar's Edit Text Box opens
   with `inkctl click`, and `input text` types into it [measured, 2026-11-27, Manta,
   [#264](https://github.com/martonpaulo/ink-tools/issues/264)].
+- With the real pen, the tablet's own lasso moves and resizes what a plugin inserted: a rectangle
+  (`GEO_polygon`), an ellipse, a picture and a text box titled in the same insert, all through Device
+  Link's `insertElements`, and Smart Pen's 3 x 4 table, one `GEO_polygon`
+  [observed, owner's pen, Manta, 2026-12-31,
+  [#871](https://github.com/martonpaulo/ink-tools/issues/871),
+  [#851](https://github.com/martonpaulo/ink-tools/issues/851),
+  [#876](https://github.com/martonpaulo/ink-tools/issues/876)]. A word of an inserted text box with no
+  title was changed by hand on the tablet the same day. Not read yet: the frames after the move,
+  whether the sides scale alike, and whether the lasso turns a shape.
+- One pass of the pen eraser over an inserted picture and an inserted rectangle cut a gap in the
+  rectangle and left the picture whole [observed, owner's pen, Manta, 2026-12-31,
+  [#911](https://github.com/martonpaulo/ink-tools/issues/911)]. The records it leaves in the file are
+  not read yet.
 - The Back key does not close a plugin's full view (Lookup and Relay Settings, Relay «Receive»):
   the view stays until the plugin calls `closePluginView` or the host restarts [measured,
   2026-11-16]. A plugin's own Settings view, a host window, stays over Settings after
