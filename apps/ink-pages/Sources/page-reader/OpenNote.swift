@@ -369,35 +369,6 @@ struct OpenNote {
         return Selected(selection)
     }
 
-    /// A move of the elements whose boxes are `boxes`, where they are now, on page `page`, by `dx`, `dy`
-    /// page pixels.
-    struct Move: Decodable {
-        let page: Int
-        let boxes: [EditRect]
-        let dx: Int
-        let dy: Int
-        /// A drag with Shift: only across or only down, whichever is larger (#1012). Absent means false.
-        let straight: Bool?
-    }
-
-    /// The move as the page can make it: its offset, kept on the page, and each element's new box.
-    struct Moved: Encodable {
-        let dx: Int
-        let dy: Int
-        let boxes: [EditRect]
-    }
-
-    /// A drag of a selection (`ElementMove`): the selection stops at each edge of its page.
-    func move(_ asked: Move) throws -> Moved {
-        let sizes = pages
-        guard sizes.indices.contains(asked.page) else { throw PageFailure.damaged }
-        let elements = asked.boxes.enumerated().map { MovedElement(record: $0.offset, box: $0.element) }
-        let requested = ElementMove(page: asked.page, elements: elements, dx: asked.dx, dy: asked.dy)
-        let move = (asked.straight == true ? requested.alongOneAxis : requested)
-            .clamped(width: sizes[asked.page].width, height: sizes[asked.page].height)
-        return Moved(dx: move.dx, dy: move.dy, boxes: move.placements.map(\.rect))
-    }
-
     /// A drag of a handle of the selection frame (#1011): the elements numbered `ids` on page `page`, whose boxes
     /// are `boxes` where they are now, the handle by its `ResizeHandle` name, the pointer at `x`, `y` page pixels,
     /// and whether Shift keeps the proportions; or, by a key or a menu entry (#1018), `step`, the page pixels the
@@ -577,7 +548,8 @@ struct OpenNote {
     /// are seen.
     /// shortcut: a moved element keeps its place in the order, as the writer moves none over another one; take the
     /// writer's order once it does (#911).
-    private func shownElements(page: Int) throws -> [Selectable] {
+    /// Also the guides of a drag (`OpenNote+Arranging.swift`, #336).
+    func shownElements(page: Int) throws -> [Selectable] {
         let items = try selectable(page: page)
         let inserted = inserts(page: page, after: items.map(\.id))
         guard editedPages.contains(page), let target = try target(page: page, elements: items.map(\.id)) else {
@@ -731,6 +703,11 @@ struct OpenNote {
                 continue
             }
             do {
+                if case .shifted(let shifts) = effect {
+                    file = try Self.shift(file, page: page, records: numbers.map { $0 - 1 }, by: shifts)
+                    written.insert(page)
+                    continue
+                }
                 let size = Self.pages(of: file)[page]
                 guard let change = Self.change(effect, around: target.elements, page: (size.width, size.height)) else {
                     throw PageFailure.damaged
@@ -811,6 +788,9 @@ struct OpenNote {
         case .mapped(let matrix):
             guard matrix.a == 1, matrix.b == 0, matrix.c == 0, matrix.d == 1 else { return nil }
             return .move(dx: matrix.tx, dy: matrix.ty)
+        case .shifted:
+            // One move per element: `shift(_:page:records:by:)`.
+            return nil
         }
     }
 

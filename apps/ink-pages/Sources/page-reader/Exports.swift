@@ -188,11 +188,19 @@ func outlines(page: Int32) -> Int32 {
 @_cdecl("page_reader_select_all")
 func selectAll(page: Int32) -> Int32 { answer { try json(opened().selectAll(page: Int(page))) } }
 
-/// A drag of a selection (#898): the input is JSON, `{"page", "boxes", "dx", "dy"}`, the boxes where the
-/// elements are now; the answer `{"dx", "dy", "boxes"}`, kept on the page, with each element's new box.
+/// A drag of a selection (#898): the input is JSON, `{"page", "boxes", "dx", "dy", "straight", "snap"}`, the boxes
+/// where the elements are now, and `snap`, `{"ids", "perPixel"}`, for a drag that snaps (#336); the answer
+/// `{"dx", "dy", "boxes", "guides"}`, kept on the page, with each element's new box and each guide it snapped to.
 @_expose(wasm, "move")
 @_cdecl("page_reader_move")
 func move() -> Int32 { answer { try json(opened().move(decoded(takeInput()))) } }
+
+/// Align and Distribute (#336): the input is JSON, `{"boxes"}`, the selected elements' boxes where they are now; the
+/// answer each alignment and distribution by name (`left`, `center`, `right`, `top`, `middle`, `bottom`,
+/// `horizontally`, `vertically`), each element's `[dx, dy]` in the order of the boxes, or null for too few elements.
+@_expose(wasm, "arrange")
+@_cdecl("page_reader_arrange")
+func arrange() -> Int32 { answer { try json(opened().arrange(decoded(takeInput()))) } }
 
 /// A drag of a handle of the selection frame (#1011): the input is JSON, `{"page", "ids", "boxes", "handle", "x", "y",
 /// "keepRatio"}`, the boxes where the elements are now, or `{"page", "ids", "boxes", "step"}` for a step by a key or a

@@ -48,10 +48,28 @@ import Testing
         #expect(both.placed(after: [otherPage, textOnly, noEffect]) == [Self.moved(Self.text, 1, 2), Self.ink])
     }
 
+    /// Align and Distribute (#336): each element moves by its own shift, found by its box in the edit's target, and
+    /// the inverse takes each one back.
+    @Test func eachElementMovesByItsOwnShift() throws {
+        let both = EditTarget(page: "B", elements: [Self.text, Self.ink])
+        let aligned = ElementEffect.shifted([ElementShift(dx: -290, dy: 0), ElementShift(dx: 0, dy: 5)])
+        let inkFirst = EditTarget(page: "B", elements: [Self.ink, Self.text])
+        #expect(
+            inkFirst.placed(after: [WaitingEdit(target: both, effect: aligned)])
+                == [Self.moved(Self.ink, 0, 5), Self.moved(Self.text, -290, 0)])
+        let back = try #require(aligned.inverse)
+        let movedTarget = EditTarget(page: "B", elements: [Self.moved(Self.text, -290, 0), Self.moved(Self.ink, 0, 5)])
+        #expect(movedTarget.placed(after: [WaitingEdit(target: movedTarget, effect: back)]) == both.elements)
+        #expect(UndoChoice.of(.applied, effect: aligned) == .reverse(back))
+    }
+
     @Test func anEffectIsReadAsTheExtensionWritesIt() throws {
         let decode = { (json: String) in try JSONDecoder().decode(ElementEffect.self, from: Data(json.utf8)) }
         #expect(try decode("\"removed\"") == .removed)
         #expect(try decode("[1,0,0,1,30,40]") == .mapped(PageMatrix(a: 1, b: 0, c: 0, d: 1, tx: 30, ty: 40)))
+        #expect(try decode("[[3,-4],[0,2]]") == .shifted([ElementShift(dx: 3, dy: -4), ElementShift(dx: 0, dy: 2)]))
+        #expect(throws: DecodingError.self) { try decode("[]") }
+        #expect(throws: DecodingError.self) { try decode("[[3,-4,1]]") }
         #expect(throws: DecodingError.self) { try decode("[1,0,0,1,30]") }
         #expect(throws: DecodingError.self) { try decode("\"moved\"") }
         let edit = try JSONDecoder().decode(
