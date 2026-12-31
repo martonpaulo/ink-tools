@@ -129,6 +129,8 @@ const calls = {
   // What Cut and Copy keep for a paste, and where a paste lands (#327).
   clipping: (page, numbers) => reader.clipping(page, numbers),
   paste: (asked) => reader.paste(asked),
+  // Where a duplicate of the selection lands (#335).
+  duplicate: (asked) => reader.duplicate(asked),
   // The shapes and the table of Insert (#351).
   shapes: () => reader.shapes(),
   shape: (asked) => reader.shape(asked),

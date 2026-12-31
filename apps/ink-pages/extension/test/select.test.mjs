@@ -1459,11 +1459,11 @@ test('the context menu holds the commands of the bar, and works by keyboard', in
   assert.equal(await boxes(0), 1)
   assert.equal(await page.evaluate("document.getElementById('edit-menu').getAttribute('role')"), 'menu')
   assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#edit-menu > *')].map((item) => [item.getAttribute('role'), item.getAttribute('aria-keyshortcuts')])"),
-    [['menuitem', 'Control+X Meta+X'], ['menuitem', 'Control+C Meta+C'], ['menuitem', 'Delete Backspace'], ...['Left', 'Right', 'Up', 'Down'].map((name) => ['menuitem', `Arrow${name} Shift+Arrow${name}`]),
+    [['menuitem', 'Control+X Meta+X'], ['menuitem', 'Control+C Meta+C'], ['menuitem', null], ['menuitem', 'Delete Backspace'], ...['Left', 'Right', 'Up', 'Down'].map((name) => ['menuitem', `Arrow${name} Shift+Arrow${name}`]),
       ['menuitem', 'Shift+Alt+ArrowUp Shift+Alt+ArrowRight'], ['menuitem', 'Shift+Alt+ArrowDown Shift+Alt+ArrowLeft'], ['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
   // The arrows go round, Home and End go to the ends.
   const commands = Object.keys(COPY.commands)
-  assert.deepEqual(commands, ['cut', 'copy', 'delete', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'selectAll', 'deselect'])
+  assert.deepEqual(commands, ['cut', 'copy', 'duplicate', 'delete', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'selectAll', 'deselect'])
   assert.equal(await focused(), 'cut', 'with something selected the first command is Cut')
   await page.press('ArrowUp')
   assert.equal(await focused(), 'deselect')
@@ -1722,6 +1722,51 @@ test('Edit › Copy and Control+C put the selection on the clipboard and remove 
   await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.copied(1, 0))}`)
   assert.deepEqual(await page.evaluate('globalThis.writes'), [0, 0])
   assert.equal((await applied()).length, 1)
+})
+
+test('a duplicate has the kinds, tones and order of the original, one step beside it, and a page with no room gives none (#335)', needsBuild, () => {
+  const start = sample(STROKES).bytes
+  reader.open(start)
+  const { elements } = reader.clipping(0, strokes(start))
+  let [from, last] = [elements, null]
+  for (const at of [1, 2, 3]) {
+    const copy = reader.duplicate({ page: 0, elements: from, last })
+    assert.equal(copy.page, 0)
+    assert.deepEqual(offsetOf(elements, copy.elements), { dx: last ? last.dx * at : copy.last.dx, dy: last ? last.dy * at : copy.last.dy })
+    ;[from, last] = [copy.elements, copy.last]
+  }
+  reader.open(sample(AREAS).bytes)
+  const areas = reader.clipping(0, reader.elements(0).map(({ number }) => number)).elements
+  const { elements: copied, last: { dx, dy } } = reader.duplicate({ page: 0, elements: areas, last: null })
+  assert.deepEqual(copied, areas.map((element) => (element.kind === 'stroke'
+    ? { ...element, points: element.points.map(([x, y]) => [x + dx, y + dy]) }
+    : { ...element, rect: { left: element.rect.left + dx, top: element.rect.top + dy, right: element.rect.right + dx, bottom: element.rect.bottom + dy } })))
+  const whole = [{ kind: 'stroke', points: [[128, 0], [1792, 2444]], penColor: 0, thickness: 400 }]
+  assert.equal(reader.duplicate({ page: 0, elements: whole, last: null }), null)
+})
+
+test('Edit › Duplicate three times in a row puts three copies at equal distances, each one edit and selected (#335)', inBrave, async () => {
+  const start = sample(STROKES).bytes
+  const picked = strokes(start).slice(0, 2)
+  reader.open(start)
+  const { elements } = reader.clipping(0, picked)
+  await openEditable(STROKES, { held: true })
+  await selectStrokes(start, picked)
+  let step = null
+  for (const at of [1, 2, 3]) {
+    await page.evaluate("document.getElementById('selection-said').textContent = ''")
+    await page.evaluate("document.getElementById('edit').click()")
+    await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+    await page.evaluate("document.querySelector('#edit-menu [data-command=duplicate]').click()")
+    await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.duplicated(2, 0))}`)
+    const one = await delivered(at)
+    const moved = offsetOf(elements, (await sentWithout(one.key)).change.insert)
+    step ??= moved
+    assert.ok(step.dx !== 0 || step.dy !== 0, 'the copy is beside the original')
+    assert.deepEqual(moved, { dx: step.dx * at, dy: step.dy * at })
+    assert.equal(strokes(one.bytes).length, strokes(start).length + 2 * at)
+    assert.equal(await boxes(0), 2, 'the copy is selected')
+  }
 })
 
 test('a Cut pasted with the next page in view lands there, and in a note of another connection too (#327, #881)', inBrave, async () => {

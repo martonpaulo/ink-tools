@@ -492,7 +492,7 @@ export const COPY = {
   // Selecting and moving what is on a page (#898). The commands are in the order of the menu, by their names
   // in `COMMANDS` of page.js; each one's keys as the menu shows them, on a Mac or elsewhere.
   commands: {
-    cut: 'Cut', copy: 'Copy', delete: 'Delete', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', larger: 'Make Larger', smaller: 'Make Smaller', selectAll: 'Select All', deselect: 'Deselect',
+    cut: 'Cut', copy: 'Copy', duplicate: 'Duplicate', delete: 'Delete', moveLeft: 'Move Left', moveRight: 'Move Right', moveUp: 'Move Up', moveDown: 'Move Down', larger: 'Make Larger', smaller: 'Make Smaller', selectAll: 'Select All', deselect: 'Deselect',
   },
   commandKeys: {
     cut: (mac) => (mac ? '⌘X' : 'Ctrl+X'), copy: (mac) => (mac ? '⌘C' : 'Ctrl+C'), delete: (mac) => (mac ? '⌫' : 'Del'),
@@ -545,6 +545,11 @@ export const COPY = {
   pasteCut: 'Ink Pages cannot read what was cut or copied, so nothing changed. To get a cut back, choose Undo.',
   pasted: (count, page) => `${capital(counted(count, 'element'))} pasted on page ${number.format(page + 1)}. Undo takes ${count === 1 ? 'it' : 'them'} back.`,
   pasteHeld: (held, some) => `Ink Pages cannot paste ${heldNames(held)} yet, so ${some ? 'they were left out' : 'nothing changed'}. Add them on the tablet.`,
+  // Duplicate (#335): the selection once more beside itself, as one edit.
+  duplicated: (count, page) => `${capital(counted(count, 'element'))} duplicated on page ${number.format(page + 1)}. Undo takes the ${count === 1 ? 'copy' : 'copies'} back.`,
+  duplicateHeld: (held, some) => `Ink Pages cannot duplicate ${heldNames(held)} yet, so ${some ? 'they were left out' : 'nothing changed'}. Duplicate them on the tablet.`,
+  duplicateNoRoom: 'The page has no room for a copy beside the selection, so nothing changed. Move the selection, then duplicate it again.',
+  duplicateFailed: 'Ink Pages could not read the selection, so nothing was duplicated. Select it again, then try once more.',
   pasteTooLarge: 'What you cut or copied is larger than the area of this page that can hold ink, so nothing changed. Cut or copy less, then paste again.',
   pasteText: 'Ink Pages cannot paste text on a page yet, so nothing changed. Paste a picture, or type the text on the tablet.',
   pasteNothing: 'There is nothing on the clipboard that Ink Pages can paste, so nothing changed. Copy a picture, then paste again.',

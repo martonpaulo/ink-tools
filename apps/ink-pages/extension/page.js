@@ -2162,6 +2162,20 @@ async function copySelection() {
   announce(COPY.copied(selection.ids.length, selection.page))
 }
 
+/** Duplicate (#335): the selection once more on its page, one step beside it, selected; a run of them is evenly spaced. */
+async function duplicateSelection() {
+  const shown = note
+  const { page, ids } = shown.selection
+  if (page === null) return
+  try {
+    const clipping = await shown.worker.call('clipping', shown.pages[page].page, ids)
+    if (shown === note) await pasteClipping(clipping, null, page)
+  } catch (error) {
+    logFailure(error)
+    say(COPY.duplicateFailed)
+  }
+}
+
 /** Says `text` to a screen reader, also when it is the sentence said last, which a live region would not repeat. */
 function announce(text) {
   $('selection-said').textContent = ''
@@ -2197,13 +2211,15 @@ const MENUS = [[menu, $('edit')], [insertMenu, $('insert')], [downloadMenu, $('d
 for (const id of ['edit', 'insert', 'undo', 'redo']) $(id).hidden = !shell.offers.keep
 /**
  * The commands of what is selected (#898), in the order of the menu: one list feeds the bar's Edit and the
- * context menu, so the two never differ. Each one is one entry: its name in `COPY.commands`, its keys,
+ * context menu, so the two never differ. Each one is one entry: its name in `COPY.commands`, its keys, if any,
  * whether it can run now, why not when it says so under its name (#1018), and what it does on `page`, the page
  * of the selection, else the page pointed at or in view. Insert has its own button and list (#919); Undo and Redo are in the bar (`undo.js`).
  */
 const COMMANDS = [
   { name: 'cut', keys: 'Control+X Meta+X', can: () => note.selection.ids.length > 0, run: () => removeSelection(true) },
   { name: 'copy', keys: 'Control+C Meta+C', can: () => note.selection.ids.length > 0, run: () => copySelection() },
+  // No keys: Control+D and Command+D are Brave's own, which save a bookmark.
+  { name: 'duplicate', can: () => note.selection.ids.length > 0, run: () => duplicateSelection() },
   { name: 'delete', keys: 'Delete Backspace', can: () => note.selection.ids.length > 0, run: () => removeSelection(false) },
   ...Object.keys(ARROWS).map((arrow) => ({
     name: `move${arrow.slice(5)}`, keys: `${arrow} Shift+${arrow}`, can: () => note.selection.ids.length > 0, run: () => nudge(arrow, false),
@@ -2241,13 +2257,13 @@ const MENU_MARGIN = 16
 const MENU_GAP = 4
 
 for (const command of COMMANDS) {
-  const keys = element('span', { className: 'keys', textContent: COPY.commandKeys[command.name](isMac) })
+  const keys = element('span', { className: 'keys', textContent: COPY.commandKeys[command.name]?.(isMac) ?? '' })
   keys.setAttribute('aria-hidden', 'true')
   // Why it cannot run, under its name, for a command that says so (#1018).
   const why = command.why && element('span', { className: 'why', id: `command-why-${command.name}`, hidden: true })
   const item = element('button', { type: 'button', tabIndex: -1 }, element('span', { textContent: COPY.commands[command.name] }), keys, ...(why ? [why] : []))
   item.setAttribute('role', 'menuitem')
-  item.setAttribute('aria-keyshortcuts', command.keys)
+  if (command.keys) item.setAttribute('aria-keyshortcuts', command.keys)
   item.dataset.command = command.name
   item.addEventListener('click', () => {
     if (item.getAttribute('aria-disabled') === 'true') return
@@ -2662,13 +2678,16 @@ function clippingIn(html) {
  * out, by the core's place rule (`InsertPlace.clipping`), at the middle of what is seen of the page that fills more of
  * the view (#881). It is one edit through `edit`, drawn at once, then selected and in view; Undo takes it back. A text
  * box or a shape in it is named and left out; a clipping larger than the page's safe area is refused.
+ * Duplicate (#335) is a paste in every way but its place, beside the selection, and its words: `copyOn` is its page.
  */
-async function pasteClipping({ elements, held }, shape = null) {
+async function pasteClipping({ elements, held }, shape = null, copyOn = null) {
   const shown = note
   if (!shown || shown.inserting) return
   const blocked = insertBlocked(shown)
   if (blocked) return say(blocked)
-  if (!shape && elements.length === 0) return say(COPY.pasteHeld(held, false))
+  const twice = copyOn !== null
+  const sayHeld = twice ? COPY.duplicateHeld : COPY.pasteHeld
+  if (!shape && elements.length === 0) return say(sayHeld(held, false))
   const facts = { name: shown.name, route: shown.route }
   shown.inserting = true
   try {
@@ -2676,7 +2695,9 @@ async function pasteClipping({ elements, held }, shape = null) {
     if (shown !== note) return
     if (!keptAs) return say(COPY.libraryFailure('notKept', shown.name))
     // A shape or a table of Insert (#351) is made and placed by the reader, and then is a paste in every other way.
-    const pasted = await shown.worker.call(shape ? 'shape' : 'paste', { seen: seenPages(), ...(shape ?? { elements }) })
+    const pasted = twice ? await shown.worker.call('duplicate', { page: copyOn, elements, last: shown.duplicated ?? null })
+      : await shown.worker.call(shape ? 'shape' : 'paste', { seen: seenPages(), ...(shape ?? { elements }) })
+    if (!pasted && twice) return say(COPY.duplicateNoRoom)
     if (!pasted) return say(seenPages().length === 0 ? COPY.noPageSeen : shape ? COPY.shapeTooLarge : COPY.pasteTooLarge)
     // A send since the note opened may have left another copy (#314): the edit is made on the one kept now.
     if ((await noteOf(shown.id).catch(() => null))?.hash !== shown.hash) await followQueue().catch(logFailure)
@@ -2687,14 +2708,16 @@ async function pasteClipping({ elements, held }, shape = null) {
     const change = { insert: pasted.elements }
     const kept = await makeEdit(shown, facts, { note: shown.id, base: shown.hash, target, effect: null, change })
     if (!kept || shown !== note) return
+    if (twice) shown.duplicated = pasted.last // the next one in a row keeps its step
     // What was just drawn is the last of what the edits ahead insert on its page.
     shown.elements.delete(pasted.page)
     const count = pasted.elements.length
     const added = (await elementsOf(shown, pasted.page)).filter(({ inserted }) => inserted).slice(-count)
     if (added.length > 0) await setSelection({ page: pasted.page, ids: added.map(({ number }) => number) })
     if (added.length > 0) showInView(shown.pages[pasted.page], around(added.map(({ frame }) => frame)))
-    if (held.length > 0) say(COPY.pasteHeld(held, true))
-    $('selection-said').textContent = shape ? COPY.shapeInserted(COPY.inserts[shape.id], pasted.page) : COPY.pasted(count, pasted.page)
+    if (held.length > 0) say(sayHeld(held, true))
+    $('selection-said').textContent = shape ? COPY.shapeInserted(COPY.inserts[shape.id], pasted.page)
+      : (twice ? COPY.duplicated : COPY.pasted)(count, pasted.page)
   } catch (error) {
     logFailure(error)
     say(COPY.editFailure({ reason: 'notSaved' }, facts))

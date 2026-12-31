@@ -99,6 +99,41 @@ public enum InsertPlace {
         return elements.map { $0.moved(left - frame.left, top - frame.top) }
     }
 
+    /// How far a duplicate lies from its original, across and down, in page pixels: 5 mm on the Manta.
+    public static let duplicateStep = 60
+
+    /// The last duplicate made: the box of its copy, and how far the copy lies from its original.
+    public struct Duplicate: Sendable, Equatable, Codable {
+        public let frame: EditRect
+        public let dx: Int
+        public let dy: Int
+    }
+
+    /// `elements` once more beside themselves (#335), all moved by one offset, so their layout stays: `duplicateStep`
+    /// down and to the right, or another diagonal when the page's safe area has no room there. `last` is the duplicate
+    /// before: when `elements` are its copy, the new one goes on by the same offset, so a run of them is evenly
+    /// spaced, and never turns back onto the one before. Nil when no diagonal has room.
+    public static func duplicate(
+        _ elements: [InsertedElement], page: (width: Int, height: Int), last: Duplicate? = nil
+    ) -> (elements: [InsertedElement], made: Duplicate)? {
+        guard let first = elements.first?.box else { return nil }
+        let frame = elements.dropFirst().reduce(first) { $0.union($1.box) }
+        let area = PageSafeArea.of(width: page.width, height: page.height)
+        let step = duplicateStep
+        var offsets = [(step, step), (-step, step), (step, -step), (-step, -step)]
+        if let last, last.frame == frame {
+            offsets = offsets.filter { $0 != (last.dx, last.dy) && $0 != (-last.dx, -last.dy) }
+            offsets.insert((last.dx, last.dy), at: 0)
+        }
+        for (dx, dy) in offsets {
+            let moved = ElementMove.offset(frame, dx, dy)
+            guard moved.left >= area.left, moved.right <= area.right, moved.top >= area.top, moved.bottom <= area.bottom
+            else { continue }
+            return (elements.map { $0.moved(dx, dy) }, Duplicate(frame: moved, dx: dx, dy: dy))
+        }
+        return nil
+    }
+
     /// The top left corner of a box of `size` centered on `point`, moved the least that keeps it inside `area`.
     private static func corner(of size: (width: Int, height: Int), at point: Point, in area: EditRect) -> (Int, Int) {
         let left = min(max(Int((point.x - Double(size.width) / 2).rounded()), area.left), area.right - size.width)

@@ -197,6 +197,15 @@ export class Reader {
     return this.#json('paste', encoded({ at: null, ...asked }))
   }
 
+  /**
+   * Where a duplicate lands (#335): `{ page, elements, last }`, a clipping of page `page` and the `last` of the
+   * duplicate made before, or null. Answers `{ page, elements, last }`, one step beside the original, or null when the
+   * page has no room for it.
+   */
+  duplicate(asked) {
+    return this.#json('duplicate', encoded(asked))
+  }
+
   /** The ids of Insert's shapes and table (#351), in the order of the menu, the table last. */
   shapes() {
     return this.#json('shapes')
