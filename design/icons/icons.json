@@ -448,6 +448,28 @@
    ]
   },
   {
+   "out": "plugins/lasso-actions/assets/break-apart",
+   "kind": "plugin",
+   "tabler": [
+    "marquee",
+    {
+     "name": "puzzle",
+     "badge": true
+    }
+   ]
+  },
+  {
+   "out": "plugins/lasso-actions/assets/undo-break-apart",
+   "kind": "plugin",
+   "tabler": [
+    "puzzle",
+    {
+     "name": "arrow-back-up",
+     "badge": true
+    }
+   ]
+  },
+  {
    "out": "plugins/lasso-actions/assets/headings",
    "kind": "plugin",
    "tabler": [
@@ -590,10 +612,11 @@
    "motif": [
     "search",
     "letter-h",
-    "marquee"
+    "marquee",
+    "puzzle"
    ],
    "except": {
-    "icon": "the plugin's own icon, the lasso, stands for every module; `search` marks Lookup's buttons, `letter-h` Headings' (#252), `marquee` Merge's (#712)",
+    "icon": "the plugin's own icon, the lasso, stands for every module; `search` marks Lookup's buttons, `letter-h` Headings' (#252), `marquee` Merge's (#712), `puzzle` Break Apart's (#848)",
     "translate-es-pt": "two language codes and their arrow fill the box",
     "translate-pt-es": "as translate-es-pt",
     "translate-pt-zh": "as translate-es-pt",

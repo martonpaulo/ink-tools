@@ -30,7 +30,9 @@ import {
   syncStates,
 } from '../src/buttons';
 
-const ALL_ON = {lookup: true, headings: true, merge: true, imageEditing: true};
+const ALL_ON = {lookup: true, headings: true, merge: true, breakApart: true, imageEditing: true};
+/** A new install: every module on but Break Apart, which starts off (owner D204, #848). */
+const DEFAULTS = {...ALL_ON, breakApart: false};
 
 /** A host that takes every button and grants every permission. */
 const fakeDeps = () =>
@@ -62,7 +64,7 @@ test("Word Lookup's file is read whole as Lookup's settings, every module on, to
   const {settings, problems} = parseLassoSettings(old);
   expect(problems).toEqual([]);
   expect(settings.oldShape).toBe(true);
-  expect(settings.modules).toEqual(ALL_ON);
+  expect(settings.modules).toEqual(DEFAULTS);
   expect(settings.lookup).toEqual({
     ...defaultSettings,
     definition: true,
@@ -79,7 +81,7 @@ test("Word Lookup's file is read whole as Lookup's settings, every module on, to
 test('a file already in the new shape is read as it is, not marked for a rewrite', () => {
   const settings = {
     ...parseLassoSettings(null).settings,
-    modules: {lookup: false, headings: true, merge: true, imageEditing: true},
+    modules: {lookup: false, headings: true, merge: true, breakApart: false, imageEditing: true},
     otherModules: {gestures: true},
   };
   const again = parseLassoSettings(serializeLassoSettings(settings));
@@ -90,20 +92,21 @@ test('a file already in the new shape is read as it is, not marked for a rewrite
     lookup: false,
     headings: true,
     merge: true,
+    breakApart: false,
     imageEditing: true,
   });
 });
 
-test('a corrupt or missing file gives the defaults, every module on, and throws nothing', () => {
+test('a corrupt or missing file gives the defaults, every module on but Break Apart, and throws nothing', () => {
   for (const text of [null, '{', '[1]', 'null']) {
     const {settings} = parseLassoSettings(text);
-    expect(settings.modules).toEqual(ALL_ON);
+    expect(settings.modules).toEqual(DEFAULTS);
     expect(settings.lookup).toEqual(defaultSettings);
   }
   const bad = parseLassoSettings(
     JSON.stringify({modules: {lookup: 'no'}, lookup: 3}),
   );
-  expect(bad.settings.modules).toEqual(ALL_ON);
+  expect(bad.settings.modules).toEqual(DEFAULTS);
   expect(bad.problems).toHaveLength(1);
 });
 
@@ -120,7 +123,7 @@ test('a switch of the removed Convert to Text module is kept and registers no bu
     JSON.stringify({version: 2, modules: {lookup: true, convert: true, headings: true, merge: true}, lookup: {}}),
   );
   expect(problems).toEqual([]);
-  expect(settings.modules).toEqual(ALL_ON);
+  expect(settings.modules).toEqual(DEFAULTS);
   expect(settings.otherModules).toEqual({convert: true});
   expect(MODULES.map(row => row.id)).not.toContain('convert');
 });
@@ -136,7 +139,7 @@ test('Headings registers its one «Make Heading…» button while it is on, and 
     expect.arrayContaining([ids[0]]),
   );
   // Turning Lookup off leaves the Headings buttons on.
-  expect(on({lookup: false, headings: true, merge: false, imageEditing: false})).toEqual(ids);
+  expect(on({lookup: false, headings: true, merge: false, breakApart: false, imageEditing: false})).toEqual(ids);
 
   resetButtonsForTests();
   const deps = fakeDeps();
@@ -173,7 +176,7 @@ test('a settings file from a build with Collection reads with no problem and kee
     }),
   );
   expect(problems).toEqual([]);
-  expect(settings.modules).toEqual({lookup: true, headings: true, merge: false, imageEditing: true});
+  expect(settings.modules).toEqual({lookup: true, headings: true, merge: false, breakApart: false, imageEditing: true});
   expect(settings.otherModules).toEqual({collection: true});
   expect(MODULES.map(row => row.id)).not.toContain('collection');
   const written = JSON.parse(serializeLassoSettings(settings));

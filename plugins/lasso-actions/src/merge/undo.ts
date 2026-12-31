@@ -151,6 +151,34 @@ export function withCopies(originals: readonly object[], copies: readonly string
   });
 }
 
+/**
+ * A record's originals ready to insert again: each picture with the host copy its read left
+ * (`withCopies`), each back on the record's page. A lasso read answers -1 for an element's pageNum,
+ * and the write refuses one below 0, code 107 (docs/supernote.md; the 2026-12-14 round's undo
+ * failed on it). `noCopy` names the refusal when the copies and the pictures differ in number.
+ * Merge's undo and Break Apart share it.
+ */
+export async function restorable(
+  host: {copies: (from: number, to: number) => Promise<Result<string[]>>},
+  record: {originals: object[]; read: {from: number; to: number} | null; page: number},
+  noCopy: string,
+): Promise<{ok: true; elements: object[]} | {ok: false; why: string}> {
+  let copies: string[] = [];
+  if (record.read) {
+    const listed = await host.copies(record.read.from, record.read.to);
+    if (!listed.ok) {
+      return {ok: false, why: `listFiles ${whyNot(listed)}`};
+    }
+    copies = listed.value;
+  }
+  const elements = withCopies(record.originals, copies);
+  if (!elements) {
+    return {ok: false, why: noCopy};
+  }
+  elements.forEach(each => Object.assign(each, {pageNum: record.page}));
+  return {ok: true, elements};
+}
+
 export type UndoMergeHost = {
   filePath: () => Promise<Result<string>>;
   page: () => Promise<Result<number>>;
@@ -238,22 +266,11 @@ async function undoRead(host: UndoMergeHost, record: MergeRecord, readAt: number
   if (num === null) {
     return {kind: 'nothing', why: copy['merge.undoNotLassoed']};
   }
-  let copies: string[] = [];
-  if (record.read) {
-    const listed = await host.copies(record.read.from, record.read.to);
-    if (!listed.ok) {
-      return {kind: 'failed', why: `listFiles ${whyNot(listed)}`};
-    }
-    copies = listed.value;
+  const originals = await restorable(host, record, copy['merge.undoNoCopy']);
+  if (!originals.ok) {
+    return {kind: 'failed', why: originals.why};
   }
-  const originals = withCopies(record.originals, copies);
-  if (!originals) {
-    return {kind: 'failed', why: copy['merge.undoNoCopy']};
-  }
-  // A lasso read answers -1 for an element's pageNum, and the write refuses one below 0, code 107
-  // (docs/supernote.md; the 2026-12-14 round's undo failed on it), so each goes back on the page.
-  originals.forEach(each => Object.assign(each, {pageNum: record.page}));
-  const replaced = await host.replace([num], originals, record.page, record.layer);
+  const replaced = await host.replace([num], originals.elements, record.page, record.layer);
   if (!replaced.ok || !replaced.value) {
     return {kind: 'failed', why: batchWhy(replaced)};
   }

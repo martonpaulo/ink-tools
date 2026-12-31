@@ -25,6 +25,8 @@ import {clearHeadingChoice, pressHeadings} from './src/headings/menu';
 import {MERGE_ID, UNDO_MERGE_ID} from './src/merge/buttons';
 import {DEVICE_HOST as MERGE_HOST, runMerge, UNDO_HOST} from './src/merge/run';
 import {runUndoMerge} from './src/merge/undo';
+import {BREAK_APART_ID, UNDO_BREAK_APART_ID} from './src/breakApart/buttons';
+import {BREAK_APART_HOST, runBreakApart, runUndoBreakApart} from './src/breakApart/run';
 import {getSettings, readText, saveSettings, writeText} from './src/profile';
 import {myLanguagesStore} from '@ink-tools/ink-core/languages';
 import {listedOrAll, removeRetiredButtons} from './src/buttons';
@@ -114,6 +116,24 @@ const listening = startButtonQueue(id => {
       .run(() => runUndoMerge(UNDO_HOST))
       .catch(error => {
         console.error(`Lookup: undo merge: ${error.message}`);
+      });
+    return true;
+  }
+  if (id === BREAK_APART_ID) {
+    // Break Apart (#848): the lassoed pieces become their parts in place, a merged picture its originals.
+    working
+      .run(() => runBreakApart(BREAK_APART_HOST))
+      .catch(error => {
+        console.error(`Lookup: break apart: ${error.message}`);
+      });
+    return true;
+  }
+  if (id === UNDO_BREAK_APART_ID) {
+    // Undo Break Apart (#848): the last press's pieces come back in place of their parts.
+    working
+      .run(() => runUndoBreakApart(BREAK_APART_HOST))
+      .catch(error => {
+        console.error(`Lookup: undo break apart: ${error.message}`);
       });
     return true;
   }

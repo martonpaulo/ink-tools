@@ -60,7 +60,8 @@ Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup
 - Moving in: **Image Editing** becomes a module, its editor and Settings included, and the Image
   Editing plugin is uninstalled after the migration ([#717](https://github.com/martonpaulo/ink-tools/issues/717); the editor's redesign,
   [#672](https://github.com/martonpaulo/ink-tools/issues/672), moves with it). Detail: [retouch](#retouch).
-- Planned: a lassoed picture or text box to handwriting ([#711](https://github.com/martonpaulo/ink-tools/issues/711)); «To Hanzi» and «To Pinyin»
+- Built, off in a new install: «Break Apart» breaks a lassoed merged picture into its original elements and a picture or text box into strokes, in place, with «Undo Break Apart» ([#848](https://github.com/martonpaulo/ink-tools/issues/848), [#711](https://github.com/martonpaulo/ink-tools/issues/711)).
+- Planned: «To Hanzi» and «To Pinyin»
   ([#678](https://github.com/martonpaulo/ink-tools/issues/678)); «Make Card» for a spaced-repetition
   review ([#616](https://github.com/martonpaulo/ink-tools/issues/616)); ask AI about a lassoed passage ([#620](https://github.com/martonpaulo/ink-tools/issues/620)); save a lassoed selection to the
   Digest's Telegram sync ([#42](https://github.com/martonpaulo/ink-tools/issues/42)'s lasso button); the shared «My languages» and language packs
@@ -80,7 +81,7 @@ Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup
     action, and each new one, starts off unless its own issue records the owner turning it on.
   - Rows (2026-12-14, from the code): 13 today, 11 on: Lookup 8 («Insert Sticker», «Choose
     Image…», «Insert Definition», «Insert Summary», four «Translate X → Y»), Headings 4, Merge 2.
-    With every planned action, 20: «Image Editing…» ([#717](https://github.com/martonpaulo/ink-tools/issues/717)), [#711](https://github.com/martonpaulo/ink-tools/issues/711), «To Hanzi» and «To
+    With every planned action, 20: «Image Editing…» ([#717](https://github.com/martonpaulo/ink-tools/issues/717)), «Break Apart» and its undo ([#848](https://github.com/martonpaulo/ink-tools/issues/848)), «To Hanzi» and «To
     Pinyin» ([#678](https://github.com/martonpaulo/ink-tools/issues/678)), [#616](https://github.com/martonpaulo/ink-tools/issues/616), [#620](https://github.com/martonpaulo/ink-tools/issues/620) and [#42](https://github.com/martonpaulo/ink-tools/issues/42)'s lasso button, 12 on; 17 rows and
     9 on once Headings is one row ([#820](https://github.com/martonpaulo/ink-tools/issues/820)).
 

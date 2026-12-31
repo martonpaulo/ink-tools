@@ -86,6 +86,7 @@ Settings live in the private folder's `settings.json`, version 2. The Image Edit
 | Headings › Heading Size | Own Size | Lasso Actions › Heading Size | `headings.size` |
 | Headings › Typed Text or Ink | Typed Text | Make Heading… › Typed Text or Ink, kept from the last heading | `headings.form` |
 | Merge into Picture | on ([#712](https://github.com/martonpaulo/ink-tools/issues/712)), as every module starts on ([#252](https://github.com/martonpaulo/ink-tools/issues/252)) | Lasso Actions › Modules › Merge | `modules.merge` |
+| Break Apart | off, as every action added since 2026-12-14 starts off ([`plugin-scope.md`](plugin-scope.md), [#848](https://github.com/martonpaulo/ink-tools/issues/848)) | Lasso Actions › Modules › Break Apart | `modules.breakApart` |
 | Image Editing | on, as every module starts on ([#252](https://github.com/martonpaulo/ink-tools/issues/252)); a settings file with no switch for it reads it on | Lasso Actions › Modules › Image Editing | `modules.imageEditing` |
 | Image Editing › Adjust | Enhance, Lighter, Darker and Invert Colors all on | Lasso Actions › Image Editing › Adjust › *edit* | - |
 | Image Editing › Enhance › Lighter and Darker step | one fixed gamma step | fixed: no setting yet; the owner decides whether one is needed | - |

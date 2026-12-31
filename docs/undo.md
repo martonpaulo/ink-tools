@@ -35,7 +35,7 @@ feature that is Coming soon is mapped before it ships, so its rule is met when i
 | Lasso Actions › Make Sticker | - | changes a picture | to check | Undo, Redo and Revert to Original | the same history; Coming soon |
 | Lasso Actions › Document | - | changes a picture | to check | Undo, Redo and Revert to Original | the same history; Coming soon |
 | Lasso Actions › To Hanzi and To Pinyin | - | replaces handwriting by text | to check when it ships | none planned | Coming soon |
-| Lasso Actions › To Handwriting | - | replaces a picture or a text box by strokes | to check | the last conversion, as «Undo Merge» does | `plugins/lasso-actions/src/breakApart/strokes.ts`; Coming soon |
+| Lasso Actions › Break Apart | - | replaces a merged picture by its original elements, and a picture or a text box by strokes | to check | «Undo Break Apart» puts the last press's pieces back in place of its parts, as «Undo Merge» does | `plugins/lasso-actions/src/breakApart/strokes.ts`, [#848](https://github.com/martonpaulo/ink-tools/issues/848); Coming soon |
 | Lasso Actions › Merge into Picture | - | replaces the lassoed elements by one picture | no: it changed nothing on the page and opened another page (measured, Manta, 2026-12-14) | «Undo Merge» put back all 13 elements, 0 pixels changed (measured, Manta, 2026-12-14) | [`supernote.md`](supernote.md) › Merge, [#712](https://github.com/martonpaulo/ink-tools/issues/712) |
 | Lasso Actions › Daily Review | - | adds a review page | to check when it ships | none planned | Coming soon |
 | Lasso Actions › Ask AI | - | nothing of the page: shows an answer | exempt: changes no data | not needed | Coming soon |

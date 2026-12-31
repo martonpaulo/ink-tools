@@ -68,6 +68,7 @@ function fakeHost(over: Partial<StrokesHost> = {}) {
       calls.push(`drop since ${since}`);
     },
     recycle: async () => ok(true),
+    ask: async question => said(`ask ${question}`),
     now: () => 42,
     log: () => {},
     ...over,
@@ -78,7 +79,7 @@ function fakeHost(over: Partial<StrokesHost> = {}) {
 test('a lassoed picture becomes one stroke along its line, in place, and the picture is removed by number', async () => {
   const {host, calls, files, made} = fakeHost();
   const done = await breakIntoStrokes(host);
-  expect(done).toEqual({kind: 'converted', strokes: 1, lost: []});
+  expect(done).toEqual({kind: 'converted', strokes: 1, restored: 0, lost: []});
   expect(calls).toEqual(['preview', 'remove', 'replace 4 on page 2 layer 0: 1', 'reload', 'select 100,100,140,120']);
   expect(files.size).toBe(0);
   const [line] = made;
@@ -130,16 +131,33 @@ test('a character the font lacks refuses by name and writes nothing', async () =
   expect(calls).toEqual([]);
 });
 
-test('a selection of only strokes is refused and changes nothing', async () => {
+test('a selection of only strokes is already its parts and changes nothing (#848)', async () => {
   const {host, calls} = fakeHost({elements: async () => ok([{type: STROKE_TYPE, numInPage: 1}])});
+  expect(await breakIntoStrokes(host)).toEqual({kind: 'parts'});
+  expect(calls).toEqual([]);
+});
+
+test('a selection of only a heading or a link is refused and changes nothing', async () => {
+  const {host, calls} = fakeHost({elements: async () => ok([{type: 100, numInPage: 1}])});
   expect(await breakIntoStrokes(host)).toEqual({kind: 'refused', why: 'the selection holds no picture or text box'});
   expect(calls).toEqual([]);
 });
 
-test('a digest text box converts and is named as lost', async () => {
-  const {host} = fakeHost({elements: async () => ok([{...textBox(3), type: 501}])});
+test('a digest text box asks first, then converts and is named as lost (#848)', async () => {
+  const {host, calls} = fakeHost({elements: async () => ok([{...textBox(3), type: 501}])});
   const done = await breakIntoStrokes(host);
   expect(done).toMatchObject({kind: 'converted', lost: ['digest']});
+  expect(calls[0]).toBe('ask The selection has a digest. Its strokes do not keep it. Break apart anyway?');
+});
+
+test('Cancel on the question changes nothing on the page', async () => {
+  const {host, calls} = fakeHost({
+    elements: async () => ok([textBox(3), {type: 100, numInPage: 4}]),
+    ask: async () => ok(false),
+  });
+  expect(await breakIntoStrokes(host)).toEqual({kind: 'cancelled'});
+  expect(calls).toEqual([]);
+  expect(lastStrokes()).toBeNull();
 });
 
 test.each([
@@ -180,8 +198,8 @@ test('undo with nothing kept, on another page or without the strokes lassoed cha
   expect(lastStrokes()).not.toBeNull();
 });
 
-test('madeNumbers takes the highest-numbered strokes', () => {
+test('madeNumbers takes the highest-numbered elements of any kind (#848)', () => {
   const record = {path: '', page: 0, layer: 0, lasso: LASSO, made: 2, originals: [], read: null};
-  expect(madeNumbers(record, [{type: STROKE_TYPE, numInPage: 3}, {type: STROKE_TYPE, numInPage: 8}, {type: STROKE_TYPE, numInPage: 5}, {type: PICTURE_TYPE, numInPage: 9}])).toEqual([8, 5]);
+  expect(madeNumbers(record, [{type: STROKE_TYPE, numInPage: 3}, {type: STROKE_TYPE, numInPage: 8}, {type: STROKE_TYPE, numInPage: 5}, {type: PICTURE_TYPE, numInPage: 9}])).toEqual([9, 8]);
   expect(madeNumbers(record, [{type: STROKE_TYPE, numInPage: 3}])).toBeNull();
 });

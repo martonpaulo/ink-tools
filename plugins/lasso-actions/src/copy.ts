@@ -56,6 +56,24 @@ export const copy = {
   'merge.undoNotLassoed': 'Lasso the merged picture, then press Undo Merge.',
   'merge.undoFailed': 'The merge was not undone.',
   'merge.undoNoCopy': 'the tablet kept no copy of a merged picture',
+  /** «Break Apart» (#848, owner 2026-12-13): the one name of the button, its module in Settings and the docs. */
+  'button.breakApart': 'Break Apart',
+  'button.undoBreakApart': 'Undo Break Apart',
+  'module.breakApartNote':
+    'Lasso a picture, a merged picture or a text box and break it into parts you can erase and move, in the same place.',
+  'permission.breakApart':
+    'Lasso Actions reads a lassoed picture from its own folder to draw it as strokes.',
+  'permission.breakApartDelete':
+    'Lasso Actions removes the copies of your pictures the tablet leaves behind after Break Apart.',
+  'breakApart.lostQuestion': (kinds: readonly ('title' | 'link' | 'digest')[]) =>
+    `The selection has ${kinds
+      .map(kind => ({title: 'a heading', link: 'a link', digest: 'a digest'})[kind])
+      .join(' and ')}. Its strokes do not keep it. Break apart anyway?`,
+  'breakApart.done': (parts: number) => `Broken apart into ${parts} ${parts === 1 ? 'part' : 'parts'}.`,
+  'breakApart.parts': 'The selection is already strokes and shapes, each one editable.',
+  'breakApart.failed': 'The selection was not broken apart.',
+  'breakApart.undone': 'Break Apart is undone.',
+  'breakApart.undoFailed': 'Break Apart was not undone.',
   /** «Break Apart»'s refusals and undo when it turns pictures and text boxes into strokes (#711, #848). */
   'breakApart.nothing': 'the selection holds no picture or text box',
   'breakApart.noInk': 'the selection has no lines to draw as strokes',
@@ -64,7 +82,7 @@ export const copy = {
   'breakApart.missingGlyph': (char: string) => `the handwriting font cannot draw «${char}»`,
   'breakApart.undoNothing': 'There is nothing broken apart to undo.',
   'breakApart.undoElsewhere': 'The last Break Apart is on another page.',
-  'breakApart.undoNotLassoed': 'Lasso the strokes Break Apart made, then undo.',
+  'breakApart.undoNotLassoed': 'Lasso the parts Break Apart made, then press Undo Break Apart.',
   'breakApart.undoNoCopy': 'the tablet kept no copy of a converted picture',
   /** «Heading 1» to «Heading 4», the Headings screen's levels (#304, #820). */
   'button.heading': (level: number) => `Heading ${level}`,

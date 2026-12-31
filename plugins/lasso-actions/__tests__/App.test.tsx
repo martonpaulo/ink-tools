@@ -240,6 +240,7 @@ test('the Lookup module switch removes every Lookup button and its rows, and is 
     lookup: false,
     headings: true,
     merge: true,
+    breakApart: false,
     imageEditing: true,
   });
 });
