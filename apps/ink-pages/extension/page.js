@@ -910,7 +910,7 @@ view.addEventListener('wheel', (event) => {
 /** How far a sideways swipe goes past the edge of the spread before it turns, in CSS pixels: more than a hand's shake. */
 const SWIPE = 40
 /** The pause after which a sideways scroll starts anew, in milliseconds. */
-const SWIPE_ENDS = 200
+const SWIPE_ENDS = 250
 let swiped = { by: 0, at: -Infinity }
 
 // A sideways swipe past the edge turns in Single Page and Two Pages (#518). At an edge it is taken in every view, so

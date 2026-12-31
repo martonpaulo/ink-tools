@@ -70,6 +70,7 @@ back while the note is the one the edit left, else both copies stay ([#314](http
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Ink Pages › Cut | `cut` | removes the selection, which goes to the clipboard as a picture | to check | Undo | `extension/test/drawn.test.mjs`; device step 7 |
 | Ink Pages › Copy | `copy` | nothing of the note: the selection goes to the clipboard | exempt: changes no data | not needed | `extension/test/select.test.mjs` |
+| Ink Pages › Duplicate | `duplicate` | inserts the selection once more on its page, the same edit as a paste | to check | Undo takes the copy back | `extension/test/select.test.mjs`; device step 7 |
 | Ink Pages › Paste of ink | - | inserts what Ink Pages cut or copied, as one edit ([#327](https://github.com/martonpaulo/ink-tools/issues/327)) | to check | Undo takes it back | `extension/test/select.test.mjs`; device step 7 |
 | Ink Pages › Delete | `delete` | removes the selection | to check | Undo | `extension/test/drawn.test.mjs`; device step 7 |
 | Ink Pages › Convert to Text | `convertText` | puts a text box in the place of the selection, or under it with the ink kept, as one edit ([#342](https://github.com/martonpaulo/ink-tools/issues/342)) | to check | Undo brings the ink back, or takes the text box back | `extension/test/select.test.mjs`; device step 7 |
@@ -102,6 +103,6 @@ back while the note is the one the edit left, else both copies stay ([#314](http
 
 Each action that breaks the rule has its own issue:
 
-- Smart Pen › Smart Shapes: no own undo, the tablet's Undo does not bring the stroke back, and the fallback delete by number clears the tablet's undo history ([#1013](https://github.com/martonpaulo/ink-tools/issues/1013)).
+- Smart Pen › Smart Shapes: no own undo, the tablet's Undo does not bring the stroke back, and the fallback delete by number clears the tablet's undo history ([#253](https://github.com/martonpaulo/ink-tools/issues/253)).
 - Send & Insert › Receive, Insert Picture, Insert PDF Page and Add Page to Note: no own undo; the tablet's Undo is not checked ([#1014](https://github.com/martonpaulo/ink-tools/issues/1014)).
 - Lasso Actions › Lookup: no own undo; the tablet's Undo is not checked ([#1015](https://github.com/martonpaulo/ink-tools/issues/1015)).
