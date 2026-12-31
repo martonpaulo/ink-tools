@@ -2,7 +2,7 @@ import InkPagesKit
 import NoteFormat
 import PortableFoundation
 
-/// What the side list's Stars (#349) and an export (#901, #941) read from the open note, apart from `OpenNote.swift`,
+/// What the side list's Stars (#349), an export (#901, #941) and the keyboard (#916) read from the open note, apart from `OpenNote.swift`,
 /// whose struct stays within SwiftLint's length limits.
 extension OpenNote {
     /// What an export of the note needs beside its pixels (#901, #941): the pages' dots per inch, which give a PDF
@@ -34,6 +34,23 @@ extension OpenNote {
                 (lines ?? []).joined().map { ExportFacts.Word(text: $0.text, box: EditRect($0.box)) }
             },
             unread: unread)
+    }
+
+    /// One stop of the keyboard on a page (#916): the numbers of its elements, `handwriting`, `picture` or `textBox`,
+    /// its box in page pixels where the page draws it, and its recognized words, nil when the tablet read none.
+    struct Stop: Encodable {
+        let ids: [Int]
+        let kind: ElementStop.Kind
+        let box: EditRect
+        @OrNull var words: String?
+    }
+
+    /// The stops of page `page` in reading order, over its elements with the edits ahead.
+    func stops(page: Int) throws -> [Stop] {
+        let words = (recognized[page] ?? []).flatMap { $0 }
+        return ElementStops.of(try shownElements(page: page), words: words).map {
+            Stop(ids: $0.ids, kind: $0.kind, box: EditRect($0.box), words: $0.words)
+        }
     }
 
     /// One five-star mark as the side list shows it (#349): its page from 0, the box of its ink, the band of the page

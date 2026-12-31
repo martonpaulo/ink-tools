@@ -658,6 +658,18 @@ export const COPY = {
   pasteTooLarge: 'What you cut or copied is larger than the area of this page that can hold ink, so nothing changed. Cut or copy less, then paste again.',
   pasteText: 'Ink Pages cannot paste text on a page yet, so nothing changed. Paste a picture, or type the text on the tablet.',
   pasteNothing: 'There is nothing on the clipboard that Ink Pages can paste, so nothing changed. Copy a picture, then paste again.',
+  // What a screen reader hears for the element Tab reached (#916): its kind, its words or strokes, and its place.
+  element: ({ kind, words, count }, place, page, at, stops) => `${{ picture: 'Picture', textBox: 'Text box' }[kind] ?? 'Handwriting'}${
+    kind === 'handwriting' ? ` ${words ? `“${words}”` : 'with no recognized words'}, ${counted(count, 'stroke')}` : ''}, ${place} of page ${number.format(page + 1)}. ${number.format(at + 1)} of ${number.format(stops)}.`,
+  /** Where a box is on its page, by thirds: «top left», «middle right», «center». */
+  elementPlace: (across, down) => {
+    const [side, height] = [['left', 'center', 'right'][across], ['top', 'middle', 'bottom'][down]]
+    return side === 'center' && height === 'middle' ? 'center' : `${height} ${side}`
+  },
+  elementAdded: (words, count) => `${words} ${capital(counted(count, 'element'))} selected.`,
+  noElements: 'There is nothing to select in this note.',
+  lastElement: 'This is the last element.',
+  firstElement: 'This is the first element.',
   selected: (count, page) => (count === 0 ? 'Nothing selected.'
     : `${capital(counted(count, 'element'))} selected on page ${number.format(page + 1)}.`),
   /** What a screen reader hears once a resize of the selection is kept (#1011). */

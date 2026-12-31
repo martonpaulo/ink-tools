@@ -7,8 +7,8 @@ import { COPY } from './copy.js'
 export const KEY_GROUPS = [
   { title: 'Everywhere', names: ['open', 'help'] },
   { title: 'First screen', names: ['settings'] },
-  { title: 'A note', names: ['find', 'print', 'undo', 'redo', 'menu'] },
-  { title: 'What you selected', names: ['cut', 'copy', 'delete', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'selectAll', 'deselect'] },
+  { title: 'A note', names: ['find', 'print', 'undo', 'redo', 'menu', 'chooseElement'] },
+  { title: 'What you selected', names: ['cut', 'copy', 'delete', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'nextElement', 'previousElement', 'addElement', 'selectAll', 'deselect'] },
   { title: 'Single Page and Two Pages', names: ['nextPage', 'previousPage', 'firstPage', 'lastPage'] },
   { title: 'Find in Note', names: ['nextResult', 'previousResult'] },
   { title: 'A list or a menu', names: ['nextItem', 'previousItem', 'firstItem', 'lastItem'] },
@@ -20,7 +20,8 @@ const KEY_NAMES = {
   help: 'Open Help', settings: 'Open Settings', open: 'Open Note…', print: COPY.print, find: 'Find in Note',
   nextResult: 'Next result', previousResult: 'Previous result', nextPage: 'Next page', previousPage: 'Previous page',
   firstPage: 'First page', lastPage: 'Last page', nextItem: 'Next', previousItem: 'Previous', firstItem: 'First', lastItem: 'Last',
-  narrower: 'Narrower', wider: 'Wider', menu: 'Open the Edit menu', undo: 'Undo', redo: 'Redo',
+  narrower: 'Narrower', wider: 'Wider', menu: 'Open the Edit menu', chooseElement: 'Select on the page', nextElement: 'Next element', previousElement: 'Previous element',
+  addElement: 'Add the next element', undo: 'Undo', redo: 'Redo',
 }
 export const keyName = (name) => KEY_NAMES[name] ?? COPY.commands[name]
 
@@ -93,7 +94,11 @@ export const HELP = [
       { p: 'Typed text, and some drawings, can be missing here. Ink Pages then says so in place of the page, and never shows half of it.' },
     ],
   },
-  { id: 'keys', title: 'Keys', body: [{ p: 'A field, a list or a menu keeps its own keys while you are in it.' }, { keys: true }] },
+  { id: 'keys', title: 'Keys', body: [
+    { p: 'A field, a list or a menu keeps its own keys while you are in it.' },
+    { p: 'You can edit with no mouse: go to the pages with Tab and press Enter to select the first element. Tab then goes to the next one, in reading order; one line of handwriting is one element. Escape clears the selection, and Tab leaves the pages again.' },
+    { keys: true },
+  ] },
   {
     id: 'data', title: 'Where your notes are', body: [
       { p: 'The notes you opened, their backups and the edits waiting are in the browser on this computer. Ink Pages has no server and collects nothing.' },
