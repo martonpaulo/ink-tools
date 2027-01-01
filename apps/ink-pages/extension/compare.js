@@ -16,7 +16,7 @@ import { COPY } from './copy.js'
 import { forgetCover } from './covers.js'
 import { destinations } from './destinations.js'
 import { $, element } from './dom.js'
-import { backUpNote, copiesOf, keepBothCopies, keepOneCopy, revertTo } from './library.js'
+import { backUpNote, checkSettle, copiesOf, keepBothCopies, keepOneCopy, revertTo } from './library.js'
 import { logFailure } from './log.js'
 import { NoteWorker } from './note-worker.js'
 import { editsOfConflict } from './queue.js'
@@ -61,6 +61,7 @@ export async function keepYours(copies, worker) {
   const { edited, place, mine, keys, unwritten } = copies
   if (unwritten.length > 0) throw failure('unwritten')
   const destination = saver(copies)
+  await checkSettle('yours', edited.id, place.id)
   const { hash, words } = await worker.call('open', new Blob([mine]))
   // The copy there is in the library already, and `keepOneCopy` keeps it as a version.
   const result = await replaceNote(destination, { note: place.where, before: place.hash, bytes: mine, backUp: async () => {} })
@@ -88,8 +89,9 @@ export async function keepBoth({ edited, place }) {
  * its place in your copy. Resolves `{ at }`, the new page's place from 0, or `{ refusal }`, the core's, with nothing sent.
  */
 export async function addPage(copies, { first, second }, worker) {
-  const { place, mine, pages } = copies
+  const { edited, place, mine, pages } = copies
   const destination = saver(copies)
+  await checkSettle('page', edited.id, place.id)
   const at = second === null ? Math.min(first, pages) : second + 1
   const { bytes, refusal } = await worker.call('takePage', place.copy, new Blob([mine]), first, at)
   if (refusal) return { refusal }

@@ -166,8 +166,8 @@ test('every reason pages with a background are not added has its row, and each r
 })
 
 test('every reason the two copies of a note are not compared or settled has its row (#909)', () => {
-  const kinds = unique([...swiftCases, ...thrown('compare.js'), ...thrown('save.js'), ...thrown('worker.js'), ...thrown('note-worker.js'), 'gone', 'sending'])
-  assert.ok(kinds.includes('cannot') && kinds.includes('unwritten') && kinds.includes('unknown'), kinds.join(', '))
+  const kinds = unique([...swiftCases, ...thrown('compare.js'), ...thrown('save.js'), ...thrown('worker.js'), ...thrown('note-worker.js'), 'gone', 'sending', ...all(read('library.js'), /return '(waiting|doubt|sending)'/g)])
+  assert.ok(kinds.includes('doubt') && kinds.includes('waiting') && kinds.includes('cannot') && kinds.includes('unwritten') && kinds.includes('unknown'), kinds.join(', '))
   assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.compare, kind)), [])
 })
 

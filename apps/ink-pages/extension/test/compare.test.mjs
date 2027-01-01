@@ -9,6 +9,7 @@ import path from 'node:path'
 import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY } from '../copy.js'
+import { settleBlock } from '../library.js'
 import { Reader } from '../reader.js'
 import { clearData, driveFakeCopy, leave, openCopied } from './driver.mjs'
 import { sample } from './samples.mjs'
@@ -35,6 +36,20 @@ test('each kind of change the core names, and each refusal of a page taken, has 
   const refusals = /enum PageTransferRefusal: [^{]*\{([\s\S]*?)\n\}/.exec(fs.readFileSync(path.join(root, 'NoteWriterTransfer.swift'), 'utf8'))?.[1]
   assert.deepEqual(Object.keys(COPY.compareRefusals).sort(), [...refusals.matchAll(/^\s*case (\w+)$/gm)].map(([, name]) => name).sort())
   for (const refusal of Object.keys(COPY.compareRefusals)) assert.match(COPY.compareRefused(refusal), /Nothing changed/)
+})
+
+test('each choice refuses the edits it would lose or send twice, in one read of the queue (#1054)', () => {
+  const ids = { edited: 'mine', place: 'theirs' }
+  const edit = (note, state) => ({ note, state })
+  assert.equal(settleBlock('yours', ids, [edit('mine', 'refused'), edit('theirs', 'waiting')]), 'waiting')
+  assert.equal(settleBlock('page', ids, [edit('theirs', 'waiting')]), 'waiting')
+  assert.equal(settleBlock('theirs', ids, [edit('theirs', 'waiting')]), null, 'the other side keeps its edits')
+  assert.equal(settleBlock('both', ids, [edit('theirs', 'waiting')]), null, 'Keep Both drops nothing')
+  assert.equal(settleBlock('yours', ids, [edit('mine', 'refused'), edit('theirs', 'refused')]), null, 'a refused edit waits for nothing')
+  assert.equal(settleBlock('yours', ids, [edit('mine', 'sending')]), 'sending')
+  assert.equal(settleBlock('both', ids, [edit('mine', 'unknown')]), 'doubt')
+  assert.equal(settleBlock('both', ids, [edit('theirs', 'sending')]), null, 'the other copy stays the note there')
+  assert.equal(settleBlock('theirs', ids, [edit('theirs', 'unknown')]), 'doubt')
 })
 
 let folder, page
@@ -190,4 +205,34 @@ test('Keep Both makes your copy a note of this computer with its edit waiting, a
   assert.deepEqual({ ...theirs, id: null }, { id: null, name: `${INK}.note`, route: ROUTE, where: WHERE, hash: sha256(copies.theirs), conflict: null })
   assert.deepEqual(now.edits, [{ note: copies.edited, state: 'waiting', reason: null }])
   assert.match(await page.evaluate("document.getElementById('kept').innerText"), /1 edit not downloaded/)
+})
+
+/** Adds an edit of `note` in `state` to the queue, as the queue keeps it. */
+const addEdit = (note, state, target, base) => inPage(`
+  await store.transaction(['edits'], 'readwrite', ({ edits }) => store.answer(edits.add({ key: crypto.randomUUID(), note: '${note}', base: '${base}',
+    target: ${JSON.stringify(target)}, effect: 'removed', change: { remove: ${JSON.stringify(target.elements)} }, made: Date.now(),
+    state: '${state}', backup: null, reason: null })))`)
+
+test('an edit of the other side\'s copy that waits, or one on its way, stops every choice that would lose or resend it (#1054)', inBrave, async () => {
+  const copies = await twoCopies()
+  reader.open(copies.bytes)
+  const target = reader.target(0, [DELETED])
+  for (const [kind, choice, sentence] of [
+    ['waiting', 'keep-yours', COPY.compareFailure('waiting', { name: `${INK}.note`, route: ROUTE })],
+    ['sending', 'keep-yours', COPY.compareFailure('sending', { name: `${INK}.note`, route: ROUTE })],
+  ]) {
+    await addEdit(copies.place, kind, target, sha256(copies.theirs))
+    const before = await state()
+    await openComparison()
+    await page.evaluate(`document.getElementById('${choice}').click()`)
+    await page.until("document.getElementById('keep-copy').open")
+    await page.evaluate("document.getElementById('keep-copy-go').click()")
+    await page.until(`document.getElementById('compare-notice').textContent === ${JSON.stringify(sentence)}`)
+    const now = await state()
+    assert.deepEqual(Buffer.from(now.held), Buffer.from(copies.theirs), 'nothing was sent')
+    assert.deepEqual(now.edits, before.edits, 'no edit was deleted')
+    assert.equal(now.notes.length, 2, 'both copies stay')
+    await page.evaluate("document.getElementById('compare-close').click()")
+    await inPage("await store.transaction(['edits'], 'readwrite', ({ edits }) => store.answer(edits.clear()))")
+  }
 })

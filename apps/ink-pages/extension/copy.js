@@ -322,6 +322,8 @@ export const FAILURES = {
   compare: {
     gone: ({ name }) => `The two copies of “${name}” are one note again, so nothing changed. Close this and look at the list.`,
     sending: ({ name }) => `“${name}” has an edit on its way, so nothing changed. Wait until it is sent, then try again.`,
+    doubt: ({ name, place }) => `${capital(place)} did not say whether it has an edit of “${name}”, so nothing changed. Check the note on ${place}, then try again.`,
+    waiting: ({ name, place }) => `The copy of “${name}” on ${place} has an edit waiting, which this choice would lose, so nothing changed. Wait until it is sent, or choose Keep Both.`,
     cannot: ({ name, place }) => `Ink Pages cannot replace a whole note on ${place} yet, so “${name}” stays as it is. Choose Keep Both to keep your edits.`,
     changed: ({ name, place }) => `“${name}” changed on ${place} again meanwhile, so nothing changed there. Open the note from the list to see the newest copy.`,
     unwritten: ({ name, place }) => `Ink Pages cannot write every edit of your copy of “${name}” yet, so it did not replace the note on ${place}. Choose Keep Both to keep your edits.`,

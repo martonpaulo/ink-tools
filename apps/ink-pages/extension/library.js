@@ -195,6 +195,28 @@ async function removeIn(stores, id) {
   await answer(notes.delete(id))
 }
 
+/**
+ * What stops a choice of the comparison of two copies (#1054), from every edit of the library: `sending` for an edit on its
+ * way, `doubt` for one the connection did not answer, and `waiting` for an edit of the other side's copy that a choice
+ * which drops or replaces that copy would lose; else null. `choice` is `yours`, `theirs`, `page` (Add as New Page) or `both`.
+ * Keep Both only moves your copy, so only its edits count; `theirs` keeps your edits as a version.
+ */
+export function settleBlock(choice, { edited, place }, edits) {
+  const states = edits.filter(({ note }) => note === edited || (choice !== 'both' && note === place)).map(({ state }) => state)
+  if (states.includes('sending')) return 'sending'
+  if (states.includes('unknown')) return 'doubt'
+  if ((choice === 'yours' || choice === 'page') && edits.some((edit) => edit.note === place && waits(edit))) return 'waiting'
+  return null
+}
+
+/** Reads the edits once and rejects with the failure `settleBlock` names, before a choice sends anything. */
+export function checkSettle(choice, edited, place) {
+  return transaction(['edits'], 'readonly', async ({ edits }) => {
+    const blocked = settleBlock(choice, { edited, place }, await answer(edits.getAll()))
+    if (blocked) throw failure(blocked)
+  })
+}
+
 /** The two copies of a note changed on both sides (#909), `{ edited, place }`, from the id of either; rejects `gone` once they are one note again. */
 export function copiesOf(id) {
   return transaction(['notes'], 'readonly', async ({ notes }) => {
@@ -225,7 +247,8 @@ export function keepOneCopy(keep, drop, { version = null, written = null } = {},
     const [kept, dropped] = await Promise.all([keep, drop].map((id) => answer(stores.notes.get(id))))
     if (kept?.conflict?.with !== drop || dropped?.conflict?.with !== keep) throw failure('gone')
     const edits = await answer(stores.edits.getAll())
-    if (edits.some(({ note, state }) => (note === keep || note === drop) && (state === 'sending' || state === 'unknown'))) throw failure('sending')
+    const blocked = written ? settleBlock('yours', { edited: keep, place: drop }, edits) : settleBlock('theirs', { edited: drop, place: keep }, edits)
+    if (blocked) throw failure(blocked)
     await removeIn(stores, drop)
     // `removeIn` took the mark of two copies off `keep`.
     let note = await answer(stores.notes.get(keep))
@@ -250,6 +273,8 @@ export function keepBothCopies(edited, place, name) {
   return transaction(['notes', 'edits'], 'readwrite', async ({ notes, edits }) => {
     const [mine, theirs] = await Promise.all([edited, place].map((id) => answer(notes.get(id))))
     if (mine?.conflict?.with !== place || theirs?.conflict?.with !== edited) throw failure('gone')
+    const blocked = settleBlock('both', { edited, place }, await answer(edits.getAll()))
+    if (blocked) throw failure(blocked)
     // Only a note of a connection has an address there, a copy to read again, and the copies a renewal replaced.
     for (const part of ['conflict', 'where', 'stale', 'renewedFrom']) delete mine[part]
     delete theirs.conflict
