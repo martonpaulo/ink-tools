@@ -81,6 +81,17 @@ extension OpenNote {
         return answer
     }
 
+    /// The grid and the millimeter of page `page`, from 0 (#336): the step its template names, else the registry's
+    /// (`notefile.page-grid`), at the dots per inch of the page's recognition boxes. It reads the page's template on
+    /// the working copy, so a template change drawn ahead shows its own grid.
+    func grid(page: Int) throws -> PageGrid {
+        let file = shownNote
+        guard file.pages.indices.contains(page) else { throw PageFailure.damaged }
+        return PageGrid(
+            style: file.pages[page].style, defaultMillimeters: Registry.NotefilePageGrid.defaultStepMillimeters,
+            dotsPerInch: Registry.NotefileFormatVersions.recognitionBoxDotsPerInch)
+    }
+
     /// `file` with each element moved by its own shift (#336), one writer's move each. The last record moves first:
     /// a moved element's copy comes last, so the records before it keep their numbers.
     static func shift(_ file: NoteFile, page: Int, records: [Int], by shifts: [ElementShift]) throws -> NoteFile {

@@ -53,6 +53,7 @@ public final class Registry {
       new Item("notefile.greyscale-codes", 2, "user", "ink-pages", null, "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again", "ink-pages RattaRLE.swift", null),
       new Item("notefile.text-box-font-sizes", 5, "user", "ink-pages", null, "the list is only on the Note app's screen; a firmware that changes it leaves the Mac offering the old sizes, which Device Link still accepts", "ink-pages InkPagesKit TextDraft.swift", null),
       new Item("notefile.stroke-styles", 1, "user", "ink-pages", null, "the strokes are checked on the tablet in #510's device round", "ink-pages InkPagesKit StrokeStyle.swift", null),
+      new Item("notefile.page-grid", 1, "user", "ink-pages", null, "our own default, no device fact; PageGridTests read it", "ink-pages InkPagesKit PageGrid.swift", null),
       new Item("pen.digitizer-units", 5, "user", "sn-adapter", null, "needs a pen stroke; the effect test is the Smart Pen device round", "sn-adapter official/elements.ts", null),
       new Item("pen.pen-types", 5, "user", "smart-pen", null, "needs a pen stroke and a lasso; the effect test is the Smart Pen device round", "smart-pen src/modules/shapes/guard.ts", null),
       new Item("pen.replay-route", 1, "tests", "sn-adapter", null, "needs one real-pen recording; the effect test is Smart Pen's replay in the device round (#298)", "sn-adapter official/penTape.ts", null),

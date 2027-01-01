@@ -458,6 +458,34 @@
         ],
         "defaultHatchDensity": 30
       }
+    },
+    {
+      "id": "notefile.page-grid",
+      "title": "The grid step Ink Pages shows on a page whose template names none",
+      "level": 1,
+      "impact": "user",
+      "owner": "ink-pages",
+      "readers": [
+        "ink-pages"
+      ],
+      "reason": "level 1, our own choice: a system template names its own step (style_5mm_grid is 5 mm, style_8mm_ruled_line 8 mm), which Ink Pages' grid takes; a blank or custom template names none, so the grid takes this step, the tablet's own 5 mm grid and dot templates'",
+      "evidence": {
+        "source": "our own choice (#336), after the tablet's style_5mm_grid and style_5mm_dots templates (docs/supernote.md › Note file format)",
+        "date": "2027-01-01"
+      },
+      "upgradePath": "none needed: our own default; the page's millimeters are recognitionBoxDotsPerInch of notefile.format-versions",
+      "lastVerified": "unverified",
+      "publicApiRequest": "not asked",
+      "probe": {
+        "unprobed": "our own default, no device fact; PageGridTests read it"
+      },
+      "active": "ink-pages InkPagesKit PageGrid.swift",
+      "issues": [
+        336
+      ],
+      "values": {
+        "defaultStepMillimeters": 5
+      }
     }
   ]
 }

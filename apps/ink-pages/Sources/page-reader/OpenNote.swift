@@ -108,6 +108,9 @@ struct OpenNote {
 
     var pages: [Page] { Self.pages(of: note) }
 
+    /// The note as the page shows it: with the edits ahead written in, when there are any (#314).
+    var shownNote: NoteFile { edited ?? note }
+
     /// The size of every page of `note`, each as it is turned.
     private static func pages(of note: NoteFile) -> [Page] {
         let (width, height) = note.pageSize

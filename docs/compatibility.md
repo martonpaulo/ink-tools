@@ -34,6 +34,7 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `notefile.greyscale-codes` | 2 | ink-pages | not checked | unprobed |
 | `notefile.text-box-font-sizes` | 5 | ink-pages | not checked | unprobed |
 | `notefile.stroke-styles` | 1 | ink-pages | not checked | unprobed |
+| `notefile.page-grid` | 1 | ink-pages | not checked | not checked |
 | `pen.digitizer-units` | 5 | sn-adapter | unprobed | unprobed |
 | `pen.pen-types` | 5 | smart-pen | unprobed | unprobed |
 | `pen.replay-route` | 1 | sn-adapter | unprobed | unprobed |

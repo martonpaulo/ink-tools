@@ -27,6 +27,7 @@ public enum Registry {
         Item(id: "notefile.greyscale-codes", level: 2, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again", active: "ink-pages RattaRLE.swift", off: nil),
         Item(id: "notefile.text-box-font-sizes", level: 5, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the list is only on the Note app's screen; a firmware that changes it leaves the Mac offering the old sizes, which Device Link still accepts", active: "ink-pages InkPagesKit TextDraft.swift", off: nil),
         Item(id: "notefile.stroke-styles", level: 1, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the strokes are checked on the tablet in #510's device round", active: "ink-pages InkPagesKit StrokeStyle.swift", off: nil),
+        Item(id: "notefile.page-grid", level: 1, impact: "user", owner: "ink-pages", probe: nil, unprobed: "our own default, no device fact; PageGridTests read it", active: "ink-pages InkPagesKit PageGrid.swift", off: nil),
         Item(id: "pen.pen-tones-and-sizes", level: 1, impact: "user", owner: "ink-pages", probe: nil, unprobed: "the tablet's own pen widths are read in #514's device round", active: "ink-pages InkPagesKit StyleSummary.swift", off: nil),
     ]
 
@@ -115,6 +116,11 @@ public enum Registry {
         public static let dashDot: [Int] = [8, 3, 1, 3]
         public static let hatchDensities: [Int] = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
         public static let defaultHatchDensity: Int = 30
+    }
+
+    /// The grid step Ink Pages shows on a page whose template names none (notefile.page-grid).
+    public enum NotefilePageGrid {
+        public static let defaultStepMillimeters: Int = 5
     }
 
     /// The pen tones and pen widths a stroke or shape takes in Ink Pages, and the width a new stroke starts at (pen.pen-tones-and-sizes).

@@ -188,6 +188,12 @@ func outlines(page: Int32) -> Int32 {
 @_cdecl("page_reader_select_all")
 func selectAll(page: Int32) -> Int32 { answer { try json(opened().selectAll(page: Int(page))) } }
 
+/// The grid and the millimeter of page `page`, from 0, as JSON (#336):
+/// `{"millimeters", "fromTemplate", "pixelsPerMillimeter", "step"}`, the step in page pixels.
+@_expose(wasm, "grid")
+@_cdecl("page_reader_grid")
+func grid(page: Int32) -> Int32 { answer { try json(opened().grid(page: Int(page))) } }
+
 /// A drag of a selection (#898): the input is JSON, `{"page", "boxes", "dx", "dy", "straight", "snap"}`, the boxes
 /// where the elements are now, and `snap`, `{"ids", "perPixel"}`, for a drag that snaps (#336); the answer
 /// `{"dx", "dy", "boxes", "guides"}`, kept on the page, with each element's new box and each guide it snapped to.
