@@ -12,7 +12,7 @@ const EXTENSION = `${APP}/extension`
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'list-width', 'pages-selected', 'pages-selected-menu', 'stars', 'no-stars', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
   'download-menu', 'joined', 'join-refused', 'export-left-out', 'exported', 'printing', 'print-unprinted',
-  'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'export-notes', 'export-notes-done', 'free-space', 'low-space', 'versions', 'help', 'help-keys', 'learn-more', 'library-copies', 'compare', 'compare-keep', 'remove', 'editing', 'selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'turn-menu', 'turn-refused', 'turn-hides', 'turning', 'turned', 'turn-failed', 'delete-refused', 'convert', 'convert-none', 'convert-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
+  'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'export-notes', 'export-notes-done', 'free-space', 'low-space', 'versions', 'help', 'help-keys', 'learn-more', 'library-copies', 'compare', 'compare-keep', 'remove', 'editing', 'selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'turn-menu', 'turn-refused', 'turn-hides', 'turning', 'turned', 'turn-failed', 'backgrounds-menu', 'backgrounds-refused', 'backgrounds-fitting', 'backgrounds-preview', 'backgrounds-none', 'backgrounds-cancelled', 'backgrounds-adding', 'backgrounds-added', 'backgrounds-failed', 'delete-refused', 'convert', 'convert-none', 'convert-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded',
   'not-downloaded', 'downloaded',
@@ -43,6 +43,8 @@ const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-uns
 const EDITS = ['edit-waiting', 'edit-refused']
 /** Turn Page in the Edit menu, dimmed with its reason, the ink it would take off the page, under way, done and failed (#341). */
 const TURN = ['turn-menu', 'turn-refused', 'turn-hides', 'turning', 'turned', 'turn-failed']
+/** Pages with Background (#340): its entry, dimmed beside a landscape page, the pictures fitted, their previews, none read, Cancel, being added, added and failed. */
+const BACKGROUNDS = ['backgrounds-menu', 'backgrounds-refused', 'backgrounds-fitting', 'backgrounds-preview', 'backgrounds-none', 'backgrounds-cancelled', 'backgrounds-adding', 'backgrounds-added', 'backgrounds-failed']
 /** The Insert list, on a note that takes an edit and on one that does not (#919), a picture inserted (#264), ink pasted (#327), and a shape and a table (#351). */
 const INSERT = ['insert-menu', 'insert-read-only', 'inserted', 'ink-pasted', 'insert-table', 'insert-table-refused', 'shape-inserted']
 /**
@@ -93,14 +95,15 @@ const RULES = [
   { paths: [`${EXTENSION}/backups.js`], screens: ['start', 'library', 'free-space', 'low-space'], why: 'which backups may leave and when the space is low (#523)' },
   { paths: [`${EXTENSION}/versions.js`], screens: ['start', 'versions'], why: 'the versions of a note (#515)' },
   { paths: [`${EXTENSION}/compare.js`], screens: ['start', ...COMPARE], why: 'the two copies of a note changed on both sides, side by side (#909)' },
-  { paths: [`${EXTENSION}/turning.js`], screens: ['start', 'edit-menu', ...TURN], why: 'Turn Page, its reasons and its save (#341)' },
+  { paths: [`${EXTENSION}/turning.js`], screens: ['start', 'edit-menu', ...TURN, 'backgrounds-menu', 'backgrounds-adding', 'backgrounds-added', 'backgrounds-failed'], why: 'Turn Page, its reasons and its save, which Pages with Background shares (#341, #340)' },
+  { paths: [`${EXTENSION}/backgrounds.js`], screens: ['start', 'insert-menu', ...BACKGROUNDS], why: 'Pages with Background: its entry, its dialog and its save (#340)' },
   { paths: [`${EXTENSION}/keys.js`], screens: ['start', 'help-keys', 'menu', 'edit-menu'], why: 'the keys that Help and the menus show (#910)' },
-  { paths: [`${EXTENSION}/save.js`], screens: ['start', 'send', 'send-taken', 'turning', 'turned', 'turn-failed'], why: 'sends a whole note (#504) and a page turned (#341)' },
+  { paths: [`${EXTENSION}/save.js`], screens: ['start', 'send', 'send-taken', 'turning', 'turned', 'turn-failed', 'backgrounds-adding', 'backgrounds-added', 'backgrounds-failed'], why: 'sends a whole note (#504), a page turned (#341) and pages with a background (#340)' },
   { paths: [`${EXTENSION}/search.js`], screens: ['start', 'search-all'], why: 'the search over every kept note (#519)' },
   { paths: [`${EXTENSION}/queue.js`], screens: ['start', 'download', ...COMPARE, 'editing', ...SELECT, ...SYNC, ...EDITS, 'inserted'], why: 'the waiting edits, which Download a Copy and the comparison of two copies write, the sends the status line shows, the refusal that opens the notice, where the edits ahead put a selection, and the size limit of an inserted picture' },
   {
     paths: [`${EXTENSION}/undo.js`, `${EXTENSION}/history.js`],
-    screens: ['start', 'reading', ...SELECT, ...EDITS, 'inserted', 'export-left-out', 'turned'], why: 'the edits drawn at once with the selection over them, the refusal over the pages, Undo and Redo, a page turned laid out again, and the edits an export names',
+    screens: ['start', 'reading', ...SELECT, ...EDITS, 'inserted', 'export-left-out', 'turned', 'backgrounds-added'], why: 'the edits drawn at once with the selection over them, the refusal over the pages, Undo and Redo, a page turned or pages added laid out again, and the edits an export names',
   },
   { paths: [`${EXTENSION}/editing.js`], screens: ['start', 'editing'], why: 'the choice to edit, which the notice before the first edit turns on' },
   { paths: [`${EXTENSION}/helper-request.js`], screens: ['start', 'inserted', 'ink-pasted'], why: 'the request of an edit that the tablet and the shared writer read, the base64 of an inserted picture, and a paste split into calls' },
@@ -117,6 +120,7 @@ const RULES = [
   { paths: [`${EXTENSION}/store/`], screens: [], why: 'the store\'s text and package, which no screen shows' },
   { paths: [`${EXTENSION}/AGENTS.md`, `${EXTENSION}/CLAUDE.md`], screens: [], why: 'guidance' },
   { paths: [`${EXTENSION}/test/`], screens: [], why: 'a test of another part' },
+  { paths: [`${EXTENSION}/test/pictures.mjs`], screens: BACKGROUNDS, why: 'the pictures that the screens of Pages with Background pick (#340)' },
   {
     paths: [
       `${EXTENSION}/test/renders.mjs`, `${EXTENSION}/test/screens.mjs`, `${EXTENSION}/test/driver.mjs`,

@@ -251,6 +251,31 @@ export async function clearData(page, storageTypes = 'indexeddb,local_storage') 
 }
 
 /**
+ * A fresh profile's data, and the note of `file` opened from the stand-in of test/fake-destination.js, which holds its
+ * bytes, as a note opened from the tablet at `where`: editing on unless `editing` is false, and `route` in place of the
+ * stand-in's, where `computer` leaves it a note of this computer. Resolves its kept id (#341, #340).
+ */
+export async function openOnStandIn(page, file, { where, editing = true, route = 'fake' }) {
+  const name = path.basename(file)
+  await clearData(page)
+  await page.reload("document.body.dataset.view === 'start'")
+  await page.choose(file)
+  await page.until(`document.getElementById('name').textContent === ${JSON.stringify(name)} && Boolean(localStorage.lastNote)`)
+  const id = await page.evaluate(`(async () => {
+    const [library, store, fake] = await Promise.all(['library', 'store', 'destinations'].map((one) => import(\`./\${one}.js\`)))
+    ${editing ? "await (await import('./editing.js')).turnOnEditing()" : ''}
+    const { id } = JSON.parse(localStorage.lastNote)
+    const kept = await library.noteOf(id)
+    ${route === 'computer' ? '' : `await store.transaction(['notes'], 'readwrite', ({ notes }) => store.answer(notes.put({ ...kept, route: '${route}', where: ${JSON.stringify(where)} })))`}
+    await fake.hold(new Uint8Array(await kept.copy.arrayBuffer()))
+    return id
+  })()`)
+  await page.reload(`document.getElementById('name').textContent === ${JSON.stringify(name)}`)
+  await page.until("[...document.querySelectorAll('.sheet canvas')].some(({ width }) => width > 0)")
+  return id
+}
+
+/**
  * Stops the extension's background worker, and resolves once it stopped: Brave can answer the command before that.
  * Brave may be replacing the worker by a second version of it, soon after it starts. That one is let take over
  * first: else it starts while the data is cleared, or is stopped halfway and answers no message again.

@@ -10,7 +10,6 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test, { after, before } from 'node:test'
-import zlib from 'node:zlib'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY, insertKind } from '../copy.js'
 import { EDIT_LIMITS } from '../edit-limits.js'
@@ -20,6 +19,7 @@ import { MOST_CHANGE } from '../queue.js'
 import { Reader } from '../reader.js'
 import { limitRefusal } from '../tablet.js'
 import { catchDownloads, clearData, downloadsOf, driveFakeCopy, leave, stateOf } from './driver.mjs'
+import { png } from './pictures.mjs'
 import { sample, UNKNOWN_PART, WITH_WORDS, withUnknownPart } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -41,32 +41,7 @@ const GREY_STEP = 17
 const WAIT = 20_000
 const LOOK_AGAIN = 20
 
-// MARK: Pictures for the tests, made here
-
-const RGBA = 4
-const OPAQUE = 255
-/** A PNG of `width` by `height` RGBA pixels, each `colour(x, y)`: [red, green, blue]. */
-function png(width, height, colour) {
-  const lines = Buffer.alloc((width * RGBA + 1) * height)
-  for (let y = 0; y < height; y += 1) {
-    const start = y * (width * RGBA + 1)
-    for (let x = 0; x < width; x += 1) Buffer.from([...colour(x, y), OPAQUE]).copy(lines, start + 1 + x * RGBA)
-  }
-  const chunk = (type, data) => {
-    const typed = Buffer.concat([Buffer.from(type), data])
-    const length = Buffer.alloc(RGBA)
-    length.writeUInt32BE(data.length)
-    const check = Buffer.alloc(RGBA)
-    check.writeUInt32BE(zlib.crc32(typed))
-    return Buffer.concat([length, typed, check])
-  }
-  const header = Buffer.alloc(13)
-  header.writeUInt32BE(width, 0)
-  header.writeUInt32BE(height, RGBA)
-  header.set([8, 6, 0, 0, 0], 2 * RGBA)
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', header),
-    chunk('IDAT', zlib.deflateSync(lines)), chunk('IEND', Buffer.alloc(0))])
-}
+// MARK: Pictures for the tests, made here (test/pictures.mjs)
 
 /** The pictures the tests insert, written once to a folder of their own. */
 const PICTURES = {
@@ -329,11 +304,11 @@ test('#919: Insert lists every insert command, by mouse and by keyboard, at the 
     return { left, right, top, bottom, width: innerWidth, height: innerHeight }
   })()`)
   assert.ok(button.left >= 0 && button.right <= button.width && button.bottom <= button.height && button.right > button.left, `Insert in reach: ${JSON.stringify(button)}`)
-  // By mouse: the list holds Picture…, then the reader's shapes and the table (#351); typed text waits for #976; nothing says it is not available.
+  // By mouse: the list holds Picture… and Pages with Background… (#340), then the reader's shapes and the table (#351); typed text waits for #976; nothing says it is not available.
   await page.evaluate("document.getElementById('insert').click()")
   await page.until("document.getElementById('insert-menu').matches(':popover-open')")
   const names = await page.evaluate("[...document.querySelectorAll('#insert-menu [role=menuitem]')].map((item) => item.firstElementChild.textContent)")
-  assert.deepEqual(names, ['picture', ...reader.shapes()].map((id) => COPY.inserts[id]))
+  assert.deepEqual(names, ['picture', 'backgrounds', ...reader.shapes()].map((id) => COPY.inserts[id]))
   assert.equal(await page.evaluate("document.getElementById('insert').getAttribute('aria-expanded')"), 'true')
   assert.equal(await page.evaluate("document.querySelector('#insert-menu [role=menuitem]').getAttribute('aria-disabled')"), 'false')
   assert.doesNotMatch(await page.evaluate('document.body.innerText'), /not available/i)
@@ -345,7 +320,7 @@ test('#919: Insert lists every insert command, by mouse and by keyboard, at the 
   await page.evaluate("globalThis.chosen = 0; document.getElementById('picture').click = () => { globalThis.chosen += 1 }")
   await page.press('Enter')
   await page.until("document.activeElement.dataset.insert === 'picture'")
-  const [first, ...rest] = ['picture', ...reader.shapes()]
+  const [first, ...rest] = ['picture', 'backgrounds', ...reader.shapes()]
   for (const [key, id] of [['ArrowDown', rest[0]], ['End', rest.at(-1)], ['Home', first]]) {
     await page.press(key)
     assert.equal(await page.evaluate('document.activeElement.dataset.insert'), id, key)

@@ -13,7 +13,7 @@ import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY } from '../copy.js'
 import { Reader } from '../reader.js'
-import { clearData, drive } from './driver.mjs'
+import { drive, openOnStandIn } from './driver.mjs'
 import { sample } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
@@ -77,27 +77,8 @@ const inPage = (body) => page.evaluate(`(async () => {
 })()`)
 const held = async () => Uint8Array.from(await inPage('return fake.held()'))
 
-/**
- * A fresh profile's data, and the note of `file` opened from the stand-in, which holds its bytes, as a note opened
- * from the tablet; editing on unless `editing` is false, and `route` in place of the stand-in's. Resolves its kept id.
- */
-async function opened(file, { editing = true, route = 'fake' } = {}) {
-  const name = path.basename(file)
-  await clearData(page)
-  await page.reload("document.body.dataset.view === 'start'")
-  await page.choose(file)
-  await page.until(`document.getElementById('name').textContent === ${JSON.stringify(name)} && Boolean(localStorage.lastNote)`)
-  const id = await inPage(`
-    ${editing ? "await (await import('./editing.js')).turnOnEditing()" : ''}
-    const { id } = JSON.parse(localStorage.lastNote)
-    const kept = await library.noteOf(id)
-    ${route === 'computer' ? '' : `await store.transaction(['notes'], 'readwrite', ({ notes }) => store.answer(notes.put({ ...kept, route: '${route}', where: ${JSON.stringify(WHERE)} })))`}
-    await fake.hold(new Uint8Array(await kept.copy.arrayBuffer()))
-    return id`)
-  await page.reload(`document.getElementById('name').textContent === ${JSON.stringify(name)}`)
-  await page.until("[...document.querySelectorAll('.sheet canvas')].some(({ width }) => width > 0)")
-  return id
-}
+/** The note of `file` opened from the stand-in, as `openOnStandIn` of driver.mjs opens it. Resolves its kept id. */
+const opened = (file, options = {}) => openOnStandIn(page, file, { where: WHERE, ...options })
 
 const ENTRY = "document.querySelector('#edit-menu [data-command=turnPage]')"
 /** Opens the bar's Edit menu, and resolves the Turn Page entry: its name, whether it is dimmed, and its reason. */

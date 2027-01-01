@@ -152,16 +152,16 @@ async function record(shown, key, { target, effect, change, base }) {
 }
 
 /**
- * Records a whole note the page replaced through save.js, the note turned of `turned` (#341), as the newest edit Undo
- * takes back: it has no effect and its key is in no queue, so the core's choice is to put `backup`, the copy it
- * replaced, back, as for a deletion. `base` is the hash of the copy it made.
+ * Records a whole note the page replaced through save.js, the note turned of `turned` (#341) or with the new pages of
+ * `backgrounds` (#340), as the newest edit Undo takes back: it has no effect and its key is in no queue, so the core's
+ * choice is to put `backup`, the copy it replaced, back, as for a deletion. `base` is the hash of the copy it made.
  */
-export async function replaced(shown, { backup, base, turned }) {
+export async function replaced(shown, { backup, base, turned = false, backgrounds = false }) {
   const key = crypto.randomUUID()
   const kept = await historyOf(shown.id)
   const { state } = await shown.worker.call('history', { state: kept.state, action: 'record', key })
   const now = { key, target: null, effect: null, change: null, base, backup }
-  await keepHistory({ ...kept, state, entries: { ...kept.entries, [key]: { now, prev: null, effect: null, turned } } })
+  await keepHistory({ ...kept, state, entries: { ...kept.entries, [key]: { now, prev: null, effect: null, turned, backgrounds } } })
 }
 
 /** Takes the edit `key`, never kept, out of the history, as a refused first send. */
@@ -241,7 +241,7 @@ async function stepNow(redo) {
       }
       const at = now.target ? await shown.worker.call('aim', now.target).catch(() => null) : null
       const on = Number.isInteger(at?.page) ? at.page : null
-      const name = COPY.editName(entry.effect, entry.inserted, entry.turned)
+      const name = COPY.editName(entry.effect, entry.inserted, entry.turned, entry.backgrounds)
       $('undo-said').textContent = redo ? COPY.redone(name, on) : COPY.undone(name, on)
       if (on !== null) page.show(on)
       return
@@ -347,7 +347,7 @@ async function showControls() {
   if (shown !== page?.current()) return
   for (const [id, key, words] of [['undo', look.undo, COPY.undo], ['redo', look.redo, COPY.redo]]) {
     const entry = key && kept?.entries[key]
-    const label = words(entry ? COPY.editName(entry.effect, entry.inserted, entry.turned) : null)
+    const label = words(entry ? COPY.editName(entry.effect, entry.inserted, entry.turned, entry.backgrounds) : null)
     $(id).setAttribute('aria-disabled', String(!entry))
     $(id).setAttribute('aria-label', label)
     $(id).title = label

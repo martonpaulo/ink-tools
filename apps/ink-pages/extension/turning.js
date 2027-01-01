@@ -6,6 +6,7 @@
 // The note is replaced at its connection through save.js (#891), as one edit: the copy it replaced is kept as a backup
 // first, and one Undo puts it back, as for a deletion (`replaced` of undo.js). The reader turns the copy it holds,
 // so a note is turned only while it has no edit waiting and that copy is the kept one. Editing must be on (#927).
+// Pages with Background (#340, backgrounds.js) replace the note the same way: `wholeBlocked` and `replaceWhole`.
 // shortcut: a note of this computer is not turned, as Download a Copy knows only the edits of the queue (#683);
 // turn it there once a downloaded copy also names a whole-note change.
 import { REFUSED } from './connection.js'
@@ -20,7 +21,7 @@ import { transaction } from './store.js'
 import { announce } from './sync.js'
 import { replaced } from './undo.js'
 
-const failure = (kind) => Object.assign(new Error(`the page was not turned: ${kind}`), { kind })
+const failure = (kind) => Object.assign(new Error(`the note was not replaced: ${kind}`), { kind })
 /** The core's refusal of a turn that would take ink off the page, whose elements the reader names in `hidden`. */
 const HIDES = 'hidesContent'
 /** The reader's refusal of a note it never writes (#891). */
@@ -29,8 +30,8 @@ const READ_ONLY = 'readOnly'
 /** Whether page `page` of the open note `shown` turns to landscape: it is a portrait page now. */
 export const toLandscape = (shown, page) => shown.pages[page].width <= shown.pages[page].height
 
-/** Why the open note `shown` takes no turn now, a kind of `FAILURES.turn`, or null. */
-async function blocked(shown) {
+/** Why the open note `shown` cannot be replaced whole now, a kind of `FAILURES.turn` and `FAILURES.backgrounds`, or null. */
+export async function wholeBlocked(shown) {
   if (shown.route === COMPUTER) return 'computer'
   const destination = destinations[shown.route]
   if (!destination?.stage || destination.readOnly || typeof shown.where !== 'string') return 'cannot'
@@ -63,7 +64,7 @@ async function asked(shown, page) {
  */
 export async function turnEntry(shown, page) {
   const landscape = toLandscape(shown, page)
-  const kind = await blocked(shown)
+  const kind = await wholeBlocked(shown)
   if (kind) return { landscape, can: false, why: kind === 'waiting' ? COPY.turnWaits : COPY.turnFailure(kind, shown) }
   const { refusal, hidden } = await asked(shown, page)
   if (refusal === HIDES) return { landscape, can: true, why: COPY.turnHidesWhy(hidden.length) }
@@ -80,28 +81,40 @@ export async function turnEntry(shown, page) {
  */
 export async function turnPage(shown, page, { module, ask }) {
   const landscape = toLandscape(shown, page)
-  const kind = await blocked(shown)
+  const kind = await wholeBlocked(shown)
   if (kind) throw failure(kind)
-  if (!await transaction(['settings'], 'readonly', ({ settings }) => editingIsOn(settings)) && !await ask()) return null
+  if (!await editingOn(ask)) return null
   const { refusal, hidden, bytes } = await shown.worker.call('turn', page, true)
   if (refusal === HIDES) return { landscape, hidden }
   if (refusal) return { landscape, refusal: refusalWhy(refusal, shown) }
-  const kept = await noteOf(shown.id)
-  if (kept.hash !== shown.hash) throw failure('waiting')
   const worker = new NoteWorker(await module)
   try {
-    // Read first: a note the reader cannot open again replaces nothing.
-    const { hash, words } = await worker.call('open', new File([bytes], shown.name))
-    let backup = null
-    const result = await replaceNote(destinations[kept.route], {
-      note: kept.where, before: kept.hash, bytes, backUp: async () => { backup = await backUpNote(shown.id) },
-    })
-    if (result === REFUSED.changed) throw failure('changed')
-    if (!await renewCopy(shown.id, { from: kept.hash, copy: new Blob([bytes]), hash, words })) throw failure('changed')
-    await replaced(shown, { backup, base: hash, turned: true })
-    announce()
+    await replaceWhole(shown, bytes, worker, { turned: true })
     return { landscape }
   } finally {
     worker.end()
   }
 }
+
+/**
+ * Replaces the open note `shown` at its connection with `bytes`, a whole note the reader wrote from the kept copy,
+ * through save.js, a backup kept first, and keeps it in the library; `worker`, one that is not the page's own, reads it
+ * first, so a note the reader cannot open again replaces nothing. `undone` marks the edit in the history, as
+ * `replaced` of undo.js takes it. Rejects with `waiting` or `changed`, with the note as it was, or a kind of save.js.
+ */
+export async function replaceWhole(shown, bytes, worker, undone) {
+  const kept = await noteOf(shown.id)
+  if (kept.hash !== shown.hash) throw failure('waiting')
+  const { hash, words } = await worker.call('open', new File([bytes], shown.name))
+  let backup = null
+  const result = await replaceNote(destinations[kept.route], {
+    note: kept.where, before: kept.hash, bytes, backUp: async () => { backup = await backUpNote(shown.id) },
+  })
+  if (result === REFUSED.changed) throw failure('changed')
+  if (!await renewCopy(shown.id, { from: kept.hash, copy: new Blob([bytes]), hash, words })) throw failure('changed')
+  await replaced(shown, { backup, base: hash, ...undone })
+  announce()
+}
+
+/** Whether editing is on, else what `ask()`, the one notice before the first edit, resolves (#927). */
+export const editingOn = async (ask) => await transaction(['settings'], 'readonly', ({ settings }) => editingIsOn(settings)) || ask()

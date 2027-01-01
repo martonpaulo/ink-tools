@@ -15,6 +15,7 @@ import { COPY } from '../copy.js'
 import { Reader } from '../reader.js'
 import { catchDownloads, clearData, drive, holdPrinting } from './driver.mjs'
 import { EMAIL, FakeCloud, PASSWORD, toStandIn } from './fake-cloud.mjs'
+import { png } from './pictures.mjs'
 import { damagedPage, sample, WITH_WORDS, withUnknownModel, withUnknownPart, withUnreadablePages } from './samples.mjs'
 import { affected, APPROVED, APPROVED_SIZE, changedSince, differing, FONTS, MAIN, MEASURE, SCREENS } from './screens.mjs'
 
@@ -581,6 +582,58 @@ const STATES = {
     await turnChosen(page)
     await page.until("document.getElementById('bar-notice').textContent.startsWith('The page was not turned')")
   },
+  // Pages with Background (#340): Insert's entry, by keyboard, and dimmed beside a landscape page; pictures fitted one
+  // after another, their previews with one left out and a file that is no picture, none that can be read, Cancel that
+  // gives the focus back, the pages being added, added and not added.
+  'backgrounds-menu': async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await page.evaluate("document.getElementById('insert').click()")
+    await page.until(`document.getElementById('insert-menu').matches(':popover-open') && ${BACKGROUNDS_READY}`)
+    await page.press('ArrowDown')
+  },
+  'backgrounds-refused': async (page) => {
+    await openTabletNote(turnedNote())(page)
+    await page.evaluate("document.getElementById('insert').click()")
+    await page.until("document.getElementById('insert-menu').matches(':popover-open') && !document.querySelector('#insert-menu [data-insert=backgrounds] .why').hidden")
+  },
+  'backgrounds-fitting': async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await pickBackgrounds(page, Array.from({ length: 60 }, (_, at) => `Page ${at + 1}.png`))
+    await page.until("document.querySelectorAll('#backgrounds-list li').length >= 2")
+  },
+  'backgrounds-preview': async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await pickBackgrounds(page, ['Reading.png', 'Notes.png', 'Chart.png', 'Page 1.png'])
+    await page.until(`document.getElementById('backgrounds-progress').hidden && ${PREVIEWS_SHOWN}`)
+    await page.evaluate("document.getElementById('backgrounds-pick-3').checked = false; document.getElementById('backgrounds-list').dispatchEvent(new Event('change'))")
+  },
+  'backgrounds-none': async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await pickBackgrounds(page, ['Notes.png'])
+    await page.until("document.getElementById('backgrounds-progress').hidden")
+  },
+  'backgrounds-cancelled': async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await pickBackgrounds(page, ['Reading.png'])
+    await page.until("document.getElementById('backgrounds-progress').hidden")
+    await page.press('Escape')
+    await page.until("!document.getElementById('backgrounds').open && document.activeElement.id === 'insert'")
+  },
+  'backgrounds-adding': async (page) => {
+    await openHeldNote(INK_STROKES, { stageHangs: true })(page)
+    await addBackgrounds(page)
+    await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.backgroundsAdding(1))}`)
+  },
+  'backgrounds-added': async (page) => {
+    await openHeldNote(INK_STROKES)(page)
+    await addBackgrounds(page)
+    await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.backgroundsAdded(1, 1))} && ${drawn} && (document.getElementById('side').hidden || document.querySelectorAll('#list canvas')[1]?.width > 0)`)
+  },
+  'backgrounds-failed': async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await addBackgrounds(page)
+    await page.until("document.getElementById('bar-notice').textContent.startsWith('No page was added')")
+  },
   // Delete and Cut that remove nothing (#883): the picture and the text box, which the shared writer does not
   // delete, and ink whose Cut the clipboard refuses. Each says so in the bar.
   'delete-refused': async (page) => {
@@ -838,6 +891,57 @@ function inkBelow() {
   return file
 }
 
+/** Insert's Pages with Background once the reader answered, and not dimmed (#340). */
+const BACKGROUNDS_READY = "!document.querySelector('#insert-menu [data-insert=backgrounds]').hasAttribute('aria-busy') && document.querySelector('#insert-menu [data-insert=backgrounds]').getAttribute('aria-disabled') === 'false'"
+/** Every preview of the dialog is drawn. */
+const PREVIEWS_SHOWN = "[...document.querySelectorAll('#backgrounds-list img')].every((one) => one.complete && one.naturalWidth > 0)"
+
+/** The note of TURNS with its first page turned to landscape, beside which no new page is measured yet (#340), written once. */
+function turnedNote() {
+  const file = path.join(unknownFolder, 'Turned.note')
+  if (fs.existsSync(file)) return file
+  const reader = new Reader(new WebAssembly.Module(fs.readFileSync(path.join(extension, 'page-reader.wasm'))))
+  reader.open(sample(TURNS).bytes)
+  fs.writeFileSync(file, reader.turn(0).bytes)
+  return file
+}
+
+/**
+ * The pictures Pages with Background picks (#340), written once in a folder of their own: a page of printed lines, a
+ * color chart, a file that is no picture, and the 60 pages of a long run.
+ */
+function backgroundPictures() {
+  const folder = path.join(unknownFolder, 'pictures')
+  if (fs.existsSync(folder)) return folder
+  fs.mkdirSync(folder)
+  const printed = (x, y) => (x > 90 && x < 1110 && y > 120 && y % 56 < 18 && (x + Math.floor(y / 56) * 97) % 340 < 300 ? [40, 40, 40] : [246, 240, 228])
+  fs.writeFileSync(path.join(folder, 'Reading.png'), png(1200, 1600, printed))
+  fs.writeFileSync(path.join(folder, 'Chart.png'), png(1600, 900, (x, y) => [Math.round(255 * x / 1600), Math.round(255 * y / 900), 160]))
+  fs.writeFileSync(path.join(folder, 'Notes.png'), 'not a picture')
+  const page = png(600, 800, (x, y) => (y % 40 < 6 && x > 60 && x < 540 ? [60, 60, 60] : [255, 255, 255]))
+  for (let at = 0; at < 60; at += 1) fs.writeFileSync(path.join(folder, `Page ${at + 1}.png`), page)
+  return folder
+}
+
+/** Insert's Pages with Background chosen, and `names` of backgroundPictures picked in the system's dialog (#340). */
+async function pickBackgrounds(page, names) {
+  const folder = backgroundPictures()
+  await page.evaluate("document.getElementById('insert').click()")
+  await page.until(`document.getElementById('insert-menu').matches(':popover-open') && ${BACKGROUNDS_READY}`)
+  await page.evaluate("document.querySelector('#insert-menu [data-insert=backgrounds]').click()")
+  const { result } = await page.send('Runtime.evaluate', { expression: "document.getElementById('backgrounds-file')" })
+  await page.send('DOM.setFileInputFiles', { files: names.map((name) => path.join(folder, name)), objectId: result.objectId })
+  await page.until("document.getElementById('backgrounds').open")
+}
+
+/** Editing on, then one picture picked and added after the page in view (#340). */
+async function addBackgrounds(page) {
+  await page.evaluate("import('./editing.js').then(({ turnOnEditing }) => turnOnEditing())")
+  await pickBackgrounds(page, ['Reading.png'])
+  await page.until("document.getElementById('backgrounds-progress').hidden")
+  await page.evaluate("document.getElementById('backgrounds-go').click()")
+}
+
 /** Editing on, then the Edit menu's Turn Page chosen, on the page in view (#341). */
 async function turnChosen(page) {
   await page.evaluate("import('./editing.js').then(({ turnOnEditing }) => turnOnEditing())")
@@ -963,7 +1067,7 @@ function allowedCopy(build) {
 }
 
 /** The screens drawn on the stand-in connection (#504). */
-const STAND_IN = ['send', 'send-taken', 'turning', 'turned']
+const STAND_IN = ['send', 'send-taken', 'turning', 'turned', 'backgrounds-adding', 'backgrounds-added']
 
 /** Opens Export Notes over the library. */
 async function exportDialog(page) {
