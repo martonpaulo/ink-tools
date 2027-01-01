@@ -3316,14 +3316,19 @@ function keptRow(kept) {
   const versions = kept.backups > 0 ? [element('button', { type: 'button', className: 'versions', textContent: COPY.versions, title: COPY.versionsOf(kept.name) })] : []
   for (const button of versions) {
     button.setAttribute('aria-label', button.title)
-    button.addEventListener('click', () => {
-      showVersions(kept, { module, open: (file) => void open(file), changed: () => void showLibrary() }).catch((error) => {
-        logFailure(error)
-        say(COPY.libraryFailure(error.kind, kept.name))
-      })
-    })
+    button.addEventListener('click', () => void askVersions(kept))
   }
   return element('li', {}, open, star, ...sendButtons(kept), ...versions, remove)
+}
+
+/** Versions… of a kept note (#515): one opens as a note of its own, one comes back in the note's place. */
+async function askVersions(kept) {
+  try {
+    await showVersions(kept, { module, open: (file) => void open(file), changed: () => void showLibrary() })
+  } catch (error) {
+    logFailure(error)
+    say(COPY.libraryFailure(error.kind, kept.name))
+  }
 }
 
 // MARK: Send a whole note

@@ -9,16 +9,16 @@ import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY } from '../copy.js'
 import { Reader } from '../reader.js'
-import { clearData, driveFakeCopy, leave } from './driver.mjs'
+import { clearData, driveFakeCopy, leave, secondTab } from './driver.mjs'
 import { sample, WITH_WORDS } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
 const braveIsHere = ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, BRAVE)))
 const inBrave = { skip: (!extension && 'no build: make extension') || (!braveIsHere && 'no Brave on this computer'), timeout: 180_000 }
 const reader = extension && new Reader(new WebAssembly.Module(fs.readFileSync(path.join(extension, 'page-reader.wasm'))))
-/** A sample with ink the shared writer deletes and moves (download.test.mjs), and two of its strokes. */
+/** A sample with ink the shared writer deletes (download.test.mjs), and one of its strokes. */
 const INK = 'erase-n5-20260016-all-mechanisms'
-const [DELETED, OTHER] = [12, 9]
+const DELETED = 12
 const WHERE = 'Note/Tests/Sample.note'
 
 let folder, page
@@ -32,7 +32,7 @@ const inPage = (body, on = page) => on.evaluate(`(async () => {
   const [library, queue, store, fake, view] = await Promise.all(['library', 'queue', 'store', 'destinations', 'page'].map((name) => import(\`./\${name}.js\`)))
   ${body}
 })()`)
-const shows = (name) => page.until(`document.getElementById('name').textContent === '${name}.note' && document.querySelector('.sheet canvas').width > 0`)
+const shows = (name) => page.until(`document.getElementById('name').textContent === '${name}.note' && [...document.querySelectorAll('.sheet canvas')].some(({ width }) => width > 0)`)
 
 /** Opens sample `name` in a fresh profile and waits until it is kept. */
 async function openNew(name) {
@@ -58,6 +58,15 @@ async function openThere(name = INK) {
   await shows(name)
   return note
 }
+
+/** A checksum of the first page's pixels as a tab shows them, or null while they are not drawn. */
+const SUM = `((canvas) => {
+  if (!canvas || canvas.width === 0) return null
+  const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+  let sum = 2166136261
+  for (let at = 0; at < data.length; at += 4) sum = Math.imul(sum ^ data[at], 16777619)
+  return sum >>> 0
+})(document.querySelector('#pages .page canvas'))`
 
 const settled = (id, on = page) => on.until(`await (async () => {
   const [library, queue] = await Promise.all([import('./library.js'), import('./queue.js')])
@@ -116,41 +125,41 @@ test('the notes are in order of use', inBrave, async () => {
 test('two tabs of one note show the same edits, and none is lost', inBrave, async () => {
   const note = await openThere()
   reader.open(sample(INK).bytes)
-  const [one, other] = [DELETED, OTHER].map((number) => reader.target(0, [number]))
-  // The second tab is a frame of the same extension: its own page, its own reader and its own memory.
-  await page.evaluate(`new Promise((done) => {
-    const frame = Object.assign(document.createElement('iframe'), { id: 'second', src: location.href, width: 900, height: 700 })
-    frame.addEventListener('load', done, { once: true })
-    document.body.append(frame)
-  })`)
-  const second = `document.getElementById('second').contentWindow`
-  const names = (window) => `${window}.document.getElementById('name').textContent`
-  await page.until(`${names(second)} === '${INK}.note' && ${second}.document.querySelector('.sheet canvas')?.width > 0`)
-  const sum = (window) => `((canvas) => {
-    if (!canvas || canvas.width === 0) return null
-    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
-    let sum = 2166136261
-    for (let at = 0; at < data.length; at += 4) sum = Math.imul(sum ^ data[at], 16777619)
-    return sum >>> 0
-  })(${window}.document.querySelector('#pages .page canvas'))`
-  const start = await page.evaluate(sum('window'))
-  await page.until(`${sum(second)} === ${start}`)
-  await inPage(`await view.edit({ note: '${note.id}', base: '${note.hash}', target: ${JSON.stringify(one)}, effect: 'removed', change: { remove: ${JSON.stringify(one.elements)} } })`)
-  await page.until(`${sum(second)} !== null && ${sum(second)} !== ${start}`)
-  await settled(note.id)
-  // The other edit comes from the second tab, over the copy the first one left.
-  const base = await inPage(`return (await library.noteOf('${note.id}')).hash`)
-  await page.until(`${sum('window')} === ${sum(second)}`)
-  const between = await page.evaluate(sum('window'))
-  await page.evaluate(`${second}.eval(${JSON.stringify(`import('./page.js').then((view) => view.edit({ note: '${note.id}', base: '${base}', target: ${JSON.stringify(other)}, effect: 'removed', change: { remove: ${JSON.stringify(other.elements)} } }))`)})`).catch(() => null)
-  await page.until(`${sum('window')} !== null && ${sum('window')} !== ${between}`)
-  await settled(note.id)
-  await page.until(`${sum('window')} === ${sum(second)}`)
+  const removable = (number) => reader.copy([{ target: reader.target(0, [number]), effect: 'removed' }]).refused.length === 0
+  const next = reader.elements(0).find(({ number, kind }) => kind === 'stroke' && number !== DELETED && removable(number))
+  const [one, other] = [DELETED, next.number].map((number) => reader.target(0, [number]))
+  const second = await secondTab(page)
+  // The tab behind draws nothing (#902): each is brought to the front to be looked at, as a person does.
+  const look = async (tab, condition) => {
+    await tab.send('Page.bringToFront')
+    await tab.until(condition)
+  }
+  try {
+    await look(second, `document.getElementById('name').textContent === '${INK}.note' && ${SUM} !== null`)
+    const start = await page.evaluate(SUM)
+    assert.equal(await second.evaluate(SUM), start)
+    const remove = (target, base) => `await view.edit({ note: '${note.id}', base: '${base}', target: ${JSON.stringify(target)}, effect: 'removed', change: { remove: ${JSON.stringify(target.elements)} } })`
+    await inPage(remove(one, note.hash))
+    await look(second, `${SUM} !== null && ${SUM} !== ${start}`)
+    await settled(note.id)
+    // The other edit comes from the second tab, over the copy the first one left.
+    const { hash } = await inPage(`const { hash } = await library.noteOf('${note.id}'); return { hash }`)
+    await look(second, `document.getElementById('pages').dataset.copy === '${hash}' && ${SUM} !== null`)
+    const between = await second.evaluate(SUM)
+    await look(page, `${SUM} === ${between}`)
+    await inPage(remove(other, hash), second)
+    await settled(note.id)
+    const last = await inPage(`return (await library.noteOf('${note.id}')).hash`)
+    assert.notEqual(last, hash)
+    for (const tab of [page, second]) await look(tab, `document.getElementById('pages').dataset.copy === '${last}' && ${SUM} !== null`)
+    await look(second, `${SUM} === ${await page.evaluate(SUM)}`)
+  } finally {
+    await second.close()
+  }
   const held = new Uint8Array(await inPage('return fake.held()'))
   reader.open(held)
   const boxes = reader.elements(0).map(({ frame }) => JSON.stringify(frame))
   for (const { elements: [box] } of [one, other]) assert.ok(!boxes.includes(JSON.stringify(box)), 'both edits are in the note')
-  await page.evaluate("document.getElementById('second').remove()")
 })
 
 test('bringing back a version keeps the present note as one first, says so in the list, and replaces the note there', inBrave, async () => {

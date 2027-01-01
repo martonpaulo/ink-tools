@@ -193,6 +193,16 @@ async function session(brave, targetId) {
   return { id: sessionId, send, evaluate, until, reload }
 }
 
+/** Opens the page of `page` once more, in a second tab of the same Brave, with what the first one keeps. */
+export async function secondTab(page) {
+  const { targetId } = await page.brave.send('Target.createTarget', { url: page.url })
+  const second = await session(page.brave, targetId)
+  await second.send('Page.enable')
+  await second.send('Emulation.setFocusEmulationEnabled', { enabled: true })
+  await second.until("document.documentElement?.dataset.ready === 'true'")
+  return { ...second, close: () => page.brave.send('Target.closeTarget', { targetId }) }
+}
+
 /** Keeps every link `page` clicks, with its file's bytes, instead of downloading it; `downloadsOf` gives them. */
 export const catchDownloads = (page) => page.evaluate(`(() => {
   globalThis.downloads = []
