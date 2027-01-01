@@ -133,3 +133,70 @@ import Testing
         }
     }
 }
+
+/// Backgrounds fitted in the browser extension before they are written (#340): the preview a Cancel drops.
+@Suite struct FittedBackgroundTests {
+    static let page = (width: 1920, height: 2560)
+
+    static func fittedPNG(gray: UInt8) throws -> [UInt8] {
+        try PageBackground.fittedPNG(NoteWriterBackgroundTests.plain(30, 40, gray: gray), width: 1920, height: 2560)
+    }
+
+    @Test func testAFittedPictureIsWrittenAsTheWriterFitsIt() throws {
+        let file = try NoteWriterBackgroundTests.note("blank")
+        let picture = NoteWriterBackgroundTests.plain(30, 40, gray: 90)
+        let png = try Self.fittedPNG(gray: 90)
+        let fitted = try PageBackground.Fitted(name: "study", png: png, width: 1920, height: 2560)
+        let written = try NoteWriter.addPages(file, at: 1, like: 0, fitted: [fitted], pageIDs: ["P-one"])
+        let direct = try NoteWriter.addPages(
+            file, at: 1, like: 0, backgrounds: [PageBackground(name: "study", picture: picture)], pageIDs: ["P-one"])
+        #expect(written == direct)
+        #expect(try NoteFile(bytes: written).customTemplate(page: 1).map { [UInt8]($0) } == png)
+    }
+
+    @Test func testAPictureThatIsNotAFittedBackgroundIsRefused() throws {
+        let png = try Self.fittedPNG(gray: 0)
+        // Another page size.
+        #expect(throws: NoteFormatError.badPicture("a")) {
+            try PageBackground.Fitted(name: "a", png: png, width: 1920, height: 2559)
+        }
+        // A gray that is none of the screen's 16.
+        let off = try PortablePNG.encode(NoteWriterBackgroundTests.plain(1920, 2560, gray: 100))
+        #expect(throws: NoteFormatError.badPicture("a")) {
+            try PageBackground.Fitted(name: "a", png: off, width: 1920, height: 2560)
+        }
+        // A PNG cut short, and bytes that are no PNG.
+        #expect(throws: NoteFormatError.self) {
+            try PageBackground.Fitted(name: "a", png: Array(png.dropLast(20)), width: 1920, height: 2560)
+        }
+        #expect(throws: NoteFormatError.self) {
+            try PageBackground.Fitted(name: "a", png: [1, 2, 3], width: 1920, height: 2560)
+        }
+    }
+
+    @Test func testABackgroundOfAnotherPageSizeIsNotWritten() throws {
+        let file = try NoteWriterBackgroundTests.note("blank")
+        let small = try PageBackground.fittedPNG(NoteWriterBackgroundTests.plain(3, 4, gray: 0), width: 30, height: 40)
+        let fitted = try PageBackground.Fitted(name: "small", png: small, width: 30, height: 40)
+        #expect(throws: NoteFormatError.badPicture("small")) {
+            try NoteWriter.addPages(file, at: 0, like: 0, fitted: [fitted], pageIDs: ["P-a"])
+        }
+    }
+
+    @Test(arguments: [
+        ("Chapter 3.pdf", "Chapter_3"), ("scan.page.png", "scan_page"), ("  résumé!.jpg", "r_sum"), (".png", "png"),
+        ("notes", "notes"), ("***.png", "background"), ("a__b-c.png", "a__b-c"),
+        (String(repeating: "x", count: 70) + ".png", String(repeating: "x", count: 64)),
+    ])
+    func testAFileNameBecomesATemplateName(file: String, name: String) {
+        #expect(PageBackground.templateName(file) == name)
+    }
+
+    @Test func testNewPagesOfABackgroundAreRefusedWhereAddPagesRefusesThem() throws {
+        #expect(NoteWriter.backgroundRefusal(try NoteWriterBackgroundTests.note("blank"), like: 0) == nil)
+        let landscape = try NoteWriterBackgroundTests.note("landscape-tablet")
+        let turned = try #require(landscape.pages.indices.first { landscape.pages[$0].isHorizontal })
+        #expect(NoteWriter.backgroundRefusal(landscape, like: turned) == .unmeasured)
+        #expect(NoteWriter.backgroundRefusal(try NoteWriterBackgroundTests.note("nomad"), like: 0) == .unmeasured)
+    }
+}

@@ -176,6 +176,37 @@ struct NoteFacts {
     static let background = PageBackground(
         name: "facts", picture: PageBitmap(width: 3, height: 4, pixels: (0..<12).map { UInt8($0 * 20) }))
 
+    /// A picture of 3 x 4 RGBA pixels of 12 colors, half of them see-through, as the browser decodes one (#340).
+    static let backgroundSize = (width: 3, height: 4)
+    static let backgroundRGBA: [UInt8] = (0..<12).flatMap { (index: Int) -> [UInt8] in
+        let step = UInt8(index * 20)
+        let alpha: UInt8 = index.isMultiple(of: 2) ? 255 : 128
+        return [step, 255 - step, UInt8(index * 7), alpha]
+    }
+
+    /// What Page with Background gives, as page-reader's `backgroundRefusal`, `fitBackground` and `addBackgrounds`
+    /// make it: the refusal, the fitted PNG and the note with it checked and written (#340).
+    private func writeBackgrounds(_ note: NoteFile, show bytes: ([UInt8]) -> String) {
+        fact("background refusal", { NoteWriter.backgroundRefusal(note, like: 0) }, show: { $0?.rawValue ?? "none" })
+        let (width, height) = note.pageSize
+        let fit = {
+            try PageBackground.fittedPNG(
+                PageBitmap(
+                    width: Self.backgroundSize.width, height: Self.backgroundSize.height,
+                    pixels: MantaGreys.greys(rgba: Self.backgroundRGBA)), width: width,
+                height: height)
+        }
+        fact("background fitted", fit, show: bytes)
+        fact(
+            "fitted background page written",
+            {
+                let fitted = try PageBackground.Fitted(
+                    name: PageBackground.templateName("Study sheet 1.png"), png: try fit(), width: width, height: height
+                )
+                return try NoteWriter.addPages(note, at: 0, like: 0, fitted: [fitted], pageIDs: [Self.newPage])
+            }, show: bytes)
+    }
+
     private func write(_ note: NoteFile) {
         let last = note.pages.count - 1
         let bytes: ([UInt8]) -> String = { "\($0.count) bytes \(checksum($0))" }
@@ -197,6 +228,7 @@ struct NoteFacts {
             "background page written",
             { try NoteWriter.addPages(note, at: 1, like: 0, backgrounds: [Self.background], pageIDs: [Self.newPage]) },
             show: bytes)
+        writeBackgrounds(note, show: bytes)
         fact("page duplicated", { try NoteWriter.duplicatePage(note, at: 0, pageID: Self.newPage) }, show: bytes)
         fact("turn refusal", { try NoteWriter.turnRefusal(note, page: 0) }, show: { $0?.rawValue ?? "none" })
         fact("page turned", { try NoteWriter.turnPage(note, page: 0) }, show: bytes)

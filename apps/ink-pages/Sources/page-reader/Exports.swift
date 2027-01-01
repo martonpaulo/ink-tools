@@ -540,3 +540,56 @@ func reshaped(length: Int32) -> Int32 {
         return try json(opened().reshaped(decoded(Array(bytes[..<split])), in: Array(bytes[split...])))
     }
 }
+
+/// Why new pages like page `page` (from 0) of the open note cannot take a picture as their background (#340), as
+/// JSON: `{"refusal"}`, `readOnly` or `unmeasured` (a landscape page, or a note of another model than the Manta), or
+/// null when they can.
+@_expose(wasm, "backgroundRefusal")
+@_cdecl("page_reader_background_refusal")
+func backgroundRefusal(page: Int32) -> Int32 {
+    answer { try json(opened().backgroundRefusal(like: Int(page))) }
+}
+
+/// A picture as the background of a new page of the open note (#340): the input is its RGBA pixels, `width` by
+/// `height`, as the browser decoded them; the answer the gray PNG of the whole page, the note's page size, the
+/// picture fitted to it with its proportions, centered on white, in the Manta's 16 grays. It is the preview, and
+/// what `addBackgrounds` takes back.
+@_expose(wasm, "fitBackground")
+@_cdecl("page_reader_fit_background")
+func fitBackground(width: Int32, height: Int32) -> Int32 {
+    answer { try opened().fitBackground(takeInput(), width: Int(width), height: Int(height)) }
+}
+
+/// The note that `addBackgrounds` made last, until `backgroundsAdded` takes it (#340).
+private nonisolated(unsafe) var backgroundNote: [UInt8] = []
+
+/// Page with Background (#340): the input is JSON, `{"at", "like", "name", "sizes"}`, `length` bytes, then the PNGs
+/// `fitBackground` gave, one after another, `sizes` their byte counts in page order; `at` is where the new pages go
+/// (from 0, up to the page count), `like` the page (from 0) whose layers they copy, and `name` the picked file's name,
+/// which becomes the template's. The answer is JSON, `{"refusal"}` as `backgroundRefusal` gives it; with `refusal`
+/// null the open note with one new page for each PNG, as `NoteWriter.addPages` writes and proves it, waits for
+/// `backgroundsAdded`.
+@_expose(wasm, "addBackgrounds")
+@_cdecl("page_reader_add_backgrounds")
+func addBackgrounds(length: Int32) -> Int32 {
+    answer {
+        backgroundNote = []
+        let bytes = takeInput()
+        let split = Int(length)
+        guard split >= 0, split <= bytes.count else { throw PageFailure.damaged }
+        let (refusal, note) = try opened().addBackgrounds(
+            decoded(Array(bytes[..<split])), pictures: Array(bytes[split...]))
+        backgroundNote = note ?? []
+        return try json(refusal)
+    }
+}
+
+/// The bytes of the note `addBackgrounds` made last, once; none after.
+@_expose(wasm, "backgroundsAdded")
+@_cdecl("page_reader_backgrounds_added")
+func backgroundsAdded() -> Int32 {
+    answer {
+        defer { backgroundNote = [] }
+        return backgroundNote
+    }
+}

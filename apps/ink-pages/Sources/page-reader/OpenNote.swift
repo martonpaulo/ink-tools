@@ -998,15 +998,20 @@ func nextZoom(from shown: Double, larger: Bool) -> Double {
     return next
 }
 
+/// Refuses, as `PageFailure.damaged`, bytes that are not `width` by `height` RGBA pixels of a picture coming in.
+func checkRGBA(_ rgba: [UInt8], width: Int, height: Int) throws {
+    let (pixels, over) = width.multipliedReportingOverflow(by: height)
+    guard width > 0, height > 0, !over, rgba.count / MantaGreys.Channel.count == pixels,
+        rgba.count % MantaGreys.Channel.count == 0
+    else { throw PageFailure.damaged }
+}
+
 func json(_ value: some Encodable) throws -> [UInt8] { [UInt8](try JSONEncoder().encode(value)) }
 
 /// A picture coming in, `width` by `height` RGBA pixels, in the Manta's greys as the tablet will show it (#264): Image
 /// Editing's Photo style (`MantaGreys.photo`), as a grey PNG of the same size.
 func toned(_ rgba: [UInt8], width: Int, height: Int) throws -> [UInt8] {
-    let (pixels, over) = width.multipliedReportingOverflow(by: height)
-    guard width > 0, height > 0, !over, rgba.count / MantaGreys.Channel.count == pixels,
-        rgba.count % MantaGreys.Channel.count == 0
-    else { throw PageFailure.damaged }
+    try checkRGBA(rgba, width: width, height: height)
     let greys = MantaGreys.photo(rgba: rgba, width: width, height: height)
     return [UInt8](try PageBitmap(width: width, height: height, pixels: greys).pngData())
 }
