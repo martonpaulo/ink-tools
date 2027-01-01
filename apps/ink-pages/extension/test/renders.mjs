@@ -65,7 +65,8 @@ const UNREADABLE = path.join(unknownFolder, 'Unknown model.note')
 fs.writeFileSync(UNREADABLE, withUnreadablePages(withUnknownModel()))
 
 const open = (name) => async (page) => {
-  await page.choose(name === UNKNOWN ? UNKNOWN : sample(name).file)
+  // A note this run wrote is named by its path.
+  await page.choose(path.isAbsolute(name) ? name : sample(name).file)
   await page.until(`document.getElementById('name').textContent === '${path.basename(name, '.note')}.note'`)
   await page.until(`${drawn} && ${listed}`)
 }
@@ -545,6 +546,41 @@ const STATES = {
     await page.evaluate("document.getElementById('edit').click()")
     await page.until("document.getElementById('edit-menu').matches(':popover-open')")
   },
+  // Turn Page (#341): the Edit menu's entry for a page the core turns, dimmed with its reason on one it does not, ink
+  // that would leave the page selected and named, the turn under way and done, and a save that did not reach the tablet.
+  'turn-menu': async (page) => {
+    await openTabletNote(TURNS)(page)
+    await page.evaluate("document.getElementById('edit').click()")
+    await page.until("document.getElementById('edit-menu').matches(':popover-open') && !document.querySelector('#edit-menu [data-command=turnPage]').hasAttribute('aria-busy') && document.querySelector('#edit-menu [data-command=turnPage]').getAttribute('aria-disabled') === 'false'")
+    // The menu is taller than the view here: End goes to its last entry, as a keyboard reaches it.
+    await page.press('End')
+  },
+  'turn-refused': async (page) => {
+    await openTabletNote(INK_STROKES)(page)
+    await page.evaluate("document.getElementById('edit').click()")
+    await page.until("document.getElementById('edit-menu').matches(':popover-open') && !document.querySelector('#edit-menu [data-command=turnPage] .why').hidden")
+    await page.press('End')
+  },
+  'turn-hides': async (page) => {
+    await openTabletNote(inkBelow())(page)
+    await turnChosen(page)
+    await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.turnHides(1, 0, true))} && document.querySelector('.chosen .box')`)
+  },
+  turning: async (page) => {
+    await openHeldNote(TURNS, { stageHangs: true })(page)
+    await turnChosen(page)
+    await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(COPY.turning(0))}`)
+  },
+  turned: async (page) => {
+    await openHeldNote(TURNS)(page)
+    await turnChosen(page)
+    await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.turned(0, true))} && ${drawn}`)
+  },
+  'turn-failed': async (page) => {
+    await openTabletNote(TURNS)(page)
+    await turnChosen(page)
+    await page.until("document.getElementById('bar-notice').textContent.startsWith('The page was not turned')")
+  },
   // Delete and Cut that remove nothing (#883): the picture and the text box, which the shared writer does not
   // delete, and ink whose Cut the clipboard refuses. Each says so in the bar.
   'delete-refused': async (page) => {
@@ -789,6 +825,51 @@ function inkTargets() {
   return [reader.target(0, [12]), reader.target(0, [9])]
 }
 
+/** The sample of pen strokes on white pages that the core turns (#341). */
+const TURNS = 'stroke-n5-20260016-isolation-tools-colors-widths'
+/** The blank Manta note with a stroke near its foot, which a turn to landscape would take off the page, written once. */
+function inkBelow() {
+  const file = path.join(unknownFolder, 'Ink below.note')
+  if (fs.existsSync(file)) return file
+  const reader = new Reader(new WebAssembly.Module(fs.readFileSync(path.join(extension, 'page-reader.wasm'))))
+  reader.open(sample('blank').bytes)
+  const ink = (x, y) => ({ kind: 'stroke', points: [[x, y], [x + 600, y + 80]], penColor: 0, thickness: 400 })
+  fs.writeFileSync(file, reader.copy([{ key: 'ink', target: reader.target(0, []), effect: null, insert: [ink(200, 300), ink(300, 2300)] }]).bytes)
+  return file
+}
+
+/** Editing on, then the Edit menu's Turn Page chosen, on the page in view (#341). */
+async function turnChosen(page) {
+  await page.evaluate("import('./editing.js').then(({ turnOnEditing }) => turnOnEditing())")
+  await page.evaluate("document.getElementById('edit').click()")
+  await page.until("document.getElementById('edit-menu').matches(':popover-open') && !document.querySelector('#edit-menu [data-command=turnPage]').hasAttribute('aria-busy') && document.querySelector('#edit-menu [data-command=turnPage]').getAttribute('aria-disabled') === 'false'")
+  await page.evaluate("document.querySelector('#edit-menu [data-command=turnPage]').click()")
+}
+
+/**
+ * Opens a sample as a note of the stand-in of test/fake-destination.js, which holds its bytes and replaces them whole
+ * (#341), with `plan` as the stand-in's plan.
+ */
+function openHeldNote(name, plan = {}) {
+  return async (page) => {
+    await open(name)(page)
+    await page.until(kept(1))
+    await page.evaluate(`(async () => {
+      const [{ answer, transaction }, fake] = await Promise.all([import('./store.js'), import('./destinations.js')])
+      const note = await transaction(['notes'], 'readwrite', async ({ notes }) => {
+        const [one] = await answer(notes.getAll())
+        await answer(notes.put({ ...one, route: 'fake', where: 'Note/Tests/' + one.name }))
+        return one
+      })
+      await fake.plan(${JSON.stringify(plan)})
+      await fake.hold(new Uint8Array(await note.copy.arrayBuffer()))
+    })()`)
+    await page.reload("document.querySelector('#kept .kept-note')")
+    await page.evaluate("document.querySelector('#kept .kept-note').click()")
+    await page.until(`document.getElementById('name').textContent === '${name}.note' && ${drawn}`)
+  }
+}
+
 /** Opens a sample as a note of the tablet, which Ink Pages can edit: from the list, as CLOCK forgets the note read last. */
 function openTabletNote(name) {
   return async (page) => {
@@ -882,7 +963,7 @@ function allowedCopy(build) {
 }
 
 /** The screens drawn on the stand-in connection (#504). */
-const STAND_IN = ['send', 'send-taken']
+const STAND_IN = ['send', 'send-taken', 'turning', 'turned']
 
 /** Opens Export Notes over the library. */
 async function exportDialog(page) {

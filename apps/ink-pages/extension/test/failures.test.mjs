@@ -127,6 +127,25 @@ test('every reason a version is not brought back has its row (#515)', () => {
   assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.versions, kind)), [])
 })
 
+test('every reason a page is not turned has its row, and each refusal of the core its reason under the entry (#341)', () => {
+  const blocked = all(read('turning.js'), /return '([\w-]+)'/g)
+  const kinds = unique([...blocked, ...thrown('turning.js'), ...thrown('save.js'), 'gone'])
+  assert.ok(kinds.includes('computer') && kinds.includes('changed') && kinds.includes('unknown'), kinds.join(', '))
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.turn, kind)), [])
+  // The reader's own failures, a turned note that fails its check among them, are one sentence.
+  for (const kind of swiftCases) assert.equal(COPY.turnFailure(kind, { name: 'A.note', route: 'tablet' }), FAILURES.turn.stopped({ name: 'A.note' }))
+  const source = readRoot('apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriterTurn.swift')
+  const body = /enum PageTurnRefusal: [^{]*\{([\s\S]*?)\n\}/.exec(source)?.[1]
+  assert.ok(body, 'NoteWriterTurn.swift has no enum PageTurnRefusal')
+  const refusals = all(body, /^\s*case (\w+)$/gm)
+  assert.ok(refusals.includes('hidesContent'), refusals.join(', '))
+  // Ink that would leave the page is selected and named in the bar instead; a note the reader never writes says why it is Read-Only.
+  assert.deepEqual(unique(Object.keys(COPY.turnRefusals)), unique(refusals.filter((refusal) => refusal !== 'hidesContent')))
+  assert.match(readRoot('apps/ink-pages/Sources/page-reader/OpenNote+Turning.swift'), /readOnlyTurn = "readOnly"/)
+  assert.match(read('turning.js'), /READ_ONLY = 'readOnly'/)
+  assert.match(read('turning.js'), /HIDES = 'hidesContent'/)
+})
+
 test('every reason the two copies of a note are not compared or settled has its row (#909)', () => {
   const kinds = unique([...swiftCases, ...thrown('compare.js'), ...thrown('save.js'), ...thrown('worker.js'), ...thrown('note-worker.js'), 'gone', 'sending'])
   assert.ok(kinds.includes('cannot') && kinds.includes('unwritten') && kinds.includes('unknown'), kinds.join(', '))

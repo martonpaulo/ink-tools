@@ -350,6 +350,17 @@ export class Reader {
   }
 
   /**
+   * Page `page` (from 0) of the open note turned between portrait and landscape (#341), as the core's
+   * `NoteWriter.turnPage` writes and proves it: `{ bytes, hidden }`, or `{ refusal, hidden }` with nothing written,
+   * `refusal` one of the core's `PageTurnRefusal` or `readOnly`. `hidden` are the numbers, from 1, of the page's
+   * elements that the turn would take off the page (`HiddenContent`), which the core refuses as `hidesContent`.
+   */
+  turn(page) {
+    const { refusal, hidden } = this.#json('turn', undefined, page)
+    return refusal ? { refusal, hidden } : { bytes: this.#bytesOf('turned'), hidden }
+  }
+
+  /**
    * Where each element of `target` is after `edits`, the edits still on their way that a command reads
    * (`editsAhead` of `queue.js`), in order (#893): its box, or null once one deleted it. Needs no open note.
    */

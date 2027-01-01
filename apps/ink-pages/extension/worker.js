@@ -107,6 +107,12 @@ const calls = {
     const { bytes, refused } = reader.copy(edits)
     return { ...reader.join(bytes, new Uint8Array(await bytesOf(file))), refused }
   },
+  // A page of the open note turned between portrait and landscape, or the core's refusal (#341), the turned note's bytes
+  // only when `whole` asks for them; the open note stays.
+  turn: (page, whole) => {
+    const { bytes, ...answer } = reader.turn(page)
+    return whole && bytes ? { ...answer, bytes } : answer
+  },
   // Selecting and moving the elements of a page (#898), and what an edit of them is aimed at (#892, #893).
   elements: (page) => reader.elements(page),
   // What Tab goes to on a page (#916).

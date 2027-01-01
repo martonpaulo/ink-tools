@@ -30,6 +30,7 @@ import { KEYS, keysShown, pressed, pressedOf } from './keys.js'
 import { CHANNEL, downloadState, syncOf, syncState } from './sync.js'
 import { noteText } from './export.js'
 import { showVersions } from './versions.js'
+import { toLandscape, turnEntry, turnPage } from './turning.js'
 import { discarded, follow as followQueue, followEdits, made, notDrawn, undoTakes } from './undo.js'
 
 /** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
@@ -2669,7 +2670,16 @@ const COMMANDS = [
   }))),
   { name: 'selectAll', can: () => true, run: (page) => selectAll(page) },
   { name: 'deselect', can: () => note.selection.ids.length > 0, run: () => setSelection(NONE) },
+  // A page command (#341): named for the page it acts on, and dimmed with the core's reason, as the menu opened.
+  {
+    name: 'turnPage', can: () => turning?.can === true, why: () => turning?.why ?? null, busy: () => turning?.asking === true,
+    label: () => (turning ? COPY.turnTo(turning.landscape) : COPY.commands.turnPage), run: (page) => turnOn(page),
+  },
 ]
+/** What Turn Page says for the page the open Edit menu acts on (`turnEntry`), asked as the menu opens (#341); `asking` until the answer. */
+let turning = null
+/** The openings of the Edit menu: one asked again before the last one answered shows alone. */
+let menuOpenings = 0
 /**
  * What the Insert button lists (#919), in its order: one entry each, its name in `COPY.inserts` and what it does.
  * Only what works is listed: typed text joins once the shared writer writes it in the browser (#976).
@@ -2799,11 +2809,30 @@ function showMenu(which, anchor, opener = null) {
 /** Opens the Edit menu at `anchor`, a point of the window, for the commands of `page`; `opener` is the bar's Edit. */
 function openMenu(anchor, page, opener = null) {
   if (!note || !shell.offers.keep) return
+  const shown = note
+  const opening = (menuOpenings += 1)
+  const turned = shown.selection.page ?? page ?? shown.page
   menuPage = page
+  // Turn Page asks the reader, which writes the turned note to know: the menu does not wait for it (#341).
+  turning = { landscape: toLandscape(shown, turned), can: false, why: null, asking: true }
+  markCommands()
+  showMenu(menu, anchor, opener)
+  void turnOf(shown, turned).then((answer) => {
+    if (shown !== note || opening !== menuOpenings || !menu.matches(':popover-open')) return
+    turning = answer
+    markCommands()
+  })
+}
+
+/** Dims each command of the Edit menu that cannot run now, with the reason under it for one that says so. */
+function markCommands() {
   const whys = COMMANDS.map((command) => command.why?.() ?? null)
   for (const [at, command] of COMMANDS.entries()) {
     const item = menu.children[at]
     item.setAttribute('aria-disabled', String(!command.can()))
+    if (command.label) item.firstChild.textContent = command.label()
+    if (command.busy?.()) item.setAttribute('aria-busy', 'true')
+    else item.removeAttribute('aria-busy')
     const reason = item.querySelector('.why')
     if (!reason) continue
     // Entries next to each other with one reason show it once, under the last; each is described by it.
@@ -2813,7 +2842,6 @@ function openMenu(anchor, page, opener = null) {
     if (whys[at]) item.setAttribute('aria-describedby', menu.children[last].querySelector('.why').id)
     else item.removeAttribute('aria-describedby')
   }
-  showMenu(menu, anchor, opener)
 }
 
 /**
@@ -2976,6 +3004,57 @@ const SHRINKS = 6
 const SHRINK = 0.9
 /** The kind of an inserted picture, as the shared writer and the tablet's helper read it. */
 const PICTURE = 'picture'
+
+// MARK: Turn a page
+
+/** What Turn Page says for page `page` of `shown` (#341): on a note that takes no edit, the reason the page has. */
+async function turnOf(shown, page) {
+  const landscape = toLandscape(shown, page)
+  if (!shown.editable) return { landscape, can: false, why: insertBlocked(shown) }
+  try {
+    return await turnEntry(shown, page)
+  } catch (error) {
+    if (!error.kind) logFailure(error)
+    return { landscape, can: false, why: COPY.turnFailure(error.kind, shown) }
+  }
+}
+
+/**
+ * Turn Page to Landscape or Portrait (#341), on page `page` of the open note: `turnPage` replaces the note, and the
+ * page lays it out again (`follow` of undo.js), the turned page in view. Ink that would leave the page is selected and
+ * named in the bar, and nothing changes.
+ */
+async function turnOn(page) {
+  const shown = note
+  if (shown.turning) return
+  shown.turning = true
+  const wait = setTimeout(() => { if (shown === note) say(COPY.turning(page)) }, QUIET_WAIT)
+  try {
+    const done = await turnPage(shown, page, { module, ask: askEditing })
+    clearTimeout(wait)
+    if (shown !== note) return
+    if (!done) return say()
+    if (done.refusal) return say(done.refusal)
+    if (done.hidden) {
+      await setSelection({ page, ids: done.hidden })
+      const frames = (await elementsOf(shown, page)).filter(({ number }) => done.hidden.includes(number)).map(({ frame }) => frame)
+      if (shown === note && frames.length > 0) showInView(shown.pages[page], around(frames))
+      // The arrow keys move the selection from the pages, as the sentence asks.
+      if (shown === note) view.focus()
+      return say(COPY.turnHides(done.hidden.length, page, done.landscape))
+    }
+    await followQueue()
+    if (note === shown) return say()
+    choose(page)
+    announce(COPY.turned(page, done.landscape))
+  } catch (error) {
+    if (!error.kind) logFailure(error)
+    if (shown === note) say(COPY.turnFailure(error.kind, shown))
+  } finally {
+    clearTimeout(wait)
+    shown.turning = false
+  }
+}
 
 /** Why the open note takes no insert: the reason the page already has, or none (#919). */
 function insertBlocked(shown) {

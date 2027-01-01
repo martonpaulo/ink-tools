@@ -72,7 +72,8 @@ async function followNow() {
   if (!kept.stale && kept.hash !== known.hash) {
     const opened = await shown.worker.call('open', new File([kept.copy], shown.name))
     if (shown !== page.current()) return
-    if (opened.pages.length !== shown.pages.length) return page.reopen(kept)
+    // A page added, taken out or turned (#341) is laid out again whole.
+    if (!samePages(opened.pages, shown.pages)) return page.reopen(kept)
     known = { worker: shown.worker, hash: kept.hash, ahead: null }
     await page.renewed(kept.hash, opened.words)
     page.redraw(null)
@@ -82,6 +83,10 @@ async function followNow() {
   await showRefused(shown, kept)
   await showControls()
 }
+
+/** Whether two notes' pages have the same sizes, in the same order, so the page's sheets hold the other copy too. */
+const samePages = (one, other) => one.length === other.length
+  && one.every(({ width, height }, at) => width === other[at].width && height === other[at].height)
 
 /**
  * Draws again the pages the edits ahead change, with `extra` after them, and names the pages they leave out. A
@@ -144,6 +149,19 @@ async function record(shown, key, { target, effect, change, base }) {
   const inserted = insertedBy(change)
   const entry = { now, prev: null, effect: effect ?? null, ...(inserted && { inserted }) }
   await keepHistory({ ...kept, state, entries: { ...kept.entries, [key]: entry } })
+}
+
+/**
+ * Records a whole note the page replaced through save.js, the note turned of `turned` (#341), as the newest edit Undo
+ * takes back: it has no effect and its key is in no queue, so the core's choice is to put `backup`, the copy it
+ * replaced, back, as for a deletion. `base` is the hash of the copy it made.
+ */
+export async function replaced(shown, { backup, base, turned }) {
+  const key = crypto.randomUUID()
+  const kept = await historyOf(shown.id)
+  const { state } = await shown.worker.call('history', { state: kept.state, action: 'record', key })
+  const now = { key, target: null, effect: null, change: null, base, backup }
+  await keepHistory({ ...kept, state, entries: { ...kept.entries, [key]: { now, prev: null, effect: null, turned } } })
 }
 
 /** Takes the edit `key`, never kept, out of the history, as a refused first send. */
@@ -223,7 +241,7 @@ async function stepNow(redo) {
       }
       const at = now.target ? await shown.worker.call('aim', now.target).catch(() => null) : null
       const on = Number.isInteger(at?.page) ? at.page : null
-      const name = COPY.editName(entry.effect, entry.inserted)
+      const name = COPY.editName(entry.effect, entry.inserted, entry.turned)
       $('undo-said').textContent = redo ? COPY.redone(name, on) : COPY.undone(name, on)
       if (on !== null) page.show(on)
       return
@@ -308,9 +326,12 @@ async function putBack(shown, kept, now, words) {
   // The backup is the note now: the reader opens it, which gives its words, and the library keeps it.
   const opened = await shown.worker.call('open', new File([bytes], shown.name))
   await renewCopy(shown.id, { from: kept.hash, copy: new Blob([bytes]), hash: opened.hash, words: opened.words })
-  known = { worker: shown.worker, hash: opened.hash, ahead: null }
-  await page.renewed(opened.hash, opened.words)
-  page.redraw(null)
+  // A backup of another page size, a page turned back (#341), is laid out again whole once the step ends (`follow`).
+  if (samePages(opened.pages, shown.pages)) {
+    known = { worker: shown.worker, hash: opened.hash, ahead: null }
+    await page.renewed(opened.hash, opened.words)
+    page.redraw(null)
+  }
   return { now: { key: null, restored: true, target: now.target, effect: null, change: null, base: opened.hash, backup: undoneBy } }
 }
 
@@ -326,7 +347,7 @@ async function showControls() {
   if (shown !== page?.current()) return
   for (const [id, key, words] of [['undo', look.undo, COPY.undo], ['redo', look.redo, COPY.redo]]) {
     const entry = key && kept?.entries[key]
-    const label = words(entry ? COPY.editName(entry.effect, entry.inserted) : null)
+    const label = words(entry ? COPY.editName(entry.effect, entry.inserted, entry.turned) : null)
     $(id).setAttribute('aria-disabled', String(!entry))
     $(id).setAttribute('aria-label', label)
     $(id).title = label

@@ -80,6 +80,7 @@ back while the note is the one the edit left, else both copies stay ([#314](http
 | Ink Pages › Move Down | `moveDown` | moves the selection one step | to check | Undo, a move back | the same |
 | Ink Pages › Select All | `selectAll` | nothing of the note | exempt: changes no data | not needed | the page's code |
 | Ink Pages › Deselect | `deselect` | nothing of the note | exempt: changes no data | not needed | the page's code |
+| Ink Pages › Turn Page | `turnPage` | turns one page between portrait and landscape, its content in place: the computer replaces the whole note ([#341](https://github.com/martonpaulo/ink-tools/issues/341)) | to check | Undo puts the note as it was back, from its backup | `extension/test/turn.test.mjs`; the device check of [#341](https://github.com/martonpaulo/ink-tools/issues/341) |
 | Ink Pages › Insert Picture | `picture` | inserts a picture; a paste and a drop make the same edit | no: the helper writes it, which leaves no Undo step (measured, Manta, 2027-01-01) | Undo takes it back | `extension/test/insert.test.mjs`; device step 7 |
 | Ink Pages › Drag | - | moves the selection | to check | Undo, a move back | `extension/test/select.test.mjs`, `drawn.test.mjs` |
 | Ink Pages › Read Notes | - | nothing of the note: a copy is kept in the browser | exempt: changes no data | Remove from the library | `extension/test/keep.test.mjs` |

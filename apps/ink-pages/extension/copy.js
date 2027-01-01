@@ -347,6 +347,18 @@ export const FAILURES = {
     unreadable: ({ other }) => `“${other}” could not be read, so nothing was downloaded. Check that the file is still there, then try again.`,
     stopped: ({ name, other }) => `Ink Pages stopped while it joined “${name}” and “${other}”, so nothing was downloaded. Neither note changed. Try again.`,
   },
+  // Turn a page between portrait and landscape (#341): the note replaced through `save.js`, its kinds, and the reader's.
+  turn: {
+    waiting: ({ name }) => `“${name}” has edits waiting, so the page was not turned. Turn it once they are sent.`,
+    computer: ({ name }) => `Ink Pages turns a page only in a note it saves to the tablet, so the page was not turned. Open “${name}” from the tablet to turn it.`,
+    cannot: ({ name, place }) => `Ink Pages cannot replace a whole note on ${place} yet, so the page of “${name}” was not turned.`,
+    changed: ({ name, place }) => `“${name}” changed on ${place} meanwhile, so the page was not turned. Open the note again, then try again.`,
+    gone: ({ name }) => `“${name}” is no longer kept in Ink Pages, so the page was not turned. Open the file again.`,
+    backup: ({ name }) => `Ink Pages could not keep a backup of “${name}”, so the page was not turned. Free some space, then try again.`,
+    notSent: ({ name, place }) => `The page was not turned, and “${name}” is as it was on ${place}. Try again.`,
+    unknown: ({ name, place }) => `${capital(place)} did not say whether it has “${name}” with the page turned. Check the note on ${place}, then open it again.`,
+    stopped: ({ name }) => `Ink Pages could not turn the page of “${name}” and check the result, so nothing changed. Open the note again, then try again.`,
+  },
   // Download a Copy (#887): the reader's `copy`, which reads its copy back and checks it before the download.
   copy: {
     damaged: ({ name }) => `Ink Pages could not make a copy of “${name}” that passes its check, so nothing was downloaded. The note and its edits waiting did not change. Open the note again, then try again.`,
@@ -686,7 +698,24 @@ export const COPY = {
     alignLeft: 'Align Left', alignCenter: 'Align Center', alignRight: 'Align Right', alignTop: 'Align Top', alignMiddle: 'Align Middle', alignBottom: 'Align Bottom',
     distributeHorizontally: 'Distribute Horizontally', distributeVertically: 'Distribute Vertically',
     selectAll: 'Select All', deselect: 'Deselect',
+    // Shown as `turnTo` names it for the page it acts on (#341).
+    turnPage: 'Turn Page to Landscape',
   },
+  // Turn a page between portrait and landscape (#341): the Edit menu's entry for the page it acts on, why it is
+  // dimmed, by the core's `PageTurnRefusal`, what a screen reader hears, and the ink the turn would take off the page.
+  turnTo: (landscape) => (landscape ? 'Turn Page to Landscape' : 'Turn Page to Portrait'),
+  turnRefusals: {
+    unmeasured: 'Ink Pages can turn only a page of a note made on the Manta, in portrait or landscape.',
+    template: 'Only a page with the white template can be turned here yet.',
+    pageParts: 'A page with a Heading, a keyword, a link or a text box cannot be turned here yet.',
+    elements: 'Only a page of pen strokes can be turned here yet, and this one holds a picture, a shape or another part.',
+  },
+  turnWaits: 'Edits of this note are waiting. Turn the page once they are sent.',
+  turnHidesWhy: (count) => `${capital(counted(count, 'element'))} would leave the page. Choose this to select ${count === 1 ? 'it' : 'them'}.`,
+  turnHides: (count, page, landscape) => `${capital(counted(count, 'element'))} of page ${number.format(page + 1)} would leave the page once it is turned to ${landscape ? 'landscape' : 'portrait'}, so nothing changed. ${count === 1 ? 'It is' : 'They are'} selected: move ${count === 1 ? 'it' : 'them'} ${landscape ? 'up' : 'to the left'}, then turn the page again.`,
+  turning: (page) => `Turning page ${number.format(page + 1)}…`,
+  turned: (page, landscape) => `Page ${number.format(page + 1)} turned to ${landscape ? 'landscape' : 'portrait'}. Undo turns it back.`,
+  turnFailure: (kind, { name, route }) => said('turn', kind, 'stopped', { name, place: placeTitle(route) }),
   // Delete, Backspace and Cut (#883): what a screen reader hears once the elements are gone, and the two
   // sentences of a removal that does not happen. Each says that nothing was removed.
   removed: (count, page) => `${capital(counted(count, 'element'))} removed from page ${number.format(page + 1)}. Undo brings ${count === 1 ? 'it' : 'them'} back.`,
@@ -916,8 +945,8 @@ export const COPY = {
   // Each edit drawn at once, a refused one taken back, and Undo and Redo (#314).
   retry: 'Try Again',
   notShownYet: 'An edit here shows once it is sent',
-  /** An edit's name, by what it does to its elements: an insert of a picture (#264), of a text box or of ink, as a shape or a table (#351; `insertKind`), a Convert to Text (#342), a deletion, each element's own shift (#336), a shift, any other map, or none. */
-  editName: (effect, inserted = false) => (inserted ? INSERT_NAMES[inserted] ?? INSERT_NAMES.picture : effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
+  /** An edit's name, by what it does to its elements: a page turned (#341), an insert of a picture (#264), of a text box or of ink, as a shape or a table (#351; `insertKind`), a Convert to Text (#342), a deletion, each element's own shift (#336), a shift, any other map, or none. */
+  editName: (effect, inserted = false, turned = false) => (turned ? 'Turn Page' : inserted ? INSERT_NAMES[inserted] ?? INSERT_NAMES.picture : effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
     : Array.isArray(effect[0]) ? 'Arrange' : effect[0] === 1 && effect[1] === 0 && effect[2] === 0 && effect[3] === 1 ? 'Move' : 'Resize'),
   undo: (name) => (name ? `Undo ${name}` : 'Nothing to Undo'),
   redo: (name) => (name ? `Redo ${name}` : 'Nothing to Redo'),

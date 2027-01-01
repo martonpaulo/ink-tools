@@ -1580,22 +1580,25 @@ test('the context menu holds the commands of the bar, and works by keyboard', in
       ['menuitem', null], ...['Left', 'Right', 'Up', 'Down'].map((name) => ['menuitem', `Arrow${name} Shift+Arrow${name}`]),
       ['menuitem', 'Shift+Alt+ArrowUp Shift+Alt+ArrowRight'], ['menuitem', 'Shift+Alt+ArrowDown Shift+Alt+ArrowLeft'],
       // Align and Distribute have no keys (#336).
-      ...Array.from({ length: 8 }, () => ['menuitem', null]), ['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
+      ...Array.from({ length: 8 }, () => ['menuitem', null]), ['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape'],
+      // Turn Page has none (#341).
+      ['menuitem', null]])
   // The arrows go round, Home and End go to the ends.
   const commands = Object.keys(COPY.commands)
   assert.deepEqual(commands, ['cut', 'copy', 'duplicate', 'delete', 'convertText', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'alignLeft', 'alignCenter',
-    'alignRight', 'alignTop', 'alignMiddle', 'alignBottom', 'distributeHorizontally', 'distributeVertically', 'selectAll', 'deselect'])
+    'alignRight', 'alignTop', 'alignMiddle', 'alignBottom', 'distributeHorizontally', 'distributeVertically', 'selectAll', 'deselect', 'turnPage'])
   assert.equal(await focused(), 'cut', 'with something selected the first command is Cut')
   await page.press('ArrowUp')
-  assert.equal(await focused(), 'deselect')
+  assert.equal(await focused(), 'turnPage')
   await page.press('ArrowDown')
   assert.equal(await focused(), 'cut')
   await page.press('End')
-  assert.equal(await focused(), 'deselect')
+  assert.equal(await focused(), 'turnPage')
   await page.press('Home')
   assert.equal(await focused(), 'cut')
-  // Enter runs a command and closes the menu: the last one, Deselect.
+  // Enter runs a command and closes the menu: Deselect, the one before the last.
   await page.press('End')
+  await page.press('ArrowUp')
   await page.press('Enter')
   await page.until("!document.getElementById('edit-menu').matches(':popover-open') && !document.querySelector('.chosen .box')")
 
