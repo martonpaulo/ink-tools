@@ -1694,6 +1694,14 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   [#337](https://github.com/martonpaulo/ink-tools/issues/337)]. A note that already stores the template's
   background needs no scratch page, only the push. The tablet lists no landscape template, so a
   template change does not turn a page.
+- A portrait Manta page is of `ORIENTATION` `1000` and a landscape one of `1090`. The white template of a
+  landscape page is `style_h_white_a5x2`, and its background is the same 600-byte block as the portrait
+  `style_white_a5x2` one, byte for byte; the public landscape sample's ruled page is `style_h_8mm_ruled_line_a5x2`
+  [measured on `landscape-tablet.note`, `blank.note` and `layout-n5-20230015-horizontal-1090.note`,
+  [#341](https://github.com/martonpaulo/ink-tools/issues/341)]. A pen stroke stores an angle per point on both
+  turns, and none from the file API. So Ink Pages turns a white page of pen strokes by its frame alone
+  (`NoteWriter.turnPage`); whether the tablet opens and writes on such a page waits for its device check
+  [unverified].
 - Device Link's helper reads a request file of at most 64 KB; a larger one is never run, and
   `inkctl` refuses it before the push. 540 strokes with their points make about 440 KB
   [measured, Manta, 2026-11-27, [#337](https://github.com/martonpaulo/ink-tools/issues/337)].

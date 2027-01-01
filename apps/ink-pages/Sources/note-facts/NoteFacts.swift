@@ -155,6 +155,8 @@ struct NoteFacts {
             { try NoteWriter.addPages(note, at: 1, like: 0, backgrounds: [Self.background], pageIDs: [Self.newPage]) },
             show: bytes)
         fact("page duplicated", { try NoteWriter.duplicatePage(note, at: 0, pageID: Self.newPage) }, show: bytes)
+        fact("turn refusal", { try NoteWriter.turnRefusal(note, page: 0) }, show: { $0?.rawValue ?? "none" })
+        fact("page turned", { try NoteWriter.turnPage(note, page: 0) }, show: bytes)
         fact("page deleted", { try NoteWriter.removePage(note, at: 0) }, show: bytes)
         fact("links into page 1", { try NoteWriter.linksInto(note, page: 0) }, show: { "\($0.count)" })
         fact(

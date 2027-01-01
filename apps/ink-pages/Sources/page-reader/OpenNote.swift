@@ -464,7 +464,7 @@ struct OpenNote {
     }
 
     /// The elements of page `page` as the core's selection rules read them; each `id` is its number from 1.
-    private func selectable(page: Int) throws -> [Selectable] {
+    func selectable(page: Int) throws -> [Selectable] {
         try note.elements(page: page).map { element in
             Selectable(
                 id: element.record + 1, bounds: element.bounds, points: element.points, isArea: element.kind != .stroke,

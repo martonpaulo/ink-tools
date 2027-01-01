@@ -470,3 +470,30 @@ func joined() -> Int32 {
         return joinedNote
     }
 }
+
+/// The note that `turn` made last, until `turned` takes it (#341).
+private nonisolated(unsafe) var turnedNote: [UInt8] = []
+
+/// Turn page `page` (from 0) of the open note between portrait and landscape (#341): the answer is JSON,
+/// `{"refusal", "hidden"}`, `hidden` the ids of the elements the turn would take off the page, and `refusal` null when
+/// the note with the page turned, as `NoteWriter.turnPage` writes and proves it, waits for `turned`.
+@_expose(wasm, "turn")
+@_cdecl("page_reader_turn")
+func turn(page: Int32) -> Int32 {
+    answer {
+        turnedNote = []
+        let (turn, bytes) = try opened().turn(page: Int(page))
+        turnedNote = bytes ?? []
+        return try json(turn)
+    }
+}
+
+/// The bytes of the note `turn` made last, once; none after.
+@_expose(wasm, "turned")
+@_cdecl("page_reader_turned")
+func turned() -> Int32 {
+    answer {
+        defer { turnedNote = [] }
+        return turnedNote
+    }
+}
