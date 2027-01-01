@@ -1,5 +1,7 @@
 {
   "id": "inktools",
+  "form": "public-site",
+  "paths": ["/", "/help/", "/privacy/", "/404.html", "/robots.txt", "/sitemap.xml", "/.well-known/security.txt", "/build.txt"],
   "model": "family",
   "colors": {"action": {"fill": "#14110d", "text": "#faf8f2"}, "brand": "#14110d"},
   "sentence": "Plugins and computer tools for your Supernote: write, sync and play on your tablet, and edit your notes in your browser.",
