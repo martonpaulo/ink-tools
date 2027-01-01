@@ -98,7 +98,8 @@ export function startBackgrounds({ module, ask, note, adding, added, failed }) {
         mine.pngs[index] = picture.png
         const box = element('input', { type: 'checkbox', id: `backgrounds-pick-${index}`, value: String(index), checked: true })
         const preview = element('img', { src: address, alt: '', width: PREVIEW, height: Math.round(PREVIEW * height / width) })
-        list.append(element('li', {}, box, element('label', { htmlFor: box.id }, preview, element('span', { textContent: COPY.backgroundPicture(index, file.name) }))))
+        // The box sits in the caption row, never over the picture: the screens' measure refuses a control on a picture.
+        list.append(element('li', {}, element('label', { htmlFor: box.id }, preview, box, element('span', { textContent: COPY.backgroundPicture(index, file.name) }))))
       }
       const ready = mine.pngs.filter(Boolean).length
       count.textContent = ready === 0 ? COPY.backgroundsNone : COPY.backgroundsReady(ready, files.length)
