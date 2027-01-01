@@ -43,9 +43,14 @@ SENTENCES = [
     "Niña mira.", "Niña kesa.", "Niña tavo.",
     "Zork9 mira.", "Æble tavo.", "Æble kesa.", "Æble mira.",
 ]
+TARGETS = frozenset({"xx", "yy", CODE})
 ENTRIES = [
-    {"word": "tavo", "pos": "noun", "senses": [{"glosses": ["a house"]}]},
-    {"word": "kesa", "pos": "verb", "senses": [{"glosses": ["to walk"]}]},
+    {"word": "tavo", "pos": "noun", "senses": [{"glosses": ["a house"]}],
+     "translations": [{"lang_code": "yy", "word": "hus"}, {"lang_code": "yy", "word": "second"},
+                      {"code": "xx", "word": "dom"}, {"lang_code": "ww", "word": "untargeted"},
+                      {"lang_code": CODE, "word": "itself"}]},
+    {"word": "kesa", "pos": "verb", "senses": [{"glosses": ["to walk"], "translations": [
+        {"lang_code": "yy", "word": "x" * 41}, {"lang_code": "xx", "word": " gehen "}]}]},
     {"word": "mira", "pos": "adj", "senses": [{"glosses": ["bright"]}, {"glosses": ["clear"]},
                                               {"glosses": ["a slang sense"], "tags": ["vulgar"]}]},
     {"word": "lumo", "pos": "noun", "senses": [{"glosses": []}, {"glosses": ["light"]}]},
@@ -111,7 +116,20 @@ class Pack(unittest.TestCase):
     def build(self) -> dict:
         with tempfile.TemporaryDirectory() as tmp:
             paths = tree(pathlib.Path(tmp))
-            return p.build(CODE, paths["cldr"], paths["tatoeba"], paths["wiktextract"])
+            return p.build(CODE, paths["cldr"], paths["tatoeba"], paths["wiktextract"], targets=TARGETS)
+
+    def test_a_translation_is_the_first_word_per_target_language_of_the_entry_or_its_sense(self):
+        """Lookup translates offline from this table (#830): one word per pack language, never the pack's own."""
+        translations = self.build()["translations"]
+        self.assertEqual(translations["TAVO"], {"xx": "dom", "yy": "hus"})
+        self.assertEqual(translations["KESA"], {"xx": "gehen"})  # the 41-letter one is no word
+        self.assertNotIn("MIRA", translations)  # Wiktionary gives it none
+
+    def test_the_translation_targets_are_the_pack_languages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            packs = pathlib.Path(tmp) / "packs.json"
+            packs.write_text(json.dumps({"languages": [{"code": "xx"}, {"code": "yy"}]}), encoding="utf-8")
+            self.assertEqual(p.pack_languages(packs), frozenset({"xx", "yy"}))
 
     def test_words_come_most_frequent_first_and_only_when_wiktionary_has_them(self):
         pack = self.build()

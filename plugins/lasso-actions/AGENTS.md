@@ -67,7 +67,7 @@ defines it in pt then es through `src/dictionaries.ts` and inserts a 640 px text
 with no view. The installed language pack answers first, offline, its glosses credited to Wiktionary
 (ink-core's `packDefiner` over pack-store's `openPack`, bound in `src/packHost.ts`'s `packOpener`, [#830](https://github.com/martonpaulo/ink-tools/issues/830)); when nothing answered and a
 language had no pack, the press holds ui-kit's Needs state with the reason and the download step in
-Settings › Language Packs, and writes nothing. The packs hold no translation table, so translation stays online. «Insert Summary» ([#114](https://github.com/martonpaulo/ink-tools/issues/114)): `src/summary.ts` reads the lasso, asks ink-core's
+Settings › Language Packs, and writes nothing. A translation asks the pack of the word's language first, offline, from its `translations` table, then the online sources ([#830](https://github.com/martonpaulo/ink-tools/issues/830)). «Insert Summary» ([#114](https://github.com/martonpaulo/ink-tools/issues/114)): `src/summary.ts` reads the lasso, asks ink-core's
 Wikipedia extract (`summarizeFirst`, pt then es, 3 sentences) through `src/dictionaries.ts` and
 inserts the article title, the summary and «(Wikipedia)» in the same box; on by default, its id
 `FIRST_BUTTON_ID + 100`, clear of the translation ids; its device round is open. «Choose Image» ([#156](https://github.com/martonpaulo/supernote-tools/issues/156), owner D19 A): `src/choose.ts` reads the lasso, keeps the
@@ -77,7 +77,7 @@ the kept place; its search words start as the lassoed word and can be edited, an
 ([#174](https://github.com/martonpaulo/supernote-tools/issues/174), moved here from the retiring Lingo plugin by [#158](https://github.com/martonpaulo/supernote-tools/issues/158)): `src/modes.ts`'s `TRANSLATIONS`
 gives each direction of ink-core's `ALL_DIRECTIONS` its id after «Choose Image»; `src/translation.ts`
 reads the lasso, translates it in that one direction through ink-core's shared flow (`translateAll`:
-Wiktionary, then Apertium for PT-ES; a ZH input through the pinyin index) and inserts the line in
+the installed pack, then Wiktionary, then Apertium for PT-ES; a ZH input through the pinyin index) and inserts the line in
 the same 640 px box below the word as the definition (`src/textBox.ts`); its device round is open.
 Each button follows its Settings switch (`src/buttons.ts`); the switches live in `settings.json`
 in the private plugin folder, moved once from `MyStyle/Lookup/`

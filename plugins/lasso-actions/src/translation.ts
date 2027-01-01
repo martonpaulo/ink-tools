@@ -31,6 +31,7 @@ import {
 import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from './copy';
 import {SOURCE_NAMES, translators} from './dictionaries';
+import {packOpener} from './packHost';
 import {checkedRead, insertBox, readLasso} from './textBox';
 import {working} from './working';
 
@@ -46,7 +47,7 @@ export type TranslateDeps = {
 
 const DEVICE: TranslateDeps = {
   read: readLasso,
-  translate: query => translateFirst(translators(), query),
+  translate: query => translateFirst(translators(packOpener()), query),
   pinyin: cedictPinyinIndex,
   insert: insertText,
   fail: problem => working.hold(problem),

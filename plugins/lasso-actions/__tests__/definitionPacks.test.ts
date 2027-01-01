@@ -1,14 +1,16 @@
 /**
  * «Insert Definition» over the shared pack store (#830): a fake store holds a synthetic pack, read
  * through pack-store's own `openPack`; with no pack, the press shows the Needs state with the
- * download step. The packs hold no translation table, so only definitions come from them.
+ * download step. «Translate» asks the same pack's translation table first, then the online sources.
  */
 import {createHash} from 'crypto';
-import {LassoPlace} from '@ink-tools/ink-core';
+import {LassoPlace, PinyinIndex, translateFirst} from '@ink-tools/ink-core';
 import {HostResult, PackHost, PACK_CATALOG_PATH, serializeCatalog, storePath} from '@ink-tools/pack-store';
 import {ok} from '@ink-tools/sn-adapter/official';
 import {DefineDeps, defineLasso, definitionText, noPackProblem, packedDefine} from '../src/definition';
 import {packOpener} from '../src/packHost';
+import {translators} from '../src/dictionaries';
+import {TranslateDeps, translateLasso} from '../src/translation';
 import {copy} from '../src/copy';
 
 /** A synthetic pt pack in `build_pack.py`'s format 1. */
@@ -20,6 +22,7 @@ const PT_PACK = JSON.stringify({
   words: ['MACA'],
   scores: [1],
   clues: {MACA: 'fruto da macieira'},
+  translations: {MACA: {es: 'manzana'}},
   avoid: [],
 });
 
@@ -139,5 +142,32 @@ test('a pack whose bytes changed is refused by its hash, logged, and the online 
   expect(result.definitions).toEqual([]);
   expect(result.noPack).toEqual([]);
   expect(result.errors[0]).toMatch(/^pack pt: HASH_MISMATCH/);
+  expect(offline).toHaveBeenCalled();
+});
+
+function translatePress(store: PackHost, word: string) {
+  const insert = jest.fn(async () => ok(true));
+  const deps: TranslateDeps = {
+    read: async () => ({ok: true, value: {query: word, place}}),
+    translate: query => translateFirst(translators(packOpener(store), offline), query),
+    pinyin: () => new PinyinIndex({entries: []}),
+    insert,
+    log: () => {},
+    fail: jest.fn(),
+  };
+  return {deps, insert};
+}
+
+test('the installed pack translates the word offline, credited to Wiktionary', async () => {
+  const {deps, insert} = translatePress(fakeStore({pt: PT_PACK}), 'maçã');
+  expect(await translateLasso({from: 'pt', to: 'es'}, deps)).toEqual({ok: true, text: 'PT→ES maçã → manzana (Wiktionary)'});
+  expect(insert).toHaveBeenCalledTimes(1);
+  expect(offline).not.toHaveBeenCalled();
+});
+
+test('with no pack of the word language, the translation asks the online sources', async () => {
+  const {deps} = translatePress(fakeStore({}), 'maçã');
+  const result = await translateLasso({from: 'pt', to: 'es'}, deps);
+  expect(result).toEqual({ok: false, text: copy['translation.failed']('maçã')});
   expect(offline).toHaveBeenCalled();
 });

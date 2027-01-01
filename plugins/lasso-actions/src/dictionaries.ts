@@ -1,9 +1,9 @@
 /**
  * The one place Lookup's dictionary chains are built (#115, #158): feature code asks `defineFirst`
  * or `translateFirst` over these and never names a source (AGENTS.md › Rules). Definitions come
- * from the installed language pack first, offline (#830), then Wiktionary; translations from
- * Wiktionary, then Apertium as the PT-ES fallback (D29 B on #46, #127). The packs hold no
- * translation table today (#830), so the translation chain stays online. The pack opener comes in
+ * from the installed language pack first, offline (#830), then Wiktionary; translations from the
+ * pack of the word's language first, offline (#830), then Wiktionary, then Apertium as the PT-ES
+ * fallback (D29 B on #46, #127). The pack opener comes in
  * from the caller, so this file loads with no device (the lab reads it).
  */
 import {
@@ -48,9 +48,11 @@ export function summarize(
   return summarizeFirst(fetchTextWith(fetcher, USER_AGENT), term, languages);
 }
 
+/** The pack of the word's language, then Wiktionary, then Apertium; no pack asks the next source. */
 export function translators(
+  open: PackOpener,
   fetcher: typeof fetch = globalThis.fetch,
 ): DictionaryProvider[] {
   const fetchText = fetchTextWith(fetcher, USER_AGENT);
-  return [wiktionaryDefiner(fetchText), apertiumTranslator(fetchText)];
+  return [packDefiner(open), wiktionaryDefiner(fetchText), apertiumTranslator(fetchText)];
 }
