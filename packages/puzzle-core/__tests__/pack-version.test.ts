@@ -2,6 +2,7 @@
  * A word page keeps its puzzle across word pack versions (#1053): a page made from an installed
  * pack carries the pack's version in its code, a code of another version is never checked against
  * the new words, and a code with no version is read from the bundled lists, as before the packs.
+ * A code names any pack language, not only the bundled five.
  */
 import { createHash } from 'crypto';
 import { readFileSync } from 'fs';
@@ -12,23 +13,26 @@ import { packVersionToken, parsePuzzleCode, puzzleCode } from '../src/code';
 import { crosswordFromCode, generateCrossword } from '../src/crossword';
 import { codewordFromCode, generateCodeword } from '../src/codeword';
 import { fillInFromCode, generateFillIn } from '../src/fill-in';
+import { newWordSearch, wordSearchFromCode } from '../src/games/word-search';
 import { packClueBank, packWordList, readWordPack } from '../src/pack';
-import { olderWordPack, WordPackMismatchError, type WordList } from '../src/words';
+import { olderWordPack, WORD_LANGUAGES, WordPackMismatchError, type WordList } from '../src/words';
 import { WORD_LISTS } from '../src/words-data';
 
 // The fixture pack's synthetic words, named as a bundled language, so the codes' language tokens read it.
 const LANGUAGE = 'en';
-const FIXTURE = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'pack.json'), 'utf8')) as { words: string[]; scores: number[] };
+const FIXTURE = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'pack.json'), 'utf8')) as { language: string; words: string[]; scores: number[]; avoid: string[] };
 const V1 = '2027-01-01';
 const V2 = '2027-02-01';
 
-const bytesOf = (pack: object) => new TextEncoder().encode(JSON.stringify({ ...pack, language: LANGUAGE }));
+const bytesOf = (pack: object, language: string) => new TextEncoder().encode(JSON.stringify({ ...pack, language }));
 // Version 2 holds other words: the fixture's, most frequent last.
-const PACK_V1 = bytesOf(FIXTURE);
-const PACK_V2 = bytesOf({ ...FIXTURE, words: [...FIXTURE.words].reverse(), scores: [...FIXTURE.scores].reverse() });
+const packsOf = (language: string) => ({
+  v1: bytesOf(FIXTURE, language),
+  v2: bytesOf({ ...FIXTURE, words: [...FIXTURE.words].reverse(), scores: [...FIXTURE.scores].reverse() }, language),
+});
 
-const remote = (version: string, bytes: Uint8Array): RemotePack => ({
-  language: LANGUAGE,
+const remote = (language: string, version: string, bytes: Uint8Array): RemotePack => ({
+  language,
   version,
   size: bytes.length,
   sha256: createHash('sha256').update(bytes).digest('hex'),
@@ -37,14 +41,15 @@ const remote = (version: string, bytes: Uint8Array): RemotePack => ({
 });
 
 /** One tablet's store: version 1 installed, and `update` installing version 2 over it, as the store keeps one per language. */
-async function store() {
-  const v1 = remote(V1, PACK_V1);
-  const v2 = remote(V2, PACK_V2);
-  const host = fakeHost({ [v1.url]: PACK_V1, [v2.url]: PACK_V2 });
+async function store(language = LANGUAGE) {
+  const packs = packsOf(language);
+  const v1 = remote(language, V1, packs.v1);
+  const v2 = remote(language, V2, packs.v2);
+  const host = fakeHost({ [v1.url]: packs.v1, [v2.url]: packs.v2 });
   const installed = await installPack(host, v1);
   if (!installed.ok) throw new Error(installed.message);
   const read = async () => {
-    const pack = await readWordPack(host, LANGUAGE);
+    const pack = await readWordPack(host, language);
     if (!pack.ok) throw new Error(pack.message);
     return pack.value;
   };
@@ -144,5 +149,54 @@ describe('the other pack-fed word games carry and check the version too', () => 
     expect(crosswordFromCode(puzzleCode(puzzle.id), { en: bank })).toEqual(puzzle);
     expect(olderWordPack(puzzleCode(puzzle.id), { en: { ...bank, version: V2 } })).toBe(true);
     expect(() => crosswordFromCode(puzzleCode(puzzle.id), { en: { ...bank, version: V2 } })).toThrow(WordPackMismatchError);
+  });
+});
+
+describe('a page code of a pack language outside the bundled five', () => {
+  // The fixture's own language, a synthetic one none of the bundled lists holds.
+  const OUTSIDE = FIXTURE.language;
+
+  test('the fixture language is none of the bundled five', () => {
+    expect((WORD_LANGUAGES as readonly string[]).includes(OUTSIDE)).toBe(false);
+  });
+
+  test('a fill-in opens from its code, and is never checked against the next version', async () => {
+    const { read, update } = await store(OUTSIDE);
+    const list = packWordList(await read());
+    const puzzle = generateFillIn('7K2Q9X', 'easy', list);
+    const code = puzzleCode(puzzle.id);
+    expect(code).toBe('FI-ZZ-E-7K2Q9X-P20270101');
+    expect(fillInFromCode(code, { [OUTSIDE]: list })).toEqual(puzzle);
+    expect(olderWordPack(code, { [OUTSIDE]: list })).toBe(false);
+    await update();
+    const next = packWordList(await read());
+    expect(olderWordPack(code, { [OUTSIDE]: next })).toBe(true);
+    expect(() => fillInFromCode(code, { [OUTSIDE]: next })).toThrow(WordPackMismatchError);
+  });
+
+  test('with no pack of its language, a code says which list it needs', () => {
+    expect(() => fillInFromCode('FI-ZZ-E-7K2Q9X-P20270101', WORD_LISTS)).toThrow('needs the zz word list, which is not installed');
+    expect(olderWordPack('FI-ZZ-E-7K2Q9X-P20270101', WORD_LISTS)).toBe(false);
+  });
+
+  test('a codeword, a crossword and a word search open from their codes', async () => {
+    const { read } = await store(OUTSIDE);
+    const pack = await read();
+    const list = packWordList(pack);
+    const codeword = generateCodeword('C1', 9, 'easy', list);
+    expect(puzzleCode(codeword.id)).toBe('CW-9ZZ-E-C1-P20270101');
+    expect(codewordFromCode(puzzleCode(codeword.id), { [OUTSIDE]: list })).toEqual(codeword);
+
+    const bank = packClueBank(pack);
+    const crossword = generateCrossword('P1', 7, 'medium', bank);
+    expect(puzzleCode(crossword.id)).toBe('CR-7ZZ-M-P1-P20270101');
+    expect(crosswordFromCode(puzzleCode(crossword.id), { [OUTSIDE]: bank })).toEqual(crossword);
+
+    // A pack names no themes yet (packWordList's shortcut), so this source gives its list one.
+    const words = list.words.filter(word => [...word].length >= 4 && [...word].length <= 6).slice(0, 8);
+    const source = { list: { ...list, themes: [{ tier: 'easy' as const, name: 'Fixture', words }] }, avoid: FIXTURE.avoid };
+    const search = newWordSearch('Q4', OUTSIDE, 'easy', source);
+    expect(search.code).toBe('WS-12ZZ-E-Q4-P20270101');
+    expect(wordSearchFromCode(search.code, { [OUTSIDE]: source })).toEqual(search);
   });
 });

@@ -124,7 +124,9 @@ describe('generateArrowword', () => {
   test('a code gives the same puzzle again, and a code of another game or language is refused', () => {
     expect(arrowwordFromCode('aw-de8x8-m-p1', banks)).toEqual(generateArrowword('P1', 'medium', banks.de));
     expect(() => arrowwordFromCode('CR-9DE-M-P1', banks)).toThrow('not an arrowword code');
-    expect(() => arrowwordFromCode('AW-XX8X8-M-P1', banks)).toThrow('not an arrowword code');
+    expect(() => arrowwordFromCode('AW-8X8-M-P1', banks)).toThrow('not an arrowword code');
+    // A language outside the bundled five is a language whose bank is missing, not a wrong code (#1053).
+    expect(() => arrowwordFromCode('AW-XX8X8-M-P1', banks)).toThrow('needs the xx clue bank');
     expect(() => arrowwordFromCode('AW-DE5X5-M-P1', banks)).toThrow('its band makes DE8X8');
     expect(() => arrowwordFromCode('AW-DE8X8-M-P1', { en: banks.en })).toThrow('needs the de clue bank');
   });

@@ -52,10 +52,37 @@ export function wordLanguageOffers(lists: Partial<Record<WordLanguage, Pick<Word
   });
 }
 
+/**
+ * A language as a code's size token holds it: the pack's language subtag, two or three letters, as
+ * `@ink-tools/pack-store`'s catalog accepts it, so a page can name any pack language, not only the
+ * bundled five (#1053).
+ * shortcut: a tag with a script or region subtag (`pt-BR`) cannot be named, as a code part holds no
+ * dash; `packs.json` lists none. Give the token a subtag form when a pack of one is added.
+ */
+const LANGUAGE_TOKEN = '[A-Z]{2,3}';
+
+/** Where each word game's size token holds its language (#1053): `EN`, `13PT`, `PT7X7`. */
+const LANGUAGE_IN_SIZE: Partial<Record<Game, RegExp>> = {
+  'fill-in': new RegExp(`^(${LANGUAGE_TOKEN})$`),
+  codeword: new RegExp(`^\\d+(${LANGUAGE_TOKEN})$`),
+  crossword: new RegExp(`^\\d+(${LANGUAGE_TOKEN})$`),
+  'word-search': new RegExp(`^\\d+(${LANGUAGE_TOKEN})$`),
+  arrowword: new RegExp(`^(${LANGUAGE_TOKEN})\\d+X\\d+$`),
+};
+
+/**
+ * The language, lower case, that a `game`'s size token names, any pack language as well as a
+ * bundled one (#1053); null for a token of another shape, or a game with no words.
+ */
+export function languageInSize(game: Game, size: string): string | null {
+  return LANGUAGE_IN_SIZE[game]?.exec(size.toUpperCase())?.[1].toLowerCase() ?? null;
+}
+
+const LANGUAGE_AFTER_SIDE = new RegExp(`^\\d*(${LANGUAGE_TOKEN})$`);
+
 /** The language a word game's size token names, `EN` or `13PT`, or null when it names none. */
-export function languageOfToken(size: string): WordLanguage | null {
-  const found = size.match(/[A-Z]+$/i)?.[0].toLowerCase();
-  return WORD_LANGUAGES.find(language => language === found) ?? null;
+export function languageOfToken(size: string): string | null {
+  return LANGUAGE_AFTER_SIDE.exec(size.toUpperCase())?.[1].toLowerCase() ?? null;
 }
 
 export type ThemeTier = 'easy' | 'medium' | 'hard';
@@ -166,18 +193,37 @@ export function sourceOfCode<T extends { version?: string }>(code: string, id: P
   throw new WordPackMismatchError(`«${code}» was made from ${made}, not ${now}`);
 }
 
-/** Where each word game's size token holds its language (#1053): `EN`, `13PT`, `PT7X7`. */
-const LANGUAGE_IN_SIZE: Partial<Record<Game, RegExp>> = {
-  'fill-in': /^([A-Z]+)$/,
-  codeword: /^\d+([A-Z]+)$/,
-  crossword: /^\d+([A-Z]+)$/,
-  'word-search': /^\d+([A-Z]+)$/,
-  arrowword: /^([A-Z]+)\d+X\d+$/,
-};
-
 /** The language, lower case, a word game's code names; null for a code of another game. */
 export function wordLanguageOfCode(id: PuzzleId): string | null {
-  return LANGUAGE_IN_SIZE[id.game]?.exec(id.size)?.[1].toLowerCase() ?? null;
+  return languageInSize(id.game, id.size);
+}
+
+/** The word page a code names: its id, its language and the words it is made from now (#1053). */
+export interface WordPageOfCode<T> {
+  id: PuzzleId;
+  language: string;
+  source: T;
+}
+
+/**
+ * The `game` page `code` names, with its language's source in `sources`: a bundled list or any
+ * installed pack (#1053). Throws on a code of another game (`article` starts the game's name in the
+ * message, `a fill-in`), on a language `sources` lacks, naming `kind`, and a `WordPackMismatchError`
+ * on a code made from another word pack than the source.
+ */
+export function wordPageOfCode<T extends { language: string; version?: string }>(
+  code: string,
+  game: Game,
+  sources: Readonly<Partial<Record<string, T>>>,
+  article: string,
+  kind = 'word list',
+): WordPageOfCode<T> {
+  const id = parsePuzzleCode(code);
+  const language = id.game === game ? wordLanguageOfCode(id) : null;
+  if (language === null) throw new RangeError(`«${code}» is not ${article} code`);
+  const source = sources[language];
+  if (!source) throw new RangeError(`«${code}» needs the ${language} ${kind}, which is not installed`);
+  return { id, language, source: sourceOfCode(code, id, source) };
 }
 
 /**

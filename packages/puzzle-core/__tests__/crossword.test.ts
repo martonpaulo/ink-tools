@@ -143,7 +143,10 @@ describe('generateCrossword', () => {
     expect(puzzleCode(puzzle.id)).toBe('CR-9PT-E-7K2');
     expect(parseCrosswordSize(parsePuzzleCode('CR-9PT-E-7K2').size)).toEqual({ size: 9, language: 'pt' });
     expect(crosswordSizeToken(13, 'es')).toBe('13ES');
-    expect(() => parseCrosswordSize('13IT')).toThrow('not a crossword size');
+    // Any pack language names a crossword, Italian too, not only the bundled five (#1053).
+    expect(parseCrosswordSize('13IT')).toEqual({ size: 13, language: 'it' });
+    expect(parseCrosswordSize('9EPO')).toEqual({ size: 9, language: 'epo' });
+    for (const size of ['13', '130EN', '13E', '13ABCD', 'EN13']) expect(() => parseCrosswordSize(size)).toThrow('not a crossword size');
   });
 
   test('a code gives the same puzzle again, and a code of another game or language is refused', () => {

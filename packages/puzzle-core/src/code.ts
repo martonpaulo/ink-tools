@@ -9,7 +9,9 @@
  *
  * A word game made from an installed word pack adds the pack's version as a fifth part (#1053), as
  * the same seed makes another puzzle from another pack's words; a code with four parts was made
- * from the bundled word lists, as every code made before the packs was.
+ * from the bundled word lists, as every code made before the packs was. A word game's size token
+ * names its language by the pack's two or three letters, so it names any pack language, not only
+ * the bundled five (`words.ts`, #1053).
  */
 
 export const DIFFICULTIES = ['easy', 'medium', 'hard', 'expert'] as const;

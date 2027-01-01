@@ -12,11 +12,11 @@
  * way to fill the grid.
  */
 
-import { parsePuzzleCode, puzzleCode, type Difficulty, type PuzzleId } from './code';
+import { puzzleCode, type Difficulty, type PuzzleId } from './code';
 import { ARROWWORD_BANK } from './arrowword-bank';
 import { childSeed, createRandom, digest, type Random } from './random';
 import { bankPair, findInBank, pickFromBank, type SeedBankEntry } from './seed-bank';
-import { WORD_LANGUAGES, type WordLanguage } from './words';
+import { wordPageOfCode, type WordLanguage } from './words';
 
 export interface ClueEntry {
   /** The answer, in the language's grid letters. */
@@ -369,15 +369,12 @@ export function newArrowword(seed: string, difficulty: Difficulty, bank: ClueBan
 
 /**
  * The arrowword `code` names, the same as when it was made, from its language's bank in `banks`:
- * the size token holds the language, then the columns and rows, `PT7X7` (#401). Throws on a code
- * of another game, or of a language `banks` lacks. A banked code opens its bank entry (#401).
+ * the size token holds the language, then the columns and rows, `PT7X7` (#401), any pack language's
+ * token too (#1053). Throws on a code of another game, or of a language `banks` lacks. A banked code
+ * opens its bank entry (#401).
  */
-export function arrowwordFromCode(code: string, banks: Partial<Record<WordLanguage, ClueBank>>): Arrowword {
-  const id = parsePuzzleCode(code);
-  const language = id.game === 'arrowword' ? /^([A-Z]+)\d+X\d+$/.exec(id.size)?.[1].toLowerCase() : undefined;
-  if (!language || !WORD_LANGUAGES.includes(language as WordLanguage)) throw new RangeError(`«${code}» is not an arrowword code`);
-  const bank = banks[language as WordLanguage];
-  if (!bank) throw new RangeError(`«${code}» needs the ${language} clue bank, which is not installed`);
+export function arrowwordFromCode(code: string, banks: Readonly<Partial<Record<string, ClueBank>>>): Arrowword {
+  const { id, source: bank } = wordPageOfCode(code, 'arrowword', banks, 'an arrowword', 'clue bank');
   // A banked code makes its one attempt again; a code made live, or one whose entry no longer holds, is made live.
   const entry = ARROWWORD_DIFFICULTIES.includes(id.difficulty) ? findInBank(ARROWWORD_BANK, pairOf(bank.language, id.difficulty), id.seed) : null;
   const puzzle = (entry && ofEntry(entry, id.difficulty, bank)) ?? generateArrowword(id.seed, id.difficulty, bank);

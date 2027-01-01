@@ -16,7 +16,8 @@ describe('wordLanguageOffers', () => {
 });
 
 describe('languageOfToken', () => {
-  it.each([['EN', 'en'], ['13PT', 'pt'], ['9', null], ['XX', null]])('reads %s as %p', (token, language) => {
+  // Any pack language's two or three letters, not only the bundled five (#1053).
+  it.each([['EN', 'en'], ['13PT', 'pt'], ['13it', 'it'], ['XX', 'xx'], ['EPO', 'epo'], ['9', null], ['E', null], ['ABCD', null], ['PT7X7', null]])('reads %s as %p', (token, language) => {
     expect(languageOfToken(token)).toBe(language);
   });
 });

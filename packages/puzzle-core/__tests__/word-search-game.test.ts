@@ -59,7 +59,8 @@ describe('newWordSearch', () => {
 
   test.each([
     ['SU-9-H-Q4', 'a sudoku code'],
-    ['WS-15XX-H-Q4', 'is not a side and one of'],
+    ['WS-15-H-Q4', 'is not a word search code'],
+    ['WS-15XX-H-Q4', 'needs the xx word list, which is not installed'],
     ['WS-12EN-H-Q4', 'is 15 cells wide, not 12'],
     ['WS-15EN-X-Q4', 'not expert'],
   ])('the code %s is refused: %s', (code, why) => {

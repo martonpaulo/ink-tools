@@ -12,12 +12,12 @@
  * `medium`, none for `hard`.
  */
 
-import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
+import { type Difficulty, type PuzzleId } from './code';
 import { checkCells, readCells, type CheckResult, type InkStroke, type Recognize } from './check';
 import { type Grid } from './page/grid';
 import { childSeed, createRandom, type Random } from './random';
 import { isGridLetter, withoutAccents } from '@ink-tools/ink-core/languages';
-import { WORD_LANGUAGES, alphabetPattern, gridPattern, sourceOfCode, withPackOf, type WordLanguage } from './words';
+import { alphabetPattern, gridPattern, languageInSize, withPackOf, wordPageOfCode } from './words';
 
 export interface CrosswordClueEntry {
   /** In the language's grid letters (the word lists of #381). */
@@ -69,19 +69,19 @@ const CROSSWORD_ATTEMPTS = 8;
 const FILLED_CELLS_FLOOR = 0.34;
 /** The first answer spans at least this share of the side, so the fill grows from the middle. */
 const FIRST_ANSWER_SHARE = 0.6;
-const SIZE_AND_LANGUAGE = /^(\d{1,2})([A-Z]{2})$/;
+const SIDE = /^\d{1,2}(?!\d)/;
 
 /** The size token of a puzzle code: the side and the language, `13EN`. */
 export function crosswordSizeToken(size: number, language: string): string {
   return `${size}${language.toUpperCase()}`;
 }
 
-/** The side and the language a size token names, or an error. */
-export function parseCrosswordSize(size: string): { size: number; language: WordLanguage } {
-  const match = SIZE_AND_LANGUAGE.exec(size.toUpperCase());
-  const language = match?.[2].toLowerCase() as WordLanguage | undefined;
-  if (!match || !language || !WORD_LANGUAGES.includes(language)) throw new RangeError(`«${size}» is not a crossword size such as 13EN`);
-  return { size: Number(match[1]), language };
+/** The side and the language a size token names, a bundled list's or any pack's (#1053), or an error. */
+export function parseCrosswordSize(size: string): { size: number; language: string } {
+  const side = SIDE.exec(size)?.[0];
+  const language = languageInSize('crossword', size);
+  if (side === undefined || language === null) throw new RangeError(`«${size}» is not a crossword size such as 13EN`);
+  return { size: Number(side), language };
 }
 
 const STEP: Readonly<Record<CrosswordDirection, readonly [number, number]>> = { across: [0, 1], down: [1, 0] };
@@ -376,13 +376,9 @@ export function generateCrossword(seed: string, size: number, difficulty: Diffic
  * language `banks` lacks, and a `WordPackMismatchError` on a code made from another word pack than
  * the bank (#1053).
  */
-export function crosswordFromCode(code: string, banks: Partial<Record<WordLanguage, CrosswordClueBank>>): Crossword {
-  const id = parsePuzzleCode(code);
-  if (id.game !== 'crossword') throw new RangeError(`«${code}» is not a crossword code`);
-  const { size, language } = parseCrosswordSize(id.size);
-  const bank = banks[language];
-  if (!bank) throw new RangeError(`«${code}» needs the ${language} clue bank, which is not installed`);
-  return generateCrossword(id.seed, size, id.difficulty, sourceOfCode(code, id, bank));
+export function crosswordFromCode(code: string, banks: Readonly<Partial<Record<string, CrosswordClueBank>>>): Crossword {
+  const { id, source } = wordPageOfCode(code, 'crossword', banks, 'a crossword', 'clue bank');
+  return generateCrossword(id.seed, parseCrosswordSize(id.size).size, id.difficulty, source);
 }
 
 /** Each letter cell the player fills, with its letter: the givens are printed, never checked. */

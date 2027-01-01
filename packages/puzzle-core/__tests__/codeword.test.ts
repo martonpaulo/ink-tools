@@ -73,7 +73,10 @@ describe('generateCodeword', () => {
     const puzzle = generateCodeword('S', 9, 'hard', WORD_LISTS.es);
     expect(codewordFromCode('cw-9es-h-s', WORD_LISTS)).toEqual(puzzle);
     expect(() => codewordFromCode('FI-ES-H-S', WORD_LISTS)).toThrow('not a codeword code');
-    expect(() => codewordFromCode('CW-9XX-H-S', WORD_LISTS)).toThrow('not a codeword code');
+    expect(() => codewordFromCode('CW-9-H-S', WORD_LISTS)).toThrow('not a codeword code');
+    expect(() => codewordFromCode('CW-ES-H-S', WORD_LISTS)).toThrow('not a codeword code');
+    // A language outside the bundled five is a language whose list is missing, not a wrong code (#1053).
+    expect(() => codewordFromCode('CW-9XX-H-S', WORD_LISTS)).toThrow('needs the xx word list');
     expect(() => codewordFromCode('CW-9ES-H-S', { en: WORD_LISTS.en })).toThrow('needs the es word list');
   });
 

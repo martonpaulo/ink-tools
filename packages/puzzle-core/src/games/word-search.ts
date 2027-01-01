@@ -20,7 +20,7 @@ import { type Raster } from '../page/raster';
 import { copyRaster, drawPolyline, drawStrikeCheck, VIEW_ANSWER_PX, type Segment } from '../page/view';
 import { childSeed, createRandom } from '../random';
 import { DIRECTIONS, generateWordSearch, type WordSearch } from '../word-search';
-import { WORD_LANGUAGES, sourceOfCode, withPackOf, type ThemeTier, type WordLanguage, type WordList } from '../words';
+import { withPackOf, wordPageOfCode, type ThemeTier, type WordList } from '../words';
 
 export type WordSearchBand = ThemeTier;
 export const WORD_SEARCH_GAME_BANDS: readonly WordSearchBand[] = ['easy', 'medium', 'hard'];
@@ -35,7 +35,8 @@ export interface WordSearchSource {
 }
 
 export interface WordSearchGame {
-  language: WordLanguage;
+  /** A bundled list's language, or an installed pack's (#1053). */
+  language: string;
   band: WordSearchBand;
   /** The theme's name in the language, the list's title on the page, in the page font's letters. */
   theme: string;
@@ -84,12 +85,12 @@ export function pageTitle(name: string): string {
 /** The accented letters the page font draws (#379); every other one folds through the registry (#500). */
 const FONT_ACCENTED = ['ñ', 'Ñ'];
 
-function sizeToken(side: number, language: WordLanguage): string {
+function sizeToken(side: number, language: string): string {
   return `${side}${language.toUpperCase()}`;
 }
 
 /** A new word search of the language and band from the seed. Throws on a list with no theme of that band. */
-export function newWordSearch(seed: string, language: WordLanguage, band: WordSearchBand, source: WordSearchSource): WordSearchGame {
+export function newWordSearch(seed: string, language: string, band: WordSearchBand, source: WordSearchSource): WordSearchGame {
   if (!WORD_SEARCH_GAME_BANDS.includes(band)) throw new RangeError(`a word search offers ${WORD_SEARCH_GAME_BANDS.join(', ')}, not ${band}`);
   if (source.list.language !== language) throw new Error(`the ${source.list.language} list was passed for a ${language} word search`);
   const themes = source.list.themes.filter(theme => theme.tier === band);
@@ -104,20 +105,21 @@ export function newWordSearch(seed: string, language: WordLanguage, band: WordSe
 }
 
 /**
- * The word search a code names, from the sources of every language. Throws naming the wrong part,
- * and a `WordPackMismatchError` on a code made from another word pack than the list (#1053).
+ * The word search a code names, from the source of its language in `sources`, a bundled list's or
+ * any installed pack's (#1053). Throws naming the wrong part, or the language `sources` lacks, and a
+ * `WordPackMismatchError` on a code made from another word pack than the list (#1053).
  */
-export function wordSearchFromCode(code: string, sources: Readonly<Record<WordLanguage, WordSearchSource>>): WordSearchGame {
-  const id = parsePuzzleCode(code);
-  if (id.game !== 'word-search') throw new RangeError(`«${code}» is a ${id.game} code, not a word search one`);
-  const match = /^(\d+)([A-Z]{2})$/.exec(id.size);
-  const language = WORD_LANGUAGES.find(lang => match && lang.toUpperCase() === match[2]);
-  if (!match || !language) throw new RangeError(`«${id.size}» is not a side and one of ${WORD_LANGUAGES.join(', ')}`);
+export function wordSearchFromCode(code: string, sources: Readonly<Partial<Record<string, WordSearchSource>>>): WordSearchGame {
+  const game = parsePuzzleCode(code).game;
+  if (game !== 'word-search') throw new RangeError(`«${code}» is a ${game} code, not a word search one`);
+  // The pack version is the list's, so the lists stand for their sources.
+  const lists = Object.fromEntries(Object.entries(sources).map(([language, source]) => [language, source?.list]));
+  const { id, language } = wordPageOfCode(code, 'word-search', lists, 'a word search');
+  const side = parseInt(id.size, 10);
   const band = id.difficulty as Difficulty;
   if (!WORD_SEARCH_GAME_BANDS.includes(band as WordSearchBand)) throw new RangeError(`a word search offers ${WORD_SEARCH_GAME_BANDS.join(', ')}, not ${band}`);
-  if (Number(match[1]) !== WORD_SEARCH_SIDES[band as WordSearchBand]) throw new RangeError(`a ${band} word search is ${WORD_SEARCH_SIDES[band as WordSearchBand]} cells wide, not ${match[1]}`);
-  const source = sources[language];
-  sourceOfCode(code, id, source.list);
+  if (side !== WORD_SEARCH_SIDES[band as WordSearchBand]) throw new RangeError(`a ${band} word search is ${WORD_SEARCH_SIDES[band as WordSearchBand]} cells wide, not ${side}`);
+  const source = sources[language] as WordSearchSource;
   return newWordSearch(id.seed, language, band as WordSearchBand, source);
 }
 
