@@ -246,6 +246,13 @@ extension NoteWriter {
         _ file: NoteFile, prefix: [UInt8], addresses: [Int],
         pageKey: (Metadata.Pair, Int) throws -> [Metadata.Pair]
     ) throws -> [UInt8] {
+        try withFooter(file, prefix: prefix, pairs: try pageListPairs(file, addresses: addresses, pageKey: pageKey))
+    }
+
+    /// The pairs of the footer `pageListFooter` writes.
+    static func pageListPairs(
+        _ file: NoteFile, addresses: [Int], pageKey: (Metadata.Pair, Int) throws -> [Metadata.Pair]
+    ) throws -> [Metadata.Pair] {
         let added = Set(addresses).subtracting(try pageAddresses(file)).count
         var pairs: [Metadata.Pair] = []
         var pagesWritten = false
@@ -262,6 +269,6 @@ extension NoteWriter {
                 pairs.append(pair.key == dirtyKey ? try dirty(pair, adding: added) : pair)
             }
         }
-        return try withFooter(file, prefix: prefix, pairs: pairs)
+        return pairs
     }
 }

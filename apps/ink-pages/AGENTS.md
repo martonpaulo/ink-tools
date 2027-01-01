@@ -103,6 +103,9 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
   - a page added, duplicated or deleted, and a new empty note: `NoteWriter.addPage`, `duplicatePage`, `removePage` and `emptyNote`,
     each only new blocks and a new footer; a link into a deleted page is named first (`linksInto`), the last page stays, and a Manta
     landscape page or another model is refused ([#922](https://github.com/martonpaulo/ink-tools/issues/922)). The tablet's reading of them waits for its device check.
+  - pages of another note, a join first: `NoteWriter.copyPages` copies each page with every block it names, its Headings, keywords
+    and links, refuses notes of two page sizes or storages, a note and its own copy, and what `unmeasured` names (`PageTransferRefusal`),
+    names a link that would lead to a page left behind (`linksLeaving`), and reads each copied page back against its source ([#338](https://github.com/martonpaulo/ink-tools/issues/338)).
   - Revert to Backup: the backup's own bytes through `replaceNote`, compared byte for byte.
   - an erase, a lasso Delete or a partial erase of ink, a partial erase of a polygon, and a lasso move of one text box:
     `NoteWriter.change` leaves the marks firmware 3.32.46 leaves, measured on the owner's reference notes ([#911](https://github.com/martonpaulo/ink-tools/issues/911),

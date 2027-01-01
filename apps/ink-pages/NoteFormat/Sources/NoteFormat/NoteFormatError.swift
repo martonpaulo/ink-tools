@@ -47,6 +47,8 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
     case textUnavailable
     /// A picture in a format this system does not read, by the format's name (#973).
     case unsupportedPicture(String)
+    /// The pages of one note cannot go into another, for the reason named (#338).
+    case transferRefused(PageTransferRefusal)
 
     /// The sentence a caller shows through `localizedDescription`, never the system's «error 5» (#891).
     public var errorDescription: String? { description }
@@ -95,6 +97,8 @@ public enum NoteFormatError: LocalizedError, Equatable, CustomStringConvertible 
             return "The copy of the tablet's font in Ink Pages cannot be read, so it cannot draw a text."
         case .unsupportedPicture(let format):
             return "A \(format) picture cannot be read on this system; give it as a PNG."
+        case .transferRefused(let refusal):
+            return "The pages of one note cannot go into the other: \(refusal.rawValue)."
         }
     }
 

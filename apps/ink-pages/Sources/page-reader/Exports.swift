@@ -410,3 +410,45 @@ func zoom(shown: Double, larger: Int32) -> Double { nextZoom(from: shown, larger
 @_expose(wasm, "zoomSteps")
 @_cdecl("page_reader_zoom_steps")
 func zoomSteps() -> Int32 { answer { try json(PageSteps.all) } }
+
+/// The note that `join` made last, until `joined` takes it (#338).
+private nonisolated(unsafe) var joinedNote: [UInt8] = []
+
+/// What `join` answers: why the second note's pages cannot go into the first, a `PageTransferRefusal`, or null, and
+/// how many pages the second note has.
+struct JoinAnswer: Encodable {
+    @OrNull var refusal: String?
+    let pages: Int
+}
+
+/// Join with Another Note (#338): the input is the bytes of a note, `length` of them, then those of another. The
+/// answer is JSON, `{"refusal", "pages"}`, `pages` the second note's page count, and `refusal` null when the first note with every page of the second after its own pages, as
+/// `NoteWriter.copyPages` writes and proves it, waits for `joined`. Needs no open note.
+@_expose(wasm, "join")
+@_cdecl("page_reader_join")
+func join(length: Int32) -> Int32 {
+    answer {
+        joinedNote = []
+        let bytes = takeInput()
+        let split = Int(length)
+        guard split >= 0, split <= bytes.count else { throw PageFailure.damaged }
+        let first = try NoteFile(bytes: Array(bytes[..<split]))
+        let second = try NoteFile(bytes: Array(bytes[split...]))
+        let pages = Array(second.pages.indices)
+        if let refusal = NoteWriter.transferRefusal(from: second, pages: pages, into: first) {
+            return try json(JoinAnswer(refusal: refusal.rawValue, pages: pages.count))
+        }
+        joinedNote = try NoteWriter.copyPages(second, pages: pages, into: first, at: first.pages.count)
+        return try json(JoinAnswer(refusal: nil, pages: pages.count))
+    }
+}
+
+/// The bytes of the note `join` made last, once; none after.
+@_expose(wasm, "joined")
+@_cdecl("page_reader_joined")
+func joined() -> Int32 {
+    answer {
+        defer { joinedNote = [] }
+        return joinedNote
+    }
+}
