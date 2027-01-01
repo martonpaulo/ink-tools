@@ -128,3 +128,30 @@ test('every page the extension draws has the tablet picture\'s greys', inBrave, 
   }
   assert.ok(compared > 0, 'no sample note has the tablet\'s picture beside it')
 })
+
+test('the measure lets a check box sit on the picture of its own label, and no other', inBrave, async () => {
+  await page.evaluate(`(() => {
+    const label = document.createElement('label')
+    label.htmlFor = 'pick-test'
+    const img = document.createElement('img')
+    img.width = 40; img.height = 40
+    img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+    label.append(img)
+    const box = document.createElement('input')
+    box.type = 'checkbox'; box.id = 'pick-test'
+    box.style.cssText = 'position:absolute;top:0;left:0;width:20px;height:20px'
+    const other = document.createElement('input')
+    other.type = 'checkbox'; other.id = 'pick-other'
+    other.style.cssText = 'position:absolute;top:0;left:0;width:20px;height:20px'
+    const holder = document.createElement('div')
+    holder.id = 'pick-holder'
+    holder.style.cssText = 'position:relative;height:50px'
+    holder.append(box, label)
+    document.querySelector('#start').append(holder)
+    window.__other = other
+  })()`)
+  assert.deepEqual((await page.evaluate(MEASURE)).filter((one) => one.includes('pick-')), [])
+  await page.evaluate(`document.querySelector('#pick-holder').append(window.__other)`)
+  const problems = await page.evaluate(MEASURE)
+  assert.ok(problems.some((one) => one.includes('pick-other')), problems.join('\n'))
+})

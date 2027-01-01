@@ -260,6 +260,8 @@ export const MEASURE = `(() => {
   for (const [at, [one, box]] of boxes.entries()) {
     for (const [other, otherBox] of boxes.slice(at + 1)) {
       if (one.contains(other) || other.contains(one)) continue
+      // A check box drawn on the corner of its own label's picture is the design, not a clash.
+      if ([one, other].some((box, side) => box.labels?.length && [...box.labels].some((label) => label.contains([one, other][1 - side])))) continue
       const width = Math.min(box.right, otherBox.right) - Math.max(box.left, otherBox.left)
       const height = Math.min(box.bottom, otherBox.bottom) - Math.max(box.top, otherBox.top)
       if (width > 0.5 && height > 0.5) problems.push('overlap: ' + name(one) + ' and ' + name(other))
