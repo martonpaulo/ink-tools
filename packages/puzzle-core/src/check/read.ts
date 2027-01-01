@@ -192,6 +192,13 @@ async function readCell<E>(index: number, strokes: readonly InkStroke<E>[], reco
  * per cell for a row whose answer does not count its inked cells. Answers one read per given cell,
  * in the given order; a cell with no ink is `empty` and costs no call.
  *
+ * With `expected`, a row answer that is the expected values less a few, in one way only, names the
+ * cells whose ink the call lost: those are read alone, and the rest of the row again in one call,
+ * read as a row is. On the Manta a 12 x 12 Kakuro's rows lost an 8 each, as «961794 68» for 9 cells,
+ * and reading those rows cell by cell took 24 of the Check's 35 calls, 0.5 s each (#570). The rest
+ * call reads only cells whose answer came back in order, so it trusts the recognizer no more than a
+ * row call does; when it does not count its cells either, they are read cell by cell.
+ *
  * With `expected`, a cell whose piece of the row answer is not a value of the alphabet, or is not
  * the expected value, is read again alone, and that read stands: the row call reads a word, and
  * the word can bend a right letter. On a Fill-in page (Manta, #398) the row TRAGIC came back
@@ -220,23 +227,63 @@ export async function readCells<E>(
     else rows.set(row, [index]);
   }
   const x = (index: number): number => cellCenter(grid, index % grid.columns, Math.floor(index / grid.columns))[0];
-  for (const inked of rows.values()) {
-    inked.sort((a, b) => x(a) - x(b));
+  const inkOf = (index: number): readonly InkStroke<E>[] => byCell.get(index) ?? [];
+  const readRow = async (inked: readonly number[], recover: boolean): Promise<void> => {
     const answer = await call(
       recognize,
-      inked.flatMap(index => (byCell.get(index) ?? []).map(stroke => stroke.element)),
+      inked.flatMap(index => inkOf(index).map(stroke => stroke.element)),
     );
     const pieces = answer.ok && answer.text !== null ? splitRow(answer.text, inked.length, alphabet) : null;
     if (pieces) {
       for (const [i, index] of inked.entries()) {
         const read = readOf(index, pieces[i], alphabet);
-        reads.set(index, doubtful(read, expected?.get(index), alphabet) ? await readCell(index, byCell.get(index) ?? [], recognize, alphabet) : read);
+        reads.set(index, doubtful(read, expected?.get(index), alphabet) ? await readCell(index, inkOf(index), recognize, alphabet) : read);
       }
-      continue;
+      return;
     }
-    for (const index of inked) reads.set(index, await readCell(index, byCell.get(index) ?? [], recognize, alphabet));
+    const lost = recover && answer.ok && answer.text !== null && expected ? lostCells(answer.text, inked, expected, alphabet) : null;
+    if (lost) {
+      for (const index of lost) reads.set(index, await readCell(index, inkOf(index), recognize, alphabet));
+      await readRow(inked.filter(index => !lost.includes(index)), false);
+      return;
+    }
+    for (const index of inked) reads.set(index, await readCell(index, inkOf(index), recognize, alphabet));
+  };
+  for (const inked of rows.values()) {
+    inked.sort((a, b) => x(a) - x(b));
+    await readRow(inked, true);
   }
   return cells.map(index => reads.get(index) as CellRead);
+}
+
+/**
+ * The cells a row answer left out, when the answer is the expected values of the inked cells with
+ * some left out, and only one choice of cells gives it; else null. Only for one symbol per cell, and
+ * only when at least two cells are left to read again in one call, so the way back never costs more
+ * calls than reading each cell alone.
+ */
+function lostCells(text: string, inked: readonly number[], expected: ReadonlyMap<number, string>, alphabet: Alphabet): number[] | null {
+  if (!SINGLE[alphabet]) return null;
+  const got = [...text.replace(/\s+/g, '')].map(ch => normalizeRead(ch, alphabet));
+  const want = inked.map(index => {
+    const value = expected.get(index);
+    return value === undefined ? null : normalizeRead(value, alphabet);
+  });
+  if (got.length === 0 || got.length > inked.length - 1 || got.some(ch => ch === null) || want.some(ch => ch === null)) return null;
+  // The answer is a subsequence of the expected values in one way only when its earliest and its
+  // latest match use the same cells.
+  const earliest: number[] = [];
+  for (let i = 0, j = 0; i < got.length; i++, j++) {
+    while (j < want.length && !sameValue(got[i] as string, want[j] as string, alphabet)) j++;
+    if (j === want.length) return null;
+    earliest.push(j);
+  }
+  for (let i = got.length - 1, j = want.length - 1; i >= 0; i--, j--) {
+    while (!sameValue(got[i] as string, want[j] as string, alphabet)) j--;
+    if (j !== earliest[i]) return null;
+  }
+  const lost = inked.filter((_, j) => !earliest.includes(j));
+  return inked.length - lost.length >= 2 ? lost : null;
 }
 
 /** Whether a cell's piece of a row answer is worth reading again alone: not a value, or not the expected one. */

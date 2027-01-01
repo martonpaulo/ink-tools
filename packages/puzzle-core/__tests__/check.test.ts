@@ -15,8 +15,8 @@ import {
   type InkStroke,
   type ReadText,
 } from '../src/check';
-import { generateKakuro } from '../src/kakuro';
-import { checkKakuro, kakuroPageSpec } from '../src/kakuro-page';
+import { generateKakuro, kakuroFromCode } from '../src/kakuro';
+import { checkKakuro, kakuroAnswers, kakuroPageSpec } from '../src/kakuro-page';
 import { cellCenter, type Grid } from '../src/page/grid';
 import { layoutPage } from '../src/page/layout';
 import { fakeRecognizer, write, writeNumber, type Tag } from '../testing/ink';
@@ -248,6 +248,86 @@ describe('the kakuro «Check» in inkctl ink', () => {
     expect(result.empty).toEqual(whites.slice(3));
   });
 });
+
+/**
+ * A fixed 12 x 12 hard Kakuro, the seed bank entry of the Manta's device round (#570): its solution
+ * written in every white cell, and a recognizer that answers as the tablet did. In a call of more
+ * than one cell it drops the 8s the log named unread (rows 3, 4 and 5, 0-based, came back one digit short, as
+ * «961794 68» for 9 cells). Time is counted in its calls, 503 ms each on the tablet (35 calls, 17617 ms).
+ */
+const KK_12 = 'KK-12-H-BN';
+const TABLET_CALL_MS = 503;
+/** Cells whose 8 a row call drops: r3c1, r4c3, r5c6, 0-based (the log's r4c2, r5c4, r6c7). */
+const DROPPED = [3 * 12 + 1, 4 * 12 + 3, 5 * 12 + 6];
+
+function kakuroOnTablet(lonelyBlank: readonly number[]) {
+  const puzzle = kakuroFromCode(KK_12);
+  const grid = layoutPage(kakuroPageSpec(puzzle, { orientation: 'portrait', hand: 'right' })).grid;
+  const cellOf = new Map<Tag, number>();
+  const strokes = [...kakuroAnswers(puzzle)].flatMap(([index, digit]) => {
+    const written = write(grid, index % puzzle.size, Math.floor(index / puzzle.size), digit);
+    for (const { element } of written) cellOf.set(element, index);
+    return written;
+  });
+  const calls: number[] = [];
+  const recognize = async (elements: Tag[]): Promise<ReadText> => {
+    calls.push(elements.length);
+    const copies = [...new Set(elements)];
+    const alone = copies.length === 1;
+    const text = copies
+      .filter(tag => {
+        const index = cellOf.get(tag) as number;
+        return alone ? !lonelyBlank.includes(index) : !DROPPED.includes(index);
+      })
+      .map(tag => tag.ch)
+      .join(' ');
+    return { ok: true, text: text === '' ? null : text };
+  };
+  return { puzzle, grid, strokes, recognize, calls };
+}
+
+describe('the 12 x 12 kakuro «Check» on the tablet (#570)', () => {
+  test('a row one digit short reads that cell alone and the rest of the row in one call, with the same result', async () => {
+    // Each cell read alone reads right, so the old cell-by-cell fallback read every cell right too.
+    const { puzzle, grid, strokes, recognize, calls } = kakuroOnTablet([]);
+    const result = await checkKakuro(grid, puzzle, strokes, recognize);
+    expect(result.right).toEqual([...kakuroAnswers(puzzle).keys()]);
+    expect(result.wrong).toEqual([]);
+    expect(result.empty).toEqual([]);
+    expect(result.unread).toEqual([]);
+    // One call per row with ink (11), and two for each short row: its lost cell, then the rest.
+    // The cell-by-cell fallback made 35 calls, as the Manta did, 17.6 s of tablet reads; these 17 are 8.6 s.
+    expect(calls).toHaveLength(17);
+    expect(calls.length * TABLET_CALL_MS).toBe(8551);
+  });
+
+  test('as on the Manta, the lost 8s read no text alone and stay unread, never wrong', async () => {
+    // The tablet read r3c11 and r5c10 in their rows but gave no text for them alone (#570). The
+    // cell-by-cell fallback left those two unread as well; read with the rest of their row, they are right.
+    const { puzzle, grid, strokes, recognize, calls } = kakuroOnTablet([...DROPPED, 3 * 12 + 11, 5 * 12 + 10]);
+    const result = await checkKakuro(grid, puzzle, strokes, recognize);
+    expect(result.wrong).toEqual([]);
+    expect(result.unread).toEqual(DROPPED.map(index => ({ index, reason: 'no text' })));
+    expect(result.right).toHaveLength(kakuroAnswers(puzzle).size - DROPPED.length);
+    expect(calls).toHaveLength(17);
+  });
+
+  test('a wrong digit in a short row is still marked wrong, read cell by cell', async () => {
+    const { puzzle, grid, strokes, recognize, calls } = kakuroOnTablet([]);
+    // r5c3 holds a 4; the player wrote a 9 there, in the row that also loses its 8.
+    const wrong = 5 * 12 + 3;
+    const written = strokes.filter(stroke => stroke.element.ch !== '4' || !isCell(grid, stroke, wrong));
+    const result = await checkKakuro(grid, puzzle, [...written, ...write(grid, 3, 5, '9')], recognize);
+    expect(result.wrong).toEqual([wrong]);
+    expect(result.unread).toEqual([]);
+    // Row 5's answer is no longer the expected digits less one, so it is read cell by cell, as before.
+    expect(calls).toHaveLength(17 - 2 + 9);
+  });
+});
+
+function isCell(grid: Grid, stroke: InkStroke<Tag>, index: number): boolean {
+  return strokesByCell(grid, [stroke]).has(index);
+}
 
 describe('normalizeRead', () => {
   test.each([
