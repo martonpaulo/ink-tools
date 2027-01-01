@@ -110,6 +110,11 @@ only, so the note never changes. Sudoku has it, from puzzle-core's `hintSudoku` 
    names the download step, `language.noPack` ([#506](https://github.com/martonpaulo/ink-tools/issues/506)). The lists come from
    `@ink-tools/puzzle-core/word-lists`, which the main entry leaves out for its size; an installed
    pack is read by puzzle-core's `src/pack.ts` over `@ink-tools/pack-store`, not yet bound here.
+   A page made from a pack carries the pack's version in its code (`FI-PT-M-7K2Q9X-P20270101`);
+   a code with none was made from the bundled lists. The game's `older` reads the code against the
+   words `open` reads now, and a page of another version shows `here.olderPack`, «Made with an
+   older word pack», with no «Check» and no «Show Solution»
+   ([#1053](https://github.com/martonpaulo/ink-tools/issues/1053)).
 4. Its screens join `packages/ui-kit/renders/screens.tsx`.
 
 ## Permissions

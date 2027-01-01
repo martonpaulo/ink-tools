@@ -68,6 +68,8 @@ export const playCopy = {
   'solved.picture': 'The checked page',
   'answer.title': 'Solution',
   'here.newer': 'A newer Puzzles made this page. Update Puzzles to check it or see its solution.',
+  /** A word page made from another version of its word pack, whose words are gone (#1053). */
+  'here.olderPack': 'Made with an older word pack. Its words are no longer installed, so this page cannot be checked or solved.',
   // «an Arrowword»: the article follows the game name's first letter (#401).
   'here.none': (game: string) => `This page has no ${game}. Open ${/^[AEIOU]/i.test(game) ? 'an' : 'a'} ${game} page to check it or see its solution.`,
   /** The row of the page's puzzle: its game, its size when the game offers sizes (#545), its difficulty; then its code. */

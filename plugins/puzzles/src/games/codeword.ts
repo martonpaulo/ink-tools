@@ -10,6 +10,7 @@ import {
   CODEWORD_BANDS,
   CODEWORD_FOOTER,
   codewordFromCode,
+  olderWordPack,
   codewordNumbered,
   drawCellCheck,
   drawCodewordAnswer,
@@ -67,4 +68,5 @@ export const CODEWORD: PuzzleGame = {
   ],
   create: (choices, seed, shape) => drawn(generateCodeword(seed, CODEWORD_SIDE, choices.band as Difficulty, listOf(choices.language)), made => board(made, shape)),
   open: (code, shape) => board(codewordFromCode(code, LISTS), shape),
+  older: code => olderWordPack(code, LISTS),
 };

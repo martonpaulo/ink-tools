@@ -12,7 +12,7 @@
 
 import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
 import { childSeed, createRandom, type Random } from './random';
-import { alphabetPattern, languageOfToken, type WordLanguage, type WordList } from './words';
+import { alphabetPattern, languageOfToken, sourceOfCode, withPackOf, type WordLanguage, type WordList } from './words';
 
 export type FillInDirection = 'across' | 'down';
 
@@ -313,7 +313,8 @@ function listOrder(a: string, b: string): number {
  */
 /**
  * The fill-in `code` names, the same as when it was made, from its language's list in `lists`
- * (#398). Throws on a code of another game, or of a language `lists` lacks.
+ * (#398). Throws on a code of another game, or of a language `lists` lacks, and a
+ * `WordPackMismatchError` on a code made from another word pack than the list (#1053).
  */
 export function fillInFromCode(code: string, lists: Partial<Record<WordLanguage, WordList>>): FillIn {
   const id = parsePuzzleCode(code);
@@ -321,7 +322,7 @@ export function fillInFromCode(code: string, lists: Partial<Record<WordLanguage,
   if (!language) throw new RangeError(`«${code}» is not a fill-in code`);
   const list = lists[language];
   if (!list) throw new RangeError(`«${code}» needs the ${language} word list, which is not installed`);
-  return generateFillIn(id.seed, id.difficulty, list);
+  return generateFillIn(id.seed, id.difficulty, sourceOfCode(code, id, list));
 }
 
 export function generateFillIn(seed: string, difficulty: Difficulty, list: WordList): FillIn {
@@ -354,7 +355,7 @@ export function generateFillIn(seed: string, difficulty: Difficulty, list: WordL
       givens.set(cell, solution[cell]);
     }
     return {
-      id: { game: 'fill-in', size: list.language.toUpperCase(), difficulty, seed },
+      id: withPackOf({ game: 'fill-in', size: list.language.toUpperCase(), difficulty, seed }, list),
       width,
       height,
       solution,

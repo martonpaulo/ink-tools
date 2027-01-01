@@ -16,6 +16,7 @@ import {
   WORD_LANGUAGES,
   WORD_SEARCH_GAME_BANDS,
   wordSearchFromCode,
+  olderWordPack,
   type WordLanguage,
   type WordSearchBand,
   type WordSearchGame,
@@ -73,4 +74,5 @@ export const WORD_SEARCH: PuzzleGame = {
     return drawn(newWordSearch(seed, language, choices.band as WordSearchBand, SOURCES[language]), made => board(made, shape));
   },
   open: (code, shape) => board(wordSearchFromCode(code, SOURCES), shape),
+  older: code => olderWordPack(code, WORD_LISTS),
 };

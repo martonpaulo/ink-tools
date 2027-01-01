@@ -31,6 +31,11 @@ export interface WordPack {
   clues: Record<string, string>;
   /** Words a grid's filler never spells. */
   avoid: string[];
+  /**
+   * The version the installed catalog names for it, which a page made from it carries in its code
+   * (#1053); absent when only the text was parsed.
+   */
+  version?: string;
 }
 
 /**
@@ -85,7 +90,7 @@ export async function readWordPack(host: PackHost, language: string): Promise<Wo
   if (text.value === null) return { ok: false, problem: 'not-installed', message: `${opened.value.path} is gone` };
   const pack = parseWordPack(text.value, language);
   if (pack.ok && !pack.value.grid) return { ok: false, problem: 'no-grid', message: `the ${language} pack has no letter grid` };
-  return pack;
+  return pack.ok ? { ok: true, value: { ...pack.value, version: opened.value.version } } : pack;
 }
 
 /**
@@ -94,11 +99,11 @@ export async function readWordPack(host: PackHost, language: string): Promise<Wo
  * shortcut: no themes; give the pack themes when `scripts/build_pack.py` writes them.
  */
 export function packWordList(pack: WordPack): WordList {
-  return { language: pack.language, alphabet: pack.alphabet, sources: [], words: pack.words, scores: pack.scores, themes: [] };
+  return { language: pack.language, version: pack.version, alphabet: pack.alphabet, sources: [], words: pack.words, scores: pack.scores, themes: [] };
 }
 
 /** The pack's clued words as a crossword clue bank, most frequent first, in the pack's grid letters. */
 export function packClueBank(pack: WordPack): CrosswordClueBank {
   const entries = pack.words.flatMap(answer => (pack.clues[answer] === undefined ? [] : [{ answer, clue: pack.clues[answer] }]));
-  return { language: pack.language, alphabet: pack.alphabet, entries };
+  return { language: pack.language, version: pack.version, alphabet: pack.alphabet, entries };
 }

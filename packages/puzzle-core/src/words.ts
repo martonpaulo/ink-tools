@@ -6,6 +6,7 @@
  * The lists are large (about 270 kB each), so `index.ts` does not export them: a caller imports
  * `words-data.ts`, which bundles all five, or one `words/<lang>.json` itself.
  */
+import { packVersionToken, parsePuzzleCode, type Game, type PuzzleId } from './code';
 import { fontLacks } from './page/font';
 
 export const WORD_LANGUAGES = ['en', 'pt', 'es', 'de', 'fr'] as const;
@@ -68,6 +69,8 @@ export interface WordTheme {
 export interface WordList {
   /** A bundled list's language, or an installed pack's BCP 47 tag (#506). */
   language: string;
+  /** The version of the installed pack it was read from; absent for a bundled list (#1053). */
+  version?: string;
   /** Every letter a word of this language may hold in a grid. */
   alphabet: string;
   /** The ids in `words/sources.json` this list was built from. */
@@ -123,4 +126,68 @@ export function licenceProblems(manifest: SourceManifest, lists: readonly Pick<W
     }
   }
   return problems;
+}
+
+/**
+ * A word page whose code names another word pack than the source it would be made from now
+ * (#1053): the same seed makes another puzzle from other words, so it is never checked or solved.
+ */
+export class WordPackMismatchError extends RangeError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'WordPackMismatchError';
+  }
+}
+
+/** The pack part of a code made from `source`: its pack version's token, none for a bundled list (#1053). */
+export function packOf(source: { version?: string }): string | undefined {
+  return source.version === undefined ? undefined : packVersionToken(source.version);
+}
+
+/** `id` with the pack part of a puzzle made from `source`; a bundled list adds none, so its codes stay as before (#1053). */
+export function withPackOf(id: PuzzleId, source: { version?: string }): PuzzleId {
+  const pack = packOf(source);
+  return pack === undefined ? id : { ...id, pack };
+}
+
+/**
+ * Whether the page `id` names was made from `source`: the same pack version, or both the bundled
+ * list (#1053). A code with no pack part was made from the bundled list.
+ */
+export function madeFrom(id: PuzzleId, source: { version?: string }): boolean {
+  return id.pack === packOf(source);
+}
+
+/** `source`, when the page `code` names was made from it; else a `WordPackMismatchError` naming both (#1053). */
+export function sourceOfCode<T extends { version?: string }>(code: string, id: PuzzleId, source: T): T {
+  if (madeFrom(id, source)) return source;
+  const made = id.pack === undefined ? 'the bundled word list' : `word pack ${id.pack}`;
+  const now = source.version === undefined ? 'the bundled word list' : `word pack ${source.version}`;
+  throw new WordPackMismatchError(`«${code}» was made from ${made}, not ${now}`);
+}
+
+/** Where each word game's size token holds its language (#1053): `EN`, `13PT`, `PT7X7`. */
+const LANGUAGE_IN_SIZE: Partial<Record<Game, RegExp>> = {
+  'fill-in': /^([A-Z]+)$/,
+  codeword: /^\d+([A-Z]+)$/,
+  crossword: /^\d+([A-Z]+)$/,
+  'word-search': /^\d+([A-Z]+)$/,
+  arrowword: /^([A-Z]+)\d+X\d+$/,
+};
+
+/** The language, lower case, a word game's code names; null for a code of another game. */
+export function wordLanguageOfCode(id: PuzzleId): string | null {
+  return LANGUAGE_IN_SIZE[id.game]?.exec(id.size)?.[1].toLowerCase() ?? null;
+}
+
+/**
+ * Whether the page `code` names was made from another word pack than the source `sources` holds
+ * for its language now (#1053), so its view offers no «Check» and no «Show Solution». A code of
+ * another game, or of a language `sources` lacks, is not.
+ */
+export function olderWordPack(code: string, sources: Readonly<Partial<Record<string, { version?: string }>>>): boolean {
+  const id = parsePuzzleCode(code);
+  const language = wordLanguageOfCode(id);
+  const source = language === null ? undefined : sources[language];
+  return source !== undefined && !madeFrom(id, source);
 }

@@ -12,6 +12,7 @@ import {
   CROSSWORD_PAGE_MAX_SIDE,
   crosswordAnswers,
   crosswordFromCode,
+  olderWordPack,
   crosswordNumbered,
   drawCellAnswers,
   drawCellCheck,
@@ -86,4 +87,5 @@ export const CROSSWORD: PuzzleGame = {
   ],
   create: (choices, seed, shape) => drawn(generateCrossword(seed, Number(choices.size), choices.band as Difficulty, CLUE_BANKS[choices.language as WordLanguage]), made => board(made, shape)),
   open: (code, shape) => board(crosswordFromCode(code, CLUE_BANKS), shape),
+  older: code => olderWordPack(code, CLUE_BANKS),
 };

@@ -20,7 +20,7 @@ import { type Raster } from '../page/raster';
 import { copyRaster, drawPolyline, drawStrikeCheck, VIEW_ANSWER_PX, type Segment } from '../page/view';
 import { childSeed, createRandom } from '../random';
 import { DIRECTIONS, generateWordSearch, type WordSearch } from '../word-search';
-import { WORD_LANGUAGES, type ThemeTier, type WordLanguage, type WordList } from '../words';
+import { WORD_LANGUAGES, sourceOfCode, withPackOf, type ThemeTier, type WordLanguage, type WordList } from '../words';
 
 export type WordSearchBand = ThemeTier;
 export const WORD_SEARCH_GAME_BANDS: readonly WordSearchBand[] = ['easy', 'medium', 'hard'];
@@ -98,12 +98,15 @@ export function newWordSearch(seed: string, language: WordLanguage, band: WordSe
   const side = WORD_SEARCH_SIDES[band];
   const words = playableWords(theme.words, side).sort(alphabetOrder(source.list.alphabet));
   const grid = generateWordSearch(seed, side, band, words, { alphabet: source.list.alphabet, avoid: source.avoid });
-  const id: PuzzleId = { ...grid.id, size: sizeToken(side, language) };
+  const id: PuzzleId = withPackOf({ ...grid.id, size: sizeToken(side, language) }, source.list);
   const puzzle = { ...grid, id };
   return { language, band, theme: pageTitle(theme.name), words, puzzle, code: puzzleCode(id) };
 }
 
-/** The word search a code names, from the sources of every language. Throws naming the wrong part. */
+/**
+ * The word search a code names, from the sources of every language. Throws naming the wrong part,
+ * and a `WordPackMismatchError` on a code made from another word pack than the list (#1053).
+ */
 export function wordSearchFromCode(code: string, sources: Readonly<Record<WordLanguage, WordSearchSource>>): WordSearchGame {
   const id = parsePuzzleCode(code);
   if (id.game !== 'word-search') throw new RangeError(`«${code}» is a ${id.game} code, not a word search one`);
@@ -113,7 +116,9 @@ export function wordSearchFromCode(code: string, sources: Readonly<Record<WordLa
   const band = id.difficulty as Difficulty;
   if (!WORD_SEARCH_GAME_BANDS.includes(band as WordSearchBand)) throw new RangeError(`a word search offers ${WORD_SEARCH_GAME_BANDS.join(', ')}, not ${band}`);
   if (Number(match[1]) !== WORD_SEARCH_SIDES[band as WordSearchBand]) throw new RangeError(`a ${band} word search is ${WORD_SEARCH_SIDES[band as WordSearchBand]} cells wide, not ${match[1]}`);
-  return newWordSearch(id.seed, language, band as WordSearchBand, sources[language]);
+  const source = sources[language];
+  sourceOfCode(code, id, source.list);
+  return newWordSearch(id.seed, language, band as WordSearchBand, source);
 }
 
 export interface WordSearchPageChoice {

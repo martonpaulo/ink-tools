@@ -12,6 +12,7 @@ import {
   FILL_IN_BANDS,
   fillInExpected,
   fillInFromCode,
+  olderWordPack,
   generateFillIn,
   layoutFillInPage,
   puzzleCode,
@@ -69,4 +70,5 @@ export const FILL_IN: PuzzleGame = {
   ],
   create: (choices, seed, shape) => drawn(generateFillIn(seed, choices.band as Difficulty, listOf(choices.language)), made => board(made, shape)),
   open: (code, shape) => board(fillInFromCode(code, LISTS), shape),
+  older: code => olderWordPack(code, LISTS),
 };

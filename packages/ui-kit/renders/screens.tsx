@@ -1027,6 +1027,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-fill-in-page', render: () => puzzlesFillIn(FILL_IN_CODE)},
   {name: 'puzzles-fill-in-check', render: () => puzzlesFillIn(FILL_IN_CODE, ['Check'])},
   {name: 'puzzles-fill-in-solution', render: () => puzzlesFillIn(FILL_IN_CODE, ['Show Solution'])},
+  // A page made from a word pack version the tablet no longer has: a note, no «Check» (#1053).
+  {name: 'puzzles-fill-in-older-pack', render: () => puzzlesFillIn(`${FILL_IN_CODE}-P20270101`)},
   {name: 'puzzles-codeword', render: () => puzzlesCodeword(null)},
   {name: 'puzzles-codeword-page', render: () => puzzlesCodeword(CODEWORD_CODE)},
   {name: 'puzzles-codeword-check', render: () => puzzlesCodeword(CODEWORD_CODE, ['Check'])},

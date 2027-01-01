@@ -28,7 +28,7 @@ import {
 import type { CellPreset, Grid, Hand, Orientation, PageLayout, Raster } from './page';
 import { childSeed, createRandom, type Random } from './random';
 import { drawCellAnswers } from './page/view';
-import { languageOfToken, type WordLanguage, type WordList } from './words';
+import { languageOfToken, sourceOfCode, withPackOf, type WordLanguage, type WordList } from './words';
 
 export const CODEWORD_BANDS: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 export const CODEWORD_LIMITS = { minSide: 5, maxSide: 15 } as const;
@@ -76,7 +76,7 @@ export interface Codeword {
   words: string[];
 }
 
-export type CodewordList = Pick<WordList, 'language' | 'alphabet' | 'words'>;
+export type CodewordList = Pick<WordList, 'language' | 'alphabet' | 'words' | 'version'>;
 
 /** The block positions that cut a line of `n` cells into words of `RUN_LENGTHS`. */
 function lineBlocks(n: number, random: Random): number[] {
@@ -472,7 +472,7 @@ export function generateCodeword(seed: string, size: number, difficulty: Difficu
       givens.set(n, key[n - 1]);
     }
     return {
-      id: { game: 'codeword', size: `${size}${list.language.toUpperCase()}`, difficulty, seed },
+      id: withPackOf({ game: 'codeword', size: `${size}${list.language.toUpperCase()}`, difficulty, seed }, list),
       language: list.language,
       size,
       numbers,
@@ -488,7 +488,8 @@ export function generateCodeword(seed: string, size: number, difficulty: Difficu
 /**
  * The codeword `code` names, the same as when it was made, from its language's list in `lists`
  * (#399): the size token holds the side and the language, `13PT`. Throws on a code of another game,
- * or of a language `lists` lacks.
+ * or of a language `lists` lacks, and a `WordPackMismatchError` on a code made from another word pack
+ * than the list (#1053).
  */
 export function codewordFromCode(code: string, lists: Partial<Record<WordLanguage, CodewordList>>): Codeword {
   const id = parsePuzzleCode(code);
@@ -497,7 +498,7 @@ export function codewordFromCode(code: string, lists: Partial<Record<WordLanguag
   if (!match || !language) throw new RangeError(`«${code}» is not a codeword code`);
   const list = lists[language];
   if (!list) throw new RangeError(`«${code}» needs the ${language} word list, which is not installed`);
-  return generateCodeword(id.seed, Number(match[1]), id.difficulty, list);
+  return generateCodeword(id.seed, Number(match[1]), id.difficulty, sourceOfCode(code, id, list));
 }
 
 export const CODEWORD_FOOTER = {

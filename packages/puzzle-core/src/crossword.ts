@@ -17,7 +17,7 @@ import { checkCells, readCells, type CheckResult, type InkStroke, type Recognize
 import { type Grid } from './page/grid';
 import { childSeed, createRandom, type Random } from './random';
 import { isGridLetter, withoutAccents } from '@ink-tools/ink-core/languages';
-import { WORD_LANGUAGES, alphabetPattern, gridPattern, type WordLanguage } from './words';
+import { WORD_LANGUAGES, alphabetPattern, gridPattern, sourceOfCode, withPackOf, type WordLanguage } from './words';
 
 export interface CrosswordClueEntry {
   /** In the language's grid letters (the word lists of #381). */
@@ -30,6 +30,8 @@ export interface CrosswordClueBank {
   language: string;
   /** The grid letters of a pack's bank; a bundled bank reads its language's `gridPattern`. */
   alphabet?: string;
+  /** The version of the installed pack it was read from; absent for a bundled bank (#1053). */
+  version?: string;
   entries: CrosswordClueEntry[];
 }
 
@@ -347,7 +349,7 @@ export function generateCrossword(seed: string, size: number, difficulty: Diffic
   if (!CROSSWORD_BANDS.includes(difficulty)) throw new RangeError(`a crossword offers ${CROSSWORD_BANDS.join(', ')}, not ${difficulty}`);
   const entries = usableEntries(bank, size);
   if (entries.length === 0) throw new RangeError(`the ${bank.language} clue bank has no answer of ${CROSSWORD_LIMITS.minWord} to ${size} letters`);
-  const id: PuzzleId = { game: 'crossword', size: crosswordSizeToken(size, bank.language), difficulty, seed };
+  const id: PuzzleId = withPackOf({ game: 'crossword', size: crosswordSizeToken(size, bank.language), difficulty, seed }, bank);
   const candidates = entries.map(candidateOf);
 
   let best: Crossword | null = null;
@@ -371,7 +373,8 @@ export function generateCrossword(seed: string, size: number, difficulty: Diffic
 /**
  * The crossword `code` names, the same as when it was made, from its language's bank in `banks`:
  * the size token holds the side and the language, `9PT`. Throws on a code of another game, or of a
- * language `banks` lacks.
+ * language `banks` lacks, and a `WordPackMismatchError` on a code made from another word pack than
+ * the bank (#1053).
  */
 export function crosswordFromCode(code: string, banks: Partial<Record<WordLanguage, CrosswordClueBank>>): Crossword {
   const id = parsePuzzleCode(code);
@@ -379,7 +382,7 @@ export function crosswordFromCode(code: string, banks: Partial<Record<WordLangua
   const { size, language } = parseCrosswordSize(id.size);
   const bank = banks[language];
   if (!bank) throw new RangeError(`«${code}» needs the ${language} clue bank, which is not installed`);
-  return generateCrossword(id.seed, size, id.difficulty, bank);
+  return generateCrossword(id.seed, size, id.difficulty, sourceOfCode(code, id, bank));
 }
 
 /** Each letter cell the player fills, with its letter: the givens are printed, never checked. */

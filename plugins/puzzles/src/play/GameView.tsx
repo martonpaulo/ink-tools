@@ -75,7 +75,8 @@ type Screen =
   /** `quiet` while the view starts from the page the Puzzles view read: a wait that short shows no mark (#601). */
   | {kind: 'reading'; quiet?: boolean}
   /** `copyOf`, from 0: the page whose puzzle this empty page copies (#663). */
-  | {kind: 'ready'; board: PageBoard | null; newer?: boolean; copyOf?: number}
+  /** `older`: a word page made from another word pack than the one installed, offered no «Check» (#1053). */
+  | {kind: 'ready'; board: PageBoard | null; newer?: boolean; older?: boolean; copyOf?: number}
   | {kind: 'working'; text?: string}
   | {kind: 'verdict'; board: PageBoard; verdict: Verdict}
   | {kind: 'answer'; board: PageBoard; picture: Raster}
@@ -198,10 +199,30 @@ export function GameView({
     [game.id, pages],
   );
 
-  /** The page named `name` as this game's, or null with a log line when another game or none made it. */
+  /** Whether the page named `name` is this game's, made from another word pack than the installed one (#1053). */
+  const olderPack = useCallback(
+    (name: string): boolean => {
+      try {
+        const {code} = pageCodeParts(name);
+        return parsePuzzleCode(code).game === game.id && game.older?.(code) === true;
+      } catch {
+        return false;
+      }
+    },
+    [game],
+  );
+
+  /**
+   * The page named `name` as this game's, or null with a log line when another game or none made it,
+   * or when its word pack is gone, so the page is never checked against other words (#1053).
+   */
   const boardOf = useCallback(
     (name: string, here: Here): PageBoard | null => {
       if (!game.open) {return null;}
+      if (olderPack(name)) {
+        pages.log(`${game.id}: ${name} was made with an older word pack`);
+        return null;
+      }
       try {
         if (parsePuzzleCode(pageCodeParts(name).code).game === game.id) {return pageBoard(game.open, name, here);}
       } catch {
@@ -210,7 +231,7 @@ export function GameView({
       pages.log(`${game.id}: ${name} is not a ${game.id} page`);
       return null;
     },
-    [game, pages],
+    [game, olderPack, pages],
   );
 
   /**
@@ -223,14 +244,15 @@ export function GameView({
       const newer = name !== null && !knownPageLayout(name);
       // The puzzle itself is made only when a press needs it, so «Check» shows at once (#595).
       const board = name !== null && !newer ? boardOf(name, here) : null;
+      const older = name !== null && !newer && olderPack(name);
       // A copy that cannot be read only offers nothing, never fails the view.
       const copy = board ? await pages.copyOf(here) : null;
       if (copy && !copy.ok) {pages.log(`${game.id}: page ${here.page} not read as a copy: ${copy.message}`);}
       const copyOf = copy?.ok && copy.value !== null ? copy.value : undefined;
       if (copyOf !== undefined) {pages.log(`${game.id}: page ${here.page} is an empty copy of page ${copyOf}`);}
-      setScreen({kind: 'ready', board, newer, copyOf});
+      setScreen({kind: 'ready', board, newer, older, copyOf});
     },
-    [boardOf, game.id, pages],
+    [boardOf, game.id, olderPack, pages],
   );
 
   /** Reads the current page, and the puzzle on it when this game made it. */
@@ -598,7 +620,7 @@ function Ready({
   options: readonly PuzzleOption[];
   /** The game list, offered as a row under the page's puzzle when Puzzles opened on it (#601). */
   onOthers?: () => void;
-  screen: {board: PageBoard | null; newer?: boolean; copyOf?: number};
+  screen: {board: PageBoard | null; newer?: boolean; older?: boolean; copyOf?: number};
   choices: Choices;
   onChoose: (id: string, value: string) => void;
   onAdd: () => void;
@@ -616,7 +638,7 @@ function Ready({
       <PuzzleActions game={game} board={board} onCheck={onCheck} onHint={onHint} onAnswer={onAnswer} />
     </RowGroup>
   ) : (
-    <RowGroup caption={playCopy['here.caption']} note={screen.newer ? playCopy['here.newer'] : playCopy['here.none'](game.title)} />
+    <RowGroup caption={playCopy['here.caption']} note={screen.newer ? playCopy['here.newer'] : screen.older ? playCopy['here.olderPack'] : playCopy['here.none'](game.title)} />
   );
   // The «New Puzzle» caption heads the choices, so they never read as the open puzzle's (#549).
   const onThis = placeOf(choices) === 'this';

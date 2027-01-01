@@ -176,4 +176,10 @@ export type PuzzleGame = {
    * Solution» needs it (#595).
    */
   open?: (code: string, shape: PageShape) => Puzzle;
+  /**
+   * A word game's: whether the page `code` names was made from another word pack than the words
+   * `open` reads now, so the same seed would make another puzzle (#1053). The view then offers no
+   * «Check» and no «Show Solution» on it. Only the code is read, so the view asks before `open`.
+   */
+  older?: (code: string) => boolean;
 };
