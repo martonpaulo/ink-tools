@@ -6,8 +6,8 @@ const MB = 1024 * 1024
 /** The limits of #890 (owner, 2026-12-15): 500 MB for every whole-note backup together, and 10 per note. */
 export const LIMITS = { total: 500 * MB, perNote: 10 }
 
-/** The space left at which Ink Pages says so (#523): room for a few notes of the largest size it opens, each with its backup. */
-export const LOW_SPACE = 2048 * MB
+/** The space left at which Ink Pages says so (#523): room for one note of the largest size it opens, with its backup. */
+export const LOW_SPACE = 1024 * MB
 
 /** The backups that Free Space may remove (#523): never one in `held`, and never the newest of a note, its one way back. */
 export function freeable(backups, held = new Set()) {

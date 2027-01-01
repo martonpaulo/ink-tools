@@ -126,7 +126,7 @@ plugin appears in the native Calendar, and an edit on the tablet reaches the sou
 | Time of one Lasso Actions heading press, tap to typed heading, on the Manta | Under 3 s | Owner, 2026-12-10 ([#755](https://github.com/martonpaulo/ink-tools/issues/755)) |
 | Time of one Lasso Actions heading press, tap to typed heading, on the Manta | Under 2 s: replaced by the 3 s row, as recognition alone takes about 1.5 s | Acceptance line, 2026-12-07 ([#755](https://github.com/martonpaulo/ink-tools/issues/755)) |
 | Backups of notes that Ink Pages keeps in the browser | 500 MB in all, at most 10 for one note (`LIMITS` in `apps/ink-pages/extension/backups.js`) | Owner, 2026-12-15 ([#890](https://github.com/martonpaulo/ink-tools/issues/890)) |
-| Space left for Ink Pages when it says that little is left | 2 GB (`LOW_SPACE` in the same file) | Set with [#523](https://github.com/martonpaulo/ink-tools/issues/523) |
+| Space left for Ink Pages when it says that little is left | 1 GB (`LOW_SPACE` in the same file) | Set with [#523](https://github.com/martonpaulo/ink-tools/issues/523) |
 | Memory that Ink Pages keeps after a note of 100 pages was read and another opened | At most 150 MB over the start (`MARGIN` in `apps/ink-pages/extension/test/light.test.mjs`) | Set with [#523](https://github.com/martonpaulo/ink-tools/issues/523) |
 
 ## Accepted evidence gaps

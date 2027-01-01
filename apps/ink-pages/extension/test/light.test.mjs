@@ -54,6 +54,11 @@ async function openNote(name) {
   await page.until(`document.getElementById('name').textContent === '${name}.note' && document.querySelector('.sheet canvas')?.width > 0`)
   await page.until(`(await (await import('./library.js')).listNotes()).some(({ name }) => name === '${name}.note')`)
 }
+/** Opens Settings, where the stand-in takes the tablet's words, as it has none of its own. */
+async function openSettings() {
+  await page.evaluate("import('./copy.js').then(({ CONNECTIONS }) => { CONNECTIONS.fake = CONNECTIONS.tablet; document.getElementById('open-settings').click() })")
+  await page.until("document.getElementById('used').children.length > 0")
+}
 async function fresh() {
   await clearData(page, 'all')
   await page.reload("document.body.dataset.view === 'start'")
@@ -91,8 +96,7 @@ test('Free Space keeps every note, each edit waiting and the backups an Undo nee
   const before = await inPage('return { notes: (await library.listNotes()).length, edits: (await queue.waitingEdits()).length }')
   await page.evaluate("localStorage.removeItem('lastNote')")
   await page.reload("document.body.dataset.view === 'start'")
-  await page.evaluate("document.getElementById('open-settings').click()")
-  await page.until("document.getElementById('used').children.length > 0")
+  await openSettings()
   const ask = async (button) => {
     await page.evaluate("document.getElementById('free-space-go').click()")
     await page.until("document.getElementById('freeing').open")
@@ -121,7 +125,7 @@ test('little space left is said on the first screen, in Settings and over a note
   await lowOnSpace()
   await page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
   await page.until(`document.getElementById('library-low-space').textContent === ${JSON.stringify(COPY.lowSpace(left))}`)
-  await page.evaluate("document.getElementById('open-settings').click()")
+  await openSettings()
   await page.until(`document.getElementById('low-space').textContent === ${JSON.stringify(COPY.lowSpace(left))}`)
 })
 
