@@ -272,6 +272,8 @@ export async function openOnStandIn(page, file, { where, editing = true, route =
   })()`)
   await page.reload(`document.getElementById('name').textContent === ${JSON.stringify(name)}`)
   await page.until("[...document.querySelectorAll('.sheet canvas')].some(({ width }) => width > 0)")
+  // The sheets are drawn before the note is kept: until it has its id, the page reads it as waiting (#341).
+  await page.until("Boolean(document.getElementById('pages').dataset.copy)")
   return id
 }
 

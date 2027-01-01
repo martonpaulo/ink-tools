@@ -32,7 +32,9 @@ wasm_build note-facts "$scratch/note-facts.wasm"
 node scripts/wasm-compare.mjs "$native" "$scratch/note-facts.wasm" "$scratch/facts" "$NOTES" "$NOTES/corpus"
 
 scripts/extension.sh "$scratch" "$scratch/extension"
-# The reader the extension ships keeps the same budget as note-facts (#340).
+# The reader the extension ships keeps the same budget as note-facts (#340). Its test runs here and not in `make
+# validate`, which CI runs in the Swift image, where no Node is.
+node --test scripts/lib/wasm-size.test.mjs
 node scripts/lib/wasm-size.mjs "$scratch/extension/page-reader.wasm"
 # The plain shell, the second adapter of the page (#997): a note opens with no extension.
 scripts/extension.sh "$scratch" "$scratch/plain" plain
