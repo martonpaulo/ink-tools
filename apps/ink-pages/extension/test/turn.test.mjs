@@ -145,6 +145,13 @@ test('Turn Page turns the page in view through save.js, lays it out again, and o
   await page.evaluate("document.getElementById('redo').click()")
   await page.until("document.querySelector('#pages .page').style.getPropertyValue('--width') === '2560'")
   assert.equal(sha256(await held()), sha256(turned), 'Redo turned it again')
+  // The stand-in holds the note before the Redo ends: the library and the history are written after it. The next test
+  // clears the data, which must not meet those writes on their way (CI's Brave showed it, #341).
+  await page.until("document.getElementById('undo').getAttribute('aria-label') === 'Undo Turn Page'")
+  const keptHash = () => inPage(`return (await library.noteOf(${JSON.stringify(id)})).hash`)
+  for (const end = Date.now() + 10_000; await keptHash() !== sha256(turned); await new Promise((wake) => setTimeout(wake, 50))) {
+    assert.ok(Date.now() < end, 'the library keeps the turned note again after Redo')
+  }
 })
 
 test('ink that would leave the page is selected and named, and nothing changes (#341)', inBrave, async () => {
