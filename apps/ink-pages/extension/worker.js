@@ -113,6 +113,11 @@ const calls = {
     const { bytes, ...answer } = reader.turn(page)
     return whole && bytes ? { ...answer, bytes } : answer
   },
+  // Pages with Background (#340): why new pages like a page cannot take a picture, a picture the browser decodes here,
+  // fitted to the page as its preview, and the note with the new pages; the open note stays.
+  backgroundRefusal: (page) => reader.backgroundRefusal(page),
+  fitBackground: (file, width, height, small) => fitted(file, width, height, small),
+  addBackgrounds: (asked, pngs) => reader.addBackgrounds(asked, pngs),
   // Selecting and moving the elements of a page (#898), and what an edit of them is aimed at (#892, #893).
   elements: (page) => reader.elements(page),
   // What Tab goes to on a page (#916).
@@ -176,6 +181,38 @@ async function pagePicture(file, index, width) {
   context.imageSmoothingQuality = 'high'
   context.drawImage(page, 0, 0, picture.width, picture.height)
   return picture.convertToBlob({ type: 'image/png' })
+}
+
+/**
+ * The picture of `file`, decoded by the browser, as the background of a page `width` by `height` (#340): `{ png, preview }`,
+ * the reader's fitted gray PNG of the whole page and a PNG of it `small` pixels wide, or `{ unread }` for a file the
+ * browser cannot decode as a picture. A picture larger than the page is made smaller first, as the core fits it anyway.
+ */
+async function fitted(file, width, height, small) {
+  let picture
+  try {
+    picture = await createImageBitmap(file)
+  } catch {
+    return { unread: true }
+  }
+  try {
+    const scale = Math.min(1, width / picture.width, height / picture.height)
+    const [wide, high] = [Math.max(1, Math.round(picture.width * scale)), Math.max(1, Math.round(picture.height * scale))]
+    const canvas = new OffscreenCanvas(wide, high)
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(picture, 0, 0, wide, high)
+    const png = reader.fitBackground(context.getImageData(0, 0, wide, high).data, wide, high)
+    const shown = await createImageBitmap(new Blob([png], { type: 'image/png' }), {
+      resizeWidth: small, resizeHeight: Math.round(small * height / width), resizeQuality: 'high',
+    })
+    const preview = new OffscreenCanvas(shown.width, shown.height)
+    preview.getContext('2d', { alpha: false }).drawImage(shown, 0, 0)
+    shown.close()
+    return { png, preview: await preview.convertToBlob({ type: 'image/png' }) }
+  } finally {
+    picture.close()
+  }
 }
 
 /** A page as a PNG file of the pixels the view shows, with the edits ahead, and whether its template is missing. */

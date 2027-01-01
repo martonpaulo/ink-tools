@@ -31,6 +31,7 @@ import { CHANNEL, downloadState, syncOf, syncState } from './sync.js'
 import { noteText } from './export.js'
 import { showVersions } from './versions.js'
 import { toLandscape, turnEntry, turnPage } from './turning.js'
+import { backgroundsEntry, startBackgrounds } from './backgrounds.js'
 import { discarded, follow as followQueue, followEdits, made, notDrawn, undoTakes } from './undo.js'
 
 /** The most the browser gives one file's bytes in memory, with room for the reader's own copy. */
@@ -2682,9 +2683,17 @@ let turning = null
 let menuOpenings = 0
 /**
  * What the Insert button lists (#919), in its order: one entry each, its name in `COPY.inserts` and what it does.
- * Only what works is listed: typed text joins once the shared writer writes it in the browser (#976).
+ * Only what works is listed: typed text joins once the shared writer writes it in the browser (#976). Pages with
+ * Background (#340) acts on the page the open list was opened on.
  */
-const INSERTS = [{ name: 'picture', run: () => choosePicture() }]
+const INSERTS = [
+  { name: 'picture', run: () => choosePicture() },
+  { name: 'backgrounds', run: () => chooseBackgrounds(note, backgroundsLike) },
+]
+/** The page that Pages with Background makes new pages like, as the Insert list opened (#340). */
+let backgroundsLike = 0
+/** The openings of the Insert list: an answer for one opened before the last one is dropped. */
+let insertOpenings = 0
 /**
  * What Download a Copy lists (#901), in its order: one entry each, its name in `COPY.downloads` and what it does. The
  * note's file is the copy of #887; the others are what the page shows, and the text, which names the pages not read (#941).
@@ -2860,11 +2869,35 @@ async function openInsertMenu() {
     const reason = item.querySelector('.why')
     Object.assign(reason, { textContent: reason === last ? (why ?? '') : '', hidden: !why || reason !== last })
     item.setAttribute('aria-disabled', String(Boolean(why)))
+    item.removeAttribute('aria-busy')
     if (why) item.setAttribute('aria-describedby', last.id)
     else item.removeAttribute('aria-describedby')
   }
+  // Pages with Background asks the reader and the queue: the list does not wait for them (#340).
+  const shown = note
+  const opening = (insertOpenings += 1)
+  backgroundsLike = shown.selection.page ?? shown.page
+  const entry = insertMenu.querySelector('[data-insert=backgrounds]')
+  if (!why) markEntry(entry, { can: false, why: null, busy: true })
   const { left, bottom } = $('insert').getBoundingClientRect()
   showMenu(insertMenu, { x: left, y: bottom + MENU_GAP }, $('insert'))
+  if (why) return
+  const answer = await backgroundsEntry(shown, backgroundsLike).catch((error) => {
+    if (!error.kind) logFailure(error)
+    return { can: false, why: COPY.backgroundsFailure(error.kind, shown) }
+  })
+  if (shown === note && opening === insertOpenings && insertMenu.matches(':popover-open')) markEntry(entry, answer)
+}
+
+/** Marks an entry of a menu that `can` run or not, `busy` while it is asked, with `why` under its name when it says so. */
+function markEntry(item, { can, why, busy = false }) {
+  item.setAttribute('aria-disabled', String(!can))
+  if (busy) item.setAttribute('aria-busy', 'true')
+  else item.removeAttribute('aria-busy')
+  const reason = item.querySelector('.why')
+  Object.assign(reason, { textContent: why ?? '', hidden: !why })
+  if (why) item.setAttribute('aria-describedby', reason.id)
+  else item.removeAttribute('aria-describedby')
 }
 
 function closeMenu() {
@@ -3928,6 +3961,30 @@ async function saveBackups(button) {
   }
 }
 
+/** The bar's sentence while pages with a background are added, once it takes longer than QUIET_WAIT (#340). */
+let backgroundsWait = null
+const chooseBackgrounds = startBackgrounds({
+  module, ask: askEditing, note: () => note,
+  adding: (shown, count) => {
+    clearTimeout(backgroundsWait)
+    backgroundsWait = setTimeout(() => { if (shown === note) say(COPY.backgroundsAdding(count)) }, QUIET_WAIT)
+  },
+  added: async (shown, { at, count, refusal }) => {
+    clearTimeout(backgroundsWait)
+    if (shown !== note) return
+    if (refusal) return say(refusal)
+    // A note of more pages is laid out again whole (`follow` of undo.js), the first new page in view.
+    await followQueue().catch(logFailure)
+    say()
+    if (!note) return
+    if (note !== shown) choose(Math.min(at, note.pages.length - 1))
+    announce(COPY.backgroundsAdded(count, at))
+  },
+  failed: (shown, kind) => {
+    clearTimeout(backgroundsWait)
+    if (shown === note) say(COPY.backgroundsFailure(kind, shown))
+  },
+})
 startExport({ module, wanted: () => new Set(apply(keptNotes, filter).kept.map(({ id }) => id)), changed: () => void showLibrary() })
 
 for (const id of ['save-backups', 'editing-backups']) $(id).addEventListener('click', () => void saveBackups($(id)))

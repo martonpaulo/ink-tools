@@ -30,6 +30,7 @@
 
 <input id="file" type="file" accept=".note" hidden>
 <input id="picture" type="file" accept="image/*" hidden>
+<input id="backgrounds-file" type="file" accept="image/*" multiple hidden>
 <input id="join" type="file" accept=".note" hidden>
 
 <main id="start">
@@ -289,6 +290,21 @@
     <div class="actions">
       <button type="submit" value="cancel" id="export-cancel"></button>
       <button type="button" id="export-go" class="primary"></button>
+    </div>
+  </form>
+</dialog>
+<dialog id="backgrounds" aria-labelledby="backgrounds-title" aria-describedby="backgrounds-detail">
+  <form method="dialog">
+    <h2 id="backgrounds-title"></h2>
+    <p id="backgrounds-detail"></p>
+    <label for="backgrounds-at" id="backgrounds-at-label"></label>
+    <select id="backgrounds-at"></select>
+    <progress id="backgrounds-progress" aria-labelledby="backgrounds-title" aria-describedby="backgrounds-count"></progress>
+    <p id="backgrounds-count" role="status"></p>
+    <ul id="backgrounds-list"></ul>
+    <div class="actions">
+      <button type="submit" value="cancel" id="backgrounds-cancel"></button>
+      <button type="button" id="backgrounds-go" class="primary"></button>
     </div>
   </form>
 </dialog>

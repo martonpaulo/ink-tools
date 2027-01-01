@@ -359,6 +359,18 @@ export const FAILURES = {
     unknown: ({ name, place }) => `${capital(place)} did not say whether it has “${name}” with the page turned. Check the note on ${place}, then open it again.`,
     stopped: ({ name }) => `Ink Pages could not turn the page of “${name}” and check the result, so nothing changed. Open the note again, then try again.`,
   },
+  // Pages with Background (#340): the note replaced through `save.js`, as a turned page is, and the reader's own failures.
+  backgrounds: {
+    waiting: ({ name }) => `“${name}” has edits waiting, so no page was added. Add the pages once they are sent.`,
+    computer: ({ name }) => `Ink Pages adds pages only to a note it saves to the tablet, so no page was added. Open “${name}” from the tablet to add them.`,
+    cannot: ({ name, place }) => `Ink Pages cannot replace a whole note on ${place} yet, so no page was added to “${name}”.`,
+    changed: ({ name, place }) => `“${name}” changed on ${place} meanwhile, so no page was added. Open the note again, then add the pages again.`,
+    gone: ({ name }) => `“${name}” is no longer kept in Ink Pages, so no page was added. Open the file again.`,
+    backup: ({ name }) => `Ink Pages could not keep a backup of “${name}”, so no page was added. Free some space, then try again.`,
+    notSent: ({ name, place }) => `No page was added, and “${name}” is as it was on ${place}. Try again.`,
+    unknown: ({ name, place }) => `${capital(place)} did not say whether it has “${name}” with the new pages. Check the note on ${place}, then open it again.`,
+    stopped: ({ name }) => `Ink Pages could not add the pages to “${name}” and check the result, so nothing changed. Open the note again, then try again.`,
+  },
   // Download a Copy (#887): the reader's `copy`, which reads its copy back and checks it before the download.
   copy: {
     damaged: ({ name }) => `Ink Pages could not make a copy of “${name}” that passes its check, so nothing was downloaded. The note and its edits waiting did not change. Open the note again, then try again.`,
@@ -753,7 +765,29 @@ export const COPY = {
     picture: 'Picture…', line: 'Line', arrow: 'Arrow', rectangle: 'Rectangle', roundedRectangle: 'Rounded Rectangle',
     ellipse: 'Ellipse', triangle: 'Triangle', diamond: 'Diamond', pentagon: 'Pentagon', hexagon: 'Hexagon', star: 'Star',
     bracketLeft: 'Left Bracket', bracketRight: 'Right Bracket', table: 'Table…',
+    backgrounds: 'Pages with Background…',
   },
+  // Pages with Background (#340): why the entry is dimmed, by the reader's `backgroundRefusal`, the dialog that fits
+  // each picture to the page as its preview, and what the bar and a screen reader say once the pages are added.
+  backgroundRefusals: {
+    unmeasured: 'Ink Pages can add pages with a background only beside a portrait page of a note made on the Manta.',
+  },
+  backgroundsWait: 'Edits of this note are waiting. Add the pages once they are sent.',
+  backgroundsTitle: 'Add Pages with Background',
+  backgroundsDetail: 'Each picture becomes the background of one new page, fitted to the page in the tablet’s 16 grays. The note does not change until you choose Add.',
+  backgroundsAt: 'Where the Pages Go',
+  backgroundsBefore: 'Before Page 1',
+  backgroundsAfter: (page) => `After Page ${number.format(page + 1)}`,
+  backgroundsList: 'New pages',
+  backgroundsFitting: (done, total, name) => `Picture ${number.format(done + 1)} of ${number.format(total)}: ${name}`,
+  backgroundsReady: (count, total) => (count === total ? `${capital(counted(count, 'page'))} ready. Clear a page to leave it out.` : `${capital(counted(count, 'page'))} ready of ${counted(total, 'file')}. Clear a page to leave it out.`),
+  backgroundsNone: 'None of these files could be read as a picture, so there is nothing to add. Choose PNG, JPEG or WebP pictures.',
+  backgroundUnread: (name) => `Ink Pages cannot read “${name}” as a picture, so it is left out. Choose a PNG, JPEG or WebP file.`,
+  backgroundPicture: (at, name) => `Picture ${number.format(at + 1)}: ${name}`,
+  backgroundsGo: (count) => (count === 0 ? 'Add Pages' : count === 1 ? 'Add 1 Page' : `Add ${number.format(count)} Pages`),
+  backgroundsAdding: (count) => `Adding ${counted(count, 'page')}…`,
+  backgroundsAdded: (count, at) => `${capital(counted(count, 'page'))} added ${at === 0 ? 'before page 1' : `after page ${number.format(at)}`}. Undo takes ${count === 1 ? 'it' : 'them'} out.`,
+  backgroundsFailure: (kind, { name, route }) => said('backgrounds', kind, 'stopped', { name, place: placeTitle(route) }),
   // A shape or a table inserted (#351): made of pen strokes, one edit, so one Undo.
   shapeInserted: (name, page) => `${name} inserted on page ${number.format(page + 1)}. Undo takes it back.`,
   shapeTooLarge: 'This does not fit the area of the page that can hold ink, so nothing was inserted. Try fewer rows or columns.',
@@ -945,8 +979,8 @@ export const COPY = {
   // Each edit drawn at once, a refused one taken back, and Undo and Redo (#314).
   retry: 'Try Again',
   notShownYet: 'An edit here shows once it is sent',
-  /** An edit's name, by what it does to its elements: a page turned (#341), an insert of a picture (#264), of a text box or of ink, as a shape or a table (#351; `insertKind`), a Convert to Text (#342), a deletion, each element's own shift (#336), a shift, any other map, or none. */
-  editName: (effect, inserted = false, turned = false) => (turned ? 'Turn Page' : inserted ? INSERT_NAMES[inserted] ?? INSERT_NAMES.picture : effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
+  /** An edit's name, by what it does to its elements: pages with a background added (#340), a page turned (#341), an insert of a picture (#264), of a text box or of ink, as a shape or a table (#351; `insertKind`), a Convert to Text (#342), a deletion, each element's own shift (#336), a shift, any other map, or none. */
+  editName: (effect, inserted = false, turned = false, backgrounds = false) => (backgrounds ? 'Add Pages' : turned ? 'Turn Page' : inserted ? INSERT_NAMES[inserted] ?? INSERT_NAMES.picture : effect === 'removed' ? 'Delete' : !Array.isArray(effect) ? 'Edit'
     : Array.isArray(effect[0]) ? 'Arrange' : effect[0] === 1 && effect[1] === 0 && effect[2] === 0 && effect[3] === 1 ? 'Move' : 'Resize'),
   undo: (name) => (name ? `Undo ${name}` : 'Nothing to Undo'),
   redo: (name) => (name ? `Redo ${name}` : 'Nothing to Redo'),

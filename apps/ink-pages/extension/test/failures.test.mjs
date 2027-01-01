@@ -146,6 +146,25 @@ test('every reason a page is not turned has its row, and each refusal of the cor
   assert.match(read('turning.js'), /HIDES = 'hidesContent'/)
 })
 
+test('every reason pages with a background are not added has its row, and each refusal of the reader its reason under the entry (#340)', () => {
+  const blocked = all(read('turning.js'), /return '([\w-]+)'/g)
+  const kinds = unique([...blocked, ...thrown('turning.js'), ...thrown('backgrounds.js'), ...thrown('save.js'), 'gone'])
+  assert.ok(kinds.includes('computer') && kinds.includes('waiting') && kinds.includes('unknown'), kinds.join(', '))
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.backgrounds, kind)), [])
+  // The reader's own failures, a note with the new pages that fails its check among them, are one sentence.
+  for (const kind of swiftCases) assert.equal(COPY.backgroundsFailure(kind, { name: 'A.note', route: 'tablet' }), FAILURES.backgrounds.stopped({ name: 'A.note' }))
+  // What backgroundRefusal names beside readOnly: each case of PageTransferRefusal that NoteWriter.backgroundRefusal gives.
+  const transfer = readRoot('apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriterTransfer.swift')
+  const cases = all(/enum PageTransferRefusal[^{]*\{([\s\S]*?)\n\}/.exec(transfer)?.[1] ?? '', /^\s*case (\w+)$/gm)
+  assert.ok(cases.includes('unmeasured'), cases.join(', '))
+  const source = readRoot('apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriterBackground.swift')
+  const body = /func backgroundRefusal\([\s\S]*?\n    \}/.exec(source)?.[0]
+  assert.ok(body, 'NoteWriterBackground.swift has no backgroundRefusal')
+  assert.deepEqual(unique(Object.keys(COPY.backgroundRefusals)), unique(cases.filter((one) => new RegExp(`\\.${one}\\b`).test(body))))
+  assert.match(readRoot('apps/ink-pages/Sources/page-reader/OpenNote+Backgrounds.swift'), /readOnlyBackground = "readOnly"/)
+  assert.match(read('backgrounds.js'), /READ_ONLY = 'readOnly'/)
+})
+
 test('every reason the two copies of a note are not compared or settled has its row (#909)', () => {
   const kinds = unique([...swiftCases, ...thrown('compare.js'), ...thrown('save.js'), ...thrown('worker.js'), ...thrown('note-worker.js'), 'gone', 'sending'])
   assert.ok(kinds.includes('cannot') && kinds.includes('unwritten') && kinds.includes('unknown'), kinds.join(', '))

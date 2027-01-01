@@ -361,6 +361,42 @@ export class Reader {
   }
 
   /**
+   * Why new pages like page `page` (from 0) of the open note cannot take a picture as their background (#340): `readOnly`
+   * for a note the reader never writes, `unmeasured` for a landscape page or a note of another model, else null.
+   */
+  backgroundRefusal(page) {
+    return this.#json('backgroundRefusal', undefined, page).refusal ?? null
+  }
+
+  /**
+   * A picture of `width` by `height` RGBA pixels as the background of a new page of the open note (#340): the gray PNG
+   * of the whole page, the picture fitted with its proportions, centered on white, in the Manta's 16 grays. It is the
+   * preview, and what `addBackgrounds` takes back.
+   */
+  fitBackground(rgba, width, height) {
+    return this.#bytesOf('fitBackground', rgba, width, height)
+  }
+
+  /**
+   * The open note with one new page for each PNG of `pngs`, as `fitBackground` gave them, at `at` (from 0, up to the
+   * page count), each like page `like`, its template named after `name`, the picked file's name (#340), as the core's
+   * `NoteWriter.addPages` writes and proves it: `{ bytes }`, or `{ refusal }`, as `backgroundRefusal` names it, with
+   * nothing written. The open note stays.
+   */
+  addBackgrounds({ at, like, name }, pngs) {
+    const json = encoded({ at, like, name, sizes: pngs.map(({ length }) => length) })
+    const input = new Uint8Array(json.length + pngs.reduce((sum, { length }) => sum + length, 0))
+    input.set(json)
+    let start = json.length
+    for (const png of pngs) {
+      input.set(png, start)
+      start += png.length
+    }
+    const { refusal } = this.#json('addBackgrounds', input, json.length)
+    return refusal ? { refusal } : { bytes: this.#bytesOf('backgroundsAdded') }
+  }
+
+  /**
    * Where each element of `target` is after `edits`, the edits still on their way that a command reads
    * (`editsAhead` of `queue.js`), in order (#893): its box, or null once one deleted it. Needs no open note.
    */
