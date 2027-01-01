@@ -140,7 +140,9 @@ if ("IntersectionObserver" in window && sectionLinks.length) {
 
 // The hidden starting state exists only under html.js with motion allowed (see
 // styles/main.css), so without JavaScript or with Reduce Motion every section is
-// simply visible.
+// simply visible. reveal-on tells the stylesheet this script runs: without it the
+// sections show on their own after a moment (#3292).
+document.documentElement.classList.add("reveal-on");
 const reveals = document.querySelectorAll(".reveal");
 if ("IntersectionObserver" in window && reveals.length) {
   const observer = new IntersectionObserver((entries) => {

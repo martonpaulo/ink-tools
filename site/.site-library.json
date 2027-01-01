@@ -1,6 +1,6 @@
 {
   "generator": "skill-deck skills/bench-setup/scripts/site.mjs",
-  "revision": "7ec7c2e2a3149419e828de7166e1aafdb7dc582e",
+  "revision": "aef62af993fa5cda5cc31e0dfecb2d532a7510fe",
   "appearance": "light",
   "noInlineScript": [
     "index.html",
@@ -17,22 +17,22 @@
         "tools",
         "packs"
       ],
-      "rest": "b84bc17727a886db8d3e5e63d217267826b9de62a4986dd5aa0ea24edf897203"
+      "rest": "db0e06e7574f0f6533e36594d9949b9159f5655e65743d004cbfbe652d19bb2a"
     }
   },
   "files": {
-    "404.html": "ca3dae00557da0eecb879cda6faafd0773d43ab9d003acd7235090022f28a11e",
-    "callback/google/index.html": "9695439081347838b2f4abf58b018854c1ce387fd1bddc3eb84a502ce1184fc1",
-    "callback/todoist/index.html": "96664eea625cab71040470304062b06bf949bb0b1452d4266c2a0291a17f9e90",
-    "help/index.html": "f537f95be8b1eda41da6652d00e02ce9c18100525169a0d30887ec82da45c8c1",
-    "index.html": "eb0889b6e1e7c992643f4a2b6f73e12ba45ac8bed5a6a361979b2a96f54bbf85",
-    "ink-pages/index.html": "e936ea4e991471d71ac34a2b7104b22dd2b126f3f9ec6b9168ce3288c0841516",
-    "privacy/index.html": "a4b98eb34967a1391ec5331672cec05e46422caed952c5dfeda263472975e208",
+    "404.html": "4636645efa552dbcb084c4f38ddeb04affe121a4ad25a4196249a57d1ca057c6",
+    "callback/google/index.html": "836e95aecd437dd29ec2dca6ab5107bd997d939205eef902b02ccf285d02b826",
+    "callback/todoist/index.html": "70d9d6e2636e58fc0cd9298cd119e0b0c116e91327d26386d7503ab98622e2a3",
+    "help/index.html": "987ec8376899b6fcb56a79dfb83eebb46a938c7d3d85cfd16e96539f08e38f9c",
+    "index.html": "621957e4c25322e08bf08c94009abc355c0374282bba39656b4b16ca8fd6ecf9",
+    "ink-pages/index.html": "e9daa8e367d71b8f38d39e3c05cc55ac6a367ff5a6fe95d77687dde3d569273b",
+    "privacy/index.html": "3e7d14d0cda09ae787faa3efe91d645b330068def1827ba30fe56a608e56f60a",
     "robots.txt": "ae27c32690fae1d66ccdd3c5820497d1351b0eada893c7cca8aefab94a8da803",
-    "scripts/main.js": "c75c87d4ded261e43687fdc98c7e9959a2ea122d8ad57daf6b5a76404c06c3a4",
+    "scripts/main.js": "96d3923321d8aa4e063d60fd70a5969e7add0a7e0842968f50b8e008f38bfdc1",
     "sitemap.xml": "c0657a97f1e610dcecb59dd954f1d5618c5c66b94e9bac2c835901fe75473837",
-    "styles/accent.css": "f5fd18e65076d88e3fb6d1f61d1e1fb0f94030c74b6124a65e1dbbde8abafc8a",
-    "styles/look.css": "ef9bc9a382f3536a6f80d1fdd9ce1410486ccca992f730ef55b60841d433e4f8",
-    "styles/main.css": "8fb88ef0dd1baf7be100046344fb3826ce7104d04726b517bff9f3ace0709737"
+    "styles/accent.css": "b24f362cda2d0da6d7f6dd917f1e12b8c416f0276632f5a5b7b8426060681e1d",
+    "styles/look.css": "2591f4ff9fb9d2915ec3da74c618abd69fde22332f59889a85e47e363cbc5671",
+    "styles/main.css": "5e7a9e1d5563c27d350ab70d73f9ae6637b41290c43a8bcb8d3fb4e5959393fb"
   }
 }

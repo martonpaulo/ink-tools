@@ -1,5 +1,5 @@
-/* The site's accent tokens, written by site.mjs from site-source/site.json (theme). Light only:
-   there is no dark palette and no appearance choice (workbench#2238). Edit site.json, never this file. */
+/* The site's accent tokens, written by site.mjs from site-source/site.json (theme). One scheme, light:
+   there is no other palette and no appearance choice (workbench#2238, #3542). Edit site.json, never this file. */
 :root {
   --bg: #f1ece1;
   --band: #faf8f2;
