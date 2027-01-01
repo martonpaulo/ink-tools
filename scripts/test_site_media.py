@@ -241,6 +241,20 @@ class SiteCaptureTest(Fixture):
         self.assertEqual(code, 0)
         self.assertIn("--ip 192.0.2.7", out)
 
+    def test_after_steps_run_once_the_screen_is_captured(self) -> None:
+        # A view left open comes back on the plugin's next press, so the next shot would show it (#689).
+        self.shots[1]["after"] = [{"inkctl": ["click", "desc:Close"]}]
+        self.save()
+        code, out = self.dry_run("--only", "pen-text")
+        self.assertEqual(code, 0, out)
+        self.assertLess(out.index(" screen "), out.index(" click desc:Close"))
+
+    def test_refuses_a_private_after_step(self) -> None:
+        self.shots[1]["after"] = [{"inkctl": ["note", "open", "Note/Private.note"]}]
+        self.save()
+        code, _ = self.dry_run("--only", "pen-text")
+        self.assertEqual(code, 1)
+
     def test_refuses_a_reused_fixtures_page(self) -> None:
         # #414: a Fixtures.note page keeps an earlier shot's inserted picture under the new one.
         self.shots[0]["steps"] = [{"inkctl": ["fixture", "apple", "--lasso", "word"]}]
@@ -299,14 +313,18 @@ class SiteCaptureTest(Fixture):
         steps = shots["handwriting-language-switch"]["steps"]
         self.assertFalse(any("hand" in step for step in steps))
         self.assertEqual(steps[0]["inkctl"][:3], ["shell", "am", "start"])
-        self.assertEqual(steps[-1]["inkctl"][:2], ["wait", "activity"])
+        self.assertEqual(steps[1]["inkctl"][:2], ["wait", "activity"])
+        self.assertEqual(steps[-1]["inkctl"][:2], ["wait", "element"])
 
     def test_repository_device_link_shots_press_their_button_and_wait_for_its_screen_not_for_enter(self) -> None:
         shots = {shot["id"]: shot for shot in json.loads((REPO / site_media.SHOTS).read_text(encoding="utf-8"))["shots"]}
         for shot_id in ("device-link-send", "device-link-receive"):
             steps = shots[shot_id]["steps"]
             self.assertFalse(any("hand" in step for step in steps), shot_id)
-            self.assertEqual(steps[-2]["inkctl"][:2], ["sidebar", "press"], shot_id)
+            pressed = [step["inkctl"][:2] for step in steps].index(["sidebar", "press"])
+            # Send Page lists the saved devices by name first: the public picture shows only what Other Devices finds (#689).
+            between = [["click", "text:Other Devices…"]] if shot_id == "device-link-send" else []
+            self.assertEqual([step["inkctl"] for step in steps[pressed + 1:-1]], between, shot_id)
             self.assertEqual(steps[-1]["inkctl"][:2], ["wait", "element"], shot_id)
 
     def test_unknown_shot_is_bad_usage(self) -> None:

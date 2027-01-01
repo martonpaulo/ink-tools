@@ -5,8 +5,9 @@ Run it after a design change or a release, on the Mac with the tablet attached:
 
     python3 scripts/site_capture.py [--only ID]... [--tablet-ip HOST] [--dry-run]
 
-Each shot of design/site-media/shots.json runs its `steps` through inkctl, then takes `inkctl screen`,
-cropped to the shot's `crop` region of the full-resolution screen and scaled to the art box (#689), so
+Each shot of design/site-media/shots.json runs its `steps` through inkctl, then takes `inkctl screen`, then
+runs its `after` steps, which close the view it opened: a plugin shows a view left open again on the next press.
+The picture is cropped to the shot's `crop` region of the full-resolution screen and scaled to the art box (#689), so
 the crop stays sharp, and saves it as site/media/ID.jpg. The site has no video (owner, 2026-12-09).
 
 A `hand` step is the owner's: the script prints it and waits for Enter, so the owner does only
@@ -57,7 +58,7 @@ def load_shots(root: Path) -> list[dict]:
     data = json.loads((root / site_media.SHOTS).read_text(encoding="utf-8"))
     shots = [{**shot, **data["art"]} for shot in data["shots"]]  # every shot takes the art box (#689)
     for shot in shots:
-        for step in shot.get("steps", []):
+        for step in [*shot.get("steps", []), *shot.get("after", [])]:
             refuse_private(shot["id"], step)
     return shots
 
@@ -155,6 +156,7 @@ def take(runner: Runner, shot: dict, scratch: Path) -> None:
     runner.steps(shot.get("steps", []))
     raw, made = scratch / "screen.png", scratch / f"{shot['id']}.jpg"
     runner.tool("screen", str(raw))
+    runner.steps(shot.get("after", []))
     picture(runner, raw, made, shot)
     if not runner.dry_run:
         shutil.move(made, runner.root / site_media.MEDIA / made.name)

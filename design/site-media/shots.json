@@ -2,7 +2,7 @@
   "about": "The one owner of the site's tool pictures (#414): each shot's slot (the slug of its tool's docs/tools.json name, which its caption shows), crop, text alternative, caption and the steps that take it again. scripts/site_capture.py takes the shots on the Mac with the tablet over inkctl, on test notes under Note/Tests/ with synthetic content only; scripts/site_media.py writes the home page's media:gallery block, after the tool list and outside the cards (#757), from the files present in site/media/ and checks them in the site gate. Every shot takes the one art box, 4:3 (#689); its crop is the region of the screen that shows the feature: left, top and width, fractions of the screen's width. The page has still pictures only, no video (owner, 2026-12-09).",
   "art": {"width": 720, "height": 540},
   "budget": {"pictureBytes": 250000, "altCharacters": 150},
-  "slots": ["smart-pen", "lasso-actions", "send-insert", "account-sync", "handwriting-language"],
+  "slots": ["smart-pen", "lasso-actions", "send-insert", "account-sync", "puzzles", "handwriting-language"],
   "shots": [
     {
       "id": "smart-pen-shapes", "slot": "smart-pen", "source": "tablet", "crop": {"left": 0.08, "top": 0.06, "width": 0.6667},
@@ -33,26 +33,33 @@
     },
     {
       "id": "device-link-send", "slot": "send-insert", "source": "tablet", "crop": {"left": 0, "top": 0, "width": 0.3889},
-      "alt": "The Send Page window on a Supernote, with a Mac listed under «Send to».",
+      "alt": "The Send Page window on a Supernote, with a Mac found on the Wi-Fi network under «Send to».",
       "caption": "The iPhone or the Mac must be on the same Wi-Fi network as the tablet.",
       "steps": [
-        {"inkctl": ["localsend", "receive"]},
+        {"inkctl": ["localsend", "receive", "--alias", "Mac"]},
         {"inkctl": ["note", "new", "{shot_note}"]},
         {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
         {"inkctl": ["sidebar", "press", "Send Page…"]},
-        {"inkctl": ["wait", "element", "text:teste ink-tools", "--timeout", "60"]}
+        {"inkctl": ["click", "text:Other Devices…"]},
+        {"inkctl": ["wait", "element", "text:Mac", "--timeout", "60"]}
+      ],
+      "after": [
+        {"inkctl": ["click", "desc:Close"]},
+        {"inkctl": ["localsend", "stop"]}
       ]
     },
     {
-      "id": "device-link-receive", "slot": "send-insert", "source": "tablet", "crop": {"left": 0, "top": 0, "width": 0.8889},
-      "alt": "The Receive window on a Supernote, ready for a text, an image, a PDF or a note, with a Stop button.",
+      "id": "device-link-receive", "slot": "send-insert", "source": "tablet", "crop": {"left": 0, "top": 0.149, "width": 0.75},
+      "alt": "The Receive window on a Supernote: send it a text, an image, a PDF or a note from LocalSend. A Stop button ends it.",
       "caption": "What you send from the iPhone or the Mac lands in the open note.",
       "steps": [
-        {"inkctl": ["localsend", "receive"]},
         {"inkctl": ["note", "new", "{shot_note}"]},
         {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
         {"inkctl": ["sidebar", "press", "Receive…"]},
         {"inkctl": ["wait", "element", "text:Stop", "--timeout", "60"]}
+      ],
+      "after": [
+        {"inkctl": ["click", "text:Stop"]}
       ]
     },
     {
@@ -64,11 +71,27 @@
       ]
     },
     {
+      "id": "puzzles-page", "slot": "puzzles", "source": "tablet", "crop": {"left": 0.064, "top": 0.1, "width": 0.88},
+      "alt": "A Sudoku on its own page of a Supernote note, ready to solve with the pen.",
+      "steps": [
+        {"inkctl": ["note", "new", "{shot_note}"]},
+        {"inkctl": ["sidebar", "press", "Puzzles…"]},
+        {"inkctl": ["wait", "element", "text:Two players", "--timeout", "30"]},
+        {"inkctl": ["click", "desc:Logic"]},
+        {"inkctl": ["click", "text:Sudoku"]},
+        {"inkctl": ["wait", "element", "text:Add Page", "--timeout", "30"]},
+        {"inkctl": ["click", "text:Add Page"]},
+        {"inkctl": ["wait", "log", "Puzzles: .*: show page", "--since", "{shot_start}", "--timeout", "60"]}
+      ]
+    },
+    {
       "id": "handwriting-language-switch", "slot": "handwriting-language", "source": "tablet", "crop": {"left": 0, "top": 0.0556, "width": 1},
-      "alt": "The Handwriting Language app on a Supernote, listing the installed recognition languages with one selected.",
+      "alt": "The Handwriting Language app on a Supernote, with Portuguese, English and Spanish on in the cycle.",
       "steps": [
         {"inkctl": ["shell", "am", "start", "-n", "com.supernotetools.lingo/.SettingsActivity"]},
-        {"inkctl": ["wait", "activity", "com.supernotetools.lingo/.SettingsActivity", "--timeout", "30"]}
+        {"inkctl": ["wait", "activity", "com.supernotetools.lingo/.SettingsActivity", "--timeout", "30"]},
+        {"inkctl": ["click", "text:Languages in the Cycle"]},
+        {"inkctl": ["wait", "element", "text:Only installed languages are listed.", "--timeout", "30"]}
       ]
     }
   ]
