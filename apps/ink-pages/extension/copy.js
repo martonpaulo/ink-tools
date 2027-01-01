@@ -528,7 +528,10 @@ export const COPY = {
     // Align and Distribute (#336), as Keynote's Arrange menu names them.
     alignLeft: 'Align Left', alignCenter: 'Align Center', alignRight: 'Align Right', alignTop: 'Align Top', alignMiddle: 'Align Middle', alignBottom: 'Align Bottom',
     distributeHorizontally: 'Distribute Horizontally', distributeVertically: 'Distribute Vertically',
-    selectAll: 'Select All', deselect: 'Deselect',
+    selectAll: 'Select All',
+    // The rulers and the grid (#336), as Keynote's View menu names them; `aids` gives the name once they show.
+    rulers: 'Show Rulers', grid: 'Show Grid',
+    deselect: 'Deselect',
   },
   commandKeys: {
     cut: (mac) => (mac ? '⌘X' : 'Ctrl+X'), copy: (mac) => (mac ? '⌘C' : 'Ctrl+C'), delete: (mac) => (mac ? '⌫' : 'Del'), convertText: () => '',
@@ -537,7 +540,10 @@ export const COPY = {
     // No keys, as in Keynote: Alt with a letter is the browser's own on some systems.
     alignLeft: () => '', alignCenter: () => '', alignRight: () => '', alignTop: () => '', alignMiddle: () => '', alignBottom: () => '',
     distributeHorizontally: () => '', distributeVertically: () => '',
-    selectAll: (mac) => (mac ? '⌘A' : 'Ctrl+A'), deselect: () => 'Esc',
+    selectAll: (mac) => (mac ? '⌘A' : 'Ctrl+A'),
+    // No keys: Control or Command with R reloads the page in a browser.
+    rulers: () => '', grid: () => '',
+    deselect: () => 'Esc',
   },
   // Delete, Backspace and Cut (#883): what a screen reader hears once the elements are gone, and the two
   // sentences of a removal that does not happen. Each says that nothing was removed.
@@ -554,6 +560,16 @@ export const COPY = {
   alignWhy: 'Select two or more elements to align them.',
   distributeWhy: 'Select three or more elements to space them evenly.',
   arrangedAlready: 'The selection is already in place, so nothing moved.',
+  // The rulers and the grid (#336): each entry's name while it shows or not, the ruler's unit, and what a screen
+  // reader hears once one turns on or off, with the grid's step and where it comes from.
+  aids: {
+    rulers: (shown) => (shown ? 'Hide Rulers' : 'Show Rulers'),
+    grid: (shown) => (shown ? 'Hide Grid' : 'Show Grid'),
+  },
+  rulerUnit: 'mm',
+  rulersSaid: (shown) => (shown ? 'Rulers shown, in millimeters of the page.' : 'Rulers hidden.'),
+  gridSaid: (shown, grid) => (!shown ? 'Grid hidden.' : !grid ? 'Grid shown.'
+    : `Grid shown, every ${grid.millimeters} mm${grid.fromTemplate ? ', as the page\'s template' : ''}.`),
   deleteRefused: 'Ink Pages cannot delete a picture, a text box, a shape or ink under one yet, so nothing was removed. Delete it on the tablet.',
   editMenu: 'Edit',
   // Convert to Text (#342): its dialog, its refusals, and what a screen reader hears once the text box is made.

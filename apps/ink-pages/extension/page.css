@@ -453,6 +453,60 @@ header {
 .chosen .guide.across { border-top: var(--hairline) solid var(--chosen); }
 [data-moving], [data-moving] * { cursor: grabbing; user-select: none; }
 /*
+ * The grid and the rulers (#336), as Keynote's: a faint line at each step of the grid, and a ruler along the paper's top
+ * and left edges counting the page's own millimeters, a tick each millimeter, a longer one each 5 and a number each 10.
+ * page.js sets each step as a share of the page, so they follow every zoom; neither takes a press.
+ */
+.aids { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: inline-size; --tick: rgb(35 25 22 / 55%); }
+.aids .grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgb(35 25 22 / 16%) var(--hairline), transparent var(--hairline)),
+    linear-gradient(to bottom, rgb(35 25 22 / 16%) var(--hairline), transparent var(--hairline));
+  background-size: var(--grid-x) var(--grid-y);
+}
+.aids .ruler {
+  position: absolute;
+  background-color: rgb(255 255 255 / 88%);
+  color: var(--on-paper);
+  font-size: 0.625rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.aids .ruler.across {
+  top: 0; left: 0; right: 0; height: 1.25rem;
+  border-bottom: var(--hairline) solid var(--tick);
+  background-image:
+    linear-gradient(to right, var(--tick) var(--hairline), transparent var(--hairline)),
+    linear-gradient(to right, var(--tick) var(--hairline), transparent var(--hairline)),
+    linear-gradient(to right, var(--tick) var(--hairline), transparent var(--hairline));
+  background-size: calc(10 * var(--mm-x)) 100%, calc(5 * var(--mm-x)) 45%, var(--mm-x) 25%;
+  background-position: left bottom;
+  background-repeat: repeat-x;
+}
+.aids .ruler.down {
+  top: 0; left: 0; bottom: 0; width: 1.5rem;
+  border-right: var(--hairline) solid var(--tick);
+  background-image:
+    linear-gradient(to bottom, var(--tick) var(--hairline), transparent var(--hairline)),
+    linear-gradient(to bottom, var(--tick) var(--hairline), transparent var(--hairline)),
+    linear-gradient(to bottom, var(--tick) var(--hairline), transparent var(--hairline));
+  background-size: 100% calc(10 * var(--mm-y)), 45% calc(5 * var(--mm-y)), 25% var(--mm-y);
+  background-position: right top;
+  background-repeat: repeat-y;
+}
+.aids .ruler span { position: absolute; }
+.aids .ruler.across span { top: 0.2rem; margin-left: 0.15rem; }
+.aids .ruler.down span { left: 0.15rem; margin-top: 0.15rem; }
+.aids .ruler.corner { top: 0; left: 0; width: 1.5rem; height: 1.25rem; display: grid; place-content: center; background-image: none; border-right: var(--hairline) solid var(--tick); border-bottom: var(--hairline) solid var(--tick); background-color: var(--paper); }
+/* On a small page the millimeter ticks run together and the numbers touch: only each 5 mm and each 20 mm show. */
+@container (width < 40rem) {
+  .aids .ruler.across { background-size: calc(10 * var(--mm-x)) 100%, calc(5 * var(--mm-x)) 45%, 0 0; }
+  .aids .ruler.down { background-size: 100% calc(10 * var(--mm-y)), 45% calc(5 * var(--mm-y)), 0 0; }
+  .aids .ruler .odd { display: none; }
+}
+/*
  * The handles that resize a selection (#1011), as Preview's and Figma's: small squares of the paper's white with the
  * selection's blue edge, on the corners and the middle of each side of its frame, the dashed one sitting further out.
  */
@@ -613,7 +667,7 @@ header {
   button svg { stroke: currentcolor; }
   #side li button[aria-current] { border-color: Highlight; }
   #side-edge:hover::after, #side-edge:focus-visible::after, #side-edge[data-dragging]::after { background: Highlight; }
-  .sheet canvas, #side canvas, .found, .cover, .chosen, .sheet .grips, .sheet .marquee { forced-color-adjust: none; }
+  .sheet canvas, #side canvas, .found, .cover, .chosen, .aids, .sheet .grips, .sheet .marquee { forced-color-adjust: none; }
 }
 
 /* 10 Paper (#939): only the pictures Print… drew, one page on each sheet, fitted with its proportions; a landscape

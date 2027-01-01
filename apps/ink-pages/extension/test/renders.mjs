@@ -423,6 +423,16 @@ const STATES = {
     await page.mouse(await pictureMiddle(page), { button: 'right' })
     await page.until("document.getElementById('edit-menu').matches(':popover-open')")
   },
+  // The rulers and the grid (#336): both turned on from the Edit menu over the selection, the menu closed again.
+  rulers: async (page) => {
+    await STATES.selected(page)
+    for (const name of ['rulers', 'grid']) {
+      await page.evaluate("document.getElementById('edit').click()")
+      await page.until("document.getElementById('edit-menu').matches(':popover-open')")
+      await page.evaluate(`document.querySelector('#edit-menu [data-command=${name}]').click()`)
+    }
+    await page.until("document.querySelector('.aids .grid') && document.querySelector('.aids .ruler.corner')")
+  },
   'edit-menu': async (page) => {
     await STATES.selected(page)
     await page.evaluate("document.getElementById('edit').click()")

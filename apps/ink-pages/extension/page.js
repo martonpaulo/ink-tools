@@ -177,6 +177,7 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
   }
   $('selection-said').textContent = ''
   note.pages = pages.map(makePage)
+  void showAids(note)
   void showSync()
   document.body.dataset.view = 'reading'
   document.title = COPY.title(name)
@@ -215,11 +216,14 @@ function makePage({ width, height }, page) {
   // The selection on this page (#898), over the found words; a screen reader hears it in `selection-said`.
   const chosen = element('div', { className: 'chosen' })
   chosen.setAttribute('aria-hidden', 'true')
+  // The grid and the rulers (#336), over the paper and under the selection; a screen reader hears them turn on.
+  const aids = element('div', { className: 'aids' })
+  aids.setAttribute('aria-hidden', 'true')
   // The handles of the selection frame (#1011), over the paper's edge, which cuts the selection itself.
   const grips = element('div', { className: 'grips' })
   grips.setAttribute('aria-hidden', 'true')
   const text = element('div', { className: 'unseen' }, ...(lines ?? []).map((line) => element('p', { textContent: line })))
-  const sheet = element('div', { className: 'sheet' }, canvas, marks, chosen, grips, text)
+  const sheet = element('div', { className: 'sheet' }, canvas, aids, marks, chosen, grips, text)
   const caption = element('h2')
   const section = element('section', { className: 'page' }, caption, sheet)
   const thumbnail = element('canvas', { width: 0, height: 0 })
@@ -227,7 +231,7 @@ function makePage({ width, height }, page) {
   const button = element('button', { type: 'button', tabIndex: -1 }, thumbnail, element('span', { textContent: String(page + 1) }))
   const remarks = wordsRemarks(lines)
   const made = {
-    page, width, height, canvas, marks, chosen, grips, sheet, section, caption, thumbnail, button, remarks, text,
+    page, width, height, canvas, aids, grid: null, marks, chosen, grips, sheet, section, caption, thumbnail, button, remarks, text,
     item: element('li', {}, button), near: false, nearInList: false, drawn: false, pictured: false, failure: null,
     notice: null, version: 0,
   }
@@ -1847,6 +1851,67 @@ async function arrangeSelection(name) {
   return placeSelection(shown, facts, selection, where, shifts, boxes)
 }
 
+// MARK: Rulers and grid
+
+/**
+ * Whether the rulers and the grid show (#336), on every page of every note, until the page closes. Both are drawn
+ * in shares of the page, so they follow every zoom, and take no press.
+ */
+const aids = { rulers: false, grid: false }
+
+/** Turns the rulers or the grid on or off, and says so. */
+async function toggleAid(name) {
+  aids[name] = !aids[name]
+  const shown = note
+  await showAids(shown)
+  if (shown !== note) return
+  $('selection-said').textContent = name === 'rulers' ? COPY.rulersSaid(aids.rulers)
+    : COPY.gridSaid(aids.grid, shown.pages[shown.selection.page ?? shown.page]?.grid)
+}
+
+/**
+ * Draws the rulers and the grid that `aids` asks for on each page of `shown`: the grid's step and the millimeter are
+ * the reader's `grid`, the core's `PageGrid`, asked once for each page. A page whose grid cannot be read shows none.
+ */
+async function showAids(shown) {
+  for (const page of shown.pages) {
+    if ((aids.rulers || aids.grid) && !page.grid) page.grid = await shown.worker.call('grid', page.page).catch(() => null)
+    if (shown !== note) return
+    drawAids(page)
+  }
+}
+
+/** The rulers' labels, each this many millimeters apart: a metric ruler's centimeters. */
+const RULER_LABEL_MM = 10
+
+function drawAids(page) {
+  const { grid, width, height } = page
+  const layer = page.aids
+  if (!grid || (!aids.rulers && !aids.grid)) return void layer.replaceChildren()
+  // Shares of the page's width and height: the grid's step, and one millimeter for the rulers' ticks.
+  layer.style.setProperty('--grid-x', share(grid.step, width))
+  layer.style.setProperty('--grid-y', share(grid.step, height))
+  layer.style.setProperty('--mm-x', share(grid.pixelsPerMillimeter, width))
+  layer.style.setProperty('--mm-y', share(grid.pixelsPerMillimeter, height))
+  const labels = (length, across) => {
+    const marks = []
+    // A number too near the paper's edge would be cut: each keeps half a step after it.
+    for (let mm = RULER_LABEL_MM; (mm + RULER_LABEL_MM / 2) * grid.pixelsPerMillimeter <= length; mm += RULER_LABEL_MM) {
+      const label = element('span', { textContent: String(mm), className: mm % (2 * RULER_LABEL_MM) ? 'odd' : '' })
+      label.style[across ? 'left' : 'top'] = share(mm * grid.pixelsPerMillimeter, length)
+      marks.push(label)
+    }
+    return marks
+  }
+  layer.replaceChildren(
+    ...(aids.grid ? [element('div', { className: 'grid' })] : []),
+    ...(aids.rulers ? [
+      element('div', { className: 'ruler across' }, ...labels(width, true)),
+      element('div', { className: 'ruler down' }, ...labels(height, false)),
+      element('div', { className: 'ruler corner', textContent: COPY.rulerUnit }),
+    ] : []))
+}
+
 // MARK: Resize
 
 /** How far past the paper's edge a handle shows and takes a press, in CSS pixels: `overflow-clip-margin` of page.css. */
@@ -2518,6 +2583,8 @@ const COMMANDS = [
     run: () => arrangeSelection(name),
   }))),
   { name: 'selectAll', keys: 'Control+A Meta+A', can: () => true, run: (page) => selectAll(page) },
+  // After Select All, so that it stays the first command with nothing selected, and Deselect the last.
+  ...['rulers', 'grid'].map((name) => ({ name, keys: '', can: () => true, label: () => COPY.aids[name](aids[name]), run: () => toggleAid(name) })),
   { name: 'deselect', keys: 'Escape', can: () => note.selection.ids.length > 0, run: () => setSelection(NONE) },
 ]
 /**
@@ -2650,6 +2717,8 @@ function openMenu(anchor, page, opener = null) {
   for (const [at, command] of COMMANDS.entries()) {
     const item = menu.children[at]
     item.setAttribute('aria-disabled', String(!command.can()))
+    // A name that follows a state, as Show Rulers and Hide Rulers (#336).
+    if (command.label) item.firstElementChild.textContent = command.label()
     const reason = item.querySelector('.why')
     if (!reason) continue
     // Entries next to each other with one reason show it once, under the last; each is described by it.

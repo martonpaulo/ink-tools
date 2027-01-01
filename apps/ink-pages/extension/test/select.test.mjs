@@ -122,6 +122,19 @@ test('Align and Distribute give each element its exact place, from the core, and
   assert.equal(reader.arrange({ boxes: boxes.slice(0, 1) }).left, null, 'one element has nothing to align with')
 })
 
+test('the grid takes its step from the page\'s template, else the registry\'s, and the rulers count the page\'s millimeters (#336)', needsBuild, () => {
+  // TemplateTests' note: a blank page, a 5 mm dot page and an 8 mm ruled page.
+  reader.open(sample('templates').bytes)
+  const registry = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../../../../registry/items/notefile.json'), 'utf8'))
+  const { defaultStepMillimeters } = registry.items.find(({ id }) => id === 'notefile.page-grid').values
+  const grids = [0, 1, 2].map((page) => reader.grid(page))
+  assert.deepEqual(grids.map(({ millimeters, fromTemplate }) => [millimeters, fromTemplate]), [[defaultStepMillimeters, false], [5, true], [8, true]])
+  // 300 dots per inch: the Manta's 1920 pixels are 162.56 mm.
+  for (const grid of grids) assert.ok(Math.abs(1920 / grid.pixelsPerMillimeter - 162.56) < 1e-9)
+  assert.ok(Math.abs(grids[2].step - 8 * grids[2].pixelsPerMillimeter) < 1e-9)
+  assert.throws(() => reader.grid(99), (error) => error.kind === 'damaged')
+})
+
 test('a drag snaps to another element and to the page, never moves another element, and Alt holds it off (#336)', needsBuild, () => {
   reader.open(sample(SHAPES).bytes)
   const [line, rectangle] = reader.elements(0)
@@ -714,6 +727,36 @@ test('a drag near another element snaps onto its side and shows the guide; with 
     assert.equal(effect[4], alt ? Math.round(by.x * per) : text.frame.left - picture.frame.left, alt ? 'Alt held' : 'snapped')
     assert.equal(await page.evaluate("document.querySelectorAll('.chosen .guide').length"), 0, 'no guide once the drag ended')
   }
+})
+
+test('Show Rulers and Show Grid draw them over every page in its own millimeters, and Hide takes them away (#336)', inBrave, async () => {
+  reader.open(sample(AREAS).bytes)
+  const grid = reader.grid(0)
+  await openEditable(AREAS)
+  const open = "(document.getElementById('edit').click(), document.getElementById('edit-menu').matches(':popover-open'))"
+  for (const name of ['rulers', 'grid']) {
+    await page.until(open)
+    assert.equal(await command(name, "firstElementChild.textContent"), COPY.aids[name](false))
+    await page.evaluate(`document.querySelector('#edit-menu [data-command=${name}]').click()`)
+  }
+  await page.until("document.querySelectorAll('.sheet')[0].querySelector('.aids .grid') && document.querySelector('.aids .ruler.across span')")
+  const layer = "document.querySelectorAll('.sheet')[0].querySelector('.aids')"
+  assert.equal(await page.evaluate(`${layer}.style.getPropertyValue('--grid-x')`), `${100 * grid.step / 1920}%`)
+  assert.equal(await page.evaluate(`${layer}.style.getPropertyValue('--mm-x')`), `${100 * grid.pixelsPerMillimeter / 1920}%`)
+  // A number each 10 mm of the page's 162.56, but the one too near its edge, and its unit in the corner.
+  assert.deepEqual(await page.evaluate(`[...${layer}.querySelectorAll('.ruler.across span')].map((label) => label.textContent)`),
+    Array.from({ length: 15 }, (_, at) => String(10 * (at + 1))))
+  assert.equal(await page.evaluate(`${layer}.querySelector('.corner').textContent`), COPY.rulerUnit)
+  await page.until(`document.getElementById('selection-said').textContent === ${JSON.stringify(COPY.gridSaid(true, grid))}`)
+  assert.equal(await page.evaluate(`getComputedStyle(${layer}).pointerEvents`), 'none', 'a press goes through to the paper')
+  for (const name of ['rulers', 'grid']) {
+    await page.until(open)
+    assert.equal(await command(name, "firstElementChild.textContent"), COPY.aids[name](true))
+    await page.evaluate(`document.querySelector('#edit-menu [data-command=${name}]').click()`)
+  }
+  await page.until(`${layer}.childElementCount === 0`)
+  assert.equal(await waiting(), 0, 'no edit was kept')
+  assert.deepEqual(await applied(), [])
 })
 
 /** Waits until the stand-in applied `count` edits and the page shows the copy they left; resolves the last one's key, the copy's hash and its bytes. */
@@ -1580,11 +1623,13 @@ test('the context menu holds the commands of the bar, and works by keyboard', in
       ['menuitem', null], ...['Left', 'Right', 'Up', 'Down'].map((name) => ['menuitem', `Arrow${name} Shift+Arrow${name}`]),
       ['menuitem', 'Shift+Alt+ArrowUp Shift+Alt+ArrowRight'], ['menuitem', 'Shift+Alt+ArrowDown Shift+Alt+ArrowLeft'],
       // Align and Distribute have no keys (#336).
-      ...Array.from({ length: 8 }, () => ['menuitem', null]), ['menuitem', 'Control+A Meta+A'], ['menuitem', 'Escape']])
+      ...Array.from({ length: 8 }, () => ['menuitem', null]), ['menuitem', 'Control+A Meta+A'],
+      // Nor do the rulers and the grid.
+      ['menuitem', null], ['menuitem', null], ['menuitem', 'Escape']])
   // The arrows go round, Home and End go to the ends.
   const commands = Object.keys(COPY.commands)
   assert.deepEqual(commands, ['cut', 'copy', 'duplicate', 'delete', 'convertText', 'moveLeft', 'moveRight', 'moveUp', 'moveDown', 'larger', 'smaller', 'alignLeft', 'alignCenter',
-    'alignRight', 'alignTop', 'alignMiddle', 'alignBottom', 'distributeHorizontally', 'distributeVertically', 'selectAll', 'deselect'])
+    'alignRight', 'alignTop', 'alignMiddle', 'alignBottom', 'distributeHorizontally', 'distributeVertically', 'selectAll', 'rulers', 'grid', 'deselect'])
   assert.equal(await focused(), 'cut', 'with something selected the first command is Cut')
   await page.press('ArrowUp')
   assert.equal(await focused(), 'deselect')

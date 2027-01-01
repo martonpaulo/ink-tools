@@ -104,6 +104,15 @@ export class Reader {
     return this.#json('unselectable', undefined, page)
   }
 
+  /**
+   * The grid and the rulers of page `page`, from 0 (#336): `{ millimeters, fromTemplate, pixelsPerMillimeter, step }`,
+   * the grid's step in millimeters, whether the page's template named it (else it is the registry's), the page pixels
+   * in one millimeter, and the step in page pixels, by the core's `PageGrid`.
+   */
+  grid(page) {
+    return this.#json('grid', undefined, page)
+  }
+
   /** Each page whose elements cannot be read, as `unselectable` answers, in order: for Check Note (#459). */
   unselectablePages() {
     return this.#json('unselectablePages')
