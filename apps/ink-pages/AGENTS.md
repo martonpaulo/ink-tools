@@ -94,6 +94,7 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
   API ([#312](https://github.com/martonpaulo/ink-tools/issues/312)). The extension reaches it over Wi-Fi ([#972](https://github.com/martonpaulo/ink-tools/issues/972)), `inkctl note edit` over ADB. A move or a resize the extension sent
   is read back before it counts (`NoteCheck.inkMoved`): every other element of the page keeps its ink and its place,
   whatever its record number; else the note is put back through `save.js` and the edit refused ([#701](https://github.com/martonpaulo/ink-tools/issues/701)).
+  A shape changed by its handles is a `deleteElements` of it, then an `insertElements` of its new `geometry` (the reader's `reshape`), read back by the reader's `reshaped` (`ShapeHandles.replaced` beside `inkMoved`); the shared writer names it `reshape` ([#352](https://github.com/martonpaulo/ink-tools/issues/352)).
 - Route B, the whole file written by the computer: any edit when no tablet is connected, and these measured cases,
   each refused or waiting while the note is open on the tablet ([#316](https://github.com/martonpaulo/ink-tools/issues/316)):
   - a page move: `NoteWriter.movePage`, then `replaceNote`; [#263](https://github.com/martonpaulo/ink-tools/issues/263) measured every

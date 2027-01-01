@@ -569,17 +569,20 @@ struct OpenNote {
         } + inserted
     }
 
-    /// An edit still on its way, as the extension keeps it: its target and its effect, either one absent, and the
-    /// elements it inserts on its target's page (#264).
+    /// An edit still on its way, as the extension keeps it: its target and its effect, either one absent, the
+    /// elements it inserts on its target's page (#264), and for a shape changed by its handles the new shape, as
+    /// `reshape` answered it (#352).
     struct CopiedEdit: Decodable {
         let target: EditTarget?
         let effect: ElementEffect?
         let insert: [InsertedElement]?
+        let reshape: Handles?
 
         init(target: EditTarget?, effect: ElementEffect?, insert: [InsertedElement]? = nil) {
             self.target = target
             self.effect = effect
             self.insert = insert
+            reshape = nil
         }
     }
 
@@ -598,6 +601,8 @@ struct OpenNote {
             case readOnly
             /// An insert the writer refuses on its page: a landscape page, or a note of another model (#264).
             case insert
+            /// A shape changed by its handles: the shared writer writes no geometry record, only the helper (#352).
+            case reshape
         }
 
         let edit: Int
@@ -675,6 +680,10 @@ struct OpenNote {
             let aim = try Self.outline(of: file) { _, id in id != nil && id == target.page }.aim(target)
             guard case .aimed(let page, let numbers) = aim else {
                 unwritten.append(Unwritten(edit: index, page: nil, kind: .missing))
+                continue
+            }
+            guard edit.reshape == nil else {
+                unwritten.append(Unwritten(edit: index, page: page, kind: readOnly ? .readOnly : .reshape))
                 continue
             }
             let insert = edit.insert ?? []

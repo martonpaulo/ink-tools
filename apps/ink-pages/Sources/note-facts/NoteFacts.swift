@@ -26,6 +26,7 @@ struct NoteFacts {
         guard let note = try? NoteFile(bytes: bytes) else { return }
         for page in note.pages.indices { readPage(page, of: note) }
         readRules(note)
+        readShapes(note)
         write(note)
     }
 
@@ -121,6 +122,48 @@ struct NoteFacts {
             var search = NoteSearch()
             search.find(query, in: words)
             print("find \(query): \(search.matches.map { "\($0.page + 1) \(box($0.box))" })")
+        }
+    }
+
+    /// How far the reshape facts drag a shape's first handle, in page pixels.
+    private static let handleDrag: CGFloat = 40
+
+    /// Each shape of the note with its handles, the shape a drag of its first handle makes, the `geometry` element
+    /// the helper inserts for it, and whether that shape, stored as the tablet stores one, reads back (#352).
+    private func readShapes(_ note: NoteFile) {
+        let (width, height) = note.pageSize
+        for (index, page) in note.pages.enumerated() {
+            let size = page.isHorizontal ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
+            for element in (try? note.elements(page: index)) ?? [] {
+                guard let stored = element.shape, case .stroke(let penColor, let thickness) = element.content else {
+                    continue
+                }
+                let name = "shape \(element.record + 1) of page \(index + 1)"
+                guard let shape = ShapeHandles.shape(stored: stored.rawValue, points: element.points),
+                    let handles = ShapeHandles(shape, page: size)
+                else {
+                    print("\(name): no handles")
+                    continue
+                }
+                print("\(name): \(handles.kind) \(points(handles.handles))")
+                let first = handles.handles[0]
+                let point = CGPoint(x: first.x + Self.handleDrag, y: first.y + Self.handleDrag)
+                guard let dragged = handles.dragged(0, to: point, constrained: false, page: size),
+                    let made = ShapeHandles(dragged, page: size)
+                else {
+                    print("\(name) dragged: none")
+                    continue
+                }
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = .sortedKeys
+                let element = ShapeHandles.element(dragged, penColor: penColor, thickness: thickness)
+                let sent = element.flatMap { try? encoder.encode($0) }.flatMap { String(bytes: $0, encoding: .utf8) }
+                print("\(name) dragged: \(made.kind) \(points(made.handles)) sent \(sent ?? "refused")")
+                let back = ShapeHandles.readsBack(
+                    kind: made.kind, handles: made.handles, stored: stored.rawValue, points: dragged.strokePoints,
+                    page: size)
+                print("\(name) reads back: \(back)")
+            }
         }
     }
 

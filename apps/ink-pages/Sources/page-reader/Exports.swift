@@ -502,3 +502,41 @@ func turned() -> Int32 {
         return turnedNote
     }
 }
+
+/// The handles of the shape numbered `number` (from 1) on page `page`, from 0, as JSON (#352): `{"kind", "handles"}`,
+/// each handle `[x, y]` in page pixels, or `null` for an element that is no shape or a shape that moves whole.
+@_expose(wasm, "handles")
+@_cdecl("page_reader_handles")
+func handles(page: Int32, number: Int32) -> Int32 {
+    answer {
+        let shape: OpenNote.Handles? = try opened().handles(page: Int(page), number: Int(number))
+        return try json(shape)
+    }
+}
+
+/// A drag of a handle of a shape (#352): the input is JSON, `{"page", "number", "handle", "x", "y", "constrained"}`;
+/// the answer `{"shape", "points", "box", "element", "refusal"}`, the new shape's `{"kind", "handles"}`, its outline
+/// for the page to draw, its box, and the `geometry` element to insert after a `deleteElements` of the shape, or
+/// `null` when the handle is not one or the shape would not fit on the page.
+@_expose(wasm, "reshape")
+@_cdecl("page_reader_reshape")
+func reshape() -> Int32 {
+    answer {
+        let reshaped: OpenNote.Reshaped? = try opened().reshape(decoded(takeInput()))
+        return try json(reshaped)
+    }
+}
+
+/// Whether a tablet that applied a reshape holds it (#352): the input is JSON, `{"target", "shape"}`, `length` bytes,
+/// the shape's target and the `shape` `reshape` answered, then the bytes of the note read again; the answer
+/// `{"moved", "reshaped"}`, as `inkMoved` answers `moved`, and whether the new shape replaced the old one.
+@_expose(wasm, "reshaped")
+@_cdecl("page_reader_reshaped")
+func reshaped(length: Int32) -> Int32 {
+    answer {
+        let bytes = takeInput()
+        let split = Int(length)
+        guard split >= 0, split <= bytes.count else { throw PageFailure.damaged }
+        return try json(opened().reshaped(decoded(Array(bytes[..<split])), in: Array(bytes[split...])))
+    }
+}
