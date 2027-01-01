@@ -35,7 +35,9 @@ check "a package without services.json does not start" "$?" "1"
 check "the README for PyPI has no relative link" "$(grep -cE '\]\((\.|[a-z][a-z/._-]*\.md|[a-z-]+/)' "$work/stage/README.md")" "0"
 check "the README for PyPI says the project is not affiliated with Ratta" "$(grep -c 'not affiliated with or endorsed by Ratta' "$work/stage/README.md")" "1"
 
-python3 -m pip wheel --quiet --no-deps --wheel-dir "$work/dist" "$work/stage" >"$work/build.log" 2>&1
+# The pip of a fresh environment: some systems, such as Fedora, have a python3 with no pip of its own.
+python3 -m venv "$work/build"
+"$work/build/bin/python" -m pip wheel --quiet --no-deps --wheel-dir "$work/dist" "$work/stage" >"$work/build.log" 2>&1
 check "pip builds the wheel" "$?" "0"
 wheel="$work/dist/inkctl-$version-py3-none-any.whl"
 check "the wheel carries the version of src/inkctl" "$([ -f "$wheel" ] && echo present || echo missing)" "present"
