@@ -329,6 +329,8 @@ header {
 #side li button:hover { background: var(--hover); }
 #side li button:focus-visible { outline-offset: calc(-1 * var(--focus)); }
 #side li button[aria-current] { border-color: var(--accent); background: var(--accent-tint); font-weight: 600; }
+/* A page the list selects with others (#920): the same frame as the current page, which alone is bold. */
+#side li button[data-picked] { border-color: var(--accent); background: var(--accent-tint); }
 /* The small page fills the list's width, within its padding, so it grows with the list (#1045). */
 #side canvas {
   width: 100%;
@@ -611,7 +613,7 @@ header {
 /* 9 Preferences */
 @media (forced-colors: active) {
   button svg { stroke: currentcolor; }
-  #side li button[aria-current] { border-color: Highlight; }
+  #side li button[aria-current], #side li button[data-picked] { border-color: Highlight; }
   #side-edge:hover::after, #side-edge:focus-visible::after, #side-edge[data-dragging]::after { background: Highlight; }
   .sheet canvas, #side canvas, .found, .cover, .chosen, .sheet .grips, .sheet .marquee { forced-color-adjust: none; }
 }

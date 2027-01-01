@@ -395,6 +395,15 @@ export class Reader {
     return this.#json('exportFacts')
   }
 
+  /**
+   * The page list's selection after one press (#920), the core's `PageListSelection`: `selection` is
+   * `{ pageCount, pages, anchor }` as this call gave it last, `pick` one of `only`, `range` (Shift), `toggle` (the
+   * platform's key) or `all`, and `page` from 0, null for `all`. Resolves the new selection. Needs no open note.
+   */
+  pagePick(selection, pick, page) {
+    return this.#json('pagePick', encoded({ selection, pick, page: page ?? null }))
+  }
+
   /** The next zoom step above or below the magnification `shown`; the same one at the end. */
   zoom(shown, larger) {
     return this.#calls.zoom(shown, larger ? 1 : 0)

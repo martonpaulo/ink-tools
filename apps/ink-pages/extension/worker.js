@@ -148,6 +148,8 @@ const calls = {
   history: (step) => reader.history(step),
   undoChoice: (target, effect) => reader.undoChoice(target, effect),
   zoom: (shown, larger) => reader.zoom(shown, larger),
+  // The page list's selection (#920).
+  pagePick: (selection, pick, page) => reader.pagePick(selection, pick, page),
 }
 
 self.addEventListener('message', async ({ data: { id, call, args } }) => {

@@ -353,6 +353,9 @@ export const COPY = {
   zoomOut: 'Zoom Out',
   zoomIn: 'Zoom In',
   pagesTitle: 'Pages',
+  // The page list's selection of several pages (#920): what a selected page's name adds, and the count said.
+  pageSelected: 'Selected',
+  pagesSelected: (count) => `${number.format(count)} pages selected`,
   resultsTitle: 'Results',
   pageList: 'Page List',
   resultList: 'Result List',
@@ -431,7 +434,7 @@ export const COPY = {
   copyFailure: (kind, name) => said('copy', kind, 'stopped', { name }),
   downloadedNotKept: (name) => `The copy of “${name}” was downloaded, but Ink Pages could not keep that it was, so the note still says Not Downloaded. Download a Copy again.`,
   // Download a Copy's list (#901), what an export leaves out, named before it, and the pages not read (#941).
-  downloads: { note: 'Note File', joined: 'Joined with Another Note…', png: 'This Page as PNG', pdf: 'Note as PDF', text: 'Note as Text', copyText: 'Copy Text of Note' },
+  downloads: { note: 'Note File', joined: 'Joined with Another Note…', png: 'This Page as PNG', pdf: 'Note as PDF', selectedPdf: 'Selected Pages as PDF', text: 'Note as Text', copyText: 'Copy Text of Note' },
   exportName: (name, kind, page = 0) => {
     const base = name.replace(/\.note$/i, '')
     return kind === 'png' ? `${base} page ${number.format(page + 1)}.png` : `${base}.${kind === 'pdf' ? 'pdf' : 'txt'}`

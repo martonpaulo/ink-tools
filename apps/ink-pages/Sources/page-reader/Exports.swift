@@ -412,6 +412,13 @@ func written() -> Int32 {
     answer { try writing(takeInput(), on: opened()) }
 }
 
+/// The page list's selection after a press (#920): the input is JSON, `{"selection", "pick", "page"}`, `selection`
+/// `{"pageCount", "pages", "anchor"}` as the call gave it last, `pick` one of `PagePick` and `page` from 0 or null;
+/// the answer the new selection, the same shape. Needs no open note.
+@_expose(wasm, "pagePick")
+@_cdecl("page_reader_page_pick")
+func pagePick() -> Int32 { answer { try pickingPages(takeInput()) } }
+
 /// The next zoom step above (`larger` 1) or below the magnification shown; the same one at the end.
 @_expose(wasm, "zoom")
 @_cdecl("page_reader_zoom")

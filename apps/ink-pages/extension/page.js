@@ -176,6 +176,8 @@ function show(name, worker, { pages, words, steps, check, hash, copyOnly }, { ro
     stars: null, starsAsked: false, starsFailed: false, starsReads: 0, starsDrawing: 0,
   }
   $('selection-said').textContent = ''
+  $('pages-said').textContent = ''
+  downloadMenu.querySelector('[data-download=selectedPdf]').hidden = true
   note.pages = pages.map(makePage)
   void showSync()
   document.body.dataset.view = 'reading'
@@ -229,13 +231,13 @@ function makePage({ width, height }, page) {
   const made = {
     page, width, height, canvas, marks, chosen, grips, sheet, section, caption, thumbnail, button, remarks, text,
     item: element('li', {}, button), near: false, nearInList: false, drawn: false, pictured: false, failure: null,
-    notice: null, version: 0,
+    notice: null, version: 0, picked: false,
   }
   for (const node of [section, button]) {
     node.style.setProperty('--width', width)
     node.style.setProperty('--height', height)
   }
-  button.addEventListener('click', () => choose(page))
+  button.addEventListener('click', (event) => pressInList(page, event))
   describe(made)
   return made
 }
@@ -251,11 +253,52 @@ function setWords(page, lines) {
   describe(page)
 }
 
-/** A page's caption and its name in the list say the same. */
-function describe({ page, caption, button, remarks }) {
+/** A page's caption and its name in the list say the same; its name also says when the list selects it with others (#920). */
+function describe({ page, caption, button, remarks, picked }) {
   caption.textContent = [COPY.page(page), ...remarks].join(' · ')
-  button.setAttribute('aria-label', [COPY.page(page), ...remarks].join(', '))
+  button.setAttribute('aria-label', [COPY.page(page), ...(picked ? [COPY.pageSelected] : []), ...remarks].join(', '))
   button.title = remarks.join(', ')
+}
+
+// MARK: Pages selected (#920)
+
+/** What a press in the page list asks: Shift a range from the anchor, the platform's key one page more or less. */
+const pickOf = (event) => (event.shiftKey ? 'range' : (isMac ? event.metaKey : event.ctrlKey) ? 'toggle' : 'only')
+
+/**
+ * A click in the page list: with no key it selects that page alone and shows it, as Preview's list does; with Shift or
+ * the platform's key it changes the selection and leaves the view where it is.
+ */
+function pressInList(page, event) {
+  const pick = pickOf(event)
+  if (pick === 'only') choose(page)
+  void pickPages(pick, page)
+}
+
+/** Changes the page list's selection by the core's rule, the reader's `pagePick`, and shows it. */
+async function pickPages(pick, page = null) {
+  const shown = note
+  const before = shown.picked ?? { pageCount: shown.pages.length, pages: [shown.page], anchor: shown.page }
+  const picked = await shown.worker.call('pagePick', before, pick, page)
+  if (shown === note) showPicked(picked)
+}
+
+/**
+ * Shows the pages the list selects: each one marked, and named so, only while there are several; the count said; and
+ * the export of the selected pages offered.
+ */
+function showPicked(picked) {
+  note.picked = picked
+  const many = picked.pages.length > 1
+  const on = new Set(many ? picked.pages : [])
+  for (const page of note.pages) {
+    if (page.picked === on.has(page.page)) continue
+    page.picked = on.has(page.page)
+    page.button.toggleAttribute('data-picked', page.picked)
+    describe(page)
+  }
+  $('pages-said').textContent = many ? COPY.pagesSelected(picked.pages.length) : ''
+  downloadMenu.querySelector('[data-download=selectedPdf]').hidden = !many
 }
 
 // MARK: Draw
@@ -438,6 +481,8 @@ function setCurrent(page) {
   $('place').title = parts.map(({ words }) => words).join(' · ')
   fitPlace()
   select(list, page)
+  // A page reached outside the list's selection leaves it, as the core's `PageNavigator` does (#329).
+  if (note.picked?.pages.length > 1 && !note.picked.pages.includes(page)) void pickPages('only', page)
 }
 
 /** The note's place leaves the line when the whole line does not fit beside the bar, before the page number is cut (#919). */
@@ -510,13 +555,22 @@ function moveByKeys(items, go) {
     if (to === undefined) return
     event.preventDefault()
     items.children[to].firstElementChild.focus()
-    if (!narrow.matches) go(to)
+    if (!narrow.matches) go(to, event)
   })
 }
-moveByKeys(list, choose)
-moveByKeys(results, showResult)
-moveByKeys(headings, showHeading)
-moveByKeys(stars, goToStar)
+moveByKeys(list, (page, event) => (event.shiftKey ? void pickPages('range', page) : pressInList(page, event)))
+// In the page list, Select All selects every page and Escape leaves the page in view alone (#920).
+list.addEventListener('keydown', (event) => {
+  const selectsAll = event.key === 'a' && (isMac ? event.metaKey : event.ctrlKey) && !event.altKey && !event.shiftKey
+  const leaves = event.key === 'Escape' && note?.picked?.pages.length > 1
+  if (!note || (!selectsAll && !leaves)) return
+  event.preventDefault()
+  event.stopPropagation()
+  void pickPages(selectsAll ? 'all' : 'only', selectsAll ? null : note.page)
+})
+moveByKeys(results, (index) => showResult(index))
+moveByKeys(headings, (index) => showHeading(index))
+moveByKeys(stars, (index) => goToStar(index))
 
 // MARK: Headings
 
@@ -2534,6 +2588,8 @@ const DOWNLOADS = [
   { name: 'joined', run: () => chooseJoined() },
   { name: 'png', run: () => exportPage() },
   { name: 'pdf', run: () => exportNote(EXPORTS.pdf) },
+  // Shown only while the page list selects several pages (#920).
+  { name: 'selectedPdf', run: () => exportNote(EXPORTS.pdf, note.picked.pages) },
   { name: 'text', run: () => exportNote(EXPORTS.text) },
   { name: 'copyText', run: () => exportNote(EXPORTS.copy) },
 ]
@@ -2580,6 +2636,8 @@ for (const entry of DOWNLOADS) {
   item.setAttribute('role', 'menuitem')
   item.setAttribute('aria-disabled', 'false')
   item.dataset.download = entry.name
+  // Selected Pages as PDF shows only while the page list selects several pages (#920).
+  item.hidden = entry.name === 'selectedPdf'
   item.addEventListener('click', () => {
     downloadMenu.hidePopover()
     void entry.run()
@@ -2621,7 +2679,7 @@ async function fillShapes(shown) {
 }
 
 /** The items of a menu, in their order. */
-const itemsOf = (which) => [...which.querySelectorAll('[role=menuitem]')]
+const itemsOf = (which) => [...which.querySelectorAll('[role=menuitem]:not([hidden])')]
 
 /**
  * Shows the menu `which` at `anchor`, a point of the window; the focus goes to its first item that can run, and
@@ -3906,12 +3964,13 @@ function exportPage() {
  * text, as a file or on the clipboard. What it leaves out is named before (#901), and the pages whose words were not
  * read after, in Find's own words (#941).
  */
-function exportNote(kind) {
+function exportNote(kind, only = null) {
   return exporting(async (shown) => {
     const { unread } = await shown.worker.call('exportFacts')
     let bytes
     if (kind === EXPORTS.pdf) {
-      const pages = shown.pages.map(({ page, width, height }) => ({ page, width, height }))
+      const chosen = only && new Set(only)
+      const pages = shown.pages.filter(({ page }) => !chosen || chosen.has(page)).map(({ page, width, height }) => ({ page, width, height }))
       const made = await shown.worker.call('pdf', pages)
       if (shown !== note || !await askLeftOut(shown, pages.map(({ page }) => page), made.failed)) return
       if (!made.bytes) return say(COPY.nothingExported(shown.name))

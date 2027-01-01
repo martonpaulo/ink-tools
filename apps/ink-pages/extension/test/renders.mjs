@@ -117,6 +117,19 @@ const STATES = {
     for (let step = 0; step < 4; step += 1) await page.press('ArrowRight')
     await page.until(listed)
   },
+  // Three pages selected in the list, from a click and a Shift click (#920), and Download a Copy offering them as a PDF.
+  'pages-selected': async (page) => {
+    await STATES.list(page)
+    await page.evaluate("document.querySelectorAll('#list button')[0].click()")
+    await page.evaluate("document.querySelectorAll('#list button')[2].dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))")
+    await page.until("document.querySelectorAll('#list button[data-picked]').length === 3")
+    await page.until(listed)
+  },
+  'pages-selected-menu': async (page) => {
+    await STATES['pages-selected'](page)
+    await page.evaluate("document.getElementById('download').click()")
+    await page.until("document.getElementById('download-menu').matches(':popover-open')")
+  },
   // The Stars view of the side list (#349): a note's one mark with its picture, and a note with none.
   stars: stars('blank-a6x-3.15.27-shapes-rtr', "document.querySelector('#stars canvas')?.width > 0"),
   'no-stars': stars('shapes-tablet', "!document.getElementById('side-note').hidden"),

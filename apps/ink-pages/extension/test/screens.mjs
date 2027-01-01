@@ -10,7 +10,7 @@ const EXTENSION = `${APP}/extension`
 
 /** Every screen renders.mjs draws, in its order. */
 export const SCREENS = [
-  'start', 'start-notice', 'reading', 'list', 'list-width', 'stars', 'no-stars', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
+  'start', 'start-notice', 'reading', 'list', 'list-width', 'pages-selected', 'pages-selected-menu', 'stars', 'no-stars', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
   'download-menu', 'joined', 'join-refused', 'export-left-out', 'exported', 'printing', 'print-unprinted',
   'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'convert', 'convert-none', 'convert-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
