@@ -5,6 +5,7 @@
 // drag moves it, and one menu holds the commands of the bar's Edit and of a right click (#898); the reader
 // holds every rule of a selection and a move. One Insert button lists what can be inserted; a picture comes in by
 // a pick, a drop or a paste, and lands where the core's one place rule says (#919, #264, #881).
+import { showComparison } from './compare.js'
 import { COPY, insertedBy } from './copy.js'
 import { coverOf, forgetCover } from './covers.js'
 import { REFUSED, SIGNED_OUT, STATES } from './connection.js'
@@ -3496,7 +3497,23 @@ function keptRow(kept) {
     button.setAttribute('aria-label', button.title)
     button.addEventListener('click', () => void askVersions(kept))
   }
-  return element('li', {}, open, star, ...sendButtons(kept), ...versions, remove)
+  // The two copies of a note changed on both sides (#909), from either row.
+  const compare = kept.conflict ? [element('button', { type: 'button', className: 'compare', textContent: COPY.compare, title: COPY.compareOf(kept.name) })] : []
+  for (const button of compare) {
+    button.setAttribute('aria-label', button.title)
+    button.addEventListener('click', () => void askCompare(kept))
+  }
+  return element('li', {}, open, star, ...sendButtons(kept), ...compare, ...versions, remove)
+}
+
+/** Compare… of a kept note with two copies (#909): what differs, and the choice of a copy, both or a page. */
+async function askCompare(kept) {
+  try {
+    await showComparison(kept, { module, done: (sentence) => void showLibrary().then(() => say(sentence)) })
+  } catch (error) {
+    logFailure(error)
+    say(COPY.libraryFailure(error.kind, kept.name))
+  }
 }
 
 /** Versions… of a kept note (#515): one opens as a note of its own, one comes back in the note's place. */

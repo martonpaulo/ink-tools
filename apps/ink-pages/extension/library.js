@@ -1,7 +1,7 @@
 // The library (#971): the notes kept in the extension's own storage, their words for the search, and
 // their whole-note backups (#890). The page and the background worker use it alike, over store.js.
 import { freeable, LIMITS, LOW_SPACE, toRemove } from './backups.js'
-import { SIGNED_OUT } from './connection.js'
+import { REFUSED, SIGNED_OUT } from './connection.js'
 import { forgetHistory, heldIn } from './history.js'
 import { answer, transaction } from './store.js'
 import { Index } from './search.js'
@@ -172,22 +172,90 @@ export async function noteOf(id) {
  */
 export function removeNote(id) {
   return transaction(['notes', 'words', 'backups', 'edits', 'events', 'history'], 'readwrite', async (stores) => {
-    const { notes, words, backups, edits, events } = stores
-    const own = await answer(edits.index('note').getAll(id))
-    if (own.some(waits)) throw failure('waiting')
-    for (const { seq } of own) await answer(edits.delete(seq))
-    await forgetHistory(stores, id)
-    for (const key of await answer(backups.index('note').getAllKeys(id))) await answer(backups.delete(key))
-    for (const key of await answer(events.index('note').getAllKeys(id))) await answer(events.delete(key))
-    // The other copy of a note changed on both sides (#360) is a note of its own again, with no «Two copies».
-    const { conflict } = (await answer(notes.get(id))) ?? {}
-    const other = conflict && await answer(notes.get(conflict.with))
-    if (other?.conflict?.with === id) {
-      delete other.conflict
-      await answer(notes.put(other))
+    if ((await answer(stores.edits.index('note').getAll(id))).some(waits)) throw failure('waiting')
+    await removeIn(stores, id)
+  })
+}
+
+/** Inside a transaction over the stores of `removeNote`: removes the note `id` with its words, edits, backups, events and history. */
+async function removeIn(stores, id) {
+  const { notes, words, backups, edits, events } = stores
+  for (const { seq } of await answer(edits.index('note').getAll(id))) await answer(edits.delete(seq))
+  await forgetHistory(stores, id)
+  for (const key of await answer(backups.index('note').getAllKeys(id))) await answer(backups.delete(key))
+  for (const key of await answer(events.index('note').getAllKeys(id))) await answer(events.delete(key))
+  // The other copy of a note changed on both sides (#360) is a note of its own again, with no «Two copies».
+  const { conflict } = (await answer(notes.get(id))) ?? {}
+  const other = conflict && await answer(notes.get(conflict.with))
+  if (other?.conflict?.with === id) {
+    delete other.conflict
+    await answer(notes.put(other))
+  }
+  await answer(words.delete(id))
+  await answer(notes.delete(id))
+}
+
+/** The two copies of a note changed on both sides (#909), `{ edited, place }`, from the id of either; rejects `gone` once they are one note again. */
+export function copiesOf(id) {
+  return transaction(['notes'], 'readonly', async ({ notes }) => {
+    const note = await answer(notes.get(id))
+    const other = note?.conflict && await answer(notes.get(note.conflict.with))
+    if (!other || other.conflict?.with !== id) throw failure('gone')
+    return note.conflict.side === 'edited' ? { edited: note, place: other } : { edited: other, place: note }
+  })
+}
+
+/** The edits of `id` refused because its note changed on the other side wait to be sent again, aimed again when they leave. */
+async function sendAgain(edits, id) {
+  for (const edit of await answer(edits.index('note').getAll(id))) {
+    if (edit.state === 'refused' && edit.reason === REFUSED.changed) await answer(edits.put({ ...edit, state: 'waiting', reason: null, whole: null }))
+  }
+}
+
+/**
+ * Keep This Copy (#909): of the two copies of a note changed on both sides, `keep` stays the note and `drop` leaves
+ * the library with its edits, kept as a version of `keep`, so Versions… can bring it back: `version`, `{ copy, hash }`,
+ * the bytes it is kept as (its copy with its edits written in), else its own copy. `written`, `{ copy, hash, words, keys }`,
+ * is the new copy of `keep` with its edits of `keys` written in, which then leave the queue and its history; the caller
+ * made it the note at its connection. Only while both still name each other, else it rejects `gone`; an edit of either on
+ * its way rejects `sending`.
+ */
+export function keepOneCopy(keep, drop, { version = null, written = null } = {}, now = Date.now()) {
+  return transaction(['notes', 'words', 'backups', 'edits', 'events', 'history'], 'readwrite', async (stores) => {
+    const [kept, dropped] = await Promise.all([keep, drop].map((id) => answer(stores.notes.get(id))))
+    if (kept?.conflict?.with !== drop || dropped?.conflict?.with !== keep) throw failure('gone')
+    const edits = await answer(stores.edits.getAll())
+    if (edits.some(({ note, state }) => (note === keep || note === drop) && (state === 'sending' || state === 'unknown'))) throw failure('sending')
+    await removeIn(stores, drop)
+    // `removeIn` took the mark of two copies off `keep`.
+    let note = await answer(stores.notes.get(keep))
+    if (written) {
+      const held = new Set(written.keys)
+      for (const { seq } of edits.filter((one) => one.note === keep && held.has(one.key))) await answer(stores.edits.delete(seq))
+      await forgetHistory(stores, keep)
+      note = { ...note, copy: written.copy, hash: written.hash, size: written.copy.size }
+      await answer(stores.notes.put(note))
+      await answer(stores.words.put({ id: keep, pages: written.words }))
     }
-    await answer(words.delete(id))
-    await answer(notes.delete(id))
+    await backUp(stores, { ...note, ...(version ?? { hash: dropped.hash, copy: dropped.copy }) }, new Set(), now)
+  })
+}
+
+/**
+ * Keep Both (#909): the two copies of a note changed on both sides are two notes again. The other side's copy stays
+ * the note at its connection; the edited one becomes a note of this computer named `name`, whose edits, those refused
+ * as `changed` too, then wait for Download a Copy. Rejects `gone` once they no longer name each other.
+ */
+export function keepBothCopies(edited, place, name) {
+  return transaction(['notes', 'edits'], 'readwrite', async ({ notes, edits }) => {
+    const [mine, theirs] = await Promise.all([edited, place].map((id) => answer(notes.get(id))))
+    if (mine?.conflict?.with !== place || theirs?.conflict?.with !== edited) throw failure('gone')
+    // Only a note of a connection has an address there, a copy to read again, and the copies a renewal replaced.
+    for (const part of ['conflict', 'where', 'stale', 'renewedFrom']) delete mine[part]
+    delete theirs.conflict
+    await answer(notes.put({ ...mine, name, route: COMPUTER }))
+    await answer(notes.put(theirs))
+    await sendAgain(edits, edited)
   })
 }
 

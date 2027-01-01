@@ -161,6 +161,40 @@
   <p id="versions-none" hidden></p>
   <div class="actions"><button type="button" id="versions-done"></button></div>
 </dialog>
+<dialog id="compare" aria-labelledby="compare-title" aria-describedby="compare-detail">
+  <h2 id="compare-title"></h2>
+  <p id="compare-detail"></p>
+  <p id="compare-notice" class="notice" role="alert"></p>
+  <div class="copies">
+    <section aria-labelledby="compare-yours">
+      <h3 id="compare-yours"></h3>
+      <p id="compare-yours-detail" class="detail"></p>
+      <button type="button" id="keep-yours"></button>
+    </section>
+    <section aria-labelledby="compare-theirs">
+      <h3 id="compare-theirs"></h3>
+      <p id="compare-theirs-detail" class="detail"></p>
+      <button type="button" id="keep-theirs"></button>
+    </section>
+  </div>
+  <p id="compare-state" role="status"></p>
+  <ul id="compare-list" aria-labelledby="compare-state"></ul>
+  <p id="compare-both-detail" class="detail"></p>
+  <div class="actions">
+    <button type="button" id="compare-both" aria-describedby="compare-both-detail"></button>
+    <button type="button" id="compare-close" autofocus></button>
+  </div>
+</dialog>
+<dialog id="keep-copy" aria-labelledby="keep-copy-title" aria-describedby="keep-copy-detail">
+  <form method="dialog">
+    <h2 id="keep-copy-title"></h2>
+    <p id="keep-copy-detail"></p>
+    <div class="actions">
+      <button type="submit" value="cancel" id="keep-copy-cancel" autofocus></button>
+      <button type="submit" value="keep" id="keep-copy-go" class="destructive"></button>
+    </div>
+  </form>
+</dialog>
 <dialog id="remove" aria-labelledby="remove-title" aria-describedby="remove-detail">
   <form method="dialog">
     <h2 id="remove-title"></h2>

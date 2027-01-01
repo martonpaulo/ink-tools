@@ -127,6 +127,12 @@ test('every reason a version is not brought back has its row (#515)', () => {
   assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.versions, kind)), [])
 })
 
+test('every reason the two copies of a note are not compared or settled has its row (#909)', () => {
+  const kinds = unique([...swiftCases, ...thrown('compare.js'), ...thrown('save.js'), ...thrown('worker.js'), ...thrown('note-worker.js'), 'gone', 'sending'])
+  assert.ok(kinds.includes('cannot') && kinds.includes('unwritten') && kinds.includes('unknown'), kinds.join(', '))
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.compare, kind)), [])
+})
+
 test('every failure of the library and its storage has its row', () => {
   assert.deepEqual(missing(thrown('library.js'), (kind) => Object.hasOwn(FAILURES.library, kind)), [])
 })

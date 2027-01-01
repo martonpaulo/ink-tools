@@ -87,7 +87,7 @@ export const HELP = [
   {
     id: 'both', title: 'A note changed on both sides', body: [
       { p: 'When a note changed on the tablet after Ink Pages read it, Ink Pages sends nothing over it. It keeps both copies in the library: yours with your edits, and the newer one from the tablet.' },
-      { steps: ['Open the newer copy.', 'Make your edit again there.', 'Remove the other copy when you no longer need it.'] },
+      { steps: ['Choose Compare… in the row of either copy. Only the pages that differ show, side by side, with what changed.', 'Keep This Copy keeps one copy as the note, and the other as a version of it. Keep Both keeps yours as a note of this computer.', 'Add as New Page puts one page of yours into the note on the tablet, and no page there changes. Close changes nothing.'] },
     ],
   },
   {

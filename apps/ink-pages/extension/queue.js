@@ -14,8 +14,9 @@
 //
 // A note that changed on both sides (#360) keeps two whole copies, never a merged one: its edit is refused
 // as `changed` and stays, with its own copy, and the other side's copy is read through the connection and
-// kept beside it (`keepBeside`). Comparing the two is #909. A connection whose session ended keeps its
-// edits waiting, each marked `signedOut` until an answer comes, so the page says «Sign in again».
+// kept beside it (`keepBeside`); the comparison of `compare.js` (#909) shows what differs and settles them. A
+// connection whose session ended keeps its edits waiting, each marked `signedOut` until an answer comes, so the page
+// says «Sign in again».
 //
 // After the connection applied an edit, the kept copy is the connection's again before the next edit of the
 // note leaves (#992): the note is marked `stale` in the step that ends the edit, and read again through the
@@ -144,6 +145,14 @@ export const aheadOf = ({ target, effect, change }) => ({ target, effect: effect
  */
 export const editsToCopy = async (note) => (await unsent(note))
   .map(({ key, target, effect, change }) => ({ key, target: target ?? null, effect: effect ?? null, ...insertOf(change) }))
+
+/**
+ * The edits of the edited copy of a note changed on both sides that the comparison writes into it (#909): those of
+ * `editsToCopy`, and the ones refused because the note changed on the other side, which stay with their copy, oldest first.
+ */
+export const editsOfConflict = (note) => transaction(['edits'], 'readonly', async ({ edits }) => (await answer(edits.index('note').getAll(note)))
+  .filter(({ state, reason }) => state !== STATE.refused || reason === REFUSED.changed)
+  .map(({ key, target, effect, change }) => ({ key, target: target ?? null, effect: effect ?? null, ...insertOf(change) })))
 
 // MARK: The worker's side
 

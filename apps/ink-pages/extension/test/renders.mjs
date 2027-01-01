@@ -386,6 +386,40 @@ const STATES = {
     await page.until("[...document.querySelectorAll('#kept img.cover')].every((one) => one.complete && one.naturalWidth > 0)"
       + " && ![...document.querySelectorAll('.place')].some(({ dataset }) => dataset.state === 'looking')")
   },
+  // The two copies of a note changed on both sides, side by side (#909): yours with one stroke removed, refused as the
+  // note changed on the tablet, where a copy of its last page was added at its end. Nothing is sent: it is not paired.
+  compare: async (page) => {
+    await open(INK_STROKES)(page)
+    await page.until(kept(1))
+    const reader = new Reader(new WebAssembly.Module(fs.readFileSync(path.join(extension, 'page-reader.wasm'))))
+    const { bytes } = sample(INK_STROKES)
+    const { pages } = reader.open(bytes)
+    const { bytes: theirs } = reader.takePage(bytes, bytes, pages.length - 1, pages.length)
+    reader.open(bytes)
+    const target = reader.elements(0).filter(({ kind }) => kind === 'stroke').map(({ number }) => reader.target(0, [number]))
+      .find((one) => reader.copy([{ target: one, effect: 'removed' }]).refused.length === 0)
+    await page.evaluate(`(async () => {
+      const [library, { answer, transaction }] = await Promise.all([import('./library.js'), import('./store.js')])
+      const [{ id }] = await library.listNotes()
+      const note = await library.noteOf(id)
+      await transaction(['notes'], 'readwrite', ({ notes }) => answer(notes.put({ ...note, route: 'tablet', where: 'Note/Tests/' + note.name })))
+      await library.keepBeside(id, { copy: new Blob([new Uint8Array(${JSON.stringify([...theirs])})]), hash: 'the tablet copy', words: [] })
+      await transaction(['edits'], 'readwrite', ({ edits }) => answer(edits.add({ key: crypto.randomUUID(), note: id, base: note.hash,
+        target: ${JSON.stringify(target)}, effect: 'removed', change: { remove: ${JSON.stringify(target.elements)} }, made: Date.now(),
+        state: 'refused', backup: null, reason: 'changed' })))
+    })()`)
+    await page.send('Page.reload')
+    await page.until("document.documentElement?.dataset.ready === 'true' && document.querySelector('#kept .compare') !== null")
+    await page.evaluate("document.querySelector('#kept .compare').click()")
+    await page.until("document.getElementById('compare').open && document.querySelectorAll('#compare-list li').length === 2"
+      + " && [...document.querySelectorAll('#compare-list img')].every((one) => one.complete && one.naturalWidth > 0)")
+  },
+  // Keep This Copy asks first (#909).
+  'compare-keep': async (page) => {
+    await STATES.compare(page)
+    await page.evaluate("document.getElementById('keep-yours').click()")
+    await page.until("document.getElementById('keep-copy').open")
+  },
   remove: async (page) => {
     await STATES.library(page)
     await page.evaluate("document.querySelector('#kept li .remove').click()")

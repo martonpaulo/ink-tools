@@ -163,6 +163,12 @@ button[aria-pressed="true"] svg { fill: currentcolor; }
 .place .count { color: var(--secondary); }
 .place ul:empty { display: none; }
 #library li { content-visibility: auto; contain-intrinsic-block-size: auto var(--row); }
+/* A narrow row keeps its name readable: Compare… (#909) and Versions… (#515) take a line of their own under it. */
+@media (width <= 40rem) {
+  #library li { flex-wrap: wrap; }
+  #library li .kept-note { flex-basis: 10rem; }
+  #library li .compare, #library li .versions { order: 1; margin: 0 0 var(--space-2xs) calc(var(--space-2xs) + var(--cover) + var(--space-xs)); }
+}
 /* The search over every note (#519): each line found, then its note and page, as the list of Find shows them. */
 #found-note:empty { display: none; }
 #found-list button { display: grid; flex: 1; justify-items: start; min-width: 0; height: auto; padding: var(--space-2xs); border-color: transparent; background: transparent; text-align: start; white-space: normal; }
@@ -227,6 +233,28 @@ dialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap
 #versions ul { max-height: 50vh; padding: 0; overflow: auto; list-style: none; border-top: var(--hairline) solid var(--line); }
 #versions li { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2xs); padding-block: var(--space-2xs); border-bottom: var(--hairline) solid var(--line); }
 #versions .words { flex: 1 1 14rem; font-variant-numeric: tabular-nums; }
+
+/* Two copies of a note changed on both sides (#909): the copies in two columns, yours first, and each page that
+   differs as a row of the same two columns, its kinds of change and Add as New Page under them. The list scrolls, so
+   the choices stay in view. */
+#compare { width: min(calc(100% - 2 * var(--space-s)), var(--library)); max-width: none; max-height: calc(100% - 2 * var(--space-s)); }
+#compare[open] { display: flex; flex-direction: column; }
+#compare > :not(ul) { flex: none; }
+#compare .copies, #compare .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-s); }
+#compare .copies { margin-top: var(--space-s); }
+#compare h3 { font-size: var(--text-md); overflow-wrap: anywhere; }
+#compare .detail { margin-top: var(--space-3xs); font-size: var(--text-sm); }
+#compare .copies button { max-width: 100%; height: auto; min-height: var(--control); margin-top: var(--space-2xs); white-space: normal; }
+#compare-state { font-variant-numeric: tabular-nums; }
+#compare ul { flex: 1 1 auto; min-height: 10rem; padding: 0; overflow: auto; list-style: none; border-top: var(--hairline) solid var(--line); }
+#compare li { padding-block: var(--space-s); border-bottom: var(--hairline) solid var(--line); }
+#compare figure { display: grid; justify-items: start; gap: var(--space-3xs); margin: 0; }
+#compare figure img, #compare figure .none { width: min(100%, 14rem); aspect-ratio: 3 / 4; border: var(--hairline) solid var(--line); }
+#compare figure img { height: auto; object-fit: contain; background: var(--paper); }
+#compare figure .none { display: grid; place-content: center; margin: 0; padding: var(--space-2xs); border-style: dashed; font-size: var(--text-sm); text-align: center; }
+#compare figcaption { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+#compare .kinds { margin-top: var(--space-2xs); color: var(--text); }
+#compare li button { height: auto; min-height: var(--control); margin-top: var(--space-2xs); }
 
 /* Export Notes (#914): the notes scroll inside the dialog, so its buttons stay in view; a check keeps its words beside it. */
 #export { width: min(calc(100% - 2 * var(--space-s)), var(--dialog)); }

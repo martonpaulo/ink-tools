@@ -12,7 +12,7 @@ const EXTENSION = `${APP}/extension`
 export const SCREENS = [
   'start', 'start-notice', 'reading', 'list', 'list-width', 'pages-selected', 'pages-selected-menu', 'stars', 'no-stars', 'find', 'results', 'no-words', 'fit-page', 'largest', 'single-page', 'two-pages', 'read-only', 'unreadable', 'checked', 'download',
   'download-menu', 'joined', 'join-refused', 'export-left-out', 'exported', 'printing', 'print-unprinted',
-  'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'export-notes', 'export-notes-done', 'free-space', 'low-space', 'versions', 'help', 'help-keys', 'learn-more', 'library-copies', 'remove', 'editing', 'selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'convert', 'convert-none', 'convert-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
+  'notice', 'library', 'search-all', 'send', 'send-taken', 'library-filters', 'export-notes', 'export-notes-done', 'free-space', 'low-space', 'versions', 'help', 'help-keys', 'learn-more', 'library-copies', 'compare', 'compare-keep', 'remove', 'editing', 'selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'convert', 'convert-none', 'convert-refused', 'cut-failed', 'settings', 'settings-details', 'settings-developer', 'developer-structure', 'pair', 'pair-failed',
   'settings-paired', 'settings-off', 'forget', 'start-tablet-failed', 'cloud-sign-in', 'cloud-code', 'cloud-refused', 'cloud-signed-in',
   'cloud-again', 'synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded',
   'not-downloaded', 'downloaded',
@@ -35,6 +35,8 @@ const CONNECTED = ['settings', 'settings-details', 'pair', 'pair-failed', 'setti
 const DEVELOPER = ['settings-developer', 'developer-structure']
 /** A selection on a page, while it moves, snaps (#336) or is resized (#1011), resized by keys (#1018), its menu (#898), a selection rectangle (#1010), Delete and Cut that remove nothing (#883), and Convert to Text (#342). */
 const SELECT = ['selected', 'moving', 'snapping', 'resizing', 'resize-small', 'resize-edge', 'resize-keys', 'marquee', 'menu', 'edit-menu', 'delete-refused', 'convert', 'convert-none', 'convert-refused', 'cut-failed']
+/** The two copies of a note changed on both sides, side by side, and Keep This Copy, which asks first (#909). */
+const COMPARE = ['compare', 'compare-keep']
 /** The status line of an open note and its recent sends (#448). */
 const SYNC = ['synced', 'sync-sending', 'sync-waiting', 'sync-cannot', 'sync-unsent', 'sync-discarded', 'not-downloaded', 'downloaded']
 /** An edit drawn at once with Undo, and a refused one with Try Again (#314). */
@@ -66,7 +68,7 @@ const RULES = [
   { paths: [`${APP}/NoteFormat/Tests/NoteFormatTests/Fixtures/`], screens: OPENS, why: 'the sample notes the screens open' },
   {
     paths: [`${EXTENSION}/library.js`, `${EXTENSION}/store.js`],
-    screens: ['start', 'reading', 'library', 'search-all', 'library-filters', 'library-copies', 'remove', ...SYNC, ...EDITS, ...DEVELOPER], why: 'keeps each note opened, which the first screen and Note Structure list, its sends, its history and the lines Developer Tools keep',
+    screens: ['start', 'reading', 'library', 'search-all', 'library-filters', 'library-copies', ...COMPARE, 'remove', ...SYNC, ...EDITS, ...DEVELOPER], why: 'keeps each note opened, which the first screen and Note Structure list, its sends, its history, the two copies of a note changed on both sides and the lines Developer Tools keep',
   },
   {
     paths: [`${EXTENSION}/covers.js`, `${EXTENSION}/filters.js`],
@@ -88,10 +90,11 @@ const RULES = [
   { paths: [`${EXTENSION}/help.js`, `${EXTENSION}/helping.js`], screens: ['start', 'help', 'help-keys', 'learn-more'], why: 'Help and Learn More (#910)' },
   { paths: [`${EXTENSION}/backups.js`], screens: ['start', 'library', 'free-space', 'low-space'], why: 'which backups may leave and when the space is low (#523)' },
   { paths: [`${EXTENSION}/versions.js`], screens: ['start', 'versions'], why: 'the versions of a note (#515)' },
+  { paths: [`${EXTENSION}/compare.js`], screens: ['start', ...COMPARE], why: 'the two copies of a note changed on both sides, side by side (#909)' },
   { paths: [`${EXTENSION}/keys.js`], screens: ['start', 'help-keys', 'menu', 'edit-menu'], why: 'the keys that Help and the menus show (#910)' },
   { paths: [`${EXTENSION}/save.js`], screens: ['start', 'send', 'send-taken'], why: 'sends a whole note (#504)' },
   { paths: [`${EXTENSION}/search.js`], screens: ['start', 'search-all'], why: 'the search over every kept note (#519)' },
-  { paths: [`${EXTENSION}/queue.js`], screens: ['start', 'download', 'editing', ...SELECT, ...SYNC, ...EDITS, 'inserted'], why: 'the waiting edits, which Download a Copy names, the sends the status line shows, the refusal that opens the notice, where the edits ahead put a selection, and the size limit of an inserted picture' },
+  { paths: [`${EXTENSION}/queue.js`], screens: ['start', 'download', ...COMPARE, 'editing', ...SELECT, ...SYNC, ...EDITS, 'inserted'], why: 'the waiting edits, which Download a Copy and the comparison of two copies write, the sends the status line shows, the refusal that opens the notice, where the edits ahead put a selection, and the size limit of an inserted picture' },
   {
     paths: [`${EXTENSION}/undo.js`, `${EXTENSION}/history.js`],
     screens: ['start', 'reading', ...SELECT, ...EDITS, 'inserted', 'export-left-out'], why: 'the edits drawn at once with the selection over them, the refusal over the pages, Undo and Redo, and the edits an export names',

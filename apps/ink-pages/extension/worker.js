@@ -43,19 +43,12 @@ const calls = {
   },
   // The picture of a note's first page for the library (#333), `width` pixels wide, as a PNG. The worker
   // that makes them opens one note after another; the note open in a page has a worker of its own.
-  cover: async (file, width) => {
-    const bytes = await bytesOf(file)
-    const [first] = reader.open(new Uint8Array(bytes)).pages
-    if (!first) throw Object.assign(new Error('the note has no page'), { kind: 'damaged' })
-    const { pixels } = await reader.draw(0, greysOfPicture)
-    const page = new OffscreenCanvas(first.width, first.height)
-    page.getContext('2d', { alpha: false }).putImageData(new ImageData(rgbaOf(pixels), first.width, first.height), 0, 0)
-    const cover = new OffscreenCanvas(width, Math.round(width * first.height / first.width))
-    const context = cover.getContext('2d', { alpha: false })
-    context.imageSmoothingQuality = 'high'
-    context.drawImage(page, 0, 0, cover.width, cover.height)
-    return cover.convertToBlob({ type: 'image/png' })
-  },
+  cover: (file, width) => pagePicture(file, 0, width),
+  // Two copies of a note changed on both sides (#909): the pages that differ, a picture of one of them as `cover`
+  // makes it, and a page of one copy added to the other as a new page. None of them changes the open note.
+  compare: async (first, second) => reader.compare(new Uint8Array(await bytesOf(first)), new Uint8Array(await bytesOf(second))),
+  pagePicture: (file, page, width) => pagePicture(file, page, width),
+  takePage: async (into, source, page, at) => reader.takePage(new Uint8Array(await bytesOf(into)), new Uint8Array(await bytesOf(source)), page, at),
   // A kept note's structure for Developer Tools (#767): its size, the reader's check, and each page's size, its
   // elements' numbers, kinds and boxes, and the record that cannot be read; never a word or a pixel of the note.
   structure: async (file) => {
@@ -163,6 +156,21 @@ self.addEventListener('message', async ({ data: { id, call, args } }) => {
     self.postMessage({ id, failure: error.kind ?? 'stopped', check: error.check ?? null })
   }
 })
+
+/** Page `index` (from 0) of the note of `file`, `width` pixels wide, as a PNG; a page the note does not have fails `damaged`. */
+async function pagePicture(file, index, width) {
+  const bytes = await bytesOf(file)
+  const shown = reader.open(new Uint8Array(bytes)).pages[index]
+  if (!shown) throw Object.assign(new Error('the note has no such page'), { kind: 'damaged' })
+  const { pixels } = await reader.draw(index, greysOfPicture)
+  const page = new OffscreenCanvas(shown.width, shown.height)
+  page.getContext('2d', { alpha: false }).putImageData(new ImageData(rgbaOf(pixels), shown.width, shown.height), 0, 0)
+  const picture = new OffscreenCanvas(width, Math.round(width * shown.height / shown.width))
+  const context = picture.getContext('2d', { alpha: false })
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(page, 0, 0, picture.width, picture.height)
+  return picture.convertToBlob({ type: 'image/png' })
+}
 
 /** A page as a PNG file of the pixels the view shows, with the edits ahead, and whether its template is missing. */
 async function pageFile(page, width, height) {

@@ -1,6 +1,6 @@
 {
   "generator": "skill-deck skills/bench-setup/scripts/site.mjs",
-  "revision": "aef62af993fa5cda5cc31e0dfecb2d532a7510fe",
+  "revision": "fa4375b89b037d4b9cb40c72b25a190e7e1baa0c",
   "appearance": "light",
   "noInlineScript": [
     "index.html",
@@ -26,7 +26,7 @@
     "callback/google/index.html": "836e95aecd437dd29ec2dca6ab5107bd997d939205eef902b02ccf285d02b826",
     "callback/todoist/index.html": "70d9d6e2636e58fc0cd9298cd119e0b0c116e91327d26386d7503ab98622e2a3",
     "help/index.html": "9298cd8860d511602d1c706151de904c271f22cbb9f9d087dcdd9cf107f236ff",
-    "help/ink-pages/index.html": "38077e59e8ca348dd1378ea35a0b690a7b571871adaefd478b297dc1023cf542",
+    "help/ink-pages/index.html": "02e571591a67e840be64d4967adb53e78ed1b210f72093133cdf56898c96714e",
     "index.html": "8bf26a5c69284d896966231164c5a141fbb50650438d19324c9e2378146da057",
     "ink-pages/index.html": "e9daa8e367d71b8f38d39e3c05cc55ac6a367ff5a6fe95d77687dde3d569273b",
     "privacy/index.html": "3e7d14d0cda09ae787faa3efe91d645b330068def1827ba30fe56a608e56f60a",
