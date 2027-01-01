@@ -269,10 +269,10 @@ dialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap
 #backgrounds-count { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #backgrounds form > #backgrounds-list { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: flex-start; gap: var(--space-s); min-height: 9rem; max-height: 40vh; margin-top: var(--space-s); padding: var(--space-2xs); overflow: auto; border: var(--hairline) solid var(--line); border-radius: var(--radius-m); list-style: none; }
 #backgrounds form > #backgrounds-list:empty { display: none; }
-#backgrounds-list li { position: relative; flex: none; width: 7rem; }
+#backgrounds-list li { display: grid; gap: var(--space-3xs); justify-items: start; flex: none; width: 7rem; }
 #backgrounds-list label { display: grid; gap: var(--space-3xs); margin: 0; font-size: var(--text-sm); font-weight: 400; overflow-wrap: anywhere; }
 #backgrounds-list img { display: block; width: 100%; height: auto; border: var(--hairline) solid var(--line); background: var(--paper); }
-#backgrounds-list input { position: absolute; top: var(--space-3xs); left: var(--space-3xs); width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+#backgrounds-list input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
 #backgrounds-list input:not(:checked) + label img { opacity: 0.4; }
 #backgrounds-list .unread { width: 100%; color: var(--text); font-size: var(--text-sm); overflow-wrap: anywhere; }
 
