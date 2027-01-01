@@ -2,8 +2,8 @@
 
 Status: research for [#873](https://github.com/martonpaulo/ink-tools/issues/873), 2026-12-26.
 The study itself touched no tablet; § 6 row 1, Esperanto with no pen, ran on the tablet on
-2026-12-30 ([results](#results-of-row-1-2026-12-30)); row 2, the Moon letters, waits for the
-owner's pen, and row 3 did not run. It builds on [`2026-11-handwriting-language.md`](2026-11-handwriting-language.md) and
+2026-12-30 ([results](#results-of-row-1-2026-12-30)); row 2, the Moon letters, ran on 2026-12-31
+([results](#results-of-row-2-2026-12-31)), and row 3 did not run. It builds on [`2026-11-handwriting-language.md`](2026-11-handwriting-language.md) and
 [`2026-11-handwriting-language-route.md`](2026-11-handwriting-language-route.md).
 
 Marks, as in [`../supernote.md`](../supernote.md): **[measured]** run or read in this study or in
@@ -40,7 +40,8 @@ reasoned, not run.
   differ by orientation. Smart Shapes' recognizer knows only five shapes, so it cannot read Moon as
   it is. A small template recognizer of the $-family ($P or $Q, New BSD license, no model file)
   reads one Moon letter per group of strokes from the stroke points a plugin already reads, and
-  gives the Latin letter, which the Moon Uniform font shows as Moon again.
+  gives the Latin letter, which the Moon Uniform font shows as Moon again. On 26 letters written
+  with the pen, the tablet's engine read 4 and our $Q recognizer 22 [measured, § 6].
 - **Later scripts:** one shared rule per script: the tablet's engine when the language is one of
   the 66; the closest Latin language plus a correction for a Latin language outside them; a
   template recognizer for a small alphabet of shapes; a second engine only for a large or cursive
@@ -205,6 +206,27 @@ after the round.
   [#1043](https://github.com/martonpaulo/ink-tools/issues/1043)'s test set shows the correction
   falls short.
 
+### Results of row 2, 2026-12-31
+
+[measured] on the same Manta and firmware. The owner wrote the 26 Moon letters once with the pen, each
+under its printed Moon Uniform model. The tablet read a copy of that note, in `pt_BR`: a lasso around
+each letter, then «Recognize as Text». `recognizeMoonLetter` of ink-core read the same strokes on the
+computer. The strokes stay on the computer and are in no file here.
+
+| Reader | Right of 26 | Wrong | Nothing |
+| :--- | :--- | :--- | :--- |
+| The tablet's engine | 4: C, N, V, Z | 5: A as «^», G as «1», H as «①», I as «l», M as «7» | 17 |
+| Our $Q recognizer | 22 | 4: B as L, E as F, F as E, J as Y | 0 |
+
+- For the 17 letters, a second try gave the same: the engine's own log says `recoResult:null`. O and L,
+  which look like print letters, are among them. A letter counts as right in either case.
+- So the tablet's engine cannot read Moon letter by letter, and the template recognizer of
+  [#1041](https://github.com/martonpaulo/ink-tools/issues/1041) is the way.
+- The four mistakes of $Q are pairs that differ by a round or a sharp corner. Half circles in the
+  hooks of B, F, G and J, as the font draws them, gave 21 alone and 22 beside today's templates.
+- One person wrote each letter once, so the rates are a first reading, not a mean.
+- `es_ES` and `en_US` were not tried.
+
 ## Recommendation
 
 Build Esperanto as «write in a Latin language, correct in Ink Tools», and Moon type as a small
@@ -236,7 +258,7 @@ reopens.
   letters for a Moon Uniform text box.
 - The owner accepted the recommendation on 2026-12-29 (INKT-33 A), and
   [`docs/plugin-scope.md` › Lingo app](../plugin-scope.md#lingo-app) now has Esperanto in scope as
-  a correction. § 6 row 1 ran on 2026-12-30; row 2, the Moon letters, waits for the owner's pen
+  a correction. § 6 row 1 ran on 2026-12-30 and row 2, the Moon letters, on 2026-12-31,
   under [#1039](https://github.com/martonpaulo/ink-tools/issues/1039).
 - nothing to adopt: a new pack or word list inside the tablet's engine, since its resources and SDK
   are MyScript's and licensed to the vendor; Zinnia, since it needs a native C++ build; ML Kit for
