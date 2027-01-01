@@ -147,11 +147,13 @@ test('the measure lets a check box sit on the picture of its own label, and no o
     holder.id = 'pick-holder'
     holder.style.cssText = 'position:relative;height:50px'
     holder.append(box, label)
-    document.querySelector('#start').append(holder)
+    // Body, not #start: an earlier test's screen may have left #start hidden, and then nothing is measured.
+    document.body.append(holder)
     window.__other = other
   })()`)
   assert.deepEqual((await page.evaluate(MEASURE)).filter((one) => one.includes('pick-')), [])
   await page.evaluate(`document.querySelector('#pick-holder').append(window.__other)`)
   const problems = await page.evaluate(MEASURE)
   assert.ok(problems.some((one) => one.includes('pick-other')), problems.join('\n'))
+  await page.evaluate(`document.querySelector('#pick-holder').remove()`)
 })
