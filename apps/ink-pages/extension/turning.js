@@ -100,11 +100,15 @@ export async function turnPage(shown, page, { module, ask }) {
  * Replaces the open note `shown` at its connection with `bytes`, a whole note the reader wrote from the kept copy,
  * through save.js, a backup kept first, and keeps it in the library; `worker`, one that is not the page's own, reads it
  * first, so a note the reader cannot open again replaces nothing. `undone` marks the edit in the history, as
- * `replaced` of undo.js takes it. Rejects with `waiting` or `changed`, with the note as it was, or a kind of save.js.
+ * `replaced` of undo.js takes it. Rejects with a kind of `wholeBlocked` or `changed`, with the note as it was, or a kind
+ * of save.js.
  */
 export async function replaceWhole(shown, bytes, worker, undone) {
+  // Asked again here: an edit kept while the person answered the notice or the reader wrote the note would be sent
+  // against the replaced note and refused as changed on both sides (#341).
+  const kind = await wholeBlocked(shown)
+  if (kind) throw failure(kind)
   const kept = await noteOf(shown.id)
-  if (kept.hash !== shown.hash) throw failure('waiting')
   const { hash, words } = await worker.call('open', new File([bytes], shown.name))
   let backup = null
   const result = await replaceNote(destinations[kept.route], {

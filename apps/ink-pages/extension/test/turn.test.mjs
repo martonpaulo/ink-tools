@@ -164,6 +164,17 @@ test('Turn Page is dimmed with the reason on a page the core does not turn, with
     await view.edit({ note: kept.id, base: kept.hash, target: ${JSON.stringify(target)}, change: { insert: [${JSON.stringify(stroke(100, 100))}] } })`)
   assert.deepEqual(await entry(), { name: 'Turn Page to Landscape', dimmed: 'true', why: COPY.turnWaits, described: COPY.turnWaits })
   await page.press('Escape')
+  // A turn asked for before that edit was kept replaces nothing once it comes to save (#341).
+  const saved = await inPage(`const turning = await import('./turning.js')
+    const kept = await library.noteOf(${JSON.stringify(id)})
+    try {
+      await turning.replaceWhole(kept, new Uint8Array(await kept.copy.arrayBuffer()), null, { turned: true })
+      return 'replaced'
+    } catch (error) {
+      return error.kind ?? error.name
+    }`)
+  assert.equal(saved, 'waiting')
+  assert.equal(await inPage('return fake.saves()'), 0)
 
   await opened(sample(STROKES).file, { route: 'computer' })
   const said = COPY.turnFailure('computer', { name: `${STROKES}.note`, route: 'computer' })
