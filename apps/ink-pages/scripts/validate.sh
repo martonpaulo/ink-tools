@@ -29,6 +29,16 @@ if grep -nE "$font_list" Sources/*/*.swift; then
   fail "a font size list is written in Sources/; read it from Registry.NotefileTextBoxFontSizes"
 fi
 
+# SwiftLint's file_length, for a computer without SwiftLint, such as a cloud session: `strict` makes its warning
+# limit an error, and it counts lines that are neither blank nor only a `//` comment. CI's lint caught an
+# OpenNote.swift of 802 lines only after it landed (929c972).
+length_limit=$(sed -n '/^file_length:/,/^[a-z]/s/^  warning: \([0-9]*\)$/\1/p' .swiftlint.yml)
+[[ -n $length_limit ]] || fail ".swiftlint.yml names no file_length warning"
+while IFS= read -r -d '' file; do
+  lines=$(grep -cvE '^[[:space:]]*(//.*)?$' "$file" || true)
+  (( lines <= length_limit )) || fail "$file: $lines lines of code, over SwiftLint's file_length of $length_limit"
+done < <(find Sources NoteFormat/Sources NoteFormat/Tests Tests -name '*.swift' -print0 2>/dev/null)
+
 if (( failures > 0 )); then
   echo "validate: $failures failure(s)" >&2
   exit 1
