@@ -894,6 +894,11 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   [measured, Manta, firmware `Chauvet.E103.2610191001.2559`, device round 8, 2026-11-26,
   [#377](https://github.com/martonpaulo/ink-tools/issues/377)]. Whether the pen eraser leaves it
   intact is [unverified].
+- In the note the tablet made that way (`custom-template-tablet.note`), the page's `PAGESTYLEMD5` is
+  `<md5>_<number>`, where `<md5>` is the MD5 of the stored background, an 8-bit grayscale PNG of
+  1920 x 2560, and the footer key is `STYLE_<PAGESTYLE><PAGESTYLEMD5>` [measured, 2027-01-01,
+  [#340](https://github.com/martonpaulo/ink-tools/issues/340)]. What the number is (24184 there, for a
+  PNG of 58718 bytes) is [unverified].
 - `insertNotePage`'s `page` is the index, from 0, that the new page takes; the page there and
   every later one move down. Four inserts at `page` 0, 1, 2 and 3 into a one-page note put the
   four new pages first, in call order, and the note's own page last; so a page after the current

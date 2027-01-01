@@ -129,6 +129,9 @@ struct NoteFacts {
     /// The ids of a page and a note the facts write: fixed, so both builds write the same bytes (#922).
     static let newPage = "P20261230040000000000abcdefABCDEF"
     static let newFile = "F20261230040000000000abcdefABCDEF"
+    /// A picture of 3 x 4 pixels of 12 grays, from black, the background of a new page the facts write (#340).
+    static let background = PageBackground(
+        name: "facts", picture: PageBitmap(width: 3, height: 4, pixels: (0..<12).map { UInt8($0 * 20) }))
 
     private func write(_ note: NoteFile) {
         let last = note.pages.count - 1
@@ -147,6 +150,10 @@ struct NoteFacts {
         fact("page added", { try NotePreview.insertingPage(note, at: 1, like: 0).bytes }, show: bytes)
         fact("page removed", { try NotePreview.removingPage(note, at: 0).bytes }, show: bytes)
         fact("page written", { try NoteWriter.addPage(note, at: 1, like: last, pageID: Self.newPage) }, show: bytes)
+        fact(
+            "background page written",
+            { try NoteWriter.addPages(note, at: 1, like: 0, backgrounds: [Self.background], pageIDs: [Self.newPage]) },
+            show: bytes)
         fact("page duplicated", { try NoteWriter.duplicatePage(note, at: 0, pageID: Self.newPage) }, show: bytes)
         fact("page deleted", { try NoteWriter.removePage(note, at: 0) }, show: bytes)
         fact("links into page 1", { try NoteWriter.linksInto(note, page: 0) }, show: { "\($0.count)" })

@@ -187,9 +187,11 @@ extension NoteWriter {
 
     /// Appends to `out` a page of no ink on the template of page `source` of `file`, of id `pageID`: a blank
     /// main layer, the tablet's blank layer list, and the background `background` names, or `source`'s;
-    /// returns its page block's address.
+    /// returns its page block's address. `style`, when given, is the page's `PAGESTYLE` and `PAGESTYLEMD5`
+    /// in place of `source`'s (#340).
     static func blankPage(
-        _ file: NoteFile, like source: Int, pageID: String, background: Int?, into out: inout [UInt8]
+        _ file: NoteFile, like source: Int, pageID: String, background: Int?,
+        style: (name: String, md5: String)? = nil, into out: inout [UInt8]
     ) throws -> Int {
         let page = file.pages[source]
         // A page with no main layer block, as a test note's, gives one with none.
@@ -215,6 +217,8 @@ extension NoteWriter {
             switch pair.key {
             case starsKey: return nil
             case "PAGEID": value = pageID
+            case "PAGESTYLE" where style != nil: value = style?.name ?? pair.value
+            case "PAGESTYLEMD5" where style != nil: value = style?.md5 ?? pair.value
             case "LAYERSEQ": value = values.blankPageLayerSequence
             case "LAYERINFO": value = values.blankPageLayerInfo
             case NoteFile.mainLayer: value = String(mainLayer)

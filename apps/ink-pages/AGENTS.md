@@ -103,6 +103,8 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
   - a page added, duplicated or deleted, and a new empty note: `NoteWriter.addPage`, `duplicatePage`, `removePage` and `emptyNote`,
     each only new blocks and a new footer; a link into a deleted page is named first (`linksInto`), the last page stays, and a Manta
     landscape page or another model is refused ([#922](https://github.com/martonpaulo/ink-tools/issues/922)). The tablet's reading of them waits for its device check.
+  - new pages with a PDF page or an image as their background: `NoteWriter.addPages`, each picture fitted to the page in the Manta's grays
+    (`PageBackground.fitted`) and stored once as the tablet stores a custom template ([#340](https://github.com/martonpaulo/ink-tools/issues/340)); the tablet's reading waits for its device check.
   - pages of another note, a join first: `NoteWriter.copyPages` copies each page with every block it names, its Headings, keywords
     and links, refuses notes of two page sizes or storages, a note and its own copy, and what `unmeasured` names (`PageTransferRefusal`),
     names a link that would lead to a page left behind (`linksLeaving`), and reads each copied page back against its source ([#338](https://github.com/martonpaulo/ink-tools/issues/338)).
