@@ -31,19 +31,19 @@
     "optional_host_permissions https://*.supernote.com/*": {
       "waits": "Ratta's answer about unofficial clients, or the owner's decision without it (#974).",
       "issue": 363,
-      "reason": "Ink Pages reaches the person's own Supernote Cloud account, to list and open their notes. It is asked for only when the person chooses Sign In, never at install, and given back at Sign Out."
+      "reason": "Ink Pages reaches the person's own Supernote Cloud account, to list and open their notes and save an edited note back. It is asked for only when the person chooses Sign In, never at install, and given back at Sign Out."
     },
     "optional_host_permissions https://*.amazonaws.com/*": {
       "issue": 363,
-      "reason": "Supernote Cloud keeps the files of a note in Amazon storage and gives a link to each one. Ink Pages downloads the person's note from that link. It is asked for with the cloud's site, only when the person chooses Sign In."
+      "reason": "Supernote Cloud keeps the files of a note in Amazon storage and gives a link to each one. Ink Pages downloads the person's note from that link, and uploads an edited note to the link the cloud gives for it. It is asked for with the cloud's site, only when the person chooses Sign In."
     },
     "connect-src https://*.supernote.com": {
       "issue": 363,
-      "reason": "The page may call Supernote Cloud, once the person allowed its site, to sign in, list the notes and open one."
+      "reason": "The page may call Supernote Cloud, once the person allowed its site, to sign in, list the notes, open one and save it back."
     },
     "connect-src https://*.amazonaws.com": {
       "issue": 363,
-      "reason": "The page may download a note from the storage link that Supernote Cloud gives, once the person allowed it."
+      "reason": "The page may download a note from, and upload an edited note to, the storage link that Supernote Cloud gives, once the person allowed it."
     },
     "connect-src http://*:53318": {
       "issue": 972,

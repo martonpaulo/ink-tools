@@ -1,7 +1,8 @@
-// Supernote Cloud (#363), the reading half. In Node, against the stand-in of `fake-cloud.mjs`: the cases of
-// the contract (#903) on the cloud's connection, and what its client refuses. In a headless Brave, with the
-// build, the same stand-in on 127.0.0.1 and Brave told to find the cloud's hosts there: one test for each
-// criterion of the reading half. No request reaches Supernote Cloud or any address of Ratta.
+// Supernote Cloud (#363). In Node, against the stand-in of `fake-cloud.mjs`: the cases of the contract (#903)
+// and of a whole-note save (`save-contract.mjs`, #891) on the cloud's connection, its choice to replace a note
+// or not, and what its client refuses. In a headless Brave, with the build, the same stand-in on 127.0.0.1 and
+// Brave told to find the cloud's hosts there: one test for each criterion. No request reaches Supernote Cloud
+// or any address of Ratta.
 //   INK_PAGES_EXTENSION=<build> node --test extension/test/cloud.test.mjs
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
@@ -10,13 +11,16 @@ import os from 'node:os'
 import path from 'node:path'
 import test, { after, before } from 'node:test'
 import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
+import { Reader } from '../reader.js'
 import { cloudConnectionOver, ROUTE, SITES } from '../cloud.js'
-import { KNOWS, REFUSED, SIGNED_OUT, STATES } from '../connection.js'
+import { KNOWS, SIGNED_OUT, STATES, WAITS } from '../connection.js'
 import { COPY } from '../copy.js'
+import { replaceNote, sha256 as sha256Of } from '../save.js'
 import { contractTests } from './contract.mjs'
 import { drive } from './driver.mjs'
 import { CODE, EMAIL, FakeCloud, NOTES, PASSWORD, toStandIn } from './fake-cloud.mjs'
 import { sample } from './samples.mjs'
+import { saveContract } from './save-contract.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
 const onPath = (name) => ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, name)))
@@ -70,7 +74,29 @@ contractTests('Supernote Cloud', async () => {
     change: () => ({ move: [] }),
     close: () => {},
   }
-}, { reads: 'the saving half of #363 comes later' })
+}, { whole: 'the cloud takes whole notes only, through save.js' })
+
+/** The cloud's connection over a new stand-in, signed in with no code. */
+async function signedIn() {
+  const cloud = new FakeCloud()
+  cloud.wantCode = false
+  const made = rig(cloud)
+  await signInBySteps(made.connection, cloud)
+  return { cloud, ...made }
+}
+
+saveContract(test, async () => {
+  const { cloud, connection } = await signedIn()
+  const where = `${TESTS}/Save.note`
+  return {
+    destination: connection,
+    note: where,
+    put: async (bytes) => (bytes === null ? cloud.files.delete(where) : cloud.hold(where, bytes)),
+    read: async () => (cloud.files.has(where) ? new Uint8Array(cloud.files.get(where).bytes) : null),
+    // The cloud's staged copy is in its file storage, never a file: a copy beside is any other file of its folder.
+    beside: async () => [...cloud.files.keys()].some((one) => one !== where && one.startsWith(`${TESTS}/`)),
+  }
+}, 'Supernote Cloud')
 
 test('the password is never kept: not after a refusal, nor after a sign-in with or without a code, and never sent as it is', async () => {
   for (const wantCode of [true, false]) {
@@ -163,12 +189,72 @@ test('the list walks the folders under Note, and a note read is the one the clou
   await assert.rejects(cloudConnectionOver({ ...parts, fetch: damaging }).read(`${NOTES}/Top.note`), { kind: 'incomplete' })
 })
 
-test('an edit is refused for reading only, with nothing sent, and is never in doubt', async () => {
+const OLD = Buffer.from('the note as Ink Pages read it')
+const NEW = new Uint8Array(Buffer.from('the note with the edit'))
+const THEIRS = Buffer.from('the note with ink added on the tablet meanwhile')
+
+/** Saves NEW over the note `where` of `cloud`, read as OLD, as the queue does. */
+const saveOver = async (connection, where) => replaceNote(connection, { note: where, before: await sha256Of(OLD), bytes: NEW, backUp: async () => {} })
+
+test('a save replaces the note in place, with its id and no second file, while the cloud holds the copy that was read', async () => {
+  const { cloud, connection } = await signedIn()
+  const where = cloud.hold(`${TESTS}/Plan.note`, OLD)
+  const { id } = cloud.files.get(where)
+  assert.equal(await saveOver(connection, where), 'replaced')
+  assert.deepEqual(new Uint8Array(cloud.files.get(where).bytes), NEW)
+  assert.equal(cloud.files.get(where).id, id, 'the same note, as the tablet knows it')
+  assert.deepEqual([...cloud.files.keys()], [where])
+  const [finish] = cloud.calls('file/2/files/upload/finish')
+  const sent = JSON.parse(finish.body)
+  assert.deepEqual([sent.path, sent.fileName, sent.content_hash, sent.size], ['NOTE/Note/Tests/', 'Plan.note', md5(NEW), NEW.length])
+})
+
+test('a note the cloud changed since it was read is never written over: the save says so and the cloud keeps its copy', async () => {
+  const { cloud, connection } = await signedIn()
+  const where = cloud.hold(`${TESTS}/Plan.note`, THEIRS)
+  assert.equal(await saveOver(connection, where), 'changed')
+  assert.deepEqual(cloud.files.get(where).bytes, THEIRS)
+  assert.deepEqual(cloud.calls('file/2/files/upload/finish'), [], 'nothing was made the note')
+})
+
+test('a note changed in the cloud after the copy went to the storage, just before the one step, is never written over', async () => {
+  const { cloud, parts } = await signedIn()
+  const where = cloud.hold(`${TESTS}/Plan.note`, OLD)
+  // The tablet saves the note while Ink Pages reads it to compare: after the download, before the last look.
+  const fetch = cloud.fetcher()
+  let changed = false
+  const racing = cloudConnectionOver({ ...parts, fetch: async (address, options) => {
+    const answer = await fetch(address, options)
+    if (!changed && (options?.method ?? 'GET') === 'GET' && new URL(address).hostname.endsWith('.amazonaws.com')) {
+      changed = true
+      cloud.hold(where, THEIRS)
+    }
+    return answer
+  } })
+  assert.equal(await saveOver(racing, where), 'changed')
+  assert.ok(changed)
+  assert.deepEqual(cloud.files.get(where).bytes, THEIRS)
+  assert.deepEqual(cloud.calls('file/2/files/upload/finish'), [])
+})
+
+test('a storage that refuses the copy leaves the note as it was, and a session that ended says so', async () => {
+  const { cloud, connection } = await signedIn()
+  const where = cloud.hold(`${TESTS}/Plan.note`, OLD)
+  cloud.refuseUploads = 2
+  await assert.rejects(saveOver(connection, where), (error) => error.kind === 'notSent' && error.cause?.kind === 'failed')
+  assert.deepEqual(cloud.files.get(where).bytes, OLD)
+  cloud.expire()
+  await assert.rejects(saveOver(connection, where), (error) => error.kind === 'notSent' && error.cause?.kind === SIGNED_OUT)
+  assert.deepEqual(cloud.files.get(where).bytes, OLD)
+  assert.deepEqual(await connection.state(), { is: STATES.needs, account: null, ended: true })
+})
+
+test('an edit is never sent as it is: it waits for the queue\'s whole save, with no request, and is never in doubt', async () => {
   const cloud = new FakeCloud()
   const { connection } = rig(cloud)
   const edit = { key: 'k', note: { id: 'n', name: 'One', route: ROUTE, where: `${TESTS}/One.note` }, base: '0'.repeat(64), change: { move: [] } }
-  assert.equal(connection.readOnly, true)
-  assert.deepEqual(await connection.send(edit), { refused: REFUSED.invalid, why: 'read-only' })
+  assert.equal(connection.readOnly, undefined, 'its notes open for editing')
+  assert.deepEqual(await connection.send(edit), { waits: WAITS.whole })
   assert.equal(await connection.knows(edit), KNOWS.absent)
   assert.deepEqual(cloud.requests, [])
 })
@@ -472,23 +558,90 @@ test('in Brave: Ink Pages asks whether a cloud note changed when it opens and wh
   }
 })
 
-test('in Brave: a cloud note opens for reading only, and a drag says why, keeps no edit and sends nothing', inBrave, async () => {
+/** The reader in Node, over the build's WebAssembly, to make the edits the page makes and the notes they write. */
+const reader = extension && new Reader(new WebAssembly.Module(fs.readFileSync(path.join(extension, 'page-reader.wasm'))))
+const SHIFT = 20
+
+/** An element of the sample `name` that the shared writer moves: its target, the page's move of it, and the note written. */
+function movable(name, where) {
+  reader.open(sample(name).bytes)
+  for (let number = 1; number <= 64; number += 1) {
+    const target = reader.target(0, [number])
+    if (!target || target.elements.length !== 1) continue
+    const [box] = target.elements
+    const rect = { left: box.left + SHIFT, top: box.top + SHIFT, right: box.right + SHIFT, bottom: box.bottom + SHIFT }
+    const bytes = reader.written(target, { path: where, ops: [{ op: 'modifyElements', page: 0, num: number, rect }] })
+    if (bytes.length > 0) return { target, change: { move: [rect] }, bytes: bytes.slice() }
+  }
+  return assert.fail(`the writer moves no element of ${name}`)
+}
+
+/** Keeps one edit of the open cloud note, as the page's `edit` does once editing is on, and resolves its key. */
+const keepEdit = (page, { target, change }) => page.evaluate(`(async () => {
+  const [library, queue] = await Promise.all([import('./library.js'), import('./queue.js')])
+  await (await import('./editing.js')).turnOnEditing()
+  const note = (await library.listNotes()).find(({ route }) => route === 'cloud')
+  return queue.saveEdit({ note: note.id, base: note.hash, target: ${JSON.stringify(target)}, change: ${JSON.stringify(change)} })
+})()`)
+const waitingKeys = "import('./queue.js').then(async ({ waitingEdits }) => (await waitingEdits()).map(({ key }) => key))"
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+test('in Brave: an edit of a cloud note replaces it there, in place, and the line says Synced', inBrave, async () => {
   cloud.wantCode = false
-  const page = await open(copyOf('granted'), { width: 800, height: 1400 })
+  const page = await open(copyOf('granted'))
   try {
-    await openFromCloud(page, 'content')
-    assert.match(await page.evaluate(text('place')), /Read-Only/)
-    await page.until("document.querySelector('.sheet canvas')?.width > 0")
-    const point = await page.evaluate(`(() => {
-      const box = document.querySelector('.sheet').getBoundingClientRect()
-      return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
-    })()`)
-    const steps = Array.from({ length: 6 }, (_, at) => ({ x: point.x + 10 * (at + 1), y: point.y + 8 * (at + 1) }))
-    await page.mouse(point, { through: steps })
-    await page.until(`${text('bar-notice')} === ${JSON.stringify(words.readOnly)}`)
-    assert.equal(await page.evaluate("document.getElementById('editing').open"), false)
-    assert.equal(await page.evaluate("import('./queue.js').then(async ({ waitingEdits }) => (await waitingEdits()).length)"), 0)
-    assert.deepEqual(cloud.requests.filter(({ path: called }) => /upload/.test(called)), [])
+    const where = await openFromCloud(page, 'content')
+    assert.doesNotMatch(await page.evaluate(text('place')), /Read-Only/)
+    const { id } = cloud.files.get(where)
+    const finished = cloud.calls('file/2/files/upload/finish').length
+    const made = movable('content', where)
+    const key = await keepEdit(page, made)
+    await page.until(`(await ${waitingKeys}).every((one) => one !== ${JSON.stringify(key)}) && document.getElementById('sync').dataset.state === 'synced'`)
+    assert.equal(await page.evaluate("document.getElementById('sync-word').textContent"), COPY.sync({ is: 'synced' }))
+    assert.equal(sha256(cloud.files.get(where).bytes), sha256(made.bytes), 'the cloud holds the note the shared writer wrote')
+    assert.equal(cloud.files.get(where).id, id, 'the same note, with its id')
+    assert.deepEqual([...cloud.files.keys()].filter((one) => one.startsWith(`${TESTS}/content`)), [where], 'no second file')
+    assert.equal(cloud.calls('file/2/files/upload/finish').length, finished + 1, 'saved once')
+  } finally {
+    await page.brave.finish()
+  }
+})
+
+test('in Brave: a cloud note changed there since it was read keeps both copies, and the cloud\'s is never written over', inBrave, async () => {
+  cloud.wantCode = false
+  const page = await open(copyOf('granted'))
+  try {
+    const where = await openFromCloud(page, 'content')
+    const finished = cloud.calls('file/2/files/upload/finish').length
+    // The tablet saved the note meanwhile; the page did not look again yet.
+    const theirs = sample('blank').bytes
+    cloud.hold(where, theirs)
+    await keepEdit(page, movable('content', where))
+    const sentence = COPY.editFailure({ reason: 'changed' }, { name: 'content.note', route: ROUTE })
+    await page.until(`document.getElementById('refused-notice').textContent === ${JSON.stringify(sentence)}`)
+    await page.until("(await (await import('./library.js')).listNotes()).length === 2")
+    const kept = await page.evaluate("import('./library.js').then(async ({ listNotes }) => (await listNotes()).map(({ hash, conflict }) => [hash, Boolean(conflict)]))")
+    assert.ok(kept.some(([hash, conflict]) => hash === sha256(theirs) && conflict), 'the cloud\'s copy is kept beside')
+    assert.ok(kept.some(([hash, conflict]) => hash === sha256(sample('content').bytes) && conflict), 'with the copy the edit was made on')
+    assert.equal(sha256(cloud.files.get(where).bytes), sha256(theirs), 'the cloud keeps its own copy')
+    assert.equal(cloud.calls('file/2/files/upload/finish').length, finished, 'nothing was made the note')
+  } finally {
+    await page.brave.finish()
+  }
+})
+
+test('in Brave: a session that ends during a save keeps the edit waiting for «Sign in again», never as a save the cloud refused', inBrave, async () => {
+  cloud.wantCode = false
+  const page = await open(copyOf('granted'))
+  try {
+    const where = await openFromCloud(page, 'content')
+    cloud.expireOn = 'file/3/files/upload/apply'
+    const key = await keepEdit(page, movable('content', where))
+    const reason = `import('./queue.js').then(async ({ waitingEdits }) => (await waitingEdits()).find((one) => one.key === ${JSON.stringify(key)})?.reason)`
+    await page.until(`(await ${reason}) === ${JSON.stringify(SIGNED_OUT)}`)
+    assert.equal(sha256(cloud.files.get(where).bytes), sha256(sample('content').bytes), 'the note there is as it was')
+    await openSettings(page)
+    await page.until(`${status} === ${JSON.stringify(words.signIn)}`)
   } finally {
     await page.brave.finish()
   }

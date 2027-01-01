@@ -163,7 +163,7 @@ export const CONNECTIONS = {
       'edit-unknown': 'The tablet began this edit before and does not know how it ended. Check the note on the tablet, and make the edit again if it is missing.',
     },
   },
-  // Supernote Cloud (#363), reading only until its saving half: `cloud.js`.
+  // Supernote Cloud (#363): `cloud.js`.
   cloud: {
     name: 'Supernote Cloud',
     place: 'Supernote Cloud',
@@ -179,7 +179,6 @@ export const CONNECTIONS = {
     forgetGo: 'Sign Out',
     forgetFailed: 'Supernote Cloud did not answer, so the session may stay open there until it ends by itself. Ink Pages deleted it on this computer.',
     listTitle: 'On Supernote Cloud',
-    readOnly: 'Ink Pages cannot save to Supernote Cloud yet, so this note opens for reading only. To edit it, open it from the tablet.',
     steps: {
       account: {
         label: 'Email',
@@ -198,7 +197,8 @@ export const CONNECTIONS = {
       signedOut: 'Supernote Cloud ended the session. Sign in again in Settings; the edits waiting stay here.',
       unreachable: 'Supernote Cloud did not answer. Check the connection to the internet, then try again.',
       incomplete: 'The note did not arrive whole from Supernote Cloud, so it was not opened. Try again.',
-      'read-only': 'Ink Pages cannot save to Supernote Cloud yet, so this edit was not sent. To edit the note, open it from the tablet.',
+      // A save that left the note there as it was (`save.js`'s `notSent`): the edits wait for the next round.
+      'whole-note': 'Supernote Cloud did not take the note, and its copy there is as it was. The edits wait here; Ink Pages sends them again when you come back to this page.',
     },
   },
 }
@@ -272,6 +272,8 @@ export const FAILURES = {
     inkMovedKept: ({ name, place }) => `${capital(place)} also moved other ink on this page of “${name}”, and Ink Pages could not put the note back. To get the note as it was, choose Save Backups… on the first screen.`,
     signedOut: ({ place }) => `${capital(place)} ended the session, so the edits wait here. Sign in again in Settings.`,
     'no-note-open': ({ name, place }) => `No note is open on ${place}, so the edits wait here. Open “${name}” there, then come back to Ink Pages.`,
+    // A connection that saves only whole notes, whose last save left the note as it was (#363).
+    'whole-note': ({ name, place }) => `${capital(place)} did not take “${name}”, and its copy there is as it was. The edits wait here; Ink Pages sends them again when you come back to this page.`,
     // A note of another model than the Manta, the Nomad first (#923): its edits are never sent.
     copyOnly: ({ name }) => `“${name}” was made on a model Ink Pages is not tested on yet, so it writes the edits only into a copy and never into the note. Choose Download a Copy to get “${COPY.copyName(name)}”.`,
     copyChanged: ({ name }) => `“${name}” was updated just as you made this edit, so the edit was not kept. Make it again.`,
@@ -687,8 +689,8 @@ export const COPY = {
    * connection, said in that connection's words when it has them. `page` is the page an edit left, from 1.
    */
   editFailure: ({ reason, why }, { name, route, page }) => {
-    // A session that ended, or no open note, is said as its connection says it, as its edits wait for that step.
-    const ownKind = typeof why === 'string' ? why : [SIGNED_OUT, WAITS.noNote].includes(reason) ? reason : null
+    // A session that ended, or why a send waits, is said as its connection says it, as its edits wait for that step.
+    const ownKind = typeof why === 'string' ? why : [SIGNED_OUT, ...Object.values(WAITS)].includes(reason) ? reason : null
     const own = CONNECTIONS[route]?.failures
     if (ownKind && own && Object.hasOwn(own, ownKind)) return own[ownKind]
     return said('edit', reason, 'invalid', { name, place: placeTitle(route), page })

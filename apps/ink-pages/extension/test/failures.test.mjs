@@ -130,12 +130,12 @@ test('every failure of the tablet over Wi-Fi has its row: its protocol, its conn
   assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(own, kind) || Object.hasOwn(FAILURES.connection, kind)), [])
 })
 
-test('every failure of Supernote Cloud has its row: signing in, each request, and the edit it refuses (#363)', () => {
-  const kinds = thrown('cloud.js')
-  assert.ok(kinds.includes('site-refused') && kinds.includes('read-only'), kinds.join(', '))
+test('every failure of Supernote Cloud has its row: signing in, each request, and a save that left the note as it was (#363)', () => {
+  const kinds = [...thrown('cloud.js'), WAITS.whole]
+  assert.ok(kinds.includes('site-refused'), kinds.join(', '))
   const own = CONNECTIONS.cloud.failures
   assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(own, kind) || Object.hasOwn(FAILURES.connection, kind)), [])
-  assert.equal(COPY.editFailure({ reason: REFUSED.invalid, why: 'read-only' }, { ...FACTS, route: 'cloud' }), own['read-only'])
+  assert.equal(COPY.editFailure({ reason: WAITS.whole }, { ...FACTS, route: 'cloud' }), own[WAITS.whole])
 })
 
 test('every reason the queue keeps for an edit that was not sent has its row', () => {

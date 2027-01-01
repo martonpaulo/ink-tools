@@ -312,8 +312,8 @@ every byte and can send, drop and change packets.
 
 ## Ink Pages over Supernote Cloud
 
-Ink Pages' browser extension signs in to the person's own Supernote Cloud account, lists the notes and opens
-one ([#363](https://github.com/martonpaulo/ink-tools/issues/363), the reading half). The requests are the ones the
+Ink Pages' browser extension signs in to the person's own Supernote Cloud account, lists the notes, opens
+one and saves it back whole ([#363](https://github.com/martonpaulo/ink-tools/issues/363)). The requests are the ones the
 trial of [#967](https://github.com/martonpaulo/ink-tools/issues/967) made with a real account
 ([research note](research/2026-12-browser-extension.md)). Code: `apps/ink-pages/extension/cloud.js`, tested
 against the stand-in `extension/test/fake-cloud.mjs`; no test reaches the service.
@@ -338,9 +338,15 @@ against the stand-in `extension/test/fake-cloud.mjs`; no test reaches the servic
   `viewer.supernote.com` that Ink Pages itself starts (its own id as the initiator), and from no other page's.
   This steps around a check of the service, even on the person's own account; the research note says why
   that is fragile, and the store gets this connection only after Ratta's answer or the owner's decision.
+- **A save.** It writes only the note the edit was made on, at the path it was read from, through `save.js`:
+  the bytes go to the file storage the service names for that one upload, and the service makes them the note,
+  in place, only after Ink Pages read the note there again and found the copy the edit was made on, and looked
+  once more by its MD5. A note that changed there is never written over: both copies stay in the extension
+  ([#360](https://github.com/martonpaulo/ink-tools/issues/360)). The service checks the upload by its MD5 and size.
 - **What it does not stop.** Anyone who can read the Brave profile can use the token until the service ends
   the session, about 30 days. A download is checked against the MD5 the service declares, so a changed or cut
-  file is refused, never opened.
+  file is refused, never opened. The service has no upload that names the copy it replaces, so a change the
+  tablet makes in the one request between the last look and the upload's end is written over.
 
 ## Note names in logs
 

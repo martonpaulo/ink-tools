@@ -1,7 +1,8 @@
 // A stand-in for Supernote Cloud (#363), for the tests of `cloud.js`: it answers each call as the trial of
 // #967 and its research note recorded (trials/brave-extension, docs/research/2026-12-browser-extension.md):
 // the salt, the sign-in with a code sent by email, the sign-out, the list of a folder, a note found by its
-// path, its download from the file storage, and the refusal of a request that carries an `Origin`. Every
+// path, its download from the file storage, an upload (a slot, the bytes put in the file storage, then the
+// call that makes them the note, in place with its id), and the refusal of a request that carries an `Origin`. Every
 // account, password, code and token here is made up; no request leaves this computer.
 //   handle(host, method, path, headers, body)  answers one request: { status, body }
 //   fetcher()                                   the same as a `fetch`, for Node
@@ -23,7 +24,7 @@ const sha256hex = (text) => createHash('sha256').update(text).digest('hex')
 const STORAGE = 'bucket.s3.eu-west-2.amazonaws.com'
 const CODE_KEY = 'code-key-1'
 /** The service's codes, as the trial saw them: a wrong account or password, a code needed, a wrong code, a session gone, a path not there. */
-const CODES = { wrong: 'E0019', needsCode: 'E1760', wrongCode: 'E1756', gone: 'E0712', missing: 'E0318', unknown: 'E9999' }
+const CODES = { wrong: 'E0019', needsCode: 'E1760', wrongCode: 'E1756', gone: 'E0712', missing: 'E0318', badUpload: 'E0324', unknown: 'E9999' }
 const OK = 200
 const FORBIDDEN = 403
 const MISSING = 404
@@ -36,7 +37,15 @@ export class FakeCloud {
   issued = []
   salts = new Set()
   blobs = new Map()
+  /** The keys of the file storage an upload may put bytes at. */
+  slots = new Set()
   wantCode = true
+  /** While above 0, the file storage refuses so many uploads, one each, as a storage that fails would. */
+  refuseUploads = 0
+  /** The name of a call at which every session ends, as after about 30 days, once: a session that ends in the middle of a save. */
+  expireOn = null
+  /** Called once each upload is in the file storage, before the call that makes it the note: a test changes the note there. */
+  onStored = null
   nextId = 900719925474099301n
 
   /** Puts a note at `where`, or changes the one there, keeping its id as the cloud does; resolves `where`. */
@@ -58,7 +67,7 @@ export class FakeCloud {
 
   handle(host, method, address, headers, body) {
     this.requests.push({ host, method, path: address, headers, body: body.toString('latin1') })
-    if (host.endsWith('.amazonaws.com')) return this.#storage(method, address, headers)
+    if (host.endsWith('.amazonaws.com')) return this.#storage(method, address, headers, body)
     // The service refuses a foreign origin with an empty 403, before any other check.
     if (headers.origin) return { status: FORBIDDEN, body: '' }
     const input = JSON.parse(body.toString() || '{}')
@@ -68,9 +77,19 @@ export class FakeCloud {
     return { status: OK, body: json }
   }
 
-  #storage(method, address, headers) {
+  #storage(method, address, headers, body) {
     if (headers['x-access-token']) return { status: 400, body: 'a token was sent to the storage' }
     const key = address.slice(1).split('?')[0]
+    if (method === 'PUT') {
+      if (!this.slots.has(key) || headers.authorization !== `AWS4 ${key}`) return { status: FORBIDDEN, body: '' }
+      if (this.refuseUploads > 0) {
+        this.refuseUploads -= 1
+        return { status: 500, body: '' }
+      }
+      this.blobs.set(key, Buffer.from(body))
+      this.onStored?.()
+      return { status: OK, body: '' }
+    }
     if (method !== 'GET' || !this.blobs.has(key)) return { status: MISSING, body: '' }
     return { status: OK, body: this.blobs.get(key) }
   }
@@ -113,6 +132,10 @@ export class FakeCloud {
     const codeIsGood = input.validCode === CODE && input.validCodeKey === CODE_KEY
     if (call === 'user/check/validcode') return codeIsGood ? { success: true } : no(CODES.wrongCode)
     if (call === 'user/sms/login') return codeIsGood ? open() : no(CODES.wrongCode)
+    if (call === this.expireOn) {
+      this.expireOn = null
+      this.expire()
+    }
     const token = headers['x-access-token']
     if (!this.sessions.has(token)) return no(CODES.gone)
     // The real service answers success and keeps the session; this one ends it, so a test sees the call.
@@ -132,6 +155,19 @@ export class FakeCloud {
       const key = `get-${randomUUID()}`
       this.blobs.set(key, found.bytes)
       return { success: true, url: `https://${STORAGE}/${key}?X-Amz-Signature=invented`, content_hash: md5(found.bytes) }
+    }
+    if (call === 'file/3/files/upload/apply') {
+      const key = `${randomUUID()}.note`
+      this.slots.add(key)
+      return { success: true, url: `https://${STORAGE}/${key}`, s3Authorization: `AWS4 ${key}`, xamzDate: '20270101T000000Z', innerName: key }
+    }
+    if (call === 'file/2/files/upload/finish') {
+      const bytes = this.blobs.get(input.innerName)
+      if (!bytes || md5(bytes) !== input.content_hash || bytes.length !== input.size) return { success: false, errorCode: CODES.badUpload }
+      const where = `/${input.path}${input.fileName}`
+      this.slots.delete(input.innerName)
+      this.hold(where, bytes)
+      return { success: true, ...this.#entry(where) }
     }
     return null
   }

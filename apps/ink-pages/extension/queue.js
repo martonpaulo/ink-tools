@@ -444,7 +444,8 @@ async function saveWhole(destination, edit, { base, aimed }, subject, write) {
     const saved = await replaceNote(destination, { note: note.where, before: base, bytes, backUp: async () => {} })
     return saved === 'replaced' ? { applied: true } : { refused: REFUSED.changed }
   } catch (error) {
-    if (error?.kind === 'notSent') return null
+    // A session that ended stopped it (#363): an answer lost, so the edit waits for the person to sign in again.
+    if (error?.kind === 'notSent' && error.cause?.kind !== SIGNED_OUT) return null
     // Why it got no answer, a session that ended for one, is the cause.
     throw error?.cause ?? error
   }

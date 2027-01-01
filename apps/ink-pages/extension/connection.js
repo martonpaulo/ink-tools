@@ -25,9 +25,12 @@
 //
 // One that can replace a whole note also gives `stage`, `swap` and `discard`, described in `save.js`; the
 // queue then saves through them an edit that `send` answered { waits } and that the shared writer can make.
-// One that reads notes and saves none yet says `readOnly: true` (Supernote Cloud until its saving half, #363):
-// the page opens its notes read-only and says the connection's `readOnly` words of `copy.js`, and its `send`
-// refuses every edit as `invalid`, why `read-only`, with no request.
+// One that saves only whole notes (Supernote Cloud, #363) answers every `send` { waits: WAITS.whole } with no
+// request, and `knows` absent: the queue writes the note and replaces it through `save.js`, and an edit whose
+// save left the note as it was waits with that reason for the next round.
+// One that reads notes and saves none yet says `readOnly: true`: the page opens its notes read-only and says
+// the connection's `readOnly` words of `copy.js`, and its `send` refuses every edit as `invalid`, why
+// `read-only`, with no request.
 //
 // And for Settings (#921), which lists every connection of `destinations.js` and names none:
 //
@@ -79,8 +82,11 @@ export const STATES = Object.freeze({ on: 'on', off: 'off', needs: 'needs' })
 /** Why a save wrote nothing: the note changed since `base`, it is not there, or the change cannot apply. */
 export const REFUSED = Object.freeze({ changed: 'changed', gone: 'gone', invalid: 'invalid' })
 
-/** Why a send wrote nothing yet, so its edit stays in the queue: the far side has no note open (#878). */
-export const WAITS = Object.freeze({ noNote: 'no-note-open' })
+/**
+ * Why a send wrote nothing yet, so its edit stays in the queue: the far side has no note open (#878), or it
+ * saves only whole notes, and the last save of one left the note as it was (#363).
+ */
+export const WAITS = Object.freeze({ noNote: 'no-note-open', whole: 'whole-note' })
 
 /** What a connection knows of an edit whose answer was lost: applied, never there, or nobody can tell. */
 export const KNOWS = Object.freeze({ applied: 'applied', absent: 'absent', unknown: 'unknown' })

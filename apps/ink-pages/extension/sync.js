@@ -15,7 +15,7 @@ import { answer, transaction } from './store.js'
 /** Why an edit waits and is never sent: its note may be written only as a copy (#923), the queue's reason. */
 export const COPY_ONLY = 'copyOnly'
 /** The reasons a waiting edit gives for why it waits, which the status line says. */
-const WAITING_WHY = [WAITS.noNote, COPY_ONLY]
+const WAITING_WHY = [...Object.values(WAITS), COPY_ONLY]
 
 /** What happened to one send: applied by the connection, refused, nobody can tell, or no answer. */
 export const EVENTS = Object.freeze({ sent: 'sent', refused: 'refused', unknown: 'unknown', lost: 'lost' })

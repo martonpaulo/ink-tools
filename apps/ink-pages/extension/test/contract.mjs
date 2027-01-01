@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
 import { after, before, describe, test } from 'node:test'
-import { CALLS, KNOWS, REFUSED, STATES } from '../connection.js'
+import { CALLS, KNOWS, REFUSED, STATES, WAITS } from '../connection.js'
 
 /** The name of a note whose edits the far side stops half-way, so nobody can tell their result. */
 export const STOPPED = 'Stopped.note'
@@ -24,10 +24,12 @@ const noteBytes = (seed, size = 4096) => new Uint8Array(size).map((_, at) => (at
  *   close()           ends what the rig started
  * `skip` is node:test's; `unlisted` says why the connection cannot list its notes yet, and `reads` why it
  * reads notes and saves none yet (`readOnly` of `connection.js`): its cases of a save are skipped with that
- * reason, and one case proves that it refuses every edit and sends nothing.
+ * reason, and one case proves that it refuses every edit and sends nothing. `whole` says why it saves only
+ * whole notes (`WAITS.whole`): its cases of a `send` that saves are skipped with that reason, one case proves
+ * that `send` waits and writes nothing, and the connection runs `save-contract.mjs` on itself.
  */
-export function contractTests(name, start, { skip, unlisted, reads } = {}) {
-  const saves = { skip: reads }
+export function contractTests(name, start, { skip, unlisted, reads, whole } = {}) {
+  const saves = { skip: reads ?? whole }
   describe(`the contract on ${name}`, { skip }, () => {
     let rig
     before(async () => { rig = await start() })
@@ -127,6 +129,18 @@ export function contractTests(name, start, { skip, unlisted, reads } = {}) {
       assert.deepEqual(new Uint8Array((await rig.connection.read(where)).bytes), bytes, 'the note is as it was')
     })
 
+    test('saves whole notes only: a send waits, writes nothing, and is never in doubt', { skip: !whole && 'it takes edits' }, async () => {
+      const bytes = noteBytes(37)
+      const where = await rig.hold('Whole.note', bytes)
+      const edit = editOf(where, sha256(bytes))
+      for (const connection of [rig.connection, rig.lost]) {
+        assert.deepEqual(await connection.send(edit), { waits: WAITS.whole })
+        assert.equal(await connection.knows(edit), KNOWS.absent)
+      }
+      assert.ok(['stage', 'swap', 'discard'].every((call) => typeof rig.connection[call] === 'function'), 'it gives the calls of save.js')
+      assert.deepEqual(new Uint8Array((await rig.connection.read(where)).bytes), bytes, 'the note is as it was')
+    })
+
     test('lists its notes', { todo: unlisted }, async () => {
       const where = await rig.hold('Listed.note', noteBytes(23))
       const { notes: listed, more } = await rig.connection.list()
@@ -139,7 +153,8 @@ export function contractTests(name, start, { skip, unlisted, reads } = {}) {
       const bytes = noteBytes(29)
       const where = await rig.hold('Turned.note', bytes)
       const edit = editOf(where, sha256(bytes))
-      if (!reads) assert.deepEqual(await rig.connection.send(edit), { applied: true })
+      const sends = !reads && !whole
+      if (sends) assert.deepEqual(await rig.connection.send(edit), { applied: true })
       const on = await rig.connection.state()
       assert.equal(on.is, STATES.on)
       assert.notEqual(on.account, null, 'a connection that is on names its account')
@@ -149,7 +164,7 @@ export function contractTests(name, start, { skip, unlisted, reads } = {}) {
       await rig.connection.turn(true)
       assert.deepEqual(await rig.connection.state(), on)
       assert.equal(await rig.connection.on(), true)
-      assert.equal(await rig.connection.knows(edit), reads ? KNOWS.absent : KNOWS.applied)
+      assert.equal(await rig.connection.knows(edit), sends ? KNOWS.applied : KNOWS.absent)
       const { hash } = await rig.connection.read(where)
       assert.equal(await rig.connection.look(where), hash, 'the note is still there, the edit in it')
     })
