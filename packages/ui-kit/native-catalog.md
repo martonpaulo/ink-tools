@@ -279,8 +279,9 @@ inset. Applying it to every component is
 
 The native screens show no raw text, so the code block has no native model
 ([#405](https://github.com/martonpaulo/ink-tools/issues/405)). It reuses the native ink border
-(`border`) and the minimum text size, and takes the system monospaced face, `monospace`. Which face
-the tablet draws for it is [to measure] in the next device round.
+(`border`) and the minimum text size, and takes the system monospaced face, `monospace`. On the Manta
+that is Droid Sans Mono: `/system/etc/fonts.xml` gives the family `monospace` the one file
+`DroidSansMono.ttf`, regular weight only [device data, firmware 2605, 2027-01-01].
 
 ## Rename dialog
 
@@ -491,5 +492,4 @@ Still to read ([#272](https://github.com/martonpaulo/ink-tools/issues/272)), in 
 
 - A native progress bar on the screen: none showed in the round of 2026-12-30, so the bar keeps
   the vendor library's numbers.
-- The face the tablet draws for `monospace` (the round's step 6).
 - Each new component's exact pixel sizes, which the table above gives only as element bounds.
