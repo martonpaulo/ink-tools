@@ -50,6 +50,7 @@ validate: ## Invariants that need no compiler (scripts/validate.sh), core-test.s
 	@scripts/validate.sh
 	@scripts/test-core-test.sh
 	@scripts/test-tool-skips.sh
+	@node --test scripts/lib/wasm-size.test.mjs
 
 check: lint validate core-test ## The core's checks, stopping at the first failure
 

@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { greyPixels } from './lib/png.mjs'
+import { checkSize } from './lib/wasm-size.mjs'
 
 const ONE = path.join(import.meta.dirname, 'lib/wasm-run.mjs')
 
@@ -18,8 +19,6 @@ if (folders.length === 0) {
   process.exit(2)
 }
 
-// The largest WebAssembly file the extension may carry.
-const SIZE_LIMIT = 10_000_000
 // Damaged copies of each note both builds read: a refusal is right, a stopped program is not.
 const DAMAGED_COPIES = 40
 // A drawn page against the tablet's own picture of it, as FixtureTests measures it.
@@ -28,9 +27,7 @@ const DIFFERING_SHARE = 0.005
 // The most text one run of the native build may print: 256 MB.
 const MOST_OUTPUT = 1 << 28
 
-const size = fs.statSync(wasmFile).size
-console.log(`wasm-check: the WebAssembly file is ${size} bytes, limit ${SIZE_LIMIT}`)
-assert.ok(size <= SIZE_LIMIT, `the WebAssembly file is ${size} bytes, over the limit of ${SIZE_LIMIT}`)
+checkSize(wasmFile)
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'wasm-check.'))
 process.on('exit', () => fs.rmSync(work, { recursive: true, force: true }))

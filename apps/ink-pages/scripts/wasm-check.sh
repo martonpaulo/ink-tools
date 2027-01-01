@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds note-facts, the reader and the rules in one command, for this computer and as WebAssembly,
 # and compares what the two make of every sample note with scripts/wasm-compare.mjs, which also
-# checks the size of the WebAssembly file (#969). Then builds the browser extension with
+# checks the size of the WebAssembly file (#969), as scripts/lib/wasm-size.mjs checks page-reader's (#340). Then builds the browser extension with
 # scripts/extension.sh and compares what its own calls give with the same native results (#970).
 # In CI (CI=true), which installs `javac` and Brave first, a test skipped for a missing one fails the
 # check, by scripts/tool-skips.sh over the tests' TAP report (#1007).
@@ -32,6 +32,8 @@ wasm_build note-facts "$scratch/note-facts.wasm"
 node scripts/wasm-compare.mjs "$native" "$scratch/note-facts.wasm" "$scratch/facts" "$NOTES" "$NOTES/corpus"
 
 scripts/extension.sh "$scratch" "$scratch/extension"
+# The reader the extension ships keeps the same budget as note-facts (#340).
+node scripts/lib/wasm-size.mjs "$scratch/extension/page-reader.wasm"
 # The plain shell, the second adapter of the page (#997): a note opens with no extension.
 scripts/extension.sh "$scratch" "$scratch/plain" plain
 # At most TEST_FILES files at once: each may hold a Brave, and a computer gives only a few places (#1049). More files
