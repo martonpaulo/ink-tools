@@ -50,8 +50,10 @@ extension OpenNote {
     ) {
         let refused = try backgroundRefusal(like: asked.like)
         if refused.refusal != nil { return (refused, nil) }
-        guard !asked.sizes.isEmpty, asked.sizes.allSatisfy({ $0 > 0 }),
-            asked.sizes.reduce(0, +) == pictures.count, (0...note.pages.count).contains(asked.at)
+        // Each size at most the bytes given, so their sum cannot overflow and trap instead of refusing.
+        guard !asked.sizes.isEmpty, asked.sizes.allSatisfy({ $0 > 0 && $0 <= pictures.count }),
+            asked.sizes.count <= pictures.count, asked.sizes.reduce(0, +) == pictures.count,
+            (0...note.pages.count).contains(asked.at)
         else { throw PageFailure.damaged }
         let name = PageBackground.templateName(asked.name)
         let (width, height) = note.pageSize
