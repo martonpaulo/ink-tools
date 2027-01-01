@@ -12,7 +12,7 @@ import { BRAVE } from '../../../../trials/brave-extension/open.mjs'
 import { COPY, FAILURES } from '../copy.js'
 import { fileNameOf, FORMS } from '../export-notes.js'
 import { catchDownloads, clearData, downloadsOf, drive } from './driver.mjs'
-import { sample, WITH_WORDS } from './samples.mjs'
+import { sample, WITH_WORDS, withUnknownModel, withUnreadablePages } from './samples.mjs'
 
 const extension = process.env.INK_PAGES_EXTENSION
 const braveIsHere = ['', ...process.env.PATH.split(path.delimiter)].some((folder) => fs.existsSync(path.join(folder, BRAVE)))
@@ -54,11 +54,12 @@ beforeEach(async () => {
 
 /** Keeps each of `notes`, `{ name, bytes, hash, words }`, the first one opened last, and shows the library. */
 async function keep(notes) {
+  const now = Date.now()
   for (const [at, { name, bytes, hash }] of notes.entries()) {
     await page.evaluate(`(async () => {
       const library = await import('./library.js')
       const bytes = Uint8Array.from(atob('${Buffer.from(bytes).toString('base64')}'), (one) => one.charCodeAt(0))
-      await library.keepNote({ name: ${JSON.stringify(name)}, copy: new Blob([bytes]), hash: '${hash ?? name}', words: [[]] }, Date.now() - ${at})
+      await library.keepNote({ name: ${JSON.stringify(name)}, copy: new Blob([bytes]), hash: '${hash ?? name}', words: [[]] }, ${now} - ${at})
     })()`)
   }
   await page.reload(`document.querySelectorAll('#kept li').length === ${notes.length}`)
@@ -110,7 +111,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
 }
 
 test('the notes chosen are one ZIP; a note that fails is named, the others are there, and a changed name is said', inBrave, async () => {
-  await keep([{ name: 'A/B.note', bytes: sample(WITH_WORDS).bytes }, { name: 'Damaged.note', bytes: new Uint8Array(64) }, { name: 'Left.note', bytes: sample(INK).bytes }])
+  await keep([{ name: 'A/B.note', bytes: sample(WITH_WORDS).bytes }, { name: 'Damaged.note', bytes: withUnreadablePages(withUnknownModel()) }, { name: 'Left.note', bytes: sample(INK).bytes }])
   await openDialog('text')
   assert.deepEqual(await listed(), [['A/B.note', true], ['Damaged.note', true], ['Left.note', true]])
   await page.evaluate("[...document.querySelectorAll('#export-list label')].find(({ textContent }) => textContent === 'Left.note').click()")
