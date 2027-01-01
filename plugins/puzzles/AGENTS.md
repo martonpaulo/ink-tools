@@ -109,7 +109,9 @@ only, so the note never changes. Sudoku has it, from puzzle-core's `hintSudoku` 
    [#398](https://github.com/martonpaulo/ink-tools/issues/398)); a language with no list also
    names the download step, `language.noPack` ([#506](https://github.com/martonpaulo/ink-tools/issues/506)). The lists come from
    `@ink-tools/puzzle-core/word-lists`, which the main entry leaves out for its size; an installed
-   pack is read by puzzle-core's `src/pack.ts` over `@ink-tools/pack-store`, not yet bound here.
+   pack is read by puzzle-core's `@ink-tools/puzzle-core/pack` over `@ink-tools/pack-store`, bound here
+   by `src/play/packHost.ts` to plugin-files' file module as `PuzzlesFiles`, held to the shared
+   folder and read only; the games do not read it yet.
 4. Its screens join `packages/ui-kit/renders/screens.tsx`.
 
 ## Permissions

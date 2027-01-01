@@ -29,10 +29,12 @@ exports.metro = part => ({
 });
 
 /**
- * The Jest moduleNameMapper part: the package, to its source, and `/word-lists`, the bundled word
- * lists the main entry leaves out (#385), to `src/words-data`; Metro reads `word-lists.ts` here.
+ * The Jest moduleNameMapper part: the package, to its source, `/word-lists`, the bundled word
+ * lists the main entry leaves out (#385), to `src/words-data`, and `/pack`, the pack port a caller
+ * that binds a pack host imports (#506), to `src/pack`; Metro reads `word-lists.ts` and `pack.ts` here.
  */
 exports.jestModuleNameMapper = {
   [`^${NAME}$`]: path.join(__dirname, 'src'),
   [`^${NAME}/word-lists$`]: path.join(__dirname, 'src', 'words-data'),
+  [`^${NAME}/pack$`]: path.join(__dirname, 'src', 'pack'),
 };

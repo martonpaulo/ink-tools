@@ -3,6 +3,7 @@ const snAdapter = require('../../packages/sn-adapter/plugin-config');
 const puzzleCore = require('../../packages/puzzle-core/plugin-config');
 const inkCore = require('../../packages/ink-core/plugin-config');
 const pluginFiles = require('../../packages/plugin-files/plugin-config');
+const packStore = require('../../packages/pack-store/plugin-config');
 
 module.exports = {
   preset: 'react-native',
@@ -17,6 +18,8 @@ module.exports = {
     ...inkCore.jestModuleNameMapper,
     // plugin-files' Developer Tools store and run log (#766).
     ...pluginFiles.jestModuleNameMapper,
+    // The pack store, whose installed packs the word games read (#506).
+    ...packStore.jestModuleNameMapper,
   },
   roots: ['<rootDir>'],
   transformIgnorePatterns: [

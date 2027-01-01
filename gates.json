@@ -176,7 +176,7 @@
     {"path": "packages/ink-core/", "gates": ["packages", "account-sync", "lasso-actions", "device-link", "smart-pen", "puzzles"]},
     {"path": "packages/picture-search/", "gates": ["packages", "account-sync", "lasso-actions"]},
     {"path": "packages/plugin-files/", "gates": ["packages", "account-sync", "lasso-actions", "device-link", "smart-pen", "puzzles"]},
-    {"path": "packages/pack-store/", "gates": ["packages", "lasso-actions", "smart-pen", "account-sync", "device-link", "boundaries"]},
+    {"path": "packages/pack-store/", "gates": ["packages", "lasso-actions", "smart-pen", "account-sync", "device-link", "boundaries", "puzzles"]},
     {"path": "packages/sync-core/", "gates": ["packages", "account-sync"]},
     {"path": "packages/base64/", "gates": ["packages", "puzzles", "account-sync"]},
     {"path": "packages/puzzle-core/", "gates": ["packages", "puzzles", "account-sync"]},
