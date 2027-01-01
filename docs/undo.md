@@ -25,9 +25,9 @@ feature that is Coming soon is mapped before it ships, so its rule is met when i
 | Smart Pen › Real-Time Text | - | replaces each word's strokes by typed text | to check | «Undo Conversion» | device step 2 |
 | Smart Pen › Undo Conversion | - | brings the last converted word back as handwriting | to check | is itself the way back | device step 2 |
 | Smart Pen › Gestures | - | nothing of the page: picks a pen, the eraser or the lasso, or turns the page | exempt: changes no data | not needed | Coming soon |
-| Smart Pen › Table | - | inserts the lines of a table | to check when it ships | none planned | Coming soon |
-| Lasso Actions › Lookup | - | inserts a sticker, a photo, a definition, a summary or a translation | to check | none | device step 3 |
-| Lasso Actions › Headings | - | removes the lassoed handwriting and writes a heading | yes for the handwriting, by the code's own note | none | `plugins/lasso-actions/src/headings/run.ts`; device step 4 |
+| Smart Pen › Table | - | inserts the lines of a table | yes, in one step (measured, Manta, 2027-01-01) | none planned | Coming soon |
+| Lasso Actions › Lookup | - | inserts a sticker, a photo, a definition, a summary or a translation | it takes the insert out, and it also hides the lassoed word: the strokes stay in the file, but the page no longer shows them until a lasso around their place draws them again (measured, Manta, 2027-01-01: a sticker, a definition and a translation) | none | [#1015](https://github.com/martonpaulo/ink-tools/issues/1015), [`supernote.md`](supernote.md) › Plugins |
+| Lasso Actions › Headings | - | removes the lassoed handwriting and writes a heading | yes, in three steps: the band, the typed text, then the handwriting comes back (measured, Manta, 2027-01-01) | none | `plugins/lasso-actions/src/headings/run.ts` |
 | Lasso Actions › Enhance | - | changes a picture | to check | Undo, Redo and Revert to Original | `plugins/lasso-actions/src/image-editing/history.ts` ([#672](https://github.com/martonpaulo/ink-tools/issues/672)); Coming soon |
 | Lasso Actions › Crop | - | changes a picture | to check | Undo, Redo and Revert to Original | the same history; Coming soon |
 | Lasso Actions › Erase | - | changes a picture | to check | Undo, Redo and Revert to Original | the same history; Coming soon |
@@ -43,11 +43,11 @@ feature that is Coming soon is mapped before it ships, so its rule is met when i
 | Send & Insert › Send Selection | - | nothing: a copy leaves | exempt: a send | not needed | the code reads only |
 | Send & Insert › Send Note | - | nothing: a copy leaves | exempt: a send | not needed | the code reads only |
 | Send & Insert › Send File | - | nothing: a copy leaves | exempt: a send | not needed | the code reads only |
-| Send & Insert › Receive | - | inserts text, a picture or a PDF page into the open note | to check | none | device step 5 |
-| Send & Insert › Insert Picture | - | inserts a picture on the open page | to check | none | device step 5 |
-| Send & Insert › Insert PDF Page | - | inserts a PDF page's picture on the open page | to check | none | device step 5 |
-| Send & Insert › Add Page to Note | - | adds a page to a note | to check | none | device step 6 |
-| Send & Insert › Editor helper | - | writes Ink Pages' edits into the tablet's note | an insert it applied for Ink Pages left an Undo step on the tablet (measured, Manta, 2026-12-16); each kind of edit to check | Ink Pages' Undo and Redo, below | [`supernote.md`](supernote.md), [#888](https://github.com/martonpaulo/ink-tools/issues/888) |
+| Send & Insert › Receive | - | inserts text, a picture or a PDF page into the open note | no: the Undo button stays gray (measured, Manta, 2027-01-01) | none | [#1014](https://github.com/martonpaulo/ink-tools/issues/1014) |
+| Send & Insert › Insert Picture | - | inserts a picture on the open page | no: the Undo button stays gray (measured, Manta, 2027-01-01) | none | [#1014](https://github.com/martonpaulo/ink-tools/issues/1014) |
+| Send & Insert › Insert PDF Page | - | inserts a PDF page's picture on the open page | no: the Undo button stays gray (measured, Manta, 2027-01-01) | none | [#1014](https://github.com/martonpaulo/ink-tools/issues/1014) |
+| Send & Insert › Add Page to Note | - | adds a page to a note | no: the Undo button stays gray (measured, Manta, 2027-01-01) | none | [#1014](https://github.com/martonpaulo/ink-tools/issues/1014) |
+| Send & Insert › Editor helper | - | writes Ink Pages' edits into the tablet's note | no: an insert of ink, text or a picture and a delete leave the Undo button gray (measured, Manta, 2027-01-01); an insert on 2026-12-16 had left a step; a move is to check | Ink Pages' Undo and Redo, below | [`supernote.md`](supernote.md), [#888](https://github.com/martonpaulo/ink-tools/issues/888) |
 | Send & Insert › Share Sheet | - | nothing on a page: a file arrives on the tablet | exempt: a file received, deleted in the File Manager | not needed | Coming soon |
 | Account Sync › To-Do | - | the tablet's To-Do and the Todoist account, both ways | exempt: a sync mirrors an outside account | the change is undone where it was made, and the next pass carries it | the owner's exemption, to approve |
 | Account Sync › Connect by QR Code | - | stores the account's sign-in | exempt: Log Out takes it back | Log Out | Account Sync › Settings |
@@ -68,11 +68,11 @@ back while the note is the one the edit left, else both copies stay ([#314](http
 
 | Action | Key | What it changes | Tablet's Undo | Own undo | Evidence |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Ink Pages › Cut | `cut` | removes the selection, which goes to the clipboard as a picture | to check | Undo | `extension/test/drawn.test.mjs`; device step 7 |
+| Ink Pages › Cut | `cut` | removes the selection, which goes to the clipboard as a picture | no: the helper writes it, which leaves no Undo step (measured, Manta, 2027-01-01) | Undo | `extension/test/drawn.test.mjs`; device step 7 |
 | Ink Pages › Copy | `copy` | nothing of the note: the selection goes to the clipboard | exempt: changes no data | not needed | `extension/test/select.test.mjs` |
 | Ink Pages › Duplicate | `duplicate` | inserts the selection once more on its page, the same edit as a paste | to check | Undo takes the copy back | `extension/test/select.test.mjs`; device step 7 |
-| Ink Pages › Paste of ink | - | inserts what Ink Pages cut or copied, as one edit ([#327](https://github.com/martonpaulo/ink-tools/issues/327)) | to check | Undo takes it back | `extension/test/select.test.mjs`; device step 7 |
-| Ink Pages › Delete | `delete` | removes the selection | to check | Undo | `extension/test/drawn.test.mjs`; device step 7 |
+| Ink Pages › Paste of ink | - | inserts what Ink Pages cut or copied, as one edit ([#327](https://github.com/martonpaulo/ink-tools/issues/327)) | no: the helper writes it, which leaves no Undo step (measured, Manta, 2027-01-01) | Undo takes it back | `extension/test/select.test.mjs`; device step 7 |
+| Ink Pages › Delete | `delete` | removes the selection | no: the helper writes it, which leaves no Undo step (measured, Manta, 2027-01-01) | Undo | `extension/test/drawn.test.mjs`; device step 7 |
 | Ink Pages › Convert to Text | `convertText` | puts a text box in the place of the selection, or under it with the ink kept, as one edit ([#342](https://github.com/martonpaulo/ink-tools/issues/342)) | to check | Undo brings the ink back, or takes the text box back | `extension/test/select.test.mjs`; device step 7 |
 | Ink Pages › Move Left | `moveLeft` | moves the selection one step | to check | Undo, a move back | `extension/test/drawn.test.mjs`; device step 7 |
 | Ink Pages › Move Right | `moveRight` | moves the selection one step | to check | Undo, a move back | the same |
@@ -80,7 +80,7 @@ back while the note is the one the edit left, else both copies stay ([#314](http
 | Ink Pages › Move Down | `moveDown` | moves the selection one step | to check | Undo, a move back | the same |
 | Ink Pages › Select All | `selectAll` | nothing of the note | exempt: changes no data | not needed | the page's code |
 | Ink Pages › Deselect | `deselect` | nothing of the note | exempt: changes no data | not needed | the page's code |
-| Ink Pages › Insert Picture | `picture` | inserts a picture; a paste and a drop make the same edit | to check | Undo takes it back | `extension/test/insert.test.mjs`; device step 7 |
+| Ink Pages › Insert Picture | `picture` | inserts a picture; a paste and a drop make the same edit | no: the helper writes it, which leaves no Undo step (measured, Manta, 2027-01-01) | Undo takes it back | `extension/test/insert.test.mjs`; device step 7 |
 | Ink Pages › Drag | - | moves the selection | to check | Undo, a move back | `extension/test/select.test.mjs`, `drawn.test.mjs` |
 | Ink Pages › Read Notes | - | nothing of the note: a copy is kept in the browser | exempt: changes no data | Remove from the library | `extension/test/keep.test.mjs` |
 | Ink Pages › Edit Notes | - | the edits above | as above | Undo and Redo | as above |
@@ -104,5 +104,6 @@ back while the note is the one the edit left, else both copies stay ([#314](http
 Each action that breaks the rule has its own issue:
 
 - Smart Pen › Smart Shapes: no own undo, the tablet's Undo does not bring the stroke back, and the fallback delete by number clears the tablet's undo history ([#253](https://github.com/martonpaulo/ink-tools/issues/253)).
-- Send & Insert › Receive, Insert Picture, Insert PDF Page and Add Page to Note: no own undo; the tablet's Undo is not checked ([#1014](https://github.com/martonpaulo/ink-tools/issues/1014)).
-- Lasso Actions › Lookup: no own undo; the tablet's Undo is not checked ([#1015](https://github.com/martonpaulo/ink-tools/issues/1015)).
+- Send & Insert › Receive, Insert Picture, Insert PDF Page and Add Page to Note: no own undo, and the tablet's Undo does not reverse them ([#1014](https://github.com/martonpaulo/ink-tools/issues/1014)).
+- Lasso Actions › Lookup: no own undo; the tablet's Undo takes the insert out but hides the lassoed word ([#1015](https://github.com/martonpaulo/ink-tools/issues/1015)).
+- Ink Pages › Delete, Cut and Insert Picture: their own Undo fails while the note is open on the tablet ([#1051](https://github.com/martonpaulo/ink-tools/issues/1051)).

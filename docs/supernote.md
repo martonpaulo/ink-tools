@@ -534,12 +534,32 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   [#871](https://github.com/martonpaulo/ink-tools/issues/871),
   [#851](https://github.com/martonpaulo/ink-tools/issues/851),
   [#876](https://github.com/martonpaulo/ink-tools/issues/876)]. A word of an inserted text box with no
-  title was changed by hand on the tablet the same day. Not read yet: the frames after the move,
-  whether the sides scale alike, and whether the lasso turns a shape.
+  title was changed by hand on the tablet the same day. A pull of a corner scales both sides alike:
+  the rectangle 400 x 200 became 495 x 247, the ellipse 400 x 240 became 463 x 278, the picture
+  400 x 260 became 421 x 274, the text box 500 x 76 became 618 x 93 and the table grew by 1.08. A
+  shape's line gets thicker by the same factor (width 400 to 494), and a text box's font grows with
+  it (56 to 69.5 px), its Heading band too [measured in the note's file]. Whether the lasso offers to
+  turn a shape is [unverified].
 - One pass of the pen eraser over an inserted picture and an inserted rectangle cut a gap in the
   rectangle and left the picture whole [observed, owner's pen, Manta, 2026-12-31,
-  [#911](https://github.com/martonpaulo/ink-tools/issues/911)]. The records it leaves in the file are
-  not read yet.
+  [#911](https://github.com/martonpaulo/ink-tools/issues/911)]. The cut leaves the marks that
+  [the note format research](research/2026-11-note-format.md) lists; the picture's record is unchanged.
+- The tablet's Undo and what a plugin did [measured, Manta, firmware 2605, 2027-01-01,
+  [#849](https://github.com/martonpaulo/ink-tools/issues/849)]; the results by action are in
+  [`undo.md`](undo.md):
+  - The Undo button is black when there is a step and gray when there is none. A toolbar may hide it.
+  - Lookup's inserts, Smart Pen's table and Lasso Actions' Headings leave steps. A picture placed by
+    Import & Export and every edit of its helper leave none.
+  - An insert made while a word is lassoed, then one Undo: the insert goes, and the lassoed word is no
+    longer drawn. Its strokes stay in the file, and the page stays without them after it is closed and
+    opened. A lasso around the place draws them again, for good. Seen with injected ink and with real
+    pen ink ([#1015](https://github.com/martonpaulo/ink-tools/issues/1015)).
+  - Send Page, with its save, keeps the steps: a tap after it brought a deleted word back
+    ([#296](https://github.com/martonpaulo/ink-tools/issues/296)).
+- The Stars tab of the contents button has one row for each page with a five-star mark, not one for each
+  mark: a page with three marks and a page with one gave «Total 2 pages» [measured, Manta, 2026-12-31,
+  [#349](https://github.com/martonpaulo/ink-tools/issues/349)]. A mark is a `fiveStarsSignal` record and
+  one `FIVESTAR` value of its page block (its five points in screen units, then `1`).
 - The Back key does not close a plugin's full view (Lookup and Relay Settings, Relay «Receive»):
   the view stays until the plugin calls `closePluginView` or the host restarts [measured,
   2026-11-16]. A plugin's own Settings view, a host window, stays over Settings after
@@ -1702,7 +1722,12 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   the 1920 x 2560 page, and a word's box times 300 / 25.4 enclosed its ink. `RECOGNSTATUS` is 1
   when the recognition is done and 2 while it runs; a page at 2 still held the words of an earlier
   run, so Ink Pages reads only pages at 1 [measured on the Mac, 2026-11-26,
-  [#321](https://github.com/martonpaulo/ink-tools/issues/321)].
+  [#321](https://github.com/martonpaulo/ink-tools/issues/321)]. The tablet recognizes a page of status 0
+  again on its next open, but from the ink kept in the page's `RECOGNFILE`, not from its strokes: with
+  a word's strokes gone and only the status set to 0, the word came back. With `RECOGNFILE` 0 too, the
+  page ended at 1 with no words. Strokes that a plugin inserts do not enter `RECOGNFILE` and are never
+  recognized [measured, Manta, firmware 2605, 2027-01-01,
+  [#440](https://github.com/martonpaulo/ink-tools/issues/440)].
 - A Heading is a block the footer names `TITLE_` with its page from 1 in four digits and its place
   on the page: `TITLELEVEL`, `TITLERECT` and `TITLERECTORI` (`x,y,width,height` in page pixels),
   `TITLEBITMAP` and `TITLEPROTOCOL` `RATTA_RLE`. The picture is the handwriting under the Heading,
