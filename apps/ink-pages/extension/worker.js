@@ -108,6 +108,12 @@ const calls = {
   printPage: (page, width, height) => pageFile(page, width, height),
   // A copy of the open note with its edits waiting (#887); the open note stays as it is.
   copy: (edits) => reader.copy(edits),
+  // Join with Another Note (#338): that copy with every page of the note of `file` after its own, or the core's
+  // refusal; the open note stays as it is.
+  join: async (edits, file) => {
+    const { bytes, refused } = reader.copy(edits)
+    return { ...reader.join(bytes, new Uint8Array(await bytesOf(file))), refused }
+  },
   // Selecting and moving the elements of a page (#898), and what an edit of them is aimed at (#892, #893).
   elements: (page) => reader.elements(page),
   // Why nothing on a page can be selected (#459).

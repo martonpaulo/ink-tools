@@ -308,6 +308,21 @@ export class Reader {
   }
 
   /**
+   * Join with Another Note (#338): the note of `first`, its bytes, with every page of the note of `second` after
+   * its own, as the core writes and proves it: `{ bytes, pages }`, `pages` the second note's page count, or
+   * `{ refusal, pages }` when the pages cannot go there, one of
+   * `pageSize`, `storage`, `samePages` and `unmeasured`. Needs no open note; a file that is not a note fails as
+   * `open` does.
+   */
+  join(first, second) {
+    const input = new Uint8Array(first.length + second.length)
+    input.set(first)
+    input.set(second, first.length)
+    const { refusal, pages } = this.#json('join', input, first.length)
+    return refusal ? { refusal, pages } : { bytes: this.#bytesOf('joined'), pages }
+  }
+
+  /**
    * Where each element of `target` is after `edits`, the edits still on their way that a command reads
    * (`editsAhead` of `queue.js`), in order (#893): its box, or null once one deleted it. Needs no open note.
    */

@@ -3,6 +3,8 @@
 import { SIGNED_OUT, WAITS } from './connection.js'
 
 const number = { format: (value) => String(value).replace(/\B(?=(\d{3})+$)/g, ',') }
+/** «the page» or «the 12 pages». */
+const pagesOf = (count) => (count === 1 ? 'the page' : `the ${number.format(count)} pages`)
 const percent = { format: (share) => `${number.format(Math.round(share * 100))}%` }
 const list = {
   format: (items) => items.length <= 2 ? items.join(' and ') : `${items.slice(0, -1).join(', ')}, and ${items.at(-1)}`,
@@ -296,6 +298,14 @@ export const FAILURES = {
     noPage: ({ name }) => `No page of “${name}” can be drawn, so nothing was printed. ${UNCHANGED} Look at it on the tablet.`,
     stopped: ({ name }) => `Ink Pages stopped while it prepared “${name}” to print, so nothing was printed. Open the note again, then choose Print… again.`,
   },
+  // Join with Another Note (#338): the open note's copy, as Download a Copy makes it, then the other note of `other`.
+  join: {
+    unsupported: ({ name, other }) => `“${other}” is not a note that Ink Pages can read, so it was not joined with “${name}”. Nothing was downloaded. Choose a note made on the tablet.`,
+    damaged: ({ name, other }) => `Ink Pages could not make one note of “${name}” and “${other}” that passes its check, so nothing was downloaded. Neither note changed. Open the notes on the tablet to check them.`,
+    noDrawing: ({ name, other }) => `Ink Pages could not make one note of “${name}” and “${other}” that passes its check, so nothing was downloaded. Neither note changed. Open the notes on the tablet to check them.`,
+    unreadable: ({ other }) => `“${other}” could not be read, so nothing was downloaded. Check that the file is still there, then try again.`,
+    stopped: ({ name, other }) => `Ink Pages stopped while it joined “${name}” and “${other}”, so nothing was downloaded. Neither note changed. Try again.`,
+  },
   // Download a Copy (#887): the reader's `copy`, which reads its copy back and checks it before the download.
   copy: {
     damaged: ({ name }) => `Ink Pages could not make a copy of “${name}” that passes its check, so nothing was downloaded. The note and its edits waiting did not change. Open the note again, then try again.`,
@@ -421,12 +431,24 @@ export const COPY = {
   copyFailure: (kind, name) => said('copy', kind, 'stopped', { name }),
   downloadedNotKept: (name) => `The copy of “${name}” was downloaded, but Ink Pages could not keep that it was, so the note still says Not Downloaded. Download a Copy again.`,
   // Download a Copy's list (#901), what an export leaves out, named before it, and the pages not read (#941).
-  downloads: { note: 'Note File', png: 'This Page as PNG', pdf: 'Note as PDF', text: 'Note as Text', copyText: 'Copy Text of Note' },
+  downloads: { note: 'Note File', joined: 'Joined with Another Note…', png: 'This Page as PNG', pdf: 'Note as PDF', text: 'Note as Text', copyText: 'Copy Text of Note' },
   exportName: (name, kind, page = 0) => {
     const base = name.replace(/\.note$/i, '')
     return kind === 'png' ? `${base} page ${number.format(page + 1)}.png` : `${base}.${kind === 'pdf' ? 'pdf' : 'txt'}`
   },
   exportFailure: (kind, name) => said('export', kind, 'stopped', { name }),
+  // Join with Another Note (#338): the name of the note it downloads, what a screen reader hears, and why the core
+  // refused the two notes, by the core's `PageTransferRefusal`.
+  joinedName: (name, other) => `${name.replace(/\.note$/i, '')} and ${other.replace(/\.note$/i, '')}.note`,
+  joined: (file, name, count, other, otherCount) => `“${file}” was downloaded: ${pagesOf(count)} of “${name}”, then ${pagesOf(otherCount)} of “${other}”. Neither note changed.`,
+  joinRefusals: {
+    pageSize: ({ name, other }) => `“${other}” has pages of another size than “${name}”, as it was made on another tablet model, so the two notes cannot be joined. Nothing was downloaded. Choose a note made on the same model.`,
+    storage: ({ name, other }) => `“${other}” and “${name}” were saved by two versions of the tablet's software, which store pages in two ways, so Ink Pages cannot join them yet. Nothing was downloaded. Open and save both notes on the tablet, then try again.`,
+    samePages: ({ name, other }) => `“${other}” holds pages of “${name}” itself, as a copy of the same note does, so the two notes cannot be joined. Nothing was downloaded. Choose another note.`,
+    unmeasured: ({ name, other }) => `“${name}” or “${other}” has a page that Ink Pages cannot join yet: a landscape page, a page another note links to, or a note made on another model than the Manta. Nothing was downloaded. Join them on the tablet.`,
+  },
+  joinRefused: (refusal, name, other) => COPY.joinRefusals[refusal]({ name, other }),
+  joinFailure: (kind, name, other) => said('join', kind, 'stopped', { name, other }),
   exportWithoutTitle: (name, count) => `Download “${name}” without ${count === 1 ? 'one part' : `${number.format(count)} parts`}?`,
   exportWithoutDetail: (count) => `Ink Pages cannot draw ${count === 1 ? 'it yet, so the download leaves it' : 'them yet, so the download leaves them'} out. The note and its edits waiting do not change.`,
   pageLeftOut: ({ page, kind }) => `Page ${number.format(page + 1)}: ${COPY.pageFailure(kind)}`,

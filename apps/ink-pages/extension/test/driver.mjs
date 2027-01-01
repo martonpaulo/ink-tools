@@ -62,8 +62,8 @@ export async function drive(extension, { width = 1200, height = 800, scale = 1, 
     else await page.reload()
     return {
       ...page, brave, url, requests, resize, appearance,
-      choose: async (file) => {
-        const { result } = await page.send('Runtime.evaluate', { expression: "document.getElementById('file')" })
+      choose: async (file, input = 'file') => {
+        const { result } = await page.send('Runtime.evaluate', { expression: `document.getElementById('${input}')` })
         await page.send('DOM.setFileInputFiles', { files: [file], objectId: result.objectId })
       },
       drop: async (...files) => {

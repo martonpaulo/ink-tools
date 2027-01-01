@@ -131,6 +131,33 @@ test('every kind of edit not written has its words, with its page from 1', () =>
   assert.notEqual(COPY.copyName('Plans.note'), 'Plans.note', 'an edited note downloads under a new name (#683)')
 })
 
+// Join with Another Note (#338): the core's `NoteWriter.copyPages`, through the reader's `join`.
+const [FIRST, SECOND] = ['links-tablet', 'headings-tablet']
+
+test('a joined note opens, passes the check, and holds the pages of both notes, in order', needsBuild, () => {
+  const [first, second] = [sample(FIRST).bytes, sample(SECOND).bytes]
+  const counts = [first, second].map((bytes) => reader.open(bytes).pages.length)
+  const { bytes, pages, refusal } = reader.join(first, second)
+  assert.equal(refusal, undefined)
+  assert.equal(pages, counts[1])
+  // The first note's blocks keep their bytes: the joined note starts with them.
+  assert.ok(bytes.length > first.length)
+  const { pages: joined, words } = reader.open(bytes)
+  assert.equal(joined.length, counts[0] + counts[1])
+  assert.deepEqual(reader.check(), { problem: null, part: null, page: null })
+  assert.equal(reader.headings().filter(({ page }) => page >= counts[0]).length, (reader.open(second), reader.headings().length))
+  assert.ok(words.length === joined.length)
+})
+
+test('notes of two page sizes, or a note and its own copy, are refused with the reason, and nothing is made', needsBuild, () => {
+  const [manta, nomad] = [sample(FIRST).bytes, sample(NOMAD).bytes]
+  assert.deepEqual(reader.join(manta, nomad), { refusal: 'pageSize', pages: 1 })
+  assert.equal(reader.join(nomad, manta).refusal, 'pageSize')
+  assert.equal(reader.join(manta, manta).refusal, 'samePages')
+  assert.throws(() => reader.join(manta, new Uint8Array([1, 2, 3])), (error) => ['unsupported', 'damaged'].includes(error.kind))
+  assert.equal(COPY.joinedName('Plans.note', 'Trip.NOTE'), 'Plans and Trip.note')
+})
+
 // MARK: The page, in Brave
 
 let folder, page
@@ -263,4 +290,38 @@ test('a copy that fails is never downloaded, and the bar says so in one sentence
   await page.until("document.getElementById('bar-notice').textContent")
   assert.equal(await page.evaluate("document.getElementById('bar-notice').textContent"), COPY.copyFailure('damaged', 'Fails.note'))
   assert.deepEqual(await downloadsOf(page), [])
+})
+
+test('Join with Another Note downloads one note of both, and refuses notes of two page sizes in the bar (#338)', inBrave, async () => {
+  const { id } = await openKept(FIRST, 'First.note')
+  const kept = await state(id)
+  await catchDownloads(page)
+  // The entry asks for the other note.
+  await page.evaluate("globalThis.chosen = 0; document.getElementById('join').click = () => { globalThis.chosen += 1 }")
+  await page.evaluate("document.getElementById('download').click(); document.querySelector('[data-download=joined]').click()")
+  assert.equal(await page.evaluate('globalThis.chosen'), 1)
+  assert.equal(await page.evaluate("document.getElementById('join').accept"), '.note')
+  const second = path.join(folder, 'Second.note')
+  fs.copyFileSync(sample(SECOND).file, second)
+  await page.choose(second, 'join')
+  await page.until('globalThis.downloads.length === 1')
+  const [{ download, bytes }] = await downloadsOf(page)
+  assert.equal(download, 'First and Second.note')
+  const counts = [FIRST, SECOND].map((name) => reader.open(sample(name).bytes).pages.length)
+  assert.equal(reader.open(new Uint8Array(bytes)).pages.length, counts[0] + counts[1])
+  assert.equal(reader.check().problem, null)
+  await page.until("document.getElementById('bar-notice').textContent")
+  assert.equal(await page.evaluate("document.getElementById('bar-notice').textContent"),
+    COPY.joined('First and Second.note', 'First.note', counts[0], 'Second.note', counts[1]))
+  // Neither the open note, its kept copy nor the queue changed.
+  assert.equal(await page.evaluate("document.getElementById('name').textContent"), 'First.note')
+  assert.deepEqual(await state(id), kept)
+
+  const nomad = path.join(folder, 'Small.note')
+  fs.copyFileSync(sample(NOMAD).file, nomad)
+  await page.until("!document.getElementById('download').hasAttribute('aria-disabled')")
+  await page.choose(nomad, 'join')
+  const refused = COPY.joinRefused('pageSize', 'First.note', 'Small.note')
+  await page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(refused)}`)
+  assert.equal((await downloadsOf(page)).length, 1, 'nothing more was downloaded')
 })

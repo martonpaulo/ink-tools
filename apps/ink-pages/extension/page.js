@@ -2422,6 +2422,7 @@ const INSERTS = [{ name: 'picture', run: () => choosePicture() }]
  */
 const DOWNLOADS = [
   { name: 'note', run: () => downloadCopy() },
+  { name: 'joined', run: () => chooseJoined() },
   { name: 'png', run: () => exportPage() },
   { name: 'pdf', run: () => exportNote(EXPORTS.pdf) },
   { name: 'text', run: () => exportNote(EXPORTS.text) },
@@ -3645,6 +3646,46 @@ async function downloadCopy() {
   } catch (error) {
     logFailure(error)
     if (shown === note) say(COPY.copyFailure(error.kind, shown.name))
+  } finally {
+    button.removeAttribute('aria-disabled')
+  }
+}
+
+/** Join with Another Note… (#338): asks for the note whose pages come after the open note's. */
+function chooseJoined() {
+  $('join').value = ''
+  $('join').click()
+}
+
+$('join').addEventListener('change', ({ target }) => { if (target.files[0]) void downloadJoined(target.files[0]) })
+
+/**
+ * Downloads one note made of the open note, with its edits waiting written in as Download a Copy writes them, and
+ * then every page of the note of `file`, each with its ink, text, template, Headings, keywords, stars and links
+ * (#338). The core writes and proves it (the reader's `join`); notes whose pages cannot go together are refused in
+ * the bar with the reason, and nothing is downloaded. Neither note, nor the queue, changes.
+ */
+async function downloadJoined(file) {
+  const shown = note
+  const button = $('download')
+  if (!shown || button.getAttribute('aria-disabled') === 'true') return
+  button.setAttribute('aria-disabled', 'true')
+  const other = file.name
+  try {
+    const edits = shown.id ? await editsToCopy(shown.id) : []
+    const { bytes, pages, refusal, refused } = await shown.worker.call('join', edits, file)
+    if (shown !== note) return
+    if (refusal) {
+      say(COPY.joinRefused(refusal, shown.name, other))
+      return
+    }
+    if (refused.length > 0 && !await askWithout(COPY.unwrittenTitle(shown.name, refused.length), refused.map(COPY.unwritten), COPY.unwrittenDetail(refused.length))) return
+    const name = COPY.joinedName(shown.name, other)
+    downloadFile(bytes, name)
+    say(COPY.joined(name, shown.name, shown.pages.length, other, pages))
+  } catch (error) {
+    logFailure(error)
+    if (shown === note) say(COPY.joinFailure(error.kind, shown.name, other))
   } finally {
     button.removeAttribute('aria-disabled')
   }

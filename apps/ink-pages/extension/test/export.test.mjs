@@ -115,7 +115,7 @@ async function choose(name) {
 
 const barSays = (sentence) => page.until(`document.getElementById('bar-notice').textContent === ${JSON.stringify(sentence)}`)
 
-test('Download a Copy lists the note file, the page as PNG, the PDF, the text and Copy Text, and the arrows move in it', inBrave, async () => {
+test('Download a Copy lists the note file, Joined with Another Note (#338), the page as PNG, the PDF, the text and Copy Text, and the arrows move in it', inBrave, async () => {
   await openNote(sample(WITH_WORDS).bytes, 'Menu.note')
   await page.evaluate("document.getElementById('download').click()")
   await page.until("document.getElementById('download-menu').matches(':popover-open')")
@@ -123,6 +123,8 @@ test('Download a Copy lists the note file, the page as PNG, the PDF, the text an
   assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#download-menu [role=menuitem]')].map(({ textContent }) => textContent)"),
     Object.values(COPY.downloads))
   assert.equal(await page.evaluate('document.activeElement.dataset.download'), 'note')
+  await page.press('ArrowDown')
+  assert.equal(await page.evaluate('document.activeElement.dataset.download'), 'joined')
   await page.press('ArrowDown')
   assert.equal(await page.evaluate('document.activeElement.dataset.download'), 'png')
   await page.press('Escape')

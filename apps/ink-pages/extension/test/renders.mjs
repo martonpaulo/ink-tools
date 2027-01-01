@@ -179,6 +179,18 @@ const STATES = {
     await page.evaluate("document.getElementById('download').click()")
     await page.until("document.getElementById('download-menu').matches(':popover-open')")
   },
+  // Join with Another Note (#338): one note of both downloaded, and two notes of two page sizes refused in the bar.
+  joined: async (page) => {
+    await open('links-tablet')(page)
+    await page.evaluate('HTMLAnchorElement.prototype.click = () => {}')
+    await page.choose(sample('headings-tablet').file, 'join')
+    await page.until("document.getElementById('bar-notice').textContent")
+  },
+  'join-refused': async (page) => {
+    await open('links-tablet')(page)
+    await page.choose(sample('nomad').file, 'join')
+    await page.until("document.getElementById('bar-notice').textContent")
+  },
   // This Page as PNG with a waiting move the page does not draw yet, named before the export (#901).
   'export-left-out': async (page) => {
     const name = 'erase-n5-20260016-all-mechanisms'

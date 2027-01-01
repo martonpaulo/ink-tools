@@ -57,7 +57,7 @@ const pluginRefusals = (() => {
 /** The HTTP statuses `tablet.js` names as kinds: each value of its maps of refusals. */
 const statusKinds = all(read('tablet.js'), /\b\d{3}: '([\w-]+)'/g)
 
-const FACTS = { name: 'Sample', place: 'the tablet', page: 13 }
+const FACTS = { name: 'Sample', place: 'the tablet', page: 13, other: 'Other' }
 const sentence = (row) => (typeof row === 'function' ? row(FACTS) : row)
 const missing = (kinds, has) => kinds.filter((kind) => !has(kind))
 
@@ -100,6 +100,18 @@ test('every failure of Download a Copy has its sentence: the reader\'s copy that
   for (const kind of unique([...swiftCases, ...thrown('reader.js'), ...thrown('note-worker.js'), undefined])) {
     assert.ok(rows.includes(COPY.copyFailure(kind, FACTS.name)), String(kind))
   }
+})
+
+test('every failure of Join with Another Note has its row, and each refusal of the core its sentence (#338)', () => {
+  const kinds = unique([...swiftCases, ...thrown('reader.js'), ...thrown('worker.js'), ...thrown('note-worker.js')])
+  assert.deepEqual(missing(kinds, (kind) => Object.hasOwn(FAILURES.join, kind)), [])
+  const source = readRoot('apps/ink-pages/NoteFormat/Sources/NoteFormat/NoteWriterTransfer.swift')
+  const body = /enum PageTransferRefusal: [^{]*\{([\s\S]*?)\n\}/.exec(source)?.[1]
+  assert.ok(body, 'NoteWriterTransfer.swift has no enum PageTransferRefusal')
+  const refusals = all(body, /^\s*case (\w+)$/gm)
+  assert.ok(refusals.includes('pageSize'), refusals.join(', '))
+  assert.deepEqual(unique(Object.keys(COPY.joinRefusals)), unique(refusals))
+  for (const refusal of refusals) assert.match(COPY.joinRefused(refusal, 'A.note', 'B.note'), /Nothing was downloaded/)
 })
 
 test('every failure of the library and its storage has its row', () => {
