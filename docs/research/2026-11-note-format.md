@@ -202,7 +202,8 @@ lay out [community documentation, measured]. What this study adds on Manta files
     and reads them as ink; the writer cuts them again as it cuts a stroke's pieces
     ([#993](https://github.com/martonpaulo/ink-tools/issues/993)).
   - Not in these notes: a new tone and a new text of a text box, a move of ink, a shape or a picture,
-    and an erase or a Delete of a picture, a text box or a shape. The writer refuses them.
+    and an erase or a Delete of a picture, a text box or a shape. The writer refuses them. All but the
+    new tone and the move of ink are in the round of 2026-12-31, below.
 - The writer's marks on the Manta of firmware `Chauvet.E103.2612031001.2605` (format `20260016`)
   [measured on 2026-12-27, [#911](https://github.com/martonpaulo/ink-tools/issues/911)]. `note-tool change` wrote a whole-stroke
   erase, a lasso Delete, a cut of ink and of a polygon and a moved text box into a test note made there
@@ -216,6 +217,21 @@ lay out [community documentation, measured]. What this study adds on Manta files
     editing: the tablet's marks of a new tone and a new text stay unmeasured.
   - A lasso selection moves only under the real pen: a touch swipe, a slow touch swipe and a stylus
     swipe from `adb input` leave it in place.
+- The marks of the round of 2026-12-31 and 2027-01-01, the same firmware, on elements inserted by Import
+  & Export [measured, [#911](https://github.com/martonpaulo/ink-tools/issues/911)]:
+  - A lasso move and resize with the pen, of a rectangle, an ellipse, a picture and a titled text box: the
+    old record leaves the block, and the copy comes last with the next number, the operation `97` and the
+    status `0`. A shape has its points, box, outline and width word scaled. A picture has its new frame in
+    data field 4 and keeps the frame of the insert in field 5. A text box has both frames new, and its
+    width word and font size scaled; its Heading band is a new record too, after it.
+  - One pass of the pen eraser over a picture and a rectangle: the rectangle has the marks of an erase on a
+    shape, above, and the picture's record does not change.
+  - A new text of a text box: the old record leaves, and the new one has the next number, the operation
+    `31`, a new creation time, the document name `name is not set`, the font's path in data field 11 and
+    a height made to fit the text. The page's `DISABLE` names the new frame.
+  - The lasso's Delete of a picture, a text box, a straight line and a polygon, then a save: each record
+    stays with the status `-16`, and one record per Delete follows: pen `4`, color `0`, width `200`, role
+    `5000`, operation `14`, the loop as five points. `DISABLE` loses the text box's frame.
 
 ## Per feature: how the tablet does it and how the editor does it
 
