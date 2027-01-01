@@ -140,7 +140,9 @@ test('a failure with a longer answer has Learn More, which opens its part; the n
   await page.evaluate("document.getElementById('setup-go').click()")
   await page.until("document.getElementById('setup-notice').nextElementSibling?.className === 'learn'")
   assert.equal(await page.evaluate("document.getElementById('setup-notice').textContent"), CONNECTIONS.tablet.failures.unreachable)
-  await page.evaluate("document.querySelector('#setup .learn').click()")
+  // A real key press: Brave closes with one Escape every dialog that no act of the person opened.
+  await page.evaluate("document.querySelector('#setup .learn').focus()")
+  await page.press('Enter')
   await page.until(isOpen)
   assert.equal(await page.evaluate('document.activeElement.textContent'), HELP.find(({ id }) => id === 'tablet').title)
   await page.press('Escape')
