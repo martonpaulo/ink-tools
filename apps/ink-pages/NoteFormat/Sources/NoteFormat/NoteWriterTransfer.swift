@@ -32,15 +32,17 @@ extension NoteWriter {
     static let linkTargetKeys: Set = ["LINKFILEID", "OBJPAGE"]
 
     /// Why pages `pages` (from 0) of `source` cannot go into `target`; nil when they can.
-    public static func transferRefusal(from source: NoteFile, pages: [Int], into target: NoteFile)
-        -> PageTransferRefusal?
-    {
+    /// With `newIDs`, one for each page, the copies take those ids, so a page of another copy of the same note can go in.
+    public static func transferRefusal(
+        from source: NoteFile, pages: [Int], into target: NoteFile, newIDs: [String]? = nil
+    ) -> PageTransferRefusal? {
         guard source.pageSize == target.pageSize else { return .pageSize }
         guard source.storesGreyscale == target.storesGreyscale else { return .storage }
         let ids = Set(target.pages.compactMap { $0.metadata["PAGEID"] })
+        if let newIDs, newIDs.contains(where: ids.contains) { return .samePages }
         for index in pages where source.pages.indices.contains(index) {
             let page = source.pages[index].metadata
-            if let id = page["PAGEID"], ids.contains(id) { return .samePages }
+            if newIDs == nil, let id = page["PAGEID"], ids.contains(id) { return .samePages }
             if unmeasured(.page, on: source, page: index) != nil { return .unmeasured }
             if let address = page.address(externalLinksKey), address != 0 { return .unmeasured }
         }
@@ -63,23 +65,45 @@ extension NoteWriter {
     public static func copyPages(
         _ source: NoteFile, pages: [Int], into target: NoteFile, at index: Int
     ) throws -> [UInt8] {
+        try copyPages(source, pages: pages, into: target, at: index, newIDs: nil)
+    }
+
+    /// `target` with page `page` (from 0) of `source` at `index` as a new page of id `pageID` (`NoteIDs.page`), as
+    /// `copyPages` writes it: a page of the other copy of a note changed on both sides, taken into this one (#909).
+    /// Every page `target` holds keeps its bytes. The page's links stay as `source` holds them, so a link keeps
+    /// leading to the page its `PAGEID` names; `linksLeaving` names those first.
+    public static func copyPage(
+        _ source: NoteFile, page: Int, into target: NoteFile, at index: Int, pageID: String
+    ) throws -> [UInt8] {
+        try copyPages(source, pages: [page], into: target, at: index, newIDs: [pageID])
+    }
+
+    static func copyPages(
+        _ source: NoteFile, pages: [Int], into target: NoteFile, at index: Int, newIDs: [String]?
+    ) throws -> [UInt8] {
         guard (0...target.pages.count).contains(index) else { throw NoteFormatError.badPage(index) }
         guard !pages.isEmpty else { throw NoteFormatError.badPageList("no page to copy") }
         if let page = pages.first(where: { !source.pages.indices.contains($0) }) { throw NoteFormatError.badPage(page) }
         guard Set(pages).count == pages.count else { throw NoteFormatError.badPageList("a page is named twice") }
-        if let refusal = transferRefusal(from: source, pages: pages, into: target) {
+        if let newIDs, newIDs.count != pages.count || Set(newIDs).count != newIDs.count {
+            throw NoteFormatError.badPageList("each page needs its own new id")
+        }
+        if let refusal = transferRefusal(from: source, pages: pages, into: target, newIDs: newIDs) {
             throw NoteFormatError.transferRefused(refusal)
         }
         try NoteCheck.requireKept(source)
         var copier = BlockCopier(source: source, out: Array(target.bytes[..<footerAddress(target)]))
         let sourceAddresses = try pageAddresses(source)
-        // The new page number, from 1, of each copied page's `PAGEID`.
+        // The new page number, from 1, of each copied page's `PAGEID`; a page with a new id takes no link along.
         var moved: [String: Int] = [:]
-        for (offset, page) in pages.enumerated() {
+        for (offset, page) in pages.enumerated() where newIDs == nil {
             if let id = source.pages[page].metadata["PAGEID"] { moved[id] = index + offset + 1 }
         }
         var added: [Int] = []
-        for page in pages { added.append(try copier.page(at: sourceAddresses[page])) }
+        for (offset, page) in pages.enumerated() {
+            let id = newIDs.map { ["PAGEID": $0[offset]] } ?? [:]
+            added.append(try copier.page(at: sourceAddresses[page], replacing: id))
+        }
         let copied = try copiedPairs(source, pages: pages, into: target, at: index, moved: moved, copier: &copier)
         var addresses = try pageAddresses(target)
         addresses.insert(contentsOf: added, at: index)
@@ -93,7 +117,7 @@ extension NoteWriter {
             pairs.append(Metadata.Pair(key: pair.key, value: String(copy)))
         }
         let written = try withFooter(target, prefix: copier.out, pairs: pairs)
-        return try transferProved(written, from: source, pages: pages, into: target, at: index)
+        return try transferProved(written, from: source, pages: pages, into: target, at: index, newIDs: newIDs)
     }
 
     /// The footer pairs of the Headings, keywords and links of `pages` of `source`, each block copied by `copier`,
@@ -120,15 +144,19 @@ extension NoteWriter {
     }
 
     /// `written`, once it holds `target` whole, with each of `pages` of `source` at `index` on, the same but for
-    /// the addresses of its blocks, and reads back.
+    /// the addresses of its blocks and the new id `newIDs` gives it, and reads back.
     static func transferProved(
-        _ written: [UInt8], from source: NoteFile, pages: [Int], into target: NoteFile, at index: Int
+        _ written: [UInt8], from source: NoteFile, pages: [Int], into target: NoteFile, at index: Int,
+        newIDs: [String]? = nil
     ) throws -> [UInt8] {
         var order: [Int?] = Array(target.pages.indices)
         order.insert(contentsOf: [Int?](repeating: nil, count: pages.count), at: index)
         let proved = try NoteCheck.proved(written, from: target, order: order)
         let after = try NoteFile(bytes: proved)
-        let unproved = try pages.indices.first { try copyUnproved(source, page: pages[$0], after, page: index + $0) }
+        let unproved = try pages.indices.first { offset in
+            if let newIDs, after.pages[index + offset].metadata["PAGEID"] != newIDs[offset] { return true }
+            return try copyUnproved(source, page: pages[offset], after, page: index + offset, newID: newIDs != nil)
+        }
         if let offset = unproved {
             throw NoteFormatError.badPageList("page \(pages[offset] + 1) does not read back the same in the new note")
         }
@@ -179,11 +207,16 @@ extension NoteWriter {
     /// Whether page `copy` of `after` differs from page `page` of `source` in anything but the addresses of its
     /// blocks: every block it names, its layers' pictures, its elements, its Headings' and keywords' blocks and
     /// pictures, and its links but the note and page they lead to (`linkTargetKeys`).
-    static func copyUnproved(_ source: NoteFile, page: Int, _ after: NoteFile, page copy: Int) throws -> Bool {
+    /// With `newID`, the page's `PAGEID` may differ too.
+    static func copyUnproved(
+        _ source: NoteFile, page: Int, _ after: NoteFile, page copy: Int, newID: Bool = false
+    ) throws -> Bool {
         let (old, new) = (source.pages[page].metadata, after.pages[copy].metadata)
-        guard try sameBlocks(old, in: source, new, in: after, raw: pageRawBlockKeys, nested: NoteFile.layerKeys) else {
-            return true
-        }
+        guard
+            try sameBlocks(
+                old, in: source, new, in: after, raw: pageRawBlockKeys, nested: NoteFile.layerKeys,
+                except: newID ? ["PAGEID"] : [])
+        else { return true }
         guard try source.elements(page: page) == after.elements(page: copy) else { return true }
         let keyed = { (file: NoteFile, number: Int) in
             file.footer.pairs.filter { pageKeyNumber($0.key)?.1 == number && pageKeyNumber($0.key)?.0 != linkInPrefix }
@@ -282,7 +315,7 @@ struct BlockCopier {
     }
 
     /// The page block at `address`, copied after its layers and the blocks it names.
-    mutating func page(at address: Int) throws -> Int {
-        try metadata(at: address, blocks: NoteWriter.pageRawBlockKeys, layers: NoteFile.layerKeys)
+    mutating func page(at address: Int, replacing: [String: String] = [:]) throws -> Int {
+        try metadata(at: address, blocks: NoteWriter.pageRawBlockKeys, layers: NoteFile.layerKeys, replacing: replacing)
     }
 }

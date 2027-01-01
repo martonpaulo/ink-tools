@@ -130,3 +130,25 @@ test('a damaged copy never stops the reader', needsBuild, async () => {
   }
   assert.ok(reader.open(samples[0].bytes).pages.length > 0)
 })
+
+// Two copies of a note changed on both sides (#909): the core's comparison, and a page of one added to the other.
+test('two copies name only the pages that differ, and Add as New Page changes no page that was there', needsBuild, async () => {
+  const reader = new Reader(module)
+  const { bytes } = sample('content')
+  const { bytes: other } = sample(FROM_NOMAD)
+  assert.deepEqual(reader.compare(bytes, bytes), [])
+  const { pages } = reader.open(bytes)
+  const { bytes: taken } = reader.takePage(bytes, bytes, 1, pages.length)
+  assert.deepEqual(reader.compare(bytes, taken), [{ first: null, second: pages.length, kinds: ['onlySecond'] }])
+  assert.deepEqual(reader.compare(taken, bytes), [{ first: pages.length, second: null, kinds: ['onlyFirst'] }])
+  const { pages: now } = reader.open(taken)
+  assert.equal(now.length, pages.length + 1)
+  const drawn = async (note, page) => { reader.open(note); return checksum((await reader.draw(page, greys)).pixels) }
+  assert.equal(await drawn(taken, pages.length), await drawn(bytes, 1))
+  for (const page of pages.keys()) assert.equal(await drawn(taken, page), await drawn(bytes, page))
+  // The page is a new page: the note it went into may take it once more.
+  assert.ok(reader.takePage(taken, bytes, 1, 0).bytes)
+  assert.deepEqual(reader.takePage(bytes, other, 0, 0), { refusal: 'pageSize' })
+  assert.throws(() => reader.takePage(bytes, bytes, pages.length, 0), failure('damaged'))
+  assert.throws(() => reader.compare(bytes, bytes.slice(0, 100)), failure('damaged'))
+})

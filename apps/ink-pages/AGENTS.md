@@ -107,7 +107,7 @@ Before that, `NoteCheck` proves the file: every block of the note is in it byte 
     (`PageBackground.fitted`) and stored once as the tablet stores a custom template ([#340](https://github.com/martonpaulo/ink-tools/issues/340)); the tablet's reading waits for its device check.
   - pages of another note, a join first: `NoteWriter.copyPages` copies each page with every block it names, its Headings, keywords
     and links, refuses notes of two page sizes or storages, a note and its own copy, and what `unmeasured` names (`PageTransferRefusal`),
-    names a link that would lead to a page left behind (`linksLeaving`), and reads each copied page back against its source ([#338](https://github.com/martonpaulo/ink-tools/issues/338)).
+    names a link that would lead to a page left behind (`linksLeaving`), and reads each copied page back against its source ([#338](https://github.com/martonpaulo/ink-tools/issues/338)). `NoteWriter.copyPage` takes one page of the other copy of a note changed on both sides as a new page of a new `PAGEID`, its links left as they were; `NoteDiff.differences` names the pages that differ between the two, with the kinds of change (the reader's `compare` and `takePage`, [#909](https://github.com/martonpaulo/ink-tools/issues/909)).
   - Revert to Backup: the backup's own bytes through `replaceNote`, compared byte for byte.
   - an erase, a lasso Delete or a partial erase of ink, a partial erase of a polygon, and a lasso move of one text box:
     `NoteWriter.change` leaves the marks firmware 3.32.46 leaves, measured on the owner's reference notes ([#911](https://github.com/martonpaulo/ink-tools/issues/911),

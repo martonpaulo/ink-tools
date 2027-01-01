@@ -138,7 +138,7 @@ Preview is the reference for the reading view: a page list, a zoom, Find on the 
 | A note that changed on Supernote Cloud | when the note opens or the page gets the focus: «“Plan.note” changed on Supernote Cloud since Ink Pages read it. Open it again from the list On Supernote Cloud to see the new copy.» |
 | Supernote Cloud's session ended | Settings: «Sign in again» in its row, with Sign In…; under On Supernote Cloud: «Supernote Cloud ended the session. Sign in again in Settings; the edits waiting stay here.» |
 | A session that ended | the row starts with the connection's own words, «Pair again to send 2 edits» for the tablet, «Sign in again to send 2 edits» for an account; the edits wait ([#360](https://github.com/martonpaulo/ink-tools/issues/360), [#897](https://github.com/martonpaulo/ink-tools/issues/897)) |
-| A note changed on both sides | two rows, both whole: «Two copies: changed on both sides» on the edited one, with its edits, and «Two copies: the newer one from the tablet»; comparing them is [#909](https://github.com/martonpaulo/ink-tools/issues/909) |
+| A note changed on both sides | two rows, both whole: «Two copies: changed on both sides» on the edited one, with its edits, and «Two copies: the newer one from the tablet»; comparing them is [#909](https://github.com/martonpaulo/ink-tools/issues/909), whose reader part landed: `compare` lists only the pages that differ, each with its kinds of change, and `takePage` adds a page of one copy to the other as a new page, every page there keeping its bytes; the screen that shows them waits |
 
 ### Keyboard and screen reader
 

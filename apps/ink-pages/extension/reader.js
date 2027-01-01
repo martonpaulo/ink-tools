@@ -324,11 +324,29 @@ export class Reader {
    * `open` does.
    */
   join(first, second) {
-    const input = new Uint8Array(first.length + second.length)
-    input.set(first)
-    input.set(second, first.length)
-    const { refusal, pages } = this.#json('join', input, first.length)
+    const { refusal, pages } = this.#json('join', joinedBytes(first, second), first.length)
     return refusal ? { refusal, pages } : { bytes: this.#bytesOf('joined'), pages }
+  }
+
+  /**
+   * The pages that differ between two copies of a note changed on both sides (#909), as the core's
+   * `NoteDiff.differences` finds them by their ids: `[{ first, second, kinds }]`, each page's place in each copy from
+   * 0, null in the copy that does not hold it, and its kinds of change, in order, of `onlyFirst`, `onlySecond`,
+   * `moved`, `ink`, `text`, `marks`, `template`, `orientation` and `words`. Empty when they are alike. Needs no open
+   * note; a file that is not a note fails as `open` does.
+   */
+  compare(first, second) {
+    return this.#json('compare', joinedBytes(first, second), first.length)
+  }
+
+  /**
+   * Add as New Page (#909): the note of `into`, its bytes, with page `page` (from 0) of the note of `source` at `at`
+   * (from 0, up to its page count), a new page of a new id, as the core's `NoteWriter.copyPage` writes and proves it,
+   * every page it held keeping its bytes: `{ bytes }`, or `{ refusal }`, one of those of `join`. Needs no open note.
+   */
+  takePage(into, source, page, at) {
+    const { refusal } = this.#json('takePage', joinedBytes(into, source), into.length, page, at)
+    return refusal ? { refusal } : { bytes: this.#bytesOf('taken') }
   }
 
   /**
@@ -461,6 +479,14 @@ export class Reader {
 }
 
 const encoded = (value) => new TextEncoder().encode(JSON.stringify(value))
+
+/** The bytes of two notes one after the other, as the reader's calls on two notes take them. */
+function joinedBytes(first, second) {
+  const input = new Uint8Array(first.length + second.length)
+  input.set(first)
+  input.set(second, first.length)
+  return input
+}
 
 /** The greys of RGBA pixels, on white where they are transparent. */
 export function greysOf(rgba) {

@@ -11,7 +11,7 @@ private nonisolated(unsafe) var note: OpenNote?
 private nonisolated(unsafe) var unreadable: NoteProblem?
 
 /// The input's bytes, taken once: a note of many megabytes is not kept twice.
-private func takeInput() -> [UInt8] {
+func takeInput() -> [UInt8] {
     defer { replace(&input, count: 0) }
     return [UInt8](input)
 }
@@ -26,7 +26,7 @@ private func write(_ bytes: [UInt8]) {
     result.copyBytes(from: bytes)
 }
 
-private func answer(_ call: () throws -> [UInt8]) -> Int32 {
+func answer(_ call: () throws -> [UInt8]) -> Int32 {
     do {
         let bytes = try call()
         write(bytes)
